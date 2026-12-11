@@ -55,7 +55,7 @@ async fn listed_question(hub: &Daemons) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th185_a_thread_that_needs_you_names_its_open_question_until_the_request_closes(
@@ -96,7 +96,7 @@ async fn th185_a_thread_that_needs_you_names_its_open_question_until_the_request
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn th185_a_question_left_out_of_the_open_requests_or_a_thread_at_work_has_none(pool: PgPool) {

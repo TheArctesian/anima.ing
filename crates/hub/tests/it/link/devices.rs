@@ -9,7 +9,7 @@ const DEVICES: &str =
     "{ linkDevices { key fingerprint name address path relay expiresAt streams } }";
 pub const REVOKE: &str = "mutation($k: String!) { revokeLinkDevice(key: $k) }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn lnk_004_link_devices_lists_each_device_with_its_path_and_expiry(pool: PgPool) {
     let link = FakeLink::start(|_| one_device());
     let (hub, token) = hub_over(&pool, &link).await;
@@ -29,7 +29,7 @@ async fn lnk_004_link_devices_lists_each_device_with_its_path_and_expiry(pool: P
     assert!(response["errors"].is_null(), "{response}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn lnk_004_revoke_link_device_closes_the_streams_and_writes_an_audit_entry(pool: PgPool) {
     let link = FakeLink::start(|request| match request["verb"].as_str() {
         Some("devices.revoke") => ok(&json!({ "streamsClosed": 3 })),
@@ -52,7 +52,7 @@ async fn lnk_004_revoke_link_device_closes_the_streams_and_writes_an_audit_entry
     assert!(!stored.contains(KEY), "{stored}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn lnk_004_a_key_the_link_does_not_list_is_not_found_and_nothing_is_sent(pool: PgPool) {
     let link = FakeLink::start(|_| one_device());
     let (hub, token) = hub_over(&pool, &link).await;

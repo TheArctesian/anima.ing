@@ -4,7 +4,7 @@ use super::{names, seed_standing};
 use crate::devices::harness::{data, schema_for};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices", "checks"))
 )]
 async fn r_044_status_and_uptime_orders_follow_k1_with_names_in_byte_order(pool: PgPool) {

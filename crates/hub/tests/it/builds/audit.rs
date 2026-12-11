@@ -17,7 +17,7 @@ async fn audit_rows(pool: &PgPool) -> Vec<Value> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_080_create_cancel_enrol_and_revoke_are_audited(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -63,7 +63,7 @@ async fn bld_080_create_cancel_enrol_and_revoke_are_audited(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_008_only_a_queued_job_can_be_cancelled(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -95,7 +95,7 @@ async fn removals(pool: &PgPool) -> Vec<(String, String)> {
     .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_025_a_builder_pruned_with_its_expired_token_is_audited(pool: PgPool) {
     let operator = operator(&pool).await;
     enrol(&Hub::new(&pool, start()), &operator, "pop-os").await;
@@ -129,7 +129,7 @@ async fn bld_025_a_builder_pruned_with_its_expired_token_is_audited(pool: PgPool
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn bld_025_builders_gone_with_changed_credentials_are_audited(pool: PgPool) {
     let operator = operator(&pool).await;
     let hub = Hub::new(&pool, start());

@@ -29,7 +29,7 @@ async fn attempts(pool: &PgPool, sql: &str) -> i64 {
     sqlx::query_scalar(sql).fetch_one(pool).await.unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_a_body_over_the_limit_is_refused_before_sign_in(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -43,7 +43,7 @@ async fn sec_002_a_body_over_the_limit_is_refused_before_sign_in(pool: PgPool) {
     assert_eq!(rows, 1, "only the request under the limit reached login");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_only_one_json_request_per_post_is_accepted(pool: PgPool) {
     let hub = Hub::new(&pool, start());
     let multipart = post("multipart/form-data; boundary=x", "--x--");
@@ -77,7 +77,7 @@ async fn sec_002_only_one_json_request_per_post_is_accepted(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_003_h_6_signed_out_documents_may_hold_one_login_or_typename(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -101,7 +101,7 @@ async fn api_003_h_6_signed_out_documents_may_hold_one_login_or_typename(pool: P
     assert_eq!(rows, 0, "refused before any database work");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn sec_002_d_8_a_concurrent_burst_gets_at_most_five_password_checks(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Arc::new(Hub::from_client(&pool, start(), "100.64.0.99"));

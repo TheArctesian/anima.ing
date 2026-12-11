@@ -13,7 +13,12 @@ use crate::readers::gpu::{self, Sources};
 
 const DRM: &str = "/sys/class/drm";
 const POWER_SUPPLIES: &str = "/sys/class/power_supply";
-const VULKAN_FOLDERS: [&str; 2] = ["/usr/share/vulkan/icd.d", "/etc/vulkan/icd.d"];
+/// The Vulkan driver manifests. NixOS (and so Anima OS) keeps them under `/run/opengl-driver`.
+const VULKAN_FOLDERS: [&str; 3] = [
+    "/usr/share/vulkan/icd.d",
+    "/etc/vulkan/icd.d",
+    "/run/opengl-driver/share/vulkan/icd.d",
+];
 
 pub(super) async fn read() -> Option<Hardware> {
     let meminfo = tokio::fs::read("/proc/meminfo").await.ok()?;

@@ -8,6 +8,7 @@ import {checkNetwork} from './network.mjs';
 import {checkComponents} from './components.mjs';
 import {checkMigration} from './migration.mjs';
 import {checkStorage} from './storage.mjs';
+import {checkHardware} from './hardware.mjs';
 import {checkUpdateProgress,checkUpdateWindow} from './updates.mjs';
 import {checkApplicationTerminal,checkBuildProgress,checkWorkAdmission,checkWorkloadRefresh,checkWorkloadViews} from './workloads.mjs';
 const source=resolve(process.env.ANIMA_UI_SOURCE||resolve(import.meta.dir,'../../console')),out=resolve(process.argv[2]||mkdtempSync(join(tmpdir(),'anima-ui-results-')));mkdirSync(out,{recursive:true});
@@ -159,6 +160,7 @@ try{
  const shot=async name=>{const image=await cmd('Page.captureScreenshot',{format:'png'});writeFileSync(join(out,name+'.png'),Buffer.from(image.data,'base64'));};
  await checkNetwork({js,click,assert,until,shot});
  await checkStorage({js,click,assert});
+ await checkHardware({js,click,assert});
  await checkMigration({js,click,assert,shot});
  await checkComponents({js,assert});
  await checkBuildProgress({js,click,assert});

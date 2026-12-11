@@ -60,7 +60,7 @@ pub async fn link(pool: &PgPool, source: &str, target: &str, kind: &str) {
     .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_001_a_place_has_a_name_a_centre_a_radius_a_category_an_icon_and_aliases(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let mut input = top("Home");
@@ -91,7 +91,7 @@ async fn plc_001_a_place_has_a_name_a_centre_a_radius_a_category_an_icon_and_ali
     assert_eq!(fields, ["name", "category"]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_002_a_child_place_has_no_radius_and_the_tree_is_at_most_five_deep(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);
@@ -124,7 +124,7 @@ async fn plc_002_a_child_place_has_no_radius_and_the_tree_is_at_most_five_deep(p
     assert_eq!(error(&too_deep).1, "VALIDATION");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_002_a_place_cannot_be_moved_inside_itself(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);
@@ -139,7 +139,7 @@ async fn plc_002_a_place_cannot_be_moved_inside_itself(pool: PgPool) {
     assert_eq!(error(&refused).1, "VALIDATION");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_003_the_operator_name_wins_over_the_geocoder_name(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let mut input = top("Our home");
@@ -164,7 +164,7 @@ async fn plc_003_the_operator_name_wins_over_the_geocoder_name(pool: PgPool) {
     assert_eq!(after["geocoderName"], "Herengracht 2");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_003_a_link_to_a_place_shows_the_operator_name_as_its_title(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);
@@ -179,7 +179,7 @@ async fn plc_003_a_link_to_a_place_shows_the_operator_name_as_its_title(pool: Pg
     assert_eq!(listed["data"]["recordLinks"][0]["targetTitle"], "Home");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_006_a_site_links_to_one_place_and_a_place_has_many_sites(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let office = id(&add(&hub, &token, top("Office")).await);
@@ -235,7 +235,7 @@ async fn plc_006_a_site_links_to_one_place_and_a_place_has_many_sites(pool: PgPo
     assert_eq!(error(&unknown).1, "NOT_FOUND");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn plc_001_each_change_has_one_audit_entry_and_no_position(pool: PgPool) {
     let (hub, token) = signed_in(&pool).await;
     let home = id(&add(&hub, &token, top("Home")).await);

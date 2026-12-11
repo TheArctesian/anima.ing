@@ -22,7 +22,7 @@ const RECHECK: Duration = Duration::from_millis(50);
 const INIT_TIMEOUT: Duration = Duration::from_secs(10);
 const FORBIDDEN: Received = Received::Closed(Some(4403));
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_the_stream_ends_at_token_expiry_by_the_hub_clock(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -43,7 +43,7 @@ async fn r_020_the_stream_ends_at_token_expiry_by_the_hub_clock(pool: PgPool) {
     assert_eq!(next_event(&mut socket).await, FORBIDDEN);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_logout_ends_the_stream_of_that_token_only(pool: PgPool) {
     set_operator(&pool).await;
     let hub = Hub::new(&pool, start());
@@ -67,7 +67,7 @@ async fn r_020_logout_ends_the_stream_of_that_token_only(pool: PgPool) {
     assert_eq!(next_event(&mut kept).await, Received::Json(event));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_operator_set_ends_every_stream(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -83,7 +83,7 @@ async fn r_020_operator_set_ends_every_stream(pool: PgPool) {
     assert_eq!(next_event(&mut socket).await, FORBIDDEN);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_a_token_that_cannot_be_checked_ends_the_stream(pool: PgPool) {
     set_operator(&pool).await;
     let token = Hub::new(&pool, start()).token().await;
@@ -96,7 +96,7 @@ async fn r_020_a_token_that_cannot_be_checked_ends_the_stream(pool: PgPool) {
     assert_eq!(next_event(&mut socket).await, Received::Closed(Some(1011)));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_020_a_client_that_never_signs_in_is_closed_with_4408(pool: PgPool) {
     let clock: Arc<dyn Clock> = Arc::new(TestClock::at(start()));
     let served = serve_watched(&pool, clock, RECHECK, Duration::from_millis(200)).await;

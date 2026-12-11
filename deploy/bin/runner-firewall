@@ -1,0 +1,97 @@
+#!/bin/sh
+# The host firewall rule of the network of the runner (K12 Section 2.4, task TH214).
+#
+# Usage: runner-firewall print | check [LISTING-FILE] | apply
+#
+# The network `runner` has a route out. Without this rule a run could reach the host, the other
+# Docker networks, the VPN (and so each device of the hub through tailscale0) and the address of
+# the cloud metadata. The rule drops every packet from the subnet of the runner to tailscale0, to
+# 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12 and 192.168.0.0/16, and
+# every packet to an address of the host. Each other packet goes to the internet. IPv6 is off on
+# the network. A source match holds because the runner has no capability to forge an address
+# (cap_drop ALL, then SETUID, SETGID and KILL only).
+#
+#   print   writes the rules (the table inet anima_runner) to standard output. It changes nothing.
+#   check   exits 0 and says "applied" when the live ruleset holds the rules of the subnet, in
+#           this table or in the table inet anima_filter of the VPS (deploy/headscale/vps/
+#           nftables.conf). Else it exits 1 and says "pending". With LISTING-FILE it reads that
+#           file, the text of `nft list ruleset`, instead of the live ruleset (tests).
+#   apply   as root: checks the rules with `nft -c`, then loads them. The table is replaced as a
+#           whole and no other table is touched, so Docker's tables stay. The rules do not
+#           survive a reboot: put the output of `print` in the boot file of nftables of the host
+#           (README, "Runner"). On the VPS use harden.sh firewall instead: it keeps the rules for
+#           boot, with a rollback.
+#
+# ANIMA_RUNNER_SUBNET sets the subnet, as in compose.yaml. Docker's own resolver in the container
+# asks the nameservers of the host from the address of the container, so they must be public: a
+# private nameserver is in the deny list (README, "Runner").
+set -eu
+
+subnet=${ANIMA_RUNNER_SUBNET:-172.30.6.0/24}
+denied="10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16"
+
+fail() {
+    echo "runner-firewall: $*" >&2
+    exit 1
+}
+
+case $subnet in
+'' | *[!0-9./]*) fail "ANIMA_RUNNER_SUBNET '$subnet' is not a network" ;;
+*) ;;
+esac
+
+rules() {
+    cat <<EOF
+table inet anima_runner
+delete table inet anima_runner
+table inet anima_runner {
+	chain forward {
+		type filter hook forward priority filter - 10; policy accept;
+		ip saddr $subnet oifname "tailscale0" drop
+		ip saddr $subnet ip daddr { $denied } drop
+	}
+	chain input {
+		type filter hook input priority filter - 10; policy accept;
+		ip saddr $subnet drop
+	}
+}
+EOF
+}
+
+# applied LISTING: the three drops of the subnet are in LISTING.
+applied() {
+    count=$(printf '%s\n' "$1" | grep -F "ip saddr $subnet" | grep -c 'drop') || true
+    [ "$count" -ge 3 ] && printf '%s\n' "$1" | grep -F "ip saddr $subnet" | grep -qF 'tailscale0'
+}
+
+case ${1:-} in
+print) rules ;;
+check)
+    if [ -n "${2:-}" ]; then
+        listing=$(cat "$2")
+    else
+        command -v nft >/dev/null 2>&1 || {
+            echo "runner-firewall: pending (nft is not installed; apply the rules of 'print' with the tool of the host)"
+            exit 1
+        }
+        listing=$(nft list ruleset 2>/dev/null) || {
+            echo "runner-firewall: pending (cannot read the ruleset; run as root)"
+            exit 1
+        }
+    fi
+    if applied "$listing"; then
+        echo "runner-firewall: applied for $subnet"
+    else
+        echo "runner-firewall: pending for $subnet: sh bin/runner-firewall apply (the VPS: harden.sh firewall)"
+        exit 1
+    fi
+    ;;
+apply)
+    [ "$(id -u)" -eq 0 ] || fail "run as root"
+    command -v nft >/dev/null 2>&1 || fail "nft is not installed; apply the output of 'print' with the tool of the host"
+    rules | nft -c -f /dev/stdin || fail "nft -c rejected the rules; nothing applied"
+    rules | nft -f /dev/stdin || fail "nft -f failed; the ruleset is unchanged"
+    echo "runner-firewall: applied for $subnet (not kept for boot: see README, Runner)"
+    ;;
+*) fail "usage: runner-firewall print | check [LISTING-FILE] | apply" ;;
+esac

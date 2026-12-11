@@ -9,7 +9,7 @@ use uuid::Uuid;
 const QUEUE: &str =
     "mutation($input:SourceBuildInput!) {queueSourceBuild(input:$input){id state attempt}}";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn connected_public_project_submits_a_pinned_source_job(pool: PgPool) {
     let kit = kit(&pool).await;
     let account = kit.connect().await;

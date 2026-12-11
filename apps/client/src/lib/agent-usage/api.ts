@@ -81,6 +81,7 @@ const AGENT_USAGE = graphql(`
         key
         shortKey
         source
+        profile
         plan
         reportedAt
         devices {
@@ -214,6 +215,8 @@ export interface AgentAccount {
   readonly key: string;
   readonly shortKey: string;
   readonly source: AgentSource;
+  /** The handle that the person gave the account profile on its device (OD-E37); null for the usual folder. */
+  readonly profile: string | null;
   readonly plan: string | null;
   readonly reportedAt: string;
   readonly devices: readonly NamedDevice[];

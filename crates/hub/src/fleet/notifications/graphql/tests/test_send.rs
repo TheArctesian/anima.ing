@@ -68,7 +68,7 @@ async fn outbox_rows(pool: &PgPool) -> i64 {
         .unwrap()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_test_notification_is_sent_at_once_and_logged(pool: PgPool) {
     start(&pool).await;
     let (server, egress, hooks) = answering_hook(&pool, NO_CONTENT).await;
@@ -92,7 +92,7 @@ async fn not_004_a_test_notification_is_sent_at_once_and_logged(pool: PgPool) {
     assert_eq!(stored, [delivery]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_005_a_test_notification_is_audited_once_without_a_secret(pool: PgPool) {
     start(&pool).await;
     let (_server, egress, hooks) = answering_hook(&pool, NO_CONTENT).await;
@@ -123,7 +123,7 @@ async fn log_005_a_test_notification_is_audited_once_without_a_secret(pool: PgPo
     assert_no_secret(&recorded(&pool).await);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_failed_test_is_answered_as_a_delivery_with_its_reason(pool: PgPool) {
     start(&pool).await;
     let (_server, egress, hooks) = answering_hook(
@@ -149,7 +149,7 @@ async fn not_004_a_failed_test_is_answered_as_a_delivery_with_its_reason(pool: P
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_test_to_a_silent_target_ends_within_the_time_limit(pool: PgPool) {
     start(&pool).await;
     let (server, egress) = target(|_| Behaviour::Silent).await;
@@ -184,17 +184,17 @@ async fn assert_silent_target_times_out(pool: &PgPool, spec: fn(&Server) -> (Set
     assert_eq!(delivery.reason, Some(DeliveryReason::TimedOut));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_test_to_a_silent_ntfy_server_ends_within_the_time_limit(pool: PgPool) {
     assert_silent_target_times_out(&pool, ntfy).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_test_to_a_silent_mail_server_ends_within_the_time_limit(pool: PgPool) {
     assert_silent_target_times_out(&pool, email).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_test_to_a_silent_apprise_server_ends_within_the_time_limit(pool: PgPool) {
     // DISCORD is a stateless URL the hub permits, so the send reaches the server.
     assert_silent_target_times_out(&pool, |server| apprise(server, &[DISCORD])).await;
@@ -205,7 +205,7 @@ fn not_004_the_send_time_limit_is_8_seconds() {
     assert_eq!(TIME_LIMIT, SPEC_LIMIT);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn not_004_a_test_through_no_such_channel_is_not_found_and_records_nothing(pool: PgPool) {
     start(&pool).await;
     let (_server, egress, _) = answering_hook(&pool, NO_CONTENT).await;
@@ -222,7 +222,7 @@ async fn not_004_a_test_through_no_such_channel_is_not_found_and_records_nothing
     assert_eq!(deliveries.len(), 0);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_005_a_test_whose_request_is_dropped_after_the_target_has_it_is_still_recorded(
     pool: PgPool,
 ) {

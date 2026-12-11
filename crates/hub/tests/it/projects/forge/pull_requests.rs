@@ -12,7 +12,7 @@ const LIST: &str = "query($repository: ID!, $first: Int, $after: String, $state:
     baseBranch fromFork headRepository labels comments createdAt updatedAt mergedAt url body \
     bodyCut } } pageInfo { hasNextPage endCursor } read { at stale problem } } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_the_list_comes_back_in_k1_shape(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -59,7 +59,7 @@ async fn prj_031_the_list_comes_back_in_k1_shape(pool: PgPool) {
     assert!(forge.heard("/pulls")[0].contains("state=all"));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_pages_go_forward_to_the_end_one_github_page_at_a_time(pool: PgPool) {
     let forge = forge(&pool).await;
     let page =
@@ -96,7 +96,7 @@ async fn prj_031_pages_go_forward_to_the_end_one_github_page_at_a_time(pool: PgP
     assert!(heard[1].contains("page=2"), "{heard:?}");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_006_a_bad_first_or_cursor_is_validation(pool: PgPool) {
     let forge = forge(&pool).await;
     for variables in [
@@ -117,7 +117,7 @@ async fn api_006_a_bad_first_or_cursor_is_validation(pool: PgPool) {
 const MERGEABILITY: &str = "query($repository: ID!) { pullRequests(repository: $repository) { \
     edges { node { number mergeability { state canMerge } } } } }";
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_each_mergeable_state_maps_to_one_state_and_only_clean_can_merge(pool: PgPool) {
     let forge = forge(&pool).await;
     let cases: [(Value, Value, bool, &str, bool); 11] = [
@@ -171,7 +171,7 @@ async fn prj_033_each_mergeable_state_maps_to_one_state_and_only_clean_can_merge
     assert_eq!(missing, json!({ "data": { "pullRequest": null } }));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_checks_count_runs_and_statuses_of_the_head_commit(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/pulls", &json!([pull(1, "open"), pull(2, "open")]));
@@ -215,7 +215,7 @@ async fn prj_032_checks_count_runs_and_statuses_of_the_head_commit(pool: PgPool)
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_merge_methods_are_those_the_repository_allows(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/pulls", &json!([]));

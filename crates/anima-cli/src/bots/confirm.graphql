@@ -1,0 +1,17 @@
+# `anima code bot confirm`.
+mutation BotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) {
+  confirmBotTerms(id: $id, revision: $revision, hubLoad: $hubLoad) {
+    id
+    name
+    handle
+    program
+    place { anyDevice deviceId folder }
+    state
+    reason
+    revision
+    activeRun
+    skippedWhilePaused
+    askers { account login }
+    terms { confirmedAt revision }
+  }
+}

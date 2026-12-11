@@ -100,18 +100,18 @@ pub async fn kit(pool: &PgPool) -> Kit {
 }
 
 pub async fn kit_with(pool: &PgPool, stub: Stub, transport: Transport) -> Kit {
-    kit_of(pool, (stub, transport), provider_github::DECLARATION).await
+    kit_of(pool, (stub, transport), &provider_github::DECLARATION).await
 }
 
 pub async fn kit_of(
     pool: &PgPool,
     (stub, transport): (Stub, Transport),
-    declaration: Declaration,
+    declaration: &Declaration,
 ) -> Kit {
     intake::make_table(pool).await;
     set_operator(pool).await;
     let intake = StubIntake::default();
-    let registry = Registry::new(vec![declaration], vec![Arc::new(intake.clone())]);
+    let registry = Registry::new(vec![*declaration], vec![Arc::new(intake.clone())]);
     let reach = Reach::new(registry, transport);
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
     let parts = Dependencies {

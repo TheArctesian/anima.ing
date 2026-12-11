@@ -52,7 +52,7 @@ pub async fn published(feed: &Feed, accepts: impl Fn(&Picture) -> bool) {
     assert!(waited.await.is_ok(), "no picture in time");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_008_no_log_line_holds_status_text(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();
@@ -151,7 +151,7 @@ async fn create_ping_check(hub: &Hub, token: &str, device: &str) {
     data(hub, token, query, json!({ "input": input })).await;
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_005_vpn_is_null_without_a_proxy(pool: PgPool) {
     let feed = Feed::new();
     let (hub, token) = hub_reading(&pool, &feed, None).await;
@@ -164,7 +164,7 @@ async fn vpn_005_vpn_is_null_without_a_proxy(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_009_vpn_returns_each_site_with_router_state_and_path(pool: PgPool) {
     let feed = Feed::new();
     let (hub, token) = hub_reading(&pool, &feed, None).await;
@@ -201,7 +201,7 @@ async fn vpn_009_vpn_returns_each_site_with_router_state_and_path(pool: PgPool) 
     assert_eq!(routes, [&json!([]), &json!(["10.10.0.0/24"])]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_011_a_peer_with_a_device_resolves_device(pool: PgPool) {
     let feed = Feed::new();
     let (hub, token) = hub_reading(&pool, &feed, None).await;
@@ -225,7 +225,7 @@ async fn vpn_011_a_peer_with_a_device_resolves_device(pool: PgPool) {
     assert_eq!(nodes[1]["tags"], json!(["tag:router", "tag:site-home"]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_005_vpn_changed_sends_the_next_picture(pool: PgPool) {
     let feed = Feed::new();
     let clock: Arc<dyn Clock> = Arc::new(FixedClock(start()));
@@ -264,7 +264,7 @@ async fn vpn_005_vpn_changed_sends_the_next_picture(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn vpn_005_an_api_key_may_read_vpn(pool: PgPool) {
     let feed = Feed::new();
     let (hub, token) = hub_reading(&pool, &feed, None).await;

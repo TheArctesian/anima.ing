@@ -17,7 +17,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn store_for_unknown_device_fails(pool: PgPool) {
@@ -28,7 +28,7 @@ async fn store_for_unknown_device_fails(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn store_failure_keeps_the_callers_transaction_usable(pool: PgPool) {
@@ -45,7 +45,7 @@ async fn store_failure_keeps_the_callers_transaction_usable(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn store_in_a_rolled_back_transaction_leaves_nothing(pool: PgPool) {
@@ -60,7 +60,7 @@ async fn store_in_a_rolled_back_transaction_leaves_nothing(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_failed_store_keeps_the_previous_secret_and_reveals_no_plaintext(pool: PgPool) {
@@ -100,7 +100,7 @@ async fn log_007_failed_store_keeps_the_previous_secret_and_reveals_no_plaintext
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn password_store_for_unknown_device_keeps_the_callers_transaction(pool: PgPool) {
@@ -129,7 +129,7 @@ async fn password_store_for_unknown_device_keeps_the_callers_transaction(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn log_007_failed_password_store_keeps_the_previous_password(pool: PgPool) {

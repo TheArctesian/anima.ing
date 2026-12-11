@@ -17,7 +17,7 @@ use super::{PVE_01, PVE_01_HOST, create, device, new_check, vault};
 macro_rules! devices_test {
     ($(async fn $name:ident($pool:ident: PgPool) $body:block)+) => {$(
         #[sqlx::test(
-            migrations = "./migrations",
+            migrator = "anima_hub::MIGRATIONS",
             fixtures(path = "../../../fixtures", scripts("devices"))
         )]
         async fn $name($pool: PgPool) $body

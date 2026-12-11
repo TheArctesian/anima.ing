@@ -1,6 +1,7 @@
 //! What a program says of the account that it uses: its name, its plan and its limits (THR-051,
 //! THR-115, THR-132). Codex gives them by `account/read`, the limit methods and their notices;
-//! Claude Code gives only its limits, in `rate_limit_event`.
+//! Claude Code gives its account in its answer to `initialize` and its limits in
+//! `rate_limit_event`.
 //!
 //! These facts stay at the machine in stage 1b: the runner keeps them in memory and gives them
 //! only to a client of the same user on the local socket. They go to no log, no notification, no
@@ -205,6 +206,34 @@ fn codex_window(key: &str, window: &Value, reached: bool) -> Option<Limit> {
         resets_at: window["resetsAt"].as_i64(),
         reached: reached && used >= 100.0,
     })
+}
+
+/// The member `account` of the answer of Claude Code to `initialize` (measured 2026-12-09 with
+/// 2.1.341): `{"email", "organization", "subscriptionType", "apiProvider"}`. The identifier is the
+/// email address in lower case, a line feed and the organization (R-785): it is
+/// [`Private`], so no log line holds it, and only the key made from it leaves the computer.
+#[must_use]
+pub fn claude_account(account: &Value) -> Option<AccountFacts> {
+    let email = account["email"]
+        .as_str()
+        .filter(|email| !email.trim().is_empty());
+    let id = email.map(|email| {
+        let organization = account["organization"].as_str().unwrap_or_default();
+        let text = format!("{}\n{organization}", email.to_lowercase());
+        Private(crate::held(&shown_keeping_lines(&text), MAX_FIELD * 2))
+    });
+    AccountFacts {
+        id,
+        name: Private::of(&account["email"]),
+        plan: plan(&account["subscriptionType"]),
+        ..AccountFacts::default()
+    }
+    .some()
+}
+
+/// [`shown`] for each line of `text`, the line feeds kept.
+fn shown_keeping_lines(text: &str) -> String {
+    text.split('\n').map(shown).collect::<Vec<_>>().join("\n")
 }
 
 /// The `rate_limit_info` of a `rate_limit_event` of Claude Code (measured 2026-11-21 with

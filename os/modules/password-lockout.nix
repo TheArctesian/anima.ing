@@ -1,10 +1,12 @@
-# Five wrong passwords lock an account for 5 minutes on the console, SSH and xrdp (OS3-R14).
-# pam_faillock counts each user's failures in /run/faillock across these services, so a reboot
-# also clears a lock. The console unlock and its terminal check the password through sudo.
-# anima-vnc is left out: x0vncserver runs as admin and cannot write the root-owned tally.
+# Five wrong passwords over SSH or xrdp lock an account for 5 minutes (OS3-R14).
+# Only the remote sign-ins count (operator, 2026-12-09): a guess from the network must not lock
+# the owner out of the physical console, so `login` and `sudo` (the console unlock and its
+# terminal) have no lockout. pam_faillock counts each user's failures in /run/faillock, so a
+# reboot also clears a lock. anima-vnc is left out: x0vncserver runs as admin and cannot write
+# the root-owned tally, and VNC is reachable only through the private network.
 { config, lib, ... }:
 let
-  services = [ "login" "sudo" "sshd" "xrdp-sesman" ];
+  services = [ "sshd" "xrdp-sesman" ];
   limits = { deny = 5; unlock_time = 300; };
   lockout = service: let
     rules = config.security.pam.services.${service}.rules;

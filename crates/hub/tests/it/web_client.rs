@@ -123,7 +123,7 @@ async fn d_2_without_a_web_root_an_unknown_path_is_404() {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn net_002_the_layer_covers_the_web_client(pool: PgPool) {
     let networks: Vec<IpNet> = vec!["10.0.0.0/8".parse().unwrap()];
     access::permit_networks(&pool, &networks).await.unwrap();

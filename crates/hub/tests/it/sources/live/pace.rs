@@ -19,7 +19,7 @@ const CANCEL_PATH: &str = "/repos/octo/widgets/test-changes/cancel_workflow_run"
 /// Long enough for a request that is free to go to reach the stub.
 const SETTLE: Duration = Duration::from_millis(300);
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_a_third_read_of_one_account_waits_for_one_of_two_to_end(pool: PgPool) {
     let (kit, id) = live_kit(&pool).await;
     let other = second_account(&kit, "78").await;
@@ -57,7 +57,7 @@ async fn prj_032_a_third_read_of_one_account_waits_for_one_of_two_to_end(pool: P
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_033_two_changes_of_one_account_are_a_second_apart_and_another_account_is_not_held(
     pool: PgPool,
 ) {

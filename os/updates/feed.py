@@ -1,11 +1,14 @@
 """Authenticate the hosted preview manifest before trusting any release fields.
 
 The rules match the device updater (crates/anima-os-update/src/feed.rs); both decide
-crates/anima-os-update/tests/feed-cases.json the same way (OS3-R15).
+crates/anima-os-update/tests/feed-cases.json the same way (OS3-R15). A device of a set of hardware
+profiles follows sets/<set>/latest.json; a device installed before the profiles follows the
+legacy feed, whose release names no set (OS3-R21, OD-AOS14 A).
 """
 import base64
 import hashlib
 import json
+from itertools import combinations
 from pathlib import Path
 import re
 import subprocess
@@ -20,6 +23,26 @@ USER_AGENT = 'AnimaOS-Updater/2'
 LONGEST_VALIDITY = 400 * 86400
 REQUIRED = {'format', 'version', 'arch', 'channel', 'system', 'sha256', 'bytes', 'unpackedBytes', 'url'}
 LIFETIME = {'issuedAt', 'expiresAt'}
+# The hardware profiles in the order of os/profiles/default.nix; a set joins its names with '-'
+# and the empty set is 'base', as crates/anima-os-hardware names them.
+PROFILES = ('amd', 'intel', 'nvidia')
+SETS = tuple('-'.join(chosen) or 'base' for size in range(len(PROFILES) + 1)
+             for chosen in combinations(PROFILES, size))
+# The set of the system with every profile: the legacy feed carries it.
+EVERY = '-'.join(PROFILES)
+
+
+def folder(profiles=None):
+    """The address under which the feed of a set, or the legacy feed (None), keeps its files."""
+    if profiles is None:
+        return CHANNEL
+    if profiles not in SETS:
+        raise ValueError('The set of hardware profiles is unknown.')
+    return CHANNEL + 'sets/' + profiles + '/'
+
+
+def feed_url(profiles=None):
+    return folder(profiles) + 'latest.json'
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -63,9 +86,11 @@ def _lifetime(release, now):
         raise ValueError('The signed update feed has expired.')
 
 
-def validate(release, now):
-    """Decide one signed payload at Unix time `now`, exactly as the device updater does."""
-    if (not isinstance(release, dict) or not REQUIRED <= release.keys() <= REQUIRED | LIFETIME
+def validate(release, now, profiles=None):
+    """Decide one signed payload at Unix time `now` for a device of the set `profiles`, or for a
+    device installed before the profiles (None), exactly as the device updater does."""
+    if (not isinstance(release, dict) or not REQUIRED <= release.keys() <= REQUIRED | LIFETIME | {'profiles'}
+            or release.get('profiles') != profiles
             or type(release['format']) is not int or release['format'] != 1
             or release['arch'] != 'x86_64-linux' or release['channel'] != 'preview'
             or not isinstance(release['version'], str) or not re.fullmatch(r'[0-9]{14}', release['version'])
@@ -74,13 +99,13 @@ def validate(release, now):
             or not isinstance(release['sha256'], str) or not re.fullmatch(r'[a-f0-9]{64}', release['sha256'])
             or not _whole(release['bytes'], 1, 32 * 1024**3)
             or not _whole(release['unpackedBytes'], 1, 80 * 1024**3)
-            or release['url'] != CHANNEL + release['version'] + '/system.nar.xz'):
+            or release['url'] != folder(profiles) + release['version'] + '/system.nar.xz'):
         raise ValueError('The signed release is not compatible with this preview.')
     _lifetime(release, now)
     return release
 
 
-def verify(envelope, key=KEY, now=None):
+def verify(envelope, key=KEY, now=None, profiles=None):
     try:
         signed = json.loads(envelope, object_pairs_hook=_unique)
         if not isinstance(signed, dict) or signed.keys() != {'payload', 'signature'}:
@@ -94,7 +119,7 @@ def verify(envelope, key=KEY, now=None):
             if result.returncode:
                 raise ValueError('Update signature verification failed.')
         release = json.loads(payload, object_pairs_hook=_unique)
-        return validate(release, int(time.time()) if now is None else now)
+        return validate(release, int(time.time()) if now is None else now, profiles)
     except (KeyError, TypeError, json.JSONDecodeError) as error:
         raise ValueError('The update feed is invalid.') from error
 

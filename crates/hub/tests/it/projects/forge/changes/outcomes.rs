@@ -38,7 +38,7 @@ type Case<'a> = (
     &'static str,
 );
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool) {
     let forge = forge(&pool).await;
     let reset = (start() + TimeDelta::minutes(15)).timestamp().to_string();
@@ -122,7 +122,7 @@ async fn od_e14_each_answer_has_its_code_words_and_recorded_outcome(pool: PgPool
     assert_eq!(severities, vec!["warning".to_owned(); 8]);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_dropped_answer_is_unknown_recorded_and_sent_once(pool: PgPool) {
     let forge = forge(&pool).await;
     forge
@@ -158,7 +158,7 @@ async fn od_e14_a_dropped_answer_is_unknown_recorded_and_sent_once(pool: PgPool)
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn od_e14_a_change_github_made_that_cannot_be_recorded_is_internal(pool: PgPool) {
     let forge = forge(&pool).await;
     let path = format!("{BASE}/issues");
@@ -178,7 +178,7 @@ async fn od_e14_a_change_github_made_that_cannot_be_recorded_is_internal(pool: P
     assert!(events(&pool).await.is_empty(), "nothing");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_028_a_change_that_may_have_been_made_and_cannot_be_recorded_says_so(pool: PgPool) {
     let forge = forge(&pool).await;
     let path = format!("{BASE}/issues/5/comments");
@@ -201,7 +201,7 @@ async fn prj_028_a_change_that_may_have_been_made_and_cannot_be_recorded_says_so
     assert_eq!(audits(&pool).await, Vec::<Value>::new());
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_028_a_sent_change_is_recorded_even_when_the_client_goes_away(pool: PgPool) {
     let forge = forge(&pool).await;
     let path = format!("{BASE}/issues");

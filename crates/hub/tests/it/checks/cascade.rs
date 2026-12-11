@@ -9,7 +9,7 @@ use super::{
 };
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices", "checks"))
 )]
 async fn dev_015_deleting_a_device_removes_its_checks_and_uptime_but_keeps_heartbeats(

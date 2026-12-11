@@ -153,7 +153,7 @@ fn malformed() -> Vec<(Request, &'static str, Refusal)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_007_a_connection_test_input_that_does_not_parse_never_quotes_its_credential(
@@ -198,7 +198,7 @@ async fn refused_without_quoting(schema: &TestSchema, hardened: bool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_007_a_credential_that_fails_its_checks_is_named_not_quoted(pool: PgPool) {
@@ -219,7 +219,7 @@ async fn log_007_a_credential_that_fails_its_checks_is_named_not_quoted(pool: Pg
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn log_007_a_test_that_signs_in_logs_no_secret_and_no_remote_text(pool: PgPool) {

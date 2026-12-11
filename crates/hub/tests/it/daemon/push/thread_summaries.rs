@@ -32,7 +32,7 @@ async fn receipt(daemons: &Daemons, token: &str, batch: &Value) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn thread_summaries_acknowledge_retries_without_rolling_back_state(pool: PgPool) {
@@ -77,7 +77,7 @@ async fn thread_summaries_acknowledge_retries_without_rolling_back_state(pool: P
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn thread_summaries_are_scoped_to_the_authenticated_device(pool: PgPool) {
@@ -100,7 +100,7 @@ async fn thread_summaries_are_scoped_to_the_authenticated_device(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn malformed_thread_summary_is_refused_with_the_whole_batch(pool: PgPool) {

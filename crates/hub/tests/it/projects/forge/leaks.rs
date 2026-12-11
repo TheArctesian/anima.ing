@@ -13,7 +13,7 @@ fn hostile(field: &str) -> String {
     format!("{MARK}-{field} <img src=x onerror=alert(1)>\u{0}\u{1b}[31m\u{202e}&amp;\r\n</td>")
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn log_007_github_text_comes_back_unchanged_and_is_never_logged(pool: PgPool) {
     let capture = Capture::default();
     let writer = capture.clone();

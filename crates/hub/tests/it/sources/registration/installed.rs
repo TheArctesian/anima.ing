@@ -36,7 +36,7 @@ fn assert_connected_page(browser: &Browser, page: &Answer) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_the_bound_browser_gets_the_connected_page_when_the_watch_finds_the_installation(
     pool: PgPool,
 ) {
@@ -53,7 +53,7 @@ async fn prj_041_the_bound_browser_gets_the_connected_page_when_the_watch_finds_
     assert_eq!(shown(&served.kit).await["phase"], "CONNECTED");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_the_bound_browser_gets_the_connected_page_while_the_watch_stores(pool: PgPool) {
     let served = served_waiting(&pool, Duration::from_millis(50), Duration::from_secs(10)).await;
     let stub = &served.kit.stub;
@@ -76,7 +76,7 @@ async fn prj_041_the_bound_browser_gets_the_connected_page_while_the_watch_store
     assert_connected_page(&browser, &back);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_041_an_attempt_that_does_not_end_within_the_bound_gets_the_finishing_page(
     pool: PgPool,
 ) {

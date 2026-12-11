@@ -1,0 +1,11 @@
+query CatalogueProfiles {
+  hardwareProfiles {
+    name
+    vendor
+    pciVendor
+    firmware
+    graphicsPackages
+    reviewed
+    notice
+  }
+}

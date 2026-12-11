@@ -1,0 +1,17 @@
+# `anima code bot change`.
+mutation BotChange($id: ID!, $revision: Int!, $input: BotInput!) {
+  changeBot(id: $id, revision: $revision, input: $input) {
+    id
+    name
+    handle
+    program
+    place { anyDevice deviceId folder }
+    state
+    reason
+    revision
+    activeRun
+    skippedWhilePaused
+    askers { account login }
+    terms { confirmedAt revision }
+  }
+}

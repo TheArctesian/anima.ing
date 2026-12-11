@@ -95,7 +95,7 @@ async fn release(
     };
     if !offered(&offer, &payload) {
         let cause = match payload {
-            Payload::Stop { .. } => Some("target_stale"),
+            Payload::Stop { .. } | Payload::StopLive { .. } => Some("target_stale"),
             Payload::Answer { .. } => Some("request_expired"),
             Payload::Prompt { .. } => None,
         };

@@ -17,6 +17,8 @@ use super::outbox::{MAX_LINE, TOO_LONG};
 use super::tree;
 use super::wire::{Event, Exit, Line, Stream, ThreadKey};
 
+mod hub_root;
+pub(in crate::threads) use hub_root::{HubPaths, Wall, check as wall_check, program_of, wall_of};
 mod inherited;
 pub(crate) mod relay;
 pub use inherited::keep_inherited_from_programs;
@@ -46,21 +48,44 @@ impl Start<'_> {
     }
 
     /// Starts the program: by its path, with no shell, with only this environment, in its
-    /// folder, in a process group of its own, with three descriptors (THR-040). The standard
-    /// library opens each other descriptor of the holder with close-on-exec.
+    /// folder, in a process group of its own, with three descriptors (THR-040), behind `wall`
+    /// when this computer has a one-click hub (R-782). The standard library opens each other
+    /// descriptor of the holder with close-on-exec.
     ///
     /// # Errors
     /// The error of the system when the program cannot start.
-    pub fn spawn(&self) -> io::Result<Child> {
-        self.command().spawn()
+    pub(in crate::threads) fn spawn(&self, wall: Option<&Wall>) -> io::Result<Child> {
+        self.command(wall).spawn()
     }
 
-    pub(super) fn command(&self) -> tokio::process::Command {
-        let mut command = tokio::process::Command::new(self.program);
+    /// Behind a wall the run gets no address of the bus of the session, and on Linux the mark
+    /// of the thread goes to the program only, so a stop of its children keeps the wall.
+    pub(in crate::threads) fn command(&self, wall: Option<&Wall>) -> tokio::process::Command {
+        let carried = wall.is_some_and(Wall::carries_the_mark);
+        let mark = self
+            .env
+            .iter()
+            .find(|(name, _)| name == super::marker::MARK);
+        let mut command = if let Some(wall) = wall {
+            let mark = mark
+                .filter(|_| carried)
+                .map(|(n, v)| (n.as_str(), v.as_str()));
+            let (program, args) = wall.command((self.program, self.args), mark);
+            let mut command = tokio::process::Command::new(program);
+            command.args(args);
+            command
+        } else {
+            let mut command = tokio::process::Command::new(self.program);
+            command.args(self.args);
+            command
+        };
+        let passed = self.env.iter().filter(|(name, _)| {
+            wall.is_none()
+                || !(name == "DBUS_SESSION_BUS_ADDRESS" || carried && name == super::marker::MARK)
+        });
         command
-            .args(self.args)
             .env_clear()
-            .envs(self.env.iter().map(|(name, value)| (name, value)))
+            .envs(passed.map(|(name, value)| (name, value)))
             .current_dir(self.folder)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())

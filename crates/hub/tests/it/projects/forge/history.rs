@@ -35,7 +35,7 @@ fn shas(nodes: &[Value]) -> Vec<String> {
         .collect()
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_commits_come_back_in_k1_shape(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -73,7 +73,7 @@ async fn prj_031_commits_come_back_in_k1_shape(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_a_long_title_and_message_are_cut_as_k1_states(pool: PgPool) {
     let forge = forge(&pool).await;
     let mut long = commit(1);
@@ -86,7 +86,7 @@ async fn prj_031_a_long_title_and_message_are_cut_as_k1_states(pool: PgPool) {
     assert_eq!(node["message"], "m".repeat(5_000));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_032_each_commit_brings_its_checks_when_selected(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/commits", &json!([commit(1), commit(2)]));
@@ -120,7 +120,7 @@ async fn prj_032_each_commit_brings_its_checks_when_selected(pool: PgPool) {
     assert_eq!(forge.heard(&format!("/commits/{}/status", sha(1))).len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_commits_page_forward_one_github_page_at_a_time(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.ok("/commits", &Value::Array((1..=100).map(commit).collect()));
@@ -152,7 +152,7 @@ async fn prj_031_commits_page_forward_one_github_page_at_a_time(pool: PgPool) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_a_ref_github_does_not_have_is_not_found(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply("/commits", super::reply(404, &[], "{}"));
@@ -166,7 +166,7 @@ async fn prj_031_a_ref_github_does_not_have_is_not_found(pool: PgPool) {
     );
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_branches_come_back_in_k1_shape_with_the_default_marked(pool: PgPool) {
     let forge = forge(&pool).await;
     forge.reply(
@@ -197,7 +197,7 @@ async fn prj_031_branches_come_back_in_k1_shape_with_the_default_marked(pool: Pg
     assert_eq!(forge.heard("/branches").len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn prj_031_releases_come_back_in_k1_shape(pool: PgPool) {
     let forge = forge(&pool).await;
     let mut releases: Value = serde_json::from_str(include_str!(

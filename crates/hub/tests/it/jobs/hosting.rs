@@ -15,7 +15,7 @@ use super::{Work, build, claim_of, report_of};
 use crate::daemon::harness::{DOCKER_HOST, PERMITTED, PVE_01};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_named_host_can_claim_a_stop_while_it_holds_a_build_and_another_mutation(pool: PgPool) {
@@ -60,7 +60,7 @@ async fn a_named_host_can_claim_a_stop_while_it_holds_a_build_and_another_mutati
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_host_attempt_keeps_its_place_during_a_lease_gap_and_never_requeues(pool: PgPool) {
@@ -95,7 +95,7 @@ async fn a_host_attempt_keeps_its_place_during_a_lease_gap_and_never_requeues(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn a_reconnecting_host_can_close_its_same_running_attempt_as_indeterminate(pool: PgPool) {
@@ -142,7 +142,7 @@ async fn a_reconnecting_host_can_close_its_same_running_attempt_as_indeterminate
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn host_refusal_is_final_and_does_not_penalize_job_capacity(pool: PgPool) {
@@ -185,7 +185,7 @@ async fn host_refusal_is_final_and_does_not_penalize_job_capacity(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn one_api_key_cannot_queue_more_than_six_actions_a_minute_or_twelve_open(pool: PgPool) {

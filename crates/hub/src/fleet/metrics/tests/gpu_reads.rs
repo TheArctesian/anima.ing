@@ -33,7 +33,7 @@ async fn store_gpus(pool: &PgPool, has_vram: [bool; 2]) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_008_readings_show_the_gpu_with_the_highest_vram_usage(pool: PgPool) {
@@ -54,7 +54,7 @@ async fn met_008_readings_show_the_gpu_with_the_highest_vram_usage(pool: PgPool)
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_007_an_integrated_gpu_gives_no_vram_reading_not_zero(pool: PgPool) {
@@ -78,7 +78,7 @@ async fn met_007_an_integrated_gpu_gives_no_vram_reading_not_zero(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_007_a_gpu_with_vram_but_no_sample_gives_no_vram_reading(pool: PgPool) {
@@ -101,7 +101,7 @@ async fn met_007_a_gpu_with_vram_but_no_sample_gives_no_vram_reading(pool: PgPoo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn d_8_a_vram_sample_older_than_the_window_gives_no_vram_reading(pool: PgPool) {
@@ -124,7 +124,7 @@ async fn d_8_a_vram_sample_older_than_the_window_gives_no_vram_reading(pool: PgP
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_007_a_vram_series_of_a_gpu_that_is_gone_is_not_shown(pool: PgPool) {
@@ -150,7 +150,7 @@ async fn met_007_a_vram_series_of_a_gpu_that_is_gone_is_not_shown(pool: PgPool) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_003_a_huge_average_in_a_bin_does_not_fail_the_chart(pool: PgPool) {

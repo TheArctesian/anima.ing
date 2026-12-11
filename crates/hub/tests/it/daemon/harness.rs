@@ -9,6 +9,7 @@ use std::{
 
 use anima_hub::{
     clock::Clock,
+    config::Config,
     fleet::{
         access,
         events::Bus,
@@ -22,6 +23,7 @@ use axum::{
     body::Body,
     extract::ConnectInfo,
     http::{Request, StatusCode, header},
+    response::Response,
 };
 use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
 use http_body_util::BodyExt as _;
@@ -56,13 +58,22 @@ impl Clock for SetClock {
 
 /// The hub's routes with the daemon routes, composed as the `main.rs` handoff is to mount them.
 pub fn app(pool: &PgPool, clock: Arc<dyn Clock>) -> Router {
+    configured(pool, clock, None)
+}
+
+/// [`app`] with `config` in place of the default configuration.
+fn configured(pool: &PgPool, clock: Arc<dyn Clock>, config: Option<Config>) -> Router {
     let bus = Bus::new(64);
-    let schema = build_schema(dependencies(pool, clock.clone(), bus.clone()));
+    let mut parts = dependencies(pool, clock.clone(), bus.clone());
+    parts.config = config.map_or(parts.config, Arc::new);
+    let reads = parts.session_reads.clone();
+    let schema = build_schema(parts);
     let daemon = daemon_router(
         (pool.clone(), bus.clone(), clock.clone()),
         Feed::new(),
         crate::hub::test_vault(),
     )
+    .layer(axum::Extension(reads))
     .layer(axum::Extension(
         anima_hub::fleet::compute::policy::model_budget as anima_hub::work::jobs::ModelPolicy,
     ))
@@ -100,6 +111,13 @@ impl Daemons {
         Self::routed(pool, now, app).await
     }
 
+    /// The hub of `config` (for example a one-click hub), with its clock at `now`.
+    pub async fn configured(pool: &PgPool, now: DateTime<Utc>, config: Config) -> Self {
+        let mut daemons = Self::at(pool, now).await;
+        daemons.router = configured(pool, daemons.clock.clone(), Some(config));
+        daemons
+    }
+
     /// The whole hub as `main.rs` serves it ([`anima_hub::all_routes`]), with its clock at `now`.
     pub async fn served(pool: &PgPool, now: DateTime<Utc>) -> Self {
         Self::routed(pool, now, served).await
@@ -132,11 +150,16 @@ impl Daemons {
         self
     }
 
-    /// Sends `request` from `from`; the status and the body text.
-    pub async fn send(&self, mut request: Request<Body>, from: &str) -> (StatusCode, String) {
+    /// Sends `request` from `from`; the whole answer, with its headers.
+    pub async fn answer(&self, mut request: Request<Body>, from: &str) -> Response {
         let peer: SocketAddr = format!("{from}:50000").parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
-        let response = self.router.clone().oneshot(request).await.unwrap();
+        self.router.clone().oneshot(request).await.unwrap()
+    }
+
+    /// Sends `request` from `from`; the status and the body text.
+    pub async fn send(&self, request: Request<Body>, from: &str) -> (StatusCode, String) {
+        let response = self.answer(request, from).await;
         let status = response.status();
         let bytes = response.into_body().collect().await.unwrap().to_bytes();
         (status, String::from_utf8_lossy(&bytes).into_owned())
@@ -313,4 +336,20 @@ pub async fn rows_of(pool: &PgPool, table: &str, device: &str) -> i64 {
         .fetch_one(pool)
         .await
         .unwrap()
+}
+
+/// An API key of `scope` (READ or WRITE) made for a script of the person, valid for 30 days
+/// from `now` (TH208).
+pub async fn api_key(daemons: &Daemons, scope: &str, now: DateTime<Utc>) -> String {
+    let made = daemons
+        .operate(
+            "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }",
+            json!({ "input": { "name": format!("sessions-{scope}"), "scope": scope,
+                "madeFor": "USER", "expiresAt": now + TimeDelta::days(30) } }),
+        )
+        .await;
+    made["data"]["createApiKey"]["secret"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no key: {made}"))
+        .to_owned()
 }

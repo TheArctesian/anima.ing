@@ -125,7 +125,7 @@ async fn check_open(
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn managed_sign_in_openings_fit_the_node_deadline_under_clock_skew(pool: PgPool) {

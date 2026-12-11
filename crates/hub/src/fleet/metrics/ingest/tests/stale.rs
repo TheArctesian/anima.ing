@@ -32,7 +32,7 @@ const STALE: &str = "The daemon on pve-01 sent no metrics for 30 seconds; they a
 const FRESH: &str = "The daemon on pve-01 sends metrics again.";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_018_stale_after_more_than_30_seconds_then_fresh_with_one_event_each_way(pool: PgPool) {
@@ -79,7 +79,7 @@ async fn met_018_stale_after_more_than_30_seconds_then_fresh_with_one_event_each
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn r_098_a_a_refused_batch_keeps_the_timer_and_an_unknown_kind_resets_it(pool: PgPool) {
@@ -126,7 +126,7 @@ async fn r_098_a_a_refused_batch_keeps_the_timer_and_an_unknown_kind_resets_it(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_018_a_daemon_that_never_pushed_is_never_marked(pool: PgPool) {
@@ -139,7 +139,7 @@ async fn met_018_a_daemon_that_never_pushed_is_never_marked(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_018_a_device_switched_away_from_the_daemon_is_marked_without_an_event(pool: PgPool) {
@@ -167,7 +167,7 @@ async fn met_018_a_device_switched_away_from_the_daemon_is_marked_without_an_eve
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn met_018_one_device_that_cannot_be_marked_does_not_keep_the_others_fresh(pool: PgPool) {

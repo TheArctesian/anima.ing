@@ -37,6 +37,18 @@ pub(super) async fn blocked(
         .map_err(Error::Jobs)
 }
 
+/// Whether the last claim of the device said that it takes work (USE-004), which a start with no
+/// person present needs (OD-THR150 B). The caller holds the device lock.
+pub(super) async fn takes_work(
+    conn: &mut PgConnection,
+    device: Uuid,
+    at: DateTime<Utc>,
+) -> Result<bool, Error> {
+    crate::work::jobs::takes_work(conn, DeviceId::from(device), at)
+        .await
+        .map_err(Error::Jobs)
+}
+
 pub(super) async fn credential_is_live(
     conn: &mut PgConnection,
     device: Uuid,
@@ -64,15 +76,34 @@ pub(super) async fn launch(
         .ok_or(Error::Refused("LAUNCH_UNKNOWN"))
 }
 
-pub(super) async fn launch_device(db: &PgPool, account: Uuid, id: Uuid) -> Result<Uuid, Error> {
+/// The device of a launch; `None` for a launch on the hub (R-780).
+pub(super) async fn launch_device(
+    conn: &mut PgConnection,
+    account: Uuid,
+    id: Uuid,
+) -> Result<Option<Uuid>, Error> {
     sqlx::query_scalar(
         "SELECT device_id FROM agent_threads.launches WHERE account_id = $1 AND launch_id = $2",
     )
     .bind(account)
     .bind(id)
-    .fetch_optional(db)
+    .fetch_optional(conn)
     .await?
     .ok_or(Error::Refused("LAUNCH_UNKNOWN"))
+}
+
+/// Whether `device` is a device of this hub whose daemon holds a token that has not expired: a
+/// node that a start can name (K8, K10 Section 6.5).
+pub(super) async fn enrolled_daemon(db: &sqlx::PgPool, device: Uuid) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM devices.devices device
+           JOIN metrics.daemons enrolled ON enrolled.device_id = device.id
+          WHERE device.id = $1 AND device.metrics_source = 'daemon'
+            AND enrolled.expires_at > clock_timestamp())",
+    )
+    .bind(device)
+    .fetch_one(db)
+    .await
 }
 
 pub(in crate::fleet) async fn operator(conn: &mut PgConnection) -> Result<Uuid, Error> {
@@ -225,4 +256,29 @@ pub(in crate::fleet) async fn clear_offers(
     .execute(conn)
     .await?;
     Ok(())
+}
+
+/// Whether `device` takes work now (USE-004): a node that "any device" may pick (THR-291).
+pub(in crate::fleet) async fn takes_work_now(db: &PgPool, device: Uuid) -> Result<bool, Error> {
+    let mut conn = db.acquire().await?;
+    let at = now(&mut conn).await?;
+    takes_work(&mut conn, device, at).await
+}
+
+/// Where the launch `launch` of `account` went, when the hub admitted it: the hub (`None`) or a
+/// node and its folder. A retry of a start on any device goes there again (THR-291).
+pub(in crate::fleet) async fn launch_place(
+    db: &PgPool,
+    account: Uuid,
+    launch: Uuid,
+) -> Result<Option<Option<(Uuid, String)>>, Error> {
+    let row: Option<(Option<Uuid>, String)> = sqlx::query_as(
+        "SELECT device_id, folder FROM agent_threads.launches \
+         WHERE account_id = $1 AND launch_id = $2",
+    )
+    .bind(account)
+    .bind(launch)
+    .fetch_optional(db)
+    .await?;
+    Ok(row.map(|(device, folder)| device.map(|device| (device, folder))))
 }

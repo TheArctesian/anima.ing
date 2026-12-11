@@ -50,7 +50,7 @@ async fn delivered(pool: &PgPool, channel: &Value, at: DateTime<Utc>, reason: Op
     .unwrap();
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn not_004_each_channel_shows_its_newest_delivery(pool: PgPool) {
     let schema = schema_for(&pool);
     let first = create(&schema, webhook("First")).await;
@@ -89,7 +89,7 @@ async fn statements_for_list(schema: &TestSchema, count: &std::sync::atomic::Ato
     count.load(Ordering::SeqCst)
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn api_005_last_delivery_costs_one_query_for_3_or_30_channels(pool: PgPool) {
     let writer = schema_for(&pool);
     let first = create(&writer, webhook("Channel 00")).await;

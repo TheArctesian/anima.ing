@@ -22,7 +22,7 @@ async fn recorded(pool: &PgPool, messages: &[&str]) {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn log_011_the_text_filter_finds_the_message_with_case_ignored(pool: PgPool) {
     recorded(
         &pool,

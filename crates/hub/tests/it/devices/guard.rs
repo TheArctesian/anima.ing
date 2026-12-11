@@ -59,7 +59,7 @@ fn operations() -> Vec<(&'static str, String)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn api_003_every_devices_operation_without_an_operator_is_unauthenticated_and_changes_nothing(

@@ -22,7 +22,7 @@ fn accept_vnc(fingerprint: &str) -> Request {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn vnc_observation_acceptance_and_storage_are_independent_of_rdp(pool: PgPool) {

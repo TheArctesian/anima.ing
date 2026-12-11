@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
+  import { usageDialog } from '$lib/agent-usage/modal/dialog.svelte';
   import { KEY_WORDS } from '../keys';
   import { STATE_MARKS, type ThreadState } from '../state';
   import { folderName, parts, programName, scratchHome, shownTitle, type Thread } from '../thread';
@@ -18,8 +18,11 @@
   const { thread, toolsOpen, state }: Props = $props();
   const timeline = $derived(parts(thread.entries));
   const clock = (at: Date | null): string => (at === null ? '' : at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }));
-  /** Agent usage with the folder of the thread chosen, when the folder has a name (THR-027). */
-  const usage = $derived(`${resolve('/agents/usage')}${thread.folder === null || scratchHome(thread.folder) !== null ? '' : `?repository=${encodeURIComponent(folderName(thread.folder))}`}`);
+  /** The Agent usage dialog with the folder of the thread chosen, when the folder has a name (THR-027). */
+  function openUsage(): void {
+    const named = thread.folder !== null && scratchHome(thread.folder) === null;
+    usageDialog.show(named && thread.folder !== null ? { ...usageDialog.query, repository: folderName(thread.folder) } : undefined);
+  }
 </script>
 
 <!-- One thread as a timeline (THR-014): prompts at the trailing side, replies, reasoning folded, the tool calls of a
@@ -28,8 +31,7 @@
   <header>
     <div class="first">
       <h2>{shownTitle(thread)}</h2>
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); only the query string is added -->
-      <a class="usage" href={usage}>Usage of this folder</a>
+      <button type="button" class="usage" onclick={openUsage}>Usage of this folder</button>
     </div>
     <p class="facts">
       <span>{programName(thread.program)}</span>
@@ -111,6 +113,11 @@
   }
 
   .usage {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
     color: var(--accent);
     font-size: var(--text-sm);
     white-space: nowrap;

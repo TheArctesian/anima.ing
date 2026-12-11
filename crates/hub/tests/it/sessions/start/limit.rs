@@ -58,7 +58,7 @@ async fn end(schema: &TestSchema, ticket: &Value) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_a_device_at_its_limit_refuses_the_next_start_until_one_ends(pool: PgPool) {
@@ -89,7 +89,7 @@ async fn own_pool(pool: &PgPool) -> PgPool {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_two_parallel_starts_at_a_limit_of_one_give_exactly_one_ticket(pool: PgPool) {
@@ -112,7 +112,7 @@ async fn ra_036_two_parallel_starts_at_a_limit_of_one_give_exactly_one_ticket(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_a_device_with_no_limit_is_never_refused(pool: PgPool) {
@@ -130,7 +130,7 @@ async fn ra_036_a_device_with_no_limit_is_never_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_a_limit_on_one_device_leaves_another_device_alone(pool: PgPool) {
@@ -174,7 +174,7 @@ async fn data(schema: &FilesSchema, query: &str, variables: Value) -> Value {
 const OPEN_FILES: &str = "mutation($id: ID!) { openFiles(sessionId: $id) { tunnelPath } }";
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_files_tickets_hold_no_session_and_never_count(pool: PgPool) {
@@ -224,7 +224,7 @@ async fn asleep_with_relay(pool: &PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_a_start_refused_at_the_limit_tries_no_wake(pool: PgPool) {
@@ -248,7 +248,7 @@ async fn ra_036_a_start_refused_at_the_limit_tries_no_wake(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_an_expired_unredeemed_ticket_frees_its_slot(pool: PgPool) {
@@ -262,7 +262,7 @@ async fn ra_036_an_expired_unredeemed_ticket_frees_its_slot(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn ra_036_a_limit_lowered_below_the_live_count_refuses_the_next_start(pool: PgPool) {

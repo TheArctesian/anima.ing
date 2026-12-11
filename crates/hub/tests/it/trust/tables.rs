@@ -2,7 +2,7 @@
 
 use sqlx::PgPool;
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn d_31_host_keys_and_server_certificates_are_in_schema_trust(pool: PgPool) {
     let tables: Vec<(String, String)> = sqlx::query_as(
         "select table_schema::text, table_name::text from information_schema.tables \
@@ -17,7 +17,7 @@ async fn d_31_host_keys_and_server_certificates_are_in_schema_trust(pool: PgPool
     assert_eq!(tables, expected);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn r_016_r_040_the_runtime_role_keeps_its_rights_on_the_moved_tables(pool: PgPool) {
     let mut checks = vec![
         (

@@ -63,7 +63,7 @@ fn rem_009_the_words_for_a_lock_screen_hold_no_private_value() {
     }
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_010_a_firing_is_queued_one_time_with_the_words_of_its_class(pool: PgPool) {
     default_channel(&pool).await;
     add(&pool, rule(workout())).await;
@@ -109,7 +109,7 @@ async fn rem_010_a_firing_is_queued_one_time_with_the_words_of_its_class(pool: P
     assert_eq!(state, "sent");
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_008_a_firing_that_no_channel_takes_is_suppressed_with_its_reason(pool: PgPool) {
     add(&pool, rule(workout())).await;
     noticed(
@@ -134,7 +134,7 @@ async fn rem_008_a_firing_that_no_channel_takes_is_suppressed_with_its_reason(po
     assert_eq!(outbox(&pool).await, []);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_005_a_rule_that_changed_before_the_send_queues_nothing(pool: PgPool) {
     default_channel(&pool).await;
     add(&pool, rule(workout())).await;
@@ -160,7 +160,7 @@ async fn rem_005_a_rule_that_changed_before_the_send_queues_nothing(pool: PgPool
     assert_eq!(reason.as_deref(), Some(RULE_CHANGED));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_008_an_open_application_gets_the_firing_and_no_channel_is_queued(pool: PgPool) {
     default_channel(&pool).await;
     add(&pool, rule(workout())).await;
@@ -209,7 +209,7 @@ async fn rem_008_an_open_application_gets_the_firing_and_no_channel_is_queued(po
     assert_eq!(outbox(&pool).await.len(), 1);
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "crate::MIGRATIONS")]
 async fn rem_008_an_open_application_takes_a_firing_that_no_channel_takes(pool: PgPool) {
     add(&pool, rule(workout())).await;
     noticed(
