@@ -20,6 +20,7 @@ use super::{
     },
 };
 
+pub mod progress;
 pub mod prune;
 pub mod removal;
 pub mod source;
@@ -34,6 +35,10 @@ pub enum Command {
     ApplyStatus(Status),
     /// List devices that currently accept Compose applies.
     ApplyTargets,
+    /// List the applies of one device that run, or that ended in the last 15 minutes.
+    Applies(progress::Applies),
+    /// Show the step lines of a managed Compose apply (needs a login).
+    ApplyLog(progress::Log),
     /// Remove an application that Anima installed, as the signed-in operator (needs a login).
     Remove(removal::Remove),
     /// Show the state of an application removal and what it took away.
@@ -57,6 +62,8 @@ impl Command {
             Self::Apply(args) => args.run(invocation).await,
             Self::ApplyStatus(args) => args.run(invocation).await,
             Self::ApplyTargets => targets(invocation).await,
+            Self::Applies(args) => args.run(invocation).await,
+            Self::ApplyLog(args) => args.run(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
             Self::ApplySource(args) => args.run(invocation).await,

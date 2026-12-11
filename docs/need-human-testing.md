@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
+| HT-NEW-h58install | An install that runs is a row of its machine group: Waiting, Pulling, Starting or Failed with its log (HSE-025, task H58) | A hub, a machine with Docker and the daemon, and the desktop or web client of a build with task H58 | Open |
 | HT-367 | The handle of each account profile on the By account card, in `anima agents usage` and in the MCP tool, on a second computer too, and the use of tokens of the threads of a profile folder counted once (AU-17, AU-18) | Two computers with the daemon, the runner of threads and the desktop application of the branch `agents/au-17-18-profile-handles`, a hub of that branch, Claude Code with a second account in a profile (HT-365 steps 1 and 2) | Open |
 | HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
@@ -8923,6 +8924,31 @@ machines and ports; they did not read a real machine.
 4. The offline machine says Offline, "The machine is offline, so the hub cannot read it."
 5. In Hosting, select Install from the catalogue on a machine group. The picker has that machine chosen, and Install
    names it, whatever its fit.
+## HT-NEW-h58install — An install that runs is a row of its machine group
+
+Status: Open. Requirement: HSE-025 (task H58 of hosted-applications-plan.md).
+
+An install that the operator starts from Deploy Compose in Hosting is a row at the top of its machine group until the
+machine reports the application. The tests use fixed applies; they did not reach a real machine.
+
+1. On a machine with Manage applications on, open Hosting > Applications and select Deploy Compose. Paste a Compose
+   file with `name: h58check` and one service, for example `image: nginx:1.27`, choose the machine and queue it.
+2. Close the dialog. At the top of the group of that machine, a row "h58check, Install from Anima" says Waiting…, then
+   Pulling…, then Starting….
+3. When the machine reports the application, the row goes, and the Compose project h58check is a row of the group.
+4. While the row runs, reload the client and open Hosting in a second client: both show the row, named Install and the
+   start of its application ID in the second. Log shows only lines `application_apply step=...` while the install runs.
+5. Queue the same file again on a different machine where the folder of h58check belongs to a different project, or
+   turn the engine off first. The row says Failed with the reason in words, with a red wash, and Dismiss removes it.
+5a. Queue a Compose file with `image: nginx:no-such-tag-h58`, and an environment file with `H58_SECRET=h58-not-shown-1`
+   that the service uses (`environment: [H58_SECRET]`). The row says Failed; Log shows the step lines and lines
+   `application_apply output: ...` with the error of the pull. Then queue a file whose service has a bad option that
+   names `${H58_SECRET}` in its command, so that Compose fails at the start. In no line of Log, of
+   `anima containers apply-log` and of `anima job get`, does `h58-not-shown-1` appear; `[hidden]` can appear.
+6. Run `anima containers applies <machine>` and `anima containers apply-log <apply ID>` with a login: they give the apply
+   and its step lines. With an API key, `apply-log` is refused (FORBIDDEN).
+7. Remove h58check after the check.
+
 ## HT-255 — The load and the numbers of each machine in Hosting > Machines
 
 Built on the branch `hosted/h50-machine-load` (task H50, HSE-017): each row of Hosting > Machines has the meters of the

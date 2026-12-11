@@ -4,6 +4,7 @@ mod cutover;
 mod health;
 mod images;
 pub(in crate::control) mod observe;
+mod output;
 pub(in crate::control) mod records;
 mod retired;
 
@@ -16,7 +17,7 @@ use anima_applications_wire::Reply;
 
 use crate::{
     Apply, Inventory, PairFile, Records, Refusal,
-    execution::{Executor, Fault, files::Store, hosting},
+    execution::{Executor, Fault, files::Store, hosting, process::TAIL_BYTES},
     forms::project_of,
     settings::Machine,
     startup::Ready,
@@ -81,9 +82,10 @@ pub(super) fn run(
         inputs,
         (deadline, permitted),
     );
+    let tail = executor.tail().take();
     drop(executor);
     if let Err(failure) = result {
-        return failure.reply();
+        return failure.reply_with(stream, &tail, &prepared.environment);
     }
     let folder = ready.paths().application(&apply.application).files();
     health::report(
@@ -179,7 +181,7 @@ fn execute(
             return Err(Refusal::LimitDisk.into());
         }
         permitted()?;
-        let pulled = images::pull(paths, request, deadline)?;
+        let pulled = images::pull(paths, request, (deadline, executor.tail()))?;
         eprintln!(
             "application_apply project={project} image_digest={}",
             pulled.digest
@@ -212,6 +214,14 @@ enum Failure {
 }
 
 impl Failure {
+    /// The reply of a failed run, after the redacted end of its Docker output (R-NEW-applyprogress).
+    fn reply_with(self, stream: &mut UnixStream, tail: &[u8], environment: &[u8]) -> Reply {
+        if let Some(text) = output::redacted(tail, environment, tail.len() >= TAIL_BYTES) {
+            let _ = wire::send(stream, &Reply::Output { text });
+        }
+        self.reply()
+    }
+
     fn reply(self) -> Reply {
         match self {
             Self::Fault(fault) => failed(fault),
