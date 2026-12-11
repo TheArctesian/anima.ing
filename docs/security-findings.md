@@ -5920,7 +5920,7 @@ migration of the other branch (a number above 0998 if H19 lands first), and its 
 Correct the comment of 0998. Add a test of the hub that inserts one row of each host work type and each device work
 type, so that a constraint that loses a clause fails on the train.
 
-State: Open.
+State: Open (corrected on the branch `hosted/h19-rollback`: the comment of 0998 is true; the hub test `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each work type and fails when a later migration loses the clause of `application_back` (measured with the 0997 of TH133 as a later migration); the rule of the order of H16, H19 and TH133 is in the row of task H19).
 
 ### SF-NEW-h19stale: After a way back, the hub still shows the newer version. Low
 
@@ -5939,7 +5939,7 @@ not publish. An operator who goes back from a bad commit can think that the bad 
 
 Needs before merge: nothing. Record the gap in the plan, or show the last done way back with the application.
 
-State: Open.
+State: Open (recorded in the row of task H19; task H63 shows each way back in History; the hub does not record the commit of the kept version, so it cannot mark the source commit back now).
 
 ### SF-NEW-h19readback: Each signed-in identity can read each way back. Low
 

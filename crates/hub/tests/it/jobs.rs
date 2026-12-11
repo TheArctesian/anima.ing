@@ -16,6 +16,7 @@ mod refusals;
 mod source;
 mod surface;
 mod validation;
+mod work_shape;
 
 use anima_hub::{
     clock::Clock as _,

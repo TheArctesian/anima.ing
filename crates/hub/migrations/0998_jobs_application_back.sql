@@ -5,9 +5,15 @@
 -- are unchanged. An apply, a way back and a removal of one application never run at the same time,
 -- so the index of the active items holds the three types.
 --
--- A different branch that also replaces `jobs_work_shape` (task TH133, `0997_jobs_device_work`)
--- must keep the clause of `application_back` when it lands after this one, and this one keeps its
--- clauses when it lands first.
+-- Each migration that adds a work type replaces `jobs_work_shape` whole, so the constraint is the
+-- one of the last migration that sqlx applies, and sqlx also applies a missing migration whose number
+-- is lower than an applied one. This one is the union of each work type on `dev` when it was written
+-- (0996) and `application_back`. Two branches also replace the constraint from 0996:
+-- `0997_jobs_device_work` (task TH133) and `0999_jobs_adopted_apply` (task H16). The branch that
+-- lands after a different one gives its migration a number above the migration of that one, and its
+-- constraint is the union of both (SF-NEW-h19shape). The hub test
+-- `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each type and fails when a
+-- clause is lost.
 --
 -- Privileges: unchanged.
 

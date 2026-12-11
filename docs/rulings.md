@@ -5758,18 +5758,32 @@ allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
 
 ## R-NEW-applicationback — The K1 addition of the way back of H19 is approved as built
 
-Operator, 2026-12-04 (CON-001). The orchestrating session asked, first-hand in its own session, about the additions to
-K1 of task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on the branch
-`hosted/h19-rollback`. Option A: approve both as built: `queueApplicationBack` and `applicationBack` are open to each
-write credential, also an API key and an MCP tool (K10 Section 6.4.12); `queueApplicationRemove` and
-`applicationRemove` are for a login or a browser session only. The operator wrote: "A is good". The recording session
-read this in the message of the orchestrating session, not in its transcript.
+Operator, 2026-12-10, first-hand (CON-001). The coordinating session asked the operator in its own session, in a
+card, about the additions to K1 of task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on
+the branch `hosted/h19-rollback`: `queueApplicationBack` and `applicationBack` are open to each write credential, also
+an API key and an MCP tool (K10 Section 6.4.12); `queueApplicationRemove` and `applicationRemove` are for a login or a
+browser session only. The operator confirmed it. This replaces the record of 2026-12-04, which a session read second
+hand in the message of a different session.
 
 It decides: the K1 addition of H19 (`ApplicationBackRequest`, `Query.applicationBack`,
 `Mutation.queueApplicationBack`) is approved as built, so CON-001 is met for it.
 
-It does not decide: the security review of the final diff by a separate reviewer (R-445), which H19 still needs before
-the merge; the human check of H19; the order of the merge (H19 merges after `hosted/h6-remove`).
+It does not decide: the human check of H19; the order of the merge of the migrations that replace `jobs_work_shape`
+(SF-NEW-h19shape).
+
+## R-NEW-h19history — History lists each way back, later
+
+Operator, 2026-12-10, first-hand in the coordinating session, in a card. The question was OD-NEW-h19history of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): should History of an application (task H20,
+`applicationWork`) list each way back of task H19? The operator answered: "Yes, add it later".
+
+It decides: History lists each way back (`application_back`). This needs a change of K1 (a member of
+`ApplicationWorkKind`), then the read of History and the client. Task H63 of the plan holds the work. Nothing is
+built now.
+
+It does not decide: the name of the new member of K1, and its text on the screen; the K1 change still needs its own
+approval (CON-001).
+
 ## R-673 — Reconcile daemon installation and managed provider sign-in
 
 The operator approved these contract corrections in chat on 2026-12-04 (CON-001).
