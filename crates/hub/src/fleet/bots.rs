@@ -6,13 +6,15 @@
 //! events of GitHub that start a run ([`events`], TH191) and the times of the schedule
 //! ([`schedule`], TH190), and keeps them waiting until [`runs`] starts them (TH193). The copies of the
 //! sign-ins that the hub keeps are [`sign_ins`], and the runner of the hub that reads them is
-//! [`runner`] (TH204). Each change writes its audit entry in its own
+//! [`runner`] (TH204). The import of the bots of other apps and the Anima bot file are
+//! [`import`] (TH222). Each change writes its audit entry in its own
 //! transaction ([`trail`]). No error, no entry and no log holds the instructions (THR-280).
 
 pub mod askers;
 pub mod definition;
 pub mod events;
 pub mod graphql;
+pub mod import;
 pub mod model;
 pub mod runner;
 pub mod runs;
