@@ -229,7 +229,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (344)
+## 4. Checks that only the operator can do (345)
 
 | Check | What |
 | --- | --- |
@@ -539,6 +539,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-365 | Account profiles of Claude Code and Codex on one computer (AU-16) |
 | HT-364 | The recipes of Claude Code and Codex on real computers (BI2a, BI2b) |
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) |
+| HT-372 | The custom social preview of a repository as the image of its project (PL4) |
 | HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
 | HT-370 | The model address on one computer (L1-11) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
