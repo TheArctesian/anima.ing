@@ -1,6 +1,6 @@
 # K4 — Remote access tunnel
 
-Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-NEW-h12contract and R-NEW-h12approval). Nothing of it is built yet.
+Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-NEW-h12contract and R-NEW-h12approval) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-NEW-h12contract: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet.
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -341,25 +341,28 @@ no session row, no ticket and no opening.
    builder token, a daemon token) and each request whose actor is Agent (a key made for an agent, or a declared
    agent) get `FORBIDDEN` (R-795, D4; D-23). The guard refuses it before the resolver, as for the roots of
    `API_KEY_REFUSED_ROOTS`, and it also refuses the token of the command line for this root.
-2. On a hosted hub: the request carries `approval`, the identifier of an approved device approval of the kind
-   `container_terminal.open` (K-E5 Section 3a), for this device and this container. With no `approval` the hub makes
+2. The device exists, has an enrolled daemon, and has a `confirmed` key (K10 Section 15.8). Else `CONFLICT` with
+   `reason` `NEEDS_DEVICE_KEY`.
+3. The daemon of the device is up for terminals: it holds the long request of K10 Section 6.4.14, or held one in the
+   last 35 seconds. Else `UNAVAILABLE` with `reason` `TERMINAL_OFF_AT_MACHINE`.
+4. `containerId` is 64 lower-case hexadecimal characters, else `VALIDATION` on `containerId`. The container is in the
+   last list of containers of the device and its state is running, else `CONFLICT` with `reason` `NOT_RUNNING`. This
+   check is for the screen; the check of the machine is the control.
+5. The limits: the session limit of the device (RA-036); 2 live container terminals for each container and 4 for each
+   machine (`CONFLICT` with `reason` `TERMINAL_LIMIT`); 6 starts in each minute for each operator and for each machine
+   (`CONFLICT` with `reason` `TOO_MANY_STARTS`). The hub counts under the transaction advisory lock of the device, as
+   Section 1 says, with a clock that it takes as a parameter.
+6. On a hosted hub, last (SF-NEW-h12approvalorder): the request carries `approval`, the identifier of an approved device approval of the kind
+   `container_terminal.open` (K-E5 Section 3a), for this device and this container. With no `approval`, and only when steps 1 to 5 pass, the hub makes
    the request and answers `FORBIDDEN` with `reason` `APPROVAL_REQUIRED` (R-795, D5). The approval is used one time,
    only by the token that asked (R-NEW-h12approval), so each open needs a new one. Until K-E5 Section 3a is built,
    `startContainerTerminal` answers `UNAVAILABLE` on a hosted hub. A hub that a person hosts asks for no approval in
    this version. Residual (R-NEW-h12approval): a stolen session of an account with no approval key can enrol the first
    key of the account and approve its own request (K-E5 Section 3a, APR-NEW-enrol); the enrolment shows on each other
    device and in the audit log.
-3. The device exists, has an enrolled daemon, and has a `confirmed` key (K10 Section 15.8). Else `CONFLICT` with
-   `reason` `NEEDS_DEVICE_KEY`.
-4. The daemon of the device is up for terminals: it holds the long request of K10 Section 6.4.14, or held one in the
-   last 35 seconds. Else `UNAVAILABLE` with `reason` `TERMINAL_OFF_AT_MACHINE`.
-5. `containerId` is 64 lower-case hexadecimal characters, else `VALIDATION` on `containerId`. The container is in the
-   last list of containers of the device and its state is running, else `CONFLICT` with `reason` `NOT_RUNNING`. This
-   check is for the screen; the check of the machine is the control.
-6. The limits: the session limit of the device (RA-036); 2 live container terminals for each container and 4 for each
-   machine (`CONFLICT` with `reason` `TERMINAL_LIMIT`); 6 starts in each minute for each operator and for each machine
-   (`CONFLICT` with `reason` `TOO_MANY_STARTS`). The hub counts under the transaction advisory lock of the device, as
-   Section 1 says, with a clock that it takes as a parameter.
+   When the request carries `approval`, the hub does steps 1 to 5 again, and then uses the approval in the same
+   transaction that writes the session row. A refusal of steps 1 to 5 does not use the approval. A refusal of the
+   machine after the session row (`REFUSED_BY_MACHINE`, Section 14.5) has used it, and the person asks again.
 
 Then the hub writes the session row (protocol `CONTAINER`) and the audit entry `session.start` with: the device and its
 name, the container identifier and name, its Compose project when it has one, the token kind, the actor kind, the
@@ -429,7 +432,9 @@ sends `end` before the close; it waits at most 2 seconds for each peer), with th
 | Hub shutdown | 1001 | `HUB_SHUTDOWN` |
 
 The client never connects again by itself after `IDLE`, `SIGNED_OUT` or `REFUSED_BY_MACHINE` (RA-054); with no `end`
-message it reads 4004, 4005 and 4006 as these reasons. On each end the hub sends `end` on the daemon leg, closes both sockets, and writes the row, the event and the audit
+message it reads 4004, 4005 and 4006 as these reasons. On a hosted hub the client never connects a container terminal
+again by itself, after any end: each open needs a new device approval (Section 14.0 step 6), so it shows the Reconnect
+button of RA-007 and starts again only when the person presses it (SF-NEW-h12reconnect). On each end the hub sends `end` on the daemon leg, closes both sockets, and writes the row, the event and the audit
 entry (Section 5). The event messages are fixed sentences, with no text of the machine.
 
 ### 14.6 Idle limit

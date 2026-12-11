@@ -4,7 +4,7 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
-Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-NEW-h12contract records as within the approved intent, and the change of K-E5 Section 3a of R-NEW-h12approval. A short re-read of the corrections by a separate reviewer comes before the build.
+Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-NEW-h12contract records as within the approved intent, and the change of K-E5 Section 3a of R-NEW-h12approval. A re-read of the corrections (2026-12-10, "Re-read of the corrections (2026-12-10)") found that the list of the rights did not read the masked and read-only paths (SF-NEW-h12systempaths) and was wider than Section 6.4.4 (SF-NEW-h12lateral); this text has those corrections too, which the second addendum to R-NEW-h12contract records. A re-read of the correction of SF-NEW-h12systempaths comes before the build.
 
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
@@ -118,7 +118,9 @@ with no hub (R-236)."
 controls the hub can open a shell, as the user of the container, in each container that the setting permits, and read
 the secrets of its application." Its last sentence becomes: "Each program of the user of the daemon can ask for the
 same with no hub (R-236), apart from a container terminal, which needs the signature of the hub (Section 15.9). Such a
-program can still take an opening that the hub signed for a person, in its 30 seconds, because it can use the daemon
+program can still take an opening that the hub signed for a person, in the 30 seconds of the opening and the 120
+seconds of tolerance of Section 15.9 (up to 150 seconds when the clocks agree, more when the clock of the machine is
+late; SF-NEW-h12window), because it can use the daemon
 token and the key of the device (Section 15.1); it then has that shell, and the log of the machine names the
 operator." (SF-NEW-h12residual)
 
@@ -852,7 +854,7 @@ closes the connection. The byte after a `ready` frame is the first byte of the s
 | The signature, `notAfter` (with the tolerance of Section 15.9) and the `terminal` that it did not see | `signature_refused` |
 | "Manage applications" is on and the pair of the hub is the recorded one (Section 6.4.2) | `applications_off` |
 | "Container terminal" is on and permits this container | `terminal_off` |
-| The engine is one whose processes the program can signal | `terminal_not_possible` |
+| The engine is one whose processes the program can signal, and its API version is one for which the list of the rights (below) was read | `terminal_not_possible` |
 | `container` is 64 lower-case hexadecimal characters, and Section 6.4.3 reaches it | `not_adopted` |
 | The container and its project are not in "Protected" | `protected` |
 | The container runs | `not_running` |
@@ -860,30 +862,47 @@ closes the connection. The byte after a `ready` frame is the first byte of the s
 | A shell from the fixed list is in the container (below) | `no_shell` |
 | The limits of the machine: 2 live terminals for each container, 4 in all, 6 starts in each minute | `terminal_limit` |
 
-**The rights of the container (SF-408, SF-NEW-h12rights).** The check is a list of what is permitted, as Section
+**The rights of the container (SF-408, SF-NEW-h12rights, SF-NEW-h12systempaths, SF-NEW-h12lateral).** The check is a list of what is permitted, as Section
 6.4.4 is. From the inspection of the container, the program accepts the container only when each of these is true;
 else it refuses it as `more_rights`:
 
 - Each mount is one of: a `tmpfs`; a named volume of the same Compose project, with the driver `local` and no driver
-  options; a bind whose source is exactly `binds/<name>` of an application that Anima installed (Section 6.4.5),
-  read-only or not. Each other bind is refused, also a read-only one: a Unix socket accepts a connection through a
+  options; a bind whose source is exactly `binds/<name>` of the application of the container (Section 6.4.5),
+  read-only or not; never a bind of a different application. Each other bind is refused, also a read-only one: a Unix socket accepts a connection through a
   read-only mount.
 - `VolumesFrom` is empty.
-- `NetworkMode` is the default, `bridge`, `none` or a named network; never `host` and never `container:<x>`.
+- `NetworkMode` is the default, `bridge`, `none` or a network of the same Compose project; never `host`, never
+  `container:<x>` and never a different named network. Each network in the inspection is `bridge`, `none` or a
+  network whose label `com.docker.compose.project` is the project of the container and whose driver is `bridge`, as
+  Section 6.4.4 permits; the program reads the label and the driver with the inspect of that network. A container
+  with no Compose project has only `bridge` or `none`.
   `PidMode`, `UTSMode`, `UsernsMode` and `CgroupnsMode` are each empty or `private`. `IpcMode` is empty, `private`,
   `shareable` or `none`; never `host` and never `container:<x>`.
 - `Privileged` is false. `CapAdd`, `Devices`, `DeviceRequests`, `DeviceCgroupRules` and `Sysctls` are each empty.
 - The runtime is the default runtime of the engine.
 - `SecurityOpt` is empty or holds only `no-new-privileges`, `no-new-privileges:true` or `no-new-privileges=true`.
+- `ReadonlyPaths` holds at least `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys` and `/proc/sysrq-trigger`.
+  `MaskedPaths` holds at least `/proc/kcore`, `/proc/keys`, `/proc/timer_list` and `/sys/firmware`. An absent, null
+  or empty list is refused: `--security-opt systempaths=unconfined` sends two empty lists and leaves no option in
+  `SecurityOpt` (SF-NEW-h12systempaths). These are the paths of the default lists of the engine that keep a root user
+  of the container from the root user of the host (for example `/proc/sys/kernel/core_pattern`); a longer list
+  passes.
+- `Annotations` is empty and `Cgroup` is empty.
 
-The program reads only the fields that it names here, and refuses the container when it cannot read one of them. A
+The list names each field of `HostConfig` that the program checks. A field of `HostConfig` that the list does not name
+is not checked. Thus the program accepts only the engine API versions for which this list was read against each field
+of `HostConfig` (it keeps the lowest and the highest such version, and answers `terminal_not_possible` for a different
+one), and a new engine API version needs a new read of the list before the program accepts it. The program refuses
+the container when it cannot read one of the fields that the list names. A
 container whose name is in "Terminal with more rights" skips this check; the screen of that setting shows the first
 rule that each such container breaks. The local terminal of the administrator
-(`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules; the build adds `CgroupnsMode`,
-the runtime and `Sysctls` to it.
+(`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules, with the same lists of paths; the build
+adds `CgroupnsMode`, the runtime, `Sysctls`, `Annotations`, `Cgroup` and the networks to it. A test inspects a
+container made with `--security-opt systempaths=unconfined` and gets `more_rights` in the program and in the local
+terminal.
 
 **The exec (SF-409, D3).** The program talks to the engine with its own code, through the real socket that it
-resolved at its start (Section 6.4.1), and makes only these calls: inspect the container; ask the state of a path of
+resolved at its start (Section 6.4.1), and makes only these calls: inspect the container; inspect a network of the container (for the rights above); ask the state of a path of
 the container; create an exec; start an exec; resize an exec; inspect an exec. It does not start the `docker` program
 for a terminal.
 
@@ -899,7 +918,9 @@ for a terminal.
 - `user` of `ready` is the user of the container as the inspection gives it, or `root` when it gives none. A value
   that is not of the form of K4 Section 14.2 is sent as `unknown`. The user is root when it is empty or when its part
   before `:` is `root` or `0` (for example `0:0`, `root:root`, `0:1000`); the screen then says that the shell runs as
-  root.
+  root. The program cannot map a name to its number with the calls above, so when the part before `:` is a name other
+  than `root`, the screen shows the name and says that the shell can run as root (SF-NEW-h12approvalorder); only a
+  number other than `0` is shown with no such note.
 
 **The stream on the socket.** After the `ready` frame, each frame on the connection is a 32-bit big-endian length, then one
 byte of kind, then the content. The length counts the byte of kind and the content, and is 1 to 65,537. Kind `0` is

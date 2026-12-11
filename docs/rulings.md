@@ -8227,6 +8227,22 @@ applications program; `notAfter` has a tolerance of 120 seconds; the residuals o
 (K10 Section 3) and of a process that leaves the session of the exec are stated; a container terminal keeps 60
 minutes of idle limit when the device has it off. The change of K-E5 that D5 needs is R-NEW-h12approval.
 
+Second addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a
+reviewer separate from the writer re-read the corrections ("Re-read of the corrections (2026-12-10)" in
+[security-findings.md](security-findings.md), SF-NEW-h12systempaths to SF-NEW-h12approvalorder). The corrections of
+that re-read only make the text stricter, within the intent of D3 of R-795 and of this ruling (CON-001), and change no
+decision: the list of the rights of K10 Section 6.4.14 requires `ReadonlyPaths` and `MaskedPaths` that hold at least
+the default paths of the engine that guard `/proc` and `/sys` (a container made with `systempaths=unconfined` is
+refused), and empty `Annotations` and `Cgroup`; a field of `HostConfig` that the list does not name is not checked, so
+the program accepts only the engine API versions for which the list was read; a bind is only of the application of the
+container, and a named network only of its own Compose project with the driver `bridge`, as K10 Section 6.4.4, which
+adds one read-only call, the inspect of a network; K10 Section 3 states the window of 30 seconds and the tolerance of
+120 seconds; on a hosted hub the client does not connect a container terminal again by itself and shows the Reconnect
+button of RA-007; the hub checks the device approval after each other check, so a refusal of a different check does
+not use it; a user name other than `root` is shown with the note that the shell can run as root. The scope of
+R-NEW-h12approval over each kind of approval, also `sealed_record.reveal`, is stated in K-E5 Section 3a and in task
+E0-6 T6 of extensions-plan.md.
+
 ## R-800 — Bots of Code: a cleaner form, any device, project groups and import
 
 The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
