@@ -38,13 +38,14 @@ fn beneath(dir: &OwnedFd, name: &OsStr, flags: OFlags) -> Result<OwnedFd, Errno>
     fs::openat2(dir, name, flags, Mode::empty(), RESOLVE)
 }
 
-/// Opens the one entry `name` of `dir`: never a link, never a path of more than one entry, never
-/// on a different file system. Linux has `openat2` for it; a Mac checks each rule itself.
+/// Opens the one entry `name` of `dir`, or `dir` again for `.`: never a link, never a parent,
+/// never a path of more than one entry, never on a different file system. Linux has `openat2`
+/// for it; a Mac checks each rule itself.
 #[cfg(not(target_os = "linux"))]
 fn beneath(dir: &OwnedFd, name: &OsStr, flags: OFlags) -> Result<OwnedFd, Errno> {
     use std::os::unix::ffi::OsStrExt as _;
     let bytes = name.as_bytes();
-    if bytes.is_empty() || bytes == b"." || bytes == b".." || bytes.contains(&b'/') {
+    if bytes.is_empty() || bytes == b".." || bytes.contains(&b'/') {
         return Err(Errno::INVAL);
     }
     let opened = fs::openat(dir, name, flags | OFlags::NOFOLLOW, Mode::empty())?;
