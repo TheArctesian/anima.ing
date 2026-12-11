@@ -229,7 +229,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (344)
+## 4. Checks that only the operator can do (346)
 
 | Check | What |
 | --- | --- |
@@ -249,7 +249,9 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-183 | Device Overview and tabs on iPad |
 | HT-148 | phone Devices, offline notice and Integrations (M2-5) |
 | HT-221 | compact Devices readings and invite enrollment on phones (M2-6) |
+| HT-NEW-macbundleapplications | The macOS bundle carries the programs of Manage applications (H33) |
 | HT-260 | The AppImage carries the programs of Manage applications (H33) |
+| HT-NEW-macapplications | Manage applications on and off on a Mac (H32) |
 | HT-230 | Manage applications on and off on Linux (H32) |
 | HT-166 | the application updates the daemon on each build (R-437, HMD-055) |
 | HT-176 | on Linux the installed daemon tells the person from an agent (DEF-015, R-315) |
