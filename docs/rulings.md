@@ -8132,3 +8132,31 @@ It decides:
 
 Task H12 now waits for the text of K4 and K10 and a new review of the findings; nothing is built. The findings stay
 Open until the build closes them.
+
+## R-NEW-h12contract — The contract text of the terminal in a running container is approved (OD-NEW-h12contract, K4 and K10)
+
+Operator, 2026-12-10 (first-hand in the coordinating session, relayed by it to the session that wrote the text; CON-001;
+task H12 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-NEW-h12terminal). The question
+was OD-NEW-h12contract: approve Section 20 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)
+as the change of K4 and K10. The operator answered: "A: approve as written".
+
+It decides:
+
+1. Section 20 is the change of K4 ([tunnel.md](../contracts/tunnel.md)): a new Section 14, the container terminal
+   tunnel, with its rows in Section 1.
+2. Section 20 is the change of K10 ([work-route.md](../contracts/work-route.md)), as version 0.10: Sections 2, 3,
+   6.4.2, 6.4.13, a new Section 6.4.14, 11, 12 and 15.9. The version number may change at the merge, because other
+   branches take 0.8 and 0.9.
+3. The additions to K1 of Section 20.10 are approved. K1 takes their exact text in the commit of the hub code that
+   serves them (CON-002), as for the key of the device (K10 Section 15.10).
+4. This ruling reverses the answer of 2026-12-05 that K10 Section 15.9 recorded, which said that the terminal does not
+   wait for task W7 and that the applications program accepts a terminal request with no signature. Each opening of a
+   container terminal now needs the signature of the key of the hub, and no container terminal opens before steps 1
+   and 3 of K10 Section 15.11 are built (R-NEW-h12terminal, D2).
+5. The five points of Section 20.12 are approved with the text: no terminal on an engine in a virtual machine in this
+   version; the list "Terminal with more rights"; the end of the session with the end of its token on each hub; the
+   limits; the K1 additions.
+6. Option B (the signature of the key of the operator at each open) is not taken.
+
+It does not decide: the build. A reviewer separate from the writer reads the text in K4 and K10 before the build; the
+build waits for steps 1 and 3 of task W7. SF-402 to SF-414 stay Open until the code exists and a reviewer reads it.

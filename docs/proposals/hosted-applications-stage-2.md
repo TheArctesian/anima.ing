@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 14. Date: 2026-12-10. Version 14 adds Section 20, the proposed text of K4, K10 and K1 for the terminal in a running container (HOST-024, task H12; R-NEW-h12terminal; OD-NEW-h12contract). Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 15. Date: 2026-12-10. Version 15 records R-NEW-h12contract: the operator approved Section 20 as written, and its text is in K4 and K10. Version 14 adds Section 20, the proposed text of K4, K10 and K1 for the terminal in a running container (HOST-024, task H12; R-NEW-h12terminal; OD-NEW-h12contract). Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -2444,9 +2444,12 @@ A reviewer separate from the writer read the first form against HOST-054, R-658 
 
 R-NEW-h12terminal (operator, 2026-12-10) decides D1 to D5 of the review of task H12 (SF-402 to SF-414 of
 [security-findings.md](../security-findings.md)) as the review recommended. It says that the text goes into K4 and
-K10 under CON-001. This section is that text. It waits for the decision OD-NEW-h12contract of
-[hosted-applications-plan.md](../plans/hosted-applications-plan.md), then for a read by a reviewer separate from the
-writer, then for the build. Nothing of it is built. No contract file has it yet.
+K10 under CON-001. This section is that text. The operator approved it as written (R-NEW-h12contract, 2026-12-10,
+"A: approve as written"), the decision OD-NEW-h12contract of
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md). The text is in K4 as Section 14 and in K10 as
+version 0.10 (Section 6.4.14 and the sentences of Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9). K1 takes the
+additions of Section 20.10 with the hub code that serves them (CON-002). Next: a read by a reviewer separate from the
+writer, then the build. Nothing of it is built.
 
 The text keeps the decisions:
 

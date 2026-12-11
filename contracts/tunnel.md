@@ -1,6 +1,6 @@
 # K4 — Remote access tunnel
 
-Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126.
+Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-NEW-h12contract (operator, 2026-12-10, CON-001; R-NEW-h12terminal) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). Nothing of it is built yet.
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -20,7 +20,9 @@ Sections 1, 5 and 6 apply to both tunnels.
 | Lifetime | 30 seconds from issue (`expiresAt` in the ticket) |
 | Use | Single use. The hub removes the token when a tunnel request presents it, valid or not |
 | Binding | Operator ID, session ID, client address. A request from another client address is refused. A ticket is valid only on the path its `tunnelPath` names |
-| `tunnelPath` | `/terminal` for SSH (Section 8). `/tunnel` for RDP and VNC (Phase 2). `/files` for a files ticket (Phase 2, Section 9) |
+| `tunnelPath` | `/terminal` for SSH (Section 8). `/tunnel` for RDP and VNC (Phase 2). `/files` for a files ticket (Phase 2, Section 9). `/container-terminal` for a terminal in a container (Section 14) |
+
+`startContainerTerminal` (Section 14) does its own checks; it gives a ticket with the same token, storage, lifetime and single use.
 
 `startSession` does these steps before it returns the ticket: checks that the device exists and SSH is enabled; checks that a host key is accepted (Section 6); inserts a `sessions.sessions` row with `started_at`; writes an audit entry `session.start`.
 
@@ -320,3 +322,94 @@ R-749 accepts the [K4 device screen and input amendment](../docs/research/agent-
 The `/device-screen` path uses the existing hub access listener and Section 1’s 30-second,
 single-use ticket. The ticket also binds the account, token identity, lease generation, enrolled
 node, and scope. The hub and node check the lease and observation before accepting input.
+
+## 14. Container terminal tunnel (HOST-024, R-NEW-h12contract)
+
+The hub does not connect to the machine. The daemon of the machine opens the leg to the hub (K10 Section 6.4.14),
+and the applications program of the machine starts the shell (K10 Section 6.4.14). No SSH connection and no `guacd`
+is used. The hub never runs `docker` and never sends a command to a device for this tunnel.
+
+### 14.1 Request
+
+`GET /container-terminal?token=<token>`, subprotocol `anima-terminal`. The rules of Section 8.1
+apply, with these changes to the refusals before the upgrade:
+
+| Case | Status |
+| --- | --- |
+| No token, unknown, used or expired token; a ticket whose `tunnelPath` is not this path | 403 |
+| A ticket of a login token: the client address differs from the ticket | 403 |
+| A ticket of a browser token: the request has no `__Host-anima` cookie of the same browser session, or the address differs | 403 |
+| Subprotocol `anima-terminal` missing | 400 (the session ends `PROTOCOL_ERROR`) |
+
+The hub compares the browser session by the identity of its token, never by a value in a log (SF-404).
+
+### 14.2 Messages
+
+The messages from the client and from the hub are those of Section 8.4, with the same first
+`resize`, the same `ping` and `end`, and the same rules. The hub adds two messages:
+
+| Direction | Message | Meaning |
+| --- | --- | --- |
+| Hub → client | `{"type":"ready","user":"<text>"}` | The shell runs. `user` is the user in the container, as the machine reports it: 1 to 64 characters of `A-Za-z0-9._-` and `:`; the hub refuses another value from the machine and ends the session `GATEWAY_ERROR` |
+| Hub → client | `{"type":"idle","seconds":60}` | The idle limit ends the session in 60 seconds (Section 14.6) |
+
+The client sends no byte before `ready`; the hub drops binary messages from the client before `ready`. The first
+`resize` gives the size of the opening (K10 Section 6.4.14). A later `resize` goes to the machine as a `resize` of
+the daemon leg.
+
+### 14.3 Opening
+
+After the first `resize`, the hub makes the opening and waits at most 10 seconds for the daemon
+to take it and open its leg, and at most 10 seconds more for `ready` or `refused`. A longer wait ends the session
+`GATEWAY_ERROR`. `endSession`, a hub shutdown or the client leaving during the opening ends the session and
+withdraws the opening.
+
+### 14.4 Limits
+
+Those of Section 8.5 for the client leg, with these changes: the row "SSH channel buffer" is
+"Queue to the daemon leg: 4 messages; queue to the client: 4 messages". The hub reads the next message of one leg
+only after the previous one went to the other leg. A slow client stops the hub reading the daemon leg, so the
+applications program stops reading the exec, and the exec waits; no buffer grows in a program.
+
+### 14.5 End of session
+
+The reasons, events and audit are those of Section 5, with these rows:
+
+| Cause | Close code | `endReason` |
+| --- | --- | --- |
+| Client closes, or `endSession` or `deleteDevice` mutation | 1000 | `OPERATOR` |
+| The shell exits, or the container stops | 1000 | `REMOTE_CLOSED` |
+| The machine refuses the opening, or ends the session for a setting (K10 Section 6.4.14) | 1000 | `REFUSED_BY_MACHINE` |
+| The daemon leg fails, is silent for 15 seconds, sends a message that is not in K10 Section 6.4.14, or the opening waits too long | 1011 | `GATEWAY_ERROR` |
+| No input from the operator for the idle limit of the device (RA-037; Section 14.6) | 4002 | `IDLE` |
+| The token that opened the session ends (sign-out, expiry, removal, the end of the browser session) | 1000 | `SIGNED_OUT` |
+| Client message not in Section 14.2, over a limit, or not UTF-8 | 1002 | `PROTOCOL_ERROR` |
+| Client silence, no first `resize`, a send that stalls | 4002 | `TIMEOUT` |
+| Hub shutdown | 1001 | `HUB_SHUTDOWN` |
+
+On each end the hub sends `end` on the daemon leg, closes both sockets, and writes the row, the event and the audit
+entry (Section 5). The event messages are fixed sentences, with no text of the machine.
+
+### 14.6 Idle limit
+
+RA-037 applies with no exception of R-432: a container terminal is never held. Only binary
+messages from the client count as input; `resize` and `ping` do not. One minute before the end the hub sends
+`{"type":"idle","seconds":60}`, and the client shows the notice with "Stay connected", which sends a binary message
+of zero bytes. The hub writes nothing to the machine for a message of zero bytes.
+
+### 14.7 What the client terminal may do
+
+Section 8.7 applies, with one change: the window title (OSC 0 and 2) is
+not shown. The tab names the container as the hub holds it, with the name of the machine. The client uses the same
+screen and the same guards as the SSH terminal, and adds no addon that reads a different escape sequence. Before
+the first open of each container terminal, the screen says that the terminal shows the secrets of the application,
+such as its environment file (SF-411).
+
+### 14.8 Tests the owners must have
+
+A fake daemon leg and a fake client run one full session: bytes both ways,
+`resize` reaching the daemon leg, `ping` both ways, `ready`, and each end cause of Section 14.5. A ticket of a
+browser token with a different browser session gets 403. A binary message before `ready` reaches no leg. An idle
+session ends with a fixed clock (the hub takes the time as a parameter). A token that ends ends the session. The
+parser of the client messages and of the daemon messages is property-tested: no input panics, and only the
+messages of this section and of K10 Section 6.4.14 are accepted. No token and no byte of the stream is in a log.
