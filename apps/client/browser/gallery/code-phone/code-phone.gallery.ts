@@ -146,6 +146,18 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await expect(page.getByRole('dialog', { name: 'Change triage' })).toBeVisible();
     },
   },
+  {
+    name: 'phone-connect',
+    open: async (page) => {
+      await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+        if (route.request().postData()?.includes('MobileRemoteTargets') !== true) return route.fallback();
+        await route.fulfill({ json: { data: { agentThreadStartTargets: [] } } });
+      });
+      await page.getByRole('button', { name: 'New thread' }).click();
+      await expect(page.getByRole('heading', { name: 'Connect a project' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Start thread' })).toBeDisabled();
+    },
+  },
   { name: 'phone-code-tab', open: async (page) => { await expect(page.getByRole('list', { name: 'Bots' })).toBeVisible(); } },
   {
     name: 'phone-bot-home',

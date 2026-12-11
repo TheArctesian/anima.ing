@@ -1,3 +1,4 @@
+import { unnamed } from './order';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ThreadEntry, ThreadSummary } from './api';
 
@@ -168,6 +169,11 @@ export function stateLabel(state: string): string {
   }
 }
 
-export function threadTitle(title: string): string {
-  return title.trim() || 'Untitled thread';
+export function threadTitle({ title, repository, program, activityAt }: ThreadSummary): string {
+  const name = title.trim();
+  if (!unnamed(name)) return name;
+  const source = repository?.trim() || (program === 'claude_code' ? 'Claude Code' : program === 'codex' ? 'Codex' : 'Conversation');
+  const at = new Date(activityAt);
+  if (!Number.isFinite(at.getTime())) return source;
+  return `${source} · ${at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
 }

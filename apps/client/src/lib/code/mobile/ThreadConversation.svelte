@@ -146,7 +146,7 @@
     {/if}
   {:else}
     <header class="conversation-heading">
-      <h1 id="mobile-thread-title">{threadTitle(summary.title)}</h1>
+      <h1 id="mobile-thread-title">{threadTitle(summary)}</h1>
       <details class="context"><summary>
         <span>{displayProgram}</span>
         <ThreadState state={conversation.pending.length > 0 ? 'needs_you' : displayedState} />

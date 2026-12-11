@@ -1,5 +1,6 @@
 <script lang="ts">
   import './requests/swipe.css';
+  import './inbox/dock.css';
   import { onDestroy, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
@@ -11,7 +12,7 @@
   import { SHELF_TITLES, type ShelfKey } from '../inbox/inbox';
   import type { MobileCodeApi, RemoteCodeApi, ThreadSummary } from './api';
   import { onReturn } from './live.svelte';
-  import { dockShelves, phoneParts } from './order';
+  import { dockShelves, phoneParts, sessionGroups } from './order';
   import { threadPlace } from '../inbox/nodes/place';
   import type { RecoveryScope } from './remote/recovery';
   import MobileBots from './bots/MobileBots.svelte';
@@ -37,7 +38,7 @@
   let query = $state('');
   let searching = $state(false);
   let threads = $state.raw<ThreadSummary[]>([]);
-  const found = $derived(threads.filter((thread) => `${thread.title} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
+  const found = $derived(threads.filter((thread) => `${threadTitle(thread)} ${thread.repository ?? ''} ${threadPlace(thread, machines)}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())));
   let more = $state<string | null>(null);
   let error = $state('');
   let busy = $state(false);
@@ -95,14 +96,14 @@
   });
 </script>
 
-{#snippet row(thread: ThreadSummary)}
+{#snippet row(thread: ThreadSummary, position = 0)}
   {@const program = thread.program === 'codex' || thread.program === 'claude_code' ? thread.program : null}
   <li>
     <div class="thread-swipe">
     <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} onclick={onopen}>
       <span class="mark">{#if program !== null}<ProgramMark {program} />{/if}</span>
       <span class="labels">
-        <strong>{threadTitle(thread.title)}</strong>
+        <strong>{position ? 'Session ' + position : threadTitle(thread)}</strong>
         <span class="meta">
           {threadPlace(thread, machines)}{thread.repository ? ` · ${thread.repository}` : ''}
           {program === null ? '' : ` · ${programName(program)}`}
@@ -114,7 +115,7 @@
       </span>
     </a>
     {#if scope}
-      <button type="button" class="pin" aria-label={`${pins?.has(thread.id) ? 'Unpin' : 'Pin'} ${threadTitle(thread.title)}`} onclick={() => scope?.togglePin(thread.id)}>
+      <button type="button" class="pin" aria-label={`${pins?.has(thread.id) ? 'Unpin' : 'Pin'} ${threadTitle(thread)}`} onclick={() => scope?.togglePin(thread.id)}>
         <CodeIcon name={pins?.has(thread.id) ? 'pin-off' : 'pin'} />
       </button>
     {/if}
@@ -125,7 +126,7 @@
   </li>
 {/snippet}
 
-<section aria-labelledby="mobile-code-title" class="inbox">
+<section aria-labelledby="mobile-code-title" class="mobile-code-inbox">
   <header>
     <h1 id="mobile-code-title">Code</h1>
     <div class="utilities">
@@ -170,9 +171,28 @@
       <ul aria-label="Pinned">{#each pinned as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
     {#if parts.active.length > 0}
-      <ul aria-label="Threads">{#each parts.active as thread (thread.id)}{@render row(thread)}{/each}</ul>
+      <ul aria-label="Threads">
+        {#each sessionGroups(parts.active) as group (group.first.id)}
+          {#if group.items.length === 1}
+            {@render row(group.first)}
+          {:else}
+            <li>
+              <details>
+                <summary>
+                  <span class="mark"><CodeIcon name="history" size="md" /></span>
+                  <span class="labels"><strong>{group.items.length} stopped sessions</strong>
+                    <span class="meta">{threadTitle(group.first)} · {threadPlace(group.first, machines)}</span>
+                  </span>
+                  <span class="disclose"><CodeIcon name="chevron-right" size="md" /></span>
+                </summary>
+                <ul>{#each group.items as thread, i (thread.id)}{@render row(thread, group.items.length - i)}{/each}</ul>
+              </details>
+            </li>
+          {/if}
+        {/each}
+      </ul>
     {/if}
-    <div class="dock">
+    <div class="thread-dock">
       {#each dockShelves(parts) as key (key)}
         <button type="button" class="shelf" aria-expanded={shelves.has(key)} onclick={() => { toggle(key); }}>
           {SHELF_TITLES[key]}<span class="count">{parts[key].length}</span>
@@ -190,7 +210,7 @@
 </section>
 
 <style>
-  .inbox { inline-size: 100%; }
+  .mobile-code-inbox { inline-size: 100%; }
 
   header {
     display: flex;
@@ -233,7 +253,10 @@
 
   li { border-block-end: var(--border-thin) solid var(--border-subtle); }
 
-  a {
+  summary::-webkit-details-marker { display: none; }
+  details[open] .disclose { transform: rotate(90deg); }
+  summary { cursor: pointer; list-style: none; }
+  a, summary {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -262,6 +285,7 @@
   .activity { justify-items: end; }
 
   strong {
+    font-size: var(--text-lg);
     overflow: hidden;
     font-weight: var(--weight-medium);
     text-overflow: ellipsis;
@@ -274,6 +298,7 @@
   }
 
   .meta {
+    font-size: var(--text-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -295,38 +320,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .dock {
-    margin-block-start: var(--space-4);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-  }
-
-  .shelf {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    inline-size: 100%;
-    min-block-size: var(--target-min-touch);
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--text-secondary);
-    font: inherit;
-    font-size: var(--text-md);
-    cursor: pointer;
-  }
-
   .search { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--space-3); background: var(--surface-base); }
   input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--target-min-touch); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-lg); }
 
-  .more {
-    inline-size: 100%;
-    min-block-size: var(--target-min-touch);
-    margin-block-start: var(--space-3);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--space-3);
-    background: var(--surface-base);
-    color: var(--text);
-  }
-
-  .more:disabled { opacity: var(--opacity-disabled); }
 </style>

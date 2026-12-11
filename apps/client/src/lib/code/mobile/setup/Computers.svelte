@@ -4,7 +4,7 @@
   import { readInboxNodes, type InboxNode } from '../../nodes/api';
   import type { StartTarget } from '../api';
 
-  const { targets }: { targets: readonly StartTarget[] } = $props();
+  const { targets, expanded }: { expanded: boolean; targets: readonly StartTarget[] } = $props();
   const hub = useHub();
   let nodes = $state.raw<readonly InboxNode[]>([]);
   let problem = $state('');
@@ -26,8 +26,8 @@
   });
 </script>
 
-<details>
-  <summary>Computers</summary>
+<details open={expanded}>
+  <summary>{expanded ? 'On this hub' : 'Computers'}</summary>
   {#if !loaded}
     <p role="status">Checking computers…</p>
   {:else if problem}

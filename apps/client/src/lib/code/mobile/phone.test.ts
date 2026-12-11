@@ -6,9 +6,10 @@ import { installAnimations } from '$lib/forms/animations.fixture';
 import type { Hub } from '$lib/hub/hub';
 import type { ControlOffer, ThreadSummary } from './api';
 import MobileCode from './MobileCode.svelte';
-import { dockShelves, phoneParts } from './order';
+import { dockShelves, phoneParts, sessionGroups } from './order';
 import { threadPlace } from '../inbox/nodes/place';
 import { choiceAnswer, stillOffered } from './remote/choice';
+import { threadTitle } from './transcript.svelte';
 import { button } from './remote/write.fixture';
 
 beforeEach(installAnimations);
@@ -172,4 +173,22 @@ it('searches older pages without losing the query or duplicating matching rows',
   await vi.waitFor(() => { expect(document.body.textContent).toContain('Checkout'); });
   expect(search.value).toBe('checkout');
   expect(requests.some((request) => request.variables['after'] === 'older')).toBe(true);
+});
+
+it('distinguishes unnamed conversations without replacing an existing title', () => {
+  const thread = summary('Named', 'stopped', NOW.toISOString());
+  expect(threadTitle(thread)).toBe('Named');
+  const unnamed = { ...thread, title: '  ' };
+  expect(threadTitle(unnamed)).toContain('Claude Code');
+  expect(threadTitle({ ...unnamed, activityAt: '2026-12-07T13:01:00Z' })).not.toBe(threadTitle(unnamed));
+  expect(threadTitle({ ...unnamed, repository: 'storefront' })).toContain('storefront');
+});
+
+it('folds only consecutive unnamed stops from the same computer and minute', () => {
+  const a = { ...summary('a', 'stopped', NOW.toISOString()), title: '' };
+  const b = { ...a, id: 'b', title: 'Untitled thread' };
+  const others = [{ ...a, deviceId: 'other' }, { ...a, title: 'Named' }, { ...a, state: 'needs_you' },
+    { ...a, activityAt: new Date(NOW.getTime() - 60000).toISOString() }];
+  const groups = sessionGroups([a, b, ...others, a]);
+  expect(groups.map(group => group.items.length)).toEqual([2, 1, 1, 1, 1, 1]);
 });

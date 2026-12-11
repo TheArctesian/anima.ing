@@ -11323,3 +11323,4 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 4. Read earlier messages while new messages arrive. Check the count and jump to the latest message. Expand a patch and compare its files with the original. Search older conversations. Repeat with large text and a screen reader.
 5. Swipe left on a thread to show Pin. Pin and unpin it. Check the Code count against the threads that need attention.
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
+7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.

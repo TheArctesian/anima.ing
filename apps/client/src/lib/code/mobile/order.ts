@@ -47,3 +47,24 @@ export function phoneParts(threads: readonly ThreadSummary[], now: Date): PhoneP
 export function dockShelves(parts: PhoneParts): readonly ShelfKey[] {
   return SHELF_ORDER.filter((key) => key === 'settled' || parts[key].length > 0);
 }
+
+export function unnamed(title: string): boolean {
+  return !title.trim() || title.trim() === 'Untitled thread';
+}
+
+/** Fold consecutive stopped imports only when their visible context and minute coincide. */
+export function sessionGroups(threads: readonly ThreadSummary[]) {
+  const groups: { first: ThreadSummary; items: ThreadSummary[] }[] = [];
+  for (const thread of threads) {
+    const group = groups.at(-1);
+    const first = group?.first;
+    if (group && first && thread.state === 'stopped' && first.state === thread.state
+      && !thread.question && !first.question && unnamed(thread.title) && unnamed(first.title)
+      && thread.deviceId === first.deviceId && thread.onHub === first.onHub
+      && thread.program === first.program && thread.repository === first.repository
+      && Math.floor(Date.parse(thread.activityAt) / 60000) === Math.floor(Date.parse(first.activityAt) / 60000)) {
+      group.items.push(thread);
+    } else groups.push({ first: thread, items: [thread] });
+  }
+  return groups;
+}

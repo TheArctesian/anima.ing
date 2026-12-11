@@ -10,6 +10,7 @@
   import { followReceipt, watchRemote } from './receipt.svelte';
   import { commandMessage, commandWaiting, confirmedThread, launchAcknowledgement, launchMessage, launchWaiting, remoteError } from './status';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import ConnectProject from '../setup/ConnectProject.svelte';
   import Computers from '../setup/Computers.svelte';
   import TargetPicker from '../setup/TargetPicker.svelte';
   import PromptComposer from './PromptComposer.svelte';
@@ -45,6 +46,8 @@
   let first = $state.raw<CommandReceipt | null>(null);
   const thread = $derived(launch.receipt === null ? null : confirmedThread(launch.receipt));
   const locked = $derived(launch.blocked);
+  const setup = $derived(loaded && !locked && !launch.pending && connection === 'connected'
+    && !offline && failure === '' && targets.length === 0);
   const ready = $derived(!offline && connection === 'connected' && !locked && !fetching
     && selected !== null && access !== '' && prompt.trim() !== '');
 
@@ -149,6 +152,9 @@
     <p role="status">{launchMessage(launch.receipt)}</p>
     <FormButton size="lg" onclick={differentThread}>Start a different thread</FormButton>
   {:else}
+    {#if setup}
+      <ConnectProject computers={() => { choosing = true; }} refresh={() => { void loadTargets(); }} />
+    {:else}
     <div class="welcome">
       <h2>What can I help with?</h2>
     </div>
@@ -160,16 +166,21 @@
         <CodeIcon name="folder" size="md" /><span>{selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1)}</span>
       </button>
     </div>
+    {/if}
     <PromptComposer expanded placeholder="Describe a task or ask a question" bind:value={prompt} label="First prompt" action={launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
+      {#if setup}
+        <span class="access-label">Draft a message while you connect</span>
+      {:else}
       <button class="agent-chip" type="button" aria-label="Choose agent and access" onclick={() => { choosing = true; }}>
         {selected === null ? 'Choose agent' : programName(selected.program)}<CodeIcon name="chevron-down" />
       </button>
       {#if access !== ''}<span class="access-label">{accessLabel}</span>{/if}
+      {/if}
     </PromptComposer>
-    <Modal open={choosing} title="Project & agent" onClose={() => { choosing = false; }} dismissible solid>
+    <Modal open={choosing} title={setup ? 'Computers' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
       <div class="remote-control code-project setup-fields">
 
-      {#if !fetching}<Computers {targets} />{/if}
+      {#if !fetching}<Computers {targets} expanded={setup} />{/if}
       {#if targets.length > 0}
         <TargetPicker {targets} {machines} {selected} disabled={locked || fetching} choose={(target) => {
           if (selected !== target) access = '';
@@ -195,7 +206,7 @@
         <p role="status">{failure || 'On your computer, connect Anima to this hub and allow remote starts for a project. Then refresh here.'}</p>
       {/if}
       <div class="remote-actions">
-        <FormButton size="lg" disabled={fetching || selected === null || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>
+        {#if !setup}<FormButton size="lg" disabled={fetching || selected === null || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
         <FormButton size="lg" tone="ghost" disabled={locked || fetching} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
       </div>
       </div>
@@ -209,9 +220,6 @@
       <p role="status">Loading targets…</p>
     {:else if connection !== 'connected'}
       <p role="status">Waiting for the hub…</p>
-    {:else if loaded && targets.length === 0}
-      <p role="status">No projects available. Connect your computer to this hub and allow remote starts for a project.</p>
-      <FormButton tone="ghost" disabled={locked} onclick={() => { void loadTargets(); }}>Refresh projects</FormButton>
     {/if}
 
     {#if launch.receipt !== null}
