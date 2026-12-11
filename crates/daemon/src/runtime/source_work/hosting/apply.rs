@@ -118,7 +118,12 @@ async fn apply(
     (held, item): (Held, &Value),
     work: Work,
 ) -> Result<End, End> {
-    let mut lease = Lease::new((authority, held), work.lease, work.lifetime);
+    let mut lease = Lease::new(
+        (authority, held),
+        work.lease,
+        work.lifetime,
+        daemon_core::wire::WorkType::ApplicationApply,
+    );
     lease.step("fetch_files");
     match lease.confirm(WorkState::Preparing).await {
         Ok(_) => (),
@@ -243,7 +248,7 @@ async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<End
                 lease.confirm(phase).await?;
             }
             Reply::Output { text } if phase == WorkState::Running => {
-                lease.output(&text);
+                lease.output(&text)?;
                 lease.confirm(phase).await?;
             }
             Reply::Applied { health } if phase == WorkState::Finishing => {

@@ -71,7 +71,12 @@ async fn back(
     (held, item): (Held, &Value),
     work: Work,
 ) -> Result<End, End> {
-    let mut lease = Lease::new((authority, held), work.lease, work.lifetime);
+    let mut lease = Lease::new(
+        (authority, held),
+        work.lease,
+        work.lifetime,
+        daemon_core::wire::WorkType::ApplicationBack,
+    );
     match lease.confirm(WorkState::Preparing).await {
         Ok(_) => (),
         Err(end @ End::Stopped(_)) => return Err(end),

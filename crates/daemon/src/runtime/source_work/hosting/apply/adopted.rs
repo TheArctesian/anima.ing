@@ -62,7 +62,12 @@ async fn adopted(
     (held, item): (Held, &Value),
     (initial, lifetime): (daemon_core::wire::Lease, Duration),
 ) -> Result<Health, End> {
-    let mut lease = Lease::new((authority, held), initial, lifetime);
+    let mut lease = Lease::new(
+        (authority, held),
+        initial,
+        lifetime,
+        daemon_core::wire::WorkType::AdoptedApply,
+    );
     let owner_deadline = Instant::now() + lifetime + TIMEOUT;
     // As a container action, the owner checks the item before the first report (K10 Section 6.4).
     let staged = time::timeout_at(lease.end(), client.stage_adopted(item))
@@ -85,5 +90,8 @@ async fn adopted(
         .await
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
-    observe(stream, &mut lease, owner_deadline).await
+    match observe(stream, &mut lease, owner_deadline).await? {
+        End::Applied(health) => Ok(health),
+        _ => Err(End::Failed("orphan")),
+    }
 }
