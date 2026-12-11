@@ -110,6 +110,7 @@ describe.skipIf(process.platform === "win32")("make-secrets owners (DB-002)", ()
       runner_token_hub: "root:10001",
       runner_token_runner: "root:10003",
       cloudflare_dns_token: "root:root",
+      routes: "root:10001",
     });
   });
 });

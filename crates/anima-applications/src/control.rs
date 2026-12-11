@@ -6,9 +6,11 @@ mod pairing;
 mod removal;
 mod restart;
 mod socket;
+#[cfg(target_os = "linux")]
 pub mod terminal;
 mod wire;
 
+#[cfg(target_os = "linux")]
 pub(crate) use apply::verify_candidate;
 pub use restart::exit_status;
 

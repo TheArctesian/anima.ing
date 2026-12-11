@@ -34,6 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
+| HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
 | HT-367 | The handle of each account profile on the By account card, in `anima agents usage` and in the MCP tool, on a second computer too, and the use of tokens of the threads of a profile folder counted once (AU-17, AU-18) | Two computers with the daemon, the runner of threads and the desktop application of the branch `agents/au-17-18-profile-handles`, a hub of that branch, Claude Code with a second account in a profile (HT-365 steps 1 and 2) | Open |
 | HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
@@ -52,6 +53,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-308 | The Hosting page of one machine: its tiles of the last hour, its applications, models, volumes and routes, Install here and Pull a model here (task H51, HSE-018) | A hub and a desktop application of the branch `hosted/h51-machine-page`, one machine with SSH on and metrics for an hour, a route to one of its applications, and a machine that takes model work | Open |
 | HT-306 | The install of a catalogue entry on a real machine (H60, R-692) | Desktop application or the Anima app in a browser, test hub, a Linux machine with Docker and the applications program | Open |
 | HT-260 | The Linux AppImage carries the programs of Manage applications and puts them beside the daemon (H33) | A Linux computer, a trial bundle of the branch `hosted/h33-bundle-applications` (`trial-bundle.sh`) and a test hub | Open |
+| HT-380 | The macOS bundle carries the programs of Manage applications, signed and notarized, and puts them beside the daemon (H33 Mac part) | A Mac, a signed trial bundle or a release candidate of the branch `hosted/h32-h33-mac` | Open |
 | HT-243 | Stripe in live mode for the hosted plans (OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058) | The Stripe account of the company, the tax registrations that the accountant names, a real card | Open |
 | HT-240 | Automated email of the account site through Scaleway (OFR-042, OFR-056, OFR-092) | The Scaleway account, the DNS of `anima.ing`, the Proton mailbox, the production settings of the account site | Open |
 | HT-238 | The DMCA agent in the directory of the US Copyright Office (OFR-078) | The account of the company at the Copyright Office | Open |
@@ -75,7 +77,10 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-231 | MCP startup with a reduced Linux environment and connection health (MI7) | Installed CLI and desktop of this branch, disposable desktop and headless accounts, coding agents | Open |
 | HT-228 | Settings navigation and editable local/shared settings file (SET-NAV, SET-FILE) | Desktop build, test account and disposable hub | Open |
 | HT-229 | Bundled WayVNC on the existing Hyprland session (LVS-W3) | Installed Linux AppImage, enrolled test device, second client and physical monitors | Open |
+| HT-378 | The last picture of a remote desktop under the end panel (SES-END, RA-088) | The desktop application of this branch on Linux and macOS, a VNC or RDP device | Open |
+| HT-381 | Screen sharing from the command line, with no desktop application (LVS-W4) | A Linux computer on Hyprland with the link and an enrolled daemon of this branch, a second enrolled device | Open |
 | HT-230 | Manage applications on and off on a Linux machine with the system Docker engine, from the terminal and from the desktop application (H32, Section 4.2 of the stage 2 proposal) | A Linux computer with the Docker engine and its Compose plug-in, the daemon enrolled as a user unit, a build of the branch `hosted/h32-applications-install` with task H33 (`dev` after both merges), and the administrator password | Open |
+| HT-379 | Manage applications on and off on a Mac with Docker Desktop, from the terminal and from the desktop application (H32 Mac part, R-799) | A Mac with Docker Desktop running for the person, an administrator password, the daemon of the branch `hosted/h32-h33-mac` enrolled at a test hub, and a signed bundle of that branch for steps 9 to 11 | Open |
 | HT-226 | Brand marks in their real colours (Phase J of ui-site-language-plan.md, UI-014) | The desktop application from a build of `ui/brand-colour` or of `dev` after its merge, signed in to a hub with devices and Hosting rows | Open |
 | HT-223 | Hosted sign-in when the system browser does not open (HMD-023, HMD-032) | Bazzite, the Linux AppImage and a disposable Anima.ing account | Open |
 | HT-202 | Old desktop files are removed after a Builds publish (R9, BLD-086) | A Builds hub with signing set up and a disposable R2 bucket | Open |
@@ -427,6 +432,48 @@ passes. Use a test account and non-sensitive desktop content.
 8. Repeat with a missing required Wayland protocol and a conflicting local port.
    Expect a useful failure and no unauthenticated or external listener.
 
+### HT-378: The last picture under the end panel (SES-END, RA-088)
+
+State: Open. Added 2026-12-09. Owner: SES-END of ui-site-language-plan.md.
+When an RDP or VNC tab stops after it showed a picture, the tab keeps that picture,
+dimmed, with the reason and Reconnect on a solid card in its middle.
+The tests run in jsdom, which draws no pixels: they prove that the picture is kept,
+that the card holds the reason and Reconnect, and that a new picture replaces it.
+They do not prove how it looks in WebKitGTK and WebKit.
+
+1. Open a VNC tab to a device, with windows on its screen. Stop the connection
+   (turn off the network of this computer, or stop screen sharing on the device).
+   Expect the last picture of the device's screen, darker, with the reason and
+   Reconnect on a card in the middle; the windows can still be seen.
+2. Click Reconnect. Expect the connection steps over the same dimmed picture, and
+   then the live screen, sharp and not dimmed.
+3. Open a tab that stops before it shows a picture (a device that is off). Expect
+   the plain panel with the reason and Reconnect, with no picture.
+4. Repeat step 1 on Linux (WebKitGTK) and on macOS, in the dark and the light
+   theme. Expect the same picture, and the card readable in each theme.
+### HT-381: Screen sharing from the command line (LVS-W4)
+
+State: Open. Added 2026-12-09. Owner: LVS-W4 of linux-screen-sharing-plan.md.
+`anima-daemon screen-sharing <on | off | state>` runs the private WayVNC host of
+LVS-W2 in the user unit `anima-screen-sharing.service`. The tests cover the command
+words, the folders, the copy of the bundle and the text of the unit. They do not
+start systemd, the compositor, the link or the hub. One run on framework
+(2026-12-09) gave `on`, `off`, `state` and the stored credential; it is not this check.
+
+1. Quit the desktop application. Run `anima-daemon screen-sharing on` from a terminal
+   of the Hyprland session, once with `--bundle <folder>` that holds `bin/wayvnc`
+   if no earlier copy exists. Expect one line that says it is on, and `state` prints `on`.
+2. From a second enrolled device, open a VNC session to this computer through Anima.
+   Expect the current desktop with no password to type.
+3. Restart the desktop application, and then update it. Expect the session to
+   continue or to connect again, and `state` to stay `on`.
+4. Log out and log in again. Expect the unit to start with the session and `state`
+   to print `on`.
+5. Run `anima-daemon screen-sharing off`. Expect the session to end, `state` to print
+   `off`, no `wayvnc` process and no listener on port 5900.
+6. Run `on` from inside the mounted app package (`$APPDIR/usr/bin/anima-daemon`).
+   Expect a refusal that names the installed `anima-daemon`.
+
 ### HT-181: the runner relay with real agent programs (TH118)
 
 State: Open. Built on `t3/implement-th118-runner-relay-hook`; not verified with a real sign-in.
@@ -604,6 +651,28 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open Add device on iOS and Android. Scan a disposable invite from a test hub. Check that Join with an invite shows the code for review and that Back returns to Devices. Scan again and confirm Join hub on the disposable device. Check that the link starts and the phone can sign in to the test hub.
 - Make another invite with an empty name. Redeem it from a test computer with a valid hostname. Check that the link device has that hostname. Repeat with a named invite and check that its explicit name takes precedence.
 
+### HT-380: The macOS bundle carries the programs of Manage applications (H33)
+
+- State: Open.
+- Built: on the branch `hosted/h32-h33-mac`, the builder, `trial-bundle.sh` and the release workflow put
+  `anima-applications` and `anima-hosting-settings` in `Anima.ing.app/Contents/MacOS/` as universal programs, signed
+  with the rest. `check-mach-o.sh` expects the two programs and refuses an entitlement on each program. The desktop
+  application copies the two programs beside its copy of `anima-daemon` in `~/.local/bin/`, as on Linux. The tests
+  check the builder's lists and the program list of `check-mach-o.sh`; no test signed, notarized or started a bundle.
+- Not covered: the daemon of the install command (`anima-install`) does not get the two programs.
+
+1. On a Mac with the Developer ID identity, run `SIGN_IDENTITY=... ANIMA_RELEASE_BUILD=1
+   apps/desktop/src-tauri/trial-bundle.sh`, or take the application of a release candidate of the branch. Expected:
+   it ends with the folders of the application and of the image.
+2. Run `apps/desktop/src-tauri/check-mach-o.sh <the .app> <Team ID>`. Expected: "check-mach-o: 10 Mach-O files"
+   or more pass, and `Contents/MacOS/` holds `anima-applications` and `anima-hosting-settings`.
+3. Run `codesign -d --entitlements - <the .app>/Contents/MacOS/anima-applications` and the same for
+   `anima-hosting-settings`. Expected: no entitlement.
+4. Notarize and staple the image (`xcrun notarytool submit ... --wait`, `xcrun stapler staple`). Expected: Accepted.
+5. Remove `~/.local/bin/anima-applications` and `~/.local/bin/anima-hosting-settings`. Start the installed application
+   with the daemon installed and enrolled. Expected: both files are in `~/.local/bin/` and `cmp` finds them equal to
+   the files in `Contents/MacOS/`.
+
 ### HT-260: The AppImage carries the programs of Manage applications (H33)
 
 - State: Open.
@@ -623,6 +692,52 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
    are in `~/.local/bin/` beside `anima-daemon`.
 5. With a daemon built from the branch `hosted/h32-applications-install` or from `dev` after its merge, do steps 3 and
    4 of HT-259 with `~/.local/bin/anima-daemon`. Expected: the same results.
+### HT-379: Manage applications on and off on a Mac (H32)
+
+- State: Open.
+- Built: on the branch `hosted/h32-h33-mac`, `anima-daemon applications on` on macOS finds the socket of the engine
+  of the person (`~/.docker/run/docker.sock` of Docker Desktop, then Colima and OrbStack) and the Docker programs,
+  makes the private folders `~/Library/Application Support/anima-applications/{applications,docker-client,socket}`
+  as the person, and then, as root after one password: copies `anima-applications` and `anima-hosting-settings`
+  from beside the daemon program to `/Library/PrivilegedHelperTools/ing.anima.applications` and
+  `ing.anima.hosting-settings`, checks that each copy is signed by the team of the daemon, writes
+  `/private/etc/anima/applications.json` (owner root, mode 0644) with `anima-hosting-settings --enable-user`, and
+  installs and starts the launch daemon `/Library/LaunchDaemons/ing.anima.applications.plist`, which runs the
+  program as the person (R-799). `off` stops and removes the launch daemon, the two programs and the
+  settings, and the person's record of the pair of a hub. The tests check the commands as text, the text of the
+  plist and the refusals; no test ran `sudo`, `osascript`, `launchctl`, `codesign` or Docker Desktop.
+- Not covered: the work of the hub on a Mac. The daemon does not yet send container work to the program on a Mac
+  (task H62 of the hosted applications plan), so no step installs an application through the hub.
+- Docker Desktop shares the home folder with its containers; Anima does not change the share list (R-807).
+
+1. Build the branch on the Mac: `cargo build --release -p anima-daemon -p anima-applications`. Put
+   `anima-applications` and `anima-hosting-settings` from `target/release/` beside the daemon that runs (for example
+   `~/.local/bin/`). The daemon must be enrolled at the test hub and run.
+2. Quit Docker Desktop. Run `anima-daemon applications on`. Expected: it ends with 1 and says that this user has no
+   Docker engine, with no password question.
+3. Start Docker Desktop and wait until it runs. Run `anima-daemon applications on`. Expected: it shows the commands
+   and asks "Set Manage applications on with sudo? [y/N]". Answer `y` and give the password one time. Expected:
+   "Manage applications is on. The applications program runs as this user with the Docker engine of this user."
+4. Run `ls -l /Library/PrivilegedHelperTools/ing.anima.* /private/etc/anima/applications.json
+   /Library/LaunchDaemons/ing.anima.applications.plist`. Expected: each file belongs to `root`, and no file can be
+   written by the group or by others.
+5. Run `sudo launchctl print system/ing.anima.applications | grep -E 'state|username'` and
+   `ls -l ~/Library/Application\ Support/anima-applications/socket/`. Expected: the state is `running`, the user name
+   is the person, and `control.sock` belongs to the person. `~/Library/Logs/Anima/anima-applications.log` holds no
+   refusal of the start checks.
+6. Run `anima-daemon applications on` again. Expected: "Manage applications is already on.", with no question.
+7. Run `anima-daemon applications off` and answer `y`. Expected: "Manage applications is off." The files of step 4
+   are gone, and `sudo launchctl print system/ing.anima.applications` finds no service. Containers that ran in
+   Docker Desktop still run.
+8. Run `on` again as in step 3. Expected: it succeeds.
+9. Run `anima-daemon applications off` and answer `y`. Install the signed bundle of the branch (HT-380),
+   open Devices, choose this Mac, open Settings and go to Hosting. Expected: the row "Manage applications" with its
+   switch off.
+10. Set the switch on. Expected: the window of the system asks for the administrator password one time. Give it.
+    Expected: the switch is on, and step 5 gives the same result.
+11. Set the switch off and close the password window with Cancel. Expected: the switch stays on, and the section says
+    that nothing changed. Set it off again and give the password. Expected: the switch is off.
+
 ### HT-230: Manage applications on and off on Linux (H32)
 
 - State: Open.
@@ -10858,6 +10973,74 @@ second user account on that computer; a shell with `psql` on the database of the
 11. Stop the listener (Ctrl+C). Run `anima model address revoke --device <identifier>`, then
     `anima model address run`. Expected: it ends with "Register the model address for this hub first.", and the item
     of step 1 is gone from the key store.
+
+## HT-382 — A real certificate for a route through DNS-01 at Cloudflare (HOST-038)
+
+Status: Open. Plan: task H22 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-038, R-302,
+OD-HOST-44 as R-798 decides it; Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)).
+
+Built on the branch `hosted/h22-dns01-cloudflare`: the issuer of the hub is the ACME flow with the challenge `DNS-01`
+when `ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE` is set (`crates/hub/src/work/routes/certificates/`). The hub writes the `TXT`
+record `_acme-challenge.<name>` through the API of Cloudflare, waits until DNS shows it, tells the authority, and
+removes the record after the order, also when the order fails. It makes its ACME account at the first order, keeps the
+key sealed in the table `routes.acme_account`, and registers at most once in each hour. The tests use doubles of the
+authority, the zone and DNS, and a scripted ACME server and a scripted API of Cloudflare on `127.0.0.1`. No test
+reached Let's Encrypt, Cloudflare or a real DNS resolver, and no test used a real token.
+
+After the review of 2026-12-10 the branch also has: the records to remove in the table `routes.acme_challenge_record`;
+the refusal of a zone that holds the public name of the hub unless `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB=true`; the checks
+of the folder `deploy/secrets/routes` in `make-secrets` and `preflight`; and the challenge zone of R-808
+(`ANIMA_ROUTES_ACME_CHALLENGE_ZONE`, `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID`). Steps 8 to 10 check these.
+
+Needs: a hub of this branch with a public address; a domain whose DNS is at Cloudflare; in Cloudflare, an API token
+with only `Zone` > `DNS` > `Edit` on that one zone; a route whose name is in that zone and is proven (HT-310 step 3); a
+shell on the host of the hub with `docker compose` and `psql` on the database of the hub.
+
+1. Make the token and the settings as `deploy/README.md`, "Route proxy", "Certificates of the routes", steps 1 to 3
+   say, with `ANIMA_ROUTES_ACME_DIRECTORY=https://acme-staging-v02.api.letsencrypt.org/directory`. Run
+   `docker compose up -d hub`.
+   Expected: `docker compose logs hub` has a line with `issuer="acme dns-01"` and no line with `certificates token file`
+   or `certificates zone`.
+2. Run `docker compose logs hub | grep -c '<the first 8 characters of the token>'`.
+   Expected: `0`. Do the same search in the output of `docker compose config` and `docker inspect` of the hub.
+   Expected: `0`; only the path `/run/secrets/routes/cloudflare_token` shows.
+3. Wait for the next round of the routes (at most 10 minutes). While it runs, look at the DNS records of the zone in
+   Cloudflare.
+   Expected: a `TXT` record `_acme-challenge.<name>` shows for less than a few minutes and then goes. No other record
+   of the zone changes.
+4. Open the page of the route in Hosting > Routes.
+   Expected: the certificate has an end date about 90 days ahead. Its issuer is the staging authority of Let's Encrypt
+   (a name with "STAGING"). `psql -c "SELECT directory_url, account_url IS NOT NULL FROM routes.acme_account"` shows one
+   row for the staging directory, with `t`.
+5. Make a route with a name outside `ANIMA_ROUTES_DNS_ZONE`, prove it, and wait for a round.
+   Expected: it gets no certificate, and no record is written in the zone of Cloudflare.
+6. In Cloudflare, roll the token (the old value stops), and do not change the file. Wait for a round with a route that
+   needs a certificate.
+   Expected: no certificate, the hub logs no token, and the next try waits longer (the failure count of the route grows).
+   Put the new value in the file and run `docker compose up -d hub`.
+7. Remove `ANIMA_ROUTES_ACME_DIRECTORY` from `deploy/.env` (production), run `docker compose up -d hub`, and remove the
+   staging certificate of the route (remove and add the route again, or wait until it is due).
+   Expected: a second row in `routes.acme_account` for the production directory, and a certificate whose issuer is
+   Let's Encrypt (R10 or a later intermediate), trusted by a browser.
+8. Run `deploy/bin/preflight`.
+   Expected: no failure for the folder `routes` (owner `root:10001`, mode `750`) and the file `cloudflare_token`
+   (owner `root:10001`, mode `440`). Run `chmod 644 deploy/secrets/routes/cloudflare_token` and run it again.
+   Expected: a failure that names the mode of the token file and does not show its content. Run `deploy/bin/make-secrets`.
+   Expected: the mode is `440` again.
+9. Set `ANIMA_ROUTES_DNS_ZONE` to the zone that holds the public name of the hub (the host of `ANIMA_PUBLIC_ORIGIN`),
+   with no `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB`, and run `docker compose up -d hub`.
+   Expected: the hub does not start, and its log names `ANIMA_ROUTES_DNS_ZONE` and `ANIMA_ROUTES_DNS_ZONE_HOLDS_HUB`
+   and no token. Put the setting back as before.
+10. Make a second zone in Cloudflare for the challenges (for example `acme.<your domain>`), a token with only
+    `Zone` > `DNS` > `Edit` on that zone, and in the zone of the route a `CNAME` from `_acme-challenge.<name>` to
+    `<name>.acme.<your domain>`. Set `ANIMA_ROUTES_ACME_CHALLENGE_ZONE` and `ANIMA_ROUTES_ACME_CHALLENGE_ZONE_ID` to
+    that zone, remove `ANIMA_ROUTES_DNS_ZONE` and `ANIMA_ROUTES_CLOUDFLARE_ZONE_ID`, put the new token in the file,
+    run `docker compose up -d hub`, and remove the certificate of the route.
+    Expected: during the next round a `TXT` record shows in the challenge zone and none in the zone of the route; the
+    route gets a new certificate. Remove the `CNAME` and remove the certificate again.
+    Expected: no certificate, and no record is written in either zone.
+
+Result: Open.
 
 ## HT-373 — A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221)
 

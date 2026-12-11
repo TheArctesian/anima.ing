@@ -15,7 +15,14 @@ use super::{
 };
 use crate::ids::{ApplicationId, DeviceId, RouteId};
 
+mod account;
 mod certificates;
+mod challenges;
+
+pub(super) use self::account::{acme_account, acme_registered, insert_acme_key, take_acme_attempt};
+pub(super) use self::challenges::{
+    challenge_records, forget_challenge_record, keep_challenge_record,
+};
 
 pub(super) use self::certificates::{
     StoredCertificate, certificate, issue_failed, issue_state, lock_warning, set_warned,

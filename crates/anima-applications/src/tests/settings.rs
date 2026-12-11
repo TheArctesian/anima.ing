@@ -202,3 +202,47 @@ fn k10_6_4_2_the_file_is_of_the_identifier_0_with_no_write_right_for_a_group_or_
         Err(NotGuarded::NotRegular)
     );
 }
+
+#[test]
+fn k10_6_4_2_the_settings_of_an_engine_of_a_user_read_back_as_written() {
+    let managed = crate::settings::Managed {
+        engine: crate::EngineKind::User,
+        socket: "/Users/ada/.docker/run/docker.sock".to_owned(),
+        docker: "/Applications/Docker.app/Contents/Resources/bin/docker".to_owned(),
+        compose: "/Applications/Docker.app/Contents/Resources/cli-plugins/docker-compose"
+            .to_owned(),
+        accepted_user: 501,
+        set_on_at: 1_795_000_000,
+    };
+    let settings = read(&managed.settings_text()).expect("the written settings are read");
+    assert_eq!(settings.managed, Some(managed));
+    assert_eq!(
+        Settings {
+            managed: None,
+            ..settings
+        },
+        Settings::after_install()
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn k10_6_4_2_only_the_administrator_writes_the_settings_of_an_engine_of_a_user() {
+    if rustix::process::geteuid().is_root() {
+        return;
+    }
+    let folder = tempfile::tempdir().expect("a folder");
+    let file = folder.path().join("applications.json");
+    let engine = crate::settings::UserEngine {
+        socket: "/Users/ada/.docker/run/docker.sock",
+        docker: "/usr/local/bin/docker",
+        compose: "/usr/local/bin/docker-compose",
+        user: 501,
+    };
+    let refused = crate::settings::install_user_engine(&file, &engine);
+    assert!(matches!(
+        refused,
+        Err(crate::settings::UserSetupError::Root)
+    ));
+    assert!(!file.exists());
+}

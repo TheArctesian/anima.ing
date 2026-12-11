@@ -113,6 +113,7 @@ pub struct FakeDns {
     pub txt: Mutex<HashMap<String, Vec<String>>>,
     pub addresses: HashMap<String, Vec<IpAddr>>,
     pub caa: HashMap<String, Vec<Caa>>,
+    pub cnames: Mutex<HashMap<String, String>>,
     pub failing: Mutex<Vec<String>>,
 }
 
@@ -135,6 +136,13 @@ impl FakeDns {
             .lock()
             .unwrap()
             .insert(name.to_owned(), texts.to_vec());
+    }
+
+    pub fn set_cname(&self, name: &str, target: &str) {
+        self.cnames
+            .lock()
+            .unwrap()
+            .insert(name.to_owned(), target.to_owned());
     }
 
     pub fn fail(&self, name: &str) {
@@ -163,6 +171,11 @@ impl Resolver for FakeDns {
     async fn caa(&self, name: &str) -> Result<Vec<Caa>, LookupFailed> {
         self.fails(name)?;
         Ok(self.caa.get(name).cloned().unwrap_or_default())
+    }
+
+    async fn cname(&self, name: &str) -> Result<Option<String>, LookupFailed> {
+        self.fails(name)?;
+        Ok(self.cnames.lock().unwrap().get(name).cloned())
     }
 }
 

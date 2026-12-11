@@ -1,4 +1,5 @@
 //! Run a managed Compose apply on the authenticated owner socket.
+#[cfg(target_os = "linux")]
 mod cutover;
 mod health;
 mod images;
@@ -6,6 +7,7 @@ pub(in crate::control) mod observe;
 pub(in crate::control) mod records;
 mod retired;
 
+#[cfg(target_os = "linux")]
 pub(crate) use cutover::verify_candidate;
 
 use std::{os::unix::net::UnixStream, time::Instant};

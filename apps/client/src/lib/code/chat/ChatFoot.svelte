@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { queueAction } from '$lib/agent-threads/live/drive';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import type { ModelLists } from '$lib/agent-threads/live/models';
@@ -31,15 +32,46 @@
   const program = $derived(thread?.row.program);
   const runState = $derived(thread?.row.state);
   const lineage = $derived(thread?.row.lineage);
-  const commandsThread = $derived(thread?.row.id === id && program === 'claude_code' && runState === 'idle' && lineage == null ? id : null);
+  const commandsThread = $derived(thread?.row.id === id && runState === 'idle' && lineage == null &&
+    (program === 'claude_code' || (program === 'codex' && thread.row.session !== null)) ? id : null);
+  const compacting = new SvelteSet<string>();
+  let compactNotice = $state<{ thread: string; words: string; warning: boolean }>();
+  const canCompact = $derived(program === 'codex' && commandsThread !== null && live?.linked === true && !compacting.has(id));
+
+  async function compact(): Promise<void> {
+    const runner = live;
+    const owner = id;
+    if (runner === null || !canCompact) return;
+    compacting.add(owner);
+    compactNotice = undefined;
+    try {
+      const answer = await runner.call({ call: 'compact', thread: owner });
+      if (runner === live && owner === id) {
+        compactNotice = {
+          thread: owner,
+          words: answer.ok ? 'Context compaction requested.' : answer.words,
+          warning: !answer.ok,
+        };
+      }
+    } finally {
+      compacting.delete(owner);
+    }
+  }
   const onCommands = $derived.by((): CommandSearch | undefined => {
     const runner = live;
     const owner = commandsThread;
+    const provider = program;
     if (runner?.linked !== true || owner === null) return undefined;
     return async () => {
       if (runner.linked !== true || commandsThread !== owner) return null;
       const answer = await runner.call({ call: 'commands', thread: owner });
-      return answer.ok && answer.outcome.outcome === 'commands' ? answer.outcome : null;
+      if (runner !== live || runner.linked !== true || commandsThread !== owner || provider !== program ||
+          !answer.ok || answer.outcome.outcome !== 'commands') return null;
+      if (provider === 'codex') {
+        const { pending, canCompact } = answer.outcome;
+        return { outcome: 'commands', pending, commands: [], ...(canCompact ? { canCompact } : {}) };
+      }
+      return { outcome: 'commands', pending: answer.outcome.pending, commands: answer.outcome.commands };
     };
   });
   const skillRoot = $derived(thread?.row.id === id && program === 'codex' && runState === 'idle' && lineage == null &&
@@ -113,10 +145,14 @@
     <p class="side">Read-only Side Chat</p>
     {#key id}<SourceTurn {lineage} {live} />{/key}
   {/if}
+  {#if compactNotice?.thread === id}
+    <p class="side" role={compactNotice.warning ? 'alert' : 'status'}>{compactNotice.words}</p>
+  {/if}
   <Composer bind:this={composer}
     row={thread?.row ?? null}
     {sources}
     {onCommands}
+    onCompact={canCompact ? compact : undefined}
     draft={id}
     {onSkills}
     onSend={send}

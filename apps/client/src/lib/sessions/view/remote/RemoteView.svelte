@@ -19,6 +19,8 @@
   import ConnectionPanel from '../steps/ConnectionPanel.svelte';
   import { playStartFeedback } from '../steps/feedback.svelte';
   import { displayScale, fillDisplay } from './fit';
+  import { lastFrame } from './frame/frame';
+  import LastFrame from './frame/LastFrame.svelte';
   import { followPixelRatio, remotePane, type RemotePane } from './pane';
   import { gatewayAsk, PROMPT_CANCELLED, PROMPT_REFUSED } from './prompt';
   import RemoteToolbar from './RemoteToolbar.svelte';
@@ -103,6 +105,9 @@
     startedAt = { width: display.widthPx, height: display.heightPx };
     void connection.connect(display);
   }
+
+  /** The last picture of the display that went; shown under the steps and the end panel while no display is (RA-088). */
+  let frame: HTMLCanvasElement | undefined = $state.raw();
 
   /** The ended panel, so that the certificate warning gives focus back to its button. */
   let ended: EndedPanel | undefined = $state();
@@ -199,6 +204,8 @@
     const gone = untrack(() => onclient?.(target));
     const sizes = protocol === 'RDP' && !viewOnly ? pane?.sendSizes(target, startedAt) : undefined;
     return () => {
+      // The tunnel goes when its stage leaves `open`; its display still holds the last picture it drew.
+      frame = lastFrame(display) ?? frame;
       sizes?.();
       gone?.();
       display.onresize = null;
@@ -281,8 +288,9 @@
         <RemoteDisplay bind:this={displayView} {client} pane={paneElement} paneSize={paneSize ?? remote} fitKey={displayState?.displays} {remote} {scale} {mobile} {viewOnly} interactive={visible && ask.kind !== 'ask' && displayState?.displayPending !== true} />
       {/if}
     </div>
+    {#if !ready && frame !== undefined}<LastFrame {frame} />{/if}
     {#if !ready}
-      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name}>
+      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name} see={frame !== undefined}>
         {#snippet end(underSteps)}
           {#if stage.kind === 'ending' || stage.kind === 'ended'}
             {@const changed = stage.kind === 'ended' && stage.certificateChanged}
@@ -293,6 +301,7 @@
               certificateChanged={changed}
               onreconnect={changed ? checkCertificate : reconnect}
               {underSteps}
+              over={frame !== undefined}
             />
           {/if}
         {/snippet}
