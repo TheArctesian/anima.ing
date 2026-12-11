@@ -43,7 +43,11 @@ struct GetInput {
 pub(in crate::mcp::tools::devices) fn list_definition() -> Definition {
     Definition::new::<ListInput>(
         "anima_application_list", Access::Read, Effect::Reads,
-        "Read applications observed by Docker on one or more machines. Managed applications have          an Anima ID. Unmanaged Compose projects and standalone containers have separate selection          IDs. If a machine can't be read, the result lists the failure and retains the readable machines.          Results are current inventory; nextCursor is a position in the filtered list.          Call anima_application_get with a device and selectionId for an exact row.",
+        "Read applications observed by Docker on one or more machines. Managed applications have \
+         an Anima ID. Unmanaged Compose projects and standalone containers have separate selection \
+         IDs. If a machine can't be read, the result lists the failure and retains the readable machines. \
+         Results are current inventory; nextCursor is a position in the filtered list. \
+         Call anima_application_get with a device and selectionId for an exact row.",
     ).returns(&[
         ("applications", "array", "Application rows with deviceId, selectionId, kind, observed state, member counts and safe container membership."),
         ("complete", "boolean", "True if each targeted machine returned inventory."),
@@ -56,7 +60,9 @@ pub(in crate::mcp::tools::devices) fn list_definition() -> Definition {
 pub(in crate::mcp::tools::devices) fn get_definition() -> Definition {
     Definition::new::<GetInput>(
         "anima_application_get", Access::Read, Effect::Reads,
-        "Read one exact application selection on one device. The selectionId comes from          anima_application_list. Returns current safe membership and state. For operator-only details          such as raw logs, use the operator's supported application workflow.",
+        "Read one exact application selection on one device. The selectionId comes from \
+         anima_application_list. Returns current safe membership and state. For operator-only details \
+         such as raw logs, use the operator's supported application workflow.",
     ).returns(&[("application", "object", "One application row with its device, selectionId, kind, observed state, counts, and member identities.")])
 }
 

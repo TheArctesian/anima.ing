@@ -110,5 +110,9 @@ for (const mode of cases) {
     await page.evaluate(() => window.scrollTo(0, 0));
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}.png` });
+    if (mode.width === 390) {
+      await managed.evaluate((row) => { row.scrollIntoView({ block: 'center' }); });
+      await page.screenshot({ path: `${FOLDER}phone-light-detail.png` });
+    }
   });
 }

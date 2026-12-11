@@ -12,7 +12,6 @@ use crate::output::text::clean;
 use crate::paging;
 
 const PARALLEL_MACHINES: usize = 8;
-const MAX_MACHINES: usize = 200;
 
 crate::connection_page!(application_machines::ApplicationMachinesDevices);
 
@@ -60,16 +59,23 @@ pub(crate) async fn list(
         (machine, result)
     }))
     .buffered(PARALLEL_MACHINES);
-    let mut rows = Vec::new();
+    let mut applications = Vec::new();
+    let mut count = 0;
     let mut errors = Vec::new();
     let term = filter.search.as_deref().unwrap_or("").trim().to_lowercase();
     while let Some((machine, result)) = reads.next().await {
         match result {
-            Ok(group) => rows.extend(
-                group
+            Ok(group) => {
+                for row in group
                     .into_iter()
-                    .filter(|row| row.matches(filter.kind, &term)),
-            ),
+                    .filter(|row| row.matches(filter.kind, &term))
+                {
+                    if count >= start && applications.len() < limit {
+                        applications.push(row);
+                    }
+                    count += 1;
+                }
+            }
             Err(error) => errors.push(MachineError {
                 device_id: machine.id,
                 machine: machine.name,
@@ -78,8 +84,6 @@ pub(crate) async fn list(
             }),
         }
     }
-    let count = rows.len();
-    let applications: Vec<_> = rows.into_iter().skip(start).take(limit).collect();
     let next = start.saturating_add(applications.len());
     Ok(Inventory {
         applications,
@@ -147,7 +151,7 @@ async fn targets(hub: &Hub, target: Option<&str>) -> Result<Vec<Machine>, Failur
             .devices)
     })
     .await?;
-    let found: Vec<_> = devices
+    Ok(devices
         .edges
         .into_iter()
         .map(|edge| edge.node)
@@ -156,14 +160,5 @@ async fn targets(hub: &Hub, target: Option<&str>) -> Result<Vec<Machine>, Failur
             id: node.id,
             name: Some(node.name),
         })
-        .collect();
-    if found.len() > MAX_MACHINES {
-        return Err(Failure::Usage {
-            message: format!(
-                "More than {MAX_MACHINES} machines have SSH enabled. Give one device ID or name."
-            ),
-            hint: None,
-        });
-    }
-    Ok(found)
+        .collect())
 }
