@@ -83,9 +83,7 @@ impl Runner {
         }
         let copies = login::copies(new.program, &self.env, login::executable, login::trusted);
         let path = login::chosen_copy(new.program_path.as_deref(), &copies)?;
-        let id = new
-            .managed_id
-            .or(new.delegation.map(|identity| identity.child));
+        let id = new.named_id();
         let asking = Asking {
             new,
             back,
@@ -132,9 +130,7 @@ impl Runner {
         {
             return Err(Refusal::BadValue);
         }
-        if let Some(id) = new
-            .managed_id
-            .or(new.delegation.map(|identity| identity.child))
+        if let Some(id) = new.named_id()
             && (self.threads.contains_key(&id)
                 || self.asks.open.values().any(|asking| asking.id == Some(id))
                 || self.asks.making.contains_key(&id))

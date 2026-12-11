@@ -132,6 +132,30 @@ impl NewThread {
             _ => None,
         }
     }
+
+    /// The id that the start names: the managed thread's, or the child's of a delegation.
+    pub(in crate::threads::runner) fn named_id(&self) -> Option<Uuid> {
+        self.managed_id
+            .or(self.delegation.map(|identity| identity.child))
+    }
+
+    /// The program of this thread as it starts in a new session `id` from `path`.
+    fn launch(&self, id: Uuid, path: &Path) -> Result<Launch, Refusal> {
+        let model = self
+            .model
+            .as_deref()
+            .map(Model::new)
+            .transpose()
+            .map_err(|_| Refusal::BadValue)?;
+        Ok(Launch {
+            program: self.program,
+            path: path.to_owned(),
+            mode: self.mode,
+            model,
+            effort: self.effort,
+            session: SessionStart::New(id),
+        })
+    }
 }
 
 impl Runner {
@@ -145,20 +169,7 @@ impl Runner {
         path: &Path,
     ) -> Result<(ThreadRow, wire::Action), Refusal> {
         let folder = chosen_folder(&new.folder, self.dir.parent().unwrap_or(&self.dir))?;
-        let model = new
-            .model
-            .as_deref()
-            .map(Model::new)
-            .transpose()
-            .map_err(|_| Refusal::BadValue)?;
-        let launch = Launch {
-            program: new.program,
-            path: path.to_owned(),
-            mode: new.mode,
-            model: model.clone(),
-            effort: new.effort,
-            session: SessionStart::New(id),
-        };
+        let launch = new.launch(id, path)?;
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let named = new.profile.as_deref();
         let profile = self.profiles.chosen(new.program, named)?.cloned();
@@ -186,7 +197,7 @@ impl Runner {
             program: new.program,
             folder: folder.clone(),
             mode: new.mode,
-            model: model.as_ref().map(|model| model.as_str().to_owned()),
+            model: launch.model.as_ref().map(|model| model.as_str().to_owned()),
             state: RunState::Starting,
             session: None,
             title: String::new(),

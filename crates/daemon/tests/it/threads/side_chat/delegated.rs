@@ -153,6 +153,7 @@ pub(super) async fn start_parent_in_mode(
             attachments: Vec::new(),
             worktree: true,
             base: None,
+            profile: None,
         },
     )
     .await;

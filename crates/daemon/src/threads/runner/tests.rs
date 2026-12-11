@@ -171,20 +171,6 @@ fn thr_030_an_answer_the_holder_did_not_take_can_be_given_again() {
 }
 
 #[test]
-fn thr_030_a_request_given_again_keeps_its_one_id() {
-    let mut thread = held_claude();
-    let mut ids = counter();
-    let first = asked(&thread.line(CLAUDE_ASK, &mut ids));
-    let again = asked(&thread.line(CLAUDE_ASK, &mut ids));
-    assert_eq!(first.len(), 1);
-    assert!(
-        again.is_empty(),
-        "no second ID for the same program request"
-    );
-    assert_eq!(thread.row.open, first);
-}
-
-#[test]
 fn th11_nothing_is_written_to_a_program_before_the_holder_started_it() {
     let mut thread = claude();
     assert_eq!(

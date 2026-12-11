@@ -83,3 +83,17 @@ fn thr_030_a_new_watch_gets_the_row_and_each_waiting_request_with_new_numbers() 
         "what one new watch gets is not kept for the others"
     );
 }
+
+#[test]
+fn thr_030_a_request_given_again_keeps_its_one_id() {
+    let mut thread = held_claude();
+    let mut ids = counter();
+    let first = asked(&thread.line(CLAUDE_ASK, &mut ids));
+    let again = asked(&thread.line(CLAUDE_ASK, &mut ids));
+    assert_eq!(first.len(), 1);
+    assert!(
+        again.is_empty(),
+        "no second ID for the same program request"
+    );
+    assert_eq!(thread.row.open, first);
+}
