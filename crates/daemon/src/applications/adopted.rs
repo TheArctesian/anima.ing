@@ -5,7 +5,7 @@ use anima_applications_wire::{
 use std::path::Path;
 use tokio::time;
 
-use super::{CONNECT, Client, Error, PREPARATION, read_within, root_peer, send};
+use super::{CONNECT, Client, Error, PREPARATION, frames::read_within, root_peer, send};
 
 impl Client {
     /// The projects that the owner of the machine adopted, as the program gives them.

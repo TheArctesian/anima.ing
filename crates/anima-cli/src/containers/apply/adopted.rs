@@ -17,6 +17,23 @@ stack runs with the rights that its file gives it.";
 pub const NO_SHELL: &str =
     "Anima starts this stack with no variable of your shell and with no registry login of yours.";
 
+#[derive(Debug, clap::Subcommand)]
+pub enum Command {
+    /// Start, stop, restart or update a project adopted at the machine.
+    Adopted(Adopted),
+    /// Show the state, result and health of an adopted-project action.
+    AdoptedStatus(Status),
+}
+
+impl Command {
+    pub(super) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::Adopted(args) => args.run(invocation).await,
+            Self::AdoptedStatus(args) => args.run(invocation).await,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]
 pub enum Verb {
     /// `up -d --no-build`: start the stack from its recorded files.

@@ -39,13 +39,11 @@ pub enum Command {
     ApplyTargets,
     /// Bring an application that Anima installed back to the images of its kept version. It does
     /// not bring back data.
-    Back(back::Back),
-    /// Show the state and health of a way back of an application.
-    BackStatus(back::Status),
+    #[command(flatten)]
+    Back(back::Command),
     /// List the applies of one device that run, or that ended in the last 15 minutes.
-    Applies(progress::Applies),
-    /// Show the step lines of a managed Compose apply (needs a login).
-    ApplyLog(progress::Log),
+    #[command(flatten)]
+    Progress(progress::Command),
     /// Remove an application that Anima installed, as the signed-in operator (needs a login).
     Remove(removal::Remove),
     /// Show the state of an application removal and what it took away.
@@ -62,9 +60,8 @@ pub enum Command {
     /// Show the state of a clean-up and what it took away.
     PruneStatus(prune::Status),
     /// Start, stop, restart or update in place a Compose project adopted at the machine.
-    Adopted(adopted::Adopted),
-    /// Show the state, result and health of an action on an adopted project.
-    AdoptedStatus(adopted::Status),
+    #[command(flatten)]
+    Adopted(adopted::Command),
 }
 
 impl Command {
@@ -74,9 +71,7 @@ impl Command {
             Self::ApplyStatus(args) => args.run(invocation).await,
             Self::ApplyTargets => targets(invocation).await,
             Self::Back(args) => args.run(invocation).await,
-            Self::BackStatus(args) => args.run(invocation).await,
-            Self::Applies(args) => args.run(invocation).await,
-            Self::ApplyLog(args) => args.run(invocation).await,
+            Self::Progress(args) => args.run(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
             Self::ApplySource(args) => args.run(invocation).await,
@@ -85,7 +80,6 @@ impl Command {
             Self::Prune(args) => args.run(invocation).await,
             Self::PruneStatus(args) => args.run(invocation).await,
             Self::Adopted(args) => args.run(invocation).await,
-            Self::AdoptedStatus(args) => args.run(invocation).await,
         }
     }
 }

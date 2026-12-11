@@ -7,6 +7,23 @@ use super::super::documents::{
     ApplicationApplies, ApplicationApplyLog, application_applies, application_apply_log,
 };
 
+#[derive(Debug, clap::Subcommand)]
+pub enum Command {
+    /// List running and recent Compose applies of one device.
+    Applies(Applies),
+    /// Show the step lines of a managed Compose apply (needs a login).
+    ApplyLog(Log),
+}
+
+impl Command {
+    pub(super) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::Applies(args) => args.run(invocation).await,
+            Self::ApplyLog(args) => args.run(invocation).await,
+        }
+    }
+}
+
 #[derive(Debug, clap::Args)]
 pub struct Applies {
     /// An enrolled device's ID or exact name.

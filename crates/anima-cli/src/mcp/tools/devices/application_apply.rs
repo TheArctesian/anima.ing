@@ -124,29 +124,38 @@ pub(super) async fn call(
     hub: &Hub,
     arguments: Option<JsonObject>,
 ) -> Result<Value, ToolError> {
-    if tool == DeviceTool::AdoptedApplyStatus {
-        let requested: Removal = parse(arguments)?;
-        Ok(json!({ "request": adopted::status(hub, requested.id).await? }))
-    } else if tool == DeviceTool::ApplicationSource {
-        let requested: Source = parse(arguments)?;
-        Ok(json!({ "source": source::read(hub, requested.application_id).await? }))
-    } else if tool == DeviceTool::ApplicationBack {
-        let requested: Application = parse(arguments)?;
-        Ok(json!({ "back": back::queue(hub, requested.application).await? }))
-    } else if tool == DeviceTool::ApplicationBackStatus {
-        let requested: Status = parse(arguments)?;
-        Ok(json!({ "back": back::status(hub, requested.id).await? }))
-    } else if tool == DeviceTool::ApplicationRemoveStatus {
-        let requested: Removal = parse(arguments)?;
-        Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
-    } else if tool == DeviceTool::ApplicationApplies {
-        let requested: Applies = parse(arguments)?;
-        Ok(json!({ "applies": apply::progress::list(hub, &requested.device).await? }))
-    } else if tool == DeviceTool::ApplicationApplyStatus {
-        let requested: Status = parse(arguments)?;
-        Ok(json!({ "apply": apply::status(hub, requested.id).await? }))
-    } else {
-        let _: Targets = parse(arguments)?;
-        Ok(json!({ "devices": apply::list_targets(hub).await? }))
+    match tool {
+        DeviceTool::AdoptedApplyStatus => {
+            let requested: Removal = parse(arguments)?;
+            Ok(json!({ "request": adopted::status(hub, requested.id).await? }))
+        }
+        DeviceTool::ApplicationSource => {
+            let requested: Source = parse(arguments)?;
+            Ok(json!({ "source": source::read(hub, requested.application_id).await? }))
+        }
+        DeviceTool::ApplicationBack => {
+            let requested: Application = parse(arguments)?;
+            Ok(json!({ "back": back::queue(hub, requested.application).await? }))
+        }
+        DeviceTool::ApplicationBackStatus => {
+            let requested: Status = parse(arguments)?;
+            Ok(json!({ "back": back::status(hub, requested.id).await? }))
+        }
+        DeviceTool::ApplicationRemoveStatus => {
+            let requested: Removal = parse(arguments)?;
+            Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
+        }
+        DeviceTool::ApplicationApplies => {
+            let requested: Applies = parse(arguments)?;
+            Ok(json!({ "applies": apply::progress::list(hub, &requested.device).await? }))
+        }
+        DeviceTool::ApplicationApplyStatus => {
+            let requested: Status = parse(arguments)?;
+            Ok(json!({ "apply": apply::status(hub, requested.id).await? }))
+        }
+        _ => {
+            let _: Targets = parse(arguments)?;
+            Ok(json!({ "devices": apply::list_targets(hub).await? }))
+        }
     }
 }

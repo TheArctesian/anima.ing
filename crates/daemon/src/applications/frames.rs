@@ -35,8 +35,15 @@ pub(super) async fn frame(
 }
 
 pub(crate) async fn read(stream: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Reply, Error> {
+    read_within(stream, MAX_REPLY_BYTES).await
+}
+
+pub(super) async fn read_within(
+    stream: &mut (impl tokio::io::AsyncRead + Unpin),
+    limit: usize,
+) -> Result<Reply, Error> {
     let length = stream.read_u32().await.map_err(|_| Error::Connection)? as usize;
-    if length == 0 || length > MAX_REPLY_BYTES {
+    if length == 0 || length > limit {
         return Err(Error::Protocol);
     }
     let mut bytes = vec![0; length];

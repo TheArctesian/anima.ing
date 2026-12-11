@@ -6,6 +6,23 @@ use super::super::documents::{
     ApplicationBackStatus, QueueApplicationBack, application_back_status, queue_application_back,
 };
 
+#[derive(Debug, clap::Subcommand)]
+pub enum Command {
+    /// Bring an application back to its earlier images, without restoring data.
+    Back(Back),
+    /// Show the state and health of a way back.
+    BackStatus(Status),
+}
+
+impl Command {
+    pub(super) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::Back(args) => args.run(invocation).await,
+            Self::BackStatus(args) => args.run(invocation).await,
+        }
+    }
+}
+
 #[derive(Debug, clap::Args)]
 pub struct Back {
     /// The application ID that the apply printed.
