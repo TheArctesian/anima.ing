@@ -61,7 +61,7 @@ fn of_linux(arguments: &[std::ffi::OsString]) -> ExitCode {
         {
             terminal(arguments)
         }
-        [command, ..] if command == "adopt" => adopt(&arguments),
+        [command, ..] if command == "adopt" => adopt(arguments),
         [command] if command == "dispatch-status" => anima_os_maintenance::hosting::status()
             .map_or_else(|error| report(&error), |receipt| print_record(&receipt)),
         [command, id, confirmation] if command == "release-dispatch" => {

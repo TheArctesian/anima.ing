@@ -251,6 +251,13 @@ async fn result_of(stream: &mut UnixStream, lease: &mut Lease<'_>) -> Result<End
                 lease.output(&text)?;
                 lease.confirm(phase).await?;
             }
+            Reply::Applied {
+                health: Health::NotWaited,
+            } if phase == WorkState::Running
+                && lease.kind == daemon_core::wire::WorkType::AdoptedApply =>
+            {
+                return Ok(End::Applied(Health::NotWaited));
+            }
             Reply::Applied { health } if phase == WorkState::Finishing => {
                 return Ok(End::Applied(health));
             }
