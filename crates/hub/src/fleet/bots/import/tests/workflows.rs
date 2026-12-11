@@ -66,7 +66,15 @@ fn thr_292_a_claude_workflow_brings_its_prompt_triggers_and_schedule() {
         draft.instructions,
         "Review the pull request. Use  to post.\nThe comment was ${{ github.event.comment.body }}."
     );
-    assert_eq!(draft.events, [EventKind::Mention, EventKind::Label]);
+    assert_eq!(
+        draft.events,
+        [
+            EventKind::Mention,
+            EventKind::Label,
+            EventKind::IssueOpened,
+            EventKind::PullRequestOpened
+        ]
+    );
     assert_eq!(draft.schedule, at("09:30", &WEEKDAYS, "UTC"));
     for name in [
         "secrets.REVIEW_TOKEN",
@@ -78,8 +86,6 @@ fn thr_292_a_claude_workflow_brings_its_prompt_triggers_and_schedule() {
         "settings",
         "permissions",
         "env",
-        "on.issues",
-        "on.pull_request",
         "on.workflow_dispatch",
         "schedule 0 9 1 * *",
     ] {
@@ -89,6 +95,27 @@ fn thr_292_a_claude_workflow_brings_its_prompt_triggers_and_schedule() {
             draft.left_out
         );
     }
+}
+
+#[test]
+fn thr_294_an_opened_issue_or_pull_request_comes_across_and_other_types_stay_behind() {
+    let text = "on:\n  issues:\n    types: [opened, closed]\n  pull_request_target:\n    \
+                types: [opened]\n  pull_request:\n    types: [synchronize]\njobs:\n  c:\n    \
+                steps:\n      - uses: anthropics/claude-code-action@v1\n        with:\n          \
+                prompt: Look at it.\n";
+    let preview = read(Source::GithubWorkflow, &[file("look.yml", text)]);
+    let draft = &preview.drafts[0];
+    assert_eq!(
+        draft.events,
+        [EventKind::IssueOpened, EventKind::PullRequestOpened]
+    );
+    assert!(draft.left_out.contains(&"on.issues".to_owned()));
+    assert!(draft.left_out.contains(&"on.pull_request".to_owned()));
+    assert!(
+        !draft
+            .left_out
+            .contains(&"on.pull_request_target".to_owned())
+    );
 }
 
 #[test]

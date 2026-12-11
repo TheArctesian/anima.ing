@@ -1,10 +1,11 @@
 use chrono::{DateTime, Utc};
+use proptest::prelude::*;
 use serde_json::json;
 
 use super::{ok, path_and_query};
 use crate::live::activity::{
     Account, Thread, comments_parse, comments_request, failed_runs_parse, failed_runs_request,
-    labels_parse, labels_request, opened_parse, opened_request,
+    labels_parse, labels_request, opened_parse, opened_request, pulls_parse, pulls_request,
 };
 
 const REPOSITORY: &str = "sample-org/sample-repo";
@@ -136,4 +137,69 @@ fn thr_268_a_failed_run_names_the_account_that_started_the_attempt() {
     assert_eq!(runs[1].attempt, 1);
     assert_eq!(runs[1].started_by.id, Some(10));
     assert_eq!(runs[1].head_repository, None);
+}
+
+#[test]
+fn thr_294_the_pulls_read_asks_for_the_newest_opened_in_each_state() {
+    assert_eq!(
+        path_and_query(&pulls_request(REPOSITORY).unwrap()),
+        "/repos/sample-org/sample-repo/pulls?state=all&sort=created&direction=desc\
+         &per_page=100&page=1"
+    );
+    assert!(pulls_request("not a name/../x").is_err());
+}
+
+#[test]
+fn thr_294_a_pull_request_names_the_repositories_of_its_two_sides() {
+    let body = json!([
+        { "number": 4, "title": "t", "head": { "ref": "a", "repo": { "id": 1 } },
+          "base": { "ref": "main", "repo": { "id": 1 } } },
+        { "number": 5, "head": { "repo": { "id": 2 } }, "base": { "repo": { "id": 1 } } },
+        { "number": 6, "head": { "repo": null }, "base": { "repo": { "id": 1 } } }
+    ])
+    .to_string();
+    let pulls = pulls_parse(&ok(body.as_bytes())).unwrap();
+    let sides: Vec<_> = (pulls.iter())
+        .map(|p| (p.number, p.head_repository, p.base_repository))
+        .collect();
+    assert_eq!(
+        sides,
+        [
+            (4, Some(1), Some(1)),
+            (5, Some(2), Some(1)),
+            (6, None, Some(1))
+        ]
+    );
+}
+
+#[test]
+fn thr_294_a_pull_request_with_no_sides_is_unreadable() {
+    let body = json!([{ "number": 4 }]).to_string();
+    assert!(pulls_parse(&ok(body.as_bytes())).is_err());
+}
+
+proptest! {
+    /// Any body that GitHub (or a man in the middle) sends is a list of sides or an error, never a
+    /// panic.
+    #[test]
+    fn thr_294_the_pulls_parser_never_panics(body in proptest::collection::vec(any::<u8>(), 0..512)) {
+        let _ = pulls_parse(&ok(&body));
+    }
+
+    /// Each number and each repository ID of a well-formed list comes through as GitHub sent it.
+    #[test]
+    fn thr_294_the_pulls_parser_keeps_each_number_and_side(
+        rows in proptest::collection::vec((any::<u64>(), proptest::option::of(any::<u64>()), any::<u64>()), 0..20)
+    ) {
+        let list: Vec<_> = (rows.iter())
+            .map(|(number, head, base)| json!({ "number": number,
+                "head": { "repo": head.map(|id| json!({ "id": id })) },
+                "base": { "repo": { "id": base } } }))
+            .collect();
+        let pulls = pulls_parse(&ok(json!(list).to_string().as_bytes())).unwrap();
+        let back: Vec<_> = (pulls.iter())
+            .map(|p| (p.number, p.head_repository, p.base_repository.unwrap()))
+            .collect();
+        prop_assert_eq!(back, rows);
+    }
 }
