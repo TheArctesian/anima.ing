@@ -369,6 +369,13 @@ that owns the area.
 | SF-NEW-h22egresspolicy | The requests to Cloudflare and to the authority permit private and VPN addresses. Low | Routes, the DNS-01 issuer (task H22) | Open |
 | SF-NEW-h22tokenpreflight | Nothing checks the owner, the mode or a link of the token file of the zone. Low | Routes, the DNS-01 issuer (task H22) | Open |
 | SF-NEW-h22orphanrecord | A record of a challenge can stay in the zone with no try to remove it. Low | Routes, the DNS-01 issuer (task H22) | Open |
+| SF-454 | The port of an application on the link names a port, not the program of the application, so the hub reaches each program that takes that port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 of the proposal is corrected, the path is decided by R-801 (B) |
+| SF-459 | The request of the link names a port, so each hub function that dials reaches the port of an application. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 3 is the correction |
+| SF-458 | On an engine of a user the record of the applications program is written by the user of the daemon, so the daemon can point a consent at a different port. High | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 1 is the correction |
+| SF-456 | An entry that leaves the list by a different writer does not end its live streams. Medium | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 6 is the correction |
+| SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: decided by R-802 (A); waits for the build |
+| SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
+| SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -2392,7 +2399,7 @@ Where: Section 12 of [hosted-applications-stage-2.md](proposals/hosted-applicati
 
 Effect, and who can cause it: Many new hubs at one time, or one customer with many names. Effect: no certificate for a time, for each customer.
 
-Mitigation now: Section 12.5: the hub holds the account and its key; no wildcard certificate; no name that Anima gives before its domain is on the Public Suffix List; the old hub deletes the key when a name moves. R-NEW-odhost44 decides OD-HOST-44: one account for each hub, held by that hub, with a limit of new hubs each hour, and the challenge `DNS-01` through the API of Cloudflare. The door then routes no ACME challenge (item 7 of Section 12.4), so the sentence "the door routes the ACME challenges by its table only" no longer applies.
+Mitigation now: Section 12.5: the hub holds the account and its key; no wildcard certificate; no name that Anima gives before its domain is on the Public Suffix List; the old hub deletes the key when a name moves. R-798 decides OD-HOST-44: one account for each hub, held by that hub, with a limit of new hubs each hour, and the challenge `DNS-01` through the API of Cloudflare. The door then routes no ACME challenge (item 7 of Section 12.4), so the sentence "the door routes the ACME challenges by its table only" no longer applies.
 
 The review of the DNS-01 issuer (2026-12-10, branch `hosted/h22-dns01-cloudflare`, commit 2c8f8b6e9) reads the built part: the key of the account is made at the first order and kept sealed in the data of the hub, bound to its directory; the hub registers at most once each hour with one atomic `UPDATE`, also after a failure, and keeps the same key, so a second registration finds the same account and adds none. Two parts of this entry are not built. The limit of new hubs each hour is a rule of the cloud service, and its plan must set it below the limit of new accounts for each address of Let's Encrypt (read its current page). And the new credential, a token that can change the DNS of a whole zone, brings SF-NEW-h22poolzone (High, the pool) and SF-NEW-h22zonetoken (Medium).
 
@@ -5210,11 +5217,11 @@ State: Open. Found by the review of task H12 (2026-12-04).
 
 | Decision | Question | Recommendation |
 | --- | --- | --- |
-| D1 (SF-402) | Which path carries the terminal to the container? | A new stream from the hub to the daemon and to the applications program, never SSH with `docker exec`. Text in K4 and K10, with a ruling (CON-001). |
-| D2 (SF-407) | Does the terminal wait for the key of the device (task W7)? | Yes: a new setting at the machine, off after the install, and a signed request. If the operator says no, accept SF-407 in a ruling with the reason. |
-| D3 (SF-409) | Which user runs the shell in the container? | The user of the image, with no choice of root from the hub in this version. |
-| D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. |
-| D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. |
+| D1 (SF-402) | Which path carries the terminal to the container? | A new stream from the hub to the daemon and to the applications program, never SSH with `docker exec`. Text in K4 and K10, with a ruling (CON-001). **Decided (R-795, operator, 2026-12-10):** as recommended. |
+| D2 (SF-407) | Does the terminal wait for the key of the device (task W7)? | Yes: a new setting at the machine, off after the install, and a signed request. If the operator says no, accept SF-407 in a ruling with the reason. **Decided (R-795, operator, 2026-12-10):** as recommended. |
+| D3 (SF-409) | Which user runs the shell in the container? | The user of the image, with no choice of root from the hub in this version. **Decided (R-795, operator, 2026-12-10):** as recommended. |
+| D4 (SF-412) | Which tokens may open a container terminal? | Only the login token and the browser token; no actor Agent; no `anima` command. **Decided (R-795, operator, 2026-12-10):** as recommended. |
+| D5 (SF-405) | On a hosted hub, is a second factor needed at each open? | Yes, and the session ends with the browser session. **Decided (R-795, operator, 2026-12-10):** as recommended. |
 
 
 ## The accepted risks of the GitHub provider for runners (task B2, 2026-12-06)
@@ -5867,14 +5874,14 @@ before the holder first reads the file, or a new holder after that rename, is no
 
 State: Open. Built on the branch `runner/th220-one-click` in commit 589d25299.
 
-## Review of the DNS-01 issuer of task H22 (R-NEW-odhost44)
+## Review of the DNS-01 issuer of task H22 (R-798)
 
 A separate reviewer read the branch `hosted/h22-dns01-cloudflare` at commit 2c8f8b6e9 on 2026-12-10, against its merge
 base with `dev`: `crates/hub/src/work/routes/certificates/` (`acme.rs`, `account.rs`, `authority.rs`, `cloudflare.rs`,
 `dns01.rs`, `egress.rs`, `jws.rs`, `wire.rs` and the tests), `crates/hub/src/work/routes/store/account.rs`, the migration
 `1063_routes_acme_account.sql`, `crates/hub/src/config/routes/certificates.rs`, `crates/hub/src/upkeep/routes.rs`,
 `deploy/compose.yaml`, `deploy/README.md` and Section 12.5 of
-[hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md). R-NEW-odhost44 (item 4) asks for this read
+[hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md). R-798 (item 4) asks for this read
 before the real `Authority` is built; the branch already holds it, so this read comes after the build. The reviewer
 proved the findings with tests in a detached worktree and did not commit them. Each entry is Open; only the operator
 closes one.
@@ -5911,7 +5918,7 @@ The read also found points that are not security entries:
 
 ### SF-NEW-h22poolzone: A Cloudflare token for a zone that several hubs share lets each of those hubs change the names of the others. High
 
-Requirements: R-NEW-odhost44, Section 12.4 and 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-228, AC-D45.
+Requirements: R-798, Section 12.4 and 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), SF-228, AC-D45.
 
 What it is: A Cloudflare API token can have the permission `Zone.DNS` edit on one zone, but not on one name or one
 record. The issuer gets a certificate only for a name inside its configured zone (`in_zone` in `dns01.rs`). On the pool,
@@ -5943,7 +5950,7 @@ State: Open. Found by a separate reviewer on 2026-12-10. Decided by R-NEW-h22poo
 
 ### SF-NEW-h22zonetoken: The token of the zone can change each record of the zone, also the name of the hub. Medium
 
-Requirements: R-NEW-odhost44, SEC-004, LOG-007, DNS-003, Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
+Requirements: R-798, SEC-004, LOG-007, DNS-003, Section 12.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
 
 What it is: The hub needs to write one `TXT` record for each name, but the token can write each record of the zone.
 The usual zone of a hub that a person hosts is the zone of its own name, which the service `certs` (lego) already
@@ -6061,6 +6068,264 @@ Needs before real use: no. Correction: keep the identifiers in the database, and
 `_acme-challenge.<name>` `TXT` record of this name (list by name and type).
 
 State: Open. Found by a separate reviewer on 2026-12-10. Corrected on the branch `hosted/h22-dns01-cloudflare` (commit 720269d0b): the list of records to remove is in the table `routes.acme_challenge_record` (migration 1064), and when the answer to a write does not arrive, the hub finds the record by its name and value and removes it.
+
+## The security review of the port of an application through the link (task H35, 2026-12-10)
+
+A separate reviewer read Section 11 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)
+on 2026-12-10, after the operator decided OD-HOST-29 (A: only the administrator turns on the port of an application,
+in the machine settings that the applications program reads) and OD-HOST-30 (B first, then A: no page of an
+application in the hub in the first version). The reviewer also read contract K10 Sections 6.4.1, 6.4.2 and 6.4.4
+([work-route.md](../contracts/work-route.md)), the link at `link/` (`dial`, `ports`, `workspacepreview`), the hub's
+one connect function (`crates/hub/src/fleet/targets/`), the checks that use it, the routes domain
+(`crates/hub/src/work/routes/`) and the route proxy (`crates/route-proxy/`), at `origin/dev` 79dfde6d1. No code of
+HOST-045 exists. Two findings are proved by a failing Go test in `link/dial`, run in a detached worktree and not
+committed; the others are proved by the code that they cite and by the steps that they give. The text of Section 11
+is corrected in the same branch. Each entry is Open; only the operator closes one.
+
+Checked, with no new finding: DNS rebinding (the link dials an address, never a name, and the target of a route is
+fixed when it is added, SF-233); the origin of the hub (with OD-HOST-30 B no page of an application is served by a
+hub); the limits of streams (the hub link holds at most 128 streams of one device and 1,024 in all,
+`link/hublink/streams.go`, and the route door has a lower limit for each device; SF-230 stays open for the share of
+the tunnel); the ports of Anima (the hub refuses 22, 5900, 3389 and `catalogue::ANIMA_PORTS` as the target of a
+route, `crates/hub/src/work/routes/target.rs`).
+
+### SF-454: The port of an application on the link names a port, not the program of the application, so the hub reaches each program that takes that port. High
+
+Requirements: HOST-045, R-250, HMD-049; task H35; OD-HOST-29.
+
+What it is: Section 11.2 point 1 let the link dial `127.0.0.1:<port>` when the record of the applications program
+names the port. The link checks only the number (`link/ports/ports.go:55`, `IsOpen`) and then dials the loopback
+port (`link/dial/local.go:98-103`), whatever program listens on it. On Linux each user can listen on a port from
+1024, and a published port of a file from the hub is always 1024 or more (K10 Section 6.4.4). The container of the
+application does not hold its port all the time: an update stops it, a crash stops it, at a start of the computer
+a different program can start first, and a removed or stopped application keeps the number in old records. Port 22
+has the pinned host key of SSH (SEC-007) against this; the port of an application has no certificate that the hub
+checks (Section 11.1).
+
+Where: Section 11.2 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md);
+`link/dial/local.go:98-103`; `link/ports/ports.go:55`.
+
+Effect, and who can cause it: (1) Each local user or program of the machine, also a program of an agent thread
+that runs as a different user: it takes the port while the container is stopped and gets what the hub sends to the
+application, and with a public route of Section 12 what each visitor from the internet sends, with the passwords
+that they type in the sign-in page of the application. (2) A person who controls the hub: the hub writes the
+published port in the Compose file, so it can name a port that a different program of the computer uses when
+it runs (for example 8888 of Jupyter, 9222 of the debug port of a browser, 11434 of Ollama), stop its own
+container, and reach that program when it starts. The consent of the administrator was for the application, not
+for that program.
+
+Proof: the test `TestH35AnEntryReachesOnlyTheListenerOfItsApplication` in `link/dial` (detached worktree, not
+committed) closes the listener of the application, opens a second listener on the same port, gives the permit of
+that port as the record would, and asks the link for a stream. It fails: "the hub reached a different program on the
+port of the application". Steps on a Linux machine with Docker: `docker run -d --name app -p 127.0.0.1:18080:80
+nginx`; `docker stop app`; as a different user, `python3 -m http.server 18080 --bind 127.0.0.1`; a connection to
+`127.0.0.1:18080`, which the link makes, reaches Python.
+
+Mitigation now: Nothing is built. The link permits only 22, 5900 and 3389 today.
+
+Needs before the build: the link must reach only the container of the application. The operator chose
+(R-801, B on every kind of engine): before each connection the link checks that the listener of the
+port belongs to the engine and to that container, and refuses each other listener. A test shows that a listener of a
+different program on the port is refused.
+
+State: Open. Section 11.2 point 2 is corrected on the branch `hosted/h35-security-review`; the path is decided by
+R-801. Found by a separate reviewer on 2026-12-10.
+
+### SF-459: The request of the link names a port, so each hub function that dials reaches the port of an application. High
+
+Requirements: HOST-045, R-250, HMD-048, HMD-049, API-003; task H35.
+
+What it is: the hub asks the link with `dial <link address> <port>` (`crates/hub/src/fleet/targets/reached.rs:71`),
+and the hub link asks the computer with `open <port> <id>` (`link/dial/line.go`). Neither names an application or
+the hub function that asks. Section 11.2 point 4 put the limit "in the hub, not in the link", and Section 11.3 said
+that the entry must not be built before the hub rule, but the design gave the rule no place: each caller of
+`targets::connect` reaches each port in the list. These callers exist now: the TCP check
+(`crates/hub/src/fleet/checks/probe/tcp.rs:24`), the TLS check, which reads the certificate of the port
+(`probe/tls.rs:105`), the SSH probe and the terminal (`fleet/ssh.rs:106`, `fleet/ssh/link/connect.rs:71`), the loopback
+port for guacd (`fleet/targets/link_port.rs:70`) and the route door (`work/routes/door.rs:81`).
+`createCheck` has the guard `Authenticated` only (`crates/hub/src/fleet/checks/graphql.rs:77-80`) and is not in
+`API_KEY_REFUSED_ROOTS`, and the MCP tool `anima_check_create` adds a check of the kind `tcp` with any port.
+
+Where: Section 11.2 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md);
+`crates/hub/src/fleet/targets/reached.rs`; `link/dial/line.go`.
+
+Effect, and who can cause it: a holder of an API key with the write scope, or an AI agent with the MCP tool, adds a
+TCP or TLS check on the link address of a machine and the port of an application. It learns whether the application
+answers and reads its certificate. The next hub function that dials, for example an HTTP check of the health of an
+application (HOST-008), gives such a caller a request with any method, header and body to the application, and the
+keyword and JSON tests of the HTTP check (`probe/http.rs:222-232`) read its answer one test at a time. Point 4 says
+that no API key gets a byte of an application.
+
+Proof: the code cited above: the guard, the refused list, the MCP tool and the one `dial` line for each caller.
+
+Mitigation now: the link permits only 22, 5900 and 3389. The HTTP check does not go through the link today.
+
+Needs before the build: a request of its own on the wire for an application. It names the identifier of the
+application and no port; the computer finds the port in the settings of the administrator. The link refuses a plain
+`open <port>` for a port that only an application entry names. In the hub, one function makes that request, and its
+callers are named in the text: the health of an application (it returns only "answers" or "does not answer") and the
+route door of Section 12. The checks, SSH, the sessions and the loopback port for guacd never reach such a port.
+Tests: a TCP check, a TLS check and an SSH probe to the port of an application are refused; an API key cannot make the
+request of an application.
+
+State: Open. Section 11.2 point 3 is corrected on the branch `hosted/h35-security-review`. Found by a separate
+reviewer on 2026-12-10.
+
+### SF-458: On an engine of a user the record of the applications program is written by the user of the daemon, so the daemon can point a consent at a different port. High
+
+Requirements: HOST-045, R-246, R-236; K10 Sections 6.4.1, 6.4.2 and 6.4.5; OD-HOST-29.
+
+What it is: Section 11.2 point 1 made the port "a port that the record of the applications program names at the
+time of the request", and OD-HOST-29 A puts the switch in the settings of the administrator. On an engine of a user
+(Docker Desktop on a Mac, a rootless Docker) the applications program runs as the user of the daemon (K10 Section
+6.4.1), and its records are in a folder that only that user can reach (Section 6.4.5). The daemon takes requests
+from the hub. If the consent names the application and the port comes from that record, the daemon, or a fault of it
+that the hub reaches, writes a different port in the record: the consent of the administrator then opens a port that
+he never saw, for example a different application or a program of the user. On a system engine the record is the
+administrator's, but its port comes from the Compose file of the hub: an update of the application can move a consent
+to a different port of the same application, for example its administration port.
+
+Where: Section 11.2 and 11.4 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md); K10
+Sections 6.4.1, 6.4.2 and 6.4.5 of [work-route.md](../contracts/work-route.md).
+
+Effect, and who can cause it: a program of the user of the daemon, or a person who controls the hub through a fault of
+the daemon, on a Mac with Docker Desktop, where the operator runs most of his machines. Effect: the protection that
+OD-HOST-29 A was chosen for is lost on that kind of engine.
+
+Proof: K10 Section 6.4.1 ("That user, as a second unit beside the daemon") and Section 6.4.5 ("below one folder that
+only the user that it runs as can reach"), read with Section 11.2 point 1.
+
+Mitigation now: Nothing is built.
+
+Needs before the build: the entry in the settings of the administrator names the identifier of the application and
+its port; the writer of the settings copies both when the administrator turns the switch on, and shows them. The link
+reads only that file, and refuses it when the identifier 0 is not its owner or when a group or others can write it.
+It never reads a record of the applications program, or its own file `open-ports`, for this. An entry whose port the
+application no longer publishes is void; the screen of the machine says that the port changed, and the administrator
+turns it on again. A request on the socket of the applications program never changes the entry (K10 Section 6.4.1).
+
+State: Open. Section 11.2 point 1 is corrected on the branch `hosted/h35-security-review`. Found by a separate
+reviewer on 2026-12-10.
+
+### SF-456: An entry that leaves the list by a different writer does not end its live streams. Medium
+
+Requirements: HOST-045, HMD-049; task H35.
+
+What it is: the link ends the live streams of a port only when its own switch turns the port off
+(`link/ports/selection.go:43-53`, `Selection.Turn`). A permit is read again only at the next request
+(`selection.go:28`). With OD-HOST-29 A the entry is in the settings of the administrator and is removed by the writer
+of the settings, by a removal of the application or by "Manage applications" off, never by `Selection.Turn`. Section
+11.2 point 2 said "checked at each request", which does not end a stream that is open.
+
+Where: `link/ports/selection.go`; `link/dial/local.go:46-61`; Section 11.2 of the proposal.
+
+Effect, and who can cause it: a person or a visitor of a public route who has a stream open when the administrator
+turns the port off: a WebSocket of the application, a download, a long upload. Effect: the hub, or the internet,
+keeps the application after its consent ended, until the stream ends. The route door ends a stream only after 300
+seconds with no byte (`IDLE_DEFAULT`).
+
+Proof: the test `TestH35ALiveStreamEndsWhenItsEntryLeavesTheRecordByADifferentWriter` in `link/dial` (detached
+worktree, not committed) opens a stream to a permitted port, removes the port from the file with a writer other
+than `Selection.Turn`, and checks that a new request is refused (it is) and that the live stream ends. It fails:
+"the live stream stayed open after its entry left the record".
+
+Mitigation now: Nothing is built for applications. For 22, 5900 and 3389, `anima-link ports` turns a port off through
+`Selection.Turn`, which ends its streams (`TestTurningOffOnePortClosesItsLiveStreamEvenAfterRapidReenable`).
+
+Needs before the build: the link watches the settings file, or reads it again at a fixed short time (for example
+each 5 seconds), and ends each live stream of an entry that left it or of an application that stopped. A test as the
+one above passes.
+
+State: Open. Section 11.2 point 6 is corrected on the branch `hosted/h35-security-review`. Found by a separate
+reviewer on 2026-12-10.
+
+### SF-455: The application sees each request of the hub as a request from its own computer or network. Medium
+
+Requirements: HOST-045, HOST-046, R-302, R-319; Section 12.3 of the proposal; task H35, task H21.
+
+What it is: the link connects from `127.0.0.1`. To the container, a connection to a published port on `127.0.0.1`
+comes from the address of the gateway of its Docker network (a private address), or from `127.0.0.1`. Many
+applications do not ask for a sign-in from a local or private address: the applications of LinuxServer.io of the
+family of Sonarr, Radarr and Prowlarr have the setting "Authentication Required: Disabled for Local Addresses", and
+others have a list of "local networks" or of trusted addresses. The proxy of the hub sets `X-Forwarded-For`
+(SF-229), but such an application reads the address of the peer. Section 12.3 says "the application does its own
+sign-in", which is then false.
+
+Where: Section 11 and Section 12.3 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md);
+the catalogue of R-319 (Section 15).
+
+Effect, and who can cause it: with a public route to such an application through the link, each visitor from the
+internet; with a private route, each person who reaches the route. Effect: the application with no sign-in, often its
+settings and its keys of other services.
+
+Proof: steps, not run in this review: install `lscr.io/linuxserver/sonarr` with a port on `127.0.0.1`; set
+"Authentication Required" to "Disabled for Local Addresses"; open the port through a connection that starts on the
+computer (as the link does): the page and the API key of the page come with no sign-in.
+
+Mitigation now: a public route needs the consent at the machine (OD-HOST-43, R-390), and no route reaches the link yet.
+
+Needs before the build: R-802 (A, chosen by the operator on 2026-12-10): the catalogue gets a mark for an entry whose
+sign-in can be turned off for local or private addresses; its recipe sets the sign-in for each address; the test of
+a machine (Section 13.5) shows that a request from the address of the gateway gets the sign-in; the hub refuses a
+public route to an entry with the mark that has no such test, and the consent screen says why.
+
+State: Open. Found by a separate reviewer on 2026-12-10.
+
+### SF-457: The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium
+
+Requirements: HOST-045, R-239, HMD-011; HM-T14; task H21.
+
+What it is: for a session to a link address the hub opens a port on its own `127.0.0.1` and carries each connection
+from a loopback address to the port of the device (`crates/hub/src/fleet/targets/link_port.rs:60`). Its comment says
+that this is safe because "a hub with a link is its server's only user" (`link_port.rs:5`). On the pool many hubs run
+on one host. The socket of the route door accepts each peer with the user ID of the proxy
+(`crates/hub/src/work/routes/door.rs:168-170`), and the proxy of each hub has the same user ID, 10002
+(`deploy/README.md`). Both are safe only when each hub has its own network namespace and its own socket folder. No
+document of this repository says that the pool keeps them apart, and no test shows it.
+
+Where: `crates/hub/src/fleet/targets/link_port.rs`; `crates/hub/src/work/routes/door.rs`; the pool of
+[shared-pool-hosting.md](proposals/shared-pool-hosting.md).
+
+Effect, and who can cause it: a different customer whose hub runs on the same host of the pool, if two hubs share a
+network namespace or a socket folder. Effect: the sessions of the machines of a different customer, and after HOST-045
+the ports of their applications.
+
+Proof: the code cited above: the accept of each loopback peer and the check of the user ID alone.
+
+Mitigation now: each hub of the pool has its own containers (shared-pool-hosting Section 2). Whether two of them can
+share a network namespace was not checked.
+
+Needs before the build: Section 11.3 states the condition; the plan of the pool states it as a rule with a test on a
+pool host (a process of a second hub cannot connect to the loopback port or to the socket of the first). The port of
+an application is never carried by `LinkPort` (SF-459).
+
+State: Open. Section 11.3 is corrected on the branch `hosted/h35-security-review`. Found by a separate reviewer on
+2026-12-10.
+
+### SF-453: The design records no consent and no reach of the port of an application. Low
+
+Requirements: HOST-045, LOG-005, LOG-007; task H35.
+
+What it is: Section 11 did not say what is recorded when the administrator turns the port of an application on or
+off, or when the hub reaches it. The link logs no identifier of a request (`link/dial/line.go`), and the hub records
+no audit entry for a check that connects.
+
+Where: Section 11.2 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md).
+
+Effect, and who can cause it: after a misuse by a person who controls the hub, the operator cannot see when the port
+of an application was opened or used.
+
+Proof: Section 11 as written has no record.
+
+Mitigation now: the route door counts the requests and bytes of each name.
+
+Needs before the build: the writer of the settings writes a line in the log of the machine for each change (who, the
+application, the port, on or off), with no secret; the hub writes an audit entry for each change of the entries that
+it sees and for the first reach of an application by each named function after a change; no path, header or body
+(LOG-007).
+
+State: Open. Section 11.2 point 7 is corrected on the branch `hosted/h35-security-review`. Found by a separate
+reviewer on 2026-12-10.
 
 ## Closed
 

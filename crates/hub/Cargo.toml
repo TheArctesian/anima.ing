@@ -91,6 +91,9 @@ anima-os-hardware = { path = "../anima-os-hardware" }
 yaml-rust2 = { version = "0.13", default-features = false }
 # The key and the certificate request of a route's certificate at the ACME authority (task H22).
 rcgen.workspace = true
+# The agent files of Codex that an import of bots reads (THR-292). Parsed with its depth limit;
+# nothing is written.
+toml = { version = "1.2", default-features = false, features = ["std", "parse", "serde"] }
 
 # The one interface of the route proxy, a process apart from the hub (task H21). It is a Unix
 # socket: routing needs a hub on Linux (R-366).

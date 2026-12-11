@@ -1,4 +1,4 @@
-//! The DNS zone of the hub at Cloudflare (R-NEW-odhost44): the records of the challenges, written
+//! The DNS zone of the hub at Cloudflare (R-798): the records of the challenges, written
 //! and removed through the API (`zones/{zone}/dns_records`) with a token that may edit the DNS of
 //! one zone only. The token comes from a file of the hub (SEC-004), stays in a [`Secret`], goes
 //! only into the header `Authorization` of a request to the API over TLS, and is in no log, no

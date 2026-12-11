@@ -1,4 +1,4 @@
-//! The ACME account of the hub (Section 12.5, OD-HOST-44 as R-NEW-odhost44 decides it): one for
+//! The ACME account of the hub (Section 12.5, OD-HOST-44 as R-798 decides it): one for
 //! each hub and each directory, held by that hub and never by the cloud service. Its key is made
 //! at the first order and kept sealed in the data of the hub (SEC-003). The hub registers the
 //! account at most once in each hour, also after a failed registration, so a hub adds at most one

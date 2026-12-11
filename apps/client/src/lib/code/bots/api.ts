@@ -1,6 +1,6 @@
 import { graphql } from '$lib/hub/generated';
 import type {
-  AgentThreadLaunchProgram, BotInput, CodeBotFieldsFragment, CodeBotTriggerFieldsFragment, CodeBotChoicesQuery, CodeHubRunnerQuery,
+  AgentThreadLaunchProgram, BotImportInput, BotInput, CodeBotFieldsFragment, CodeBotImportPreviewQuery, CodeBotTriggerFieldsFragment, CodeBotChoicesQuery, CodeHubRunnerQuery,
   CodeHubSignInsQuery, CodeSignInSourcesQuery,
 } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -15,7 +15,7 @@ graphql(`
     program
     projectId
     repositoryId
-    place { deviceId folder }
+    place { anyDevice deviceId folder }
     instructions
     schedule { time days everyHours timeZone }
     events
@@ -30,7 +30,7 @@ graphql(`
     activeRun
     activeWorkers
     skippedWhilePaused
-    terms { confirmedAt revision program place { deviceId folder } }
+    terms { confirmedAt revision program place { anyDevice deviceId folder } }
     hubLoadWarning
     revision
     createdAt
@@ -87,11 +87,22 @@ const Sources = graphql(`
 
 const Choices = graphql(`
   query CodeBotChoices {
-    projects(first: 100) { edges { node { id name repositories { id fullName archived gone } } } }
-    devices(first: 200) { edges { node { id name } } }
+    projects(first: 100) { edges { node { id name group { id name } repositories { id fullName archived gone } } } }
+    devices(first: 200) { edges { node { id name os status } } }
     agentThreadStartTargets { device project folder program expiresAt }
   }
 `);
+
+const ImportPreview = graphql(`
+  query CodeBotImportPreview($input: BotImportInput!) {
+    botImportPreview(input: $input) {
+      drafts { origin name program instructions schedule { time days everyHours timeZone } events leftOut }
+      skipped { origin reason }
+    }
+  }
+`);
+
+const Export = graphql(`query CodeBotExport($id: ID!) { botExport(id: $id) }`);
 
 const Make = graphql(`mutation CodeBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeBotFields } }`);
 const Change = graphql(`
@@ -118,7 +129,9 @@ export type HubRunner = CodeHubRunnerQuery['hubRunner'];
 export type HubSignIn = CodeHubSignInsQuery['hubAgentSignIns'][number];
 export type SignInSource = CodeSignInSourcesQuery['agentSignInSources'][number];
 export type BotChoices = CodeBotChoicesQuery;
-export type { AgentThreadLaunchProgram, BotInput };
+export type BotImportPreview = CodeBotImportPreviewQuery['botImportPreview'];
+export type BotImportDraft = BotImportPreview['drafts'][number];
+export type { AgentThreadLaunchProgram, BotImportInput, BotInput };
 
 function pick<T, K extends keyof T>(result: HubResult<T>, key: K): HubResult<T[K]> {
   return result.ok ? { ok: true, value: result.value[key] } : result;
@@ -142,6 +155,10 @@ export function botsApi(hub: Pick<Hub, 'request'>) {
     /** Person only: the hub refuses an API key and a command-line token (R-771). */
     signIns: async () => pick(await hub.request(SignIns, {}), 'hubAgentSignIns'),
     choices: () => hub.request(Choices, {}),
+    /** Reads the bots of another app (THR-292): the hub gives drafts and makes nothing. The file text goes only to the hub. */
+    importPreview: async (input: BotImportInput) => pick(await hub.request(ImportPreview, { input }), 'botImportPreview'),
+    /** One bot as an Anima bot file (anima.bot/1): never a sign-in, the askers, the place or the repository. */
+    exportFile: async (id: string) => pick(await hub.request(Export, { id }), 'botExport'),
     make: async (input: BotInput) => pick(await hub.request(Make, { input }), 'makeBot'),
     change: async (id: string, revision: number, input: BotInput) => pick(await hub.request(Change, { id, revision, input }), 'changeBot'),
     confirm: async (id: string, revision: number, hubLoad: boolean) => pick(await hub.request(Confirm, { id, revision, hubLoad }), 'confirmBotTerms'),

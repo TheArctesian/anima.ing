@@ -1,4 +1,4 @@
-//! The flow `DNS-01` (R-NEW-odhost44): the value of the record, the order of the steps, the
+//! The flow `DNS-01` (R-798): the value of the record, the order of the steps, the
 //! removal of the record also on a failure, the records that wait for removal across a restart,
 //! the record of a write with no answer, the limited wait for DNS and the refusal of a name outside
 //! the zone.

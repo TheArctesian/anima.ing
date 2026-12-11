@@ -1,4 +1,4 @@
-//! The challenge `DNS-01` (RFC 8555 Section 8.4; R-NEW-odhost44, Section 12.5): the name and the
+//! The challenge `DNS-01` (RFC 8555 Section 8.4; R-798, Section 12.5): the name and the
 //! value of the `TXT` record that the authority reads, where the hub writes it ([`Placement`]),
 //! and the interface of the DNS zone that the hub writes it in. The values are pure; the writes
 //! are I/O behind [`DnsZone`].

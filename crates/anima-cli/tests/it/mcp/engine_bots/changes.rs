@@ -186,3 +186,44 @@ async fn thr_262_a_hub_refusal_of_a_change_reaches_the_agent_as_an_error() {
     assert_eq!(answer["isError"], true, "{answer}");
     session.finish().await;
 }
+
+#[tokio::test]
+async fn thr_291_bot_make_and_change_take_any_device_and_refuse_it_with_a_place() {
+    let hub = hub().await;
+    hub.answer("BotMake", data(json!({ "makeBot": bot("WAITING", 1) })));
+    listed(&hub);
+    let mut node = bot("ACTIVE", 3);
+    node["place"] = json!({ "anyDevice": false, "deviceId": "device-1", "folder": "/srv/app" });
+    hub.answer("BotGet", data(json!({ "bot": node })));
+    hub.answer("BotChange", data(json!({ "changeBot": bot("WAITING", 4) })));
+    let mut session = writing(&hub, &Desk::new()).await;
+    session
+        .call(
+            "anima_bot_make",
+            json!({ "name": "nightly", "program": "codex", "projectId": PROJECT,
+                    "repositoryId": REPOSITORY, "instructions": "Fix tests.",
+                    "anyDevice": true, "events": ["MENTION"] }),
+        )
+        .await;
+    let made = &sent(&hub, "BotMake")[0]["input"];
+    assert_eq!(made["anyDevice"], true, "{made}");
+    assert!(made["place"].is_null(), "{made}");
+    let both = session
+        .call(
+            "anima_bot_change",
+            json!({ "bot": "nightly", "anyDevice": true, "onHub": true }),
+        )
+        .await;
+    assert_eq!(both["isError"], true, "{both}");
+    assert_eq!(sent(&hub, "BotChange").len(), 0);
+    session
+        .call(
+            "anima_bot_change",
+            json!({ "bot": "nightly", "anyDevice": true }),
+        )
+        .await;
+    let changed = &sent(&hub, "BotChange")[0]["input"];
+    assert_eq!(changed["anyDevice"], true, "{changed}");
+    assert!(changed["place"].is_null(), "{changed}");
+    session.finish().await;
+}

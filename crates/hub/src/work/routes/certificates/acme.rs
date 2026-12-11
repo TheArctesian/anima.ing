@@ -1,5 +1,5 @@
 //! The ACME flow of one certificate (RFC 8555; Section 12.5, SF-228, task H22): the order, the
-//! challenge `DNS-01` (R-NEW-odhost44), the finalisation and the download, behind [`Authority`].
+//! challenge `DNS-01` (R-798), the finalisation and the download, behind [`Authority`].
 //!
 //! [`Acme`] is the [`Issuer`] of a hub with an ACME account and a DNS zone. It finds where the
 //! `TXT` record of the challenge goes ([`Placement`]: in the zone of the names, or at the target

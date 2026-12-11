@@ -2,7 +2,7 @@
 //! issuer, the rules of when the hub asks, and the context that binds a sealed key to its route.
 //!
 //! The hub holds the ACME account and asks; the proxy only gets the certificate from the hub. The
-//! challenge is `DNS-01` through the API of Cloudflare (R-NEW-odhost44): [`acme::Acme`] runs the
+//! challenge is `DNS-01` through the API of Cloudflare (R-798): [`acme::Acme`] runs the
 //! flow, [`authority::HttpAuthority`] is the real authority with the account of the hub
 //! ([`account`]) and [`cloudflare::Cloudflare`] the real zone. The zone is the zone of the names,
 //! or a zone of the challenges that only this hub writes (R-NEW-h22poolzone). A hub with no zone
