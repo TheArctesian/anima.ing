@@ -136,9 +136,13 @@
     color: var(--code-quiet-text);
   }
 
+  .origin,
+  .list {
+    overflow-wrap: anywhere;
+  }
+
   .origin {
     font-family: var(--font-mono);
-    overflow-wrap: anywhere;
   }
 
   .problem {
@@ -191,8 +195,10 @@
     font-weight: var(--weight-medium);
   }
 
+  /* No width of its own: the field takes what the row leaves, so it never widens the sheet on a phone. */
   .name {
     flex: 1;
+    inline-size: 0;
     min-inline-size: 0;
     min-block-size: var(--code-control-dense);
     padding: 0 var(--space-2);
@@ -217,9 +223,10 @@
     border-color: var(--status-down);
   }
 
+  /* Two columns where they fit; one under the other on a phone. A long name of a field never widens the sheet. */
   .lists {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3)), 1fr));
     gap: var(--space-3);
     margin-block-start: var(--space-1);
   }

@@ -15,11 +15,14 @@ mod sign_ins;
 #[cfg(test)]
 mod tests;
 mod thread_summaries;
-mod times;
+pub(crate) mod times;
 mod update;
 mod work;
 pub use build_recipes::{BuildRecipes, REPOSITORY_TOKEN, SOURCE_IMAGE_PRIVATE_CHECKOUT};
 
+pub use crate::device_key::messages::{
+    DeviceKeyRequest, DeviceKeyState, KeyAlgorithm, KeyKind, KeyOffer, KeyState,
+};
 pub use agent_usage::{BatchAccount, BatchAgentUsage, BatchLimit, BatchModel, BatchSessionDay};
 pub use anima_applications_wire::{AdoptedList, AdoptedProject};
 pub use batch::{

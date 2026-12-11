@@ -247,6 +247,7 @@ async fn prepare(
     let hub = HubClient::reaching(config.hub.reach(), &socket, TIMEOUT)?;
     let pusher = Pusher::new(hub, config.device, credential, store)
         .with_keys(Keeper::open(KeyStore::open(home)))
+        .with_device_key(crate::device_key::KeyStore::open(home))
         .with_marks(home.clone());
     #[cfg(target_os = "linux")]
     let pusher = pusher.with_screen_sharing(ScreenSharing::open(

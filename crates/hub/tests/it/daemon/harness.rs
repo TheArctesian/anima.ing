@@ -32,7 +32,9 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt as _;
 
+use super::signer::{self, Signers};
 use crate::hub::{dependencies, set_operator, start};
+use daemon_core::device_key::Proof;
 
 pub const PVE_01: &str = "0190a000-0000-7000-8002-000000000001";
 pub const DOCKER_HOST: &str = "0190a000-0000-7000-8002-000000000002";
@@ -98,6 +100,8 @@ pub struct Daemons {
     router: Router,
     pub clock: Arc<SetClock>,
     pub operator: String,
+    /// The device key of each token the harness gave out.
+    pub signers: Signers,
 }
 
 impl Daemons {
@@ -139,6 +143,7 @@ impl Daemons {
             router: routes(pool, clock.clone()),
             clock,
             operator: String::new(),
+            signers: Signers::default(),
         };
         daemons.operator = daemons.sign_in().await;
         daemons
@@ -150,14 +155,18 @@ impl Daemons {
         self
     }
 
-    /// Sends `request` from `from`; the whole answer, with its headers.
-    pub async fn answer(&self, mut request: Request<Body>, from: &str) -> Response {
+    /// Sends `request` from `from`, signed by the key of its bearer token as a daemon signs it
+    /// (unless it is [`Unsigned`]); the whole answer, with its headers.
+    pub async fn answer(&self, request: Request<Body>, from: &str) -> Response {
+        let mut request = self.signers.sign(request, self.clock.now()).await;
         let peer: SocketAddr = format!("{from}:50000").parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
-        self.router.clone().oneshot(request).await.unwrap()
+        Box::pin(self.router.clone().oneshot(request))
+            .await
+            .unwrap()
     }
 
-    /// Sends `request` from `from`; the status and the body text.
+    /// Sends `request` from `from` as [`Self::answer`] does; the status and the body text.
     pub async fn send(&self, request: Request<Body>, from: &str) -> (StatusCode, String) {
         let response = self.answer(request, from).await;
         let status = response.status();
@@ -217,10 +226,16 @@ impl Daemons {
         self.send(request, from).await
     }
 
-    /// `POST /daemon/v1/enrol` with `code`, from `PERMITTED`.
+    /// `POST /daemon/v1/enrol` with `code` and a new device key, from `PERMITTED`; the harness
+    /// keeps the key for the token of an accepted enrolment.
     pub async fn enrol(&self, code: &str) -> (StatusCode, String) {
-        let body = json!({ "code": code }).to_string();
-        self.enrol_body(body, PERMITTED).await
+        let (key, offer) = signer::offer(&Proof::Enrol { code });
+        let body = json!({ "code": code, "key": offer }).to_string();
+        let (status, text) = self.enrol_body(body, PERMITTED).await;
+        if status == StatusCode::OK {
+            self.signers.keep_enrolled(&text, key);
+        }
+        (status, text)
     }
 
     /// The `Enrolled` answer to `code`, which must be accepted.
@@ -254,10 +269,14 @@ impl Daemons {
         self.send(request.body(body.into()).unwrap(), from).await
     }
 
-    /// `POST /daemon/v1/renew` with `token` as the bearer and the body `{}`.
+    /// `POST /daemon/v1/renew` with `token` as the bearer and the body `{}`; the next token
+    /// of an accepted renewal is signed by the key of `token`.
     pub async fn renew(&self, token: &str) -> (StatusCode, String) {
-        self.renew_raw(Some(&format!("Bearer {token}")), "{}", PERMITTED)
-            .await
+        let answer = self
+            .renew_raw(Some(&format!("Bearer {token}")), "{}", PERMITTED)
+            .await;
+        self.signers.keep_renewed(token, &answer.1);
+        answer
     }
 
     /// The token of a renewal with `token`, which must be accepted.

@@ -9274,6 +9274,50 @@ This check observes a real GitHub rerun by the conductor.
 
 Result: Open.
 
+## HT-386 — The device key in the TPM of a real Linux machine
+
+Status: Open. Requirement: R-750, K10 Section 15.3 (task W7 of projects-and-builds-plan.md).
+
+The daemon makes its key in the TPM 2.0 at `/dev/tpmrm0` when it can open it, else in the file `device-key`.
+The tests use `swtpm`, a software TPM. They do not use a real TPM, the group `tss` or AnimaOS.
+
+1. On a Linux machine of the one-line installation that has a TPM 2.0, make a new enrolment code on the
+   device's page in Anima and enrol the daemon with it. Expected: the daemon folder holds `device-key.tpm`
+   with mode `0600`, and no file `device-key`.
+2. Run `anima daemon key show <device>`. Expected: one key, kind `hardware`, state `confirmed`, and a time
+   of the last signed request that moves forward with each push.
+3. Repeat steps 1 and 2 on AnimaOS. Expected: the same result.
+4. On a Linux machine with no TPM, or where the user of the daemon cannot open `/dev/tpmrm0`, enrol again.
+   Expected: the daemon folder holds `device-key` with mode `0600`, and the kind is `file`.
+
+Result: Open.
+
+## HT-384 — Give, rotate, lose and remove the key of a real daemon
+
+Status: Open. Requirement: R-750, R-812, R-813, R-811, K10 Sections 15.4, 15.5, 15.7
+and 15.8 (task W7 of projects-and-builds-plan.md).
+
+The tests run the hub routes, the mutations and a daemon against a test hub. They do not run a real daemon against
+a real hub for the days of a token, a daemon that enrolled before task W7 on a real device, a lost key on a real
+disk or TPM, or a managed workspace that moves between two real devices.
+
+1. On a device whose daemon enrolled before task W7, install the daemon of this build, in the first 7 days after
+   the hub of this build started. Expected: after its first push, the daemon log says that the hub gave its
+   identity and that the daemon now gives it a device key; after the next push it says that the hub confirmed
+   the key. `anima daemon key show <device>` shows that key as `confirmed`.
+2. Run `anima daemon key rotate <device>` and wait for the next push. Expected: the daemon renews its token,
+   `anima daemon key show` shows a different key identifier, still `confirmed`, and the daemon goes on pushing.
+3. Stop the daemon. In its folder (the folder that holds `device-key.json`), delete the file `device-key`, or
+   `device-key.tpm` on a device with a TPM. Start the daemon. Expected: the daemon log says that the device key
+   waits for you, with a key identifier; the device's page in Anima shows the same identifier as `waiting`; the
+   device gets no work and no secret, and its managed workspaces get no command.
+4. Run `anima daemon key confirm <device> <key identifier>`. Expected: the key is `confirmed`, and the device gets
+   work again.
+5. With a managed workspace on this device, move the workspace to a second device that has a `confirmed` key.
+   Expected: the hand-off completes; the hub event log has no `SIGNATURE_REFUSED` for either device.
+6. Run `anima daemon key remove <device>`. Expected: no key is shown; the device gets no work, no secret, no
+   command for a managed workspace and no checkpoint. Its pushes go on.
+7. Enrol the daemon again with a new code. Expected: a new key is `confirmed`.
 ## HT-383 — Queue a desktop build of a project on a real hub
 
 Status: Open. Requirements: PRO-031, PRO-034, BLD-041 (task A2 of projects-and-builds-plan.md, R-809).
@@ -11340,6 +11384,13 @@ repositories, and Claude Code installed on a node.
    starts, and its thread opens.
 10. Repeat steps 1 to 4 and 9 in the light theme, at a window 720 px wide, and on a phone. Expected: no text is cut, the
     popovers stay in the window, and each control has a target of at least 44 px on the phone.
+
+TH226 (2026-12-11, commit `f51d81e17`) pictured these screens at 390 px and 720 px, light and dark, in WebKit with touch and
+invented data, and corrected what broke at 390 px (the start of a session, its composer and the review of an import were
+wider than the screen). It did not prove the real phone: the glass of the sheets (WebKit without a window draws the list
+through them), the keyboard of the phone over the composer, and the targets of 44 px. At step 10 also check: the warning of
+the load of the hub shows "I understand" on the screen; the model and the send of the composer are on the line under Runs on
+and Repository; the Home sheet of a bot on the phone closes with its close button.
 
 Result: Open.
 

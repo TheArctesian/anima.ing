@@ -7485,6 +7485,54 @@ It does not decide: the container terminal, which stays out of W7 by decision D2
 names of the K1 fields; the human checks of the build (K10 Section 15.3). Task W7 is built in the order of K10 Section
 15.11; this ruling writes no code.
 
+## R-811 — The daemon routes of managed code are signed by the key of the device
+
+Operator, 2026-12-06, first-hand in the session of wave 2 of the work route, which gave the words to the session that
+builds task W7 (CON-001; PLN-021; task W7 of [projects-and-builds-plan.md](plans/projects-and-builds-plan.md);
+R-750). The question was OD-W59 of [decisions.md](plan/decisions.md), raised by the security review of
+the branch `daemon/w7-device-key`. The operator selected "A".
+
+It decides: (a) Each daemon route of [managed-code.md](../contracts/managed-code.md) carries the header
+`Anima-Signature` as K10 Section 15.5 writes it, with the replay rules of K10 Section 15.6 and the one refusal
+`401 SIGNATURE_REFUSED`: the polls of code and of workspaces (each version), the checkout of a workspace and each
+route of the workspace hand-off. (b) The checkout `POST /daemon/v3/workspaces/checkout` is a secret of K10 Section
+15.8: a device with no `confirmed` key gets no repository token. (c) The `GET` of a checkpoint signs an empty body:
+the method line is `GET` and the last line is the SHA-256 of zero bytes. The upload of a checkpoint, whose body is
+streamed, signs the value of its header `anima-workspace-checkpoint` in place of the body, as K10 Section 15.5 signs the
+headers of `POST /work/v1/artifact`. The session that built W7 proposed this rule for the upload; the operator
+accepted it, first-hand in the same session of wave 2, on 2026-12-06. (d) The text of
+[managed-code.md](../contracts/managed-code.md), section "Device key", is the text of this ruling.
+
+It does not decide: what the daemon does after a `SIGNATURE_REFUSED` of these routes beyond the one more try that each
+signed request has; the reaction of the claim loop of K10 Section 15.6 stays for the build after task W4 on Linux.
+
+## R-812 — The hub gives its identity in each push answer to a device with no key
+
+Operator, 2026-12-06, first-hand in the session of wave 2 of the work route, which gave the words to the session that
+builds task W7 (CON-001; PLN-021; task W7; R-750 c). The question was OD-W60 of
+[decisions.md](plan/decisions.md). The operator selected "A".
+
+It decides: (a) `Accepted` of K8 gains the optional member `hub`, the identity of the hub. The hub gives it in each
+`Accepted` of a device with no `confirmed` key, before that device has a key. (b) A daemon that does not know the
+identity of its hub keeps the value of the first `Accepted` that has it, and then gives its key to
+`POST /daemon/v1/device-key` with the proof of K8 Section 12, unchanged. A value that the daemon already keeps is not
+replaced. (c) K8 Section 12 takes the text of this ruling.
+
+It does not decide: a change of the proof of a key, or of the first 7 days of K10 Section 15.4.
+
+## R-813 — The route of a new key takes the token alone
+
+Operator, 2026-12-06, first-hand in the session of wave 2 of the work route, which gave the words to the session that
+builds task W7 (CON-001; PLN-021; task W7; R-750 c). The question was OD-W61 of
+[decisions.md](plan/decisions.md). The operator selected "A".
+
+It decides: (a) `POST /daemon/v1/device-key` takes the token alone, also from a device that has a `confirmed` key, so a
+daemon that lost its key can give a new one (K10 Section 15.7). The hub does not check a signature on this route. (b)
+After a loss, the new key is `waiting` until the operator confirms it with a login after a comparison of the key
+identifier (K10 Section 15.4); it never replaces a `confirmed` key by itself. A person with the token alone can then
+make a `waiting` key, and the comparison stops it. (c) K8 Section 12 takes the text of this ruling.
+
+It does not decide: a change of the first 7 days, which do not apply to a loss.
 ## R-746 — Browse and search of Hugging Face on Hosting > Models
 
 The operator, 2026-12-05, first-hand on a question card of the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-browse of [compute-plan.md](plans/compute-plan.md), Section 4.1.1; LIBM-004; it changes K1 and K2 (CON-001).

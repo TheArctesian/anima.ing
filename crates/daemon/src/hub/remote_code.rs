@@ -191,7 +191,7 @@ impl HubClient {
     async fn remote_post<T>(
         &self,
         call: Option<Call<'_>>,
-        read: impl FnOnce(u16, &[u8]) -> Option<T>,
+        read: impl Fn(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
         let Some(call) = call else {
             return Answer::Failed(Cause::Unreadable);

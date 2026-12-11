@@ -59,12 +59,12 @@ async fn met_013_a_revoke_after_the_code_was_redeemed_stops_the_enrolment(pool: 
     let redeemed = redeem(&pool, &presented, now).await.unwrap().unwrap();
 
     let mut revoking = pool.begin().await.unwrap();
-    assert!(!revoke(&mut revoking, pve()).await.unwrap());
+    assert!(!revoke(&mut revoking, pve(), now).await.unwrap());
     revoking.commit().await.unwrap();
 
     let token = DaemonToken::from_random([7; 32]);
     let daemon = DaemonToken::parse(token.expose()).unwrap();
-    let enrolled = enrol(&pool, &Bus::new(4), (redeemed, token), now).await;
+    let enrolled = enrol(&pool, &Bus::new(4), (redeemed, token, None), now).await;
     assert!(enrolled.unwrap().is_none());
     assert_eq!(authenticate(&pool, &daemon, now).await.unwrap(), None);
     let source: String =
@@ -102,7 +102,7 @@ async fn met_013_a_revoke_waits_for_an_enrolment_in_flight_then_deletes_its_toke
     let enrolling = tokio::spawn({
         let pool = pool.clone();
         async move {
-            enrol(&pool, &Bus::new(4), (redeemed, token), now)
+            enrol(&pool, &Bus::new(4), (redeemed, token, None), now)
                 .await
                 .unwrap()
         }
@@ -115,7 +115,7 @@ async fn met_013_a_revoke_waits_for_an_enrolment_in_flight_then_deletes_its_toke
         let pool = pool.clone();
         async move {
             let mut tx = pool.begin().await.unwrap();
-            let had_token = revoke(&mut tx, pve()).await.unwrap();
+            let had_token = revoke(&mut tx, pve(), now).await.unwrap();
             tx.commit().await.unwrap();
             had_token
         }
@@ -187,7 +187,7 @@ async fn met_012_a_stored_name_the_daemon_would_not_keep_enrols_nothing(pool: Pg
         drop(conn);
         let redeemed = redeem(&pool, &presented, now).await.unwrap().unwrap();
         let token = DaemonToken::from_random([seed; 32]);
-        let enrolled = enrol(&pool, &Bus::new(4), (redeemed, token), now).await;
+        let enrolled = enrol(&pool, &Bus::new(4), (redeemed, token, None), now).await;
         assert!(enrolled.unwrap().is_none(), "{name:?}");
         assert_eq!(daemons(&pool).await, 0, "{name:?}");
         let source: String =

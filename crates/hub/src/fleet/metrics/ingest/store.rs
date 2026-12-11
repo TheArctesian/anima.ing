@@ -70,9 +70,9 @@ pub(super) async fn replace_token(
     .await?;
     sqlx::query(
         "INSERT INTO metrics.daemons (device_id, token_sha256, expires_at) VALUES ($1, $2, $3) \
-         ON CONFLICT (device_id) DO UPDATE SET token_sha256 = excluded.token_sha256, \
+         ON CONFLICT (device_id) DO UPDATE SET token_sha256 = excluded.token_sha256, before_keys = false, \
              expires_at = excluded.expires_at, next_token_sha256 = NULL, next_expires_at = NULL, \
-             last_batch_at = NULL, stale_at = NULL, daemon_version = NULL, need = NULL",
+             last_batch_at = NULL, stale_at = NULL, daemon_version = NULL, need = NULL, rotate_asked_at = NULL",
     )
     .bind(device)
     .bind(token.to_bytes().as_slice())
@@ -83,14 +83,17 @@ pub(super) async fn replace_token(
     Ok(needed.unwrap_or(false))
 }
 
-/// A renewed token is promoted on first use, ending the one it replaced (MET-013). The promotion
-/// runs first, so a concurrent first use waits for the row and then finds the token current.
+/// A renewed token is promoted on first use, ending the one it replaced (MET-013), and the key
+/// its renewal brought becomes `confirmed` in the same transaction (K10 Section 15.7). The
+/// promotion runs first, so a concurrent first use waits for the row and then finds the token
+/// current.
 pub(super) async fn holder(
     db: &PgPool,
     token: TokenHash,
     now: DateTime<Utc>,
 ) -> Result<Option<DeviceId>, sqlx::Error> {
     let hash = token.to_bytes();
+    let mut tx = db.begin().await?;
     let promoted: Option<DeviceId> = sqlx::query_scalar(
         "UPDATE metrics.daemons SET token_sha256 = next_token_sha256, \
              expires_at = next_expires_at, next_token_sha256 = NULL, next_expires_at = NULL \
@@ -98,23 +101,26 @@ pub(super) async fn holder(
     )
     .bind(hash.as_slice())
     .bind(now)
-    .fetch_optional(db)
+    .fetch_optional(&mut *tx)
     .await?;
-    if promoted.is_some() {
+    if let Some(device) = promoted {
+        super::device_key::store::promote_next(&mut tx, device, now).await?;
+        tx.commit().await?;
         return Ok(promoted);
     }
+    // Nothing was written: the transaction rolls back when it drops.
     sqlx::query_scalar(
         "SELECT device_id FROM metrics.daemons WHERE token_sha256 = $1 AND expires_at > $2",
     )
     .bind(hash.as_slice())
     .bind(now)
-    .fetch_optional(db)
+    .fetch_optional(&mut *tx)
     .await
 }
 
 /// Replaces an unused renewed token (K8 Section 5); `None` when `current` was revoked or replaced.
 pub(super) async fn set_next(
-    db: &PgPool,
+    conn: &mut PgConnection,
     current: TokenHash,
     next: TokenHash,
     (now, expires_at): (DateTime<Utc>, DateTime<Utc>),
@@ -127,7 +133,7 @@ pub(super) async fn set_next(
     .bind(next.to_bytes().as_slice())
     .bind(now)
     .bind(expires_at)
-    .fetch_optional(db)
+    .fetch_optional(conn)
     .await
 }
 

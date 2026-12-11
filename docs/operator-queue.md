@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (359)
+## 4. Checks that only the operator can do (361)
 
 | Check | What |
 | --- | --- |
@@ -492,6 +492,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-311 | Running now at the foot of the bar |
 | HT-313 | Add a repository of an untrusted organisation |
 | HT-307 | Retry a disconnected runner on the same train |
+| HT-386 | The device key in the TPM of a real Linux machine |
+| HT-384 | Give, rotate, lose and remove the key of a real daemon |
 | HT-383 | Queue a desktop build of a project on a real hub |
 | HT-317 | Takes work on the device page |
 | HT-318 | Linux distribution marks on the device list |

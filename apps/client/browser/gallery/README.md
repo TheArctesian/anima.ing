@@ -76,6 +76,21 @@ GALLERY_THREADS=1 GALLERY_WIDTHS=800,1440 bun run --cwd apps/client gallery thre
 
 Pictures go to `apps/client/gallery-shots/threads/<theme>-<width>/`.
 
+## The Code page at the width of a phone
+
+`code-phone/code-phone.gallery.ts` (TH226) photographs the bots and sessions of the Code page at 390 × 844 and 720 × 900, dark
+and light, with touch: the list, the menu of the "+" of Bots, New bot, the import and its review, the start of a session and
+Runs on. With the iPhone user agent the stand-in shell answers as the phone app, so the same file also photographs the phone
+Code tab with its section Bots and the Home sheet of a bot. `code-phone/answers.ts` answers the documents of bots, sessions,
+the hub runner and the import preview with invented data; the synthetic hub answers the rest.
+
+```sh
+bun run --cwd apps/client build
+GALLERY_CODE_PHONE=1 bun run --cwd apps/client gallery code-phone
+```
+
+Pictures go to `apps/client/gallery-shots/code-phone/<theme>-<390|720|phone>/`.
+
 ## The pictures of the Extensions page
 
 Each built extension shows a picture of its own page in its tile (OD-EXT-NEW-pictures). `pictures/extensions.gallery.ts` makes them from

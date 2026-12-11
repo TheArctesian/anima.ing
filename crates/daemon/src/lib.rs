@@ -5,6 +5,7 @@
 pub mod applications;
 pub mod cli;
 pub mod config;
+pub mod device_key;
 pub mod device_leases;
 pub mod hub;
 pub mod keychain_wait;
