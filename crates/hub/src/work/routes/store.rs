@@ -18,9 +18,7 @@ use crate::ids::{ApplicationId, DeviceId, RouteId};
 mod account;
 mod certificates;
 
-pub(super) use self::account::{
-    acme_account, acme_registered, insert_acme_key, take_acme_attempt,
-};
+pub(super) use self::account::{acme_account, acme_registered, insert_acme_key, take_acme_attempt};
 
 pub(super) use self::certificates::{
     StoredCertificate, certificate, issue_failed, issue_state, lock_warning, set_warned,

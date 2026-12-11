@@ -3,6 +3,7 @@
 //! `localhost` that only the client of the test trusts.
 
 use std::{
+    fmt::Write as _,
     net::SocketAddr,
     sync::{Arc, Mutex, PoisonError},
 };
@@ -19,10 +20,7 @@ use tokio::{
 };
 use tokio_rustls::TlsAcceptor;
 
-use crate::{
-    fleet::targets::AddressPolicy,
-    work::routes::certificates::egress::Egress,
-};
+use crate::{fleet::targets::AddressPolicy, work::routes::certificates::egress::Egress};
 
 /// The largest request body the server reads.
 const BODY_MAX: usize = 1024 * 1024;
@@ -73,23 +71,31 @@ impl Server {
 
 /// An answer with `status`, the `headers` and `body`.
 pub(super) fn reply(status: &str, headers: &[(&str, &str)], body: &[u8]) -> Vec<u8> {
-    let mut head = format!("HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n", body.len());
+    let mut head = format!(
+        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n",
+        body.len()
+    );
     for (name, value) in headers {
-        head.push_str(&format!("{name}: {value}\r\n"));
+        let _ = write!(head, "{name}: {value}\r\n");
     }
     head.push_str("\r\n");
     [head.as_bytes(), body].concat()
 }
 
-pub(super) async fn serve(answer: impl Fn(&Seen, u16) -> Vec<u8> + Send + Sync + 'static) -> Server {
-    let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0))).await.unwrap();
+pub(super) async fn serve(
+    answer: impl Fn(&Seen, u16) -> Vec<u8> + Send + Sync + 'static,
+) -> Server {
+    let listener = TcpListener::bind(SocketAddr::from(([127, 0, 0, 1], 0)))
+        .await
+        .unwrap();
     let port = listener.local_addr().unwrap().port();
     let (root, acceptor) = acceptor();
     let seen = Arc::new(Mutex::new(Vec::new()));
     let (keeper, answer): (_, Answer) = (Arc::clone(&seen), Arc::new(answer));
     tokio::spawn(async move {
         while let Ok((stream, _)) = listener.accept().await {
-            let (acceptor, answer, keeper) = (acceptor.clone(), Arc::clone(&answer), Arc::clone(&keeper));
+            let (acceptor, answer, keeper) =
+                (acceptor.clone(), Arc::clone(&answer), Arc::clone(&keeper));
             tokio::spawn(async move {
                 let Ok(tls) = acceptor.accept(stream).await else {
                     return;
@@ -99,7 +105,10 @@ pub(super) async fn serve(answer: impl Fn(&Seen, u16) -> Vec<u8> + Send + Sync +
                     return;
                 };
                 let written = answer(&request, port);
-                keeper.lock().unwrap_or_else(PoisonError::into_inner).push(request);
+                keeper
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .push(request);
                 let _ = reader.get_mut().write_all(&written).await;
                 let _ = reader.get_mut().shutdown().await;
             });
@@ -122,8 +131,15 @@ async fn read<R: tokio::io::AsyncBufRead + Unpin>(reader: &mut R) -> Option<Seen
         let (name, value) = header.trim_end().split_once(':')?;
         headers.push((name.to_owned(), value.trim().to_owned()));
     }
-    let mut seen = Seen { method, path, headers, body: Vec::new() };
-    let length: usize = seen.header("content-length").map_or(Some(0), |text| text.parse().ok())?;
+    let mut seen = Seen {
+        method,
+        path,
+        headers,
+        body: Vec::new(),
+    };
+    let length: usize = seen
+        .header("content-length")
+        .map_or(Some(0), |text| text.parse().ok())?;
     seen.body = vec![0; length.min(BODY_MAX)];
     reader.read_exact(&mut seen.body).await.ok()?;
     Some(seen)

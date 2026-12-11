@@ -12,7 +12,10 @@ use crate::{
     work::routes::{
         self, Ordering,
         certificates::{
-            acme::{Acme, OrderState::{Invalid, Ready, Valid}},
+            acme::{
+                Acme,
+                OrderState::{Invalid, Ready, Valid},
+            },
             tests::fakes::{FakeAuthority, FakeZone, acme},
         },
         proof::record_value,

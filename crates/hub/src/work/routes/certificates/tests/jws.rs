@@ -23,8 +23,12 @@ fn host_038_a_signed_request_verifies_with_the_key_of_its_jwk() {
         nonce: "nonce-1",
         url: "https://acme.test/acct",
     };
-    let body: Value = serde_json::from_slice(&key.sign(header, Some(&json!({"a": 1}))).unwrap()).unwrap();
-    let (protected, payload) = (body["protected"].as_str().unwrap(), body["payload"].as_str().unwrap());
+    let body: Value =
+        serde_json::from_slice(&key.sign(header, Some(&json!({"a": 1}))).unwrap()).unwrap();
+    let (protected, payload) = (
+        body["protected"].as_str().unwrap(),
+        body["payload"].as_str().unwrap(),
+    );
     let header = decode(protected);
     assert_eq!(header["alg"], "ES256");
     assert_eq!(header["nonce"], "nonce-1");
@@ -40,7 +44,9 @@ fn host_038_a_signed_request_verifies_with_the_key_of_its_jwk() {
         URL_SAFE_NO_PAD.decode(jwk["y"].as_str().unwrap()).unwrap(),
     ]
     .concat();
-    let signature = URL_SAFE_NO_PAD.decode(body["signature"].as_str().unwrap()).unwrap();
+    let signature = URL_SAFE_NO_PAD
+        .decode(body["signature"].as_str().unwrap())
+        .unwrap();
     let input = format!("{protected}.{payload}");
     UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, point)
         .verify(input.as_bytes(), &signature)

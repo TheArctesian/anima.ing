@@ -30,22 +30,31 @@ fn host_038_an_address_on_a_different_host_a_port_or_plain_http_is_refused() {
         "https://169.254.169.254/latest",
         "/order/1",
     ] {
-        assert_eq!(wire::address(refused, &base()), Err(Unreadable), "{refused}");
+        assert_eq!(
+            wire::address(refused, &base()),
+            Err(Unreadable),
+            "{refused}"
+        );
     }
 }
 
 #[test]
 fn host_038_the_directory_and_an_order_of_one_name_are_read() {
-    let directory = br#"{"newNonce":"https://acme.test/nonce","newAccount":"https://acme.test/acct",
+    let directory =
+        br#"{"newNonce":"https://acme.test/nonce","newAccount":"https://acme.test/acct",
         "newOrder":"https://acme.test/order","meta":{"termsOfService":"https://x.test/tos"}}"#;
     let read = wire::directory(directory, &base()).unwrap();
-    assert_eq!(read.new_order.as_str(), "https://acme.test/order");
+    assert_eq!(read.order.as_str(), "https://acme.test/order");
     let order = br#"{"status":"valid","authorizations":["https://acme.test/authz/1"],
         "finalize":"https://acme.test/finalize/1","certificate":"https://acme.test/cert/1"}"#;
     let read = wire::order(order, &base()).unwrap();
     assert_eq!(read.status, OrderState::Valid);
-    assert_eq!(read.certificate.unwrap().as_str(), "https://acme.test/cert/1");
-    let two = br#"{"status":"pending","authorizations":["https://acme.test/a/1","https://acme.test/a/2"],
+    assert_eq!(
+        read.certificate.unwrap().as_str(),
+        "https://acme.test/cert/1"
+    );
+    let two =
+        br#"{"status":"pending","authorizations":["https://acme.test/a/1","https://acme.test/a/2"],
         "finalize":"https://acme.test/finalize/1"}"#;
     assert_eq!(wire::order(two, &base()), Err(Unreadable));
     assert_eq!(wire::state("deactivated"), Err(Unreadable));
@@ -61,11 +70,22 @@ fn host_038_the_dns_challenge_is_chosen_and_a_bad_token_is_refused() {
     let challenge = wire::dns_challenge(authorization.as_bytes(), &base()).unwrap();
     assert_eq!(challenge.url.as_str(), "https://acme.test/c/2");
     assert_eq!(challenge.token, TOKEN);
-    for token in ["short", "has/slash_and_more_than_twenty_two", &"a".repeat(300)] {
-        let bad = format!(r#"{{"challenges":[{{"type":"dns-01","url":"https://acme.test/c","token":"{token}"}}]}}"#);
-        assert_eq!(wire::dns_challenge(bad.as_bytes(), &base()), Err(Unreadable), "{token}");
+    for token in [
+        "short",
+        "has/slash_and_more_than_twenty_two",
+        &"a".repeat(300),
+    ] {
+        let bad = format!(
+            r#"{{"challenges":[{{"type":"dns-01","url":"https://acme.test/c","token":"{token}"}}]}}"#
+        );
+        assert_eq!(
+            wire::dns_challenge(bad.as_bytes(), &base()),
+            Err(Unreadable),
+            "{token}"
+        );
     }
-    let none = br#"{"challenges":[{"type":"tls-alpn-01","url":"https://acme.test/c","token":"x"}]}"#;
+    let none =
+        br#"{"challenges":[{"type":"tls-alpn-01","url":"https://acme.test/c","token":"x"}]}"#;
     assert_eq!(wire::dns_challenge(none, &base()), Err(Unreadable));
 }
 
@@ -76,14 +96,24 @@ fn host_038_a_chain_must_start_with_a_certificate_for_the_name() {
     let pem = params.self_signed(&key).unwrap().pem();
     let end = wire::not_after(&pem, &name("photos.example.com")).unwrap();
     assert!(end.timestamp() > 0);
-    assert_eq!(wire::not_after(&pem, &name("other.example.com")), Err(Unreadable));
-    assert_eq!(wire::not_after("not a chain", &name("photos.example.com")), Err(Unreadable));
+    assert_eq!(
+        wire::not_after(&pem, &name("other.example.com")),
+        Err(Unreadable)
+    );
+    assert_eq!(
+        wire::not_after("not a chain", &name("photos.example.com")),
+        Err(Unreadable)
+    );
 }
 
 #[test]
 fn host_038_only_a_bad_nonce_problem_asks_for_a_new_try() {
-    assert!(wire::is_bad_nonce(br#"{"type":"urn:ietf:params:acme:error:badNonce"}"#));
-    assert!(!wire::is_bad_nonce(br#"{"type":"urn:ietf:params:acme:error:rateLimited"}"#));
+    assert!(wire::is_bad_nonce(
+        br#"{"type":"urn:ietf:params:acme:error:badNonce"}"#
+    ));
+    assert!(!wire::is_bad_nonce(
+        br#"{"type":"urn:ietf:params:acme:error:rateLimited"}"#
+    ));
     assert!(!wire::is_bad_nonce(b"<html>"));
 }
 

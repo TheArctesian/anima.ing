@@ -56,9 +56,8 @@ impl AccountKey {
     /// [`KeyError`] when the bytes are not a P-256 key.
     pub fn from_pkcs8(pkcs8: Secret) -> Result<Self, KeyError> {
         let rng = SystemRandom::new();
-        let pair =
-            EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8.expose(), &rng)
-                .map_err(|_| KeyError)?;
+        let pair = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8.expose(), &rng)
+            .map_err(|_| KeyError)?;
         Ok(Self { pair, pkcs8 })
     }
 

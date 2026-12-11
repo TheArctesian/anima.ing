@@ -78,8 +78,14 @@ mod tests {
     use super::super::super::{from_env, tests::env};
 
     const ALL: [(&str, &str); 3] = [
-        ("ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE", "/run/secrets/cloudflare_dns_token"),
-        ("ANIMA_ROUTES_CLOUDFLARE_ZONE_ID", "0123456789abcdef0123456789abcdef"),
+        (
+            "ANIMA_ROUTES_CLOUDFLARE_TOKEN_FILE",
+            "/run/secrets/cloudflare_dns_token",
+        ),
+        (
+            "ANIMA_ROUTES_CLOUDFLARE_ZONE_ID",
+            "0123456789abcdef0123456789abcdef",
+        ),
         ("ANIMA_ROUTES_DNS_ZONE", "Apps.Example.com."),
     ];
 
@@ -92,7 +98,10 @@ mod tests {
     fn host_038_a_token_file_needs_the_zone_and_defaults_to_lets_encrypt() {
         let set = from_env(&env(&ALL)).unwrap().routes.certificates.unwrap();
         assert_eq!(set.zone, "apps.example.com");
-        assert_eq!(set.directory, "https://acme-v02.api.letsencrypt.org/directory");
+        assert_eq!(
+            set.directory,
+            "https://acme-v02.api.letsencrypt.org/directory"
+        );
         for left_out in 1..ALL.len() {
             let pairs: Vec<_> = ALL
                 .iter()

@@ -20,9 +20,12 @@ pub struct Unreadable;
 /// The addresses of the directory.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Directory {
-    pub new_nonce: Url,
-    pub new_account: Url,
-    pub new_order: Url,
+    /// `newNonce`.
+    pub nonce: Url,
+    /// `newAccount`.
+    pub account: Url,
+    /// `newOrder`.
+    pub order: Url,
 }
 
 /// An order as the authority shows it.
@@ -42,11 +45,13 @@ pub struct DnsChallenge {
 }
 
 #[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
 struct RawDirectory {
-    new_nonce: String,
-    new_account: String,
-    new_order: String,
+    #[serde(rename = "newNonce")]
+    nonce: String,
+    #[serde(rename = "newAccount")]
+    account: String,
+    #[serde(rename = "newOrder")]
+    order: String,
 }
 
 #[derive(Deserialize)]
@@ -78,9 +83,9 @@ struct RawChallenge {
 pub fn directory(body: &[u8], base: &Url) -> Result<Directory, Unreadable> {
     let raw: RawDirectory = serde_json::from_slice(body).map_err(|_| Unreadable)?;
     Ok(Directory {
-        new_nonce: address(&raw.new_nonce, base)?,
-        new_account: address(&raw.new_account, base)?,
-        new_order: address(&raw.new_order, base)?,
+        nonce: address(&raw.nonce, base)?,
+        account: address(&raw.account, base)?,
+        order: address(&raw.order, base)?,
     })
 }
 
@@ -98,10 +103,7 @@ pub fn order(body: &[u8], base: &Url) -> Result<OrderBody, Unreadable> {
         status: state(&raw.status)?,
         authorization: address(authorization, base)?,
         finalize: address(&raw.finalize, base)?,
-        certificate: raw
-            .certificate
-            .map(|url| address(&url, base))
-            .transpose()?,
+        certificate: raw.certificate.map(|url| address(&url, base)).transpose()?,
     })
 }
 
@@ -116,7 +118,10 @@ pub fn dns_challenge(body: &[u8], base: &Url) -> Result<DnsChallenge, Unreadable
         .into_iter()
         .find(|challenge| challenge.kind == "dns-01")
         .ok_or(Unreadable)?;
-    let token = challenge.token.filter(|token| valid_token(token)).ok_or(Unreadable)?;
+    let token = challenge
+        .token
+        .filter(|token| valid_token(token))
+        .ok_or(Unreadable)?;
     Ok(DnsChallenge {
         url: address(&challenge.url, base)?,
         token,
@@ -157,13 +162,14 @@ pub fn state(text: &str) -> Result<OrderState, Unreadable> {
 /// # Errors
 /// [`Unreadable`] when the chain does not start with a certificate for `name`.
 pub fn not_after(chain_pem: &str, name: &RouteName) -> Result<DateTime<Utc>, Unreadable> {
-    let (_, pem) = x509_parser::pem::parse_x509_pem(chain_pem.as_bytes()).map_err(|_| Unreadable)?;
+    let (_, pem) =
+        x509_parser::pem::parse_x509_pem(chain_pem.as_bytes()).map_err(|_| Unreadable)?;
     let leaf = pem.parse_x509().map_err(|_| Unreadable)?;
-    let names = leaf
+    let alternative = leaf
         .subject_alternative_name()
         .map_err(|_| Unreadable)?
         .ok_or(Unreadable)?;
-    let named = names.value.general_names.iter().any(|general| {
+    let named = alternative.value.general_names.iter().any(|general| {
         matches!(general, x509_parser::extensions::GeneralName::DNSName(dns)
             if dns.eq_ignore_ascii_case(name.as_str()))
     });

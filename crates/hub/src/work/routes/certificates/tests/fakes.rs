@@ -146,7 +146,7 @@ impl FakeZone {
 
 #[async_trait]
 impl DnsZone for Arc<FakeZone> {
-    fn domain(&self) -> &str {
+    fn domain(&self) -> &'static str {
         "example.com"
     }
 
@@ -168,7 +168,10 @@ impl DnsZone for Arc<FakeZone> {
             self.failing_removals.store(failing - 1, Ordering::SeqCst);
             return Err(ZoneError::Unavailable);
         }
-        self.removed.lock().unwrap().push(record.as_str().to_owned());
+        self.removed
+            .lock()
+            .unwrap()
+            .push(record.as_str().to_owned());
         Ok(())
     }
 }
@@ -206,5 +209,10 @@ pub(crate) const WAITS: Waits = Waits {
 /// The flow with `authority` and `zone`, which reads the DNS of the zone.
 pub(crate) fn acme<A: Authority>(authority: A, zone: &Arc<FakeZone>) -> Acme<A> {
     let resolver = SharedDns(Arc::clone(&zone.dns));
-    Acme::new(authority, Box::new(Arc::clone(zone)), Box::new(resolver), WAITS)
+    Acme::new(
+        authority,
+        Box::new(Arc::clone(zone)),
+        Box::new(resolver),
+        WAITS,
+    )
 }

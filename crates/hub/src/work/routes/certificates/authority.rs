@@ -55,7 +55,12 @@ pub struct HttpAuthority {
 
 impl HttpAuthority {
     #[must_use]
-    pub fn new(directory: Url, (db, vault): (PgPool, Vault), clock: Arc<dyn Clock>, policy: AddressPolicy) -> Self {
+    pub fn new(
+        directory: Url,
+        (db, vault): (PgPool, Vault),
+        clock: Arc<dyn Clock>,
+        policy: AddressPolicy,
+    ) -> Self {
         Self::with_egress(directory, (db, vault), clock, Egress::new(policy))
     }
 
@@ -79,7 +84,12 @@ impl HttpAuthority {
     /// The session of this run: read the directory, load or make the account key, and register
     /// the account when it has no address yet.
     async fn session(&self) -> Result<Arc<Session>, IssueError> {
-        if let Some(session) = self.session.lock().unwrap_or_else(PoisonError::into_inner).clone() {
+        if let Some(session) = self
+            .session
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+        {
             return Ok(session);
         }
         let reply = self.send(Method::GET, self.directory.clone(), None).await?;
@@ -104,12 +114,16 @@ impl HttpAuthority {
     }
 
     /// Registers the account, at most once in each hour, and keeps its address.
-    async fn register(&self, directory: &Directory, key: &AccountKey) -> Result<String, IssueError> {
+    async fn register(
+        &self,
+        directory: &Directory,
+        key: &AccountKey,
+    ) -> Result<String, IssueError> {
         let now = self.clock.now();
         account::take_registration(&self.db, self.directory.as_str(), now).await?;
         let terms = json!({ "termsOfServiceAgreed": true });
         let signing = (key, Signer::Jwk, directory);
-        let reply = self.post(signing, &directory.new_account, Some(&terms)).await?;
+        let reply = self.post(signing, &directory.account, Some(&terms)).await?;
         let url = self.location(&reply)?;
         account::registered(&self.db, (self.directory.as_str(), url.as_str()), now).await?;
         Ok(url.into())
@@ -149,11 +163,17 @@ impl HttpAuthority {
 
     /// The nonce that the last answer gave, or a new one from the directory.
     async fn nonce(&self, directory: &Directory) -> Result<String, IssueError> {
-        let kept = self.nonce.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let kept = self
+            .nonce
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
         if let Some(nonce) = kept {
             return Ok(nonce);
         }
-        let reply = self.send(Method::HEAD, directory.new_nonce.clone(), None).await?;
+        let reply = self
+            .send(Method::HEAD, directory.nonce.clone(), None)
+            .await?;
         self.nonce
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -163,14 +183,34 @@ impl HttpAuthority {
     }
 
     /// Sends one request and keeps the nonce of its answer.
-    async fn send(&self, method: Method, url: Url, body: Option<Vec<u8>>) -> Result<Reply, IssueError> {
+    async fn send(
+        &self,
+        method: Method,
+        url: Url,
+        body: Option<Vec<u8>>,
+    ) -> Result<Reply, IssueError> {
         let mut headers = HeaderMap::new();
         if body.is_some() {
-            headers.insert(CONTENT_TYPE, HeaderValue::from_static("application/jose+json"));
+            headers.insert(
+                CONTENT_TYPE,
+                HeaderValue::from_static("application/jose+json"),
+            );
         }
-        headers.insert(ACCEPT, HeaderValue::from_static("application/pem-certificate-chain, application/json"));
-        let request = Request { method, url, headers, body };
-        let reply = self.egress.send(request).await.map_err(|_| IssueError::Unavailable)?;
+        headers.insert(
+            ACCEPT,
+            HeaderValue::from_static("application/pem-certificate-chain, application/json"),
+        );
+        let request = Request {
+            method,
+            url,
+            headers,
+            body,
+        };
+        let reply = self
+            .egress
+            .send(request)
+            .await
+            .map_err(|_| IssueError::Unavailable)?;
         let nonce = reply
             .headers
             .get(REPLAY_NONCE)
@@ -183,7 +223,10 @@ impl HttpAuthority {
     }
 
     fn location(&self, reply: &Reply) -> Result<Url, IssueError> {
-        let text = reply.headers.get(LOCATION).and_then(|value| value.to_str().ok());
+        let text = reply
+            .headers
+            .get(LOCATION)
+            .and_then(|value| value.to_str().ok());
         Ok(wire::address(text.ok_or(Unreadable)?, &self.directory)?)
     }
 
@@ -197,7 +240,7 @@ impl Authority for HttpAuthority {
     async fn order(&self, name: &RouteName) -> Result<Order, IssueError> {
         let session = self.session().await?;
         let identifiers = json!({ "identifiers": [{ "type": "dns", "value": name.as_str() }] });
-        let new_order = session.directory.new_order.clone();
+        let new_order = session.directory.order.clone();
         let reply = self.post_session(&new_order, Some(&identifiers)).await?;
         let url = self.location(&reply)?;
         let body = wire::order(&reply.body, &self.directory)?;
@@ -227,7 +270,9 @@ impl Authority for HttpAuthority {
         let key = rcgen::KeyPair::generate().map_err(|_| IssueError::Refused)?;
         let params = rcgen::CertificateParams::new(vec![name.as_str().to_owned()])
             .map_err(|_| IssueError::Refused)?;
-        let request = params.serialize_request(&key).map_err(|_| IssueError::Refused)?;
+        let request = params
+            .serialize_request(&key)
+            .map_err(|_| IssueError::Refused)?;
         let csr = json!({ "csr": URL_SAFE_NO_PAD.encode(request.der()) });
         self.post_session(&url, Some(&csr)).await?;
         Ok(Secret::from(key.serialize_pem()))
@@ -242,7 +287,10 @@ impl Authority for HttpAuthority {
         let reply = self.post_session(&certificate, None).await?;
         let chain_pem = String::from_utf8(reply.body).map_err(|_| Unreadable)?;
         let not_after = wire::not_after(&chain_pem, name)?;
-        Ok(Downloaded { chain_pem, not_after })
+        Ok(Downloaded {
+            chain_pem,
+            not_after,
+        })
     }
 }
 
@@ -265,5 +313,7 @@ fn accepted(reply: &Reply) -> Result<&Reply, IssueError> {
 /// A nonce is base64url (RFC 8555 Section 6.5.1); anything else is not sent back.
 fn valid_nonce(nonce: &str) -> bool {
     (1..=256).contains(&nonce.len())
-        && nonce.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
+        && nonce
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_')
 }

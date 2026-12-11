@@ -123,10 +123,7 @@ impl Egress {
         if let Some(body) = body {
             builder = builder.body(body);
         }
-        let mut response = builder
-            .send()
-            .await
-            .map_err(|_| EgressError::Connection)?;
+        let mut response = builder.send().await.map_err(|_| EgressError::Connection)?;
         if response
             .content_length()
             .is_some_and(|length| length > BODY_CAP as u64)

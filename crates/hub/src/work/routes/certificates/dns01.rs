@@ -18,7 +18,9 @@ impl RecordId {
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let valid = (1..=64).contains(&text.len())
-            && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'));
+            && text
+                .bytes()
+                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'));
         valid.then(|| Self(text.to_owned()))
     }
 

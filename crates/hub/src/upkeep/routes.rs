@@ -10,11 +10,11 @@ use std::{sync::Arc, time::Duration};
 
 use anima_hub::{
     clock::Clock,
+    config::Certificates,
     config::Config,
+    fleet::credentials::Secret,
     fleet::credentials::Vault,
     schema::Dependencies,
-    config::Certificates,
-    fleet::credentials::Secret,
     work::routes::{
         self, Ordering, Settings, SystemDns,
         certificates::{
@@ -91,24 +91,25 @@ impl Rounds {
 /// The issuer of the hub: the ACME flow when the certificates are configured and their token
 /// file reads, and "not configured" otherwise.
 fn issuer(dependencies: &Dependencies) -> Box<dyn Issuer> {
-    let Some(settings) = &dependencies.config.routes.certificates else {
-        tracing::info!(job = "routes", issuer = "not configured", "certificates");
-        return Box::new(NotConfigured);
-    };
-    match acme(dependencies, settings) {
-        Ok(issuer) => {
-            tracing::info!(job = "routes", issuer = "acme dns-01", "certificates");
-            issuer
-        }
-        Err(fault) => {
+    let built = (dependencies.config.routes.certificates.as_ref())
+        .map(|settings| acme(dependencies, settings));
+    let (issuer, kind): (Box<dyn Issuer>, &str) = match built {
+        Some(Ok(issuer)) => (issuer, "acme dns-01"),
+        Some(Err(fault)) => {
             job_failed(fault);
-            Box::new(NotConfigured)
+            (Box::new(NotConfigured), "not configured")
         }
-    }
+        None => (Box::new(NotConfigured), "not configured"),
+    };
+    tracing::info!(job = "routes", issuer = kind, "certificates");
+    issuer
 }
 
 /// The ACME flow of the settings, or the fault word of the step that failed.
-fn acme(dependencies: &Dependencies, settings: &Certificates) -> Result<Box<dyn Issuer>, &'static str> {
+fn acme(
+    dependencies: &Dependencies,
+    settings: &Certificates,
+) -> Result<Box<dyn Issuer>, &'static str> {
     let token = std::fs::read(&settings.token_file)
         .map(Secret::new)
         .map_err(|_| "certificates token file")?;

@@ -21,7 +21,10 @@ const RECORD: &str = "_acme-challenge.photos.example.com";
 #[test]
 fn host_038_the_value_is_base64url_of_the_sha_256_of_the_key_authorization() {
     // SHA-256("abc") is ba7816bf…f20015ad (FIPS 180-2, B.1); base64url with no padding.
-    assert_eq!(txt_value("abc"), "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0");
+    assert_eq!(
+        txt_value("abc"),
+        "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0"
+    );
     assert_eq!(challenge_name(&name("photos.example.com")), RECORD);
 }
 
@@ -45,26 +48,41 @@ fn host_038_a_record_identifier_is_hex_only_because_it_goes_into_a_path() {
 #[tokio::test(start_paused = true)]
 async fn host_038_the_flow_writes_the_record_waits_for_it_answers_and_removes_it() {
     let zone = FakeZone::new(&Arc::new(FakeDns::default()));
-    let issuer = acme(FakeAuthority::new(&[Pending, Ready, Processing, Valid]), &zone);
-    let issued = issuer.issue(&name("photos.example.com")).await.unwrap();
-    assert_eq!(issued.not_after, now() + TimeDelta::days(90));
+    let issuer = acme(
+        FakeAuthority::new(&[Pending, Ready, Processing, Valid]),
+        &zone,
+    );
+    let certificate = issuer.issue(&name("photos.example.com")).await.unwrap();
+    assert_eq!(certificate.not_after, now() + TimeDelta::days(90));
     let written = zone.written();
-    assert_eq!(written, vec![(RECORD.to_owned(), txt_value(KEY_AUTHORIZATION))]);
+    assert_eq!(
+        written,
+        vec![(RECORD.to_owned(), txt_value(KEY_AUTHORIZATION))]
+    );
     assert_eq!(issuer.authority.calls(), ["order", "answered", "finalise"]);
-    assert_eq!(zone.removed().len(), 1, "the record is removed after the order");
+    assert_eq!(
+        zone.removed().len(),
+        1,
+        "the record is removed after the order"
+    );
 }
 
 #[tokio::test(start_paused = true)]
 async fn host_038_the_record_is_removed_when_the_order_fails() {
     let dns = Arc::new(FakeDns::default());
-    let refused = acme(FakeAuthority::new(&[Pending, Invalid]), &FakeZone::new(&dns));
+    let refused = acme(
+        FakeAuthority::new(&[Pending, Invalid]),
+        &FakeZone::new(&dns),
+    );
     let result = refused.issue(&name("photos.example.com")).await;
     assert!(matches!(result, Err(IssueError::Refused)));
 
     let mut failing = FakeAuthority::new(&[Ready, Valid]);
     failing.refuse_download = true;
     let zone = FakeZone::new(&dns);
-    let result = acme(failing, &zone).issue(&name("photos.example.com")).await;
+    let result = acme(failing, &zone)
+        .issue(&name("photos.example.com"))
+        .await;
     assert!(matches!(result, Err(IssueError::Unavailable)));
     assert_eq!(zone.removed().len(), 1);
 
@@ -82,8 +100,16 @@ async fn host_038_a_record_that_dns_never_shows_ends_the_order_in_a_limited_time
     let started = tokio::time::Instant::now();
     let result = issuer.issue(&name("photos.example.com")).await;
     assert!(matches!(result, Err(IssueError::NotPropagated)));
-    assert_eq!(started.elapsed(), Duration::from_secs(15), "three reads, 5 seconds apart");
-    assert_eq!(issuer.authority.calls(), ["order"], "the authority is never told");
+    assert_eq!(
+        started.elapsed(),
+        Duration::from_secs(15),
+        "three reads, 5 seconds apart"
+    );
+    assert_eq!(
+        issuer.authority.calls(),
+        ["order"],
+        "the authority is never told"
+    );
     assert_eq!(zone.removed().len(), 1);
 }
 
@@ -93,8 +119,8 @@ async fn host_038_a_name_outside_the_zone_is_refused_before_an_order() {
     let issuer = acme(FakeAuthority::new(&[Ready, Valid]), &zone);
     let result = issuer.issue(&name("photos.example.org")).await;
     assert!(matches!(result, Err(IssueError::OutsideZone)));
-    assert!(issuer.authority.calls().is_empty());
-    assert!(zone.written().is_empty());
+    assert_eq!(issuer.authority.calls(), Vec::<&str>::new());
+    assert_eq!(zone.written(), Vec::<(String, String)>::new());
 }
 
 #[tokio::test]
@@ -123,9 +149,19 @@ async fn host_038_a_record_left_is_removed_before_the_next_order_and_a_full_list
     for _ in 0..8 {
         issuer.issue(&name("photos.example.com")).await.unwrap();
     }
-    let orders = issuer.authority.calls().iter().filter(|call| **call == "order").count();
+    let orders = issuer
+        .authority
+        .calls()
+        .iter()
+        .filter(|call| **call == "order")
+        .count();
     let result = issuer.issue(&name("photos.example.com")).await;
     assert!(matches!(result, Err(IssueError::Unavailable)));
-    let after = issuer.authority.calls().iter().filter(|call| **call == "order").count();
+    let after = issuer
+        .authority
+        .calls()
+        .iter()
+        .filter(|call| **call == "order")
+        .count();
     assert_eq!(after, orders, "no new order while 8 records wait");
 }

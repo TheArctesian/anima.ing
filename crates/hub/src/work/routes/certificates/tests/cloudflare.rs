@@ -25,7 +25,11 @@ fn zone(server: &Server) -> Cloudflare {
 
 fn created(id: &str) -> Vec<u8> {
     let body = format!(r#"{{"success":true,"errors":[],"result":{{"id":"{id}","type":"TXT"}}}}"#);
-    reply("200 OK", &[("Content-Type", "application/json")], body.as_bytes())
+    reply(
+        "200 OK",
+        &[("Content-Type", "application/json")],
+        body.as_bytes(),
+    )
 }
 
 #[tokio::test]
@@ -37,21 +41,33 @@ async fn host_038_a_record_is_written_with_the_bearer_token_and_removed_by_its_i
     .await;
     let zone = zone(&server);
     assert_eq!(zone.domain(), "example.com");
-    let id = zone.put_txt("_acme-challenge.photos.example.com", "value").await.unwrap();
+    let id = zone
+        .put_txt("_acme-challenge.photos.example.com", "value")
+        .await
+        .unwrap();
     assert_eq!(id.as_str(), RECORD);
     zone.remove(&id).await.unwrap();
 
     let seen = server.seen();
     assert_eq!(seen[0].method, "POST");
-    assert_eq!(seen[0].path, format!("/client/v4/zones/{ZONE}/dns_records/"));
-    assert_eq!(seen[0].header("authorization"), Some(format!("Bearer {TOKEN}").as_str()));
+    assert_eq!(
+        seen[0].path,
+        format!("/client/v4/zones/{ZONE}/dns_records/")
+    );
+    assert_eq!(
+        seen[0].header("authorization"),
+        Some(format!("Bearer {TOKEN}").as_str())
+    );
     let body: Value = serde_json::from_slice(&seen[0].body).unwrap();
     assert_eq!(body["type"], "TXT");
     assert_eq!(body["name"], "_acme-challenge.photos.example.com");
     assert_eq!(body["content"], "value");
     assert_eq!(body["ttl"], 60);
     assert_eq!(seen[1].method, "DELETE");
-    assert_eq!(seen[1].path, format!("/client/v4/zones/{ZONE}/dns_records/{RECORD}"));
+    assert_eq!(
+        seen[1].path,
+        format!("/client/v4/zones/{ZONE}/dns_records/{RECORD}")
+    );
 }
 
 #[tokio::test]
@@ -62,24 +78,38 @@ async fn host_038_a_refusal_of_the_api_is_a_typed_error_that_holds_no_token() {
     })
     .await;
     let zone = zone(&server);
-    let refused = zone.put_txt("_acme-challenge.photos.example.com", "value").await;
+    let refused = zone
+        .put_txt("_acme-challenge.photos.example.com", "value")
+        .await;
     assert_eq!(refused, Err(ZoneError::Unauthorised));
     let text = format!("{} {:?} {zone:?}", ZoneError::Unauthorised, refused);
     assert!(!text.contains(TOKEN), "{text}");
     let gone = RecordId::parse(RECORD).unwrap();
-    assert_eq!(zone.remove(&gone).await, Ok(()), "a record that is gone is no error");
+    assert_eq!(
+        zone.remove(&gone).await,
+        Ok(()),
+        "a record that is gone is no error"
+    );
 }
 
 #[tokio::test]
 async fn host_038_an_answer_with_no_success_a_bad_identifier_or_too_many_bytes_is_refused() {
     let answers: [(Vec<u8>, ZoneError); 3] = [
-        (reply("200 OK", &[], br#"{"success":false,"result":null}"#), ZoneError::Refused),
+        (
+            reply("200 OK", &[], br#"{"success":false,"result":null}"#),
+            ZoneError::Refused,
+        ),
         (created("../../zones"), ZoneError::Unreadable),
-        (reply("200 OK", &[], &vec![b' '; 70_000]), ZoneError::Unavailable),
+        (
+            reply("200 OK", &[], &vec![b' '; 70_000]),
+            ZoneError::Unavailable,
+        ),
     ];
     for (answer, expected) in answers {
         let server = serve(move |_, _| answer.clone()).await;
-        let result = zone(&server).put_txt("_acme-challenge.photos.example.com", "v").await;
+        let result = zone(&server)
+            .put_txt("_acme-challenge.photos.example.com", "v")
+            .await;
         assert_eq!(result, Err(expected));
     }
 }
