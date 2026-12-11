@@ -52,8 +52,13 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
   CodeHubSignIns: { hubAgentSignIns: [] },
   CodeSignInSources: { agentSignInSources: [] },
   CodeBotTriggers: { botTriggers: { nodes: [] } },
-  MobileThreadInbox: { agentThreads: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } } },
+  MobileThreadInbox: { agentThreads: { nodes: [
+    { id: 'attention', deviceId: 'dev-1', onHub: false, program: 'codex', state: 'needs_you', title: 'Review checkout changes', activityAt: new Date().toISOString(), repository: 'storefront', question: null },
+    { id: 'next', deviceId: 'dev-2', onHub: false, program: 'claude_code', state: 'working', title: 'Run integration tests', activityAt: new Date().toISOString(), repository: 'anima', question: null },
+  ], pageInfo: { hasNextPage: false, endCursor: null } } },
+  CodeInboxNodes: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
   DeviceHosts: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
+  PhoneCodeAttention: { agentThreads: { nodes: [{ id: 'attention' }] } },
   MobileRemoteOperator: { me: { id: 'operator-a' } },
   MobileRemoteTargets: { agentThreadStartTargets: TARGETS },
   CodeBotImportPreview: {

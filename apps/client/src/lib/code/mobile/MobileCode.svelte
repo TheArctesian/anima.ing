@@ -67,7 +67,10 @@
       if (scope?.active === true && account === scope.account) return;
       if (!result.ok && result.error.code !== 'UNAUTHENTICATED' && result.error.code !== 'FORBIDDEN') return;
       scope?.close();
-      scope = account === undefined ? null : recoveryScope(hub.address.http, account, remote);
+      scope = account === undefined ? null : recoveryScope(hub.address.http, account, remote, () => {
+        history = false;
+        scope = null;
+      });
     }
     untrack(() => { void refreshOperator(); });
     const stop = onReturn(() => { void refreshOperator(); });

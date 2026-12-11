@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { PendingRequest } from './transcript.svelte';
-  import { changedFiles, total } from '../panel/diff/patch';
+  import PendingChange from './requests/PendingChange.svelte';
   import { resolve } from '$app/paths';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import { programName } from '$lib/agent-threads/thread';
@@ -174,29 +174,8 @@
         <section class="pending" aria-labelledby="mobile-pending-title">
           <h2 id="mobile-pending-title"><CodeIcon name="shield-question" /> Needs you</h2>
           {#each conversation.pending as request (request.id)}
-            <div class="request">
-              <h3>{request.title}</h3>
-              {#if request.subject !== ''}<pre>{request.subject}</pre>{/if}
-              {#if request.diff !== ''}
-                {@const files = changedFiles(request.diff)}
-                {@const counts = total(files)}
-                <details>
-                  <summary>View changes{#if files.length} · +{counts.additions} −{counts.deletions}{/if}</summary>
-                  {#each files as file (file)}
-                    <details>
-                      <summary>{file.path} · +{file.additions} −{file.deletions}</summary>
-                      <pre>{file.patch}</pre>
-                    </details>
-                  {/each}
-                  {#if files.length}
-                    <details><summary>Full patch</summary><pre>{request.diff}</pre></details>
-                  {:else}
-                    <pre>{request.diff}</pre>
-                  {/if}
-                </details>
-              {/if}
-              {#if respond}{@render respond(request)}{/if}
-            </div>
+            <PendingChange {request} />
+            {#if respond}{@render respond(request)}{/if}
           {/each}
           {#if !respond}<p>Open the thread on its computer to respond.</p>{/if}
         </section>
@@ -308,24 +287,10 @@
     color: var(--status-degraded-text);
   }
 
-  h2, h3 {
+  h2 {
     margin: 0 0 var(--space-2);
     font-size: var(--text-sm);
     font-weight: var(--weight-medium);
-  }
-
-  .request {
-    margin-block-start: var(--space-3);
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-  }
-
-  pre {
-    margin: var(--space-2) 0;
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
   }
 
   .pending p { margin: var(--space-2) 0 0; }

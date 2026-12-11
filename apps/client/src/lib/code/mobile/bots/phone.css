@@ -1,0 +1,42 @@
+/* The sheets move to the document portal. Scope each rule to a mobile bot. */
+.frame:has(.phone-bot-home, .phone-bot-editor) { align-items: end; --dialog-gutter: var(--space-4); }
+.surface:has(.phone-bot-home, .phone-bot-editor) {
+  border-radius: var(--space-6);
+  --radius-md: var(--space-3);
+  --radius-lg: var(--space-3);
+  --code-control-dense: var(--target-min-touch);
+  --code-text-meta: var(--text-sm);
+}
+
+.phone-bot-home .home { padding: 0; }
+.phone-bot-home .home .state {
+  padding: var(--space-4);
+  border-radius: var(--space-4);
+  background: var(--surface-base);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+.phone-bot-home .state .next { font-weight: var(--weight-regular); }
+.phone-bot-home .home .starts { border-block-start: var(--border-thin) solid var(--border-subtle); margin-block-start: var(--space-3); }
+.phone-bot-home .starts .trigger { font-size: var(--text-md); color: var(--text); }
+.phone-bot-home .actions button { border-radius: var(--radius-pill); min-block-size: var(--target-min-touch); }
+
+.sheet.phone-bot-editor { gap: var(--space-4); }
+.phone-bot-editor .identity .mark { border-radius: var(--space-3); background: var(--accent-tint); color: var(--accent); }
+.phone-bot-editor .identity .handle { font-family: var(--font-ui); }
+.phone-bot-editor textarea.what { border-color: transparent; resize: none; font-size: var(--text-lg); background: var(--surface-sunken); }
+.phone-bot-editor .chips, .phone-bot-editor .when .toggles { display: grid; }
+.phone-bot-editor .when .toggles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.phone-bot-editor .when .label { color: var(--text); font-size: var(--text-lg); }
+.phone-bot-editor .chips .chip, .phone-bot-editor .toggles .toggle {
+  min-block-size: var(--target-min-touch);
+  border-color: transparent;
+  background: var(--surface-base);
+  border-radius: var(--space-3);
+  font-size: var(--text-md);
+}
+.phone-bot-editor .chips .chip { inline-size: 100%; justify-content: flex-start; }
+.phone-bot-editor .chip .caret { margin-inline-start: auto; }
+.phone-bot-editor .toggles .toggle[aria-pressed="true"] { background: var(--accent-tint); color: var(--text); border-color: var(--accent); }
+.surface:has(.phone-bot-editor) .foot .end { flex: 1 0 100%; }
+.surface:has(.phone-bot-editor) .foot .end button { flex: 1; min-block-size: var(--target-min-touch); border-radius: var(--radius-pill); }

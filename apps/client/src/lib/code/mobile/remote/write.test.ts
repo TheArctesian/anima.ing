@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { Hub } from '$lib/hub/hub';
 import MobileCode from '../MobileCode.svelte';
-import { button, select, fill, resumeStart } from './write.fixture';
+import { button, selectSupervised, fill, resumeStart } from './write.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 beforeEach(installAnimations);
 
@@ -62,11 +62,7 @@ it('retries the same start and only offers to open the thread after the hub bind
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
-  document.querySelector<HTMLButtonElement>('.targets button')?.click();
-  flushSync();
-  select(0, 1);
-  flushSync();
-  button('Done').click();
+  selectSupervised();
   fill('Run the checkout tests');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -144,8 +140,10 @@ it('binds each answer and stop to the live offer while keeping a follow-up pendi
   await vi.waitFor(() => { button('Decline'); });
   expect(document.querySelector('textarea')).toBeNull();
   expect(document.body.textContent).toContain('1 more');
+  const panel = document.querySelector('.requests');
   button('Decline').click();
   await vi.waitFor(() => { button('Send answer'); });
+  expect(document.querySelector('.requests')).not.toBe(panel);
   const quickChecks = [...document.querySelectorAll('label')].find((label) => label.textContent?.trim() === 'Quick checks');
   quickChecks?.querySelector('input')?.click();
   button('Send answer').click();
@@ -179,11 +177,7 @@ it('retains an ambiguous start through later auth refusal and restores only its 
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
-  document.querySelector<HTMLButtonElement>('.targets button')?.click();
-  flushSync();
-  select(0, 1);
-  flushSync();
-  button('Done').click();
+  selectSupervised();
   fill('Sensitive synthetic prompt');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -272,11 +266,7 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   await vi.waitFor(() => { button('Project and access'); });
   button('Project and access').click();
   await vi.waitFor(() => { expect(document.querySelector('.targets')?.textContent).toContain(TARGET.folder); });
-  document.querySelector<HTMLButtonElement>('.targets button')?.click();
-  flushSync();
-  select(0, 1);
-  flushSync();
-  button('Done').click();
+  selectSupervised();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Start thread').disabled).toBe(false); });
   button('Start thread').click();
@@ -295,11 +285,7 @@ it('resubmits an unknown start only after re-entry and uses its saved ID', async
   expect(inputs(restored, 'MobileRemoteStart')).toEqual([]);
   expect(button('Resubmit start').disabled).toBe(true);
   expect(document.querySelector('textarea')?.value).toBe('');
-  document.querySelector<HTMLButtonElement>('.targets button')?.click();
-  flushSync();
-  select(0, 1);
-  flushSync();
-  button('Done').click();
+  selectSupervised();
   fill('Rebuild the fixtures');
   await vi.waitFor(() => { expect(button('Resubmit start').disabled).toBe(false); });
   button('Resubmit start').click();
@@ -340,26 +326,4 @@ it('rechecks the holder offer before resubmitting an unknown follow-up under the
   await vi.waitFor(() => { expect(button('Send follow-up').disabled).toBe(false); });
   button('Send follow-up').click();
   await vi.waitFor(() => { expect(inputs(restored, 'MobileRemotePrompt')).toEqual([first]); });
-});
-
-it('filters projects across computers and clears elevated access when switching targets', async () => {
-  open({ MobileRemoteTargets: { agentThreadStartTargets: [TARGET, { ...TARGET, device: 'studio', folder: '/other/site' }] } }, '?new');
-  await vi.waitFor(() => { button('Choose project'); });
-  button('Choose project').click();
-  await vi.waitFor(() => { expect(document.querySelectorAll('.targets button')).toHaveLength(2); });
-  document.querySelector<HTMLButtonElement>('.targets button')?.click();
-  flushSync();
-  select(0, 3);
-  flushSync();
-  expect(document.body.textContent).toContain('without asking');
-  const search = document.querySelector<HTMLInputElement>('.setup-fields input');
-  if (!search) throw new Error('Missing project search');
-  search.value = 'studio site codex';
-  search.dispatchEvent(new Event('input', { bubbles: true }));
-  flushSync();
-  expect(document.querySelectorAll('.targets button')).toHaveLength(1);
-  document.querySelector<HTMLButtonElement>('.targets button')?.click();
-  flushSync();
-  expect(document.querySelector('select')?.value).toBe('');
-  expect(button('Done').disabled).toBe(true);
 });

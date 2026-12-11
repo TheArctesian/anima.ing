@@ -131,6 +131,21 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await expect(page.getByRole('combobox', { name: 'Requested access' })).toHaveValue('');
     },
   },
+  {
+    name: 'phone-new-bot',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'New bot' }).click();
+      await expect(page.getByRole('dialog', { name: 'New bot' })).toBeVisible();
+    },
+  },
+  {
+    name: 'phone-edit-bot',
+    open: async (page) => {
+      await page.getByRole('list', { name: 'Bots' }).getByRole('button', { name: /triage/ }).click();
+      await page.getByRole('button', { name: 'Edit bot' }).click();
+      await expect(page.getByRole('dialog', { name: 'Change triage' })).toBeVisible();
+    },
+  },
   { name: 'phone-code-tab', open: async (page) => { await expect(page.getByRole('list', { name: 'Bots' })).toBeVisible(); } },
   {
     name: 'phone-bot-home',

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeIcon from '../../icons/CodeIcon.svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { programName } from '$lib/agent-threads/thread';
   import { playHaptic } from '$lib/desktop/haptics/haptics';
@@ -27,52 +28,67 @@
   });
 </script>
 
-<label>Find a project
-  <input type="search" bind:value={query} placeholder="Computer, folder or agent" />
-</label>
+<div class="search">
+  <CodeIcon name="search" size="md" />
+  <input aria-label="Find a project" type="search" bind:value={query} placeholder="Computer, folder or agent" />
+</div>
 <div class="targets">
   {#each groups as [device, rows] (device)}
-    <fieldset>
-      <legend>{machines.get(device) ?? device}</legend>
+    <div class="machine" role="group" aria-label={machines.get(device) ?? device}>
+      <div class="name"><CodeIcon name="laptop" size="md" />{machines.get(device) ?? device}</div>
       {#each rows as target (target)}
         <button type="button" {disabled} aria-pressed={selected === target} onclick={() => {
           choose(target);
           playHaptic('selection');
         }}>
           <span>{target.folder}</span>
-          <strong>{programName(target.program)}{selected === target ? ' ✓' : ''}</strong>
+          <small>{programName(target.program)}</small>
+          {#if selected === target}<CodeIcon name="circle-check" size="lg" />{/if}
         </button>
       {/each}
-    </fieldset>
+    </div>
   {:else}
     <p role="status">No matches. Try another computer, folder or agent.</p>
   {/each}
 </div>
+{#if selected && !groups.get(selected.device)?.includes(selected)}
+  <p role="status">Selected · {machines.get(selected.device) ?? selected.device} · {selected.folder} · {programName(selected.program)}</p>
+{/if}
 
 <style>
-  input, button {
-    box-sizing: border-box;
-    inline-size: 100%;
+  .search, .name { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
+  .search { padding-inline: var(--space-3); border-radius: var(--space-3); background: var(--surface-sunken); }
+  input {
     min-inline-size: 0;
+    flex: 1;
     min-block-size: var(--target-min-touch);
-    padding: var(--space-2);
-    background: var(--surface-sunken);
-    border: var(--border-thin) solid var(--border-subtle);
+    background: transparent;
     color: var(--text);
     font: inherit;
     font-size: var(--text-lg);
-    border-radius: var(--radius-md);
+    border: 0;
   }
-  .targets { max-block-size: 35dvh; overflow-y: auto; }
-  fieldset { min-inline-size: 0; }
-  legend { max-inline-size: 100%; }
-  fieldset button {
+  .targets { max-block-size: 34dvh; overflow-y: auto; }
+  .name { padding: var(--space-3) 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }
+  .machine button {
     display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: var(--target-min-touch);
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--space-3);
     text-align: start;
-    font-size: var(--text-sm);
+    background: var(--surface-base);
+    border: 0;
+    color: var(--text);
     overflow-wrap: anywhere;
-    border-radius: var(--radius-md);
+    font: inherit;
+    font-size: var(--text-lg);
   }
-  button + button { margin-block-start: var(--space-2); }
-  button[aria-pressed="true"] { border-color: var(--text); background: var(--surface-base); }
+  small { grid-column: 1; color: var(--text-secondary); font-size: var(--text-sm); }
+  .machine button + button { margin-block-start: var(--space-1); }
+  .machine button[aria-pressed="true"] { background: var(--accent-tint); }
+  button :global(.code-icon) { grid-area: 1 / 2 / 3; color: var(--accent); }
 </style>

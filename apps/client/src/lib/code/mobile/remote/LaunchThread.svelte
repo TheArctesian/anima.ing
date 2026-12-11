@@ -10,6 +10,7 @@
   import { followReceipt, watchRemote } from './receipt.svelte';
   import { commandMessage, commandWaiting, confirmedThread, launchAcknowledgement, launchMessage, launchWaiting, remoteError } from './status';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import Computers from '../setup/Computers.svelte';
   import TargetPicker from '../setup/TargetPicker.svelte';
   import PromptComposer from './PromptComposer.svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
@@ -168,6 +169,7 @@
     <Modal open={choosing} title="Project & agent" onClose={() => { choosing = false; }} dismissible solid>
       <div class="remote-control code-project setup-fields">
 
+      {#if !fetching}<Computers {targets} />{/if}
       {#if targets.length > 0}
         <TargetPicker {targets} {machines} {selected} disabled={locked || fetching} choose={(target) => {
           if (selected !== target) access = '';

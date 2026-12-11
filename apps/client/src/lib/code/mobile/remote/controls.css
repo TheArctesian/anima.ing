@@ -89,10 +89,14 @@
 .surface:has(.code-history) { block-size: 100%; inline-size: min(100%, calc(var(--space-16) * 5)); }
 
 .remote-control button, .conversation-actions button { border-radius: var(--radius-pill); }
-.code-project, .code-history, .conversation-actions { --accent: var(--text); --on-accent: var(--surface-sunken); }
+.code-history, .conversation-actions { --accent: var(--text); --on-accent: var(--surface-sunken); }
 
 .remote-control.requests {
   max-block-size: 45dvh;
   overflow-y: auto;
   margin-block: var(--space-2);
 }
+
+.code-project.setup-fields select { border: 0; padding-inline: var(--space-3); border-radius: var(--space-3); }
+.code-project.setup-fields .remote-actions { flex-direction: row-reverse; }
+.code-project.setup-fields .remote-actions button { flex: 1; min-block-size: var(--target-min-touch); }

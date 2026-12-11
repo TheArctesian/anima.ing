@@ -11321,3 +11321,5 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 2. Enter a draft, open History from the left edge and switch conversations. Return to the first conversation. Check the draft. Switch accounts and check that no draft crosses accounts.
 3. With a draft in the composer, receive two requests. Check the first request and the count. Answer both. Check that the draft returns. Try a suggested follow-up with an empty composer. Check that it waits for Send.
 4. Read earlier messages while new messages arrive. Check the count and jump to the latest message. Expand a patch and compare its files with the original. Search older conversations. Repeat with large text and a screen reader.
+5. Swipe left on a thread to show Pin. Pin and unpin it. Check the Code count against the threads that need attention.
+6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import './requests/swipe.css';
+  import { onDestroy, untrack } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import { resolve } from '$app/paths';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
@@ -42,7 +43,10 @@
   let busy = $state(false);
   let loaded = $state(false);
   let updated = $state(new Date());
-  const parts = $derived(phoneParts(threads, updated));
+  const pins = $derived(scope?.pins);
+  const pinned = $derived(threads.filter((thread) => pins?.has(thread.id) && thread.state !== 'needs_you'));
+  const parts = $derived(phoneParts(threads.filter((thread) => !pins?.has(thread.id) || thread.state === 'needs_you'), updated));
+
   const shelves = new SvelteSet<ShelfKey>();
 
   async function load(after: string | null): Promise<void> {
@@ -67,10 +71,13 @@
     more = pageInfo.hasNextPage ? pageInfo.endCursor ?? null : null;
   }
 
+  let closed = false;
+  onDestroy(() => { closed = true; });
+
   async function searchOlder(): Promise<void> {
     const term = query.trim();
     const visited = new SvelteSet<string>();
-    while (term !== '' && term === query.trim() && more !== null && !busy && !visited.has(more)) {
+    while (!closed && term !== '' && term === query.trim() && more !== null && !busy && !visited.has(more)) {
       visited.add(more);
       await load(more);
       if (error !== '') break;
@@ -91,6 +98,7 @@
 {#snippet row(thread: ThreadSummary)}
   {@const program = thread.program === 'codex' || thread.program === 'claude_code' ? thread.program : null}
   <li>
+    <div class="thread-swipe">
     <a href={resolve(`/code?thread=${encodeURIComponent(thread.id)}`)} onclick={onopen}>
       <span class="mark">{#if program !== null}<ProgramMark {program} />{/if}</span>
       <span class="labels">
@@ -101,10 +109,16 @@
         </span>
       </span>
       <span class="activity">
-        <ThreadState state={thread.state} />
+        {#if thread.state !== 'needs_you' || query.trim()}<ThreadState state={thread.state} />{/if}
         <time datetime={thread.activityAt}>{ago(new Date(thread.activityAt), updated)}</time>
       </span>
     </a>
+    {#if scope}
+      <button type="button" class="pin" aria-label={`${pins?.has(thread.id) ? 'Unpin' : 'Pin'} ${threadTitle(thread.title)}`} onclick={() => scope?.togglePin(thread.id)}>
+        <CodeIcon name={pins?.has(thread.id) ? 'pin-off' : 'pin'} />
+      </button>
+    {/if}
+    </div>
     {#if thread.question}
       <RowQuestion thread={thread.id} question={thread.question} {remote} {scope} {connection} onanswered={() => { void load(null); }} />
     {/if}
@@ -122,7 +136,7 @@
       <button type="button" onclick={() => { void load(null); }} disabled={busy} aria-label="Refresh threads">
         <CodeIcon name="refresh-cw" size="md" />
       </button>
-      {#if compose}<button type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="md" /></button>{/if}
+      {#if compose}<button class="compose" type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="lg" /></button>{/if}
     </div>
   </header>
   {#if searching}
@@ -135,7 +149,7 @@
     <p class="notice" role="status">Loading threads…</p>
   {:else if loaded && threads.length === 0}
     <MobileBots />
-    <EmptyState title="No threads yet" line="Threads from connected computers appear here when their projects are shared with the hub." />
+    <EmptyState title="No threads yet" line="Start a thread or share a project from your computer." />
   {:else if query.trim() !== ''}
     <ul aria-label="Threads found">{#each found as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {#if found.length === 0}<p class="notice">{more === null ? 'No matching conversations.' : 'No matches yet.'}</p>{/if}
@@ -151,6 +165,10 @@
     {/if}
     <!-- One order on each size: Needs you, Bots, then the threads and the dock (R-761, THR-282). -->
     <MobileBots />
+    {#if pinned.length > 0}
+      <h2 class="section">Pinned</h2>
+      <ul aria-label="Pinned">{#each pinned as thread (thread.id)}{@render row(thread)}{/each}</ul>
+    {/if}
     {#if parts.active.length > 0}
       <ul aria-label="Threads">{#each parts.active as thread (thread.id)}{@render row(thread)}{/each}</ul>
     {/if}
@@ -184,8 +202,9 @@
 
   h1 {
     margin: 0 auto 0 0;
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-regular);
+    font-size: var(--text-display);
+    letter-spacing: var(--tracking-tight);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
   }
 
@@ -203,6 +222,7 @@
     cursor: pointer;
   }
 
+  .utilities button.compose { background: var(--text); color: var(--surface-sunken); border-radius: var(--radius-pill); }
   .utilities button[aria-pressed='true'] { color: var(--text); }
 
   ul {
@@ -264,9 +284,8 @@
   .section {
     display: flex;
     align-items: center;
-    margin: var(--space-4) 0 var(--space-1);
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+    margin: var(--space-5) 0 var(--space-1);
+    font-size: var(--text-lg);
     font-weight: var(--weight-medium);
   }
 
@@ -296,7 +315,7 @@
     cursor: pointer;
   }
 
-  .search { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); }
+  .search { display: flex; align-items: center; gap: var(--space-2); margin-block-end: var(--space-2); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--space-3); background: var(--surface-base); }
   input { inline-size: 100%; min-inline-size: 0; min-block-size: var(--target-min-touch); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--text-lg); }
 
   .more {
@@ -304,7 +323,7 @@
     min-block-size: var(--target-min-touch);
     margin-block-start: var(--space-3);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--space-3);
     background: var(--surface-base);
     color: var(--text);
   }

@@ -171,10 +171,10 @@
 
 {#if live !== null && answers.length > 0}
   {@const current = live}
-  <section class="remote-control requests" aria-labelledby="remote-answer-title">
-    <h2 id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
-    {#each answers.slice(0, 1) as request (answerKey(current.process, request.id))}
-      {@const disabled = answerDisabled(current.process, request.id)}
+  {#each answers.slice(0, 1) as request (answerKey(current.process, request.id))}
+    {@const disabled = answerDisabled(current.process, request.id)}
+    <section class="remote-control requests" aria-labelledby="remote-answer-title">
+      <h2 id="remote-answer-title">Needs you{answers.length > 1 ? " · " + String(answers.length - 1) + " more" : ""}</h2>
       <h3>{request.kind === 'approval' ? 'Approval request' : 'Question from the agent'}</h3>
       <pre>{request.subject}</pre>
       {#if request.details}
@@ -201,8 +201,8 @@
           <QuestionAnswer {request} {disabled} send={(values) => { sendAnswer(current, request.id, { kind: 'question', answers: values }); }} />
         {/key}
       {/if}
-    {/each}
-  </section>
+    </section>
+  {/each}
 {/if}
 
 {#snippet sessionMenu()}
