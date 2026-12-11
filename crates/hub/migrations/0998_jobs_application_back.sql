@@ -8,10 +8,12 @@
 -- Each migration that adds a work type replaces `jobs_work_shape` whole, so the constraint is the
 -- one of the last migration that sqlx applies, and sqlx also applies a missing migration whose number
 -- is lower than an applied one. This one is the union of each work type on `dev` when it was written
--- (0996) and `application_back`. Two branches also replace the constraint from 0996:
--- `0997_jobs_device_work` (task TH133) and `0999_jobs_adopted_apply` (task H16). The branch that
--- lands after a different one gives its migration a number above the migration of that one, and its
--- constraint is the union of both (SF-NEW-h19shape). The hub test
+-- (0996), `application_back`, and the clause of `adopted_apply` of `0999_jobs_adopted_apply` (task
+-- H16, not on `dev` yet), as that file has it: a hub that applied 0999 first keeps its rows when this
+-- one runs. 0999 must also hold the clause of `application_back`, because it runs after this one.
+-- `0997_jobs_device_work` (task TH133) also replaces the constraint: the branch that lands after a
+-- different one gives its migration a number above the migration of that one, and its constraint is
+-- the union of both (SF-NEW-h19shape). The hub test
 -- `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each type and fails when a
 -- clause is lost.
 --
@@ -32,6 +34,8 @@ alter table jobs.jobs
                     and limit_seconds <= 1800)
                 or (work_type in ('application_remove', 'application_back', 'docker_prune')
                     and cardinality(secrets) = 0 and limit_seconds <= 600)
+                or (work_type = 'adopted_apply' and cardinality(secrets) = 0
+                    and limit_seconds <= 1800)
             ))
         or (kind = 'model' and work_type in (
                 'model_report', 'runtime_install', 'model_pull', 'copy_delete', 'copy_adopt',
