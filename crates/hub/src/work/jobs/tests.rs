@@ -77,7 +77,7 @@ fn queued(work_type: WorkType) -> Job {
 
 fn claim_of(text: &str) -> Claim {
     Claim {
-        build_recipes: None,
+        build_recipes: Some(vec!["desktop_release".to_owned()].try_into().unwrap()),
         applications: Switch::Off,
         device: device(text).into(),
         switch: Switch::On,

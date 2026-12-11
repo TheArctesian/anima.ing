@@ -4,6 +4,8 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
+A2 amendment: **accepted**, R-809 (operator, 2026-12-06, CON-001), the paragraph "The recipe `desktop_release` (A2 amendment)" of Section 6.1 and the change of the default of `buildRecipes` in the source-build placement amendment. The text is Sections A2.2 and A2.3 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), after two reads by reviewers separate from the writer (its Section A2.8).
+
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
 Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
@@ -14,7 +16,7 @@ Requirements: USE-001 to USE-009 and JOB-010, JOB-011 of [jobs.md](../docs/propo
 
 This contract is the interface by which the hub gives an item of work to `anima-daemon` on a machine. It is a new contract, not a change to K8 ([daemon-push.md](daemon-push.md)), as [jobs.md](../docs/proposals/jobs.md), "Needs", says. K8 has one sentence that the ruling for K10 must change: "The daemon makes no other request." With K10 the daemon makes the requests of K8 and of K10 and no other.
 
-What this contract does not hold: the placement of work (PRO-051), the isolation on the machine (task W2), the files that a build gives back to the hub (task A2; today BLD-060 to BLD-066), the calls to GitHub for a runner (task B2, K-E1), and one contract for results that the model work shares ([jobs.md](../docs/proposals/jobs.md), "Needs").
+What this contract does not hold: the placement of work (PRO-051), the isolation on the machine (task W2), the files that a build gives back to the hub (task A3; a `desktop_release` of task A2 gives back none, Section 6.1; the old path is BLD-060 to BLD-066), the calls to GitHub for a runner (task B2, K-E1), and one contract for results that the model work shares ([jobs.md](../docs/proposals/jobs.md), "Needs").
 
 ## 1. Terms
 
@@ -244,7 +246,20 @@ A `build` runs a recipe of Anima on one commit of a repository of a project (PRO
 - `target` and `version` have the rules of the release (BLD-002, BLD-003). `trigger` is `operator` or `push`.
 - `origin` is `default_branch` or `other`. The hub writes `default_branch` only when it has verified that `commit` is an ancestor of the default branch of the repository. A pull request from a fork, a scratch ref (JOB-020) and each commit that the hub did not verify are `other` (SF-009).
 - Secrets that a `build` can name: `repository_token`, `project_secret`. An item whose `origin` is `other` names no `project_secret`, unless the operator set the exception of PRO-030 for the project. The daemon refuses an item that breaks this rule (`member_unknown`). A `build` of a private repository gets the `repository_token` with each `origin`: the token reads that one repository only.
-- The files that a build gives back to the hub are not in this contract (task A2).
+- The files that a build gives back to the hub are not in this contract (task A3).
+
+#### The recipe `desktop_release` (A2 amendment)
+
+R-809 adds these rules. A person puts the item in the queue with `queueProjectBuild` of K1; no other function of the hub makes one.
+
+- `target` is `linux-x86_64` (kind `container`, Linux, x86_64) or `darwin-universal` (kind `native`, macOS, aarch64) (BLD-003, PRO-022). The hub refuses each other target. `version` is a semantic version; the hub checks only its form, and the item reserves no version (BLD-002 applies when A3 or A4 publishes). `trigger` is `operator`. `origin` is `default_branch`: the hub puts the item in the queue only when GitHub says that the commit is an ancestor of the default branch of the repository (BLD-041); else it refuses the request.
+- The repository is public. The item names no secret: no `repository_token` and no `project_secret`.
+- The steps are code of the daemon program and follow the release builder (PRO-032, BLD-040 to BLD-044): a new clone in the job folder with the whole history of the default branch of the remote and no submodule or LFS; `git merge-base --is-ancestor` of the commit and that branch before the checkout; a check of the tools of the recipe; `bun run gates` (BLD-042); `bun install --frozen-lockfile`, the `anima` program with `ANIMA_VERSION`, and the Tauri build and bundle of the target with the version of the item (BLD-043); then the file `SHA256SUMS` of the bundle. A failed ancestry check, a missing tool and a failed step end the item `failed` with the cause `step_failed` and the reason in the log. No secret is in the environment of a step (BLD-044). The daemon gives the commit, the target and the version to the steps only as variables of the environment, never in the text of a step.
+- The item gives back no file. It ends with its log, and the log ends with the lines of `SHA256SUMS`. The files go with the job folder (Section 9). A `desktop_release` item is not a release: it publishes nothing, so each hub runs it (PRO-037 and OD-W20 do not apply).
+- On Linux the steps run in the container of the job, in a second image that the daemon program names by digest, for `desktop_release` only, with the flags of each container job: no device, capability or privilege is added. The image is made from a file of the Anima repository that names its base image by digest and checks each tool that it downloads by version and SHA-256; a workflow of that repository builds and pushes it to the public registry of GitHub, for a push to `main` or `dev` only. The daemon pulls only `name@sha256:`; the log of the job records the digest. The AppImage tools run with extract-and-run, and the PostgreSQL of the gates listens on the loopback of the container only (PRO-064, PRO-065, PRO-067).
+- On a Mac the steps run as the build user of the native job. The tools of the recipe are in folders that the build user cannot write, the daemon sets `PATH`, and the check of the tools fails when the build user can write a part of the path of a tool (PRO-035, PRO-068). The bundle is not signed (PRO-069, A3).
+- A daemon puts `desktop_release` in `buildRecipes` only when it has these steps and its jobs switch is on. A claim with no `buildRecipes` can do no recipe (the change of the source-build placement amendment below).
+- The limits that the hub writes: 7,200 seconds, 8 GiB of memory, 40 GiB of disk, 90 seconds for an orphan, and 300 idle seconds (which has no meaning for a build). The hub refuses (`CONFLICT`) a second `desktop_release` of the same project, commit and target while one is queued or runs, and a fifth queued or running `desktop_release` of one project.
 
 ### 6.2 `runner`
 
@@ -1427,7 +1442,7 @@ read of the corrected form was done.
 
 ## AnimaOS source-build placement amendment, 2026-11-24
 
-The operator's autonomous AnimaOS implementation direction requires source-image builds to use this job owner. Before any source-image executor is advertised, claims may include optional `buildRecipes`: a list of at most eight unique recipe identifiers, each 1–64 lowercase ASCII letters, digits or underscores. Invalid lists fail request decoding. Omission (or null) preserves the legacy `desktop_release` capability; an explicit empty list supports no build recipe. Non-build work types do not use this field.
+The operator's autonomous AnimaOS implementation direction requires source-image builds to use this job owner. Before any source-image executor is advertised, claims may include optional `buildRecipes`: a list of at most eight unique recipe identifiers, each 1–64 lowercase ASCII letters, digits or underscores. Invalid lists fail request decoding. Omission (or null) supports no build recipe, as an explicit empty list does (R-809; before it, omission meant the legacy `desktop_release` capability). Non-build work types do not use this field.
 
 The hub persists this capability with the machine's last claim and applies it to both immediate placement and the comparison with other recently available machines. A build without a matching recipe remains queued with the `recipe` placement reason. Having more memory, a project pin or an explicit target does not override recipe eligibility. Existing limits, exclusion, repository checks, switch and lease behavior remain in force. This is an execution-capability advertisement, never repository permission or permission to deploy an output image.
 

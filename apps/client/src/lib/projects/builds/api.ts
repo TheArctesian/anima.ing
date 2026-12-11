@@ -1,5 +1,7 @@
 import { graphql } from '$lib/hub/generated';
-import type { ProjectBuildPlacementQuery, SourceBuildInput } from '$lib/hub/generated/graphql';
+import type {
+  ProjectBuildListQuery, ProjectBuildPlacementQuery, ProjectRecipeBuildInput, SourceBuildInput,
+} from '$lib/hub/generated/graphql';
 import type { Hub } from '$lib/hub/hub';
 
 const QUEUE = graphql(`
@@ -32,9 +34,31 @@ const PIN = graphql(`
   }
 `);
 
+const DESKTOP = graphql(`
+  mutation QueueProjectDesktopBuild($input: ProjectRecipeBuildInput!) {
+    queueProjectBuild(input: $input) { id state attempt deviceId placement reason createdAt build { recipe commit target version } }
+  }
+`);
+
+const LIST = graphql(`
+  query ProjectBuildList($project: ID!, $first: Int!) {
+    jobs(projectId: $project, first: $first) {
+      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }
+    }
+  }
+`);
+
+const LOG = graphql(`
+  query ProjectBuildLog($id: ID!) {
+    job(id: $id) { job { id } log }
+  }
+`);
+
 export type BuildInput = Omit<SourceBuildInput, 'request'> & { request: string };
 export interface BuildReceipt { id: string; state: string; attempt: number; reason?: string | null }
 export type BuildPlacement = ProjectBuildPlacementQuery['projectBuildPlacement'];
+export type DesktopInput = Omit<ProjectRecipeBuildInput, 'request' | 'deviceId'> & { request: string };
+export type ProjectBuild = ProjectBuildListQuery['jobs']['nodes'][number];
 
 export function sourceBuildApi(hub: Hub) {
   return {
@@ -43,6 +67,9 @@ export function sourceBuildApi(hub: Hub) {
     status: (id: string) => hub.request(STATUS, { id }),
     placement: (project: string) => hub.request(PLACEMENT, { project }),
     pin: (project: string, device: string | null) => hub.request(PIN, { project, device }),
+    desktop: (input: DesktopInput) => hub.request(DESKTOP, { input }),
+    list: (project: string) => hub.request(LIST, { project, first: 20 }),
+    log: (id: string) => hub.request(LOG, { id }),
   };
 }
 

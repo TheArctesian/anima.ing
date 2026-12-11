@@ -8,6 +8,7 @@
 //! PRJ-028).
 
 mod allowance;
+mod ancestry;
 mod argument;
 mod change;
 mod checks;
@@ -27,6 +28,7 @@ use source_exchange::{Body, Problem, Request, Response};
 
 pub use self::{allowance::RequestReads, pace::KeyChanges};
 pub(super) use self::{
+    ancestry::on_default_branch,
     argument::checked,
     change::{make, send, send_as},
     checks::{CommitChecksView, commit_checks},

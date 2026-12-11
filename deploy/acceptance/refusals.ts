@@ -56,6 +56,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "dispatchWorkflow",
   "setCommitStatus",
   "queueSourceBuild",
+  "queueProjectBuild",
   "sourceBuild",
   "projectBuildPlacement",
   "setProjectBuildPin",

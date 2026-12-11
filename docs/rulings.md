@@ -7299,6 +7299,37 @@ code of task H61 (R-445); the tries of `docker container cp` on Docker Desktop a
 The operator, 2026-12-04, first-hand in this chat, answered [OD-THR120 and OD-THR121](proposals/agent-threads.md#10-open-decisions) one at a time. The first reply was "A", selecting named Hermes Agent assistants. The second reply was "A", selecting the first offered option, Yes. This lifts R-263 (2) for the native Chat view inside Code, as R-351 did for Code mode.
 
 The operator then wrote "Hermes integration can be delayed" and "not as important as getting a usable chat and code menu". The desktop switch can ship first. The [Agents proposal](proposals/agents.md#65-the-chat) owns the Hermes integration.
+## R-809 — A project build with the desktop release as its first recipe: option A for each question of OD-W58
+
+Operator, 2026-12-06 (CON-001), first-hand in the orchestrating session ("Level 1 model service"), through its
+question cards; the session of task A2 read the answers in that transcript before it wrote this record. The
+questions were a to i of OD-W58 in [decisions.md](plan/decisions.md), as Section A2.4 of
+[projects-and-builds-plan.md](plans/projects-and-builds-plan.md) writes them. The operator selected, for each, the
+option marked "(Recommended)": a "A: queueProjectBuild"; b "A: log + SHA256SUMS"; c "A: no file, not a release";
+d "A: run bun run gates"; e "A: check form only"; f "A: second image, our workflow"; g "A: public only";
+h "A: jobs(projectId:)"; i "A: approve as written".
+
+It decides:
+
+1. The text of Sections A2.2 and A2.3 of the plan is approved as an amendment of K1 (`contracts/schema.graphql`:
+   `queueProjectBuild`, `BuildRecipe`, `ProjectRecipeBuildInput`, `WorkBuild`, the argument `projectId` of `jobs`, the
+   fields `build` and `reason` of `WorkJob`) and of K10 (the paragraph "The recipe `desktop_release` (A2 amendment)"
+   of Section 6.1, and a claim with no `buildRecipes` can do no recipe).
+2. `queueProjectBuild` is for a person login only; an API key and an agent with an API key cannot start a build.
+3. A `desktop_release` build of A2 gives back no file: its log ends with the lines of `SHA256SUMS`. The route of the
+   files goes to task A3. Such a build is not a release, so PRO-037 and OD-W20 do not stop it, and each hub runs it.
+4. The recipe runs `bun run gates` (BLD-042 stays).
+5. The hub checks only the form of the version; an A2 build reserves no version (BLD-002 applies when A3 or A4
+   publishes).
+6. On Linux a build runs in a second image that the daemon program names by digest, built and pushed by a workflow
+   of the Anima repository, as Section 6.1 of K10 now says.
+7. A2 builds public repositories only.
+8. BLD-041 names the default branch of the repository in place of `origin/main`. The text of task W3 that said "in
+   task A2" says "in task A4".
+9. PRO-031, PRO-034 and PRO-035 are approved as written, with Section A2 as their form for task A2.
+
+It does not decide: the route of the files and the keys (A3), the removal of the old path (A4), a build from a push
+(A5), a private repository, or the security read of the final diff of the code. It starts the code of task A2.
 ## R-756 — K1 reads the work state of a device (OD-W57)
 
 The operator, 2026-12-05, first-hand in the session that orchestrates the work route; relayed to the session that

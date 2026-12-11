@@ -9131,6 +9131,38 @@ This check observes a real GitHub rerun by the conductor.
 
 Result: Open.
 
+## HT-383 — Queue a desktop build of a project on a real hub
+
+Status: Open. Requirements: PRO-031, PRO-034, BLD-041 (task A2 of projects-and-builds-plan.md, R-809).
+
+Built on the branch `projects/a2-builds`: `queueProjectBuild` asks GitHub whether the commit is on the default branch
+of the repository, refuses a private repository, a second open build of one commit and target and a fifth open desktop
+build, and lists the builds of a project in the section "Builds" of the project page, `anima project build list` and
+the MCP tool `anima_project_build_list`. The tests use a fake GitHub and a fake hub; nobody has sent the compare request
+to GitHub or seen the section with a real hub. No machine runs the steps of `desktop_release` yet, so the build stays
+queued.
+
+1. In the desktop application of this build, signed in with your login to a hub with the GitHub App connected, open
+   the project of a public repository (for example `anima`), press New build, keep Desktop build, enter the full SHA
+   of the last commit of the default branch, choose Linux x86-64, enter a version such as `0.9.0` and press Queue build.
+   Expected: the form closes and the list of Builds has a row Queued, Desktop build, Linux x86-64, the first 12 digits
+   of the commit and `0.9.0`.
+2. Press Queue build again with the same commit and target.
+   Expected: the message says that a desktop build of this commit and target is already queued or running; no second
+   row comes.
+3. Queue a desktop build of a commit of a branch that is not merged into the default branch.
+   Expected: "The commit is not on the default branch of the repository."; no row comes.
+4. Choose a private repository of a project.
+   Expected: "A desktop build needs a public repository." under Repository, and Queue build stays off.
+5. Select the Queued row.
+   Expected: the row opens and says that the build has no log yet, or shows its log as plain text.
+6. In a terminal, run `anima project build list <project>` with the project of step 1, then
+   `anima job stop <id>` with the ID of the row.
+   Expected: the list has the same build with its recipe, target, commit and version; after the stop, the page and
+   `anima job list --project <project>` say Stopped.
+7. With an API key in place of a login, run `anima project build queue <repository-id> <commit> --recipe
+   desktop-release --target linux-x86_64 --version 0.9.0`.
+   Expected: the hub refuses it; no build comes.
 ## HT-317 — Takes work on the device page
 
 Status: Open. Requirements: USE-004, USE-008 and ROU-006 (task W5 of projects-and-builds-plan.md; R-756).

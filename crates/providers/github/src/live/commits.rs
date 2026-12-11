@@ -1,5 +1,7 @@
 //! The commits of a branch or a sha, newest first (PRJ-033).
 
+pub mod compare;
+
 use chrono::{DateTime, Utc};
 use serde::Deserialize;
 use source_exchange::{Problem, Request, Response};

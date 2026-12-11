@@ -7,6 +7,7 @@
 mod builds;
 mod placement;
 mod preview;
+mod recipe_builds;
 mod trail;
 mod views;
 
@@ -238,6 +239,7 @@ pub struct Mutation(
     workflows::Mutation,
     history::Mutation,
     builds::Mutation,
+    recipe_builds::Mutation,
     placement::Mutation,
     compose_source::Mutation,
 );
