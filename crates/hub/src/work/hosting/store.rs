@@ -151,9 +151,12 @@ pub(super) async fn lock_review(
         return Ok(None);
     };
     // Token revocation locks the token first, then cascades through requests.
+    // An idle-limited session with no recorded use has already idled out.
     let expires: Option<Option<DateTime<Utc>>> = sqlx::query_scalar(
-        "select t.expires_at from access.api_tokens t
+        "select least(t.expires_at, t.last_used_at + t.idle_seconds * interval '1 second')
+         from access.api_tokens t
          where t.id = $1 and t.operator_id = $2 and t.scope = 'write'
+           and (t.idle_seconds is null or t.last_used_at is not null)
            and (
              (t.kind = 'api_key' and 'HOSTING_REQUEST' = any(t.permissions))
              or t.kind in ('login', 'command_line')
