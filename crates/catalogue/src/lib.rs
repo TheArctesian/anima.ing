@@ -8,6 +8,7 @@ mod fields;
 mod file;
 mod folder;
 pub mod linuxserver;
+pub mod overrides;
 pub mod postgresql;
 mod privileges;
 mod shipped;
@@ -96,6 +97,8 @@ pub enum Code {
     ShellNotContained,
     /// A published port of the machine is a port of Anima (SF-252).
     AnimaPortPublished,
+    /// A reviewed slot cannot be bound to its claimed portable recipe field.
+    OverrideManifestNotPermitted,
     /// A generated entry does not give its review state (SF-255).
     NotReviewed,
     /// The review names no person: an empty name, an agent, a session or a program.
@@ -134,6 +137,7 @@ impl Code {
             Self::OptionalNotPermitted => "optional_not_permitted",
             Self::ShellNotContained => "shell_not_contained",
             Self::AnimaPortPublished => "anima_port_published",
+            Self::OverrideManifestNotPermitted => "override_manifest_not_permitted",
             Self::NotReviewed => "not_reviewed",
             Self::ReviewerNotPermitted => "reviewer_not_permitted",
         }
@@ -218,5 +222,10 @@ fn codes(recipe: &Recipe) -> Vec<Code> {
     };
     codes.extend(example::check(environment, &entry.anima.generated));
     codes.extend(file::check(&entry.anima, compose, environment));
+    if !entry.anima.override_slots.is_empty()
+        && overrides::validate_recipe(&entry.anima, compose, environment).is_err()
+    {
+        codes.push(Code::OverrideManifestNotPermitted);
+    }
     codes
 }

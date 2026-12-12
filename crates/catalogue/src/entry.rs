@@ -52,6 +52,9 @@ pub struct Anima {
     pub optional: Vec<Optional>,
     /// Each top-level volume of the Compose file, and how a copy of it is made.
     pub volumes: Vec<Kept>,
+    /// Reviewed inputs for a separate H75 installation, absent on default-only recipes.
+    #[serde(default)]
+    pub override_slots: Vec<crate::overrides::Slot>,
     /// The variables of the environment file that the install makes. The example file has
     /// no value for them.
     #[serde(default)]
