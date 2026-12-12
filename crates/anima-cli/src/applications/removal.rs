@@ -31,13 +31,20 @@ pub(crate) struct Impact {
     containers: Vec<Member>,
     route_references: Vec<Route>,
     route_read: RouteRead,
-    retain_data_by_default: bool,
-    retain_images_by_default: bool,
-    purge_requires_local_permission: bool,
+    #[serde(flatten)]
+    retention: Retention,
     removes_application_files: bool,
     volume_ownership: Evidence,
     bind_folders: Evidence,
     image_ownership: Evidence,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Retention {
+    retain_data_by_default: bool,
+    retain_images_by_default: bool,
+    purge_requires_local_permission: bool,
 }
 
 #[derive(Serialize)]
@@ -112,9 +119,11 @@ pub(crate) async fn read(
         containers,
         route_references,
         route_read,
-        retain_data_by_default: true,
-        retain_images_by_default: true,
-        purge_requires_local_permission: true,
+        retention: Retention {
+            retain_data_by_default: true,
+            retain_images_by_default: true,
+            purge_requires_local_permission: true,
+        },
         removes_application_files: true,
         volume_ownership: Evidence::Unknown,
         bind_folders: Evidence::Unknown,
@@ -181,7 +190,7 @@ fn record(plan: &Impact) -> Table {
     }
     match plan.route_read {
         RouteRead::Observed if plan.route_references.is_empty() => {
-            table.pair("Route references", "None returned")
+            table.pair("Route references", "None returned");
         }
         RouteRead::ScopeMismatch => table.pair(
             "Route references",

@@ -23,7 +23,7 @@ pub(super) fn image(value: &str) -> bool {
         return false;
     }
     let name = match value.split_once('@') {
-        Some((name, digest)) if digest.strip_prefix("sha256:").is_some_and(|hex| id(hex)) => name,
+        Some((name, digest)) if digest.strip_prefix("sha256:").is_some_and(id) => name,
         Some(_) => return false,
         None => value,
     };

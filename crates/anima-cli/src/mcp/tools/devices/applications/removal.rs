@@ -20,7 +20,7 @@ use crate::{
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Target {
-    /// Exact managedApplicationId from anima_application_list.
+    /// Exact `managedApplicationId` from `anima_application_list`.
     #[schemars(with = "String")]
     application_id: Uuid,
     /// Exact ID of its observed machine.
