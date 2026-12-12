@@ -111,14 +111,14 @@ impl<'a> Executor<'a> {
     }
 
     /// The end of the output of the last Docker command of a plan or a pull. It is not
-    /// redacted: only the apply owner reads it, and it redacts it first (R-NEW-applyprogress).
+    /// redacted: only the apply owner reads it, and it redacts it first (R-819).
     pub(crate) const fn tail(&self) -> &process::Tail {
         &self.tail
     }
 
     /// Run a plan emitted by the application owner. One deadline covers the entire plan.
     /// Docker command output stays private, except the redacted end of the output of a failed
-    /// apply (R-NEW-applyprogress). Follow-mode output has its own transport.
+    /// apply (R-819). Follow-mode output has its own transport.
     #[must_use]
     pub fn run(&mut self, plan: &Plan, deadline: Instant) -> Report {
         self.run_while(plan, deadline, || Ok(()))

@@ -23,7 +23,7 @@ export interface InstallRow {
 }
 
 /**
- * HSE-025, R-NEW-h58k1: the step from the state of the apply. While it prepares, the machine fetches the files; while it
+ * HSE-025, R-825: the step from the state of the apply. While it prepares, the machine fetches the files; while it
  * runs, the applications program pulls the images and then starts the project; while it finishes, it waits for health. A
  * done apply stays Starting until the machine reports the application.
  */

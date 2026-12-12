@@ -123,7 +123,7 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 105] = [
     "queueApplicationRemove",
     "queueDockerPrune",
     "applicationWork",
-    // Only a person starts an adopted project from its own files (R-NEW-h16adopt).
+    // Only a person starts an adopted project from its own files (R-823).
     "queueAdoptedApply",
     "createLocationIngestToken",
     "connectDawarich",

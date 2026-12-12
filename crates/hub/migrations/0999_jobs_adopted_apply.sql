@@ -1,6 +1,6 @@
 -- The work type `adopted_apply` and the list of adopted projects that a machine reports (K2 range
 -- 0980-0999; hosted applications plan task H16; contract K10 Sections 6.4.7 and 7, version 0.9;
--- R-NEW-h16adopt). The host clause of `jobs_work_shape` is that of 0998 (task H19, which adds
+-- R-823). The host clause of `jobs_work_shape` is that of 0998 (task H19, which adds
 -- `application_back`; its clause is copied here word for word, and it is harmless before 0998
 -- lands) with `adopted_apply` added (no secret, at most 1800 seconds); the other clauses are
 -- unchanged. The list is only for the

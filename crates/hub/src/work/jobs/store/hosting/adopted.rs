@@ -6,7 +6,7 @@ use sqlx::{PgConnection, PgPool};
 use crate::ids::DeviceId;
 use crate::work::jobs::Error;
 
-/// Replace the list of the device, and write only when it differs (SF-NEW-h16load).
+/// Replace the list of the device, and write only when it differs (SF-494).
 pub(in crate::work::jobs) async fn save(
     conn: &mut PgConnection,
     device: DeviceId,

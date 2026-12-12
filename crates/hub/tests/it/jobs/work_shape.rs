@@ -1,7 +1,7 @@
 //! The constraint `jobs_work_shape` (K2 range 0980-0999) holds one row of each work type.
 //!
 //! Each migration that adds a work type drops `jobs_work_shape` and adds it again whole. Two branches
-//! that do so at the same time each lose the clause of the other (SF-NEW-h19shape): this test inserts
+//! that do so at the same time each lose the clause of the other (SF-501): this test inserts
 //! one row of each type, so the train fails when a clause is lost. A new type does not compile here
 //! until its row is added (`position`).
 

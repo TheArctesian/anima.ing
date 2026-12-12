@@ -1,3 +1,4 @@
+mod recovery;
 use crate::runtime::thread_content::content;
 #[cfg(test)]
 use agent_threads::control::Change;
@@ -5,6 +6,7 @@ use agent_threads::control::{Action, Outcome, Update};
 use daemon_core::wire::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, ThreadEntry, ThreadSummary, ThreadUpload,
 };
+pub(super) use recovery::Recovery;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use uuid::Uuid;
@@ -32,14 +34,18 @@ struct Journal {
     observed: u64,
     accepted: i64,
     pending: Vec<ThreadEntry>,
+    // An old receipt does not prove what was uploaded. Never guess and replay it.
+    #[serde(default)]
+    only_state: bool,
 }
 
 pub(super) async fn publish(
-    home: &Home,
     target: &Target,
     rows: &[ThreadSummary],
-    (policy, permitted): (&UsageSettings, &[Uuid]),
+    permitted: &[Uuid],
+    mut scan: recovery::Scan<'_>,
 ) {
+    let (home, policy) = scan.sharing;
     if !enabled(home) {
         discard_unshared(home, target.device, &[]);
         return;
@@ -58,16 +64,17 @@ pub(super) async fn publish(
         if !authorized(home, policy) {
             return;
         }
-        send_thread(home, target, row, (&credential, policy)).await;
+        send_thread(target, row, &credential, &mut scan).await;
     }
 }
 
 async fn send_thread(
-    home: &Home,
     target: &Target,
     row: &ThreadSummary,
-    (credential, policy): (&Credential, &UsageSettings),
+    credential: &Credential,
+    scan: &mut recovery::Scan<'_>,
 ) {
+    let (home, policy) = scan.sharing;
     let name = journal_name(target.device, row.runner_id);
     let Some(mut journal) = read(home, &name) else {
         return;
@@ -77,7 +84,12 @@ async fn send_thread(
         if !authorized(home, policy) {
             return;
         }
-        journal.record(updates);
+        if let Some(updates) = updates {
+            journal.record(updates);
+            if journal.can_recover() {
+                scan.recover(row, &mut journal).await;
+            }
+        }
     }
     if journal.pending.is_empty() || !save(home, &name, &journal) || !authorized(home, policy) {
         return;
@@ -105,7 +117,7 @@ async fn send_thread(
     }
 }
 
-async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Vec<Update> {
+async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Option<Vec<Update>> {
     let env = |name: &str| {
         (name == "ANIMA_DAEMON_HOME")
             .then(|| home.dir().to_str().map(str::to_owned))
@@ -113,19 +125,22 @@ async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Vec<Update> {
     };
     let mut before = u64::MAX;
     let mut pages = Vec::new();
-    while let Some(Outcome::Earlier { updates }) = runner::call(
-        env,
-        Action::Earlier {
-            thread,
-            before,
-            most: PAGE,
-        },
-    )
-    .await
-    {
+    loop {
+        let Outcome::Earlier { updates } = runner::call(
+            env,
+            Action::Earlier {
+                thread,
+                before,
+                most: PAGE,
+            },
+        )
+        .await?
+        else {
+            return None;
+        };
         let Some(first) = updates.first() else { break };
         if first.seq >= before {
-            return Vec::new();
+            return None;
         }
         before = first.seq;
         pages.push(updates);
@@ -133,24 +148,32 @@ async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Vec<Update> {
             break;
         }
     }
-    pages
-        .into_iter()
-        .rev()
-        .flatten()
-        .filter(|update| update.seq > observed)
-        .collect()
+    Some(
+        pages
+            .into_iter()
+            .rev()
+            .flatten()
+            .filter(|update| update.seq > observed)
+            .collect(),
+    )
 }
 
 impl Journal {
+    fn can_recover(&self) -> bool {
+        self.only_state || (self.accepted == 0 && self.pending.is_empty() && self.observed == 0)
+    }
+
     fn record(&mut self, updates: Vec<Update>) {
         for update in updates {
             if self.pending.len() == MAX_PENDING {
                 break;
             }
+            let empty = self.can_recover();
             self.observed = self.observed.max(update.seq);
             let Some(content) = content(update.change) else {
                 continue;
             };
+            self.only_state = empty && content["change"] == "state";
             let sequence = self.accepted + i64::try_from(self.pending.len()).unwrap_or(0) + 1;
             self.pending.push(ThreadEntry { sequence, content });
         }
@@ -211,6 +234,7 @@ fn discard(home: &Home, name: &str) {
     if journal.pending.is_empty() {
         return;
     }
+    journal.only_state = false;
     for entry in &mut journal.pending {
         entry.content = json!({"change": "omitted", "reason": "sharing_disabled"});
     }

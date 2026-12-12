@@ -260,11 +260,11 @@ that owns the area.
 | SF-330 | A change of a route asks for no new second factor. Low | The routing of the domains of applications on the hub (task H21, code) | Accepted by the operator (2026-11-22, relayed; R-384: a Full access agent adds a route with no approval, one rule for each caller). The rule of `bb0bce295` that only a browser token adds a public route goes; the consent at the machine (OD-HOST-43) stays |
 | SF-391 | The consent at the machine is the one guard left for a public route, and nothing sets it yet. Low | The routing of the domains of applications on the hub (task H21, code) | Open |
 | SF-392 | On a hosted hub a route is added with no second factor. Medium | The routing of the domains of applications on the hub (task H21, code) | Accepted by the operator (R-430; option B, 2026-11-23) |
-| SF-NEW-consentabsent | A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium | The consent at the machine of a public route (task H21, SF-391, code) | Corrected (R-NEW-routeabsent) |
-| SF-NEW-consentlapseactor | The audit entry of a lapse named the address of the device whose claim ran it. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
-| SF-NEW-consentengine | The check for the socket of the engine missed short mounts, other sockets and folders above the socket. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
-| SF-NEW-consentwriter | Two runs of the settings writer at one time can lose one change. Low | The consent at the machine of a public route (task H21, SF-391, code) | Open |
-| SF-NEW-consentrace | A table read between the check of a connection and its watch was missed. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
+| SF-466 | A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium | The consent at the machine of a public route (task H21, SF-391, code) | Corrected (R-827) |
+| SF-468 | The audit entry of a lapse named the address of the device whose claim ran it. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
+| SF-467 | The check for the socket of the engine missed short mounts, other sockets and folders above the socket. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
+| SF-470 | Two runs of the settings writer at one time can lose one change. Low | The consent at the machine of a public route (task H21, SF-391, code) | Open |
+| SF-469 | A table read between the check of a connection and its watch was missed. Low | The consent at the machine of a public route (task H21, SF-391, code) | Corrected |
 | SF-331 | The target of a route came from the person, not from the record of the application. Medium | The routing of the domains of applications on the hub (task H21, code) | Open (built in `274463241`) |
 | SF-332 | The proxy opened a tunnel for each `Upgrade: websocket` without the answer 101. Medium | The routing of the domains of applications on the hub (task H21, code) | Open (built in `274463241`) |
 | SF-327 | No time limit and no cap before the name of a connection was known. Medium | The routing of the domains of applications on the hub (task H21, code) | Open (built in `68c9a7ab5`) |
@@ -319,46 +319,46 @@ that owns the area.
 | SF-400 | Two relay nodes that are not meshed split a hub from its device. Medium | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-399 | The pinned `derper` writes no log of connection events. Low | The relay of a paid hosted hub (task HM-T44; not deployed) | Open |
 | SF-402 | No path carries a terminal to a container and keeps the rules of K10. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
-| SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; residual SF-NEW-h12residual |
-| SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall; code still to prove |
+| SF-407 | A terminal request on the socket of the applications program gives each program of the daemon user a shell in each container that it reaches. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; residual SF-482 |
+| SF-408 | A shell in some containers is a shell on the machine as its administrator. High | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-490; code still to prove |
 | SF-409 | The text does not say which user, which command and which values of the request reach `docker exec`. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
-| SF-410 | The end of a session does not end the processes that it started in the container. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; residual SF-NEW-h12session |
+| SF-410 | The end of a session does not end the processes that it started in the container. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; residual SF-486 |
 | SF-411 | A container terminal shows the sealed values of the environment file, and the text does not say where its output may not go. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
 | SF-412 | "No MCP tool opens it" is a rule of the tool list; the hub cannot refuse an agent that uses the command line. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; the row of Section 7 of cli-mcp-plan.md comes with the build |
-| SF-413 | The idle limit of RA-037 is not built, so an open tab keeps a shell in a container with no end. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; SF-NEW-h12scope asks one sentence |
-| SF-414 | The record of a session does not say which container, which user or which token. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; the record of the hub is only in Section 20.4 of the proposal (SF-NEW-h12hubchecks) |
-| SF-403 | No limit of rate for the start of a session, and none at the machine. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; the limits of the hub are only in Section 20.4 of the proposal (SF-NEW-h12hubchecks) |
+| SF-413 | The idle limit of RA-037 is not built, so an open tab keeps a shell in a container with no end. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; SF-485 asks one sentence |
+| SF-414 | The record of a session does not say which container, which user or which token. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; the record of the hub is only in Section 20.4 of the proposal (SF-476) |
+| SF-403 | No limit of rate for the start of a session, and none at the machine. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove; the limits of the hub are only in Section 20.4 of the proposal (SF-476) |
 | SF-404 | The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
-| SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: the text does not close it (SF-NEW-h12approval, SF-NEW-h12hubchecks) |
+| SF-405 | On a hosted hub the sign-in alone opens a shell in the containers of each machine of the account. Medium | The terminal in a container (task H12, HOST-024; not built) | Open: the text does not close it (SF-472, SF-476) |
 | SF-406 | The output of a container is less trusted than the output of the operator's own device. Note | The terminal in a container (task H12, HOST-024; not built) | Open: closed by text (read of 2026-12-10); code still to prove |
-| SF-NEW-h16stall | One rejected or oversized list stops all work on the machine. High | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16size | "64 KiB" and "1,024 bytes" are not defined exactly. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16number | The ruling is a placeholder and its words are not quoted. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16state | The state of a project on the screen is not clear when `complete` is false. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16cadence | The text does not say when the daemon reads the list. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16inject | A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h16load | Write load on the hub, and the paths show account names. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
-| SF-NEW-h12rights | The check "more rights" of K10 Section 6.4.14 is narrower than the profile `contained`: a read-only bind of a folder that holds the socket of the engine passes. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall; code still to prove |
-| SF-NEW-h12hubchecks | The checks of the hub for `startContainerTerminal` (D4, D5, the limits, the record) and the check of the token each 15 seconds are in no contract file. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12approval | The device approval of D5 conflicts with K-E5 Section 3a: only the login token that asked can use an approval, and a browser token is not one. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12socketframe | The protocol on the socket before `ready` is not defined: K10 Section 6.4.1 has no frame, and the form of `ready` on the socket is not given. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12endmap | The causes of an end at the machine have no `endReason` in K4, and `IDLE` shares the close code 4002 with `TIMEOUT`. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12order | K10 and the proposal give two orders for the leg and the socket, and two different waits of 10 seconds. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12residual | The last sentence of K10 Section 3 says that a terminal needs the hub; a program of the user of the daemon can still take an opening of the operator. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12scope | Which rows of K4 Sections 1, 6 and 8 apply to the container terminal, and RA-037 set off, can be read two ways. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12session | The end ends only the processes of the session of the exec; a process that leaves that session stays. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12stray | A stray word in K10 Section 15.9, and the status line of K10 that says that no separate reviewer read the text. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12systempaths | The list of what is permitted does not name the masked and read-only paths, so a container with `systempaths=unconfined` passes and its root user can write `/proc/sys`. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (second re-read, 2026-12-10); code still to prove |
-| SF-NEW-h12lateral | Two rows of the list of what is permitted are wider than K10 Section 6.4.4: a bind of a different application, and each named network. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12reconnect | On a hosted hub, the automatic reconnect of RA-054 after `TIMEOUT` or `GATEWAY_ERROR` needs a new device approval for each try. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12window | K10 Section 3 says that a program takes an opening "in its 30 seconds"; with the tolerance of Section 15.9 it is up to 150 seconds. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12approvalscope | The change of APR-NEW-consume applies to each kind of approval, also to `sealed_record.reveal`. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
-| SF-NEW-h12approvalorder | K4 Section 14.0 asks for the device approval before the checks of the device and the limits, and does not say if a later refusal uses the approval. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12volumecall | K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12limits | The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12netraw | A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12rootforms | The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
-| SF-NEW-h12anonvolume | An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-497 | One rejected or oversized list stops all work on the machine. High | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-496 | "64 KiB" and "1,024 bytes" are not defined exactly. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-495 | The ruling is a placeholder and its words are not quoted. Medium | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-498 | The state of a project on the screen is not clear when `complete` is false. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-492 | The text does not say when the daemon reads the list. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-493 | A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-494 | Write load on the hub, and the paths show account names. Low | The adopted list (contract K10 version 0.9, task H16) | Open |
+| SF-483 | The check "more rights" of K10 Section 6.4.14 is narrower than the profile `contained`: a read-only bind of a folder that holds the socket of the engine passes. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-490; code still to prove |
+| SF-476 | The checks of the hub for `startContainerTerminal` (D4, D5, the limits, the record) and the check of the token each 15 seconds are in no contract file. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-472 | The device approval of D5 conflicts with K-E5 Section 3a: only the login token that asked can use an approval, and a browser token is not one. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-487 | The protocol on the socket before `ready` is not defined: K10 Section 6.4.1 has no frame, and the form of `ready` on the socket is not given. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-475 | The causes of an end at the machine have no `endReason` in K4, and `IDLE` shares the close code 4002 with `TIMEOUT`. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-480 | K10 and the proposal give two orders for the leg and the socket, and two different waits of 10 seconds. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-482 | The last sentence of K10 Section 3 says that a terminal needs the hub; a program of the user of the daemon can still take an opening of the operator. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-485 | Which rows of K4 Sections 1, 6 and 8 apply to the container terminal, and RA-037 set off, can be read two ways. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-486 | The end ends only the processes of the session of the exec; a process that leaves that session stays. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-488 | A stray word in K10 Section 15.9, and the status line of K10 that says that no separate reviewer read the text. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-489 | The list of what is permitted does not name the masked and read-only paths, so a container with `systempaths=unconfined` passes and its root user can write `/proc/sys`. High | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (second re-read, 2026-12-10); code still to prove |
+| SF-477 | Two rows of the list of what is permitted are wider than K10 Section 6.4.4: a bind of a different application, and each named network. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-481 | On a hosted hub, the automatic reconnect of RA-054 after `TIMEOUT` or `GATEWAY_ERROR` needs a new device approval for each try. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-491 | K10 Section 3 says that a program takes an opening "in its 30 seconds"; with the tolerance of Section 15.9 it is up to 150 seconds. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-474 | The change of APR-NEW-consume applies to each kind of approval, also to `sealed_record.reveal`. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10) |
+| SF-473 | K4 Section 14.0 asks for the device approval before the checks of the device and the limits, and does not say if a later refusal uses the approval. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-490 | K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-478 | The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-479 | A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-484 | The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
+| SF-471 | An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note | The terminal in a container (task H12, HOST-024; contract text K4 Section 14 and K10 version 0.10; not built) | Open: closed by text (2026-12-10); code still to prove |
 | SF-424 | A runner function uses an installation token with each permission of the App on each repository. Medium | The GitHub provider for runners (task B2, K-E1; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question a: B, "Single operator"). The weakness stays |
 | SF-423 | On a private repository whose owner lets fork pull requests run workflows, the job of a fork runs on a machine of Anima. Medium | The GitHub provider for runners (task B2, K10 Section 6.2; not built) | Accepted by the operator (2026-12-06, relayed; R-757, OD-W56 question c: C, "Single operator"). The weakness stays |
 | SF-427 | A YAML escape makes a new variable that the hold for a new variable did not see. High | A Compose file from a repository (task H23, HOST-039) | Open (corrected on the branch `hosted/h23-repo-source`) |
@@ -2603,7 +2603,7 @@ Mitigation now: Nothing sets the consent, so no route serves (the three serving 
 
 The fix to make: The setter gets its own security review by a separate reviewer before it is merged. It is not reachable by an API key, a builder token or a tool of `anima mcp`, and the consent is given at the machine, not at the hub.
 
-State: Open. Found by a separate reviewer on 2026-11-22. The setter is built on the branch `hosted/routes-machine-consent` (K10 0.8, R-NEW-routepublic): only the administrator sets "Public ports" with the settings writer, and only a claim of the device sets the consent of its own routes. A separate reviewer read it on 2026-12-05 and found no High finding (SF-NEW-consentabsent to SF-NEW-consentrace). It stays Open until the branch is merged.
+State: Open. Found by a separate reviewer on 2026-11-22. The setter is built on the branch `hosted/routes-machine-consent` (K10 0.8, R-828): only the administrator sets "Public ports" with the settings writer, and only a claim of the device sets the consent of its own routes. A separate reviewer read it on 2026-12-05 and found no High finding (SF-466 to SF-469). It stays Open until the branch is merged.
 
 ### SF-392: On a hosted hub a route is added with no second factor. Medium
 
@@ -4986,7 +4986,7 @@ whether the terminal waits for the key of the device (task W7), so that the appl
 request only with a signature of the hub or of the operator (decision D2); (3) on an engine of a user, the text of
 R-246 on the screen of the setting.
 
-State: Open: closed by text (read of 2026-12-10); code still to prove; residual SF-NEW-h12residual. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (read of 2026-12-10); code still to prove; residual SF-482. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-408: A shell in some containers is a shell on the machine as its administrator. High
 
@@ -5012,7 +5012,7 @@ Needs before the build: the applications program never gives `--privileged`, `--
 `contained`, unless the administrator named that container in the setting of SF-407. The screen says why it
 refused.
 
-State: Open: closed by text (second re-read, 2026-12-10): K10 Section 6.4.14 now requires the masked and read-only paths, and the lists are the same as `inspection.rs` at `54a5298c5`. The volume row can be checked only with a call that the text does not list (SF-NEW-h12volumecall, Medium). Code still to prove. The re-read of the corrections (2026-12-10) found that the list of K10 Section 6.4.14 let a container with `systempaths=unconfined` pass (SF-NEW-h12systempaths); the list now requires the masked and read-only paths, and a re-read of that one correction comes before the build. Code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (second re-read, 2026-12-10): K10 Section 6.4.14 now requires the masked and read-only paths, and the lists are the same as `inspection.rs` at `54a5298c5`. The volume row can be checked only with a call that the text does not list (SF-490, Medium). Code still to prove. The re-read of the corrections (2026-12-10) found that the list of K10 Section 6.4.14 let a container with `systempaths=unconfined` pass (SF-489); the list now requires the masked and read-only paths, and a re-read of that one correction comes before the build. Code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-409: The text does not say which user, which command and which values of the request reach `docker exec`. Medium
 
@@ -5061,7 +5061,7 @@ Needs before the build: the applications program records the process of each exe
 sends it the hang-up signal and, after a short wait, the kill signal. A test shows that no process of the session
 stays after the end.
 
-State: Open: closed by text (read of 2026-12-10); code still to prove; residual SF-NEW-h12session. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (read of 2026-12-10); code still to prove; residual SF-486. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-411: A container terminal shows the sealed values of the environment file, and the text does not say where its output may not go. Medium
 
@@ -5137,7 +5137,7 @@ Needs before the build: RA-037 applies to the container terminal, with no except
 of SF-410. The applications program has its own longest time for a terminal, so that a fault of the hub does not
 keep a shell for ever.
 
-State: Open: closed by text (read of 2026-12-10; the sentence of SF-NEW-h12scope is in K4 Section 14.6); code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (read of 2026-12-10; the sentence of SF-485 is in K4 Section 14.6); code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-414: The record of a session does not say which container, which user or which token. Low
 
@@ -5158,7 +5158,7 @@ Needs before the build: the record and its audit entry hold the identifier and t
 project, the user in the container, the token kind and the actor kind, and no content (RA-008). The applications
 program writes the same facts, with no content, to a log of its own on the machine.
 
-State: Open: closed by text (read of 2026-12-10; the record of the hub is in K4 Section 14.0 after SF-NEW-h12hubchecks); code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (read of 2026-12-10; the record of the hub is in K4 Section 14.0 after SF-476); code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-403: No limit of rate for the start of a session, and none at the machine. Low
 
@@ -5178,7 +5178,7 @@ Mitigation now: The ticket lives 30 seconds and is used once (`tickets.rs`).
 Needs before the build: a limit of live container terminals for each machine and for each container, and a limit of
 starts for each minute, at the hub and also in the applications program, which does not trust the daemon.
 
-State: Open: closed by text (read of 2026-12-10; the limits of the hub are in K4 Section 14.0 after SF-NEW-h12hubchecks); code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (read of 2026-12-10; the limits of the hub are in K4 Section 14.0 after SF-476); code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-404: The new leg from the hub to the daemon has no stated limits, and on a hosted hub the ticket is not bound to a browser. Low
 
@@ -5225,7 +5225,7 @@ Needs before the build: a ruling (decision D5). The recommendation: on a hosted 
 container terminal, as H21 asks for a public route (SF-232); the session ends when the browser session ends (SF-241 for
 this kind); the setting at the machine stays off after the install.
 
-State: Open: closed by text (2026-12-10, after SF-NEW-h12approval and SF-NEW-h12hubchecks); code still to prove; residual of R-NEW-h12approval. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
+State: Open: closed by text (2026-12-10, after SF-472 and SF-476); code still to prove; residual of R-821. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
 ### SF-406: The output of a container is less trusted than the output of the operator's own device. Note
 
@@ -5246,9 +5246,9 @@ a different escape sequence. The title of the tab names the container, not a tit
 
 State: Open: closed by text (read of 2026-12-10); code still to prove. Found by the review of task H12 (2026-12-04). See "Read of the contract text (2026-12-10)" below.
 
-### SF-NEW-h16stall: One rejected or oversized list stops all work on the machine. High
+### SF-497: One rejected or oversized list stops all work on the machine. High
 
-Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-823; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: The applications program did not apply the checks of the hub, and the daemon sent the list again in each claim until the hub accepted it. One project with a name of more than 63 characters, or a path with a control or direction character, made each claim `400 MALFORMED`: no job, no container item, no stop with `container_action`, no reconciliation of `holds`. An older hub answers `413` to a claim of more than 8 KiB.
 
@@ -5260,23 +5260,23 @@ Mitigation now: The program gives only the projects that pass each check of the 
 
 State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
-### SF-NEW-h16size: "64 KiB" and "1,024 bytes" are not defined exactly. Medium
+### SF-496: "64 KiB" and "1,024 bytes" are not defined exactly. Medium
 
-Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-823; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: JSON escaping makes the sent member larger than the raw paths, and a Linux path need not be UTF-8.
 
 Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
 
-Effect, and who can cause it: No attacker. Effect: a daemon and a hub that count in different ways disagree, and the claim is refused (SF-NEW-h16stall).
+Effect, and who can cause it: No attacker. Effect: a daemon and a hub that count in different ways disagree, and the claim is refused (SF-497).
 
 Mitigation now: The text counts 64 KiB of the member as UTF-8 JSON as sent, and 1,024 bytes of UTF-8; a path that is not UTF-8 fails the check of the hub, so the program leaves it out.
 
 State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
-### SF-NEW-h16number: The ruling is a placeholder and its words are not quoted. Medium
+### SF-495: The ruling is a placeholder and its words are not quoted. Medium
 
-Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-823; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: The reviewer asked for the number of the ruling and the words of the operator in Section 14.
 
@@ -5284,13 +5284,13 @@ Where: [work-route.md](../contracts/work-route.md), Sections 2, 4 and 7.
 
 Effect, and who can cause it: No attacker. Effect: a reader cannot find the ruling.
 
-Mitigation now: The operator decided OD-NEW-h16adopt of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on 2026-12-10 ("A: approve as written"). The ruling is R-NEW-h16adopt in [rulings.md](rulings.md), with his words; the rule of numbers (PLN-021) gives its number at the merge into `dev`, and K10 Section 14 names it.
+Mitigation now: The operator decided OD-NEW-h16adopt of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on 2026-12-10 ("A: approve as written"). The ruling is R-823 in [rulings.md](rulings.md), with his words; the rule of numbers (PLN-021) gives its number at the merge into `dev`, and K10 Section 14 names it.
 
 State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
-### SF-NEW-h16state: The state of a project on the screen is not clear when `complete` is false. Low
+### SF-498: The state of a project on the screen is not clear when `complete` is false. Low
 
-Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-823; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: The text said "not known" for each project when `complete` is false, also for a project that is in the list.
 
@@ -5302,9 +5302,9 @@ Mitigation now: A project in the list is "adopted"; a project not in the list is
 
 State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
-### SF-NEW-h16cadence: The text does not say when the daemon reads the list. Low
+### SF-492: The text does not say when the daemon reads the list. Low
 
-Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-823; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: "In the first claim after the list changed" needs the daemon to read the list, and the text gave no rate.
 
@@ -5316,9 +5316,9 @@ Mitigation now: The daemon asks the program at most once in each minute and comp
 
 State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
-### SF-NEW-h16inject: A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low
+### SF-493: A path can carry text aimed at an AI agent, and "control character" leaves out format characters. Low
 
-Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-823; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: A path is free text of up to 1,024 bytes. Zero-width and other format characters pass a check of control characters.
 
@@ -5330,9 +5330,9 @@ Mitigation now: The hub refuses each character of the classes Cc, Cf, Zl and Zp.
 
 State: Open. The text of version 0.6 has the change; the code is on the branch `hosted/h16-adopted`.
 
-### SF-NEW-h16load: Write load on the hub, and the paths show account names. Low
+### SF-494: Write load on the hub, and the paths show account names. Low
 
-Requirements: HOST-031, R-211, R-NEW-h16adopt; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
+Requirements: HOST-031, R-211, R-823; [work-route.md](../contracts/work-route.md) Section 7, "The adopted list". Found by the separate reviewer of version 0.6 (R-251), 2026-12-04.
 
 What it is: A program with the daemon token can send a claim of 72 KiB each 10 seconds. A path such as `/home/<user>/…` shows an account name of the machine to each read credential of K1.
 
@@ -5356,7 +5356,7 @@ State: Open. The text of version 0.6 has the change; the code is on the branch `
 
 ### Read of the contract text (2026-12-10)
 
-Scope: the text that R-NEW-h12contract put into K4 Section 14 and Section 1 ([tunnel.md](../contracts/tunnel.md)) and
+Scope: the text that R-822 put into K4 Section 14 and Section 1 ([tunnel.md](../contracts/tunnel.md)) and
 into K10 version 0.10 ([work-route.md](../contracts/work-route.md): Sections 2, 3, 6.4.2, 6.4.13, 6.4.14, 11, 12 and
 15.9), read against Section 20 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), R-795
 (D1 to D5), R-750 (K10 Section 15), K10 Sections 4 and 6.4.1 to 6.4.5, K4 Sections 1, 5 and 8, RA-033 to RA-037,
@@ -5368,27 +5368,27 @@ compare the check of the rights. No machine was read or changed. Nothing of HOST
 Result: 1 High, 3 Medium, 5 Low, 1 Note. The text carries D1 to D4 faithfully. The check of the rights (SF-408) is
 narrower than the profile that it names, and the High finding below reopens SF-408. D5 depends on text that is only in
 Section 20.4 of the proposal and that conflicts with K-E5 Section 3a. **The build must not start** until
-SF-NEW-h12rights has its correction in K10. The Medium findings are corrections of text that the writer can make
+SF-483 has its correction in K10. The Medium findings are corrections of text that the writer can make
 in the same change.
 
 | Finding | State after this read |
 | --- | --- |
 | SF-402 | Closed by text: K4 Section 14 and K10 Section 6.4.14 (never SSH, the hub never runs `docker`). Code still to prove |
-| SF-403 | Closed by text: K10 Section 6.4.14 (`terminal_limit`) and K4 Section 14.0 (the limits of the hub, after SF-NEW-h12hubchecks) |
+| SF-403 | Closed by text: K10 Section 6.4.14 (`terminal_limit`) and K4 Section 14.0 (the limits of the hub, after SF-476) |
 | SF-404 | Closed by text: K4 Sections 14.1 and 14.4; K10 Section 6.4.14 (caps, queues of 4, the leg only to the hub) |
-| SF-405 | Closed by text after the corrections: K4 Section 14.0, K-E5 Section 3a (R-NEW-h12approval). Residual: the first approval key of an account (R-NEW-h12approval) |
+| SF-405 | Closed by text after the corrections: K4 Section 14.0, K-E5 Section 3a (R-821). Residual: the first approval key of an account (R-821) |
 | SF-406 | Closed by text: K4 Section 14.7 |
-| SF-407 | Closed by text: the setting "Container terminal" (K10 Section 6.4.2) and the signature of the hub (K10 Section 15.9). Residual: SF-NEW-h12residual |
-| SF-408 | Closed by text after the correction of SF-NEW-h12rights: K10 Section 6.4.14, "The rights of the container". The re-read of the corrections (2026-12-10) finds it not closed: SF-NEW-h12systempaths |
+| SF-407 | Closed by text: the setting "Container terminal" (K10 Section 6.4.2) and the signature of the hub (K10 Section 15.9). Residual: SF-482 |
+| SF-408 | Closed by text after the correction of SF-483: K10 Section 6.4.14, "The rights of the container". The re-read of the corrections (2026-12-10) finds it not closed: SF-489 |
 | SF-409 | Closed by text: K10 Section 6.4.14, "The exec" (D3; no user, command, folder or variable from the opening; detach keys) |
-| SF-410 | Closed by text: K10 Section 6.4.14, "The end". Residual: SF-NEW-h12session |
+| SF-410 | Closed by text: K10 Section 6.4.14, "The end". Residual: SF-486 |
 | SF-411 | Closed by text: K10 Section 6.4.14 ("The log of the machine", "What it is not"); K4 Sections 14.7 and 14.8 |
 | SF-412 | Closed by text: Sections 20.4 and 20.10 of the proposal, approved for K1 with the code. The row of Section 7 of cli-mcp-plan.md comes with the build |
-| SF-413 | Closed by text: K4 Section 14.6; the 12 hours of K10 Section 6.4.14. One sentence is missing (SF-NEW-h12scope) |
-| SF-414 | Closed by text: K10 Section 6.4.14 and K4 Section 14.0 (the record of the hub, after SF-NEW-h12hubchecks) |
+| SF-413 | Closed by text: K4 Section 14.6; the 12 hours of K10 Section 6.4.14. One sentence is missing (SF-485) |
+| SF-414 | Closed by text: K10 Section 6.4.14 and K4 Section 14.0 (the record of the hub, after SF-476) |
 
 "Closed by text" is not a state of this list: each entry stays Open until the code exists, its tests pass and a
-reviewer reads it (R-NEW-h12contract, point "It does not decide").
+reviewer reads it (R-822, point "It does not decide").
 
 Exactness that the read found correct: the ticket (K4 Section 1: 30 seconds, single use, the path
 `/container-terminal`; Section 14.1: bound to the browser session by the identity of its token); the frame on the
@@ -5400,7 +5400,7 @@ fixed form with no line feed; the replay rule (each `terminal` kept until its `n
 two routes, which K10 Section 15.5 signs as each route of Section 2. The key of the hub is encrypted with the key of
 SEC-004, so a person who reads the database and not the key file cannot sign an opening.
 
-#### SF-NEW-h12rights: The check "more rights" of K10 Section 6.4.14 is narrower than the profile `contained`: a read-only bind of a folder that holds the socket of the engine passes. High
+#### SF-483: The check "more rights" of K10 Section 6.4.14 is narrower than the profile `contained`: a read-only bind of a folder that holds the socket of the engine passes. High
 
 The sentence (K10 Section 6.4.14, "The rights of the container"): "a mount has the socket of the engine as its source;
 it has a bind mount that can be written and whose source is not `binds/<name>` … These are the things that a file
@@ -5437,9 +5437,9 @@ source is exactly `binds/<name>` of an application that Anima installed; no `Vol
 runtime; `SecurityOpt` only `no-new-privileges:true`. The program refuses each field of the inspection that it does
 not know. A test inspects a container with `/run:/run:ro` and gets `more_rights`. This is a change of K10 (CON-001).
 
-State: Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-NEW-h12volumecall. Code still to prove. Before: Open: closed by text (2026-12-10) with the corrections of SF-NEW-h12systempaths and SF-NEW-h12lateral, waiting for a re-read of the first. The re-read of the corrections (2026-12-10) found the list not closed. The writer wrote: closed by text (2026-12-10): K10 Section 6.4.14, "The rights of the container", is now a list of what is permitted (tmpfs, own `local` volumes with no options, `binds/<name>` only; no `VolumesFrom`, no `host` or `container:` namespace, no added capability, device, device request, device rule or sysctl; the default runtime). Code still to prove, with the test of `/run:/run:ro`. Found by the read of the contract text (2026-12-10).
+State: Open: closed by text (second re-read, 2026-12-10), with the volume row subject to SF-490. Code still to prove. Before: Open: closed by text (2026-12-10) with the corrections of SF-489 and SF-477, waiting for a re-read of the first. The re-read of the corrections (2026-12-10) found the list not closed. The writer wrote: closed by text (2026-12-10): K10 Section 6.4.14, "The rights of the container", is now a list of what is permitted (tmpfs, own `local` volumes with no options, `binds/<name>` only; no `VolumesFrom`, no `host` or `container:` namespace, no added capability, device, device request, device rule or sysctl; the default runtime). Code still to prove, with the test of `/run:/run:ro`. Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12hubchecks: The checks of the hub for `startContainerTerminal` (D4, D5, the limits, the record) and the check of the token each 15 seconds are in no contract file. Medium
+#### SF-476: The checks of the hub for `startContainerTerminal` (D4, D5, the limits, the record) and the check of the token each 15 seconds are in no contract file. Medium
 
 The sentence (K4 Section 1): "`startContainerTerminal` (Section 14) does its own checks; it gives a ticket with the
 same token, storage, lifetime and single use."
@@ -5448,7 +5448,7 @@ What it is: The checks are in Section 20.4 of the proposal: the refusal of each 
 of each actor Agent (D4); the device approval on a hosted hub (D5); `NEEDS_DEVICE_KEY`; the limits of the hub (RA-036,
 2 for each container, 4 for each machine, 6 starts in each minute for each operator and each machine, counted under the
 advisory lock); and the fields of the session row and of the audit entry (SF-414). Section 20.8 says that the hub
-checks the token "at least each 15 seconds". K4 Section 14.5 has the row `SIGNED_OUT` with no time. R-NEW-h12contract
+checks the token "at least each 15 seconds". K4 Section 14.5 has the row `SIGNED_OUT` with no time. R-822
 puts into K1 only the additions of Section 20.10, with the code. Thus no contract file has the D5 approval, the limits of
 the hub or the time of the token check, and a builder who reads K4 and K10 builds `SIGNED_OUT` when the next message
 comes, or later.
@@ -5459,7 +5459,7 @@ the schema only.
 
 State: Open: closed by text (2026-12-10): K4 Section 14.0 (the checks, the limits and the record of the hub) and the row `SIGNED_OUT` of Section 14.5 (at each message and at least each 15 seconds). K1 takes the schema with the code. Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12approval: The device approval of D5 conflicts with K-E5 Section 3a: only the login token that asked can use an approval, and a browser token is not one. Medium
+#### SF-472: The device approval of D5 conflicts with K-E5 Section 3a: only the login token that asked can use an approval, and a browser token is not one. Medium
 
 The sentences: Section 20.4 point 2 of the proposal: "On a hosted hub: the request carries `approval` … An approval is
 used one time, so each open needs a new one." K-E5 Section 3a, APR-NEW-consume: "The mutation called again with
@@ -5480,9 +5480,9 @@ browser session. And one of: (A) on a hosted hub, refuse the open when the newes
 after the asking token signed in; or (B) a ruling that accepts the gap, written in K4 Section 14. A decision of the
 operator, because it changes what D5 gives.
 
-State: Open: closed by text (2026-12-10): R-NEW-h12approval changes K-E5 Section 3a (the exact token that asked, also a browser session; the kind `container_terminal.open`); the residual of the first approval key is stated in K-E5 and in K4 Section 14.0. Found by the read of the contract text (2026-12-10).
+State: Open: closed by text (2026-12-10): R-821 changes K-E5 Section 3a (the exact token that asked, also a browser session; the kind `container_terminal.open`); the residual of the first approval key is stated in K-E5 and in K4 Section 14.0. Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12socketframe: The protocol on the socket before `ready` is not defined: K10 Section 6.4.1 has no frame, and the form of `ready` on the socket is not given. Medium
+#### SF-487: The protocol on the socket before `ready` is not defined: K10 Section 6.4.1 has no frame, and the form of `ready` on the socket is not given. Medium
 
 The sentences (K10 Section 6.4.14, "The daemon"): "on a new connection of the socket, in the frame of Section 6.4.1, as
 the command `{ "type": "terminal", "opening": "<the opening as JSON>" }`"; "The stream on the socket. After `ready`,
@@ -5502,7 +5502,7 @@ the first frame with a kind.
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14, "The frame on the socket" (the request as one JSON object, the `ready` and `refused` frames, the start of the stream). Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12endmap: The causes of an end at the machine have no `endReason` in K4, and `IDLE` shares the close code 4002 with `TIMEOUT`. Low
+#### SF-475: The causes of an end at the machine have no `endReason` in K4, and `IDLE` shares the close code 4002 with `TIMEOUT`. Low
 
 The sentences: K10 Section 6.4.14: "`exited`, `container_stopped`, `terminal_off`, `limit_seconds` or
 `protocol_error`"; K4 Section 14.5 rows `REMOTE_CLOSED`, `REFUSED_BY_MACHINE` ("ends the session for a setting") and
@@ -5520,7 +5520,7 @@ daemon; a close code of its own for `IDLE`; and in K4 Section 14.5: "The client 
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14 (a closed set of causes, with `socket_closed`, and their `endReason`); K4 Section 14.5 (close codes 4004, 4005 and 4006, and no reconnect after them). Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12order: K10 and the proposal give two orders for the leg and the socket, and two different waits of 10 seconds. Low
+#### SF-480: K10 and the proposal give two orders for the leg and the socket, and two different waits of 10 seconds. Low
 
 The sentences: K10 Section 6.4.14: the daemon gives the opening to the applications program, "It then opens the daemon
 leg"; Section 20.2 step 4: it opens the WebSocket, then sends the opening. K4 Section 14.3: the hub waits "at most 10
@@ -5539,7 +5539,7 @@ seconds, as K10 Section 15.6, and keeps each `terminal` that long after its `not
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14 (the leg first, the opening to the program after the 101); K4 Section 14.3 (the 10 seconds count from the answer of the long request); K10 Section 15.9 (a tolerance of 120 seconds on `notAfter`). Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12residual: The last sentence of K10 Section 3 says that a terminal needs the hub; a program of the user of the daemon can still take an opening of the operator. Low
+#### SF-482: The last sentence of K10 Section 3 says that a terminal needs the hub; a program of the user of the daemon can still take an opening of the operator. Low
 
 The sentence (K10 Section 3, version 0.10): "Each program of the user of the daemon can ask for the same with no hub
 (R-236), apart from a container terminal, which needs the signature of the hub (Section 15.9)."
@@ -5554,7 +5554,7 @@ seconds (Section 15.1)."
 
 State: Open: closed by text (2026-12-10): K10 Section 3 states the residual. Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12scope: Which rows of K4 Sections 1, 6 and 8 apply to the container terminal, and RA-037 set off, can be read two ways. Low
+#### SF-485: Which rows of K4 Sections 1, 6 and 8 apply to the container terminal, and RA-037 set off, can be read two ways. Low
 
 The sentences: K4, first lines: "Sections 1, 5 and 6 apply to both tunnels"; K4 Section 14.1: "The rules of Section 8.1
 apply, with these changes to the refusals"; Section 14.5: "those of Section 5"; Section 14.6: "RA-037 applies with no
@@ -5572,7 +5572,7 @@ part before `:` is `root` or `0`".
 
 State: Open: closed by text (2026-12-10): K4 Section 14 (scope; the row 503 of Section 8.1 does not apply; Section 8.6 applies; 60 minutes when the idle limit of the device is off); K10 Section 6.4.14 (the forms of root). Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12session: The end ends only the processes of the session of the exec; a process that leaves that session stays. Low
+#### SF-486: The end ends only the processes of the session of the exec; a process that leaves that session stays. Low
 
 The sentence (K10 Section 6.4.14, "The end"): "it sends the hang-up signal to each process of the session of the exec
 process, waits 5 seconds, and sends the kill signal to each that is left."
@@ -5588,7 +5588,7 @@ starts at the exec process and that the program saw while the session was live. 
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14 states the residual; the program does not signal each process of the container. Found by the read of the contract text (2026-12-10).
 
-#### SF-NEW-h12stray: A stray word in K10 Section 15.9, and the status line of K10 that says that no separate reviewer read the text. Note
+#### SF-488: A stray word in K10 Section 15.9, and the status line of K10 that says that no separate reviewer read the text. Note
 
 The sentences: K10 Section 15.9: "… needs the signature of the hub (version 0.10)." then a line with only "hub."; the
 status line of version 0.10: "no reviewer separate from the writer has read it in this file".
@@ -5606,31 +5606,31 @@ Scope: the corrections of the read above, as they are at `003e86044` of the bran
 commit `6dbe3dbe0` and a merge of `dev`), compared with `f96d88ddd`, the text that the first read read: K4 Section 14
 and its new Section 14.0 ([tunnel.md](../contracts/tunnel.md)); K10 Sections 3, 6.4.14 (the list of what is
 permitted, the frame on the socket, the causes of an end), 15.9 and the status line ([work-route.md](../contracts/work-route.md));
-K-E5 Section 3a ([vault.md](../contracts/extensions/vault.md)); the addendum to R-NEW-h12contract and the ruling
-R-NEW-h12approval in [rulings.md](rulings.md). The list of what is permitted was compared with K10 Section 6.4.4 and
+K-E5 Section 3a ([vault.md](../contracts/extensions/vault.md)); the addendum to R-822 and the ruling
+R-821 in [rulings.md](rulings.md). The list of what is permitted was compared with K10 Section 6.4.4 and
 with `crates/anima-applications/src/control/terminal/inspection.rs`. Read by a reviewer agent that did not write the
 text and did not do the first read. Docker Engine 29.9.2 of the build computer was used for the proof below; no
 Anima machine was read or changed, and no file of the host was written. Nothing of HOST-024 is built.
 
-Result: 1 High, 3 Low, 2 Note. Nine of the ten findings of the first read are closed by the text. SF-NEW-h12rights is
+Result: 1 High, 3 Low, 2 Note. Nine of the ten findings of the first read are closed by the text. SF-483 is
 not: the new list of what is permitted names only some fields of the inspection, and a container that turns off the
 masked and read-only paths of `/proc` passes it and gives the root user of the container the root user of the host.
 Thus SF-408 stays open in the text as well as in the code, and **the build must not start** until K10 Section 6.4.14
-has the correction of SF-NEW-h12systempaths. The other findings below are corrections of text, and none blocks the
+has the correction of SF-489. The other findings below are corrections of text, and none blocks the
 build.
 
 | Finding of the first read | State after this re-read |
 | --- | --- |
-| SF-NEW-h12rights | Not closed. The bind, volume, namespace, capability, device, runtime and sysctl rows are correct, but the list does not name `MaskedPaths` and `ReadonlyPaths` (SF-NEW-h12systempaths, High). Two rows are wider than K10 Section 6.4.4 (SF-NEW-h12lateral, Low) |
-| SF-NEW-h12hubchecks | Closed by text: K4 Section 14.0 (the order, the refusals, the limits under the advisory lock, the record) and the row `SIGNED_OUT` of Section 14.5 (each message and at least each 15 seconds) |
-| SF-NEW-h12approval | Closed by text: K-E5 Section 3a (APR-NEW-request, APR-NEW-consume, the kind `container_terminal.open`, the threat row) agrees with R-NEW-h12approval; K4 Section 14.0 step 2 states the residual. See SF-NEW-h12approvalscope (Note) |
-| SF-NEW-h12socketframe | Closed by text: K10 Section 6.4.14, "The frame on the socket": one frame of a length and one JSON object until `ready`, `opening` is an object, the `ready` and `refused` frames, the caps, and the byte where the stream starts |
-| SF-NEW-h12endmap | Closed by text: the closed set of causes with `socket_closed`, the table to `endReason`, and the close codes 4004, 4005 and 4006. See SF-NEW-h12reconnect (Low) |
-| SF-NEW-h12order | Closed by text: the daemon opens the leg first and gives the opening to the program only after the 101; the 10 seconds of the hub count from its answer to the long request; the tolerance of 120 seconds. See SF-NEW-h12window (Low) |
-| SF-NEW-h12residual | Closed by text: K10 Section 3. The number of seconds in it is now wrong (SF-NEW-h12window) |
-| SF-NEW-h12scope | Closed by text: the scope sentence of K4 Section 14; the row 503 of Section 8.1 does not apply; Section 8.6 applies; 60 minutes when the idle limit of the device is off; the forms of root in K10 |
-| SF-NEW-h12session | Closed by text: K10 Section 6.4.14 states the residual and the test of a `setsid` child |
-| SF-NEW-h12stray | Closed by text: the line "hub." is removed and the status line names the read |
+| SF-483 | Not closed. The bind, volume, namespace, capability, device, runtime and sysctl rows are correct, but the list does not name `MaskedPaths` and `ReadonlyPaths` (SF-489, High). Two rows are wider than K10 Section 6.4.4 (SF-477, Low) |
+| SF-476 | Closed by text: K4 Section 14.0 (the order, the refusals, the limits under the advisory lock, the record) and the row `SIGNED_OUT` of Section 14.5 (each message and at least each 15 seconds) |
+| SF-472 | Closed by text: K-E5 Section 3a (APR-NEW-request, APR-NEW-consume, the kind `container_terminal.open`, the threat row) agrees with R-821; K4 Section 14.0 step 2 states the residual. See SF-474 (Note) |
+| SF-487 | Closed by text: K10 Section 6.4.14, "The frame on the socket": one frame of a length and one JSON object until `ready`, `opening` is an object, the `ready` and `refused` frames, the caps, and the byte where the stream starts |
+| SF-475 | Closed by text: the closed set of causes with `socket_closed`, the table to `endReason`, and the close codes 4004, 4005 and 4006. See SF-481 (Low) |
+| SF-480 | Closed by text: the daemon opens the leg first and gives the opening to the program only after the 101; the 10 seconds of the hub count from its answer to the long request; the tolerance of 120 seconds. See SF-491 (Low) |
+| SF-482 | Closed by text: K10 Section 3. The number of seconds in it is now wrong (SF-491) |
+| SF-485 | Closed by text: the scope sentence of K4 Section 14; the row 503 of Section 8.1 does not apply; Section 8.6 applies; 60 minutes when the idle limit of the device is off; the forms of root in K10 |
+| SF-486 | Closed by text: K10 Section 6.4.14 states the residual and the test of a `setsid` child |
+| SF-488 | Closed by text: the line "hub." is removed and the status line names the read |
 
 The checks of part (2) of this re-read that found no contradiction:
 
@@ -5645,12 +5645,12 @@ The checks of part (2) of this re-read that found no contradiction:
   seconds does not touch it. The machine accepts an opening while its clock is not later than `notAfter` plus 120
   seconds, and keeps each `terminal` until the same time by the same clock, so no opening can be used two times in a
   gap between the two rules. The legitimate path is held to 10 seconds by the hub (K4 Section 14.3), so the tolerance
-  matters only to a program that takes an opening for itself (SF-NEW-h12window).
+  matters only to a program that takes an opening for itself (SF-491).
 - The order of K4 Section 14.0: the hub refuses each token kind but a login or a browser token before it makes a
   device approval request, so an API key, a token of the command line or a declared agent cannot make a request that
   is sent to the devices of the operator.
 
-#### SF-NEW-h12systempaths: The list of what is permitted does not name the masked and read-only paths, so a container with `systempaths=unconfined` passes and its root user can write `/proc/sys`. High
+#### SF-489: The list of what is permitted does not name the masked and read-only paths, so a container with `systempaths=unconfined` passes and its root user can write `/proc/sys`. High
 
 The sentences (K10 Section 6.4.14, "The rights of the container"): "`SecurityOpt` is empty or holds only
 `no-new-privileges` …"; "The program reads only the fields that it names here, and refuses the container when it
@@ -5692,12 +5692,12 @@ accepts at its start)". Change "The program reads only the fields that it names 
 `HostConfig` that the list does not name is not checked, and that the program accepts only the engine API versions for
 which the list was read (as the check of the detach keys does); add `Annotations` and `Cgroup` (each empty) to the list
 while it is changed. A test inspects a container with `systempaths=unconfined` and gets `more_rights`, in the program
-and in `inspection.rs`. This is a change of K10 (CON-001), within the intent of R-NEW-h12contract as the addendum
+and in `inspection.rs`. This is a change of K10 (CON-001), within the intent of R-822 as the addendum
 reads it.
 
 State: Open: closed by text (second re-read, 2026-12-10): the two lists of K10 Section 6.4.14 are the same as `MASKED` and `READ_ONLY` of `inspection.rs` at `54a5298c5`, an empty or absent list is refused, and a container made with `systempaths=unconfined` fails the row. Code still to prove. Before: Open: closed by text (2026-12-10), waiting for a re-read of this one correction: K10 Section 6.4.14, "The rights of the container", requires `ReadonlyPaths` with at least `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys` and `/proc/sysrq-trigger`, and `MaskedPaths` with at least `/proc/acpi`, `/proc/asound`, `/proc/kcore`, `/proc/keys`, `/proc/latency_stats`, `/proc/sched_debug`, `/proc/scsi`, `/proc/timer_list`, `/proc/timer_stats` and `/sys/firmware` (an empty list is refused), `Annotations` absent or empty and `Cgroup` empty, the same lists as the defect branch `fix/terminal-systempaths` (commit `54a5298c5`); a field that the list does not name is not checked, so the program accepts only the engine API versions for which the list was read (`terminal_not_possible`); the same lists for `inspection.rs`, with the test of `systempaths=unconfined`. Code still to prove; the defect branch `fix/terminal-systempaths` corrects `inspection.rs` today. Found by the re-read of the corrections (2026-12-10).
 
-#### SF-NEW-h12lateral: Two rows of the list of what is permitted are wider than K10 Section 6.4.4: a bind of a different application, and each named network. Low
+#### SF-477: Two rows of the list of what is permitted are wider than K10 Section 6.4.4: a bind of a different application, and each named network. Low
 
 The sentences (K10 Section 6.4.14): "a bind whose source is exactly `binds/<name>` of an application that Anima
 installed"; "`NetworkMode` is the default, `bridge`, `none` or a named network".
@@ -5715,7 +5715,7 @@ Compose project with the driver `bridge`", or a sentence that accepts each named
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14, a bind only of `binds/<name>` of the application of the container, and a named network only of its own Compose project with the driver `bridge` (one read-only call more: the inspect of a network). Code still to prove. Found by the re-read of the corrections (2026-12-10).
 
-#### SF-NEW-h12reconnect: On a hosted hub, the automatic reconnect of RA-054 after `TIMEOUT` or `GATEWAY_ERROR` needs a new device approval for each try. Low
+#### SF-481: On a hosted hub, the automatic reconnect of RA-054 after `TIMEOUT` or `GATEWAY_ERROR` needs a new device approval for each try. Low
 
 The sentences: K4 Section 14.0 step 2: "The approval is used one time, only by the token that asked …, so each open
 needs a new one." K4 Section 14.5 names only `IDLE`, `SIGNED_OUT` and `REFUSED_BY_MACHINE` as ends after which the
@@ -5733,13 +5733,13 @@ shows the Reconnect button of RA-007", or a sentence that the client tries again
 
 State: Open: closed by text (2026-12-10): K4 Section 14.5, on a hosted hub the client never connects a container terminal again by itself and shows the Reconnect button of RA-007. Code still to prove. Found by the re-read of the corrections (2026-12-10).
 
-#### SF-NEW-h12window: K10 Section 3 says that a program takes an opening "in its 30 seconds"; with the tolerance of Section 15.9 it is up to 150 seconds. Low
+#### SF-491: K10 Section 3 says that a program takes an opening "in its 30 seconds"; with the tolerance of Section 15.9 it is up to 150 seconds. Low
 
 The sentences: K10 Section 3: "Such a program can still take an opening that the hub signed for a person, in its 30
 seconds"; K10 Section 15.9: "checks that `notAfter` is not past by its clock with a tolerance of 120 seconds".
 
 What it is: The applications program accepts an opening until its clock passes `notAfter` plus 120 seconds, and it
-cannot know whether the hub accepted the leg (the order of SF-NEW-h12order is a rule of the daemon, not of the
+cannot know whether the hub accepted the leg (the order of SF-480 is a rule of the daemon, not of the
 program). A program of the user of the daemon that takes an opening from the long request can use it for up to 150
 seconds when the clocks agree, and longer when the clock of the machine is late. The residual is the same in kind; the
 number in the text is wrong.
@@ -5749,9 +5749,9 @@ the clock only when the machine reports a difference with the hub (Section 15.6)
 
 State: Open: closed by text (2026-12-10): K10 Section 3 names the 30 seconds of the opening and the 120 seconds of tolerance of Section 15.9 (up to 150 seconds). The optional tolerance only on a reported clock difference is not taken. Found by the re-read of the corrections (2026-12-10).
 
-#### SF-NEW-h12approvalscope: The change of APR-NEW-consume applies to each kind of approval, also to `sealed_record.reveal`. Note
+#### SF-474: The change of APR-NEW-consume applies to each kind of approval, also to `sealed_record.reveal`. Note
 
-The sentences: R-NEW-h12approval, point 1, and K-E5 Section 3a, APR-NEW-consume: an approval is used by "the login
+The sentences: R-821, point 1, and K-E5 Section 3a, APR-NEW-consume: an approval is used by "the login
 token that asked, or the token of the browser session that asked".
 
 What it is: The question to the operator was about a container terminal in a browser. The ruling and the contract
@@ -5760,11 +5760,11 @@ conflict that was there before: K-E5 Section 3 already lets a browser token ask 
 could use the approval. E0-6 T6 of [extensions-plan.md](plans/extensions-plan.md), which owns Section 3a, must build the
 binding to the browser session for the reveal too.
 
-The fix: none in the text. The owner of E0-6 T6 reads R-NEW-h12approval before the build of Section 3a.
+The fix: none in the text. The owner of E0-6 T6 reads R-821 before the build of Section 3a.
 
-State: Open: closed by text (2026-12-10): K-E5 Section 3a, APR-NEW-consume, says that the rule applies to each kind, also `sealed_record.reveal`; the row of task E0-6 T6 in extensions-plan.md tells its owner to read R-NEW-h12approval before the build. Found by the re-read of the corrections (2026-12-10).
+State: Open: closed by text (2026-12-10): K-E5 Section 3a, APR-NEW-consume, says that the rule applies to each kind, also `sealed_record.reveal`; the row of task E0-6 T6 in extensions-plan.md tells its owner to read R-821 before the build. Found by the re-read of the corrections (2026-12-10).
 
-#### SF-NEW-h12approvalorder: K4 Section 14.0 asks for the device approval before the checks of the device and the limits, and does not say if a later refusal uses the approval. Note
+#### SF-473: K4 Section 14.0 asks for the device approval before the checks of the device and the limits, and does not say if a later refusal uses the approval. Note
 
 The sentence (K4 Section 14.0): step 2 is the approval; steps 3 to 6 are the key of the device, the daemon, the
 container and the limits; "The first that fails gives its error".
@@ -5781,7 +5781,7 @@ State: Open: closed by text (2026-12-10): K4 Section 14.0 checks the approval la
 
 ### Second re-read (2026-12-10)
 
-Scope: the correction of SF-NEW-h12systempaths and of the other findings of the re-read above, as it is at `7def391fb`
+Scope: the correction of SF-489 and of the other findings of the re-read above, as it is at `7def391fb`
 of the branch `hosted/h12-contract-text`, compared with `7886fdf22`: K10 Section 6.4.14
 ([work-route.md](../contracts/work-route.md), "The rights of the container", "The exec"), K4 Section 14.0 and 14.5
 ([tunnel.md](../contracts/tunnel.md)) and K-E5 Section 3a ([vault.md](../contracts/extensions/vault.md)). The lists
@@ -5791,19 +5791,19 @@ above. Docker Engine 29.9.2 (API 1.56, `runc`) of the build computer was used fo
 volume and network was made with the prefix `h12r2` or the project `demo`, and removed after; no Anima machine was
 read or changed. Nothing of HOST-024 is built.
 
-Result: 0 High, 2 Medium, 2 Low, 1 Note. SF-NEW-h12systempaths is closed by the text. No container configuration
+Result: 0 High, 2 Medium, 2 Low, 1 Note. SF-489 is closed by the text. No container configuration
 that was tried gives the shell the root user of the host and passes the list. Two Medium findings remain: the text
 asks for a check of volume options that its list of engine calls cannot make, and it reads no limit of resources.
-Neither blocks the start of the build, but SF-NEW-h12volumecall is one phrase of text and should be corrected first.
+Neither blocks the start of the build, but SF-490 is one phrase of text and should be corrected first.
 
 | Finding | State after this re-read |
 | --- | --- |
-| SF-NEW-h12systempaths | Closed by text. The `MaskedPaths` list (10 paths) and the `ReadonlyPaths` list (5 paths) are the same as `MASKED` and `READ_ONLY` of `inspection.rs` at `54a5298c5`, path for path. An absent, null or empty list is refused in both. `Annotations` and `Cgroup` are in both |
-| SF-NEW-h12rights | Closed by text, with the volume row subject to SF-NEW-h12volumecall |
+| SF-489 | Closed by text. The `MaskedPaths` list (10 paths) and the `ReadonlyPaths` list (5 paths) are the same as `MASKED` and `READ_ONLY` of `inspection.rs` at `54a5298c5`, path for path. An absent, null or empty list is refused in both. `Annotations` and `Cgroup` are in both |
+| SF-483 | Closed by text, with the volume row subject to SF-490 |
 | SF-408 | Closed by text, with the same condition. Code still to prove |
-| SF-NEW-h12lateral | Closed by text: a bind only of the application of the container, and a network only of its own project with the driver `bridge`. See SF-NEW-h12netraw for the driver options and the default `bridge` |
-| SF-NEW-h12approvalorder | Closed by text: K4 Section 14.0 step 6 and K-E5 Section 3a, APR-NEW-consume, agree that the approval is checked last and that a refusal of steps 1 to 5 does not use it. See SF-NEW-h12rootforms for the forms of root |
-| SF-NEW-h12window, SF-NEW-h12reconnect, SF-NEW-h12approvalscope | Closed by text; not read again in depth |
+| SF-477 | Closed by text: a bind only of the application of the container, and a network only of its own project with the driver `bridge`. See SF-479 for the driver options and the default `bridge` |
+| SF-473 | Closed by text: K4 Section 14.0 step 6 and K-E5 Section 3a, APR-NEW-consume, agree that the approval is checked last and that a refusal of steps 1 to 5 does not use it. See SF-484 for the forms of root |
+| SF-491, SF-481, SF-474 | Closed by text; not read again in depth |
 
 What the list of what is permitted covers, tried against the text (each "covered" was checked against the row that
 refuses it):
@@ -5814,38 +5814,38 @@ refuses it):
 | `--cap-add` (one or `ALL`) | `CapAdd` is empty |
 | `--device`, `--gpus`, `--device-cgroup-rule` | `Devices`, `DeviceRequests`, `DeviceCgroupRules` |
 | `--security-opt` `apparmor=unconfined`, `seccomp=unconfined` or a profile, `label=disable`, `no-new-privileges=false`, `writable-cgroups=true` | `SecurityOpt` holds only the three forms of `no-new-privileges` |
-| `--security-opt systempaths=unconfined` | `MaskedPaths` and `ReadonlyPaths` (SF-NEW-h12systempaths) |
+| `--security-opt systempaths=unconfined` | `MaskedPaths` and `ReadonlyPaths` (SF-489) |
 | `--pid`, `--ipc`, `--uts`, `--userns`, `--cgroupns` `host`; `--network host`; `container:<x>` for each | The namespace rows; `IpcMode` permits `shareable` and `none`, which give nothing |
 | `--cgroup container:<x>`, OCI annotations | `Cgroup`, `Annotations` |
 | `--runtime` | The default runtime |
 | `--sysctl` | `Sysctls` is empty (the engine permits only namespaced sysctls; the row refuses them all) |
 | `--volumes-from` | `VolumesFrom` is empty |
 | A bind, read-only or not, of each path but `binds/<name>` of the application; `--mount type=image` | The mount row (each type but `tmpfs`, `volume` and that bind is refused) |
-| A `local` volume with `o=bind,device=/` | The mount row says so, but the program cannot read it (SF-NEW-h12volumecall) |
+| A `local` volume with `o=bind,device=/` | The mount row says so, but the program cannot read it (SF-490) |
 | A `tmpfs` with `exec` or `suid`; `ShmSize` | Not checked, and not needed: only root in the container can make a set-user file, and both count to the memory of the container |
-| `--ulimit`, `--oom-score-adj`, `--cgroup-parent`, no `--pids-limit` or `--memory` | Not covered (SF-NEW-h12limits) |
-| `NET_RAW` of the default set; the default `bridge`; network driver options | Not covered (SF-NEW-h12netraw) |
+| `--ulimit`, `--oom-score-adj`, `--cgroup-parent`, no `--pids-limit` or `--memory` | Not covered (SF-478) |
+| `NET_RAW` of the default set; the default `bridge`; network driver options | Not covered (SF-479) |
 | `ExtraHosts`, `Dns`, `Links`, `PortBindings`, `LogConfig`, `ReadonlyRootfs`, `GroupAdd`, `Init` | Not checked, and not a right over the machine or another application |
 
 The three choices of the writer:
 
 - A seventh engine call, "inspect a network of the container". Accepted. R-795 names no number of calls; Section 20.7
   of the proposal lists six, and the proposal says that the contract holds where they differ. The call is read-only
-  and is needed for the network row. The same reasoning needs one more call for volumes (SF-NEW-h12volumecall).
+  and is needed for the network row. The same reasoning needs one more call for volumes (SF-490).
 - A user name other than `root` is shown with the note that the shell can run as root. Accepted: it fails safe, and
   the program has no call that reads `/etc/passwd` of the container without starting a process. The number forms are
-  not yet safe (SF-NEW-h12rootforms).
+  not yet safe (SF-484).
 - The contract names the branch `fix/terminal-systempaths`, not `DEF-NEW-` with `systempaths`. Accepted: that
   placeholder is defined on the defect branch only, and two merges number a placeholder each on its own, so the
   contract and the defect could get two numbers. When the defect branch lands on `dev`, the next change of K10 should
   replace the name of the branch with the number of the defect.
 
-New contradictions from the corrections of SF-NEW-h12lateral and SF-NEW-h12approvalorder: none in the contracts.
+New contradictions from the corrections of SF-477 and SF-473: none in the contracts.
 Section 20.4 of the proposal still has the approval at step 2; the proposal says that the contracts hold, so this is
 not a contradiction. K-E5 keeps one open request of each kind for each account, so a second open in a second tab ends
 the request of the first; this is a limit, not a fault.
 
-#### SF-NEW-h12volumecall: K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium
+#### SF-490: K10 Section 6.4.14 asks for a named volume with no driver options, but its closed list of engine calls has no inspect of a volume, and the inspect of a container does not show the options. Medium
 
 The sentences (K10 Section 6.4.14): "a named volume of the same Compose project, with the driver `local` and no driver
 options"; "makes only these calls: inspect the container; inspect a network of the container (for the rights above);
@@ -5877,7 +5877,7 @@ volume with `o=bind` and gets `more_rights`.
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14 adds the inspect of a volume to the calls and refuses a volume with a driver other than `local` or with any option, with the test of `o=bind`. Code still to prove. Found by the second re-read (2026-12-10).
 
-#### SF-NEW-h12limits: The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium
+#### SF-478: The list of what is permitted reads no limit of resources: a container with `--ulimit rtprio=99`, a negative `OomScoreAdj`, a `CgroupParent` or no limit of processes passes. Medium
 
 The sentence (K10 Section 6.4.14): "A field of `HostConfig` that the list does not name is not checked."
 
@@ -5908,7 +5908,7 @@ with `--ulimit rtprio=99` and gets `more_rights`.
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14 refuses a non-empty `Ulimits`, an `OomScoreAdj` below 0 and a non-empty `CgroupParent`, with the test of `--ulimit rtprio=99`; no limit of processes or of memory is a residual that the screen of the setting shows. Code still to prove. Found by the second re-read (2026-12-10).
 
-#### SF-NEW-h12netraw: A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low
+#### SF-479: A shell in an adopted container keeps `NET_RAW`, can be on the default `bridge`, and can be on a project network with driver options, which `contained` does not give. Low
 
 The sentences (K10 Section 6.4.14): "`CapAdd` … each empty"; "`NetworkMode` is the default, `bridge`, `none` or a
 network of the same Compose project"; "the program reads the label and the driver with the inspect of that network".
@@ -5929,7 +5929,7 @@ and `options={"com.docker.network.bridge.gateway_mode_ipv4":"routed"}`: the netw
 network were removed.
 
 Effect, and who can cause it: a person who controls the hub, or a stolen session that passes D4 and D5. The effect is
-reach to the traffic and the services of other containers, as SF-NEW-h12lateral, not the root user of the machine.
+reach to the traffic and the services of other containers, as SF-477, not the root user of the machine.
 
 The fix: require `CapDrop` to hold `NET_RAW` or `ALL`, or state `NET_RAW` as a residual in K10 Section 6.4.14 (most
 adopted containers keep it); permit the default `bridge` only for a container with no Compose project; and require
@@ -5937,7 +5937,7 @@ the options of a project network to be empty.
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14 permits the default `bridge` only with no Compose project and a project network only with empty driver options; `NET_RAW` is a residual that the screen of the setting shows. Code still to prove. Found by the second re-read (2026-12-10).
 
-#### SF-NEW-h12rootforms: The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low
+#### SF-484: The users `00`, `-0` and `0000:0` run as root and are shown with no note that the shell runs as root. Low
 
 The sentences: K10 Section 6.4.14: "The user is root when it is empty or when its part before `:` is `root` or `0` …
 only a number other than `0` is shown with no such note." K4 Section 14.2: `user` is "1 to 64 characters of
@@ -5957,7 +5957,7 @@ note; each other form shows the note." A test has `00`, `-0` and `0000:0`.
 
 State: Open: closed by text (2026-12-10): K10 Section 6.4.14 shows no note only for digits with no sign and a value other than 0, with the test of `00`, `-0` and `0000:0`. Code still to prove. Found by the second re-read (2026-12-10).
 
-#### SF-NEW-h12anonvolume: An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note
+#### SF-471: An anonymous volume of the image fails the volume row, so most adopted containers need "Terminal with more rights", which skips each row. Note
 
 The sentence (K10 Section 6.4.14): "a named volume of the same Compose project".
 
@@ -5978,9 +5978,9 @@ State: Open: closed by text (2026-12-10): K10 Section 6.4.14 permits an anonymou
 
 Scope: commit `1802d8e4c` on the branch `hosted/routes-machine-consent`: the setting "Public ports" of the applications program and its settings writer, the command `PublicPorts` of the socket, the claim member `publicPorts` of the daemon, the hub (`work/routes/consent.rs`, migration 1063) and the close of open connections in the route proxy. Read by a reviewer separate from the writer. Only two writers of `machine_consent` exist, both reached only from `jobs::claim_in` with an authenticated device, and each is filtered on that device. No High finding.
 
-### SF-NEW-consentabsent: A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium
+### SF-466: A claim with no member `publicPorts` keeps the consent, so a withdrawal can take 10 minutes. Medium
 
-Requirements: K10 Section 4 (version 0.8); R-NEW-routepublic.
+Requirements: K10 Section 4 (version 0.8); R-828.
 
 What it is: K10 reads a missing member as an empty list. The code reads it as "no change", because the claims of models and threads do not carry it. The daemon sends the member only in a hosting claim, and it sends a hosting claim only when it offers work.
 
@@ -5990,9 +5990,9 @@ Effect, and who can cause it: The administrator runs `--not-public` or turns "Ma
 
 The fix to make: The operator chooses: write "no member, no change; lost after 10 minutes" in K10, or the daemon sends a hosting claim at each poll when it is paired. The question is OD-NEW-routeabsent in [hosted-applications-plan.md](plans/hosted-applications-plan.md).
 
-State: Corrected on the branch `hosted/routes-machine-consent`. R-NEW-routeabsent (operator, 2026-12-05: A and B) writes "no member, no change" in K10 Section 4, and the daemon sends a claim with the member at each poll while the applications program is there (`claiming.rs`), so a withdrawal reaches the hub at the next poll. Found by a separate reviewer on 2026-12-05.
+State: Corrected on the branch `hosted/routes-machine-consent`. R-827 (operator, 2026-12-05: A and B) writes "no member, no change" in K10 Section 4, and the daemon sends a claim with the member at each poll while the applications program is there (`claiming.rs`), so a withdrawal reaches the hub at the next poll. Found by a separate reviewer on 2026-12-05.
 
-### SF-NEW-consentlapseactor: The audit entry of a lapse named the address of the device whose claim ran it. Low
+### SF-468: The audit entry of a lapse named the address of the device whose claim ran it. Low
 
 What it is: `lapse` runs for all devices inside any claim. Its entries carried the address of the claiming device, also for a route of a different device.
 
@@ -6002,7 +6002,7 @@ The fix: A lapse is written with the address of the hub and the message "lost: n
 
 State: Corrected on the branch `hosted/routes-machine-consent`. Found by a separate reviewer on 2026-12-05.
 
-### SF-NEW-consentengine: The check for the socket of the engine missed short mounts, other sockets and folders above the socket. Low
+### SF-467: The check for the socket of the engine missed short mounts, other sockets and folders above the socket. Low
 
 What it is: The report refused only a long mount whose source was the engine socket or ended with `docker.sock`. The hub's record of the application (SF-331) is a second barrier.
 
@@ -6012,7 +6012,7 @@ The fix: A mount in the short form is read as holding the engine; a source that 
 
 State: Corrected on the branch `hosted/routes-machine-consent`. Found by a separate reviewer on 2026-12-05.
 
-### SF-NEW-consentwriter: Two runs of the settings writer at one time can lose one change. Low
+### SF-470: Two runs of the settings writer at one time can lose one change. Low
 
 What it is: `set_public` reads, changes and writes the settings file with no lock. The write is atomic and refuses links.
 
@@ -6024,7 +6024,7 @@ The fix to make: A lock on the settings folder around the read and the write.
 
 State: Open. Found by a separate reviewer on 2026-12-05.
 
-### SF-NEW-consentrace: A table read between the check of a connection and its watch was missed. Low
+### SF-469: A table read between the check of a connection and its watch was missed. Low
 
 What it is: The watch of a connection started after the route was checked, so a withdrawal in that time closed the connection one table read late. UDP flows end when their listener stops; no test covers that.
 
@@ -6907,11 +6907,11 @@ The reviewer examined these risks and found no weakness in them:
   or a health). It writes no file text and no variable.
 - The time limit. 600 seconds at the hub, the daemon and the program. The wait for health stops at that limit.
 
-The approval of the K1 addition (`R-NEW-applicationback`) is recorded second hand: its text says that the recording
+The approval of the K1 addition (`R-818`) is recorded second hand: its text says that the recording
 session read the answer of the operator in a message of a different session. The reviewer cannot confirm it. This
 is not a finding of the code.
 
-### SF-NEW-h19shape: The migration 0998 and the migration 0997 of TH133 remove the clauses of each other. Medium
+### SF-501: The migration 0998 and the migration 0997 of TH133 remove the clauses of each other. Medium
 
 Requirements: K2 (migrations 0997 and 0998); R-445.
 
@@ -6941,7 +6941,7 @@ type, so that a constraint that loses a clause fails on the train.
 
 State: Open (corrected on the branch `hosted/h19-rollback`: the comment of 0998 is true; the hub test `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each work type and fails when a later migration loses the clause of `application_back` (measured with the 0997 of TH133 as a later migration); the rule of the order of H16, H19 and TH133 is in the row of task H19).
 
-### SF-NEW-h19stale: After a way back, the hub still shows the newer version. Low
+### SF-502: After a way back, the hub still shows the newer version. Low
 
 Requirements: HOST-032, HOST-008.
 
@@ -6960,7 +6960,7 @@ Needs before merge: nothing. Record the gap in the plan, or show the last done w
 
 State: Open (recorded in the row of task H19; task H128 shows each way back in History; the hub does not record the commit of the kept version, so it cannot mark the source commit back now).
 
-### SF-NEW-h19readback: Each signed-in identity can read each way back. Low
+### SF-500: Each signed-in identity can read each way back. Low
 
 Requirements: API-003; K10 Section 6.4.12.
 
@@ -6979,7 +6979,7 @@ Needs before merge: nothing. Correct it with the other status reads of hosting, 
 
 State: Open.
 
-### SF-NEW-h19healthwait: A container action can run during the wait for health. Info
+### SF-499: A container action can run during the wait for health. Info
 
 Requirements: HOST-033.
 

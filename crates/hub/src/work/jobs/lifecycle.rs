@@ -266,7 +266,7 @@ const APPLY_STEPS: [&str; 4] = ["fetch_files", "stage", "pull_and_start", "check
 
 /// Whether a log part of a host item holds only the lines of an `application_apply`: a fixed
 /// step, or a line of the redacted Docker output of a failed apply (K10 Section 7,
-/// R-NEW-applyprogress). The hub cleans and redacts each line again when it stores it.
+/// R-819). The hub cleans and redacts each line again when it stores it.
 pub(super) fn apply_lines(work_type: WorkType, text: &str) -> bool {
     work_type == WorkType::ApplicationApply
         && text.ends_with('\n')

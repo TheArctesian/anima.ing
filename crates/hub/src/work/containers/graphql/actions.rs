@@ -120,7 +120,7 @@ impl Mutation {
     }
 
     /// Queue an up, stop or restart of a Compose project adopted at the machine. A login, a
-    /// browser session or the `anima` command only (R-NEW-h16adopt).
+    /// browser session or the `anima` command only (R-823).
     #[graphql(guard = "Authenticated")]
     async fn queue_adopted_apply(
         &self,

@@ -114,7 +114,7 @@ impl Query {
     }
 
     /// The managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first
-    /// (HSE-025, R-NEW-h58k1). At most 50.
+    /// (HSE-025, R-825). At most 50.
     #[graphql(guard = "Authenticated")]
     async fn application_applies(
         &self,

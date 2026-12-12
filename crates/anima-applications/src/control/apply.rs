@@ -232,7 +232,7 @@ enum Failure {
 }
 
 impl Failure {
-    /// The reply of a failed run, after the redacted end of its Docker output (R-NEW-applyprogress).
+    /// The reply of a failed run, after the redacted end of its Docker output (R-819).
     fn reply_with(self, stream: &mut UnixStream, tail: &[u8], environment: &[u8]) -> Reply {
         if let Some(text) = output::redacted(tail, environment, tail.len() >= TAIL_BYTES) {
             let _ = wire::send(stream, &Reply::Output { text });

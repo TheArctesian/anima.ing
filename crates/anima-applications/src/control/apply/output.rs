@@ -1,5 +1,5 @@
 //! The end of the Docker output of a failed apply, as the daemon may put it in the log of the item
-//! (contract K10 Section 7, container types; R-NEW-applyprogress). Each value of the environment
+//! (contract K10 Section 7, container types; R-819). Each value of the environment
 //! file becomes `[hidden]` before the text leaves this program (LOG-007).
 use anima_applications_wire::MAX_OUTPUT_BYTES;
 

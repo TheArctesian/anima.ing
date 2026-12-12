@@ -99,7 +99,12 @@ pub(super) fn answer(
 
 /// The whole thread of the session `id` of `program_name`, when this computer has it and no
 /// exclusion holds it.
-fn located(user: &Path, settings: &UsageSettings, program_name: &str, id: &str) -> Option<Thread> {
+pub(in crate::runtime) fn located(
+    user: &Path,
+    settings: &UsageSettings,
+    program_name: &str,
+    id: &str,
+) -> Option<Thread> {
     let source = program(program_name)?;
     if !is_session_id(id) {
         return None;

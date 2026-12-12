@@ -277,7 +277,7 @@ it('HSE-025: a queued install is a row at the top of its machine group until the
   expect(text('tr.install > *').filter(Boolean)).toEqual([]);
 });
 
-it('R-NEW-h58k1: an install that the hub holds is a row after a reload, and Log shows its step lines', async () => {
+it('R-825: an install that the hub holds is a row after a reload, and Log shows its step lines', async () => {
   vi.useFakeTimers();
   const running = { id: 'apply-9', deviceId: 'm-pop', applicationId: 'abcdef12-0000', state: 'running', reason: null, health: null };
   const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, applies: (id) => Promise.resolve({ ok: true, value: id === 'm-pop' ? [running] : [] }), status: () => Promise.resolve({ ok: true, value: running }) } };
