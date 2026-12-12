@@ -18,6 +18,17 @@ use super::{
     wire,
 };
 
+fn read_item(command: &Command, configuration: bool) -> Result<Option<request::Request>, Refusal> {
+    let (Command::Item { json } | Command::ItemWithConfigurationV1 { json }) = command else {
+        return Ok(None);
+    };
+    let item = request::read(json)?;
+    if configuration && !matches!(item.work, Work::Apply(_) | Work::Back { .. }) {
+        return Err(Refusal::TypeUnknown);
+    }
+    Ok(Some(item))
+}
+
 impl HostingControl<'_> {
     pub(super) fn handle(&self, stream: &mut UnixStream, message: Message) -> Reply {
         let start = Instant::now();
@@ -32,24 +43,9 @@ impl HostingControl<'_> {
         let configuration = matches!(message.command, Command::ItemWithConfigurationV1 { .. });
         let public_ask = matches!(message.command, Command::PublicPorts);
         let list = matches!(message.command, Command::Adopted);
-        let item = match message.command {
-            Command::Probe
-            | Command::ProbeApply
-            | Command::ProbeConfigurationV1
-            | Command::PublicPorts
-            | Command::Adopted => None,
-            Command::Item { json } | Command::ItemWithConfigurationV1 { json } => {
-                match request::read(&json) {
-                    Ok(item)
-                        if !configuration
-                            || matches!(item.work, Work::Apply(_) | Work::Back { .. }) =>
-                    {
-                        Some(item)
-                    }
-                    Ok(_) => return refused(Refusal::TypeUnknown),
-                    Err(cause) => return refused(cause),
-                }
-            }
+        let item = match read_item(&message.command, configuration) {
+            Ok(item) => item,
+            Err(cause) => return refused(cause),
         };
         let Some(managed) = self.ready.settings().managed.as_ref() else {
             return refused(Refusal::ApplicationsOff);
