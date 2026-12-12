@@ -62,8 +62,8 @@ export interface HostingCalls {
   containers(machineId: string): Promise<HubResult<readonly Container[]>>;
   /** HOST-021: whether a newer image exists for each container of one machine. */
   updates(machineId: string): Promise<HubResult<readonly ImageUpdate[]>>;
-  /** HOST-001 and HOST-017: the log and the details of the containers of one machine. */
-  machine(machineId: string): Pick<ContainerCalls, 'log' | 'detail'>;
+  /** HOST-001, HOST-017 and HOST-020: the log, details and networks of one machine. */
+  machine(machineId: string): Pick<ContainerCalls, 'log' | 'detail' | 'networks'>;
   /** HOST-020 and HSE-015: the images and the volumes of one machine, with their sizes. */
   storage(machineId: string): Promise<HubResult<ContainerStorage>>;
 }

@@ -1344,6 +1344,26 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 12, light: Remove of an application that Anima did not install (Not managed, HSE-026, task H59). The text is different: Anima removes only what it installed, so the dialog says how to remove it on the machine and has no Remove.</figcaption>
 </figure>
 <figure>
+  <div class="v2" data-theme="dark" style="width: 920px; min-height: 390px; display: grid; place-items: center; padding: var(--space-5)">
+    <section aria-label="Ports and networks" style="display: grid; width: min(100%, 540px); gap: var(--space-3); border-radius: var(--radius-lg); padding: var(--space-5); background: var(--surface-overlay)">
+      <h2 style="margin: 0">Ports and networks</h2>
+      <div><b>paper-web on atlas</b><div class="sec">Container ID</div><div class="mono sec" style="overflow-wrap: anywhere">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></div>
+      <div style="display: grid; gap: var(--space-1); border-block-start: 1px solid var(--border-subtle); padding-block-start: var(--space-3)">
+        <b>Image</b><span class="mono">docker.io/library/nginx:1.27</span><span>Newer image</span>
+      </div>
+      <div style="display: grid; gap: var(--space-1); border-block-start: 1px solid var(--border-subtle); padding-block-start: var(--space-3)">
+        <b>Published and exposed ports</b><span class="mono">0.0.0.0:8080-&gt;80/tcp</span><span class="mono">443/tcp</span>
+      </div>
+      <div style="display: grid; gap: var(--space-1); border-block-start: 1px solid var(--border-subtle); padding-block-start: var(--space-3)">
+        <b>Networks</b><span class="sec">Docker reports this container name on these networks.</span>
+        <div style="display: flex; justify-content: space-between; gap: var(--space-2)"><b>paper_front</b><span class="sec">bridge · local</span></div>
+      </div>
+      <div style="justify-self: end"><button class="btn" type="button">Close</button></div>
+    </section>
+  </div>
+  <figcaption>Frame 1c, dark: the Ports and networks button on a container in Applications opens this read-only panel. The image comparison shows observed availability. Docker reports the ports and the names on each network of the selected machine.</figcaption>
+</figure>
+<figure>
 <div class="v2" data-theme="dark" style="width: 1280px; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-5)">
   <section aria-label="Toolbar of Applications" style="display: flex; flex-direction: column; gap: var(--space-2)"><span class="note" style="font-weight: 500; color: var(--text)">Applications</span><div class="toolbar"><div class="seg sm" role="group" aria-label="Show"><button class="on" type="button">All <span class="n">9</span></button><button type="button">Needs you <span class="n">3</span></button><button type="button">Not managed <span class="n">2</span></button></div><label class="field" style="width: 240px"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Find on all machines" aria-label="Find on all machines"><span class="kbd">/</span></label><button class="btn sm" type="button">Machine: All machines ▾</button><button class="btn sm" type="button">Sort: Name ▾</button><div class="seg sm" role="group" aria-label="List"><button class="on" type="button">Applications</button><button type="button">Containers</button></div><button class="btn sm quiet" type="button">Look for newer images</button><span class="grow"></span><button class="btn sm primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Deploy Compose</button><span class="note">Read 12 s ago</span><button class="btn sm" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5"/></svg>Refresh</button></div></section>
   <section aria-label="Toolbar of Catalogue" style="display: flex; flex-direction: column; gap: var(--space-2)"><span class="note" style="font-weight: 500; color: var(--text)">Catalogue</span><div class="toolbar"><div class="seg sm" role="group" aria-label="Tier"><button class="on" type="button">All <span class="n">41</span></button><button type="button">Tested <span class="n">12</span></button><button type="button">Generated <span class="n">29</span></button></div><label class="field" style="width: 240px"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Search by name or tag" aria-label="Search by name or tag"><span class="kbd">/</span></label><span class="grow"></span><span class="note">Read 3 min ago</span><button class="btn sm" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5"/></svg>Refresh</button></div></section>
