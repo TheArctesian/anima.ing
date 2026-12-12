@@ -959,5 +959,35 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 5b, light: Frame 3 in the light appearance. At phone widths, target identifiers stack above the checks and the traffic counters use a two-by-two grid.</figcaption>
 </figure>
+
+<figure>
+  <div class="v2" data-theme="dark" style="box-sizing: border-box; display: block; width: min(780px, 100%); height: auto; padding: var(--space-5)">
+    <header class="toolbar"><h2>Review route removal</h2><span class="grow"></span><a href="#">Back to Routes</a></header>
+    <h3 class="mono">photos.example.net</h3>
+    <dl style="display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr); gap: var(--space-3); border-block: 1px solid var(--border-subtle); padding-block: var(--space-4)">
+      <dt class="sec">Route ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8009-000000000113</dd>
+      <dt class="sec">Kind and access</dt><dd style="margin: 0">Redirect · Private</dd>
+      <dt class="sec">Stored application ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8006-000000000113</dd>
+      <dt class="sec">Stored machine ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000113</dd>
+      <dt class="sec">Serving state</dt><dd style="margin: 0">Waiting for ownership proof</dd>
+      <dt class="sec">Redirect hostname</dt><dd class="mono" style="margin: 0">photos-legacy.example.net</dd>
+    </dl>
+    <section aria-label="What will be removed"><h3>What will be removed</h3>
+      <ul><li>The stored route for photos.example.net</li><li>Local certificate and its sealed private key</li><li>Local traffic counters</li></ul>
+      <p class="note">Existing connections may continue until their sessions end.</p>
+    </section>
+    <div class="toolbar"><label class="field">Authenticator code <input type="text" inputmode="numeric" maxlength="6"></label><button class="btn danger" type="button">Approve route removal</button></div>
+  </div>
+  <figcaption>Frame 9, dark: H113 reviews a scoped removal tied to the exact route ID and stored application and machine IDs. A redirect shows only its hostname. The operator sees the serving blocker and the route-owned records observed before entering a fresh authenticator code. On a phone, facts stack above the approval form.</figcaption>
+</figure>
+<figure>
+  <div class="v2" data-theme="light" style="box-sizing: border-box; display: block; width: 390px; height: auto; padding: var(--space-5)">
+    <h2>Review route removal</h2><h3>Removal receipt</h3>
+    <p>The Hub recorded removal. The fresh lookup could not confirm the original route is absent.</p>
+    <dl><dt class="sec">Removed route ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8009-000000000113</dd><dt class="sec">Removal recorded</dt><dd style="margin: 0">18:12</dd></dl>
+    <button class="btn" type="button">Read original route again</button>
+  </div>
+  <figcaption>Frame 9a, light, 390 px: the Hub receipt identifies the stored route. A fresh lookup verifies absence by that ID. If the original ID is still returned or its lookup fails, the receipt remains available with an explicit read-only retry.</figcaption>
+</figure>
 </body>
 </html>

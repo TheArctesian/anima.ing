@@ -11513,3 +11513,9 @@ the actual machine and Nightly shell.
    Leave actual DNS, proof and certificates untouched.
 4. Prepare another test request. Change only the test application's published
    port before reviewing it. Confirm that approval refuses the changed target.
+
+## HT-NEW-h113handoff — Review and verify a scoped route removal (H113)
+
+Status: Open. Related: H113 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly and a signed-in browser on a test self-hosted Hub. Use a disposable existing route and separately delegated request key. Prepare the exact route in CLI or MCP. Open its review path with the operator session and verify the hostname, route ID, and stored application and machine IDs. Check that a fresh authenticator code is required and that the browser distinguishes a committed receipt from fresh confirmation that the original route ID is absent. Verify that the key can only track its own scoped receipt and that the managed application and peer route remain present.
