@@ -41,7 +41,7 @@ impl RouteRequestQuery {
         read(ctx, id, (caller.operator, Some(caller.requester))).await
     }
 
-    /// Review one of this operator's private route requests from a signed-in browser.
+    /// Review one of this operator's private route requests from a signed-in browser, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn hosting_route_review(
         &self,
@@ -72,7 +72,7 @@ impl RouteRequestMutation {
         prepare(ctx, input).await
     }
 
-    /// Approve the exact private route revision using a fresh authenticator code.
+    /// Approve the exact private route revision using a fresh authenticator code in a self-hosted browser, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn approve_hosting_route_request(
         &self,
