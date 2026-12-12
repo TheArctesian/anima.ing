@@ -1,5 +1,5 @@
 import type { CatalogueCalls, CatalogueEntry } from './api';
-import { grouped, tierCounts, type Group, type TierChoice } from './entry';
+import { grouped, tierCounts, type ClassChoice, type Group, type TierChoice } from './entry';
 import { Installs } from './install/installs.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -13,6 +13,8 @@ export class CatalogueStore {
   search = $state('');
   /** The tier that the list shows (OD-HOST-50). */
   tier = $state<TierChoice>('ALL');
+  classChoice = $state<ClassChoice>('ALL');
+  tag = $state('');
   /** When the list last loaded, in milliseconds since the epoch (HSE-021). */
   readAt = $state<number | null>(null);
   #generation = 0;
@@ -29,7 +31,7 @@ export class CatalogueStore {
 
   /** Grouped by category (H39). */
   get groups(): Group<CatalogueEntry>[] {
-    return grouped(this.entries, this.search, this.tier);
+    return grouped(this.entries, this.search, this.tier, { classChoice: this.classChoice, tag: this.tag });
   }
 
   /** How many entries each choice of the tier holds, before the search. */
@@ -37,9 +39,15 @@ export class CatalogueStore {
     return tierCounts(this.entries);
   }
 
-  filter(search: string, tier: TierChoice): void {
-    this.search = search;
-    this.tier = tier;
+  get unfiltered(): boolean {
+    return this.search.trim() === '' && this.tier === 'ALL' && this.classChoice === 'ALL' && this.tag === '';
+  }
+
+  clearFilters(): void {
+    this.search = '';
+    this.tier = 'ALL';
+    this.classChoice = 'ALL';
+    this.tag = '';
   }
 
   move(step: number): void {

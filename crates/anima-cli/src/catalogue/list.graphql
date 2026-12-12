@@ -6,12 +6,17 @@ query CatalogueList {
     version
     tags
     marks
+    networkPorts { port protocols }
+    streams { port protocols }
+    optionalParts { kind path on needsMachineSetting }
+    digests
     class
     tier
     lastMachineTest
     pinned
     install {
       refusal
+      reason
       needsOpenToNetwork
     }
   }
