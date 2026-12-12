@@ -43,7 +43,7 @@
 /// token only (K10 Section 15.10, R-750).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 113] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 115] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
