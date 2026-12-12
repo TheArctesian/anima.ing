@@ -105,9 +105,10 @@ remain separate.
 
 ## DNS boundary
 
-Default to disabled. Only a fixed external recursive resolver and canonical
-public DNS namespace configured for this use by the operator can enable the
-executor. Scope uses a DNS label boundary and excludes protected Hub and
+Default to disabled. The operator sets `ANIMA_ROUTES_CHECK_PUBLIC_NAMESPACE`
+and `ANIMA_ROUTES_CHECK_PUBLIC_RESOLVER` to an approved public DNS suffix and
+a fixed public IP address for the external recursive resolver. The resolver
+uses DNS port 53. Set both values to enable the executor. Scope uses a DNS label boundary and excludes protected Hub and
 cookie namespaces. Reject absent or incompatible configuration, private and
 split-horizon resolver policy, and unprovable external scope. The caller
 cannot supply the resolver, hostname, address, port, record type or DNS

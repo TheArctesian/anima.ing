@@ -7,6 +7,7 @@
 
 use async_graphql::{Enum, ID, InputObject, Object};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 
 use crate::work::routes::{
     Added, Route, Waits,
@@ -14,9 +15,9 @@ use crate::work::routes::{
     proof::{Proof, ProofRule, record_name, record_value},
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteKind")]
-pub(super) enum KindValue {
+pub(in crate::work) enum KindValue {
     Web,
     Redirect,
     TcpStream,
@@ -45,7 +46,7 @@ impl From<KindValue> for Kind {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteAccess")]
 pub(in crate::work) enum AccessValue {
     Public,
@@ -70,15 +71,15 @@ impl From<AccessValue> for Access {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteProof")]
-pub(super) enum ProofValue {
+pub(in crate::work) enum ProofValue {
     Waiting,
     Proven,
     Lost,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteWait")]
 pub(in crate::work) enum WaitValue {
     Proof,

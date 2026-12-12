@@ -31,7 +31,7 @@ pub(super) use self::certificates::{
 
 const SELECT: &str = "SELECT r.id, r.name, r.kind, r.access, r.application_id, r.device_id, \
                              r.port, r.listen_port, r.protocol, r.redirect_to, r.address, \
-                             r.token, r.proof, r.failed_reads, r.machine_consent, r.machine_consent_at, \
+                             r.token, r.proof, r.proof_generation, r.failed_reads, r.machine_consent, r.machine_consent_at, \
                              r.application_recorded, r.stream_public, r.checked_at, \
                              r.issue_failures, r.next_issue_at, r.created_at, \
                              c.not_after, c.stored_at, \
@@ -55,6 +55,7 @@ struct Row {
     address: Option<IpAddr>,
     token: String,
     proof: String,
+    proof_generation: i64,
     failed_reads: i32,
     machine_consent: bool,
     machine_consent_at: Option<DateTime<Utc>>,
@@ -104,6 +105,7 @@ impl TryFrom<Row> for Route {
                 .map(|(ip, port)| SocketAddr::new(ip, port)),
             token: row.token,
             proof: Proof::from_stored(&row.proof).ok_or(Error::Unreadable)?,
+            proof_generation: row.proof_generation,
             failed_reads: u32::try_from(row.failed_reads).map_err(|_| Error::Unreadable)?,
             machine_consent: row.machine_consent,
             machine_consent_at: row.machine_consent_at,
@@ -142,6 +144,12 @@ pub(super) async fn list(
 pub(super) async fn get(db: impl PgExecutor<'_>, id: RouteId) -> Result<Option<Route>, Error> {
     let sql = format!("{SELECT}WHERE r.id = $1");
     let row: Option<Row> = sqlx::query_as(&sql).bind(id).fetch_optional(db).await?;
+    row.map(Route::try_from).transpose()
+}
+
+pub(super) async fn lock(conn: &mut PgConnection, id: RouteId) -> Result<Option<Route>, Error> {
+    let sql = format!("{SELECT}WHERE r.id = $1 FOR UPDATE OF r");
+    let row: Option<Row> = sqlx::query_as(&sql).bind(id).fetch_optional(conn).await?;
     row.map(Route::try_from).transpose()
 }
 
@@ -200,19 +208,25 @@ pub(super) async fn delete(
 /// Writes the state of the proof after one read.
 pub(super) async fn set_proof(
     conn: &mut PgConnection,
-    id: RouteId,
+    route: &Route,
     (proof, failed_reads): (Proof, u32),
     at: DateTime<Utc>,
 ) -> Result<(), Error> {
-    sqlx::query(
-        "UPDATE routes.route SET proof = $2, failed_reads = $3, checked_at = $4 WHERE id = $1",
+    let saved = sqlx::query(
+        "UPDATE routes.route
+         SET proof = $3, failed_reads = $4, checked_at = $5
+         WHERE id = $1 AND proof_generation = $2",
     )
-    .bind(id)
+    .bind(route.id)
+    .bind(route.proof_generation)
     .bind(proof.as_str())
     .bind(i32::try_from(failed_reads).unwrap_or(i32::MAX))
     .bind(at)
     .execute(conn)
     .await?;
+    if saved.rows_affected() != 1 {
+        return Err(Error::ProofSuperseded);
+    }
     Ok(())
 }
 

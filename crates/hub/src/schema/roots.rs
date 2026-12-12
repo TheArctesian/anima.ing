@@ -79,6 +79,7 @@ struct DevicesToProjectsQuery(
 struct JobsToVpnQuery(
     hosting::graphql::Query,
     hosting::graphql::RouteRequestQuery,
+    hosting::route_check::Query,
     jobs::graphql::Query,
     routes::graphql::Query,
     retention::graphql::Query,
@@ -156,6 +157,7 @@ struct ContainersToLinksMutation(
 struct MaintenanceToSessionsMutation(
     hosting::graphql::Mutation,
     hosting::graphql::RouteRequestMutation,
+    hosting::route_check::Mutation,
     maintenance::graphql::Mutation,
     metrics::graphql::device_keys::DaemonCredentialMutation,
     TokenRevocation,

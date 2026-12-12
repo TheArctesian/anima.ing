@@ -5428,6 +5428,69 @@ type ProjectBuildPlacement {
   candidates: [ProjectBuildNode!]!
 }
 
+input HostingRouteCheckApprovalInput {
+  id: ID!
+  revision: Int!
+  totpCode: String!
+}
+
+enum HostingRouteCheckState {
+  PENDING_REVIEW
+  CHECKING
+  CHECKED
+  EXPIRED
+  NOT_APPLIED
+  INDETERMINATE
+}
+
+enum HostingRouteCheckBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+  DNS_POLICY_UNAVAILABLE
+  REVIEW_STALE
+  CHECK_IN_PROGRESS
+  CHECK_OUTCOME_UNAVAILABLE
+}
+
+enum HostingRouteCheckRule {
+  CONFIGURED_PUBLIC_ADDRESS
+  HUB_BOUND_TXT
+}
+
+enum HostingRouteCheckObservation {
+  VERIFIED
+  NOT_VERIFIED
+}
+
+type HostingRouteCheckReceipt {
+  routeId: ID!
+  checkedAt: DateTime!
+  observation: HostingRouteCheckObservation!
+  proof: ApplicationRouteProof!
+  failedReads: Int!
+  waitsFor: ApplicationRouteWait
+}
+
+type HostingRouteCheckRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  state: HostingRouteCheckState!
+  blocker: HostingRouteCheckBlocker
+  reviewPath: String!
+  routeId: ID!
+  name: String!
+  kind: ApplicationRouteKind!
+  access: ApplicationRouteAccess!
+  applicationId: ID!
+  deviceId: ID!
+  port: Int
+  listenPort: Int
+  protocol: String
+  rule: HostingRouteCheckRule!
+  receipt: HostingRouteCheckReceipt
+}
+
 type Query {
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
@@ -5638,6 +5701,10 @@ type Query {
   hostingRouteRequest(id: ID!): HostingRouteRequest
   "Review one of this operator's private route requests from a signed-in browser, never an API key."
   hostingRouteReview(id: ID!): HostingRouteRequest
+  """Read the exact route check prepared by the current credential."""
+  hostingRouteCheckRequest(id: ID!): HostingRouteCheckRequest
+  """Review this operator's request through a separate same-origin browser session."""
+  hostingRouteCheckReview(id: ID!): HostingRouteCheckRequest
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
   "What happened from `from` up to, not including, `to`, newest first: by start, then by reference, both descending. Entries from the clocks of different machines are in that order only by their recorded instants, not in an exact order (TML-011). categories null: all; empty: none. first is 1 to 200. VALIDATION when to is not after from."
@@ -6154,6 +6221,10 @@ type Mutation {
   prepareHostingRouteRequest(input: HostingRouteProposalInput!): HostingRouteRequest!
   "Approve the exact private route revision using a fresh authenticator code in a self-hosted browser, never an API key."
   approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
+  """Prepare an exact request without resolving DNS or changing proof."""
+  prepareHostingRouteCheck(routeId: ID!): HostingRouteCheckRequest!
+  """Approve one bounded check or return the existing result."""
+  approveHostingRouteCheck(input: HostingRouteCheckApprovalInput!): HostingRouteCheckRequest!
 
   # The model library (compute plan L1-4; R-343)
   "Reads a Hugging Face repository (organisation/name) and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved when confirmUntrusted is false (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer. Trust (R-751): a repository of an organisation in approvedModelSources is read at once. A repository of any other organisation needs confirmUntrusted true, which the client sets after a step that says the organisation is not trusted; the model of such a repository never adds its publisher to approvedModelSources, and the audit entry says untrusted. confirmUntrusted true is FORBIDDEN for an API key and an agent: only a person confirms."
