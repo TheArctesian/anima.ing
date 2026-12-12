@@ -6192,7 +6192,7 @@ type Query {
   deviceThresholdAlerts(deviceId: ID!): [DeviceThresholdAlert!]!
   "Only the still-authorized originating credential can read the exact request."
   deviceThresholdChange(requestId: ID!): DeviceThresholdRequest!
-  "An independent same-origin Browser review of an exact disposable request."
+  "Review an exact disposable request from the independently signed-in same-origin Browser, never an API key."
   deviceThresholdReview(requestId: ID!): DeviceThresholdReview!
   tags: [String!]!
 
@@ -6608,7 +6608,7 @@ type Mutation {
   createApiKey(input: ApiKeyInput!): ApiKeyCreated!
   "Record one inert disposable threshold proposal. This never changes a rule."
   prepareDeviceThresholdChange(input: DeviceThresholdProposalInput!): DeviceThresholdRequest!
-  "Confirm a single exact review from the independently signed-in Browser."
+  "Confirm one exact request from the independently signed-in same-origin Browser, never an API key."
   approveDeviceThresholdChange(requestId: ID!, expectedRevision: ID!, approvalIntent: String!): DeviceThresholdRequest!
   "Login or browser token only (D-23, R-100)."
   revokeApiKey(id: ID!): ID!
