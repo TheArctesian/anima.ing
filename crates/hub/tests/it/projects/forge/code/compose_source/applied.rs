@@ -87,8 +87,13 @@ impl Fixture {
                 .and_then(Value::as_bool),
             configuration.then_some(true)
         );
+        self.advance_to_finishing(kind, &item).await;
+        item
+    }
+
+    async fn advance_to_finishing(&self, kind: &str, item: &Value) {
         let preparing = self
-            .post("report", report(&item, "preparing", Value::Null))
+            .post("report", report(item, "preparing", &Value::Null))
             .await;
         assert_eq!(preparing.0, StatusCode::OK, "{preparing:?}");
         if kind == "application_apply" {
@@ -104,10 +109,9 @@ impl Fixture {
             assert_eq!(read["value"], COMPOSE);
         }
         for phase in ["running", "finishing"] {
-            let answer = self.post("report", report(&item, phase, Value::Null)).await;
+            let answer = self.post("report", report(item, phase, &Value::Null)).await;
             assert_eq!(answer.0, StatusCode::OK, "{answer:?}");
         }
-        item
     }
 
     async fn done(&self, item: &Value) -> Value {
@@ -128,7 +132,7 @@ impl Fixture {
     }
 }
 
-fn report(item: &Value, state: &str, result: Value) -> Value {
+fn report(item: &Value, state: &str, result: &Value) -> Value {
     json!({"id":item["id"],"attempt":item["attempt"],"state":state,"result":result})
 }
 
@@ -138,7 +142,7 @@ fn done(item: &Value) -> Value {
     if item["type"] == "application_back" {
         result["dataNotRestored"] = json!(false);
     }
-    report(item, "done", result)
+    report(item, "done", &result)
 }
 
 #[sqlx::test(
