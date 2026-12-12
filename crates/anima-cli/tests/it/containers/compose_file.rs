@@ -196,3 +196,83 @@ async fn host_022_the_compose_tools_give_the_problems_and_the_file() {
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
 }
+
+#[tokio::test]
+async fn h84_diagnostics_keep_exact_positions_without_echoing_the_compose_input() {
+    let hub = hub().await;
+    let file = "version: '3'\nservices:\n  web:\n    ports: SITE_LABEL=nonsecret-demo\n";
+    hub.answer("ComposeFileCheckRun", data(found()));
+    let cli = anima(&hub, &["containers", "check-file", "-", "--json"], file).await;
+    assert_eq!(cli.code, 1, "{cli:?}");
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let response = session
+        .call("anima_compose_check", json!({"file": file}))
+        .await;
+    assert_eq!(response["isError"], false, "{response}");
+    let mcp = &response["structuredContent"];
+    for field in ["syntaxValid", "problems", "cut"] {
+        assert_eq!(mcp[field], cli.json()[field]);
+    }
+    assert_eq!(mcp["problems"][2]["line"], 4);
+    assert_eq!(mcp["problems"][2]["column"], 5);
+    assert!(!response.to_string().contains("nonsecret-demo"));
+    cli.assert_never_shows("nonsecret-demo");
+    session.finish().await;
+    assert_reads(&hub, "ComposeFileCheckRun", &json!({"file": file}));
+}
+
+#[tokio::test]
+async fn h84_withheld_conversion_preserves_diagnostics_without_returning_a_partial_file() {
+    let hub = hub().await;
+    let command = "docker run --label site=$SITE_LABEL --cidfile ./synthetic.id nginx";
+    let large_file = format!(
+        "services:\n  web:\n    image: nginx\n    labels:\n      synthetic.size: {}\n",
+        "NonsecretDemo".repeat(400)
+    );
+    let mut conversion = converted();
+    conversion["composeFromDockerRun"]["composeFile"] = json!(large_file);
+    hub.answer("ComposeFromDockerRunRead", data(conversion));
+    let cli = anima(&hub, &["containers", "from-run", "--json"], command).await;
+    assert_eq!(cli.code, 0, "{cli:?}");
+    assert_eq!(
+        cli.json()["composeFile"].as_str().map(str::len),
+        Some(large_file.len())
+    );
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let response = session
+        .call("anima_compose_from_run", json!({"command": command}))
+        .await;
+    assert_eq!(response["isError"], false, "{response}");
+    let mcp = &response["structuredContent"];
+    assert_eq!(mcp["composeFile"], Value::Null);
+    assert_eq!(mcp["fileLength"], large_file.chars().count());
+    assert_eq!(mcp["withheld"], "The file is longer than 4,000 characters.");
+    assert_eq!(mcp["notConverted"], cli.json()["notConverted"]);
+    assert!(!response.to_string().contains("NonsecretDemo"));
+    session.finish().await;
+    assert_reads(
+        &hub,
+        "ComposeFromDockerRunRead",
+        &json!({"command": command}),
+    );
+}
+
+fn assert_reads(hub: &FakeHub, operation: &str, variables: &Value) {
+    let reads = hub.seen();
+    assert_eq!(
+        reads
+            .iter()
+            .map(|read| read.operation.as_str())
+            .collect::<Vec<_>>(),
+        [operation, "Me", "KeyPermissions", operation]
+    );
+    for read in [&reads[0], &reads[3]] {
+        assert_eq!(&read.variables, variables);
+        assert!(
+            read.query.starts_with("query "),
+            "diagnostics use a read document"
+        );
+    }
+}

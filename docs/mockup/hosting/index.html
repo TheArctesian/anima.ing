@@ -1368,6 +1368,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       - store:/store
     restrat: always</div>
     </div>
+    <p class="note" style="margin: 0">Use variable references for secret values. The hub reads this draft to check syntax.</p>
     <div style="display: flex; align-items: center; gap: var(--space-2)"><button class="btn sm" type="button">Check syntax</button><span class="note" style="margin: 0">Syntax passed with 1 warning.</span></div>
     <ul aria-label="Compose syntax problems" style="margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1)">
       <li><button class="btn bare sm" type="button">Line 10, column 5 · Warning · unknown service key</button></li>
@@ -1377,6 +1378,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 </div>
 <figcaption>Frame 15, dark, 1280 px: Deploy Compose with the editor of HOST-022 (task H11). A choice of three, as the other choices of Hosting, holds the Compose file, the environment file and a <code>docker run</code> command. The Compose file has the numbers of its lines. Check syntax uses the check of task H29 and lists each error and each warning with its line and column; a problem moves the cursor to its line. The choice Environment file says how many lines it has and lists each line that is not <code>NAME=value</code>, a comment or empty; the browser checks it, the values do not go to the hub before the apply. From docker run sends the command to the converter of task H29, shows the notes and the options that it did not convert, and Use this file puts the result in Compose file. The names and values are examples.</figcaption>
+</figure>
+<figure>
+  <div class="v2" data-theme="dark" style="width: 920px; height: auto; min-height: 300px; display: block; padding: var(--space-5)">
+    <div class="seg" role="group" aria-label="File"><button type="button">Compose file</button><button type="button">Environment file</button><button class="on" type="button">From docker run</button></div>
+    <div style="display: grid; gap: var(--space-2); margin-block-start: var(--space-3)">
+      <label for="compose-conversion-demo">docker run command</label>
+      <textarea id="compose-conversion-demo" class="mono" rows="2" style="padding: var(--space-3); color: var(--text); background: var(--surface-sunken); border: var(--border-thin) solid var(--border-subtle)">docker run --label site=$SITE_LABEL --cidfile ./synthetic.id nginx:1.27</textarea>
+      <p class="note" style="margin: 0">Use variable references for secret values. The hub converts the text without running it.</p>
+      <div style="display: flex; align-items: center; gap: var(--space-2)"><button class="btn sm" type="button">Convert</button><span>Converted. Check the file, then use it.</span></div>
+      <ul aria-label="Conversion notes"><li>Not in the file: --cidfile</li></ul>
+      <pre class="mono" style="padding: var(--space-3); background: var(--surface-sunken); margin: 0">services:
+  nginx:
+    image: nginx:1.27</pre>
+      <div><button class="btn primary sm" type="button">Use this file</button></div>
+    </div>
+  </div>
+  <figcaption>Frame 15b, dark: converting an example command returns a local Compose preview and names omitted options. Using the preview replaces only the text in the Compose editor. The file choices wrap on narrow screens. The operator can inspect syntax and choose whether to apply separately.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 560px; background: var(--surface-base)">

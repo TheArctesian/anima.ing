@@ -41,7 +41,7 @@ const CHECK = graphql(`
   query HostingCheckCompose($file: String!) {
     composeFileCheck(file: $file) {
       syntaxValid
-      problems { code severity line column }
+      problems { code severity line column serviceNumber key }
       cut
     }
   }
