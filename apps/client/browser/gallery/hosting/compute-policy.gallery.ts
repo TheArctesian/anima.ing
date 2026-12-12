@@ -48,7 +48,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includ
       await expect(policy.getByText('Mains only', { exact: true })).toBeVisible();
       await expect(policy.getByText('Idle only', { exact: true })).toBeVisible();
       await expect(policy.getByText('Change Takes work on this machine.')).toBeVisible();
-      await policy.scrollIntoViewIfNeeded();
+      await policy.evaluate((panel) => panel.scrollIntoView({ block: 'nearest' }));
       await page.evaluate(() => document.fonts.ready);
       expect(await policy.evaluate((panel) => panel.scrollWidth - panel.clientWidth)).toBe(0);
       if (chosen.width === 1280) {
@@ -61,7 +61,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includ
       const memory = policy.getByRole('spinbutton', { name: 'Memory share (%)' });
       await expect(memory).toBeFocused();
       await expect(policy.getByRole('checkbox', { name: 'Set quiet hours' })).toBeChecked();
-      await policy.scrollIntoViewIfNeeded();
+      await policy.evaluate((panel) => panel.scrollIntoView({ block: 'nearest' }));
       await page.screenshot({ path: `${FOLDER}${chosen.folder}/hosting-compute-policy-edit.png` });
       await memory.fill('55');
       await policy.getByRole('button', { name: 'Save policy' }).press('Enter');
