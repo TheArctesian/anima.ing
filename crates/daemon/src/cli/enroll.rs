@@ -55,13 +55,7 @@ pub(super) async fn enrol(
                 && serves_a_person(home.dir())
                 && let Some(user) = std::env::var_os("HOME")
             {
-                match start_here::first_workspace(home, std::path::Path::new(&user)) {
-                    Ok(true) => eprintln!(
-                        "Supervised remote Code and conversation sharing are enabled in ~/Anima-Workspaces. Turn off starts with anima-daemon threads here off."
-                    ),
-                    Ok(false) => eprintln!("Kept the existing Code settings or folder."),
-                    Err(error) => eprintln!("Could not set up the Code workspace: {error}"),
-                }
+                setup_workspace(home, std::path::Path::new(&user));
             }
             #[cfg(not(unix))]
             let _ = (fresh, remote_code);
@@ -69,5 +63,16 @@ pub(super) async fn enrol(
             ExitCode::SUCCESS
         }
         Err(error) => failure(&error),
+    }
+}
+
+#[cfg(unix)]
+fn setup_workspace(home: &Home, user: &std::path::Path) {
+    match start_here::first_workspace(home, user) {
+        Ok(true) => eprintln!(
+            "Supervised remote Code and conversation sharing are enabled in ~/Anima-Workspaces. Turn off starts with anima-daemon threads here off."
+        ),
+        Ok(false) => eprintln!("Kept the existing Code settings or folder."),
+        Err(error) => eprintln!("Could not set up the Code workspace: {error}"),
     }
 }
