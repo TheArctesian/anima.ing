@@ -155,6 +155,18 @@ fixed cause and observed runtime health separate. Health has healthy,
 unhealthy, no check and unknown states. Each generic report uses the
 existing bounded envelope and fixed codes only.
 
+## Database custody
+
+K2 migration 0041 extends the existing write-key allowlist. Migrations 1127
+and 1128 hold the immutable requests, one-use proofs, original approval
+deadlines and exact final report acknowledgements. The only jobs constraint
+change adds the two H75 shapes. Keep file custody in the existing sealed
+application file table. Only the H75 claim, report, file-release and review
+transactions join these private rows to the matching job, current requester
+and device revision. Those reads use the exact IDs for the selected action.
+Each attempt and probe keeps its own receipt. Generic work views receive
+ordinary job state without the probe proof or sealed file metadata.
+
 ## Clients
 
 CLI Catalogue plan/apply and MCP Catalogue plan/apply send the same typed
