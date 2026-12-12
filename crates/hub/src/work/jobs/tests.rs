@@ -1,3 +1,4 @@
+mod going_back;
 mod lifecycle;
 mod placement;
 mod reasons;
@@ -92,5 +93,7 @@ fn claim_of(text: &str) -> Claim {
         },
         holds: Vec::new(),
         unclean: false,
+        public_ports: None,
+        adopted: None,
     }
 }

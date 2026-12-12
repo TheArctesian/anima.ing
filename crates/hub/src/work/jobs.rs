@@ -22,7 +22,7 @@ mod store;
 mod tests;
 mod trail;
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{HostWork, Reported, StopReason, WorkJob, WorkType};
 use sqlx::{PgConnection, PgPool, Postgres, Transaction};
 use uuid::Uuid;
@@ -41,7 +41,10 @@ pub(crate) use claiming::{Dispatch, claim_in};
 pub use device_work::MachineWork;
 pub use enqueue::{enqueue, enqueue_in};
 pub(crate) use enqueue::{enqueue_source, submitted};
-pub use hosting::{enqueue_application_remove, enqueue_container_action, enqueue_docker_prune};
+pub use hosting::{
+    enqueue_adopted_apply, enqueue_application_back, enqueue_application_remove,
+    enqueue_container_action, enqueue_docker_prune,
+};
 pub use model::{Fault, Job, Machine, NewJob, State, Target};
 pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, source_placement};
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
@@ -80,12 +83,64 @@ pub async fn application_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Er
     store::hosting::request(db, id, WorkType::ApplicationApply).await
 }
 
+/// The managed Compose applies of one device that run, or that ended in the last 15 minutes (HSE-025).
+///
+/// # Errors
+/// Database or stored-record failure.
+pub async fn application_applies(
+    db: &PgPool,
+    device: crate::ids::DeviceId,
+    now: DateTime<Utc>,
+) -> Result<Vec<Job>, Error> {
+    store::hosting::applies_of(db, device, now - TimeDelta::minutes(15)).await
+}
+
+/// The step lines of one apply, cleaned again and cut to the last 64 KiB (K10 Section 7).
+///
+/// # Errors
+/// Database failure.
+pub async fn application_apply_log(db: &PgPool, id: JobId) -> Result<String, Error> {
+    let mut conn = db.acquire().await?;
+    let mut log = trail::clean_log(&store::log_of(&mut conn, id).await?);
+    let start = log.ceil_char_boundary(log.len().saturating_sub(64 * 1024));
+    log.drain(..start);
+    Ok(log)
+}
+
+/// One way back of an application by its ID.
+///
+/// # Errors
+/// Storage failure.
+pub async fn application_back(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::ApplicationBack).await
+}
+
 /// One application removal by its ID.
 ///
 /// # Errors
 /// Storage failure.
 pub async fn application_remove(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
     store::hosting::request(db, id, WorkType::ApplicationRemove).await
+}
+
+/// One `adopted_apply` by its ID.
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a row this version does not read.
+pub async fn adopted_apply(db: &PgPool, id: JobId) -> Result<Option<Job>, Error> {
+    store::hosting::request(db, id, WorkType::AdoptedApply).await
+}
+
+/// The list of adopted projects that the device last reported (K10 Section 7); `None` when it
+/// sent none.
+///
+/// # Errors
+/// `Database` when the query fails; `Unreadable` for a row this version does not read.
+pub async fn adopted_list(
+    db: &PgPool,
+    device: crate::ids::DeviceId,
+) -> Result<Option<daemon_core::wire::AdoptedList>, Error> {
+    store::hosting::adopted::of(db, device).await
 }
 
 /// One clean-up of a machine by its ID.
@@ -158,6 +213,8 @@ pub enum Error {
     ModelPolicy,
     #[error("the event log cannot be written")]
     Events(#[from] events::Error),
+    #[error("the consent at the machine of a route cannot be written")]
+    Routes(#[from] crate::work::routes::Error),
     /// A check or a web interface entry of an installed application (HOST-008).
     #[error("the check or the web interface of the application cannot be added")]
     Watched(#[source] Box<dyn std::error::Error + Send + Sync>),
