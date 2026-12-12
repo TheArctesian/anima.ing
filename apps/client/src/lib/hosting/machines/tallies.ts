@@ -1,6 +1,5 @@
 import type { Container } from '$lib/containers/api';
 import type { ModelCopy } from '$lib/model-copies/api';
-import { agoText } from '$lib/sources/health';
 import type { Bar, BarReadings } from '$lib/metrics/bars/bars';
 
 /** HSE-017: one number of a row of Machines, or why it is not known. */
@@ -46,10 +45,4 @@ export function tallyText(tally: Tally): string {
 export function meterSlots(readings: readonly (BarReadings | null | undefined)[]): readonly Bar['key'][] {
   const vram = readings.some((reading) => reading?.vramGpu?.hasVram === true && reading.vramPercent !== null);
   return vram ? ['cpu', 'memory', 'disk', 'vram'] : ['cpu', 'memory', 'disk'];
-}
-
-/** The age of the last reading of a machine, against the time the list loaded. */
-export function readText(readings: BarReadings | null | undefined, now: number | null): string {
-  if (readings?.at === undefined || now === null) return 'No reading';
-  return agoText(readings.at, new Date(now));
 }
