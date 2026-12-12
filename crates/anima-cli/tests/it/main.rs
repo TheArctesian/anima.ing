@@ -7,6 +7,8 @@ mod containers;
 mod coverage;
 mod end_to_end;
 mod fleet;
+#[path = "hosting/readiness.rs"]
+mod hosting_readiness;
 mod hosting_requests;
 mod hub_records;
 mod kit;

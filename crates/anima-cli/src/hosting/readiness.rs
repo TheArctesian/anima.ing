@@ -7,8 +7,7 @@ use crate::containers::apply;
 use crate::devices::get::resolve;
 use crate::failure::Failure;
 use crate::hub::{Hub, scalars::DateTime};
-use crate::invocation::Invocation;
-use crate::output::Table;
+use crate::output::{Output, Table};
 
 #[derive(GraphQLQuery)]
 #[graphql(
@@ -50,9 +49,9 @@ impl Args {
     ///
     /// # Errors
     /// The target did not resolve or its device record could not be read.
-    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let answer = read(&invocation.hub()?, &self.device).await?;
-        invocation.output.data(&answer, table)
+    pub async fn run(self, hub: &Hub, output: &Output) -> Result<(), Failure> {
+        let answer = read(hub, &self.device).await?;
+        output.data(&answer, table)
     }
 }
 
