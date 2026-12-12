@@ -54,6 +54,10 @@ published images; source builds belong to the projects/builds domain, not to app
 Version 7.27 links [the proposed extension handoff](extensions-plan.md#282-packages-and-resources) to Hosting. No change to the approval of a Hosting task.
 Use [Drive, Home and Media Server](extensions-plan.md#419-apps-and-bundles) to test the handoff.
 
+[Module delivery](extensions-plan.md#56-module-delivery) uses Hosting for Publishing, Offline Library and Game Worlds.
+For Game Worlds, test the player connection separately from the management page (OD-HOST-48).
+Use [the bundle checks](extensions-plan.md#55-package-delivery-checks) for managed upgrades and recovery.
+
 - H78 identifies a running application. A detected project remains unmanaged until separate adoption (H16, H90). A remote endpoint needs no adoption.
 - H56 and H73 cover fit and preflight. A bundle also needs a check of the shared paths, devices, permissions and network between its members.
 - H60 and H74 cover catalogue installation. Keep review and refusal rules for each member. Apply [Hosting approvals](#authority-and-shared-results) to each requested change.

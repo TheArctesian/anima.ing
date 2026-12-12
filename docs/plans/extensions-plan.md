@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.20 (2026-12-11). R-NEW-extensionapps retires standalone XP-11 and sets the direction for native apps, hosted connections, bundles and private authors. New interfaces and recipes are for planning only. Version 0.19 (2026-12-10): R-787 decides OD-E37 (A) and R-788 fixes the use of tokens of a profile folder; tasks AU-17 and AU-18 are built on their branch. Version 0.18 (2026-12-09): AU-16 is built on its branch; OD-E37 is open (the handle of a profile in By account). Version 0.17 (2026-12-09): R-785 decides OD-E35 and R-784 decides OD-E36; tasks AU-15 and AU-16. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.14 (2026-12-04): R-705 decides OD-E33: the hub keeps a route for cloud models only (RTR-002, Section 4.15). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131. Version 0.12 (2026-12-04): R-716 decides OD-E7: Health reads Garmin through the bridge of Section 4.9.1. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1, which did the grouping on 2026-11-13. Version 0.10 (2026-12-04): R-743 decides OD-E4 (VIS-003): extraction uses no model of a different provider. Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (task OB1); R-144 holds the tasks until WP-53. Version 0.8 (2026-12-04): R-709 decides OD-OBS24: Dub runs with local parts only and no account at a third party; if OB0 fails, short links run Shlink (OBS-045). Version 0.6 (2026-12-03): OBS-065 follows the private pool plan AC-D41 to AC-D43 (operator, 2026-12-03, "A: accept all five"). Version 0.4 (2026-11-19): R-241 (operator, first-hand, 2026-11-19, 16:24 to 16:36 PT) decides OD-OBS1 to OD-OBS14 and merges the observability suite into Section 4.17 (OBS-001 to OBS-066, not approved; task OB1); the plan has 19 extensions (OD-OBS11). Version 0.5 (2026-11-19): R-242 (first-hand, 16:50 to 17:08 PT) decides OD-OBS7 and OD-OBS15 to OD-OBS20 (Dub for short links, automatic image updates, OD-E6 reversed when the extension works); OD-OBS21 to OD-OBS25 are open (the managed stacks against R-226 to R-238). R-196 (2026-11-18) withdraws AIS-009 to AIS-017 (Section 4.12.1) and adds a note at EXT-009. Version 0.3 (2026-11-18). The operator approved the engine items and Projects one at a time, not the plan as one document. On `main`: E0-1, E0-2, E0-8 without its launch briefs, the Projects extension (PRO-001 to PRO-004) and Connect GitHub (PRJ-039 to PRJ-042) (Section 4, tiers 2a and 3a). E0-4 is on `main` since 2026-11-17, without its client component. E0-5 and E0-6 are on `main` in part since the merge of the branch `engine/e0-5-places` (2026-11-18): their task table says what is built. E0-3, E0-7 after its contract and the other extensions are not on `main`. The operator decided T0 of E0-5 and of E0-6, the contract ruling and the gate on 2026-11-18 (R-144 to R-148). The index of the work items holds the state of each item ([work-items/](../work-items/README.md), "Engine", "Extensions" and "Decisions").
+evidence: Version 0.21 (2026-12-11). R-NEW-extensionmodules adds the app groups and twelve planned workflows in Sections 4.20 and 5.6. Version 0.20 (2026-12-11). R-NEW-extensionapps retires standalone XP-11 and sets the direction for native apps, hosted connections, bundles and private authors. New interfaces and recipes are for planning only. Version 0.19 (2026-12-10): R-787 decides OD-E37 (A) and R-788 fixes the use of tokens of a profile folder; tasks AU-17 and AU-18 are built on their branch. Version 0.18 (2026-12-09): AU-16 is built on its branch; OD-E37 is open (the handle of a profile in By account). Version 0.17 (2026-12-09): R-785 decides OD-E35 and R-784 decides OD-E36; tasks AU-15 and AU-16. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.14 (2026-12-04): R-705 decides OD-E33: the hub keeps a route for cloud models only (RTR-002, Section 4.15). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131. Version 0.12 (2026-12-04): R-716 decides OD-E7: Health reads Garmin through the bridge of Section 4.9.1. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1, which did the grouping on 2026-11-13. Version 0.10 (2026-12-04): R-743 decides OD-E4 (VIS-003): extraction uses no model of a different provider. Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (task OB1); R-144 holds the tasks until WP-53. Version 0.8 (2026-12-04): R-709 decides OD-OBS24: Dub runs with local parts only and no account at a third party; if OB0 fails, short links run Shlink (OBS-045). Version 0.6 (2026-12-03): OBS-065 follows the private pool plan AC-D41 to AC-D43 (operator, 2026-12-03, "A: accept all five"). Version 0.4 (2026-11-19): R-241 (operator, first-hand, 2026-11-19, 16:24 to 16:36 PT) decides OD-OBS1 to OD-OBS14 and merges the observability suite into Section 4.17 (OBS-001 to OBS-066, not approved; task OB1); the plan has 19 extensions (OD-OBS11). Version 0.5 (2026-11-19): R-242 (first-hand, 16:50 to 17:08 PT) decides OD-OBS7 and OD-OBS15 to OD-OBS20 (Dub for short links, automatic image updates, OD-E6 reversed when the extension works); OD-OBS21 to OD-OBS25 are open (the managed stacks against R-226 to R-238). R-196 (2026-11-18) withdraws AIS-009 to AIS-017 (Section 4.12.1) and adds a note at EXT-009. Version 0.3 (2026-11-18). The operator approved the engine items and Projects one at a time, not the plan as one document. On `main`: E0-1, E0-2, E0-8 without its launch briefs, the Projects extension (PRO-001 to PRO-004) and Connect GitHub (PRJ-039 to PRJ-042) (Section 4, tiers 2a and 3a). E0-4 is on `main` since 2026-11-17, without its client component. E0-5 and E0-6 are on `main` in part since the merge of the branch `engine/e0-5-places` (2026-11-18): their task table says what is built. E0-3, E0-7 after its contract and the other extensions are not on `main`. The operator decided T0 of E0-5 and of E0-6, the contract ruling and the gate on 2026-11-18 (R-144 to R-148). The index of the work items holds the state of each item ([work-items/](../work-items/README.md), "Engine", "Extensions" and "Decisions").
 ---
 
 # Anima Extensions Plan
@@ -11,7 +11,7 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Extensions plan |
-| Version | 0.20 |
+| Version | 0.21 |
 | Date | 2026-12-11 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: In progress. Version 0.19 (2026-12-10): R-787 decides OD-E37; R-788; AU-17 and AU-18. Version 0.18 (2026-12-09): AU-16 built; OD-E37 open. Version 0.17 (2026-12-09): R-785 and R-784 decide OD-E35 and OD-E36. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.7 (2026-12-04): R-735 approves the changes of Section 1.2 (SPEC); R-704 decides OD-E16 (TML-013, task T10 of E0-4); R-731 decides OD-E17 (RLK-005, RLK-006). R-738 changes the note at EXT-009 (agent tools). Version 0.8 (2026-12-04): R-709 decides OD-OBS24 (OBS-045, OB0). Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (Section 4.17, OB1). Version 0.10 (2026-12-04): R-743 decides OD-E4: it changes VIS-003 and the rows of the hosted vision model in Section 9. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1 (Section 7). Version 0.12 (2026-12-04): R-716 decides OD-E7 (Section 4.9.1, Section 7). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131 (Section 7). Version 0.14 (2026-12-04): R-705 decides OD-E33 (Section 1.2, Section 4.15, RTR-002, Section 7). Version 0.6 (2026-12-03) changes OBS-065: on a hosted hub the public path goes through the door of the pool to a second listener of the hub (the private pool plan AC-D41 to AC-D43). Version 0.4 (2026-11-19) adds Section 4.17, the observability suite (R-241), changes the count of the extensions from 15 to 19 (EXT-009, Section 1.1) and adds XP-17 to XP-20 after XP-02 in XP-005. The operator did not approve the plan as one document: version 0.1 of 2026-11-03 was "For review". The operator approved the engine items and Projects one at a time, and they are built (Section 0). Version 0.2 adds Section 0 and the tasks of E0-5 to E0-7, moves the Bots proposal to its own document, and records OD-E18. It changes no requirement, except the folder name in ENG-012. Version 0.3 records the decisions of 2026-11-18 (R-144 to R-148): it changes FIL-001 and REM-008, decides OD-E1 and OD-E18, and adds OD-E19 and task T6 of E0-5. |
@@ -21,7 +21,8 @@ This document obeys the writing rules in Section 0 of the design specification.
 
 ## 0. How to build from this plan
 
-**2026-12-11 review (R-NEW-extensionapps).** Start with [the page](#35-extensions-page), [the examples](#419-apps-and-bundles) and [the delivery checks](#55-package-delivery-checks).
+**2026-12-11 review (R-NEW-extensionapps and R-NEW-extensionmodules).** Start with [the page](#35-extensions-page), [the app groups](#420-apps-and-optional-modules) and [the twelve workflows](#56-module-delivery).
+Section 5.5 covers shared package checks. Section 5.6 gives each workflow a first test and prerequisites.
 The operator requested a plan. New interfaces and recipes still need contracts, task approval and the gates in Section 5.
 XP-11 is retired. Keep the Agent usage work of Section 4.12.0.
 
@@ -56,7 +57,7 @@ The foundation works with all optional apps off. The table groups extensions by 
 | Layer | Contents | Can be set off |
 | --- | --- | --- |
 | Foundation | The device manager of the design specification (devices, checks, sessions, the VPN, the hub) and the engine of Section 2 | No |
-| Anima extensions | Apps from Anima. Section 1.1 keeps the original numbers for reference. Section 4.17 covers observability. Section 4.19 adds the new examples. | Yes, except the fixed Integrations section (ENG-002) |
+| Anima extensions | Apps from Anima. Section 1.1 keeps the original numbers for reference. Section 4.17 covers observability. Sections 4.19 and 4.20 cover bundles and optional modules. | Yes, except the fixed Integrations section (ENG-002) |
 | Community extensions | Extensions from other people. See EXT-009 and the draft direction in Section 2.8.1. | Yes |
 
 Each hub has one operator (spec Section 1.4). Other people can install their own Anima. Each operator selects the extensions that they want, and a new installation has no extension on (EXT-001). Thus Anima must not need an extension that an operator does not want. (operator, 2026-11-13)
@@ -79,7 +80,7 @@ The "Ideas from" column shows where an idea came from. Anima takes ideas from Au
 | 10 | Documents (legal and identity documents) | New | 4.10 |
 | 11 | Reminders | Auracle reminders, with device notifications only | 4.11 |
 | 12 | Retired. Code owns session history. | Agent usage continues | 4.12 |
-| 13 | Wardrobe | New | 4.13 |
+| 13 | Wardrobe in Belongings | Clothing and places | 4.13, 4.20 |
 | 14 | Library | New, with Auracle reading connectors | 4.14 |
 | 15 | Model gateway | Tailscale Aperture, OpenRouter | 4.15 |
 
@@ -111,6 +112,7 @@ These terms add to Section 2 of the design specification.
 | Extension | An optional Anima app. It can contribute pages, commands, sources, panels or connections to services. |
 | Connection | A link to an account or running service with specific access. Several apps can use separate grants on one connection. |
 | Bundle | A package that describes how several services work together. Each service can have its own host and lifecycle. |
+| Module | An optional workflow inside an app. It has a stable ID and a switch. A module can use a service or run entirely in Anima. |
 | Source | One external system that gives data to Anima, for example Strava or a bank. |
 | Source account | One connection to a source. A source can have more than one account. |
 | Sync run | One attempt to get data from a source account. |
@@ -254,7 +256,7 @@ Map, Wardrobe, Library and Reminders use places. The places domain owns them. Th
 - **EXT-004.** Each extension must state its data class in its section of this plan.
 - **EXT-005.** The foundation must operate with all extensions off. It must not read a table of an extension. Projects is an extension, not a part of the foundation.
 - **EXT-006.** Two relations between extensions are permitted. "Needs": the extension cannot do its function without the other. "Works with": the extension shows more when the other is on, and operates without it. If an extension can do its primary function without the other, the relation must be "works with". (operator, 2026-11-13)
-- **EXT-010.** Each extension must declare what it needs in its section of this plan and in the extension registry. The table below is the full list. A needed extension must need nothing, and the foundation must need no extension (EXT-005).
+- **EXT-010.** Each extension must declare what it needs in its section of this plan and in the extension registry. The table lists app dependencies. Section 4.20 covers optional modules. A needed extension must need nothing, and the foundation must need no extension (EXT-005).
 - **EXT-011.** When the operator sets an extension on, the hub must also set on each extension that it needs. The client must tell the operator before the change, for example "Model gateway also sets Secrets on".
 - **EXT-012.** The hub must refuse to set an extension off while an extension that is on needs it. The message must name that extension. The hub must not set a second extension off without an instruction.
 - **EXT-007.** For "works with": when two extensions are on, each can show the records of the other. They must join through record links and the shared subject keys (Section 2.10), not through a table of the other extension. When one of the two is off, the other must not show an empty section or an error for it.
@@ -264,9 +266,9 @@ Map, Wardrobe, Library and Reminders use places. The places domain owns them. Th
 | Model gateway | Secrets | Projects |
 | Project design and map (Section 4.2.1) | Projects | — |
 | Secrets | — | Projects |
-| Projects | — | Secrets, Model gateway, Writing |
+| Projects | — | Secrets, Model gateway, Writing and the links in Section 4.20 |
 | Status pages, Error tracking, Product analytics, Short links | — | As the table of Section 4.17 (R-241) |
-| All other extensions | — | As their seams in Section 5.4 |
+| All other extensions | — | As their links in Sections 4.20 and 5.4 |
 
 - **EXT-008.** At the first start, the client must ask the operator what Anima must do, and must offer sets of extensions. The developer set includes Projects, Secrets and Model gateway. The operator can select a set, select single extensions, or select none. The operator can change the selection in Extensions at any time.
 - **EXT-009.** Use a declarative source as the first private example on a development hub. Section 5.5 proposes checks for private apps independent of the original count of 19 (R-241). Public distribution stays on hold. Review the count rule before opening distribution because XP-11 is retired. The hub must never execute arbitrary package code. The isolated views of Section 3.4.4 need their own approval.
@@ -430,8 +432,8 @@ The navigation bar has groups. Each group shows only the extensions that are on.
 | Group | Items |
 | --- | --- |
 | Infrastructure | Devices, Projects, Model gateway |
-| Life | History, Map, People, Health, Money |
-| Belongings | Library, Wardrobe |
+| Life | History, Map, People, Health, Money, Home, Belongings |
+| Files and media | Drive, Library, Media |
 | Vault | Secrets, Documents |
 | Work | Writing |
 | Bottom, above Settings | Reminders |
@@ -530,6 +532,9 @@ Before shipping, prove that the boundary works on each supported desktop and web
 
 Proposed replacement for the switch list. The current [mockup](../mockup/extensions-v2/index.html) remains the baseline until the screen task.
 The main navigation opens Extensions (EXT-001). Each app appears once even if it has several providers.
+Search includes module names and supported providers. A search for Homebox opens **Belongings → Inventory**.
+Installed shows which modules are on, which connections they use and what each one can do. See [Section 4.20](#420-apps-and-optional-modules).
+A module pin opens that view directly. Removing the pin leaves the module on.
 
 | View | Operator actions |
 | --- | --- |
@@ -768,7 +773,7 @@ Integrations is a section of the Settings page (route `settings/integrations`). 
 
 Proposed first-party replacement for Muse. People covers relationships. Messages covers conversations.
 Use Auracle's interaction history and reply tracking. Dex and Beeper supply design references. The operator needs no account with Dex or Beeper.
-The apps can work independently. Use shared source records and explicit links under EXT-007.
+The directory and Messages can work independently inside People. Use shared source records and explicit links under EXT-007.
 
 - **PPL-015.** People must show last meaningful contact, follow-ups, birthdays and who may owe a reply.
   Show the source and time behind each suggestion. Let the operator dismiss, correct or snooze it.
@@ -1130,6 +1135,9 @@ from one seat, without a KVM box per machine.
 
 ### 4.13 Wardrobe
 
+XP-12 owns the Wardrobe module in [Belongings](#420-apps-and-optional-modules).
+A person can use Wardrobe without Homebox, Garage or Library. Keep WAR-001 to WAR-008 and the existing record IDs.
+
 **Purpose.** Keep a record of each item of clothing, with a photo and its place. **Class:** C.
 
 **Data.** `garment` (category, sub-category, colours, brand, size, material, season, condition, purchase date, price, place, spot, photos, notes), `outfit` (garments, date, photo).
@@ -1169,7 +1177,7 @@ Goodreads closed its API in 2020. Letterboxd gives its API only to approved appl
 - **LIB-006.** The reading status values are: not started, reading, finished and stopped. A finish date makes a timeline entry with the category "reading".
 - **LIB-007.** An import from a reading service must match books by ISBN first and then by title and author. The operator confirms the matches that are not by ISBN.
 - **LIB-008.** The page must show a grid of covers with filters for place, status, ownership and author.
-- **LIB-009.** The page must have two tabs: Books and Films.
+- **LIB-009.** The base page must have Books and Films tabs. Add tabs only for enabled Library modules (Section 4.20).
 - **LIB-010.** The hub must poll the Goodreads and Letterboxd RSS feeds each 6 hours. An RSS entry that matches an existing book or film must update it. It must not add a copy.
 - **LIB-011.** Each watched date of a film must make a timeline entry with the category "media". A film on physical media (DVD, Blu-ray) can have a place, as LIB-004.
 
@@ -1471,14 +1479,14 @@ Check commands: AR0, AR1 and OI1 are documents (`bun run quality:register`, `bun
 
 ### 4.19 Apps and bundles
 
-Planning examples for Section 2.8.2. The [self-hosting review](../research/extensions/self-hosting.md) separates the examples from additional candidates.
+Section 2.8.2 defines the package rules. Section 4.20 maps the [research findings](../research/extensions/self-hosting.md#research-council) to apps.
 The service owns its original records. Opening a native view does not import the entire service into the hub.
 
 | App | First useful view | Service or device requirement |
 | --- | --- | --- |
 | Drive | Browse selected folders, open a file and attach a reference to a record. Request write access separately. | Connect Nextcloud through WebDAV first. Offer the [existing recipe](../../crates/catalogue/entries/nextcloud/entry.json) after Hosting checks it. |
 | Home | Show rooms, entity states and recent events. Ask separately for specific controls. | Connect Home Assistant first. Check LAN access, discovery and any required radio or USB device before offering a managed install. |
-| Media Server | Show recent additions, upcoming releases, requests, space and component health. Open each service separately. | Use an existing stack, install a complete bundle or add missing roles. Keep the management interfaces private by default. |
+| Media (Media Server bundle) | Show recent additions, upcoming releases, requests, space and component health. Open each service separately. | Use an existing stack, install a complete bundle or add missing roles. Keep the management interfaces private by default. |
 
 #### 4.19.1 Media Server and the Arr stack
 
@@ -1495,6 +1503,47 @@ Allow each role to be omitted. Explain which features would be lost. Do not inst
 5. Connect the services through scoped credentials. Check authentication, import a sample file and verify that the player sees it.
 6. If a step fails, show what succeeded. Retry only incomplete steps. Offer rollback for changes this install made through Hosting.
    Keep the existing library, accounts and reused services intact.
+
+### 4.20 Apps and optional modules
+
+R-NEW-extensionmodules adopts the [research council recommendations](../research/extensions/self-hosting.md#twelve-new-ideas) for planning.
+Use [Section 5.6](#56-module-delivery) for the twelve new workflows. The table also shows where earlier ideas fit.
+The table describes what the operator sees. Existing packages keep their owners and identifiers.
+Section 2.8.2 governs services on owned or rented devices. Each app can connect to services that run outside Anima.
+
+| App | Main view | Optional modules and links |
+| --- | --- | --- |
+| History | Personal timeline (XP-07) | Trips uses visits and optional Map and photo links. Listening history opens tracks in Library. |
+| People | Relationships, contact history and follow-ups (XP-05) | Messages and Gatherings. Manual RSVP tracking works without message access. |
+| Belongings | Find possessions by place (PLC-002) | Inventory connects Homebox. Wardrobe (XP-12) handles clothing. Garage connects LubeLogger. Each works alone. |
+| Library | Books and films (XP-13) | Audiobookshelf or Kavita for reading progress, Music with Navidrome, Offline Library with Kiwix. |
+| Writing | Drafts and notebooks (XP-03) | Reading with FreshRSS and Karakeep, Meetings and Publishing. Saving an article needs access to the selected notebook. |
+| Home | Rooms and automation with Home Assistant | Household Dashboard, meal planning with KitchenOwl or Mealie, and separately authorised cameras with Frigate. |
+| Media | Playback and library health | Streaming, requests and the Arr services in Section 4.19.1. Keep individual services available in Hosting. |
+| Projects | Repositories and deployments (XP-02) | Repository Mirrors and Page Monitoring. Code handles any checkout or agent action. |
+| Hosting | Running applications and bundles | Game Worlds opens the selected server in Hosting. A shortcut can appear in Extensions. |
+
+Drive stays independent. A Photos connection can supply selected album links to History and Map.
+The Document Inbox can connect Paperless-ngx to selected ordinary files. Keep Class A originals and extraction on the client (VIS-002).
+These links do not grant access to a whole library, file tree or account.
+
+- **EXT-017.** Discover must group modules by app. Optional modules must default to off on first install. The operator must be able to enable a module without enabling its siblings.
+  Enabling Wardrobe alone must open Belongings at Wardrobe. Installing a bundle must not pin each service.
+  The registry review in EXT-P1 must preserve existing settings, record IDs and saved links. Keep the reserved Wardrobe key and route.
+- **EXT-018.** A module must declare the resources it needs and each optional link (EXT-006, EXT-013).
+  Group membership grants no permissions. Enabling a module must not install a service or authorise a model or agent. The client must show the exact access change before enabling a module.
+  An unavailable optional link must leave the rest usable. A missing required resource must show a repair action for that module.
+- **EXT-019.** Disabling a module must stop its polling and hide its commands and panels.
+  When switching off the whole app, show the affected modules first. Apply EXT-002, EXT-003 and EXT-016 to each.
+  Keep shared services and data intact. Recheck grants before resuming any work.
+- **EXT-020.** Each source must keep its own records. Use permitted record links across apps (EXT-007).
+  For example, Library owns the Anima record for a play. History can show its timeline entry without importing the same play again (TML-005, TML-012).
+  When access ends, remove the linked details from views and search results.
+
+**Data handling for the first tests.** Use Class C for ordinary catalogue, project and inventory metadata.
+Keep precise locations, private invitations, replies, meeting content and personal household schedules in Class B.
+Use the source class for linked records. A link or preview must not expose protected fields to a less restricted view.
+Keep provider credentials under SRC-008. Review each field and destination in the launch brief before using live data.
 
 ## 5. Build order: engine first, then one workflow per extension
 
@@ -1635,7 +1684,7 @@ Each extension owns only its paths. It adds one line to each registry of the eng
 | XP-09 | [XP-09](../work-items/extensions/XP-09.md) | Documents | 4.10 | `vault/identity_documents/` | `routes/documents/`, `$lib/documents/` | on-client extraction in `$lib/documents/` | 2900–2999 | security |
 | XP-10 | [XP-10](../work-items/extensions/XP-10.md) | Reminders page | 4.11 | none (engine) | `routes/reminders/`, `$lib/reminders/` | — | none | — |
 | XP-11 | [XP-11](../work-items/extensions/XP-11.md) | Retired | 4.12 | — | Code | Agent usage continues independently | 3100–3199 reserved | No launch brief |
-| XP-12 | [XP-12](../work-items/extensions/XP-12.md) | Wardrobe | 4.13 | `life/belongings/wardrobe/` | `routes/wardrobe/`, `$lib/wardrobe/` | — | 3200–3299 | — |
+| XP-12 | [XP-12](../work-items/extensions/XP-12.md) | Wardrobe in Belongings | 4.13 | `life/belongings/wardrobe/` | `routes/wardrobe/`, `$lib/wardrobe/` | — | 3200–3299 | — |
 | XP-13 | [XP-13](../work-items/extensions/XP-13.md) | Library | 4.14 | `life/belongings/library/` | `routes/library/`, `$lib/library/` | `providers/{open_library,goodreads,letterboxd,kindle}/` | 3300–3399 | — |
 | XP-14 | [XP-14](../work-items/extensions/XP-14.md) | Project design and map | 4.2.1 | `work/projects/design/` | `$lib/projects/design/`, `$lib/projects/map/` | — | 3400–3499 | Needs XP-02 first |
 | XP-15 | none | Model gateway | 4.15 | `fleet/model_gateway/` | `routes/model-gateway/`, `$lib/model-gateway/` | `crates/anima-cli/` | 3500–3599 | security (keys, MGW-005). Needs XP-04 first |
@@ -1696,11 +1745,51 @@ The table specifies the checks for private development. It does not approve a pu
 
 | Task | Depends on | Proof before advancing | State |
 | --- | --- | --- | --- |
-| EXT-P1 | E0-8 and the source contract | Review K-E7 and K-E1 changes. Retire the unbuilt `assistant_sessions` key and its registry link to Projects safely. Preserve old settings, migration range and usage. Reject an unknown operation, cycle or missing permission. | Not started |
+| EXT-P1 | E0-8 and the source contract | Review K-E7 and K-E1 changes for module IDs, switches and grants. Verify that the reserved Wardrobe route opens its module in Belongings when enabled. Retire the unbuilt `assistant_sessions` key and its registry link to Projects safely. Preserve old settings, migration range and usage. Reject an unknown operation, cycle or missing permission. | Not started |
 | EXT-P2 | EXT-P1 and isolation review | Use Section 3.5 to create and preview a private source, page and command. Prove that a revoked grant and an expanded update cannot read records. Compare the client and updated mockup under PLN-019. | Not started |
-| EXT-P3 | EXT-P2 and Hosting inventory | Connect an external Drive, a managed Drive and an existing Home. Reconnect after expiry. Prove that no connection installs or adopts a service. | Not started |
-| EXT-P4 | EXT-P3 and approved Hosting recipes and handoff | Test a fresh stack and an existing NAS with missing roles. Refuse unsuitable storage. Interrupt one step, retry, update and remove the extension. Verify file and service survival. | Not started |
+| EXT-P3 | EXT-P2 and Hosting inventory | Connect an external Drive, a managed Drive and an existing Home. Reconnect after expiry. Compare the features available on each deployment type. Prove that no connection installs or adopts a service. | Not started |
+| EXT-P4 | EXT-P3 and approved Hosting recipes and handoff | Test a fresh stack and an existing NAS with missing roles. Refuse unsuitable storage. Interrupt one step, retry, update and remove the extension. Apply the release checks below. Verify file and service survival. | Not started |
 | EXT-P5 | EXT-P2 and the selected Models or Code operation | Test an optional model on an owned node, an unavailable rental, a denied Code action and an offline thread. Verify no unexpected fallback, spend or content transfer. | Not started |
+
+**Release checks for EXT-P4.** Record the result for the whole bundle and the tested versions of its members.
+Test a fresh install, an upgrade from a supported release, a restore to a separate target and one complete operator workflow.
+Compare the old recipe, local edits and the new recipe. Resolve conflicts before changing ports, mounts or settings.
+Follow the supported migration order. Wait for each migration to finish before starting the next.
+Show which volumes, databases and external paths a recovery covers. Stop a destructive migration if a required copy fails.
+[Hosting](hosted-applications-plan.md#extension-packages) owns image rollback (H19), pre-update copies (H61) and future restore support (H122).
+
+### 5.6 Module delivery
+
+Row 4.8 of [the priorities](../plan/priorities.md) owns this work. The numbers preserve the [research order](../research/extensions/self-hosting.md#twelve-new-ideas).
+Start the review with Trips, Belongings and Gatherings. Each tests a different part of [the module design](#420-apps-and-optional-modules).
+Keep the base workflows in XP-005 independent of their optional modules. Do not delay a base workflow for a later module.
+
+These are planned tasks. Implementation still needs PH-E-000, an approved launch brief, contracts and the applicable reviews.
+Use EXT-P1 for the registry, EXT-P2 for private apps, EXT-P3 for connections, EXT-P4 for managed bundles and EXT-P5 for Models or Code.
+These checks apply when the workflow uses that capability. A fixture test can precede a live integration.
+For each task, check that disabling the module leaves other consumers and their shared connections usable.
+
+#### First three workflows
+
+| Task | Owner and prerequisites | First acceptance test | State |
+| --- | --- | --- | --- |
+| EXT-M01 · Trips | History (XP-07), places and timeline. Map (XP-01) and Photos are optional. | Select a weekend across midnight. Confirm visits, add a note and distinguish planned stops from observations. Leave a missing interval unknown. With Map on, check the trail gap (MAP-002). Unlink Immich and keep the trip. | Not started |
+| EXT-M02 · Belongings inventory | Belongings, places, the reminder engine and an existing Homebox connection. Wardrobe remains XP-12. | Find a spare drive by room and shelf. Link it to a device and add a warranty reminder through the reminder engine. Move it in Homebox and verify the same link. Disconnect without deleting the item. Test scan lookup before offering QR search. | Not started |
+| EXT-M03 · Gatherings | People (XP-05) and a private app template. Messages is optional. | Draft dinner invitations for contacts on two networks. Show the recipient and sending account for each draft. Record replies manually and list outstanding replies. An incoming message alone cannot confirm attendance. Verify no send, guest list disclosure or public route. | Not started |
+
+#### Further workflows
+
+| Task | Owner and prerequisites | First acceptance test | State |
+| --- | --- | --- | --- |
+| EXT-M04 · Meeting follow-ups | Writing (XP-03) and the reminder engine. Optional [Models](compute-plan.md#extension-requests) and Code actions. | Import a permitted transcript. Review one timestamped follow-up and save it once. Keep recordings on the source device. Test transcription only with an authorised speech route. Send only a separately selected task to Code after approval. | Not started |
+| EXT-M05 · Repository Mirrors | Projects (XP-02), Gitea or Forgejo and [Code](../proposals/agent-threads.md#extension-actions) for checkout. | Compare default branch commits and last successful sync. With the upstream offline, open a disposable checkout from the mirror. Report missing large files. Keep restore points separate from mirrors. | Not started |
+| EXT-M06 · Music and listening history | Library (XP-13), Navidrome and a listening source such as Maloja. History is optional. | Replay a track from Library and, with History on, from the day of the play. Import the same event twice and show it once. Preserve independent source evidence. Require separate consent for sending plays to ListenBrainz. | Not started |
+| EXT-M07 · Publish from Writing | Writing (WRT-005, WRT-007), a Hugo build and a private Hosting preview. | Export one saved revision. Verify that linked private notes and attachments stay out and the source vault stays unchanged. A preview cannot publish. Use a separate approval for public access. | Not started |
+| EXT-M08 · Offline reference library | Library (XP-13), Kiwix and an eligible device with enough storage. | Select an archive, show its edition and check update space. Open it from another device on the same LAN with internet disconnected. Retain the previous copy after a failed update. | Not started |
+| EXT-M09 · Garage | Belongings, LubeLogger and the reminder engine. | Open a repair with its receipt and schedule the next service once. Repeat the sync. Leave mileage estimates unknown without a current reading. | Not started |
+| EXT-M10 · Game Worlds | Hosting, a reachable game server and a supported network path. | Compare Minecraft and Valheim for the first recipe. Verify a real join, defer an update during play and restore a saved world separately. Do not offer UDP through the link ahead of OD-HOST-48. | Not started |
+| EXT-M11 · Kitchen display for Household Dashboard | Home and a private kitchen display template. Live access depends on a scoped, revocable display session. | Preview selected events and chores with fixtures. Verify the display cannot open private messages, controls or the operator account. Revoke the session and check that the screen clears. | Not started |
+| EXT-M12 · Page changes in Page Monitoring | Projects (XP-02) and an existing changedetection.io connection. | Watch a release notice. Ignore a cosmetic change and show one source-linked difference after repeat delivery. Opening a Code task requires an explicit action. Keep image updates and uptime checks in their existing tools. | Not started |
 
 ## 6. Repository changes
 

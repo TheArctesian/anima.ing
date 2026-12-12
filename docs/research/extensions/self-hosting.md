@@ -62,6 +62,7 @@ A meaningful acceptance test follows one file from transfer to import to playbac
 
 **11 December 2026.** The question was which new jobs people already do with self-hosted software that Anima could make easier.
 Three reviewers examined household setups, work and creative tools, and package maintenance.
+The [delivery table](../../plans/extensions-plan.md#56-module-delivery) now tracks all twelve workflows under R-NEW-extensionmodules.
 The final ranking combines their reports with a review of social events, music, offline libraries, survey data and Anima's current code.
 It recommends experiments only. We read published accounts and did not run the services.
 

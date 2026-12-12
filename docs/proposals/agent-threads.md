@@ -1740,6 +1740,10 @@ Show the input, workspace and target device before the action. Code retains its 
 The package gets only a permitted reference, state and result link. A link grants no transcript, command execution or account access.
 No new Code operation or automatic trigger is approved here.
 
+[Module delivery](../plans/extensions-plan.md#56-module-delivery) gives Code three examples.
+A meeting follow-up can supply a selected task, a mirror can supply a checkout and a page change can supply a difference.
+Opening the source record does not start a thread.
+
 ## 5. Requirements of stage 1a (the read side)
 
 - **THR-003.** the crate `agent-threads` must read the lines of one session file of Claude Code (`~/.claude/projects/<project>/<id>.jsonl`) or Codex (`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`) into a thread: the prompts the person typed, the replies, the reasoning, the tool calls with their results and the patch of an edit, the ends of the turns and the compaction marks, in the order of the file. Lines of a sub-agent and lines that the program wrote for itself are not entries. It is pure; it reads no file. It reads a Codex rollout in both forms that Codex writes: the `user_message` and `agent_message` events, and the newer `item_completed` items (`UserMessage`, `AgentMessage`, `CommandExecution`, `FileChange`). A script of the `exec` tool is one tool call named for the first tool it calls, with the command or the patch of that tool and the output of the script. The file is written by the agent, so its text is only read: nothing in it names a file that is read.

@@ -8923,3 +8923,10 @@ requester, browser and original route before committing the route-owned local
 deletion, audit and replayable receipt together. Use disposable verification.
 The existing R-384 direct flow is separate. Hosted approval and discovery
 of inbound redirects require their own review.
+
+## R-NEW-extensionmodules — Optional modules in Extensions
+
+On 2026-12-11 the operator asked to put the [research council recommendations](research/extensions/self-hosting.md#research-council) in the plan.
+[Extensions](plans/extensions-plan.md#420-apps-and-optional-modules) groups related workflows under one app and keeps independent switches.
+Section 5.6 records all twelve workflows in review order. Start with Trips, Belongings and Gatherings.
+This records planning direction only. Existing contracts, deployment approvals and the base workflows keep their current status.

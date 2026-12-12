@@ -384,6 +384,9 @@ An owned node, an eligible rented node and a cloud API have different access and
 Use Section 6 for the request and usage record. If no permitted route exists, the reading list still opens.
 This example does not enable a new route, automatic selection or rental.
 
+[Meetings (EXT-M04)](extensions-plan.md#56-module-delivery) can start with an imported transcript.
+A live speech request depends on an eligible route for that input. Test that a missing route leaves transcript review usable.
+
 ## 8. Chat page
 
 The Chat page is later delivery (task L1-21). It is the Chat mode of the Code page (Section 8.0, R-538). It is not a condition for the acceptance of C1 or C2.
