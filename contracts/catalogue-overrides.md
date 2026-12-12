@@ -69,6 +69,8 @@ status, job ID and health. Probe refusal and unavailable admission are
 redacted to unavailable and machine-specific failures project as apply
 failed. Exclude files, generated values, other resource or owner identities,
 machine probe internals and raw logs from all new public reads and errors.
+Generic job and audit reads omit private override work. The recorded
+approval and lifecycle audit remain part of the Hub's durable chain.
 
 ## Admission, approval and worker recheck
 

@@ -74,3 +74,6 @@ async fn h75_request_grant_stays_inert_and_cannot_reach_browser_roots(pool: PgPo
         .unwrap();
     assert_eq!(recorded, 0);
 }
+
+#[path = "catalogue_overrides/privacy.rs"]
+mod privacy;

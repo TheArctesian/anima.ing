@@ -36,6 +36,15 @@ async fn audit(
     (action, change): (AuditAction, serde_json::Value),
     ((operator, client), now): (Asker, DateTime<Utc>),
 ) -> Result<(), Error> {
+    let change = if job.asked.work_type.is_catalogue_override() {
+        json!({
+            "catalogueOverride": true,
+            "attempt": job.attempt,
+            "state": job.state.as_str(),
+        })
+    } else {
+        change
+    };
     let entry = NewAudit {
         operator,
         action,

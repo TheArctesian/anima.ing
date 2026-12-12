@@ -252,12 +252,22 @@ pub(super) async fn list_audit(
     after: Option<Position>,
     limit: i64,
 ) -> Result<Vec<AuditRecord>, sqlx::Error> {
+    // The private browser review writes its job marker in the same transaction as enqueue.
+    // Use the durable audit record so older details stay private after job retention.
     let rows: Vec<AuditRow> = sqlx::query_as(
         "select id, at, operator_name, action, target_type, target_id, client_addr, change, \
          actor_kind, token_kind, api_key_name \
-         from events.audit_log \
+         from events.audit_log a \
          where ($1::text is null or actor_kind = $1) \
            and ($2::timestamptz is null or (at, id) < ($2, $3)) \
+           and (a.target_type <> 'job' or not exists ( \
+             select 1 from events.audit_log marker \
+             where marker.target_type = 'job' and marker.target_id = a.target_id \
+               and (marker.change ? 'catalogueOverrideRequestId' \
+                 or marker.change @> '{\"catalogueOverride\":true}'::jsonb \
+                 or marker.change->>'type' in ('application_admission','catalogue_override_apply') \
+                 or marker.change->'asked'->>'type' in ('application_admission','catalogue_override_apply')) \
+           )) \
          order by at desc, id desc limit $4",
     )
     .bind(actor.map(ActorKind::as_str))
