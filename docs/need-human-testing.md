@@ -11507,3 +11507,21 @@ Use the reserved zone `example.test` from the H115 check. Leave the test Hub's p
    say Unknown. Return to the ingress page and verify the selected guidance is listed.
 
 Result: Open.
+
+## HT-NEW-h117manualpreview — Wildcard DNS preview from Anima Nightly (H117)
+
+Status: Open. Related: H117 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
+[the approved preview contract](../contracts/hosting-requests.md#h117-manual-wildcard-preview-revision-1).
+
+Use an isolated H117 Hub with an explicit test public hostname in a different DNS namespace from
+`example.test` and Anima Nightly running the matching client. Use the manual ingress receipt from
+HT-NEW-h116manualingress. Leave the test Hub's public routing address unset.
+
+1. From Hosting › Routes, open the selected zone, then Configure ingress and Preview wildcard DNS.
+   Expected: the normal Nightly sidebar remains available and the exact selected zone is shown.
+2. Check Preview only and Target unconfigured, with no owner, address, or apply action. DNS ownership
+   reads Pending. The other observations read Unknown separately.
+3. Open Preview reference and check the current ingress revision. Compare the digest with
+   `anima domain plan` or `anima_domain_plan` for the same review. Return using Back to ingress.
+
+Result: Open.
