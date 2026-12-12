@@ -105,33 +105,12 @@
 
 <svelte:window {onkeydown} />
 
-<!-- The sheet of a bot (THR-293; mockup code-bots version 8): the name, what it does, three choices and when it runs; the workers under "More". -->
-<Modal {solid} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
-  <form id="{id}-bot" class="sheet" class:phone-bot-editor={solid} onsubmit={save} novalidate>
-    <div class="identity">
-      <span class="mark" aria-hidden="true">{#if initial === ''}<CodeIcon name="bot" />{:else}{initial}{/if}</span>
-      <div class="naming">
-        <input class="name" aria-label="Name" placeholder={solid ? 'Bot name' : 'name'} autocomplete="off" spellcheck="false" maxlength="32" bind:value={draft.name} aria-invalid={errors.name !== undefined || undefined} aria-describedby="{id}-handle" />
-        <p class="handle" id="{id}-handle">{#if errors.name !== undefined}<span class="error">{errors.name}</span>{:else}@anima-{draft.name === '' ? 'name' : draft.name} on GitHub{/if}</p>
-      </div>
-    </div>
-    <textarea class="what" aria-label="What it does" rows="4" placeholder={solid ? 'What should this bot do?' : 'What it does at each run. It reads this together with whatever started the run.'} bind:value={draft.instructions} aria-invalid={errors.instructions !== undefined || undefined}></textarea>
-    {#if errors.instructions !== undefined}<p class="error" role="alert">{errors.instructions}</p>{/if}
-    <div class="chips" role="group" aria-label="Program, place and repository">
-      <ProgramPicker value={draft.program} onChoose={(program) => ((draft.program = program), (draft.folder = ''))} />
-      <PlacePicker entries={places.entries} value={draft.place} folder={draft.folder} folders={places.folders} noFolder={fullName === undefined ? 'Choose the repository first: a node offers the folders of one repository.' : undefined} invalid={errors.place !== undefined} problem={read.problem} onChoose={(place, folder) => ((draft.place = place), (draft.folder = folder))} />
-      <RepositoryPicker projects={read.projects} projectId={draft.projectId} repositoryId={draft.repositoryId} invalid={errors.repository !== undefined} onChoose={(choice) => ((draft.projectId = choice.projectId), (draft.repositoryId = choice.repositoryId), (draft.folder = ''))} />
-    </div>
-    {#if chipError !== undefined}<p class="error" role="alert">{chipError}</p>{/if}
-    <RunsWhen bind:draft error={errors.schedule} />
-    <p class="quiet">{TERMS_COPY[draft.program]}</p>
-    {#if editing !== undefined}<p class="quiet">A change clears the confirmation: the bot starts again after you confirm it.</p>{/if}
-    {#if refusal !== null}<p class="error" role="alert">{refusal}</p>{/if}
-  </form>
-  {#snippet footer()}
-    <div class="foot">
+{#snippet fromTemplate()}
       <input type="file" accept=".json,application/json" hidden tabindex="-1" bind:this={template} onchange={(event) => void loadTemplate(event.currentTarget.files)} />
       <FormButton tone="ghost" size="sm" onclick={() => template?.click()}><CodeIcon name="file-text" />Template</FormButton>
+{/snippet}
+
+{#snippet workerCount()}
       <ChipPicker label="More" value="Workers {draft.workers}" plain popup="dialog" width={4.5}>
         {#snippet panel()}
           <label class="workers">
@@ -142,6 +121,36 @@
           {#if draft.workers >= (editing?.workerCaution ?? 16)}<p class="caution" role="status">{WORKER_CAUTION_COPY}</p>{/if}
         {/snippet}
       </ChipPicker>
+{/snippet}
+
+<!-- The sheet of a bot (THR-293; mockup code-bots version 8): the name, what it does, three choices and when it runs; the workers under "More". -->
+<Modal {solid} headerActions={solid ? fromTemplate : undefined} open={bots.editing !== null} title={editing === undefined ? 'New bot' : `Change ${editing.name}`} onClose={close} preset="md" lowered>
+  <form id="{id}-bot" class="sheet" class:phone-bot-editor={solid} onsubmit={save} novalidate>
+    <div class="identity">
+      <span class="mark" aria-hidden="true">{#if initial === ''}<CodeIcon name="bot" />{:else}{initial}{/if}</span>
+      <div class="naming">
+        <input class="name" aria-label="Name" placeholder={solid ? 'Bot name' : 'name'} autocomplete="off" spellcheck="false" maxlength="32" bind:value={draft.name} aria-invalid={errors.name !== undefined || undefined} aria-describedby="{id}-handle" />
+        <p class="handle" id="{id}-handle">{#if errors.name !== undefined}<span class="error">{errors.name}</span>{:else}@anima-{draft.name === '' ? 'name' : draft.name} on GitHub{/if}</p>
+      </div>
+    </div>
+    {#if solid}<label class="section-label" for="{id}-instructions">Instructions</label>{/if}
+    <textarea id="{id}-instructions" class="what" aria-label="What it does" rows="4" placeholder={solid ? 'What should this bot do?' : 'What it does at each run. It reads this together with whatever started the run.'} bind:value={draft.instructions} aria-invalid={errors.instructions !== undefined || undefined}></textarea>
+    {#if errors.instructions !== undefined}<p class="error" role="alert">{errors.instructions}</p>{/if}
+    {#if solid}<div class="run-config"><span>Run settings</span>{@render workerCount()}</div>{/if}
+    <div class="chips" role="group" aria-label="Program, place and repository">
+      <ProgramPicker value={draft.program} onChoose={(program) => ((draft.program = program), (draft.folder = ''))} />
+      <PlacePicker entries={places.entries} value={draft.place} folder={draft.folder} folders={places.folders} noFolder={fullName === undefined ? 'Choose the repository first: a node offers the folders of one repository.' : undefined} invalid={errors.place !== undefined} problem={read.problem} onChoose={(place, folder) => ((draft.place = place), (draft.folder = folder))} />
+      <RepositoryPicker projects={read.projects} projectId={draft.projectId} repositoryId={draft.repositoryId} invalid={errors.repository !== undefined} onChoose={(choice) => ((draft.projectId = choice.projectId), (draft.repositoryId = choice.repositoryId), (draft.folder = ''))} />
+    </div>
+    {#if chipError !== undefined}<p class="error" role="alert">{chipError}</p>{/if}
+    <RunsWhen phone={solid} bind:draft error={errors.schedule} />
+    <p class="quiet">{TERMS_COPY[draft.program]}</p>
+    {#if editing !== undefined}<p class="quiet">A change clears the confirmation: the bot starts again after you confirm it.</p>{/if}
+    {#if refusal !== null}<p class="error" role="alert">{refusal}</p>{/if}
+  </form>
+  {#snippet footer()}
+    <div class="foot">
+      {#if !solid}{@render fromTemplate()}{@render workerCount()}{/if}
       <!-- Cancel and Create stay together at the end; on a narrow sheet they go to a line of their own. -->
       <span class="end">
         <FormButton tone="secondary" onclick={close}>Cancel</FormButton>

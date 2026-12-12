@@ -7,10 +7,11 @@
 
   interface Props {
     draft: BotDraft;
+    phone?: boolean;
     error?: string | undefined;
   }
 
-  let { draft = $bindable(), error }: Props = $props();
+  let { draft = $bindable(), phone = false, error }: Props = $props();
   const EVENTS: readonly BotEventKind[] = ['MENTION', 'LABEL', 'FAILED_WORKFLOW_RUN', 'ISSUE_OPENED', 'PULL_REQUEST_OPENED'];
   const handle = $derived(`@anima-${draft.name === '' ? 'name' : draft.name}`);
   const scheduled = $derived(draft.mode !== 'none');
@@ -33,7 +34,7 @@
       {#if scheduled}<CodeIcon name="check" />{:else}<CodeIcon name="calendar-clock" />{/if}On a schedule…
     </button>
   </div>
-  {#if scheduled}<ScheduleFields bind:draft error={error} />{:else if error !== undefined}<p class="error" role="alert">{error}</p>{/if}
+  {#if scheduled}<ScheduleFields {phone} bind:draft error={error} />{:else if error !== undefined}<p class="error" role="alert">{error}</p>{/if}
   <p class="quiet">A mention, a label or an opened issue or pull request starts a run only for an account of "Who may ask"; a pull request from a fork starts none.</p>
 </div>
 
