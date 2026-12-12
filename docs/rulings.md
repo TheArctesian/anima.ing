@@ -8785,3 +8785,37 @@ item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`), as writ
 that builds them, as R-684 did, because K1 has no `@pending` mark (P3-002).
 
 It does not decide: the screens of H10 and H57. It starts no code.
+## R-829 — Paid hubs start as containers, and Cloudflare sends the automated emails (OD-OFR37, OD-OFR47)
+
+Operator, 2026-12-11, first-hand in a side chat of the operator's session "Paid plan launch setup"; each question was
+put alone, with a recommendation. It changes two decisions of R-676 in
+[hosted-offering-plan.md](plans/hosted-offering-plan.md).
+
+OD-OFR37 (2:51 PM PT): told that a virtual machine mainly gives each hub its own kernel, so that a hub that a person
+breaks into cannot use a fault of the Linux kernel to reach the hubs of other customers, and that limits of resources,
+separate disks and a network for each hub come with the Incus containers already. Shown four options: (B of OD-OFR37)
+unprivileged Incus containers on the first pool host, `pool-hil-1`, with larger limits for paid hubs, recommended;
+containers sandboxed with gVisor, which needs no hardware virtualization; a managed host of micro virtual machines of a
+new supplier; and virtual machines on the AX42 as planned (D). The recommendation said that the stronger isolation comes
+when the number of customers justifies it, gVisor first or the AX42, and that until then a fault of the kernel in one hub
+could expose the others. Asked "Do you want paid hubs to launch as containers on `pool-hil-1` (option B), and keep the
+AX42 for later?", the operator answered "Yes, use containers" (2:51 PM PT). Thus OD-OFR37 changes from D to B: paid hubs
+start as containers on the first pool host, beside the free hubs, until a server for virtual machines is rented. The AX42
+in Falkenstein is not rented for the launch; it is kept for later. Stronger isolation (gVisor, or the AX42 with virtual
+machines) waits until the number of customers justifies it; until then the risk of the shared kernel that OD-OFR35
+accepts for free hubs is accepted for paid hubs too. OD-OFR35 and HM-D5 of [hosted-mode.md](proposals/hosted-mode.md)
+change so. OD-OFR38 (one door, over a private WireGuard link) applies only when paid hubs move to a server of their own.
+While both plans are on the one server, a change between the free and the paid plans (OFR-012, HMD-029) and a cancel of
+Solo (OD-OFR41) need no move between servers.
+
+OD-OFR47 (3:00 PM PT): shown the senders that the supplier rule leaves: Scaleway Transactional Email (B, the choice of
+R-676), recommended, Cloudflare Email Service (Email Sending), Proton, a mail server of the operator's own, and smaller
+senders in the EU. The recommendation said that Cloudflare would mean one supplier fewer, but that it is newer and that
+its status and limits must be checked before the warnings of a delete rely on it. Asked "Do you want to go ahead with
+Scaleway, or should I check Cloudflare Email Sending's current status first?", the operator answered "Lets just use
+cloudflare" (3:00 PM PT), against the recommendation. Thus OFR-092 sends the automated emails through Cloudflare Email
+Service in place of Scaleway, with DKIM and a record of each bounce, and Proton Mail stays for the mail that people
+write. OFR-069 names Cloudflare as the email supplier on the Privacy page. Not decided: the sending address; a subdomain
+such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.ing` as they are, is proposed. Not checked:
+whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
+the send.
