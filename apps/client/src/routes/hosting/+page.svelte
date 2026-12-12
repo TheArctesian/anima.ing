@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { tick } from 'svelte';
   import { routesApi } from '$lib/application-routes/api';
   import { RoutesStore } from '$lib/application-routes/store.svelte';
   import { catalogueApi } from '$lib/catalogue/api';
@@ -23,13 +24,15 @@
   let machine = $state('');
   // HSE-019: the overview at the top counts the routes too, from a read of its own.
   const routes = new RoutesStore(routesApi(hub), hubIsHosted(hub.address.origin));
-  /** A line of the overview shows its row: the list narrows to its machine and to what needs you, and the row opens. */
-  function show(id: string, row: string): void {
+  /** A line of the overview opens the selected row and focuses its first control. */
+  async function show(id: string, row: string): Promise<void> {
     store.machine = id;
     store.view = 'applications';
     store.search = '';
     store.show = 'needs-you';
     if (!store.open.includes(row)) store.toggle(row);
+    await tick();
+    document.getElementById(`hosting-row-${row}`)?.querySelector('button')?.focus();
   }
   const head = useHead();
   $effect(() => {
@@ -48,7 +51,7 @@
 <!-- The catalogue is the page below Applications (HSE-004); an install from it waits for task H6. -->
 {#snippet install()}<a class="install" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/snippet}
 
-<HostingOverview hosting={store} {routes} now={new Date()} onshow={show} />
+<HostingOverview hosting={store} {routes} now={new Date()} onshow={(id, row) => void show(id, row)} />
 <HostingList {store} oninstall={(id) => { machine = id; picking = true; }} />
 <CataloguePicker store={catalogue} machines={store.places} bind:machine open={picking} onClose={() => { picking = false; }} />
 

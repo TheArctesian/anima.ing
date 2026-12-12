@@ -1,7 +1,7 @@
 import type { ApplicationRoute } from '$lib/application-routes/api';
 import { certificateStatus, needsYou, proofStatus } from '$lib/application-routes/route';
 import { statusLabel } from '$lib/devices/card/card';
-import { placeGroups, type Place } from '../list';
+import { placeGroups, type ApplicationRow, type Place, type PlaceGroup } from '../list';
 import type { ReadStatus } from '../store.svelte';
 
 /** What the sections of Hosting read, as the overview takes it (HSE-019): it reads nothing of its own. */
@@ -61,8 +61,8 @@ function counted(heading: Heading, count: number, total: number, needing: number
   return { ...heading, value: String(count), word: needing > 0 ? needWord(needing) : `of ${String(total)}`, needsYou: needing > 0 };
 }
 
-const applicationRows = (places: readonly Place[]) =>
-  placeGroups(places, { search: '', machine: '', show: 'all', view: 'applications' }).flatMap((group) => group.rows.map((row) => ({ machine: group, row })));
+const applicationGroups = (places: readonly Place[]) =>
+  placeGroups(places, { search: '', machine: '', show: 'all', view: 'applications' });
 
 /** HSE-019: machines up, applications running and routes proven. Models ready waits for the copies of task L1-7 of compute-plan.md. */
 export function figures(reads: Reads): readonly Figure[] {
@@ -71,7 +71,7 @@ export function figures(reads: Reads): readonly Figure[] {
   const down = places.filter((place) => place.state !== 'UP').length;
   const machines = hosting.status === 'ready' ? counted(MACHINES, places.length - down, places.length, down) : pending(MACHINES, hosting.status);
   const read = hosting.status === 'ready' && places.every((place) => place.status !== 'loading');
-  const rows = applicationRows(places).map(({ row }) => row);
+  const rows = applicationGroups(places).flatMap((group) => group.rows);
   const applications = read ? counted(APPLICATIONS, rows.filter((row) => row.running).length, rows.length, rows.filter((row) => row.needsYou).length) : pending(APPLICATIONS, hosting.status);
   const proven = routes.routes.filter((route) => route.proof === 'PROVEN').length;
   const needing = routes.routes.filter((route) => needsYou(route, now)).length;
@@ -91,12 +91,34 @@ export function concerns(reads: Reads): readonly Concern[] {
     if (place.state !== 'UP') lines.push({ key: `machine/${place.id}`, what: place.name, why: statusLabel(place.state), action: { kind: 'device', id: place.id } });
     else if (place.status === 'failed') lines.push({ key: `containers/${place.id}`, what: place.name, why: place.problem, action: { kind: 'read', section: 'hosting' } });
   }
-  for (const { machine, row } of applicationRows(hosting.places)) {
-    if (row.needsYou) lines.push({ key: `row/${row.key}`, what: `${row.name} on ${machine.name}`, why: row.state, action: { kind: 'application', machine: machine.id, row: row.key } });
-  }
+  lines.push(...applicationGroups(hosting.places).flatMap(applicationConcerns));
   if (routes.status === 'failed') lines.push({ key: 'read/routes', what: 'The routes', why: routes.problem, action: { kind: 'read', section: 'routes' } });
   for (const route of routes.routes.filter((each) => needsYou(each, now))) {
     lines.push({ key: `route/${route.id}`, what: route.name, why: routeWhy(route, now), action: { kind: 'route', id: route.id } });
   }
   return lines;
+}
+
+function applicationConcerns(machine: PlaceGroup): Concern[] {
+  const names = new Map<string, ApplicationRow[]>();
+  for (const row of machine.rows) {
+    const namesakes = names.get(row.name) ?? [];
+    namesakes.push(row);
+    names.set(row.name, namesakes);
+  }
+  return machine.rows.filter((row) => row.needsYou).map((row) => ({
+    key: `row/${row.key}`,
+    what: `${row.name} on ${machine.name}${discriminator(row, names.get(row.name) ?? [])}`,
+    why: row.state,
+    action: { kind: 'application', machine: machine.id, row: row.key },
+  }));
+}
+
+function discriminator(row: ApplicationRow, namesakes: readonly ApplicationRow[]): string {
+  if (namesakes.length < 2) return '';
+  if (!row.grouped) return ' · Container';
+  if (row.managedApplicationId === null) return ' · Compose project';
+  const suffix = row.managedApplicationId.slice(-8);
+  const collision = namesakes.some((other) => other.key !== row.key && other.managedApplicationId?.endsWith(suffix));
+  return ` · Managed ${collision ? row.managedApplicationId : `…${suffix}`}`;
 }
