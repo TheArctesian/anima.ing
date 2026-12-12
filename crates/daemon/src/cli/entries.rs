@@ -8,6 +8,13 @@ use std::process::ExitCode;
     windows,
     expect(unused_variables, reason = "both internal entries are Unix only")
 )]
+#[cfg_attr(
+    not(target_os = "linux"),
+    expect(
+        clippy::unused_async,
+        reason = "only the Linux screen-sharing host awaits a result; main awaits the dispatcher on every platform"
+    )
+)]
 pub async fn internal(args: &[String]) -> Option<ExitCode> {
     let (first, rest) = args.split_first()?;
     match first.as_str() {
