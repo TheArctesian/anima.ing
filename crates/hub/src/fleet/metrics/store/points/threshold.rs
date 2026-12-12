@@ -1,5 +1,9 @@
 //! Bounded evidence from the exact device and the current opted-in collection generation.
 
+mod final_fence;
+
+pub use final_fence::{threshold_fixture_decision_is_current, threshold_fixture_scope_retired};
+
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;

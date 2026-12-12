@@ -4,6 +4,8 @@
 mod device_removal;
 mod loaders;
 mod roots;
+#[cfg(any(test, feature = "test-support"))]
+mod threshold_fixture;
 mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
@@ -14,6 +16,8 @@ use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
 pub use roots::{Mutation, Query};
+#[cfg(any(test, feature = "test-support"))]
+pub use threshold_fixture::{FixtureThresholdError, evaluate_threshold_fixture};
 pub use token_revocation::TokenRevocation;
 
 use loaders::{with_devices_loaders, with_field_loaders};
