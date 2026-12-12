@@ -93,6 +93,8 @@ pub struct Inspected {
     pub never_started: bool,
     /// Verified network identity, policy and attachments for every candidate container.
     pub network_verified: bool,
+    /// Complete socket/allocation read excluding only these exact candidate IDs.
+    pub bindings_uncontested: bool,
     pub images: Vec<Image>,
     pub complete_ports: Vec<Port>,
 }
@@ -132,7 +134,12 @@ pub trait DisposableProvider {
     ///
     /// # Errors
     /// The record could not be established.
-    fn record(&mut self, approved: &Approved, attempt: [u8; 16]) -> Result<(), Refusal>;
+    fn record(
+        &mut self,
+        approved: &Approved,
+        attempt: [u8; 16],
+        deadline: Instant,
+    ) -> Result<(), Refusal>;
 
     /// Create the reviewed candidate without starting workloads or attaching volumes.
     ///
@@ -223,28 +230,39 @@ impl Admission {
             return Err(Refusal::OutcomeUnconfirmed);
         }
         files::checked(approved, files)?;
-        let before = provider.observe(&proof.target, proof.expires.min(lease_end))?;
-        if before.generation != proof.generation {
-            return Err(Refusal::PolicyChanged);
-        }
-        validate(&before, &proof.target)?;
-        if Instant::now() >= proof.expires.min(lease_end) {
-            return Err(Refusal::CheckExpired);
-        }
+        let deadline = proof.expires.min(lease_end);
+        let generation = proof.generation.clone();
+        validate_again(provider, &approved.target, &generation, deadline)?;
         self.proof = None;
-        provider.record(approved, attempt)?;
+        provider.record(approved, attempt, deadline)?;
+        validate_again(provider, &approved.target, &generation, deadline)?;
         let created = provider.create_only(approved, attempt, lease_end)?;
         let inspected = provider.inspect(&created, lease_end)?;
-        verify(
-            (&inspected, &created),
-            approved,
-            (&before.generation, attempt),
-        )?;
+        verify((&inspected, &created), approved, (&generation, attempt))?;
         if Instant::now() >= lease_end {
             return Err(Refusal::OutcomeUnconfirmed);
         }
         provider.start_exact(&inspected, lease_end)
     }
+}
+
+fn validate_again(
+    provider: &mut impl DisposableProvider,
+    target: &Target,
+    expected: &Generation,
+    deadline: Instant,
+) -> Result<(), Refusal> {
+    if Instant::now() >= deadline {
+        return Err(Refusal::CheckExpired);
+    }
+    let current = provider.observe(target, deadline)?;
+    if Instant::now() >= deadline {
+        return Err(Refusal::CheckExpired);
+    }
+    if &current.generation != expected {
+        return Err(Refusal::PolicyChanged);
+    }
+    validate(&current, target)
 }
 
 fn validate(inventory: &Inventory, target: &Target) -> Result<(), Refusal> {
@@ -290,6 +308,7 @@ fn verify(
         || !inspected.volumes_absent
         || !inspected.never_started
         || !inspected.network_verified
+        || !inspected.bindings_uncontested
         || inspected.images != approved.images
         || inspected.complete_ports != approved.target.ports
     {
