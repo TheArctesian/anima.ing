@@ -65,8 +65,8 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_application_source",
             Access::Read,
             Effect::Reads,
-            "Read where a managed application's Compose file comes from: the repository ID, the path, the branch, the applied commit, how it follows the branch and a commit that waits or is held. No file text is returned. Changing the source belongs to the signed-in operator.",
-        ).returns(&[("source", "object", "The source, or null when the application was not installed from a repository.")])
+            "Read where a managed application's Compose file comes from: the repository ID, the path, the branch, the last queued commit, follow policy, saved check time and a commit that waits or is held. Completion is separate from the source record. No file text is returned. Changing the source belongs to the signed-in operator.",
+        ).returns(&[("source", "object", "The stored source metadata, or null when no repository source is recorded. commit is the last queued SHA. A pending SHA can be retained when problem is present.")])
     } else if tool == DeviceTool::ApplicationBack {
         Definition::new::<Application>(
             "anima_application_back",
