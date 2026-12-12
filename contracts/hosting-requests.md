@@ -81,3 +81,46 @@ CLI `domain connect/zones/status` and MCP `anima_domain_connect`,
 `anima_domain_zones` and `anima_domain_status` call those Hub operations. All
 clients use the same scoped status. The browser handles enrollment. Later
 steps keep provider change approval and public route consent separate.
+
+## H116 manual ingress guidance
+
+An operator-confirmed H115 manual connection can receive ingress guidance
+while its DNS verification is pending. An unconfirmed or expired connection
+draft cannot advance. The first mode is `MANUAL_DNS`. Public-origin probes,
+CNAME targets and Cloudflare tunnel enrollment require separately approved
+contracts. The Hub exposes these unavailable modes with fixed reasons.
+
+`prepareHostingDomainIngress` takes the opaque connection ID, requested mode
+and expected current ingress revision when one exists. The Hub derives the
+selected zone and target from its own state. `hostingDomainIngress` reads the
+selection and the caller's scoped request result. These operations accept no
+arbitrary destination or credentials. A write-scoped key with explicit
+`HOSTING_DOMAIN_REQUEST` can prepare and inspect only for its own confirmed
+connection, under the same account. Unknown and foreign requests have the
+same absence. The CLI `domain ingress/inspect` and MCP
+`anima_domain_ingress` and `anima_domain_inspect` use those operations. MCP
+preparation follows Ask policy and status follows scoped Read policy.
+
+`selectHostingDomainIngress` requires the signed-in, write-scoped operator's
+same-origin browser. This guidance-only confirmation requires no new TOTP.
+It binds the exact request, expected revision, selected zone, mode and target
+digest. Recheck the requester, operator session, account, expiry and current
+configuration under ordered locks. Commit one versioned selection and receipt
+together. Revocation prevents approval of a pending proposal and removes the
+requester's access. A current operator can still read or replay the exact
+committed receipt. A replacement requires a new reviewed proposal and never
+rebinds an older request.
+
+A configured globally routable public routing address can produce A or AAAA
+guidance for a future exact route name under the selected zone. The route
+determines the owner name. Bind the canonical IPv4 or IPv6 bytes, approved
+configuration source, relevant listener configuration and explicit missing
+or disabled states in a versioned digest stable across restarts. If an
+eligible target is absent, return unconfigured without a record value.
+Guidance does not specify apex or wildcard records.
+
+Preparation, selection and inspection make zero outbound connections.
+Report DNS proof, origin reachability, certificate and serving separately as
+pending or unknown until approved operations observe them. The selection
+does not change DNS, create or expose a route, grant consent or issue a
+certificate.

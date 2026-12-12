@@ -497,6 +497,9 @@ R-NEW-hostinghandoffcontract and R-NEW-hostingdomainscope approve the
 [Hosting requests contract](../../contracts/hosting-requests.md) for H65 and H115.
 H65 reviews each real action before enabling it. H115 starts with manual verification.
 Its read-only Cloudflare enrollment waits for proof of provider scope to the selected zone.
+R-NEW-hostingmanualingress approves H116 manual guidance and the bounded
+permission extension. Browser confirmation changes only the reviewed guidance.
+Public-origin verification and Cloudflare tunnel enrollment stay gated.
 
 The comparison used dev at `81500a4e8`. Read [the key restrictions](../../crates/hub/src/fleet/access/guard/refused.rs),
 [the CLI](../../crates/anima-cli/src/cli/fleet.rs) and [the MCP definitions](../../crates/anima-cli/src/mcp/tools/devices.rs).
