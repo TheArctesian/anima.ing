@@ -1,6 +1,6 @@
 use std::sync::{
     Arc,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicUsize, Ordering},
 };
 
 use anima_hub::clock::Clock;
@@ -216,17 +216,19 @@ async fn h65_idle_expired_login_cannot_be_approved_by_a_fresh_browser(pool: PgPo
 }
 
 struct SubmissionClock {
-    started: AtomicBool,
+    reads: AtomicUsize,
     before: DateTime<Utc>,
     deadline: DateTime<Utc>,
 }
 
 impl Clock for SubmissionClock {
     fn now(&self) -> DateTime<Utc> {
-        if self.started.swap(true, Ordering::Relaxed) {
-            self.deadline
-        } else {
+        // Query admission, the root guard and approval's initial check use
+        // the start time. The next sample is the final submission deadline.
+        if self.reads.fetch_add(1, Ordering::Relaxed) < 3 {
             self.before
+        } else {
+            self.deadline
         }
     }
 }
@@ -246,7 +248,7 @@ async fn h65_idle_deadline_during_browser_submission_rolls_back_job_and_factor(p
         &pool,
         before,
         Arc::new(SubmissionClock {
-            started: AtomicBool::new(false),
+            reads: AtomicUsize::new(0),
             before,
             deadline: before + TimeDelta::seconds(1),
         }),
