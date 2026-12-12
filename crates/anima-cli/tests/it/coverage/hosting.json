@@ -60,7 +60,7 @@
     {"task": "H122", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Backup and restore design deferred under separate approval"},
     {"task": "H123", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Volume browsing deferred under separate approval"},
     {"task": "H124", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Access lists and redacted events deferred under separate approval"},
-    {"task": "H125", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Host-process sampling and thresholds deferred under separate approval"},
+    {"task": "H125", "hub": ["Query.deviceThresholdAlerts", "Mutation.prepareDeviceThresholdChange", "Query.deviceThresholdChange", "Query.deviceThresholdReview", "Mutation.approveDeviceThresholdChange"], "cli": ["device threshold list", "device threshold prepare", "device threshold prepare create", "device threshold prepare update", "device threshold prepare mute", "device threshold prepare clear-mute", "device threshold status"], "mcp": ["anima_device_threshold_list", "anima_device_threshold_prepare", "anima_device_threshold_status"], "ui": "Disposable device evidence and independent Browser approval", "state": "discovery", "gap": "Visual checks follow the scoped CLI and MCP. Host-process thresholds, production profile attestation and delivery remain separately gated."},
     {"task": "H126", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Training and export deferred under separate approval"}
   ],
   "pending": [

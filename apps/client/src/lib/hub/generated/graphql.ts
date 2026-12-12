@@ -209,6 +209,7 @@ export type ApiKeyInput = {
   applicationConfiguration?: Array<ApplicationConfigurationScopeInput> | null | undefined;
   /** Exact verified applications and machines for an opted-in agent key (H82). */
   applicationHistory?: Array<ApplicationHistoryScopeInput> | null | undefined;
+  deviceThresholdScope?: DeviceThresholdScopeInput | null | undefined;
   /** Required; at most one year from now (D-23). */
   expiresAt: string;
   /** Required; it cannot change later (operator, 2026-11-13, LOG-012 to LOG-020; ruling number to be assigned) (LOG-015). */
@@ -1037,6 +1038,34 @@ export type DeviceSort =
   | 'STATUS'
   | 'UPTIME';
 
+export type DeviceThresholdEvidenceState =
+  | 'ABOVE'
+  | 'BELOW'
+  | 'MIXED'
+  | 'STALE'
+  | 'UNKNOWN';
+
+export type DeviceThresholdMetric =
+  | 'CPU'
+  | 'MEMORY';
+
+export type DeviceThresholdOperation =
+  | 'CLEAR_MUTE'
+  | 'CREATE'
+  | 'MUTE'
+  | 'UPDATE';
+
+export type DeviceThresholdRequestState =
+  | 'APPROVED'
+  | 'EXPIRED'
+  | 'INELIGIBLE'
+  | 'PENDING';
+
+export type DeviceThresholdScopeInput = {
+  deviceId: string;
+  expiresAt: string;
+};
+
 export type DispatchWorkflowInput = {
   /** A branch of this repository. */
   branch: string;
@@ -1425,6 +1454,8 @@ export type KeyPermission =
   | 'DEVICE_LEASE'
   /** May call setDevicePolicy (CAP-010). */
   | 'DEVICE_POLICY'
+  /** Read the thresholds of exactly one opted-in disposable device (H125). */
+  | 'DEVICE_THRESHOLD_REQUEST'
   /** Prepare and read a scoped Hosting domain connection request (H115). */
   | 'HOSTING_DOMAIN_REQUEST'
   /** Prepare and follow this key's own Hosting requests (H65). */
@@ -3885,6 +3916,29 @@ export type HostingVolumeDetailQueryVariables = Exact<{
 
 export type HostingVolumeDetailQuery = { containerStorage: { volumes: Array<{ name: string, driver: string, size: string, containerCount: number | null, containers: Array<string>, observedConsumers: Array<{ containerId: string, name: string }> }> } };
 
+export type DeviceThresholdMachineAlertsQueryVariables = Exact<{
+  device: string;
+}>;
+
+
+export type DeviceThresholdMachineAlertsQuery = { deviceThresholdAlerts: Array<{ id: string, revision: string, metric: DeviceThresholdMetric, thresholdBasisPoints: number, muteUntil: string | null, deliveryMuted: boolean, incident: { id: string, openedWindowEnd: string } | null, evidence: { state: DeviceThresholdEvidenceState, windowEnd: string | null, observedAt: string | null, expectedSlots: number, observedSlots: number, minuteMeansPercent: Array<number | null> } }> };
+
+export type DeviceThresholdRequestReviewQueryVariables = Exact<{
+  id: string;
+}>;
+
+
+export type DeviceThresholdRequestReviewQuery = { deviceThresholdReview: { metric: DeviceThresholdMetric | null, previousThresholdBasisPoints: number | null, proposedThresholdBasisPoints: number | null, previousMuteUntil: string | null, proposedMuteUntil: string | null, destinationIds: Array<string>, approvalIntent: string | null, request: { id: string, deviceId: string, ruleId: string | null, ruleRevision: string | null, revision: string, operation: DeviceThresholdOperation, state: DeviceThresholdRequestState, expiresAt: string } } };
+
+export type DeviceThresholdApprovalForReviewMutationVariables = Exact<{
+  id: string;
+  revision: string;
+  intent: string;
+}>;
+
+
+export type DeviceThresholdApprovalForReviewMutation = { approveDeviceThresholdChange: { id: string, deviceId: string, ruleId: string | null, ruleRevision: string | null, revision: string, operation: DeviceThresholdOperation, state: DeviceThresholdRequestState, expiresAt: string } };
+
 export type LinkDevicesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -5105,6 +5159,9 @@ export const HostingInstallObservationDocument = {"kind":"Document","definitions
 export const HostingRecordedApplicationSourceDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingRecordedApplicationSource"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"applicationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applicationSource"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"applicationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"applicationId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applicationId"}},{"kind":"Field","name":{"kind":"Name","value":"repository"}},{"kind":"Field","name":{"kind":"Name","value":"path"}},{"kind":"Field","name":{"kind":"Name","value":"branch"}},{"kind":"Field","name":{"kind":"Name","value":"commit"}},{"kind":"Field","name":{"kind":"Name","value":"follow"}},{"kind":"Field","name":{"kind":"Name","value":"pending"}},{"kind":"Field","name":{"kind":"Name","value":"held"}},{"kind":"Field","name":{"kind":"Name","value":"checkedAt"}},{"kind":"Field","name":{"kind":"Name","value":"problem"}}]}}]}}]} as unknown as DocumentNode<HostingRecordedApplicationSourceQuery, HostingRecordedApplicationSourceQueryVariables>;
 export const HostingAppliedRepositorySourceDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingAppliedRepositorySource"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"applicationId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"deviceId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"applicationAppliedSource"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"applicationId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"applicationId"}}},{"kind":"Argument","name":{"kind":"Name","value":"deviceId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"deviceId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"commit"}},{"kind":"Field","name":{"kind":"Name","value":"settledAt"}}]}}]}}]} as unknown as DocumentNode<HostingAppliedRepositorySourceQuery, HostingAppliedRepositorySourceQueryVariables>;
 export const HostingVolumeDetailDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingVolumeDetail"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"deviceId"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"containerStorage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"deviceId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"deviceId"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"volumes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"driver"}},{"kind":"Field","name":{"kind":"Name","value":"size"}},{"kind":"Field","name":{"kind":"Name","value":"containerCount"}},{"kind":"Field","name":{"kind":"Name","value":"containers"}},{"kind":"Field","name":{"kind":"Name","value":"observedConsumers"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"containerId"}},{"kind":"Field","name":{"kind":"Name","value":"name"}}]}}]}}]}}]}}]} as unknown as DocumentNode<HostingVolumeDetailQuery, HostingVolumeDetailQueryVariables>;
+export const DeviceThresholdMachineAlertsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"DeviceThresholdMachineAlerts"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"device"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deviceThresholdAlerts"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"deviceId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"device"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"metric"}},{"kind":"Field","name":{"kind":"Name","value":"thresholdBasisPoints"}},{"kind":"Field","name":{"kind":"Name","value":"muteUntil"}},{"kind":"Field","name":{"kind":"Name","value":"deliveryMuted"}},{"kind":"Field","name":{"kind":"Name","value":"incident"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"openedWindowEnd"}}]}},{"kind":"Field","name":{"kind":"Name","value":"evidence"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"windowEnd"}},{"kind":"Field","name":{"kind":"Name","value":"observedAt"}},{"kind":"Field","name":{"kind":"Name","value":"expectedSlots"}},{"kind":"Field","name":{"kind":"Name","value":"observedSlots"}},{"kind":"Field","name":{"kind":"Name","value":"minuteMeansPercent"}}]}}]}}]}}]} as unknown as DocumentNode<DeviceThresholdMachineAlertsQuery, DeviceThresholdMachineAlertsQueryVariables>;
+export const DeviceThresholdRequestReviewDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"DeviceThresholdRequestReview"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"deviceThresholdReview"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"requestId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"request"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"deviceId"}},{"kind":"Field","name":{"kind":"Name","value":"ruleId"}},{"kind":"Field","name":{"kind":"Name","value":"ruleRevision"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"operation"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}},{"kind":"Field","name":{"kind":"Name","value":"metric"}},{"kind":"Field","name":{"kind":"Name","value":"previousThresholdBasisPoints"}},{"kind":"Field","name":{"kind":"Name","value":"proposedThresholdBasisPoints"}},{"kind":"Field","name":{"kind":"Name","value":"previousMuteUntil"}},{"kind":"Field","name":{"kind":"Name","value":"proposedMuteUntil"}},{"kind":"Field","name":{"kind":"Name","value":"destinationIds"}},{"kind":"Field","name":{"kind":"Name","value":"approvalIntent"}}]}}]}}]} as unknown as DocumentNode<DeviceThresholdRequestReviewQuery, DeviceThresholdRequestReviewQueryVariables>;
+export const DeviceThresholdApprovalForReviewDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"DeviceThresholdApprovalForReview"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"revision"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"intent"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"approveDeviceThresholdChange"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"requestId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}},{"kind":"Argument","name":{"kind":"Name","value":"expectedRevision"},"value":{"kind":"Variable","name":{"kind":"Name","value":"revision"}}},{"kind":"Argument","name":{"kind":"Name","value":"approvalIntent"},"value":{"kind":"Variable","name":{"kind":"Name","value":"intent"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"deviceId"}},{"kind":"Field","name":{"kind":"Name","value":"ruleId"}},{"kind":"Field","name":{"kind":"Name","value":"ruleRevision"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"operation"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<DeviceThresholdApprovalForReviewMutation, DeviceThresholdApprovalForReviewMutationVariables>;
 export const LinkDevicesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"LinkDevices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"linkDevices"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"key"}},{"kind":"Field","name":{"kind":"Name","value":"fingerprint"}},{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"address"}},{"kind":"Field","name":{"kind":"Name","value":"path"}},{"kind":"Field","name":{"kind":"Name","value":"relay"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"streams"}}]}}]}}]} as unknown as DocumentNode<LinkDevicesQuery, LinkDevicesQueryVariables>;
 export const LinkRelayDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"LinkRelay"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"linkRelay"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"relay"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodes"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}}]}},{"kind":"Field","name":{"kind":"Name","value":"next"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"name"}},{"kind":"Field","name":{"kind":"Name","value":"nodes"}},{"kind":"Field","name":{"kind":"Name","value":"kind"}}]}},{"kind":"Field","name":{"kind":"Name","value":"moveStartedAt"}}]}}]}}]} as unknown as DocumentNode<LinkRelayQuery, LinkRelayQueryVariables>;
 export const CreateLinkInviteDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"CreateLinkInvite"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"name"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createLinkInvite"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"name"},"value":{"kind":"Variable","name":{"kind":"Name","value":"name"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"invite"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}}]}}]}}]} as unknown as DocumentNode<CreateLinkInviteMutation, CreateLinkInviteMutationVariables>;

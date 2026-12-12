@@ -4,6 +4,7 @@
 mod device_removal;
 mod loaders;
 mod roots;
+mod threshold_fixture;
 mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
@@ -14,6 +15,8 @@ use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
 pub use roots::{Mutation, Query};
+#[cfg(any(test, feature = "test-support"))]
+pub use threshold_fixture::{FixtureThresholdError, evaluate_threshold_fixture};
 pub use token_revocation::TokenRevocation;
 
 use loaders::{with_devices_loaders, with_field_loaders};
@@ -265,6 +268,10 @@ pub fn harden<Q, M, S>(
     production: bool,
 ) -> SchemaBuilder<Q, M, S> {
     let builder = builder
+        .data(threshold_fixture::issuer())
+        .data(threshold_fixture::ProjectionBudget::new())
+        .data(threshold_fixture::ReviewTime::new())
+        .extension(threshold_fixture::Limits)
         .limit_depth(MAX_DEPTH)
         .limit_complexity(MAX_COMPLEXITY)
         .extension(RequestSpan)

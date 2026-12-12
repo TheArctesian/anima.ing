@@ -4,6 +4,7 @@ mod deliveries;
 mod outbox;
 mod rows;
 mod settings;
+mod threshold_fixture;
 
 pub(super) use channels::{
     channel_for_update, delete_channel, insert_channel, list_channels, on_by_default,
@@ -21,3 +22,8 @@ pub(super) use outbox::{
     claim_due, delete_finished_before, give_up, insert_outbox, mark_sent, reschedule,
 };
 pub(super) use settings::{installation_settings, write_installation_settings};
+
+pub(crate) use threshold_fixture::{
+    FixtureDestination, Notice, ThresholdFixtureIntent, enqueue_threshold_fixture,
+    lock_reviewed_destinations,
+};

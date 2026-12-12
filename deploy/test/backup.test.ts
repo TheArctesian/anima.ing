@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from "node:path";
 import { BACKUP, DATABASE, RESTORE_CHECK, backUp, createDatabase, owner, shimDirectory, backupFiles, resetSample, run, state, tearDownSample, toolDirectory } from "./backup-fixture.ts";
 import { finish } from "./finished-process.ts";
+import { seedThresholdRows, thresholdTables } from "./backup/threshold.ts";
 
 if (process.platform !== "win32") beforeEach(resetSample);
 if (process.platform !== "win32") afterAll(tearDownSample);
@@ -69,6 +70,22 @@ describe.skipIf(process.platform === "win32")("backup.sh files (DB-007, VPS-006)
     await backUp({ ANIMA_BACKUP_DIR: nested });
     expect(statSync(nested).mode & 0o777).toBe(0o700);
   });
+});
+
+test.skipIf(process.platform === "win32")("H125: the dump keeps threshold schemas but leaves fixture authority and evidence behind", async () => {
+  await seedThresholdRows();
+  const path = await backUp();
+  const listed = await finish([join(toolDirectory(), "pg_restore"), "--list", path]);
+  expect(listed.exitCode).toBe(0);
+  const counts = readFileSync(`${path}.counts`, "utf8");
+  expect(counts).toContain("access.api_tokens 1");
+  expect(counts).toContain("checks.threshold_rules 1");
+  for (const table of thresholdTables) {
+    expect(counts).not.toContain(table);
+    expect(listed.stdout).toContain(`TABLE ${table.replace(".", " ")} anima_owner`);
+    expect(listed.stdout).not.toContain(`TABLE DATA ${table.replace(".", " ")} anima_owner`);
+  }
+  expect((await run(RESTORE_CHECK, [path])).exitCode).toBe(0);
 });
 
 describe.skipIf(process.platform === "win32")("backup.sh failures (DB-007)", () => {

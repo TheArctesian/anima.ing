@@ -16,20 +16,10 @@ pub(super) fn tick() -> Option<Tick> {
     use std::sync::OnceLock;
 
     static GENERATION: OnceLock<Uuid> = OnceLock::new();
-    use nix::time::{ClockId, clock_gettime};
-
-    #[cfg(target_os = "linux")]
-    let clock = ClockId::CLOCK_BOOTTIME;
-    // Apple's CLOCK_MONOTONIC_RAW calls mach_continuous_time, which includes sleep.
-    #[cfg(target_os = "macos")]
-    let clock = ClockId::from_raw(nix::libc::CLOCK_MONOTONIC_RAW);
-    let time = clock_gettime(clock).ok()?;
+    let nanoseconds = crate::clock::continuous_tick()?;
     Some(Tick {
         generation: *GENERATION.get_or_init(Uuid::now_v7),
-        nanoseconds: time
-            .tv_sec()
-            .checked_mul(1_000_000_000)?
-            .checked_add(time.tv_nsec())?,
+        nanoseconds,
     })
 }
 

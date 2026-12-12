@@ -190,6 +190,17 @@ pub async fn lock_metrics_source(
     store::lock_metrics_source(conn, id).await
 }
 
+/// Reads the exact threshold source generation under the device lock (H125).
+///
+/// # Errors
+/// `NotFound` for a removed device, or `Database` if it could not be read.
+pub async fn threshold_source_generation(
+    conn: &mut PgConnection,
+    id: DeviceId,
+) -> Result<uuid::Uuid, Error> {
+    store::threshold_source_generation(conn, id).await
+}
+
 /// Sets the device's metrics source to `daemon` in the caller's transaction, which stops SSH
 /// collection for it, and returns the device's name (MET-011, R-092 D-7).
 ///

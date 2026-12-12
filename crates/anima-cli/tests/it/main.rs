@@ -14,6 +14,8 @@ mod hosting_machine;
 mod hosting_readiness;
 mod hosting_requests;
 mod hosting_route_requests;
+#[path = "hosting/threshold.rs"]
+mod hosting_threshold;
 mod hub_records;
 mod kit;
 mod mcp;

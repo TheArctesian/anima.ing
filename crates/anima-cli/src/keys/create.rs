@@ -167,6 +167,7 @@ impl CreateArgs {
                     })
                     .collect()
             }),
+            device_threshold_scope: None,
             expires_at,
         }
     }

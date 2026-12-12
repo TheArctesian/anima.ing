@@ -1004,7 +1004,7 @@ pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>
 
 Metrics ingest may pass an optional `jobs::ConfigurationReport` in the existing `jobs::report_in` transaction after verifying the untouched signed body and locking the same current confirmed key and bearer deadline. The proof carries the typed service projection, confirmed `KeyId` and the observed bearer deadline. Mutable setup and generic report data never carry that typed member.
 
-During existing exact-device enrollment replacement and revoke, Metrics may call `work::jobs::invalidate_application_configuration(conn: &mut PgConnection, device: DeviceId) -> Result<(), sqlx::Error>`. This retires only H89 provenance and grants in the caller’s transaction. Jobs has no new Metrics read or lock. See [the H89 contract](hosting-application-configuration.md).
+During existing exact-device enrollment replacement and revoke, Metrics may call `work::jobs::invalidate_application_configuration(conn: &mut PgConnection, device: DeviceId) -> Result<(), sqlx::Error>`. This retires H89 provenance and grants and, on the disposable H87 profile, retires exact applied-source evidence in the caller’s transaction. Jobs has no new Metrics read or lock. See [the H89 contract](hosting-application-configuration.md).
 
 ### H92 follow custody
 
@@ -1038,3 +1038,9 @@ as existing H89 cleanup. Other version-changing claims invalidate the former
 record before dispatch. An exact old replay cannot publish it. The bearer
 deadline fences initial acceptance, and routine renewal keeps an accepted
 settlement within the same installed lifetime. This change is disposable only.
+
+## H125 disposable threshold evidence
+
+R-NEW-hostingthresholds adds `devices::threshold_source_generation(&mut PgConnection, DeviceId) -> Result<Uuid, devices::Error>`. It reads under the device lock. Metrics owns `ThresholdMetric` (CPU or memory), `ThresholdWindow` (exact generation, window end, three optional minute sums and observed slot count) and `seal_threshold_window(&mut PgConnection, (DeviceId, ThresholdMetric), (Uuid, &dyn Clock)) -> Result<Option<ThresholdWindow>, metrics::Error>`. Metrics retains generation ownership and only projects the exact current sealed evidence under the caller's transaction. The Hub fixture wiring calls Metrics before Checks in one transaction. Checks owns rule evaluation and incident retirement. Notifications stores synthetic intentions outside its dispatch tables. After the decision writes, Metrics rechecks the exact enrollment, authoritative clock and window age before the fixture commits. This step adds no new domain import edge or public GraphQL root.
+
+In the disposable K1 approval, Access locks the exact originating credential and independent same-origin Browser session. Metrics locks the current fixture profile. Checks owns the inert request, exact rule mutation, durable approval receipt and reviewed destination pins. Notifications supplies typed `FixtureDestination` values from its own fixed fixture grant registry under row locks. The browser action locks and revalidates this projection through commit. The disposable preparation stores an issuing boot fingerprint, and the intent uses the same suspend-aware monotonic primitive as the independent K10 grant. K10 grant generation and authorization remain unchanged. The Checks scheduler passes only these persisted pinned generations to Notifications. A missing or retired grant has no authority in this interface. A replacement with the same channel ID requires exact review before enqueue. There is no generic Check or Maintenance action or connection to the ordinary sender.

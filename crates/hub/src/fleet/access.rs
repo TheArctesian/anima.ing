@@ -50,6 +50,7 @@ pub use guard::{
 };
 pub use identity::{Identity, client_addr, identify, identify_connection, operator_for_token};
 pub use keys::Permission;
+pub(crate) use keys::device_threshold;
 pub use layer::{Edge, permitted_networks_layer};
 pub use login::browser_ticket::{BrowserTickets, TICKET_BYTES};
 pub use login::hosted::{BrowserSession, HostedDevice, sign_in_hosted, sign_in_hosted_browser};

@@ -13,6 +13,7 @@ mod metrics;
 pub mod model;
 mod os_update;
 mod read;
+pub mod thresholds;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 

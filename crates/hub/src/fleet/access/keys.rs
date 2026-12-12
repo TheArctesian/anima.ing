@@ -4,6 +4,7 @@
 //! LOG-005, LOG-015, D-23, P3-004).
 
 mod configuration;
+pub(crate) mod device_threshold;
 mod graphql;
 mod history;
 mod permission;
