@@ -87,7 +87,7 @@ for (const mode of MODES) {
     await hostingScreen(page, mode);
     const [target, redirect] = inventory.routes;
     if (target === undefined || redirect === undefined) throw new Error('The fixture needs a web route and redirect');
-    const rows = inventory.routes.map((each) => each.id === redirect.id ? { ...each, redirectTo: `https://${target.name}/library` } : each);
+    const rows = inventory.routes.map((each) => each.id === redirect.id && each.redirectTo !== null ? { ...each, redirectTo: `https://${target.name}/library` } : each);
     const mutations = await injectInventory(page, rows, target.id);
     await page.goto(`${HUB_ORIGIN}/hosting/routes`);
     await page.getByRole('button', { name: new RegExp(target.name) }).press('Enter');
