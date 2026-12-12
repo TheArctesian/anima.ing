@@ -35,6 +35,22 @@ pub(in crate::work::jobs) async fn bound(
     .await?)
 }
 
+pub(in crate::work::jobs) async fn bound_locked(
+    conn: &mut PgConnection,
+    application: Uuid,
+    device: DeviceId,
+) -> Result<bool, Error> {
+    let id: Option<Uuid> = sqlx::query_scalar(
+        "SELECT application_id FROM jobs.application_machines
+         WHERE application_id = $1 AND device_id = $2 FOR SHARE",
+    )
+    .bind(application)
+    .bind(device)
+    .fetch_optional(conn)
+    .await?;
+    Ok(id.is_some())
+}
+
 pub(in crate::work::jobs) async fn insert(
     conn: &mut PgConnection,
     job: JobId,

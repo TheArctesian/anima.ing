@@ -5,9 +5,15 @@ mod basics;
 mod catalogue;
 mod containers;
 mod coverage;
+mod domains;
 mod end_to_end;
 mod fleet;
+#[path = "hosting/machine.rs"]
+mod hosting_machine;
+#[path = "hosting/readiness.rs"]
+mod hosting_readiness;
 mod hosting_requests;
+mod hosting_route_requests;
 mod hub_records;
 mod kit;
 mod mcp;

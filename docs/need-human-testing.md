@@ -155,6 +155,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-316 | Clean up a machine from Hosting > Machines and with `anima containers prune`; volumes stay (task H11, HOST-023) | A hub and a desktop application of the branch `hosted/h11-editor-cleanup`, one machine with Docker, SSH and Manage applications on | Open |
 | HT-261 | The Catalogue says on which machine an entry can run and why not, and Install names the first that fits (task H56, HSE-023) | A hub and a desktop application of the branch `hosted/h56-catalogue-fit`, one machine with Docker and SSH on, one with SSH on and no Docker, and one that is offline | Open |
+| HT-NEW-h98discoveredmodels | Find models on one machine, read the scan result and use one GGUF in its source folder (H98) | Anima Nightly with H98, a disposable test Hub, an enrolled machine with two disposable model files in an allowed folder | Open |
+| HT-NEW-h99runtimevalidation | Validate one loaded copy with the fixed runtime request and read its combination (H99) | Anima Nightly with H99, a disposable test Hub, a ready copy on an enrolled runtime, and one unloaded copy | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
@@ -11675,3 +11677,182 @@ tested catalogue recipe and only the network settings approved for that test.
 4. Try a second request after changing the target's settings. Check that the
    old request cannot queue work. Use an ordinary key and check that it cannot
    prepare a request or read the scoped receipt.
+
+## HT-NEW-h109privatependingroute — Review a pending private route from Hosting (H109)
+
+Status: Open. Related: H109 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the private route request contract](../contracts/hosting-route-requests.md).
+
+Use a disposable self-hosted Hub and one authorized test machine with a managed
+application that has a running, published host TCP port. Use a test hostname.
+The synthetic tests exercise identity, port and address evidence, exact request
+scope, and review at desktop and phone widths. Check the whole workflow with
+the actual machine and Nightly shell.
+
+1. Prepare the route as an opted-in key using `anima route add --prepare` with
+   the exact managed app, device and published port. Read the same request in
+   MCP. Check that a sibling key cannot read it.
+2. Open the request link in a separately signed-in browser. Compare the app,
+   machine, hostname, port, access and any same-site warning. Use the same code
+   as sign-in once and confirm the request still awaits approval.
+3. Use a fresh authenticator code and confirm the same route ID in the browser,
+   CLI and MCP. Refresh the request and confirm one route row and a proof blocker.
+   Leave actual DNS, proof and certificates untouched.
+4. Prepare another test request. Change only the test application's published
+   port before reviewing it. Confirm that approval refuses the changed target.
+
+## HT-NEW-h111routeproof — Compare one route proof and next blocker (H111)
+
+Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly and a disposable Hub with a designated pending route.
+
+1. Open the route in Hosting. Compare its exact ID, unchecked proof and
+   reported serving blocker with `route show --diagnose` and
+   `anima_route_get` with `diagnose: true`.
+2. Have the signed-in operator choose Check now for this test route after
+   confirming the test hostname and its DNS settings. Check that the route
+   reports the new check time and a supported outcome. Compare the three
+   read surfaces again. For a check without proof, the copy leaves the cause unknown.
+3. Verify a read key can inspect the saved observation and still receives
+   a refusal for the direct check mutation. Confirm that the agent read
+   leaves the existing check timestamp unchanged.
+## HT-NEW-h115manualconnection — Manual domain selection from Anima Nightly (H115)
+
+Status: Open. Related: H115 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), OD-HOST-72,
+and [Hosting requests](../contracts/hosting-requests.md).
+
+Use Anima Nightly with the H115 client and an isolated Hub running the matching version. Sign in to
+the test Hub from Nightly and separately in a system browser with the browser operator account.
+Use the reserved DNS name `example.test` and stop at the pending proof screen.
+
+1. In Nightly open Hosting, then Routes. Select Connect a domain, enter `example.test`, and press
+   Prepare manual connection. Expected: the normal Nightly sidebar remains in place and
+   Review in browser is available.
+2. Open Review in browser. Expected: the system browser opens the same Hub at the request path.
+   The review shows the exact proposed zone `example.test` and its confirmation button.
+3. Confirm the manual zone. Expected: the entered zone is still `example.test` and the browser
+   reports Waiting for DNS proof. Return to Connect a domain and check the zone is listed there.
+4. Refresh the Manual zones list in Nightly. Expected: the original requester sees the same zone
+   waiting for DNS proof. For a request prepared using the CLI or MCP, use that same credential
+   to check the request ID and pending proof state.
+
+Result: Open.
+
+## HT-NEW-h116manualingress — Manual domain ingress from Anima Nightly (H116)
+
+Status: Open. Related: H116 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
+[Hosting requests](../contracts/hosting-requests.md).
+
+Use Anima Nightly and a system browser with separate sessions on an isolated Hub running H116.
+Use the reserved zone `example.test` from the H115 check. Leave the test Hub's public address unset.
+
+1. From Hosting › Routes, open the selected test zone and choose Configure ingress. Confirm the
+   Nightly sidebar stays visible. Choose Prepare manual ingress.
+2. Open Review in browser. Check that the signed-in browser shows the same Hub, the exact zone and
+   Manual DNS with Target unconfigured. Confirm the proposed manual guidance.
+3. Check that DNS proof says Pending and that origin reachability, certificate and serving each
+   say Unknown. Return to the ingress page and verify the selected guidance is listed.
+
+Result: Open.
+
+## HT-NEW-h117manualpreview — Wildcard DNS preview from Anima Nightly (H117)
+
+Status: Open. Related: H117 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
+[the approved preview contract](../contracts/hosting-requests.md#h117-manual-wildcard-preview-revision-1).
+
+Use an isolated H117 Hub with an explicit test public hostname in a different DNS namespace from
+`example.test` and Anima Nightly running the matching client. Use the manual ingress receipt from
+HT-NEW-h116manualingress. Leave the test Hub's public routing address unset.
+
+1. From Hosting › Routes, open the selected zone, then Configure ingress and Preview wildcard DNS.
+   Expected: the normal Nightly sidebar remains available and the exact selected zone is shown.
+2. Check Preview only and Target unconfigured, with no owner, address, or apply action. DNS ownership
+   reads Pending. The other observations read Unknown separately.
+3. Open Preview reference and check the current ingress revision. Compare the digest with
+   `anima domain plan` or `anima_domain_plan` for the same review. Return using Back to ingress.
+
+Result: Open.
+## HT-NEW-h69ownersetup — Follow Hosting readiness to the right machine owner (H69)
+
+Status: Open. Related: H69 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly, a disposable Hub and a designated test machine.
+
+1. Select the test machine in Hosting. Compare saved SSH setup, Docker and
+   Compose with `hosting setup` and `anima_hosting_setup_request` for its exact
+   ID. Check that the missing credential and the local owner step are distinct.
+2. Follow Open SSH settings and verify that the device and section match.
+   Leave credential entry to the operator. Return to Hosting and confirm the
+   old observations remain until a fresh read reflects the operator's change.
+3. For a machine with a work switch disabled locally, check that the owner
+   step points to the machine. Refresh readiness after an owner-approved
+   test change and compare the fresh observations across the three surfaces.
+## HT-NEW-h70machineworkloads — Trace one machine's workloads in Anima Nightly (H70)
+
+Status: Open. Related: H70 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a disposable Hub with two distinct machines that have similarly named workloads.
+Open the selected machine from Hosting, then compare its inventory with
+`anima hosting machine <device> --json` and `anima_hosting_machine`. Check
+the application selection and application ID, model copy ID, the Docker volume
+name on that device and the route ID. Confirm a denied Docker or volume read
+shows unavailable while other readable sections remain present.
+
+Use the keyboard to open each workload section. Follow Check model fit here
+and confirm the estimate and any pull offered name the selected machine, including
+when no hardware estimate exists. Return to the machine. Open Install here
+and Deploy Compose and compare the chosen device. With a disposable recorded
+apply, check that a receipt on the other device cannot expose the earlier-images
+action. Check that the action for an exact receipt on this machine names its
+own application. Stop before queuing either an apply or a rollback.
+## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
+
+Status: Open. Requirement: H96, FIT-004 and FIT-005.
+
+Use Anima Nightly with a test Hub that has a model with two recorded variants, a machine with reported hardware and a
+registered machine without a hardware report. The steps use reads.
+
+1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
+2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
+   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
+   with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
+3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
+   display clears the previous decision and both command surfaces return an empty fit array.
+4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
+   new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
+### HT-NEW-h98discoveredmodels: Scan a machine and use one discovered model in place
+
+State: Open.
+
+Use an enrolled machine on a disposable test Hub. Give it an allowed model folder with one small GGUF and one safetensors file. Record both files’ content hashes and modification times.
+
+1. In Anima Nightly, open Hosting > Models. In Found on the machines, select the test machine and choose Find models. Check that the displayed ID stays the same from Queued to Complete and the discoveries are read again after completion.
+2. Verify the safetensors row says GGUF required. Activate Use in place on the GGUF with the keyboard. Check that it moves to the machine’s copies and leaves the unrelated discovery available.
+3. Compare the source files’ contents and modification times with the starting values. Both files should remain where they were.
+
+### HT-NEW-h99runtimevalidation: Runtime validation of one copy
+
+State: Open.
+
+Use Anima Nightly with a disposable test Hub. Open Hosting > Models and select a downloaded copy with no observed load. Its runtime validation control should explain the need to load it first.
+
+Open a copy already reported ready on an enrolled runtime. Start Validate runtime. Confirm that the copy shows the fixed validation in progress and then the Hub’s result, runtime, version and backend. Match the copy ID and result with `anima model combinations --detail`. Check that the file stage stays independently visible.
+## HT-NEW-h95modelimport — Review an exact Hugging Face import in Anima Nightly (H95)
+
+Status: Open. Related: H95 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a permitted disposable Hub, approved sample repositories and a separate
+signed-in operator. In Hosting, open Hugging Face with community search off.
+Choose Add repository without searching. Verify the exact repository and
+library name in review, along with the tag replacement and download
+information. Back out of an unapproved review and check that the Library is
+unchanged. If an unapproved fixture was authorized, repeat and explicitly
+confirm it. Confirm it creates a library model and no machine pull.
+
+Compare an approved import via `anima model add` and `anima_model_add`, using a
+write-scoped key with local change permission. Read approved organisations and
+publisher mode via `anima model source list`, `anima model source mode` and
+`anima_model_sources`. Check that an agent cannot confirm an unapproved import
+or modify publisher and community settings. Use the test Hub's library and
+job views to compare the approved result with the observed absence of a pull.

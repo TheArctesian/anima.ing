@@ -56,6 +56,10 @@ pub enum KeyPermission {
     DeviceLease,
     /// Preparing and reading scoped Hosting requests (H65).
     HostingRequest,
+    /// Preparing and reading scoped private route requests (H109).
+    HostingRouteRequest,
+    /// Prepare and read scoped domain connection requests (H115).
+    HostingDomainRequest,
     /// Scoped work history for verified managed application bindings (H82).
     ApplicationHistory,
 }

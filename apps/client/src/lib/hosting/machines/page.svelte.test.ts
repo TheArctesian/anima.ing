@@ -207,3 +207,50 @@ it('HSE-018: a device that cannot host says why, and nothing else is read', asyn
   expect(asked).toEqual([]);
   expect(hosting.containersAsked).toEqual([]);
 });
+
+
+it('H68 describes disabled SSH on the exact machine without probing Docker', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
+    setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('SSH is turned off for this device.');
+  expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings&section=ssh"]')?.textContent).toBe('Open SSH settings');
+  expect(readiness?.textContent).toContain('Not checked');
+  expect(readiness?.textContent).toContain('Recently advertised');
+  expect(hosting.containersAsked).toEqual([]);
+  expect(hosting.storageAsked).toEqual([]);
+  expect(document.querySelector('a[href$="/devices/m-pop"]')).not.toBeNull();
+});
+
+it('H68 reads Docker once for an explicitly selected down machine with saved SSH setup', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'DOWN',
+    setup: { enabled: true, credentialStored: true, acceptedHostKey: true } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('Docker readable');
+  expect(hosting.containersAsked).toEqual(['m-pop']);
+  expect(hosting.storageAsked).toEqual(['m-pop']);
+  expect(section('applications')?.textContent).toContain('watchtower');
+  expect(section('volumes')?.textContent).toContain('old-photos');
+});
+
+it('H70 links workloads to their exact section, and carries the selected machine into model fit', async () => {
+  await open();
+  const workloads = document.querySelector('nav[aria-labelledby="machine-workloads"]');
+  expect(workloads?.querySelector('a[href$="?device=m-pop"]')?.textContent).toBe('Check model fit here');
+  const links = [...(workloads?.querySelectorAll('li a') ?? [])];
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['#machine-applications', '#machine-models', '#machine-volumes', '#machine-routes']);
+  expect(links.at(-1)?.querySelector('strong')?.textContent).toBe('1');
+  expect(document.querySelector('#machine-routes')?.getAttribute('tabindex')).toBe('-1');
+});
+
+it('H70 distinguishes unreadable storage from an observed empty machine workload', async () => {
+  hosting.storage = () => Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'Volume inventory refused.' } });
+  hosting.containers = () => Promise.resolve({ ok: true, value: [] });
+  await open();
+  const workloads = document.querySelector('nav[aria-labelledby="machine-workloads"]');
+  expect(workloads?.querySelector('a[href="#machine-applications"] strong')?.textContent).toBe('0');
+  expect(workloads?.querySelector('a[href="#machine-volumes"] strong')?.textContent).toBe('Unavailable');
+  expect(section('volumes')?.textContent).toContain('Volume inventory refused.');
+});

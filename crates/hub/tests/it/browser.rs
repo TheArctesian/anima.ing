@@ -4,6 +4,7 @@
 mod catalogue;
 mod cookie;
 mod hosting;
+mod hosting_domains;
 mod rotation;
 mod routes;
 #[cfg(unix)]

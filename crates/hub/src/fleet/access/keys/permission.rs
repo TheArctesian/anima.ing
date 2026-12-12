@@ -19,17 +19,41 @@ pub enum Permission {
     DeviceLease,
     /// Prepare and follow this key's own Hosting requests (H65).
     HostingRequest,
+    /// Prepare and follow this key's own private pending-route requests (H109).
+    HostingRouteRequest,
+    /// Prepare and read a scoped Hosting domain connection request (H115).
+    HostingDomainRequest,
     /// Read scoped history for verified application installations (H82).
     ApplicationHistory,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
 /// is refused them as it is refused the roots of `API_KEY_REFUSED_ROOTS` (D-23).
-const GATED_ROOTS: [(&str, Permission); 5] = [
+const GATED_ROOTS: &[(&str, Permission)] = &[
     ("setDevicePolicy", Permission::DevicePolicy),
     ("hostingCapabilities", Permission::HostingRequest),
     ("prepareHostingRequest", Permission::HostingRequest),
     ("hostingRequest", Permission::HostingRequest),
+    (
+        "prepareHostingRouteRequest",
+        Permission::HostingRouteRequest,
+    ),
+    ("hostingRouteRequest", Permission::HostingRouteRequest),
+    (
+        "prepareHostingDomainConnection",
+        Permission::HostingDomainRequest,
+    ),
+    ("hostingDomainZones", Permission::HostingDomainRequest),
+    ("hostingDomainStatus", Permission::HostingDomainRequest),
+    (
+        "prepareHostingDomainIngress",
+        Permission::HostingDomainRequest,
+    ),
+    ("hostingDomainIngress", Permission::HostingDomainRequest),
+    (
+        "hostingDomainWildcardPreview",
+        Permission::HostingDomainRequest,
+    ),
     ("applicationHistorySummary", Permission::ApplicationHistory),
 ];
 
@@ -40,6 +64,8 @@ impl Permission {
             Self::DevicePolicy => "DEVICE_POLICY",
             Self::DeviceLease => "DEVICE_LEASE",
             Self::HostingRequest => "HOSTING_REQUEST",
+            Self::HostingRouteRequest => "HOSTING_ROUTE_REQUEST",
+            Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
             Self::ApplicationHistory => "APPLICATION_HISTORY",
         }
     }
@@ -50,6 +76,8 @@ impl Permission {
             "DEVICE_POLICY" => Some(Self::DevicePolicy),
             "DEVICE_LEASE" => Some(Self::DeviceLease),
             "HOSTING_REQUEST" => Some(Self::HostingRequest),
+            "HOSTING_ROUTE_REQUEST" => Some(Self::HostingRouteRequest),
+            "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
             "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
             _ => None,
         }

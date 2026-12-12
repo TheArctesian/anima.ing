@@ -872,6 +872,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add a route</button></div></header>
   <div class="body">
     <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6); flex: 1; min-height: 0"><nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav><div style="display: flex; flex-direction: column; gap: var(--space-4); min-width: 0">
+    <a class="link" href="../routes/index.html#manual-domain-review">Connect a domain</a>
     <div class="toolbar">
       <div class="seg" role="group" aria-label="Show"><button class="on" type="button">All <span class="n">6</span></button><button type="button">Needs you <span class="n">3</span></button><button type="button">Public <span class="n">3</span></button><button type="button">Private <span class="n">3</span></button></div>
       <span class="grow"></span>
@@ -910,7 +911,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 3, light: Hosting, section Routes (HSE-005, HSE-010). The section that Settings holds today, moved into Hosting; its filters, Check all and Add a route are unchanged. The target column now names the application and links to its page. The certificate stays in the row of its route: no separate tab of certificates (HSE-006).</figcaption>
+<figcaption>Frame 3, light: Hosting, section Routes (HSE-005, HSE-010). The section that Settings holds today, moved into Hosting; its filters, Check all and Add a route are unchanged. The target column now names the application and links to its page. The certificate stays in the row of its route: no separate tab of certificates (HSE-006). The selected domain links to <a href="../routes/index.html#manual-ingress-review">manual ingress review</a> (H116). Reviewed manual ingress links to the <a href="../routes/index.html#manual-wildcard-preview">wildcard DNS preview</a> (H117).</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
@@ -1085,18 +1086,19 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <header class="head"><h1 class="display">Hosting</h1></header>
   <div class="body">
     <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6); flex: 1; min-height: 0"><nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" class="on" aria-current="page" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav><div style="display: flex; flex-direction: column; gap: var(--space-4); min-width: 0">
-    <div class="toolbar"><span class="note">Shows devices with SSH enabled. Docker inventory is read separately.</span><span class="grow"></span><button class="btn" type="button">Refresh</button></div>
-    <div style="overflow-x: auto" role="region" aria-label="Machine inventory" tabindex="0"><ul class="table" style="min-inline-size: 40rem">
-      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 76px 208px 88px 64px 64px 112px"><span>Machine</span><span>Status</span><span>Load</span><span style="text-align: end">Applications</span><span style="text-align: end">Models</span><span style="text-align: end">Volumes</span><span>Latest reading</span></li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 76px 208px 88px 64px 64px 112px"><span><a class="link mono" href="#">atlas</a></span><span class="st up">Up</span><span style="display: flex; gap: var(--space-3)"><span class="meter">CPU 34%<u><i style="width: 34%"></i></u></span><span class="meter">Mem 61%<u><i style="width: 61%"></i></u></span><span class="meter">Disk 48%<u><i style="width: 48%"></i></u></span></span><span style="text-align: end">3</span><span style="text-align: end">1</span><span style="text-align: end">4</span><time class="sec" datetime="2026-12-11T19:59:48Z">12 s ago</time></li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 76px 208px 88px 64px 64px 112px"><span><a class="link mono" href="#">mini</a></span><span class="st down">Down</span><span class="sec">No reading</span><span style="text-align: end"><span class="sec" title="The machine is offline, so the hub cannot read it.">Not read</span></span><span style="text-align: end">0</span><span style="text-align: end"><span class="sec">Not read</span></span><span class="sec">No recent reading<br><span style="color: var(--status-warning-text)">Stale metrics</span></span></li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 76px 208px 88px 64px 64px 112px"><span><a class="link mono" href="#">nas</a></span><span class="st up">Up</span><span style="display: flex; gap: var(--space-3)"><span class="meter">CPU 3%<u><i style="width: 3%"></i></u></span><span class="meter">Mem 22%<u><i style="width: 22%"></i></u></span><span class="meter">Disk 55%<u><i style="width: 55%"></i></u></span></span><span style="text-align: end">1</span><span style="text-align: end">0</span><span style="text-align: end">1</span><span class="sec"><time datetime="2026-12-11T19:59:15Z">45 s ago</time><br><span style="color: var(--status-warning-text)">Stale metrics</span></span></li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 76px 208px 88px 64px 64px 112px"><span><a class="link mono" href="#">pop-os</a></span><span class="st up">Up</span><span style="display: flex; gap: var(--space-3)"><span class="meter">CPU 12%<u><i style="width: 12%"></i></u></span><span class="meter">Mem 40%<u><i style="width: 40%"></i></u></span><span class="meter">Disk 91%<u><i class="hot" style="width: 91%"></i></u></span></span><span style="text-align: end">2</span><span style="text-align: end">2</span><span style="text-align: end">3</span><time class="sec" datetime="2026-12-11T19:59:48Z">12 s ago</time></li>
+    <div class="toolbar"><span class="grow"></span><button class="btn" type="button">Refresh</button></div>
+    <dl class="tiles" aria-label="Hosting readiness"><div class="tile"><dt class="sec">Monitored online</dt><dd>3 of 4</dd></div><div class="tile"><dt class="sec">Docker readable</dt><dd>2</dd></div><div class="tile"><dt class="sec">Compose recently advertised</dt><dd>2</dd></div></dl>
+    <div style="overflow-x: auto" role="region" aria-label="Machine inventory" tabindex="0"><ul class="table" style="min-inline-size: 56rem">
+      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 112px 140px 208px 88px 64px 64px"><span>Machine</span><span>Status</span><span>Hosting readiness</span><span>Load</span><span style="text-align: end">Applications</span><span style="text-align: end">Models</span><span style="text-align: end">Volumes</span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 112px 140px 208px 88px 64px 64px"><span><a class="link mono" href="#">atlas</a></span><span class="cell2"><span class="st up">Up</span><time class="sec" datetime="2026-12-11T19:59:48Z">Latest reading 12 s ago</time></span><span class="cell2 sec">Docker readable<br>Recently advertised</span><span style="display: flex; gap: var(--space-3)"><span class="meter">CPU 34%<u><i style="width: 34%"></i></u></span><span class="meter">Mem 61%<u><i style="width: 61%"></i></u></span><span class="meter">Disk 48%<u><i style="width: 48%"></i></u></span></span><span style="text-align: end">3</span><span style="text-align: end">1</span><span style="text-align: end">4</span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 112px 140px 208px 88px 64px 64px"><span><a class="link mono" href="#">mini</a></span><span class="cell2"><span class="st down">Down</span><span class="sec">No recent reading<br><span style="color: var(--status-warning-text)">Stale metrics</span></span></span><span class="cell2 sec">Not checked<br>No recent advertisement</span><span class="sec">No reading</span><span style="text-align: end"><span class="sec" title="The machine is offline, so the hub cannot read it.">Not read</span></span><span style="text-align: end">0</span><span style="text-align: end"><span class="sec">Not read</span></span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 112px 140px 208px 88px 64px 64px"><span><a class="link mono" href="#">nas</a></span><span class="cell2"><span class="st up">Up</span><span class="sec"><time datetime="2026-12-11T19:59:15Z">Latest reading 45 s ago</time><br><span style="color: var(--status-warning-text)">Stale metrics</span></span></span><span class="cell2 sec">Docker unavailable<br>Recently advertised</span><span style="display: flex; gap: var(--space-3)"><span class="meter">CPU 3%<u><i style="width: 3%"></i></u></span><span class="meter">Mem 22%<u><i style="width: 22%"></i></u></span><span class="meter">Disk 55%<u><i style="width: 55%"></i></u></span></span><span style="text-align: end"><span class="sec">Not read</span></span><span style="text-align: end">0</span><span style="text-align: end">1</span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 112px 140px 208px 88px 64px 64px"><span><a class="link mono" href="#">pop-os</a></span><span class="cell2"><span class="st up">Up</span><time class="sec" datetime="2026-12-11T19:59:48Z">Latest reading 12 s ago</time></span><span class="cell2 sec">Docker readable<br>No recent advertisement</span><span style="display: flex; gap: var(--space-3)"><span class="meter">CPU 12%<u><i style="width: 12%"></i></u></span><span class="meter">Mem 40%<u><i style="width: 40%"></i></u></span><span class="meter">Disk 91%<u><i class="hot" style="width: 91%"></i></u></span></span><span style="text-align: end">2</span><span style="text-align: end">2</span><span style="text-align: end">3</span></li>
     </ul></div></div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 7, dark, 1280 px: Hosting, section Machines (HSE-016, HSE-017; R-428, R-453). The list shows the devices with SSH on, by name, with the status words of the Devices page; the name opens the Hosting page of the machine (Frame 14, task H51), which links to the device page. Each row has the meters of the Devices list (processor, memory and disk, and VRAM when a machine has a GPU with its own memory; over 85 % a meter takes the warning colour), the numbers of its applications, models and volumes, and the age of its latest reading (HSE-017, task H50). Stale metrics is separate from device status (H66). A row without a recent sample gives no timestamp. A machine that is down is not read through SSH: its applications and volumes say Not read, with the reason when the pointer is over them; its models are counted, as the hub keeps them. The room of a machine for a new thing comes with the OS stream (spare-computer-os.md), and its clusters with clusters.md; no column is drawn for them before.</figcaption>
+<figcaption>Frame 7, dark, 1280 px: Hosting, section Machines (HSE-016, HSE-017; R-428, R-453). The list shows monitored devices by name with the status words of the Devices page. The readiness totals count monitored online devices, observed Docker reads and recent Compose advertisements separately. Each row keeps the Docker and Compose observations beside its monitoring state. The desktop table uses tighter cell spacing to keep Applications, Models and Volumes readable at 1280 px. Latest reading and any stale mark sit with the connectivity status (H68); the name opens the Hosting page of the machine (Frame 14, task H51), which links to the device page. Each row has the meters of the Devices list (processor, memory and disk, and VRAM when a machine has a GPU with its own memory; over 85 % a meter takes the warning colour), the numbers of its applications, models and volumes, and the age of its latest reading (HSE-017, task H50). Stale metrics is separate from device status (H66). A row without a recent sample gives no timestamp. A machine that is down is not read through SSH: its applications and volumes say Not read, with the reason when the pointer is over them; its models are counted, as the hub keeps them. The room of a machine for a new thing comes with the OS stream (spare-computer-os.md), and its clusters with clusters.md; no column is drawn for them before.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 640px;">
@@ -1131,50 +1133,75 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       </li>
       <li class="tr group" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px"><span><b class="mono" style="color: var(--text)">pop-os</b> · 2 models · 9.0 GiB</span><span></span><span></span></li>
       <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
-        <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">gemma3:4b-q8_0</b><span class="sec">GGUF · Q8_0 · 1 file · 4.0 GiB</span></span>
-        <span class="cell2" style="gap: var(--space-1)"><span class="st up">Ready</span><span class="sec">In memory · unloads after 15 min with no use</span></span>
-        <span class="r"><button class="btn quiet sm" type="button">Pin</button><button class="btn quiet sm" type="button">Remove</button></span>
-      </li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
-        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="true" aria-controls="sample-model-copy">qwen3:8b-q4_k_m ▾</button><span class="sec">GGUF · Q4_K_M · 1 file · 5.0 GiB</span></span>
-        <span class="cell2" style="gap: var(--space-1)"><span class="st deg">Downloading</span><span style="display: block; height: 4px; border-radius: 2px; background: var(--border-subtle)"><span style="display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--accent)"></span></span><span class="sec">40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left</span></span>
+        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="true" aria-controls="sample-model-copy">gemma3:4b-q8_0 ▾</button><span class="sec">GGUF · Q8_0 · 1 file · 4.0 GiB</span></span>
+        <span class="cell2" style="gap: var(--space-1)"><span class="st up">Runtime validated</span><span class="sec">Last reported in memory · 15 min idle timeout</span></span>
         <span class="r"><button class="btn quiet sm" type="button">Remove</button></span>
       </li>
       <li id="sample-model-copy" style="padding: var(--space-3) var(--space-4); background: var(--surface-sunken)">
-        <section aria-label="qwen3:8b-q4_k_m on pop-os">
-          <b>qwen3:8b-q4_k_m on pop-os</b><span class="sec"> · Downloading</span>
+        <section aria-label="gemma3:4b-q8_0 on pop-os">
+          <b>gemma3:4b-q8_0 on pop-os</b><span class="sec"> · Runtime validated</span>
           <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2)">
-            <div><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-pop</code></dd></div>
-            <div><dt class="sec">Source</dt><dd style="margin: 0">unsloth/Qwen3-8B-GGUF</dd></div>
-            <div><dt class="sec">Files</dt><dd style="margin: 0">1 · 5.0 GiB</dd></div>
-            <div><dt class="sec">Transferred</dt><dd style="margin: 0">2.0 GiB of 5.0 GiB</dd></div>
+            <div><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-gemma</code></dd></div>
+            <div><dt class="sec">Source</dt><dd style="margin: 0">bartowski/gemma-3-4b-it-GGUF</dd></div>
+            <div><dt class="sec">Files</dt><dd style="margin: 0">1 · 4.0 GiB</dd></div>
+            <div><dt class="sec">File stage</dt><dd style="margin: 0">Download reported complete</dd></div>
+          </dl>
+          <p class="note">The pull checks file sizes and the library’s pinned SHA-256 values.</p>
+          <div class="toolbar"><b>Runtime validation</b><span>Passed</span><span class="grow"></span><button class="btn sm" type="button">Validate runtime</button></div>
+          <p class="note">The machine sends a fixed request to this copy’s runtime.</p>
+          <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2)">
+            <div><dt class="sec">Runtime</dt><dd style="margin: 0">llama_server</dd></div>
+            <div><dt class="sec">Version</dt><dd style="margin: 0">b8100</dd></div>
+            <div><dt class="sec">Backend</dt><dd style="margin: 0">cuda</dd></div>
+            <div><dt class="sec">Passed at</dt><dd style="margin: 0">Dec 11, 2:00 AM</dd></div>
           </dl>
         </section>
+        <section aria-label="Memory policy" style="border-top: 1px solid var(--border-subtle); padding-top: var(--space-2)">
+          <b>Memory policy</b>
+          <dl style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2)">
+            <div><dt class="sec">Persisted policy</dt><dd style="margin: 0">Unknown</dd></div>
+            <div><dt class="sec">Last observed load</dt><dd style="margin: 0">In memory<br>Unpinned · 900 s idle<br><time datetime="2026-12-11T18:25:00Z">Dec 11, 10:25 AM</time></dd></div>
+            <div><dt class="sec">Requested policy</dt><dd style="margin: 0">Pin · 60 s idle</dd></div>
+            <div><dt class="sec">Keep job</dt><dd style="margin: 0">queued<br><code>sample-keep-job</code><br><button class="btn quiet sm" type="button">Read job status</button></dd></div>
+          </dl>
+          <label class="sec">Idle timeout (seconds) <input type="number" min="60" max="86400" value="60"></label>
+          <button class="btn quiet sm" type="button">Request pin</button>
+          <button class="btn quiet sm" type="button">Request unpin</button>
+        </section>
+      </li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
+        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="false">qwen3:8b-q4_k_m ▸</button><span class="sec">GGUF · Q4_K_M · 1 file · 5.0 GiB</span></span>
+        <span class="cell2" style="gap: var(--space-1)"><span class="st deg">Downloading</span><span style="display: block; height: 4px; border-radius: 2px; background: var(--border-subtle)"><span style="display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--accent)"></span></span><span class="sec">40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left</span></span>
+        <span class="r"><button class="btn quiet sm" type="button">Remove</button></span>
       </li>
     </ul>
     <p class="note">The list reads again by itself while a model waits, downloads or is removed.</p>
     <div class="toolbar">
       <b style="color: var(--text)">Found on the machines</b>
       <span class="grow"></span>
+      <span class="field"><select aria-label="Scan machine"><option>All machines</option><option selected>pop-os</option></select></span>
       <button class="btn sm" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Find models</button>
     </div>
-    <p class="note">Models that Ollama, LM Studio or Hugging Face already keeps on a machine. Use one where it is: the machine checks each file and uses no more disk.</p>
+    <p class="note">Scan the folders allowed on each machine. Using a model in place reads its files where they already live and records a reference. The source files stay in their original folders.</p>
+    <ul class="table" aria-label="Model scans">
+      <li class="tr group" style="grid-template-columns: auto auto minmax(0, 1fr)"><span>pop-os</span><b>Complete</b><code class="sec">0190a000-0000-7000-8003-000000000003</code></li>
+    </ul>
     <ul class="table">
-      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 96px"><span>Model</span><span></span></li>
-      <li class="tr group" style="grid-template-columns: minmax(0, 1fr) 96px"><span><b class="mono" style="color: var(--text)">pop-os</b></span><span></span></li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 96px">
+      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 120px"><span>Model</span><span></span></li>
+      <li class="tr group" style="grid-template-columns: minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">pop-os</b></span><span></span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px">
         <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">Qwen/Qwen3-8B/model.safetensors</b><span class="sec">Hugging Face · SAFETENSORS · 4 files · 15.3 GiB</span></span>
-        <span class="r sec">GGUF only</span>
+        <span class="r sec">GGUF required</span>
       </li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 96px">
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px">
         <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">qwen3:8b</b><span class="sec">Ollama · GGUF · 1 file · 4.9 GiB</span></span>
-        <span class="r"><button class="btn quiet sm" type="button">Use</button></span>
+        <span class="r"><button class="btn quiet sm" type="button">Use in place</button></span>
       </li>
     </ul></div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use. Find models asks each machine to read its folders again. The names, machines and numbers are examples. H97 opens copy details from the variant row and names that machine in the removal confirmation.</figcaption>
+<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use in place. Find models asks the chosen machine, or all available machines, to read their allowed folders again. The scan receipt shows its job ID and the Hub state. Completion refreshes the found models. An open eligible copy separates its download file stage from runtime validation. The runtime uses a fixed request and records the observed result, version and hardware backend. A failed request keeps the downloaded files available. The names, machines and numbers are examples. H97 opens copy details from the variant row and names that machine in the removal confirmation. The expanded row shows requested memory policy, the exact keep job and the prior observed load separately. It shows unknown policy when no persisted value is available.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
@@ -1239,13 +1266,24 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <p>qwen3-8b-q4_k_m.gguf <span class="sec">4.4 GiB</span></p>
           <p class="sec" style="overflow-wrap: anywhere">SHA-256 <code>2222222222222222222222222222222222222222222222222222222222222222</code></p>
         </section>
+        <details open style="padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle)">
+          <summary>Model endpoint</summary>
+          <p><label>Machine <select><option>pop-os</option><option>windows-lab</option></select></label> <button class="btn quiet sm" type="button">Read again</button></p>
+          <dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2)">
+            <div><dt class="sec">Machine</dt><dd style="margin: 0">pop-os</dd></div>
+            <div><dt class="sec">Variant</dt><dd style="margin: 0"><code>qwen3:8b-q4_k_m</code></dd></div>
+            <div><dt class="sec">Aliases for qwen3</dt><dd style="margin: 0">coder</dd></div>
+            <div><dt class="sec">Local address</dt><dd style="margin: 0">Unavailable off-host · listener unverified</dd></div>
+            <div><dt class="sec">Catalogue observation</dt><dd style="margin: 0">ready</dd></div>
+          </dl>
+        </details>
         <p class="note" style="padding: var(--space-3) var(--space-4)">An estimate from the size, the layers and the memory that each machine reports, with the memory share of its policy. The machine checks again when it loads the model.</p>
       </section>
     </div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 9, dark, 1280 px: Hosting, Models, the Library below Models (H96, task L1-20 of compute-plan.md, FIT-001 to FIT-005, SEL-005), drawn from the model pages of Unsloth Studio and LM Studio. The list on the left has each model of the library with the mark of its publisher (its brand mark in its own colours, UI-014; the first letter in the accent colour for a publisher with no mark, as Nomic here), its name, its publisher, its parameters and its context, its capability tags (LIBM-008), and the best fit of its variants on any machine; Fits a machine leaves out each model that fits no machine. The pane on the right is the selected model: its facts, its tags and its variants, each with its format, quantisation, size and its best fit; the selected variant has one row for each machine that sent its hardware values, with the fit and the reason in words (modelFits). The fit words: Fits on the GPU, Partly on the GPU (part in the system memory, slower), CPU only, Fits at a smaller context, Too large, Fit not known (the files give no layer shape). Context changes the context of the estimate. Variant files show the selected address, source repository, pinned revision and each file’s size and SHA-256 from the hub. Opening a model focuses its detail. On a narrow window the detail sits below the list. Pull takes the selected variant to the machine with the best fit; the dialog of Frame 8 changes the machine. Add from Hugging Face is anima model add. The names, machines and numbers are examples. Compare fit reads one variant on the selected machine at the requested context and shows the Hub’s evaluated tokens and fit reason.</figcaption>
+<figcaption>Frame 9, dark, 1280 px: Hosting, Models, the Library below Models (H96, task L1-20 of compute-plan.md, FIT-001 to FIT-005, SEL-005), drawn from the model pages of Unsloth Studio and LM Studio. The list on the left has each model of the library with the mark of its publisher (its brand mark in its own colours, UI-014; the first letter in the accent colour for a publisher with no mark, as Nomic here), its name, its publisher, its parameters and its context, its capability tags (LIBM-008), and the best fit of its variants on any machine; Fits a machine leaves out each model that fits no machine. The pane on the right is the selected model: its facts, its tags and its variants, each with its format, quantisation, size and its best fit; the selected variant has one row for each machine that sent its hardware values, with the fit and the reason in words (modelFits). The fit words: Fits on the GPU, Partly on the GPU (part in the system memory, slower), CPU only, Fits at a smaller context, Too large, Fit not known (the files give no layer shape). Context changes the context of the estimate. Variant files show the selected address, source repository, pinned revision and each file’s size and SHA-256 from the hub. Model endpoint (H102) opens an explicit machine selector and reports aliases and exact variant/device catalogue observations. The local address row gives the host-only availability boundary and leaves the listener unverified. Opening a model focuses its detail. On a narrow window the detail sits below the list. Pull takes the selected variant to the machine with the best fit; the dialog of Frame 8 changes the machine. Add from Hugging Face is anima model add. The names, machines and numbers are examples. Compare fit reads one variant on the selected machine at the requested context and shows the Hub’s evaluated tokens and fit reason. A visit from Check model fit here keeps the selected machine in the filters, the pull target, and the exact variant comparison. Back to machine returns to the same device (H70).</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 1120px;">
@@ -1505,6 +1543,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <div class="body">
     <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6); flex: 1; min-height: 0"><nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" class="on" aria-current="page" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav><div style="display: flex; flex-direction: column; gap: var(--space-4); min-width: 0">
     <div class="machinehead"><h2 class="title mono">pop-os</h2><span class="st up">Up</span><span class="sec"><time datetime="2026-12-11T19:59:15Z">Latest reading 45 s ago</time> <span style="color: var(--status-warning-text)">Stale metrics</span></span><a class="link" href="#">Device page</a><div style="display: flex; flex-wrap: wrap; gap: var(--space-2); margin-inline-start: auto"><button class="btn" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Pull a model here</button><button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Install here</button></div></div>
+    <nav aria-labelledby="frame14-workloads" style="margin-block: var(--space-5)">
+      <div class="toolbar"><h3 class="title" id="frame14-workloads">Workloads</h3><span class="grow"></span><a class="link" href="#">Check model fit here</a></div>
+      <ul class="tiles" style="list-style: none; padding: 0; margin: 0">
+        <li class="tile"><a class="link" href="#frame14-applications">Applications</a><strong>2</strong></li>
+        <li class="tile"><a class="link" href="#frame14-models">Models</a><strong>2</strong></li>
+        <li class="tile"><a class="link" href="#frame14-volumes">Volumes</a><strong>3</strong></li>
+        <li class="tile"><a class="link" href="#frame14-routes">Routes</a><strong>1</strong></li>
+      </ul>
+    </nav>
+    <section class="tile" aria-labelledby="frame14-readiness" style="margin-block: var(--space-4)"><div class="toolbar"><h3 class="title" id="frame14-readiness">Hosting readiness</h3><span class="grow"></span><button class="btn" type="button">Refresh readiness</button></div><dl style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4)"><div><dt>Saved SSH setup</dt><dd class="sec">SSH enabled with a stored credential and accepted host key</dd></div><div><dt>Docker access</dt><dd class="sec">Docker readable · 3 containers</dd></div><div><dt>Compose advertisement</dt><dd class="sec">No recent advertisement</dd><dd>Machine owner · Check Hosting and the applications program on this machine.</dd></div><div><dt>Work controls</dt><dd class="sec">Device on · Hub on</dd></div><div><dt>Daemon tool probe</dt><dd class="sec">docker · 28.4.1</dd></div></dl></section>
     <div class="machinehead" style="justify-content: space-between;">
       <div><h3 class="title">Resource metrics</h3><span class="sec">1-minute buckets</span></div>
       <div class="seg" role="radiogroup" aria-label="Metric range">
@@ -1523,11 +1571,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div><dt class="sec">Operator activity</dt><dd style="margin: 0">Idle only</dd></div>
       </dl>
     </section>
-    <div class="group-title"><h3 class="title">Applications</h3></div>
+    <div class="group-title"><h3 class="title" id="frame14-applications">Applications</h3></div>
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) 160px 120px 140px"><span>Name</span><span>State</span><span>Containers</span><span>Reached at</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 160px 120px 140px"><span>Immich</span><span class="st up">Running</span><span>2</span><span class="sec">No route</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 160px 120px 140px"><span>watchtower</span><span class="st up">Running</span><span>1</span><span class="sec">No route</span></li></ul>
-    <div class="group-title"><h3 class="title">Models</h3></div>
+    <div class="group-title"><h3 class="title" id="frame14-models">Models</h3></div>
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) 120px 100px 120px"><span>Variant</span><span>State</span><span>Size</span><span></span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px 100px 120px"><span class="mono">qwen3:8b-q4_k_m</span><span class="st up">Ready</span><span>5.0 GB</span><span class="btn quiet sm">Remove</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px 100px 120px"><span class="mono">llama3.2:1b-q4_k_m</span><span class="st up">Ready</span><span>0.8 GB</span><span class="btn quiet sm">Remove</span></li></ul>
-    <div class="group-title" id="machine-detail"><h3 class="title">Volumes</h3></div>
+    <div class="group-title" id="machine-detail"><h3 class="title" id="frame14-volumes">Volumes</h3></div>
     <details open><summary>Docker disk usage</summary>
       <p class="note">Docker reports rounded sizes and estimates how much can be reclaimed.</p>
       <dl class="tiles" style="margin: 0">
@@ -1539,13 +1587,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <details><summary>Image layers</summary><p class="note">example/tracks:0.36 · Size 470MB · Shared 120MB · Unique 350MB</p></details>
     </details>
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span>Volume</span><span>Used by</span><span>Size</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span class="mono">immich_pgdata</span><span>immich</span><span>1.2 GB</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span class="mono">immich_upload</span><span>immich</span><span>38 GB</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span class="mono">old_cache</span><span class="sec">Not used</span><span>96 MB</span></li></ul>
-    <div class="group-title"><h3 class="title">Routes</h3></div>
+    <div class="group-title"><h3 class="title" id="frame14-routes">Routes</h3></div>
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span>Name</span><span>Target</span><span>State</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="mono">photos.example.com</span><span>Immich, port 2283</span><span class="st up">Proven</span></li></ul>
     </div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 14, dark, 1280 px: the Hosting page of one machine (HSE-018, task H51; R-453). The name of a machine in Machines (Frame 7) opens it. The head of the page has the name, the status words of the Devices page, the age of the latest reading and a separate stale metrics label when the hub reports it, the link Device page, and the actions Pull a model here and Install here. Four tiles give processor, memory, disk and VRAM now, with a line of the last hour from the device metrics, as the device page draws them, and the peak of that hour; a machine with no GPU memory has no VRAM tile, and a tile with no sample in the hour says so. Below are the applications, models, volumes and routes of this machine only, in the rows of their sections (Frames 1, 8, 5 and 3). Install here opens the picker of Frame 10 with this machine chosen; Pull a model here opens the dialog of Frame 8 with this machine chosen. The names, machines and numbers are examples. Compute policy shows Hub availability, quiet hours and the power and activity rules for this machine. Edit policy changes the Hub policy. The Takes work switch is local.</figcaption>
+<figcaption>Frame 14, dark, 1280 px: the Hosting page of one machine (HSE-018, task H51; R-453). The name of a machine in Machines (Frame 7) opens it. The head of the page has the name, the status words of the Devices page, the age of the latest reading and a separate stale metrics label when the hub reports it, the link Device page, and the actions Pull a model here and Install here. Four tiles give processor, memory, disk and VRAM now, with a line of the last hour from the device metrics, as the device page draws them, and the peak of that hour; a machine with no GPU memory has no VRAM tile, and a tile with no sample in the hour says so. Below are the applications, models, volumes and routes of this machine only, in the rows of their sections (Frames 1, 8, 5 and 3). Install here opens the picker of Frame 10 with this machine chosen; Pull a model here opens the dialog of Frame 8 with this machine chosen. The names, machines and numbers are examples. Compute policy shows Hub availability, quiet hours and the power and activity rules for this machine. Edit policy changes the Hub policy. The Takes work switch is local. The readiness card gives saved SSH setup, observed Docker access, the Compose advertisement, work controls and the dated daemon tool report as separate facts (H68). When a setting needs review, the card links to this device's settings or gives its owner a local step (H69). Workloads links to the four inventories for the current machine. A refused read is unavailable, while a readable empty inventory shows zero. Check model fit here opens the existing Library scoped to this machine. Deploy Compose and the receipt for earlier images keep the same machine (H70).</figcaption>
+
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 760px; background: var(--surface-base)">
@@ -1688,6 +1737,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="pane-head"><label class="field" style="flex: 1"><input value="qwen" aria-label="Search Hugging Face"></label><button class="btn primary" type="button">Search</button></div>
         <div class="pane-tools"><label>Search scope <select><option>Approved publishers</option><option>Community</option></select></label></div>
         <div class="pane-tools"><label>Sort <select><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label><label>Limit <input type="number" min="1" max="50" value="30" style="width: 4rem"></label></div>
+        <div class="pane-tools"><button class="btn sm" type="button">Add repository</button></div>
         <details style="padding: var(--space-2) var(--space-4)" open>
           <summary>Featured by Anima <span class="n">3</span></summary>
           <ul>
@@ -1722,7 +1772,22 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 16, dark, 1280 px. Hosting, Models, Hugging Face (H94, LIBM-004). Search submits the scope, sort and result limit together. Featured by Anima lists the hub’s curated names separately from the ordered results. Results and selected repository show publisher approval, independent of curation and library membership. The community search policy is separate from the search scope. The selected repository reuses the Library for its library model’s variants and fit. The results in the frame are examples.</figcaption>
+<figcaption>Frame 16, dark, 1280 px. Hosting, Models, Hugging Face (H94, LIBM-004). Search submits the scope, sort and result limit together. Featured by Anima lists the hub’s curated names separately from the ordered results. Results and selected repository show publisher approval, independent of curation and library membership. The community search policy is separate from the search scope. The selected repository reuses the Library for its library model’s variants and fit. Add repository opens a review for an exact name even with community search off (H95). The results in the frame are examples.</figcaption>
+</figure>
+
+<figure>
+<div class="v2" data-theme="dark" style="display: grid; place-items: center; width: 760px; min-height: 440px; padding: var(--space-6); background: var(--surface-base)">
+  <section class="rm" aria-labelledby="frame16a-import">
+    <h2 id="frame16a-import">Add a repository</h2>
+    <div class="mono">Elsewhere/Fern-GGUF</div>
+    <p>Library name <b>fern</b></p>
+    <p class="warn"><b>Unapproved source.</b> A model from Elsewhere may be unsafe to load. Continue only if you trust the publisher.</p>
+    <p>The Hub reads repository metadata and may fetch small files to compute missing hashes. Existing variants with matching model names and tags are replaced. A machine download is a separate action.</p>
+    <details><summary>Approved organisations</summary><p>Arbor</p></details>
+    <div class="foot"><button class="btn" type="button">Back</button><button class="btn go" type="button">Add unapproved repository</button></div>
+  </section>
+</div>
+<figcaption>Frame 16a, dark, 760 px. The repository review displays the exact source and optional library name (H95). An operator explicitly confirms an unapproved source. Add saves metadata, and a machine pull is a separate action.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 960px; padding: var(--space-6)">
@@ -1854,6 +1919,34 @@ application_apply output: Error response from daemon: pull access denied for wik
 </main>
 </div>
 <figcaption>Frame 24, dark, 1280 px. The separate browser reviews the exact H65 request. It shows the catalogue entry, target machine, revision and expiry before accepting a fresh code. A queued receipt shows the job and its observed state. The approval controls are available on a self-hosted hub with an eligible browser session.</figcaption>
+</figure>
+<figure id="private-route-review">
+<div class="v2" data-theme="dark" style="width: 920px; box-sizing: border-box; padding: var(--space-6); background: var(--surface-base)">
+  <section class="pane" aria-labelledby="private-route-review-heading" style="padding: var(--space-5)">
+    <div style="display: flex; gap: var(--space-3); justify-content: space-between; align-items: baseline; flex-wrap: wrap">
+      <div><h2 class="title" id="private-route-review-heading">Review private route</h2><p>photos.apps.example.net</p></div>
+      <p class="sec">Awaiting your approval</p>
+    </div>
+    <dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); overflow-wrap: anywhere">
+      <div><dt>Application</dt><dd><code>0190a000-0000-7000-8009-000000000001</code></dd></div>
+      <div><dt>Machine</dt><dd>atlas</dd></div>
+      <div><dt>Published TCP port</dt><dd>3000</dd></div>
+      <div><dt>Access</dt><dd>Private HTTPS</dd></div>
+    </dl>
+    <p>Registration creates a pending route. Ownership proof and the trusted application record are checked separately.</p>
+    <div style="display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3)">
+      <label>Authenticator code<br><input type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      <button class="btn primary" type="button">Approve pending route</button>
+    </div>
+    <p class="sec">Revision 1 · Expires Dec 11, 2026, 7:00 AM</p>
+    <section aria-label="Route receipt example" style="margin-top: var(--space-4)">
+      <p class="sec">Route registered</p>
+      <strong>Waiting for ownership proof</strong>
+      <p>Open registered route</p>
+    </section>
+  </section>
+</div>
+<figcaption>Private route approval and its receipt (H109). Approval appears for a current self-hosted browser. The registered route reports its current blocker. Review and receipt are consecutive states.</figcaption>
 </figure>
 </body>
 </html>

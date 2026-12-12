@@ -10,8 +10,6 @@
   const store = new CopiesStore(copiesApi(useHub()));
   // While a copy waits, downloads or is removed, the list reads again every few seconds, quietly (PULL-007).
   const EVERY_MS = 5000;
-  // After Find models the machines answer when they next ask for work: the list reads again for a minute.
-  const FINDING_READS = 12;
 
   $effect(() => {
     void store.load();
@@ -26,13 +24,8 @@
   });
 
   $effect(() => {
-    if (!store.finding) return;
-    let reads = 0;
-    const timer = setInterval(() => {
-      reads += 1;
-      void store.load(true);
-      if (reads >= FINDING_READS) store.finding = false;
-    }, EVERY_MS);
+    if (!store.scans.tracking) return;
+    const timer = setInterval(() => void store.scans.read(), EVERY_MS);
     return () => {
       clearInterval(timer);
     };

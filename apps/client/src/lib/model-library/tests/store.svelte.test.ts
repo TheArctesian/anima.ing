@@ -63,3 +63,28 @@ it('H93: an earlier manifest cannot replace the files of the model now selected'
   expect(store.manifest).toEqual({ status: 'ready', model: MANIFESTS['qwen3'] });
   expect(store.variant).toBe('qwen3:8b-q4_k_m');
 });
+
+it('H70 filters fit at the Hub and never substitutes a peer target with better fit', async () => {
+  const calls = fakeLibrary();
+  const store = new LibraryStore(calls, 'm-nas');
+  await store.load();
+  store.select('qwen3');
+  expect(calls.devices).toEqual(['m-nas', 'm-nas']);
+  expect(store.machines.map((fit) => fit.place.name)).toEqual(['nas']);
+  expect(store.target?.place.id).toBe('m-nas');
+
+  const peer = (await calls.fits('qwen3', null));
+  if (!peer.ok || peer.value[0] === undefined) throw new Error('expected a peer estimate');
+  expect(await store.pull(peer.value[0])).toMatchObject({ ok: false });
+  expect(calls.pulls).toEqual([]);
+  const comparison = { address: 'qwen3:8b-q4_k_m', deviceId: 'm-nas', contextTokens: 4096 };
+  expect(await store.compareFit({ ...comparison, deviceId: 'm-pop-os' })).toMatchObject({ ok: false });
+  expect(await store.compareFit(comparison)).toMatchObject({ ok: true, value: { place: { id: 'm-nas' } } });
+  expect(calls.comparisons).toEqual([comparison]);
+
+  await store.setContext(32768);
+  expect(calls.devices.slice(-2)).toEqual(['m-nas', 'm-nas']);
+  store.select('llama3.3');
+  expect(store.machines).toEqual([]);
+  expect(store.target).toBeNull();
+});

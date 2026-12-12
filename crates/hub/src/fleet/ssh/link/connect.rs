@@ -1,7 +1,7 @@
 //! Opening a link (P2-003, P2-004, OD-9): the host is resolved once, each address checked, and
 //! the accepted key pinned in the key exchange (SEC-007). Nothing here logs.
 
-use std::{sync::Arc, time::Duration};
+use std::{net::IpAddr, sync::Arc, time::Duration};
 
 use russh::client::{self, Handle};
 use sqlx::PgPool;
@@ -31,7 +31,7 @@ pub(super) async fn open(
     vault: &credentials::Vault,
     policy: &AddressPolicy,
     device: &Device,
-) -> Result<Handle<Observer>, Error> {
+) -> Result<(Handle<Observer>, IpAddr), Error> {
     timeout(OPENING, opened(db, vault, policy, device))
         .await
         .map_err(|_| Error::Timeout)?
@@ -42,7 +42,7 @@ async fn opened(
     vault: &credentials::Vault,
     policy: &AddressPolicy,
     device: &Device,
-) -> Result<Handle<Observer>, Error> {
+) -> Result<(Handle<Observer>, IpAddr), Error> {
     if !device.ssh.enabled {
         return Err(Error::SshOff);
     }
@@ -51,7 +51,7 @@ async fn opened(
         .map_err(Error::Trust)?
         .ok_or(Error::NoHostKey)?
         .public_key;
-    let stream = reach(policy, device).await?;
+    let (stream, target) = reach(policy, device).await?;
     let (observer, seen) = Observer::expecting(Some(accepted.clone()));
     let connected = client::connect_stream(config(), stream, observer).await;
     let presented = seen.await.map_err(|_| Error::NoKeyExchange)?;
@@ -60,16 +60,16 @@ async fn opened(
     }
     let mut handle = connected.map_err(|_| Error::NoKeyExchange)?;
     sign_in(db, vault, device, &mut handle).await?;
-    Ok(handle)
+    Ok((handle, target))
 }
 
-async fn reach(policy: &AddressPolicy, device: &Device) -> Result<Reached, Error> {
+async fn reach(policy: &AddressPolicy, device: &Device) -> Result<(Reached, IpAddr), Error> {
     let addresses = targets::resolve_checked(&device.host, device.ssh.port, policy)
         .await
         .map_err(SshError::from)?;
     for address in addresses {
         if let Ok(Ok(stream)) = timeout(ADDRESS_WAIT, targets::connect(policy, address)).await {
-            return Ok(stream);
+            return Ok((stream, address.ip()));
         }
     }
     Err(Error::Unreachable)

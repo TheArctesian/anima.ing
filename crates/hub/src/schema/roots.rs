@@ -18,13 +18,13 @@ use crate::{
         events, link, maintenance, metrics, notifications, os_updates, retention, sessions, trust,
         vpn, web_interfaces,
     },
-    work::{catalogue, containers, hosting, jobs, projects, routes},
+    work::{catalogue, containers, domains, hosting, jobs, projects, routes},
 };
 
 #[derive(MergedObject, Default)]
 pub struct Query(
     OsUpdatesToBuildsQuery,
-    CatalogueToCredentialsQuery,
+    CatalogueToDomainsQuery,
     DevicesToProjectsQuery,
     JobsToVpnQuery,
     FilesToSealedRecordsQuery,
@@ -46,7 +46,7 @@ struct OsUpdatesToBuildsQuery(
 );
 
 #[derive(MergedObject, Default)]
-struct CatalogueToCredentialsQuery(
+struct CatalogueToDomainsQuery(
     catalogue::graphql::Query,
     compute::library::graphql::Query,
     compute::model_search::graphql::Query,
@@ -58,6 +58,8 @@ struct CatalogueToCredentialsQuery(
     compute::model_address::operator::Query,
     containers::graphql::Query,
     credentials::graphql::Query,
+    domains::graphql::Query,
+    domains::graphql::ingress::Query,
 );
 
 #[derive(MergedObject, Default)]
@@ -78,6 +80,7 @@ struct DevicesToProjectsQuery(
 #[derive(MergedObject, Default)]
 struct JobsToVpnQuery(
     hosting::graphql::Query,
+    hosting::graphql::RouteRequestQuery,
     jobs::graphql::Query,
     routes::graphql::Query,
     retention::graphql::Query,
@@ -141,6 +144,8 @@ struct BuildsToComputeMutation(
 struct ContainersToLinksMutation(
     containers::graphql::Mutation,
     credentials::graphql::Mutation,
+    domains::graphql::Mutation,
+    domains::graphql::ingress::Mutation,
     devices::graphql::Mutation,
     devices::graphql::screen_sharing::ScreenSharingMutation,
     DeviceRemoval,
@@ -154,6 +159,7 @@ struct ContainersToLinksMutation(
 #[derive(MergedObject, Default)]
 struct MaintenanceToSessionsMutation(
     hosting::graphql::Mutation,
+    hosting::graphql::RouteRequestMutation,
     maintenance::graphql::Mutation,
     metrics::graphql::device_keys::DaemonCredentialMutation,
     TokenRevocation,

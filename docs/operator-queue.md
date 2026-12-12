@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (375)
+## 4. Checks that only the operator can do (386)
 
 | Check | What |
 | --- | --- |
@@ -567,6 +567,17 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-h107storageretention | Check removal storage on a disposable Linux machine (H107) |
 | HT-NEW-h80logsnapshot | Operator container log snapshot from Anima Nightly (H80) |
 | HT-NEW-h65separatebrowser | Resume a Hosting install in a separate browser (H65) |
+| HT-NEW-h109privatependingroute | Review a pending private route from Hosting (H109) |
+| HT-NEW-h111routeproof | Compare one route proof and next blocker (H111) |
+| HT-NEW-h115manualconnection | Manual domain selection from Anima Nightly (H115) |
+| HT-NEW-h116manualingress | Manual domain ingress from Anima Nightly (H116) |
+| HT-NEW-h117manualpreview | Wildcard DNS preview from Anima Nightly (H117) |
+| HT-NEW-h69ownersetup | Follow Hosting readiness to the right machine owner (H69) |
+| HT-NEW-h70machineworkloads | Trace one machine's workloads in Anima Nightly (H70) |
+| HT-NEW-h96fitcomparison | Compare a model variant on one machine in Anima Nightly |
+| HT-NEW-h98discoveredmodels | Scan a machine and use one discovered model in place |
+| HT-NEW-h99runtimevalidation | Runtime validation of one copy |
+| HT-NEW-h95modelimport | Review an exact Hugging Face import in Anima Nightly (H95) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

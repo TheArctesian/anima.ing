@@ -1,5 +1,8 @@
 //! Model library selection from the real CLI and MCP entry points (H93).
+mod discovered;
 mod discovery;
+mod endpoint;
+mod sources;
 
 use serde_json::{Value, json};
 
@@ -13,6 +16,8 @@ const ADDRESS: &str = "qwen3:8b-q4_k_m";
 const REPOSITORY: &str = "unsloth/Qwen3-8B-GGUF";
 const BYTES: f64 = 4_700_000_000.0;
 const HASH: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+mod runtime_validation;
 
 fn listed() -> Value {
     json!({

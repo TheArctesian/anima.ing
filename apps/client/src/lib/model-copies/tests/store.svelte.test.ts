@@ -64,12 +64,41 @@ it('PULL-012: the list keeps the found models, and Use adds the copy and takes t
   expect(store.found.map((each) => each.found)).toEqual(['b'.repeat(64)]);
 });
 
-it('PULL-012: Find models asks each machine that has asked for work, and the page then reads again', async () => {
+it('H98: tracks only accepted scan IDs and reloads the reports after a completed scan', async () => {
   const { calls, store } = make();
-  const result = await store.findAll();
-  expect(result).toEqual({ ok: true, value: 2 });
+  await store.load();
+  await store.scans.loadTargets();
+  await store.scans.start();
   expect(calls.finds).toEqual(['m-nas', 'm-pop']);
-  expect(store.finding).toBe(true);
+  expect(store.scans.tracking).toBe(true);
+
+  await store.scans.read();
+  expect(calls.scansRead).toEqual(['job-m-nas', 'job-m-pop']);
+  expect(calls.listAsked).toBe(1);
+
+  calls.foundModels = calls.foundModels.filter((model) => model.place.id === 'm-pop');
+  calls.scanStates['job-m-nas'] = 'FAILED';
+  calls.scanStates['job-m-pop'] = 'DONE';
+  await store.scans.read();
+  expect(store.scans.runs.map((run) => run.state)).toEqual(['FAILED', 'DONE']);
+  expect(store.scans.tracking).toBe(false);
+  expect(calls.listAsked).toBe(2);
+  expect(store.found).toEqual(calls.foundModels);
+});
+
+it('H98: scopes the scan to the chosen machine and resumes the exact pending job', async () => {
+  const { calls, store } = make();
+  await store.scans.loadTargets();
+  store.scans.selected = 'm-pop';
+  await store.scans.start();
+  for (let i = 0; i < 12; i += 1) await store.scans.read();
+  expect(store.scans.paused).toBe(true);
+  expect(store.scans.tracking).toBe(false);
+  await store.scans.start();
+  expect(calls.finds).toEqual(['m-pop']);
+  const reads = calls.scansRead.length;
+  store.scans.resume();
+  expect(calls.scansRead.slice(reads)).toEqual(['job-m-pop']);
 });
 
 it('PULL-001: a refusal with a reason for a field gives that reason, not the general sentence', async () => {
@@ -95,17 +124,25 @@ it('PULL-012: the refusal of Use stays on the page until the next action', async
   expect(store.refusal).toBe('');
 });
 
-it('FIT-023: Pin keeps the idle seconds of the load, and the row says it is asked until the machine reports the pin', async () => {
-  const { calls, store } = make();
+it('H100 retains the exact request even when the existing load matches its pin and reports a different idle timeout', async () => {
+  const calls = fakeCopies();
+  const store = new CopiesStore(calls);
   await store.load();
-  await store.keep('c-pop-gemma', true, 900);
-  expect(calls.keeps).toEqual([['c-pop-gemma', true, 900]]);
-  expect(store.asked).toEqual({ 'c-pop-gemma': true });
+  await store.keep('c-pop-gemma', false, 86400);
   await store.load();
-  expect(store.asked).toEqual({ 'c-pop-gemma': true });
-  calls.copies = calls.copies.map((each) => (each.id === 'c-pop-gemma' ? { ...each, load: { state: 'READY', idleSeconds: 900, pinned: true } } : each));
-  await store.load();
-  expect(store.asked).toEqual({});
+  expect(calls.keeps).toEqual([['c-pop-gemma', false, 86400]]);
+  expect(calls.keepJobs).toEqual(['job-keep-c-pop-gemma']);
+  expect(store.keepRequests.get('c-pop-gemma')).toMatchObject({ deviceId: 'm-pop', pinned: false, idleSeconds: 86400, status: null });
+  calls.keepJobResult = { id: 'job-keep-c-pop-gemma', kind: 'model', type: 'model_keep', deviceId: 'm-nas', reason: null, state: 'DONE', endedAt: '2026-12-11T18:30:00Z' };
+  await store.readKeepJob('c-pop-gemma');
+  expect(store.keepRequests.get('c-pop-gemma')?.status).toBeNull();
+  calls.keepJobResult = { ...calls.keepJobResult, deviceId: 'm-pop', state: 'FAILED', reason: 'limit_disk' };
+  await store.readKeepJob('c-pop-gemma');
+  expect(store.keepRequests.get('c-pop-gemma')?.status).toMatchObject({ state: 'FAILED', reason: 'limit_disk' });
+  calls.keepJobError = { code: 'FORBIDDEN', message: 'Read denied.' };
+  await store.readKeepJob('c-pop-gemma');
+  expect(store.keepRequests.get('c-pop-gemma')).toMatchObject({ job: 'job-keep-c-pop-gemma', status: null, error: 'Read denied.' });
+  expect(store.copies.find((item) => item.id === 'c-pop-gemma')?.load).toMatchObject({ pinned: false, idleSeconds: 900 });
 });
 
 it('FIT-023: a Pin that the hub refuses changes no row and gives the words of the hub', async () => {
@@ -113,7 +150,7 @@ it('FIT-023: a Pin that the hub refuses changes no row and gives the words of th
   await store.load();
   calls.keepFails = { code: 'VALIDATION', message: 'The machine does not have this copy now.', fields: [] };
   await store.keep('c-pop-gemma', true, 900);
-  expect([store.asked, store.keepRefusal]).toEqual([{}, 'The machine does not have this copy now.']);
+  expect([store.keepRequests.size, store.keepRefusal]).toEqual([0, 'The machine does not have this copy now.']);
 });
 
 it('H97: a confirmed removal reports the exact target only after a successful read sees it gone', async () => {

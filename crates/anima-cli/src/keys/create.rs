@@ -48,6 +48,8 @@ enum PermissionArg {
     DevicePolicy,
     DeviceLease,
     HostingRequest,
+    HostingRouteRequest,
+    HostingDomainRequest,
     ApplicationHistory,
 }
 
@@ -165,6 +167,8 @@ impl PermissionArg {
             Self::DevicePolicy => key_create::KeyPermission::DEVICE_POLICY,
             Self::DeviceLease => key_create::KeyPermission::DEVICE_LEASE,
             Self::HostingRequest => key_create::KeyPermission::HOSTING_REQUEST,
+            Self::HostingRouteRequest => key_create::KeyPermission::HOSTING_ROUTE_REQUEST,
+            Self::HostingDomainRequest => key_create::KeyPermission::HOSTING_DOMAIN_REQUEST,
             Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
         }
     }

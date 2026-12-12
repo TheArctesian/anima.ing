@@ -9,6 +9,7 @@
   import type { ModelHubSort } from './api';
   import CommunityPolicy from './CommunityPolicy.svelte';
   import FeaturedRepositories from './FeaturedRepositories.svelte';
+  import RepositoryImport from './RepositoryImport.svelte';
   import RepositoryDetail from './RepositoryDetail.svelte';
   import RepositoryList from './RepositoryList.svelte';
   import type { HubStore } from './store.svelte';
@@ -24,6 +25,7 @@
   let form = $state<HTMLFormElement>();
   let detail = $state<HTMLElement>();
   let returnTo = $state<HTMLButtonElement>();
+  let importing = $state<string | null>(null);
 
   function submit(event: SubmitEvent): void {
     event.preventDefault();
@@ -82,6 +84,7 @@
           <Input type="number" bind:value={first} min={1} max={50} step={1} required />
         </label>
       </div>
+      <div class="manual"><FormButton size="sm" icon="carbon:add" onclick={() => { importing = ''; }}>Add repository</FormButton></div>
     </form>
 
     <FeaturedRepositories repositories={store.settings.featured} onchoose={(name, control) => void findFeatured(name, control)} />
@@ -109,12 +112,15 @@
         {#if returnTo !== undefined}
           <div class="back"><FormButton size="sm" icon="carbon:arrow-left" onclick={back}>Back to results</FormButton></div>
         {/if}
-        <RepositoryDetail {store} {library} />
+        <RepositoryDetail {store} {library} onadd={(repository) => { importing = repository; }} />
       </section>
     {/if}
     {#if store.settingsLoaded}<CommunityPolicy {store} />{/if}
   </div>
 </div>
+{#if importing !== null}
+  <RepositoryImport {store} {library} initialRepository={importing} onClose={() => { importing = null; }} />
+{/if}
 
 <style>
   .split {
@@ -153,6 +159,8 @@
     grid-template-columns: minmax(0, 1fr) 5rem;
     gap: var(--space-2);
   }
+
+  .manual { justify-self: start; }
 
   .scope {
     grid-column: 1 / -1;

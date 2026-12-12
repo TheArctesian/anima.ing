@@ -3,7 +3,11 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+mod route_requests;
+
 use std::sync::Arc;
+
+pub use self::route_requests::{RouteRequestMutation, RouteRequestQuery};
 
 use async_graphql::{Context, Enum, ID, InputObject, Object, OneofObject, Result, SimpleObject};
 use chrono::{DateTime, TimeDelta, Utc};

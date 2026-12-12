@@ -30,7 +30,7 @@
     {#if transferred !== null}<div><dt>Transferred</dt><dd>{transferred}</dd></div>{/if}
   </dl>
   {#if copy.origin === 'PULLED'}<p class="check">The pull checks file sizes and the library’s pinned SHA-256 values.</p>{/if}
-  {#if reason !== ''}<p class="reason"><span>Reported issue</span> {reason}</p>{/if}
+  {#if reason !== '' && copy.state !== 'DOWNLOADED'}<p class="reason"><span>Reported issue</span> {reason}</p>{/if}
 </section>
 
 <style>

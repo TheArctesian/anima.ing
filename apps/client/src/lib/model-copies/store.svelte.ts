@@ -1,11 +1,21 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
-import type { CopyCalls, FoundModel, ModelCopy, PullChoices } from './api';
+import type { CopyCalls, FoundModel, KeepJob, ModelCopy, PullChoices, RuntimeCombination, ValidationReceipt } from './api';
 import { withReasons } from './refusal';
+import { ModelScans } from './scans.svelte';
 import { KeptSort } from '$lib/hosting/toolbar/sort.svelte';
 import { COPY_SORTS, isMoving, type CopyShow } from './rows';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
+
+export interface KeepRequest {
+  readonly job: string;
+  readonly deviceId: string;
+  readonly pinned: boolean;
+  readonly idleSeconds: number;
+  readonly status: KeepJob | null;
+  readonly error: string;
+}
 
 /**
  * The copies of the models on the machines (HSE-013; PULL-001, PULL-007, PULL-009): the list, the choice of one machine,
@@ -19,12 +29,12 @@ export class CopiesStore {
   copies = $state.raw<readonly ModelCopy[]>([]);
   /** The found models that no copy uses. */
   found = $state.raw<readonly FoundModel[]>([]);
-  /** True from the request to find models until the page has read again for a while: the machines answer later. */
-  finding = $state(false);
+  readonly scans: ModelScans;
   /** Why the last Find models or Use did not complete; each later Pull, Remove, Find models or Use clears it. */
   refusal = $state('');
-  /** The pins (true) and unpins (false) asked for, by copy, until the machine reports them (FIT-023). */
-  asked = $state.raw<Readonly<Record<string, boolean>>>({});
+  /** The latest submitted keep receipt for each exact copy. */
+  readonly keepRequests = new SvelteMap<string, KeepRequest>();
+  readonly keepBusy = new SvelteMap<string, boolean>();
   /** Why the last Pin or Unpin did not complete; the next one clears it. */
   keepRefusal = $state('');
   /** The last copy that the mutation or a fresh list confirmed was gone. */
@@ -45,7 +55,9 @@ export class CopiesStore {
   #generation = 0;
   readonly #pendingRemovals = new SvelteMap<string, { readonly address: string; readonly machine: string }>();
 
-  constructor(private readonly calls: CopyCalls) {}
+  constructor(private readonly calls: CopyCalls) {
+    this.scans = new ModelScans(calls, () => this.load(true));
+  }
 
   /** True while a copy waits, downloads, is checked or is removed: the page then reads again (PULL-007). */
   get moving(): boolean {
@@ -65,7 +77,9 @@ export class CopiesStore {
     }
     this.copies = result.value;
     this.#finishRemovals(result.value);
-    this.asked = unreported(this.asked, result.value);
+    for (const [id, request] of this.keepRequests) {
+      if (!result.value.some((copy) => copy.id === id && copy.place.id === request.deviceId)) this.keepRequests.delete(id);
+    }
     this.found = found.value;
     this.problem = '';
     this.status = 'ready';
@@ -127,38 +141,59 @@ export class CopiesStore {
   }
 
   /**
-   * PULL-012: asks each machine that has asked this hub for work to read its found models again. Gives the first refusal
-   * of the hub, else the number of machines asked; the page then reads again while `finding` is true.
+   * Submit an exact keep request and retain its receipt separately from observed load.
    */
-  async findAll(): Promise<HubResult<number>> {
-    this.refusal = '';
-    await this.loadChoices();
-    if (this.choicesStatus === 'failed') {
-      this.refusal = this.choicesProblem;
-      return { ok: false, error: { code: 'unreachable', message: this.choicesProblem } };
+  async keep(id: string, pinned: boolean, idleSeconds: number | null): Promise<void> {
+    const copy = this.copies.find((item) => item.id === id);
+    if (copy === undefined || this.keepBusy.has(id)) return;
+    this.keepRefusal = '';
+    this.keepBusy.set(id, true);
+    try {
+      const result = withReasons(await this.calls.keep(id, pinned, idleSeconds));
+      if (!result.ok) {
+        this.keepRefusal = result.error.message;
+        return;
+      }
+      const request = { job: result.value, deviceId: copy.place.id, pinned, idleSeconds: idleSeconds ?? 900, status: null, error: '' };
+      this.keepRequests.set(id, request);
+    } finally {
+      this.keepBusy.delete(id);
     }
-    const machines = this.choices.machines.filter((machine) => machine.stop !== 'NO_SWITCH');
-    const results = await Promise.all(machines.map(async (machine) => withReasons(await this.calls.find(machine.id))));
-    const refused = results.find((result) => !result.ok);
-    if (refused !== undefined && !refused.ok) {
-      this.refusal = refused.error.message;
-      return refused;
-    }
-    if (machines.length === 0) this.refusal = 'No machine has asked this hub for work.';
-    this.finding = machines.length > 0;
-    return { ok: true, value: machines.length };
+    await this.readKeepJob(id);
   }
 
-  /**
-   * FIT-022, FIT-023: pins the copy or ends its pin, and keeps its idle seconds. The machine keeps the pin; the row says
-   * that it is asked until the next model report of the machine shows it.
-   */
-  async keep(id: string, pinned: boolean, idleSeconds: number | null): Promise<HubResult<string>> {
-    this.keepRefusal = '';
-    const result = withReasons(await this.calls.keep(id, pinned, idleSeconds));
-    if (result.ok) this.asked = { ...this.asked, [id]: pinned };
-    else this.keepRefusal = result.error.message;
+  async readKeepJob(id: string): Promise<void> {
+    const request = this.keepRequests.get(id);
+    if (request === undefined || this.keepBusy.has(id)) return;
+    this.keepBusy.set(id, true);
+    try {
+      const result = await this.calls.keepJob(request.job);
+      if (this.keepRequests.get(id) !== request) return;
+      if (!result.ok) {
+        this.keepRequests.set(id, { ...request, status: null, error: result.error.message });
+        return;
+      }
+      const job = result.value;
+      const matches = job !== null && job.id === request.job && job.kind === 'model' && job.type === 'model_keep'
+        && (job.deviceId === request.deviceId || (job.deviceId === null && job.state === 'QUEUED'));
+      this.keepRequests.set(id, { ...request, status: matches ? job : null, error: '' });
+    } finally {
+      this.keepBusy.delete(id);
+    }
+  }
+
+  async validateCopy(id: string): Promise<HubResult<ValidationReceipt>> {
+    const result = withReasons(await this.calls.validate(id));
+    if (result.ok && result.value.id === id) {
+      this.#generation += 1;
+      const { state, reason } = result.value;
+      this.copies = this.copies.map((copy) => copy.id === id ? { ...copy, state, reason } : copy);
+    }
     return result;
+  }
+
+  combination(id: string, deviceId: string): Promise<HubResult<RuntimeCombination | null>> {
+    return this.calls.combination(id, deviceId);
   }
 
   /** R-444: uses a found model where it is; its copy joins the list and the model leaves the found list. */
@@ -174,14 +209,4 @@ export class CopiesStore {
     }
     return result;
   }
-}
-
-/** The pins and unpins that the machines have not reported yet: a copy that is gone, or whose load shows it, leaves. */
-function unreported(asked: Readonly<Record<string, boolean>>, copies: readonly ModelCopy[]): Readonly<Record<string, boolean>> {
-  return Object.fromEntries(
-    Object.entries(asked).filter(([id, pinned]) => {
-      const load = copies.find((copy) => copy.id === id)?.load;
-      return load !== undefined && (load === null || load.pinned !== pinned);
-    }),
-  );
 }

@@ -25,6 +25,6 @@ export function copy(change: Partial<ModelCopy> & Pick<ModelCopy, 'id'>): ModelC
 
 export const COPIES: readonly ModelCopy[] = [
   copy({ id: 'c-pop-qwen', state: 'DOWNLOADING', progress: { bytes: 2 * GIB, totalBytes: 5 * GIB, bytesPerSecond: 10 * 1024 * 1024, secondsLeft: 300 } }),
-  copy({ id: 'c-pop-gemma', address: 'gemma3:4b-q8_0', quantisation: 'Q8_0', sizeBytes: 4 * GIB, state: 'VALIDATED', load: { state: 'READY', idleSeconds: 900, pinned: false } }),
+  copy({ id: 'c-pop-gemma', address: 'gemma3:4b-q8_0', quantisation: 'Q8_0', repository: 'bartowski/gemma-3-4b-it-GGUF', sizeBytes: 4 * GIB, state: 'VALIDATED', load: { state: 'READY', idleSeconds: 900, pinned: false, readAt: '2026-12-11T18:25:00Z' } }),
   copy({ id: 'c-nas-qwen', place: { kind: 'MACHINE', id: 'm-nas', name: 'nas' }, state: 'FAILED', reason: 'checksum' }),
 ];

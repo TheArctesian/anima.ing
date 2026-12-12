@@ -15,7 +15,7 @@ const CLOSED: &[&str] = &[
     "anima_container_detail",
     "anima_container_inspect_full",
     "anima_container_prune",
-    "anima_route_add",
+    "anima_route_approve",
 ];
 
 fn fixture() -> Value {
