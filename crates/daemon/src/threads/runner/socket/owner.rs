@@ -23,6 +23,7 @@ pub(in crate::threads::runner) fn bind() -> io::Result<Option<UnixListener>> {
             "invalid managed runner ingress",
         ));
     }
+    #[cfg(target_os = "linux")]
     guard_process()?;
     listen(agent_threads::managed::RUNNER_OWNER_NAME).map(Some)
 }
@@ -50,9 +51,4 @@ pub(super) fn listen(_name: &str) -> io::Result<UnixListener> {
 pub(super) fn guard_process() -> io::Result<()> {
     use rustix::process::{DumpableBehavior, set_dumpable_behavior};
     set_dumpable_behavior(DumpableBehavior::NotDumpable).map_err(io::Error::from)
-}
-
-#[cfg(not(target_os = "linux"))]
-pub(super) fn guard_process() -> io::Result<()> {
-    Ok(())
 }
