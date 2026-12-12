@@ -1,0 +1,186 @@
+//! The root `Query` and `Mutation`, each a merge of groups of the domains' roots (CQ-033, K3).
+//!
+//! A merged object tries its members one after the other, one stack frame for each member, so a
+//! flat root of some fifty members is as deep as the stack of a debug test thread. A merge of
+//! groups is only as deep as the number of groups and the largest group. Each group is a run of
+//! consecutive members, named by its first and its last domain: the fields keep their order and
+//! the SDL does not change.
+
+use async_graphql::MergedObject;
+
+use super::{DeviceRemoval, TokenRevocation};
+use crate::{
+    engine::{
+        extensions, files, links, locations, places, reminders, sealed_records, sources, timeline,
+    },
+    fleet::{
+        access, agent_threads, agent_usage, bots, builds, checks, compute, credentials, devices,
+        events, link, maintenance, metrics, notifications, os_updates, retention, sessions, trust,
+        vpn, web_interfaces,
+    },
+    work::{catalogue, containers, domains, jobs, projects, routes},
+};
+
+#[derive(MergedObject, Default)]
+pub struct Query(
+    OsUpdatesToBuildsQuery,
+    CatalogueToDomainsQuery,
+    DevicesToProjectsQuery,
+    JobsToVpnQuery,
+    FilesToSealedRecordsQuery,
+);
+
+#[derive(MergedObject, Default)]
+struct OsUpdatesToBuildsQuery(
+    os_updates::graphql::Query,
+    access::graphql::Query,
+    agent_threads::graphql::Query,
+    agent_threads::managed::graphql::Query,
+    agent_threads::provisioning::graphql::Query,
+    agent_threads::graphql::RemoteQuery,
+    agent_threads::sessions::graphql::Query,
+    agent_usage::graphql::Query,
+    agent_usage::graphql::SessionsQuery,
+    bots::graphql::Queries,
+    builds::graphql::Query,
+);
+
+#[derive(MergedObject, Default)]
+struct CatalogueToDomainsQuery(
+    catalogue::graphql::Query,
+    compute::library::graphql::Query,
+    compute::model_search::graphql::Query,
+    compute::copies::graphql::Query,
+    compute::copies::graphql::ValidationQuery,
+    checks::graphql::Query,
+    compute::graphql::Query,
+    compute::model_key::graphql::Query,
+    compute::model_address::operator::Query,
+    containers::graphql::Query,
+    credentials::graphql::Query,
+    domains::graphql::Query,
+    domains::graphql::ingress::Query,
+);
+
+#[derive(MergedObject, Default)]
+struct DevicesToProjectsQuery(
+    devices::graphql::Query,
+    events::graphql::Query,
+    extensions::graphql::Query,
+    link::graphql::Query,
+    link::graphql::RelayQuery,
+    links::graphql::Query,
+    maintenance::graphql::Query,
+    metrics::graphql::Query,
+    notifications::graphql::Query,
+    places::graphql::Query,
+    projects::graphql::Query,
+);
+
+#[derive(MergedObject, Default)]
+struct JobsToVpnQuery(
+    jobs::graphql::Query,
+    routes::graphql::Query,
+    retention::graphql::Query,
+    sessions::graphql::Query,
+    sources::graphql::Query,
+    sources::graphql::GithubConnectQuery,
+    timeline::graphql::Query,
+    vpn::graphql::Query,
+);
+
+#[derive(MergedObject, Default)]
+struct FilesToSealedRecordsQuery(
+    files::graphql::Query,
+    files::graphql::ProposalQuery,
+    locations::graphql::Query,
+    reminders::graphql::Query,
+    sealed_records::graphql::Query,
+);
+
+#[derive(MergedObject, Default)]
+pub struct Mutation(
+    AgentThreadsToBotsMutation,
+    BuildsToComputeMutation,
+    ContainersToLinksMutation,
+    MaintenanceToSessionsMutation,
+    SourcesToSealedRecordsMutation,
+);
+
+#[derive(MergedObject, Default)]
+struct AgentThreadsToBotsMutation(
+    agent_threads::managed::provider_login::Mutation,
+    agent_threads::managed::graphql::Mutation,
+    agent_threads::provisioning::graphql::Mutation,
+    os_updates::graphql::Mutation,
+    access::graphql::Mutation,
+    agent_threads::graphql::RemoteMutation,
+    agent_threads::graphql::SessionStartMutation,
+    agent_threads::sessions::graphql::Mutation,
+    bots::graphql::Mutation,
+    bots::graphql::sign_ins::Mutation,
+    bots::graphql::by_hand::Mutation,
+    bots::graphql::sign_in_copy::Mutation,
+);
+
+#[derive(MergedObject, Default)]
+struct BuildsToComputeMutation(
+    builds::graphql::Mutation,
+    builds::graphql::BuilderMutation,
+    catalogue::graphql::Mutation,
+    checks::graphql::Mutation,
+    compute::graphql::Mutation,
+    compute::model_key::graphql::Mutation,
+    compute::model_address::operator::Mutation,
+    compute::library::graphql::Mutation,
+    compute::model_search::graphql::Mutation,
+    compute::copies::graphql::Mutation,
+    compute::copies::graphql::ValidationMutation,
+);
+
+#[derive(MergedObject, Default)]
+struct ContainersToLinksMutation(
+    containers::graphql::Mutation,
+    credentials::graphql::Mutation,
+    domains::graphql::Mutation,
+    domains::graphql::ingress::Mutation,
+    devices::graphql::Mutation,
+    devices::graphql::screen_sharing::ScreenSharingMutation,
+    DeviceRemoval,
+    extensions::graphql::Mutation,
+    link::graphql::Mutation,
+    link::graphql::HostedMutation,
+    link::graphql::ComputerMutation,
+    links::graphql::Mutation,
+);
+
+#[derive(MergedObject, Default)]
+struct MaintenanceToSessionsMutation(
+    maintenance::graphql::Mutation,
+    metrics::graphql::device_keys::DaemonCredentialMutation,
+    TokenRevocation,
+    notifications::graphql::Mutation,
+    places::graphql::Mutation,
+    projects::graphql::Mutation,
+    jobs::graphql::Mutation,
+    routes::graphql::Mutation,
+    retention::graphql::Mutation,
+    sessions::graphql::Mutation,
+    sessions::FilesMutation,
+    sessions::WakeMutation,
+);
+
+#[derive(MergedObject, Default)]
+struct SourcesToSealedRecordsMutation(
+    sources::graphql::Mutation,
+    sources::graphql::GithubConnectMutation,
+    trust::graphql::Mutation,
+    vpn::graphql::Mutation,
+    vpn::graphql::RouteMutation,
+    web_interfaces::graphql::Mutation,
+    files::graphql::Mutation,
+    files::graphql::ProposalMutation,
+    locations::graphql::Mutation,
+    reminders::graphql::Mutation,
+    sealed_records::graphql::Mutation,
+);

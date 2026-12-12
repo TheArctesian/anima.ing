@@ -60,6 +60,22 @@ fn system(arguments: &[std::ffi::OsString]) -> ExitCode {
             println!("{}", serde_json::json!(observation));
         }));
     }
+    if let [flag, root, application, port] = arguments
+        && (flag == "--public" || flag == "--not-public")
+    {
+        let (Some(application), Some(port)) = (
+            application.to_str(),
+            port.to_str().and_then(|port| port.parse::<u16>().ok()),
+        ) else {
+            return usage();
+        };
+        let public = flag == "--public";
+        return finish(settings::set_public(
+            Path::new(root),
+            (application, port),
+            public,
+        ));
+    }
     let (arguments, accepted) = match arguments {
         [head @ .., flag, uid] if flag == "--user" => {
             match uid.to_str().and_then(|uid| uid.parse::<u32>().ok()) {
@@ -85,7 +101,7 @@ fn system(arguments: &[std::ffi::OsString]) -> ExitCode {
 #[cfg(unix)]
 fn usage() -> ExitCode {
     eprintln!(
-        "Usage: anima-hosting-settings --enable <application-root> <docker-path> <compose-path> [--user <uid>]\n       anima-hosting-settings --enable-user <settings-file> <socket> <docker-path> <compose-path> --user <uid>\n       anima-hosting-settings --status <application-root>"
+        "Usage: anima-hosting-settings --enable <application-root> <docker-path> <compose-path> [--user <uid>]\n       anima-hosting-settings --enable-user <settings-file> <socket> <docker-path> <compose-path> --user <uid>\n       anima-hosting-settings --status <application-root>\n       anima-hosting-settings --public|--not-public <application-root> <application> <port>"
     );
     ExitCode::from(2)
 }

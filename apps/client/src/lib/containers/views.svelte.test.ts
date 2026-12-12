@@ -100,12 +100,12 @@ it('HOST-017: details the hub refuses show the reason of the hub and keep the ta
   button('Details of tracks-app-1')?.click();
   await settle();
   expect(document.querySelector('.detail [role="alert"]')?.textContent).toContain('An API key cannot use containerDetail.');
-  expect(document.querySelectorAll('tbody tr:not(.group)')).toHaveLength(5);
+  expect(document.querySelectorAll('tbody tr:not(.group):not(.adopted)')).toHaveLength(5);
 });
 
 it('HOST-021: the hub looks for newer images only when the operator asks, and each container then has its mark', async () => {
   expect(calls.updatesAsked).toBe(0);
-  const cells = () => [...document.querySelectorAll('tbody tr:not(.group)')].map((row) => row.children[2]?.textContent.trim());
+  const cells = () => [...document.querySelectorAll('tbody tr:not(.group):not(.adopted)')].map((row) => row.children[2]?.textContent.trim());
   // The rows: ai, tracks, its containers tracks-app-1 and tracks-worker-1, then recorder.
   expect(cells()).toEqual(['', '', '', '', '']);
   button('Look for newer images')?.click();
@@ -122,7 +122,7 @@ it('HOST-021: a failed new try drops the old marks and shows the reason of the h
   await settle();
   expect(document.body.textContent).not.toContain('Newer image');
   expect(document.querySelector('.problem')?.textContent).toContain('cannot be reached over SSH');
-  expect(document.querySelectorAll('tbody tr:not(.group)')).toHaveLength(5);
+  expect(document.querySelectorAll('tbody tr:not(.group):not(.adopted)')).toHaveLength(5);
 });
 
 it('HOST-017: an answer that comes after the operator closed the details, or chose a different container, is dropped', async () => {
@@ -189,5 +189,5 @@ it('HOST-020: the networks have their own read, and a failed read offers a retry
   expect(rowTexts()[1]).toEqual(['backend', 'bridge', 'local', 'Inside the device only', 'None']);
   view('containers')?.click();
   flushSync();
-  expect(document.querySelectorAll('tbody tr:not(.group)')).toHaveLength(5);
+  expect(document.querySelectorAll('tbody tr:not(.group):not(.adopted)')).toHaveLength(5);
 });

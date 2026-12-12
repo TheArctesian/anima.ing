@@ -4,7 +4,7 @@
 //! A route is one name of one application with a target that is fixed when the name is added:
 //! the device, the port that the applications program recorded and the address resolved then
 //! (SF-233). A route serves only when its name is proven (Section 12.4), the second
-//! consent at the machine is given (OD-HOST-43; nothing can give it yet), the hub's record of the
+//! consent at the machine is given (OD-HOST-43; [`consent`]), the hub's record of the
 //! application confirms the device and the port and names no socket of the engine (task H6; the
 //! hub has no such record yet, SF-331) and it has a valid certificate
 //! (Section 12.5). A route has a kind (web, redirect, TCP stream, UDP stream) and an access
@@ -15,6 +15,7 @@
 
 pub mod caa;
 pub mod certificates;
+pub mod consent;
 mod dns;
 #[cfg(unix)]
 pub mod door;
@@ -98,6 +99,8 @@ pub enum Error {
     Devices(#[source] devices::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
+    #[error("the audit entry could not be written")]
+    Trail(#[source] crate::fleet::events::Error),
 }
 
 /// The settings of the routes on this hub.
@@ -226,6 +229,7 @@ pub async fn add(
         proof: proof::Proof::Waiting,
         failed_reads: 0,
         machine_consent: false,
+        machine_consent_at: None,
         application_recorded: false,
         stream_public: false,
         checked_at: None,

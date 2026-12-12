@@ -91,7 +91,8 @@ async fn sf_newhostedroutes_an_agent_adds_a_public_route_on_a_hosted_hub_that_wa
         waits["data"]["applicationRoute"]["waitsFor"], "MACHINE_CONSENT",
         "{waits}"
     );
-    sqlx::query("UPDATE routes.route SET machine_consent = true")
+    sqlx::query("UPDATE routes.route SET machine_consent = true, machine_consent_at = $1")
+        .bind(start())
         .execute(&pool)
         .await
         .unwrap();
