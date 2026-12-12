@@ -8,9 +8,9 @@ use async_graphql::{Context, ID, InputObject, Object, Result, SimpleObject};
 use super::error::{bad_id, to_graphql};
 use super::types::{BotSchedule, launch_program};
 use crate::{
-    api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool},
+    api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     fleet::{
-        access::Authenticated,
+        access::{Authenticated, Identity, TokenKind},
         agent_threads::graphql::LaunchProgram,
         bots::{
             Error,
@@ -105,14 +105,36 @@ fn unreadable() -> async_graphql::Error {
     )
 }
 
-/// The repository that `link` names and the place in it, when the hub reads that repository.
-async fn linked(db: &sqlx::PgPool, text: &str) -> Result<(RepositoryId, link::Link)> {
+/// Refuses a read of the repository that an API key may not make: a path outside the folder or
+/// the files of the source (R-842, OD-THR161). A login, browser or command-line
+/// token reads each path, as `codeFile` does.
+fn key_may_read(ctx: &Context<'_>, source: Source, (path, file): (&str, bool)) -> Result<()> {
+    let key = schema_dependency::<Identity>(ctx)?.kind() == TokenKind::ApiKey;
+    if key && !source.key_may_read(path, file) {
+        return Err(coded(
+            "An API key reads only the folder or the files of the source in a repository, such \
+             as .claude/agents/. Sign in to the hub to read another path.",
+            ErrorCode::Forbidden,
+        ));
+    }
+    Ok(())
+}
+
+/// The repository that `link` names and the place in it, when the hub reads that repository and
+/// the token may read that place.
+async fn linked(
+    ctx: &Context<'_>,
+    source: Source,
+    text: &str,
+) -> Result<(RepositoryId, link::Link)> {
     let link = link::parse(text).ok_or_else(|| {
         invalid(&[FieldError::new(
             "link",
             "Give a link https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>.",
         )])
     })?;
+    key_may_read(ctx, source, (&link.path, link.kind == Kind::File))?;
+    let db = pool(ctx)?;
     let name = format!("github.com/{}", link.repository);
     let found = projects::repository_of_name(db, &name)
         .await
@@ -127,15 +149,18 @@ async fn remote(
     source: Source,
     (repository, link): (Option<ID>, Option<String>),
 ) -> Result<(Vec<SourceFile>, Vec<Skip>)> {
-    let db = pool(ctx)?;
     let (id, link) = match (repository, link) {
-        (Some(id), None) => (id.parse().map_err(|_| bad_id("repositoryId"))?, None),
+        (Some(id), None) => {
+            key_may_read(ctx, source, (source.folder(), false))?;
+            (id.parse().map_err(|_| bad_id("repositoryId"))?, None)
+        }
         (None, Some(text)) => {
-            let (id, link) = linked(db, &text).await?;
+            let (id, link) = linked(ctx, source, &text).await?;
             (id, Some(link))
         }
         _ => return Err(one_of_them()),
     };
+    let db = pool(ctx)?;
     let readable = projects::readable(db, id).await.ok_or_else(unreadable)?;
     let place = match &link {
         Some(link) => Place {

@@ -382,9 +382,9 @@ export type BotImportFile = {
 /** NEW (R-800). Give files, or repositoryId, or link: one of them, else VALIDATION. */
 export type BotImportInput = {
   files?: Array<BotImportFile>;
-  /** A file or folder of a repository that the GitHub App of the hub can read: https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>. Any other address is VALIDATION; the hub fetches no other host. */
+  /** A file or folder of a repository that the GitHub App of the hub can read: https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>. Any other address is VALIDATION; the hub fetches no other host. For an API key, the path must be the agent folder of the source (.claude/agents, .codex/agents, .github/workflows, .grok/agents, .github/agents, .opencode/agents, at the root or under a folder) or a file of the source directly in it; for HERMES, OPENCLAW and ORCA a folder or one of their fixed files (SOUL.md, IDENTITY.md, cron/jobs.json, dev.orca.bot-sharing/bot.json); for ANIMA none. Else FORBIDDEN (R-842). */
   link?: string | null | undefined;
-  /** The hub reads .github/workflows/ (GITHUB_WORKFLOW) or the agent folder of the source at the default branch through its GitHub App. */
+  /** The hub reads .github/workflows/ (GITHUB_WORKFLOW) or the agent folder of the source at the default branch through its GitHub App. FORBIDDEN for an API key with ANIMA (R-842). */
   repositoryId?: string | null | undefined;
   source: BotImportSource;
 };

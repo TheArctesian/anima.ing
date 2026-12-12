@@ -32,6 +32,22 @@ it('THR-292: only the definition files of the source leave this computer; a file
   expect(pickFiles([{ path: 'agents/a.md', size: 1 }, { path: 'agents/b.agent.md', size: 1 }], copilot)).toEqual({ ok: true, paths: ['agents/b.agent.md'] });
 });
 
+it('TH224: a file that the hub never reads for a secret in its name never leaves this computer either', () => {
+  const hermes = nth(IMPORT_SOURCES.filter((info) => info.source === 'HERMES'), 0);
+  const picked = pickFiles([
+    { path: 'profile/SOUL.md', size: 10 },
+    { path: 'profile/cron/jobs.json', size: 10 },
+    { path: 'profile/auth.json', size: 10 },
+    { path: 'profile/Auth-copilot.json', size: 10 },
+    { path: 'profile/github_token.json', size: 10 },
+    { path: 'profile/credentials/openai.json', size: 10 },
+    { path: 'profile/Sessions/2026-12-11.json', size: 10 },
+    { path: 'profile/vault/notes.md', size: 10 },
+    { path: 'profile/my-credential.md', size: 10 },
+  ], hermes);
+  expect(picked).toEqual({ ok: true, paths: ['profile/SOUL.md', 'profile/cron/jobs.json'] });
+});
+
 it('THR-292: a choice with no definition, too many files or too many bytes is refused before any file is read', () => {
   expect(pickFiles([{ path: 'a.txt', size: 1 }], claude)).toEqual({ ok: false, words: 'No .md file of Claude Code agents is in what you chose.' });
   const many = Array.from({ length: 201 }, (_, index) => ({ path: `agents/${String(index)}.md`, size: 1 }));

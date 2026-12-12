@@ -5781,9 +5781,9 @@ input BotImportFile {
 input BotImportInput {
   source: BotImportSource!
   files: [BotImportFile!]! = []
-  "The hub reads .github/workflows/ (GITHUB_WORKFLOW) or the agent folder of the source at the default branch through its GitHub App."
+  "The hub reads .github/workflows/ (GITHUB_WORKFLOW) or the agent folder of the source at the default branch through its GitHub App. FORBIDDEN for an API key with ANIMA (R-842)."
   repositoryId: ID
-  "A file or folder of a repository that the GitHub App of the hub can read: https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>. Any other address is VALIDATION; the hub fetches no other host."
+  "A file or folder of a repository that the GitHub App of the hub can read: https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>. Any other address is VALIDATION; the hub fetches no other host. For an API key, the path must be the agent folder of the source (.claude/agents, .codex/agents, .github/workflows, .grok/agents, .github/agents, .opencode/agents, at the root or under a folder) or a file of the source directly in it; for HERMES, OPENCLAW and ORCA a folder or one of their fixed files (SOUL.md, IDENTITY.md, cron/jobs.json, dev.orca.bot-sharing/bot.json); for ANIMA none. Else FORBIDDEN (R-842)."
   link: String
 }
 
@@ -6104,7 +6104,7 @@ type Query {
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
-  "NEW (R-800). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope. Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
+  "NEW (R-800). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope; with repositoryId or link, an API key reads only the folder or the fixed files of the source, else FORBIDDEN before anything is read (R-842). Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
   botImportPreview(input: BotImportInput!): BotImportPreview!
   "NEW (R-800). One bot as an Anima bot file (format anima.bot/1, JSON): name, program, instructions, schedule and events. Never a sign-in, the askers, the place or the repository (THR-292). NOT_FOUND for an unknown bot. Any token. Command: `anima code bot export`."
   botExport(id: ID!): String!

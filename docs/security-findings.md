@@ -409,6 +409,11 @@ that owns the area.
 | SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: decided by R-802 (A); waits for the build |
 | SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
 | SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
+| SF-504 | A list of many empty jobs or schedules copied the soul of a profile into each one before the limit of drafts held. High | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
+| SF-505 | An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it. Medium | Bots, the import (task TH222; TH224) | Open (built in commit 6e3f44c38, R-842) |
+| SF-503 | The client sent files whose names may hold a secret to the hub in an import. Medium | Bots, the import in the client (task TH223; TH224) | Open (built in commit 976cb01ad) |
+| SF-506 | The names that stay behind were deduplicated in quadratic time with no limit. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
+| SF-507 | "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -7254,6 +7259,80 @@ it sees and for the first reach of an application by each named function after a
 
 State: Open. Section 11.2 point 7 is corrected on the branch `hosted/h35-security-review`. Found by a separate
 reviewer on 2026-12-10.
+
+## The security read of the import of bots (task TH224, 2026-12-11)
+
+A separate reviewer agent read the import of bots of TH222 and the import side of TH225 at commit 0181eeb82 of `dev`, and proved each finding with a test or a probe. The record of the read, with the threat model and the two findings of severity Info, is [th224-security-read.md](research/bots/th224-security-read.md). The corrections are commits 976cb01ad and 6e3f44c38 (R-842) on the branch `bots/th224-import-security-read`. Each entry is Open; only the operator closes one.
+
+### SF-504: A list of many empty jobs or schedules copied the soul of a profile into each one before the limit of drafts held. High
+
+Requirements: THR-292; finding 1 of the read of TH224.
+
+What it is: the reader of a Hermes profile or an OpenClaw workspace made one draft for each job of `cron/jobs.json` with the text of `SOUL.md` in it, and the reader of an Orca package one for each schedule, before the limit of 200 drafts held.
+
+Where: `crates/hub/src/fleet/bots/import/readers/profile.rs`, `readers/orca.rs`, `import.rs`.
+
+Effect, and who can cause it: any token of read scope, also an API key, with files; with a repository or a link, also an account that can push such a file to a repository that the hub reads. Effect: 85,000 jobs `{}` fit in 256 KiB, and with a soul of 256 KiB one request holds about 22 GB, so the hub runs out of memory.
+
+Correction: a reader takes at most 200 jobs, schedules or suggested events of one file, and skips the rest with "more jobs than one import gives". Test: `th224_a_list_of_many_jobs_gives_at_most_the_drafts_of_one_import`.
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-505: An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it. Medium
+
+Requirements: PRJ-033, K-E1 Section 13.5, D-23; THR-292; finding 2 of the read of TH224.
+
+What it is: `botImportPreview` takes any token of read scope (K1). With `link`, the hub reads the file that the link names, at any ref, and the reader of an agent file copies the body of a `.md` file into the instructions of the draft, up to 20,000 characters. `codeFile` refuses an API key, because a file of code can hold a secret that the hub does not look for.
+
+Where: `crates/hub/src/fleet/bots/graphql/import.rs`, `crates/hub/src/fleet/bots/import/fetch.rs`, `contracts/schema.graphql` (`botImportPreview`).
+
+Effect, and who can cause it: the holder of an API key of read scope, also an AI agent through MCP (which cuts the instructions to 500 characters). Effect: it reads each Markdown file of each repository that the GitHub App of the hub reads, also a private one. A probe test with a read key got FORBIDDEN from `codeFile` and the whole text of the same file from `botImportPreview`.
+
+Correction: R-842 (OD-THR161, option "Agent folders only"). With `repositoryId` or `link`, an API key reads only the agent folder of the source and a file of the source directly in it, or a folder or a fixed file of a profile or a package, and no Anima bot file; else FORBIDDEN, before the repository is looked up or anything is fetched (`Source::key_may_read`). A login, browser or command-line token reads each path, as `codeFile` lets it. Tests: `r_importfolders_an_api_key_reads_only_the_agent_folder_of_its_source` (`tests/it/bots/import.rs`) and `r_importfolders_an_api_key_reads_only_the_folder_of_an_agent_or_a_workflow` and `r_importfolders_an_api_key_reads_only_the_fixed_files_of_a_profile_or_a_package` (`import/tests/link.rs`).
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 6e3f44c38.
+
+### SF-503: The client sent files whose names may hold a secret to the hub in an import. Medium
+
+Requirements: THR-292, LOG-007; finding 3 of the read of TH224.
+
+What it is: the client left out only `.env*`, `*.pem` and `*.key` from a chosen folder; the hub and the `anima` command also leave out `auth*.json`, a name with `token` or `credential`, and each file under `credentials/`, `sessions/` or `vault/`. Hermes keeps its keys in `auth.json` beside `SOUL.md`.
+
+Where: `apps/client/src/lib/code/bots/import/sources.ts` (`pickFiles`).
+
+Effect, and who can cause it: the person, who chooses the folder of a profile as the review asks. Effect: the secret leaves the computer in the body of a request; the hub skips the file by name, so no value comes back.
+
+Correction: the client uses the rule of the hub and of the command. Test: `TH224: a file that the hub never reads for a secret in its name never leaves this computer either` (`import.test.ts`).
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-506: The names that stay behind were deduplicated in quadratic time with no limit. Low
+
+Requirements: THR-292; finding 4 of the read of TH224.
+
+What it is: each name that stays behind was compared with each earlier name, and the list had no limit.
+
+Where: `crates/hub/src/fleet/bots/import.rs` (`finish`), `readers/workflow.rs` (`secret_names`).
+
+Effect, and who can cause it: any token of read scope. Effect: a file of 256 KiB with about 25,000 keys takes 0.3 seconds of the thread of the request in a release build and gives 25,000 names; three such files in one request take about 1 second.
+
+Correction: a set keeps the deduplication linear, and a draft names at most 100 fields, then "more fields". Test: `th224_the_fields_that_stay_behind_are_capped`.
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-507: "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low
+
+Requirements: THR-292; finding 5 of the read of TH224.
+
+What it is: a field name with separators and short runs, such as a UUID, passed the rule of a name; a schedule that does not fit was shown as text when it held only letters, digits and `*/,-:=;`.
+
+Where: `crates/hub/src/fleet/bots/import/names.rs` (`field`), `import/timing.rs` (`left_out`).
+
+Effect, and who can cause it: the author of a file, by mistake. Effect: the value goes back to the person who sent the file, in the review.
+
+Correction: a field name with more than 8 digits is "a field with an unusual name"; a schedule with a run of more than 12 letters and digits is named only as `schedule`. Test: `th224_a_value_where_a_name_or_a_schedule_goes_is_not_shown`.
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
 
 ## Closed
 
