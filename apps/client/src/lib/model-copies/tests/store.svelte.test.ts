@@ -115,3 +115,21 @@ it('FIT-023: a Pin that the hub refuses changes no row and gives the words of th
   await store.keep('c-pop-gemma', true, 900);
   expect([store.asked, store.keepRefusal]).toEqual([{}, 'The machine does not have this copy now.']);
 });
+
+it('H97: a confirmed removal reports the exact target only after a successful read sees it gone', async () => {
+  const calls = fakeCopies();
+  const store = new CopiesStore(calls);
+  await store.load();
+  await store.remove('c-pop-qwen');
+  expect(store.removalNotice).toBe('');
+  const removing = store.copies.find((copy) => copy.id === 'c-pop-qwen');
+  expect(removing?.state).toBe('REMOVING');
+  if (removing === undefined) throw new Error('The requested copy remains while the machine removes it');
+  calls.copies = calls.copies.map((copy) => copy.id === removing.id ? removing : copy);
+  await store.load(true);
+  expect(store.removalNotice).toBe('');
+  calls.copies = calls.copies.filter((copy) => copy.id !== removing.id);
+  await store.load(true);
+  expect(store.removalNotice).toBe('Removed qwen3:8b-q4_k_m from pop-os.');
+  expect(store.copies.some((copy) => copy.id === 'c-nas-qwen')).toBe(true);
+});
