@@ -1,10 +1,12 @@
 //! Bounded frame reads for the applications listener.
 use std::{
     io::{self, Read as _, Write as _},
-    net::Shutdown,
     os::unix::net::UnixStream,
     time::{Duration, Instant},
 };
+
+#[cfg(any(target_os = "linux", test))]
+use std::net::Shutdown;
 
 use anima_applications_wire::{
     Decision, MAX_COMPOSE_BYTES, MAX_ENVIRONMENT_BYTES, MAX_REPLY_BYTES, MAX_REQUEST_BYTES,
@@ -132,6 +134,7 @@ pub(super) fn start_failed(kind: io::ErrorKind) -> Reply {
     }
 }
 
+#[cfg(any(target_os = "linux", test))]
 pub(super) fn send_follow(
     stream: &mut UnixStream,
     frame: &anima_applications_wire::FollowFrame,
@@ -152,6 +155,7 @@ pub(super) fn send_follow(
     result
 }
 
+#[cfg(any(target_os = "linux", test))]
 fn send_before(
     stream: &mut UnixStream,
     mut bytes: &[u8],
@@ -177,7 +181,7 @@ fn send_before(
     Ok(())
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
