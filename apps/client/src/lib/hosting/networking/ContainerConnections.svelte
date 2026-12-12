@@ -49,7 +49,7 @@
   <section aria-label="Reported ports" class="facts">
     <h3>Published and exposed ports</h3>
     {#if container.reportedPorts.length > 0}
-      <ul>{#each container.reportedPorts as port}<li><code>{port}</code></li>{/each}</ul>
+      <ul>{#each container.reportedPorts as port, position (position)}<li><code>{port}</code></li>{/each}</ul>
     {:else}<span class="muted">Docker reported no ports.</span>{/if}
   </section>
   <section aria-label="Networks" class="facts">

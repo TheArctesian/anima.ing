@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { getOperationAST, parse } from 'graphql';
+import { getOperationAST, parse, type OperationDefinitionNode } from 'graphql';
 import inventory from '../../../../../crates/anima-cli/tests/it/containers/network_inventory.json' with { type: 'json' };
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
@@ -16,6 +16,10 @@ const MODES: readonly Mode[] = [
 ];
 const TARGET = inventory.machines[0]?.id;
 
+function isContainerMutation(operation: OperationDefinitionNode | null | undefined): boolean {
+  return operation?.operation === 'mutation' && /Container|DockerPrune/.test(operation.name?.value ?? '');
+}
+
 async function attachObservations(page: Page): Promise<string[]> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
@@ -24,7 +28,7 @@ async function attachObservations(page: Page): Promise<string[]> {
     const request = route.request().postDataJSON() as { query: string; variables?: { deviceId?: string } };
     const op = getOperationAST(parse(request.query));
     const name = op?.name?.value;
-    if (op?.operation === 'mutation' && /Container|DockerPrune/.test(name ?? '')) {
+    if (isContainerMutation(op)) {
       observed.push('unexpected mutation');
       await route.abort();
       return;
@@ -83,6 +87,7 @@ for (const mode of MODES) {
     await expect(page.getByRole('table')).toContainText('Up to date');
     await page.getByRole('button', { name: 'Ports and networks for paper-web' }).click();
     const dialog = page.getByRole('dialog', { name: 'Ports and networks' });
+    await expect(dialog).toContainText(`Container ID ${inventory.containers[0]?.id}`);
     await expect(dialog).toContainText('0.0.0.0:8080->80/tcp');
     await expect(dialog).toContainText('paper_front');
     await expect(dialog.getByText('paper_shadow')).toBeHidden();
