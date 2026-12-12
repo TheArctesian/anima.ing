@@ -3,12 +3,12 @@
     reason = "the async-graphql derives generate async trait impls"
 )]
 
+use ::catalogue::overrides::{Field, Slot, Value};
 use async_graphql::{Enum, ID, InputObject, OneofObject, SimpleObject, Union};
-use catalogue::overrides::{Field, Slot, Value};
 use serde::{Deserialize, Serialize};
 
 #[derive(InputObject)]
-pub(super) struct CatalogueOverrideProposalInput {
+pub(in crate::work) struct CatalogueOverrideProposalInput {
     pub entry_id: String,
     pub recipe_revision: String,
     pub device_id: ID,
@@ -16,13 +16,13 @@ pub(super) struct CatalogueOverrideProposalInput {
 }
 
 #[derive(InputObject)]
-pub(super) struct CatalogueOverrideChangeInput {
+pub(in crate::work) struct CatalogueOverrideChangeInput {
     pub slot: String,
     pub value: CatalogueOverrideValueInput,
 }
 
 #[derive(OneofObject)]
-pub(super) enum CatalogueOverrideValueInput {
+pub(in crate::work) enum CatalogueOverrideValueInput {
     PublishedPort(i32),
     EnvironmentBoolean(bool),
     EnvironmentInteger(i32),
@@ -44,7 +44,7 @@ struct CatalogueOverrideChoice {
 }
 
 #[derive(SimpleObject)]
-pub(crate) struct CatalogueOverrideSlot {
+pub(in crate::work) struct CatalogueOverrideSlot {
     id: String,
     label: String,
     kind: CatalogueOverrideKind,
@@ -66,7 +66,7 @@ enum CatalogueOverrideBindScope {
 
 #[derive(SimpleObject, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CatalogueOverridePortValue {
+pub(in crate::work) struct CatalogueOverridePortValue {
     service: String,
     published_port: i32,
     container_port: i32,
@@ -76,25 +76,25 @@ pub(super) struct CatalogueOverridePortValue {
 
 #[derive(SimpleObject, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CatalogueOverrideBooleanValue {
+pub(in crate::work) struct CatalogueOverrideBooleanValue {
     enabled: bool,
 }
 
 #[derive(SimpleObject, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CatalogueOverrideIntegerValue {
+pub(in crate::work) struct CatalogueOverrideIntegerValue {
     number: i32,
 }
 
 #[derive(SimpleObject, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CatalogueOverrideChoiceValue {
+pub(in crate::work) struct CatalogueOverrideChoiceValue {
     choice: String,
 }
 
 #[derive(Union, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) enum CatalogueOverrideValue {
+pub(in crate::work) enum CatalogueOverrideValue {
     Port(CatalogueOverridePortValue),
     Boolean(CatalogueOverrideBooleanValue),
     Integer(CatalogueOverrideIntegerValue),
@@ -103,7 +103,7 @@ pub(super) enum CatalogueOverrideValue {
 
 #[derive(SimpleObject, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CatalogueOverrideChange {
+pub(in crate::work) struct CatalogueOverrideChange {
     pub slot: String,
     pub label: String,
     pub default: CatalogueOverrideValue,
@@ -112,7 +112,7 @@ pub(super) struct CatalogueOverrideChange {
 
 #[derive(SimpleObject, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct CatalogueOverridePlan {
+pub(in crate::work) struct CatalogueOverridePlan {
     pub digest: String,
     pub entry_id: String,
     pub entry_name: String,
@@ -126,7 +126,7 @@ pub(super) struct CatalogueOverridePlan {
 }
 
 impl CatalogueOverrideValue {
-    pub(super) fn declared(slot: &Slot, value: Value) -> Self {
+    pub(in crate::work) fn declared(slot: &Slot, value: Value) -> Self {
         match value {
             Value::PublishedPort(port) => {
                 let Field::PublishedPort {

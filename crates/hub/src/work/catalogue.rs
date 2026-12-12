@@ -7,6 +7,7 @@ pub mod graphql;
 mod install;
 mod listing;
 mod model;
+pub(in crate::work) mod overrides;
 mod parts;
 mod profiles;
 #[cfg(test)]

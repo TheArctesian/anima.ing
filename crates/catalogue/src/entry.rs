@@ -1,5 +1,7 @@
 //! The entry file of a recipe (`entry.json`): Arcane's template registry fields at the top level (HOST-025), Anima's below `anima` (HOST-047).
 
+mod eligibility;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Deserialize)]

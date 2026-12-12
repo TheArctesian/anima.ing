@@ -55,6 +55,24 @@ fn k10_4_a_claim_starts_attempt_1_with_a_lease_of_90_seconds() {
 }
 
 #[test]
+fn h75_probe_reports_cannot_extend_the_original_attempt_deadline() {
+    let mut job = queued(WorkType::ApplicationAdmission);
+    job.asked.kind = daemon_core::wire::WorkKind::Host;
+    job.asked.limits.seconds = 8;
+    let claimed = lifecycle::claimed(&job, device(PVE), at(0));
+    let prepare = report(WorkState::Preparing);
+    assert_eq!(claimed.lease_ends_at, Some(at(12)));
+    let preparing = lifecycle::reported(&claimed, device(PVE), &prepare, at(1)).unwrap();
+    let running =
+        lifecycle::reported(&preparing, device(PVE), &report(WorkState::Running), at(6)).unwrap();
+    assert_eq!(running.lease_ends_at, Some(at(12)));
+    assert_eq!(
+        lifecycle::reported(&running, device(PVE), &report(WorkState::Finishing), at(12)),
+        Err(Refusal::NotHolder)
+    );
+}
+
+#[test]
 fn k10_7_the_states_go_in_the_order_of_the_diagram_and_each_report_holds_the_lease() {
     use WorkState::{Done, Finishing, Preparing, Running};
     let running = after(&held(WorkType::Build), &[Preparing, Running, Running]);

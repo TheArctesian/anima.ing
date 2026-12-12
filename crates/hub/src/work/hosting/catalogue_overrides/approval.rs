@@ -3,8 +3,8 @@ pub(super) use probe::probe;
 
 use std::sync::Arc;
 
+use ::catalogue::overrides::Compiled;
 use async_graphql::{Context, ID, InputObject, Result};
-use catalogue::overrides::Compiled;
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::CatalogueOverrideApply;
 use serde_json::json;

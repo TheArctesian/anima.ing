@@ -1,11 +1,9 @@
+use crate::work::catalogue::overrides::CatalogueOverridePlan;
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{FromRow, PgPool, types::Json};
 use uuid::Uuid;
 
-use super::{
-    plan::{Intent, Planned},
-    types::CatalogueOverridePlan,
-};
+use super::plan::{Intent, Planned};
 use crate::{
     ids::{JobId, OperatorId, TokenId},
     work::hosting::store::Principal,

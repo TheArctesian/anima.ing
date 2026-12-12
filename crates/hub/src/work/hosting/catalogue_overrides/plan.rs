@@ -1,13 +1,13 @@
 use std::fmt::Write as _;
 
+use ::catalogue::overrides::{Change, Compiled, Value, compile};
 use async_graphql::{Context, ID, Result};
-use catalogue::overrides::{Change, Compiled, Value, compile};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};
 use sha2::{Digest as _, Sha256};
 
-use super::types::{
+use crate::work::catalogue::overrides::{
     CatalogueOverrideChange, CatalogueOverridePlan, CatalogueOverrideProposalInput,
     CatalogueOverrideValue, CatalogueOverrideValueInput,
 };
@@ -176,7 +176,7 @@ pub(super) fn exact(id: &str, revision: &str) -> Result<&'static Listed> {
                 ErrorCode::NotFound,
             )
         })?;
-    if recipe.revision != revision {
+    if recipe.revision != revision || !::catalogue::overrides::is_current(id, revision) {
         return Err(coded(
             "The recipe changed. Read the catalogue entry again.",
             ErrorCode::Conflict,

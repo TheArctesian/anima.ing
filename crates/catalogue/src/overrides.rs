@@ -3,8 +3,10 @@
 mod document;
 mod environment;
 mod manifest;
+mod revision;
 
 pub use manifest::{Binding, Change, Choice, Field, Slot, Value};
+pub use revision::{is_current, recipe_revision};
 
 use std::collections::BTreeMap;
 

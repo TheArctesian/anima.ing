@@ -3,15 +3,13 @@
     reason = "the async-graphql derives generate async trait impls"
 )]
 
+use crate::work::catalogue::overrides::CatalogueOverridePlan;
 use async_graphql::{Enum, ID, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 use daemon_core::wire::ApplicationHealth;
 use sqlx::PgPool;
 
-use super::{
-    store::{Request, checks},
-    types::CatalogueOverridePlan,
-};
+use super::store::{Request, checks};
 use crate::api_errors::internal;
 use crate::work::jobs::catalogue_overrides as work;
 use crate::work::{hosting::graphql::HostingReviewBlocker, jobs::graphql::WorkJobState};

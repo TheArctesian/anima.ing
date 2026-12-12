@@ -1,3 +1,4 @@
+use ::catalogue::overrides::is_current as current_recipe;
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{
     ADMISSION_QUEUE_SECONDS, ApplicationAdmission, CatalogueOverrideApply, Claim,
@@ -7,10 +8,7 @@ use sqlx::PgConnection;
 
 use crate::{
     ids::DeviceId,
-    work::{
-        hosting::catalogue_overrides::current_recipe,
-        jobs::{Error, Job},
-    },
+    work::jobs::{Error, Job},
 };
 
 pub(in crate::work::jobs) fn capability(claim: &Claim) -> bool {

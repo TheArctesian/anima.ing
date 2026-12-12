@@ -3,10 +3,7 @@
 mod approval;
 mod plan;
 mod store;
-mod types;
 mod view;
-
-pub(crate) use types::CatalogueOverrideSlot;
 
 use async_graphql::{Context, ID, InputObject, Object, Result};
 use uuid::{Uuid, Version};
@@ -15,13 +12,13 @@ use self::{
     approval::{CatalogueOverrideApprovalInput, CatalogueOverrideReviewInput},
     plan::{Proposal, plan},
     store::{PrepareError, Request},
-    types::{CatalogueOverridePlan, CatalogueOverrideProposalInput},
     view::CatalogueOverrideRequest,
 };
 use super::{approval as browser, graphql::now, store::Principal};
 use crate::{
     api_errors::{ErrorCode, coded, internal, pool, schema_dependency},
     fleet::access::{Authenticated, Permission, SameOrigin, Scope, TokenKind, operator_only},
+    work::catalogue::overrides::{CatalogueOverridePlan, CatalogueOverrideProposalInput},
 };
 
 #[derive(Default)]
@@ -223,8 +220,4 @@ fn prepare_error(error: PrepareError) -> async_graphql::Error {
         }
         error @ PrepareError::Database(_) => internal(error),
     }
-}
-
-pub(in crate::work) fn current_recipe(entry: &str, revision: &str) -> bool {
-    plan::exact(entry, revision).is_ok()
 }

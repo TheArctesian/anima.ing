@@ -1,3 +1,4 @@
+mod catalogue_overrides;
 mod routes;
 
 use chrono::TimeDelta;
