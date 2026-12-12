@@ -59,7 +59,7 @@ async fn h83_inventory_agrees_on_observed_ports_membership_and_image_states() {
         let rows = cli.json();
         match result {
             "containers" => {
-                assert_eq!(rows[0]["ports"], json!(["0.0.0.0:8080->80/tcp", "443/tcp"]))
+                assert_eq!(rows[0]["ports"], json!(["0.0.0.0:8080->80/tcp", "443/tcp"]));
             }
             "updates" => {
                 assert_eq!(rows[0]["state"], "NEWER_IMAGE");
@@ -91,7 +91,9 @@ fn verify_reads(hub: &FakeHub, device: &str) {
             .collect::<Vec<_>>(),
         expected
     );
-    for (pair, (_, _, _, root, _)) in reads[2..].chunks_exact(2).zip(VIEWS) {
+    let (pairs, remainder) = reads[2..].as_chunks::<2>();
+    assert!(remainder.is_empty());
+    for (pair, (_, _, _, root, _)) in pairs.iter().zip(VIEWS) {
         for read in pair {
             assert_eq!(read.variables, json!({"deviceId": device}));
             assert_read(&read.query, root);
