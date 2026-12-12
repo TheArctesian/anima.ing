@@ -1,6 +1,9 @@
 use chrono::TimeDelta;
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{
+    PgPool, Postgres,
+    testing::{TestArgs, TestSupport},
+};
 
 use crate::hub::{Hub, set_operator, start};
 
@@ -113,4 +116,57 @@ async fn h65_expiry_and_recipe_revision_do_not_queue_an_install(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(jobs, 0);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../fixtures", scripts("devices"))
+)]
+async fn h65_a_second_hub_cannot_read_or_authenticate_a_foreign_request(pool: PgPool) {
+    let context = Postgres::test_context(&TestArgs::new(concat!(
+        module_path!(),
+        "::h65_a_second_hub_cannot_read_or_authenticate_a_foreign_request::second"
+    )))
+    .await
+    .unwrap();
+    let other_pool = context
+        .pool_opts
+        .connect_with(context.connect_opts)
+        .await
+        .unwrap();
+    anima_hub::MIGRATIONS.run(&other_pool).await.unwrap();
+
+    set_operator(&pool).await;
+    set_operator(&other_pool).await;
+    let hub = Hub::new(&pool, start());
+    let other = Hub::new(&other_pool, start());
+    let requester = key(&hub, &hub.token().await, "hosting", &["HOSTING_REQUEST"]).await;
+    let other_key = key(
+        &other,
+        &other.token().await,
+        "hosting",
+        &["HOSTING_REQUEST"],
+    )
+    .await;
+    let intent = catalogue_intent(&hub, &requester).await;
+    let prepared = hub.post(Some(&requester), PREPARE, intent).await;
+    let id = prepared["data"]["prepareHostingRequest"]["id"]
+        .as_str()
+        .unwrap();
+    let variables = json!({ "id": id });
+
+    let foreign_key = other
+        .post(Some(&requester), STATUS, variables.clone())
+        .await;
+    assert_eq!(error(&foreign_key), "UNAUTHENTICATED");
+    let foreign_request = other.post(Some(&other_key), STATUS, variables).await;
+    let missing = other
+        .post(Some(&other_key), STATUS, json!({ "id": uuid::Uuid::nil() }))
+        .await;
+    assert_eq!(foreign_request, missing);
+    assert_eq!(foreign_request["data"]["hostingRequest"], Value::Null);
+
+    drop(other);
+    other_pool.close().await;
+    Postgres::cleanup_test(&context.db_name).await.unwrap();
 }
