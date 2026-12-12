@@ -8855,9 +8855,9 @@ the send.
 ## R-NEW-hostingwildcardpreview — Manual wildcard preview for review (H117)
 
 On 2026-12-11 the operator approved the H117 manual wildcard preview for contract and
-security review under OD-HOST-72 and R-815. The preview can show the desired manual record
-for the already selected zone and an approved current ingress selection. The exact K1 query,
-scoped access and client result require contract and security review before implementation.
+security review under OD-HOST-72 and R-815, then approved revision 1 of its exact read-only
+contract under CON-001. The reviewed K1 query, scoped access, result and clients are in
+[Hosting requests, H117](../contracts/hosting-requests.md#h117-manual-wildcard-preview-revision-1).
 Unobserved DNS data stays unknown. Provider discovery, provider access, DNS operations and
 approvals that can execute an action remain outside this decision. Preserve the existing
 public route, consent and live DNS authorization rules.
