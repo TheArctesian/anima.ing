@@ -1,6 +1,6 @@
 //! The fit of each variant on each machine (FIT-001 to FIT-005; compute plan task L1-20):
 //! `modelFits` reads the library, the hardware values that each daemon sent and the memory
-//! share of its device policy.
+//! share of its device policy. H93 checks the library read against the same variants.
 
 use axum::http::StatusCode;
 use chrono::TimeDelta;
@@ -23,13 +23,14 @@ const GIB: u64 = 1 << 30;
 async fn seed_library(pool: &PgPool) {
     let model: uuid::Uuid = sqlx::query_scalar(
         "INSERT INTO compute.models (id, name, context_length, layers, hidden_size, \
-         attention_heads, key_value_heads, added_at) \
-         VALUES (gen_random_uuid(), 'qwen3', 32768, 36, 4096, 32, 8, now()) RETURNING id",
+         attention_heads, key_value_heads, licence, publisher, capabilities, added_at) \
+         VALUES (gen_random_uuid(), 'qwen3', 32768, 36, 4096, 32, 8, 'Apache-2.0', 'Qwen', \
+         ARRAY['chat', 'tools'], now()) RETURNING id",
     )
     .fetch_one(pool)
     .await
     .unwrap();
-    for (tag, size) in [("small", 5 * GIB), ("large", 60 * GIB)] {
+    for (tag, size, hash) in [("small", 5 * GIB, "b"), ("large", 60 * GIB, "c")] {
         sqlx::query(
             "INSERT INTO compute.variants (model_id, tag, format, quantisation, repository, \
              revision) VALUES ($1, $2, 'gguf', 'Q4_K_M', 'unsloth/Qwen3-8B-GGUF', $3)",
@@ -48,10 +49,62 @@ async fn seed_library(pool: &PgPool) {
         .bind(tag)
         .bind(format!("{tag}.gguf"))
         .bind(i64::try_from(size).unwrap())
-        .bind("b".repeat(64))
+        .bind(hash.repeat(64))
         .execute(pool)
         .await
         .unwrap();
+    }
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn h93_library_preserves_variant_addresses_and_their_file_metadata(pool: PgPool) {
+    seed_library(&pool).await;
+    let hub = Daemons::at(&pool, pushing_now(&pool).await).await;
+    let response = hub
+        .operate(
+            r#"query {
+              libraryModels { name publisher licence capabilities sourceRepositories
+                variants { address tag sourceRepository sizeBytes } }
+              libraryModel(name: "qwen3:small") {
+                name variants { address revision files { path sizeBytes sha256 } }
+              }
+            }"#,
+            json!({}),
+        )
+        .await;
+    assert!(response.get("errors").is_none(), "{response}");
+    let listing = &response["data"]["libraryModels"][0];
+    assert_eq!(listing["name"], "qwen3");
+    assert_eq!(listing["publisher"], "Qwen");
+    assert_eq!(listing["licence"], "Apache-2.0");
+    assert_eq!(listing["capabilities"], json!(["CHAT", "TOOLS"]));
+    assert_eq!(
+        listing["sourceRepositories"],
+        json!(["unsloth/Qwen3-8B-GGUF"])
+    );
+    let detail = &response["data"]["libraryModel"];
+    assert_eq!(detail["name"], listing["name"]);
+    for (index, (tag, size, hash)) in [
+        ("large", 64_424_509_440.0, "c"),
+        ("small", 5_368_709_120.0, "b"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let variant = &listing["variants"][index];
+        assert_eq!(variant["address"], format!("qwen3:{tag}"));
+        assert_eq!(variant["tag"], tag);
+        assert_eq!(variant["sourceRepository"], "unsloth/Qwen3-8B-GGUF");
+        assert_eq!(variant["sizeBytes"].as_f64(), Some(size));
+        let described = &detail["variants"][index];
+        assert_eq!(described["address"], variant["address"]);
+        assert_eq!(described["revision"], "a".repeat(40));
+        assert_eq!(described["files"][0]["path"], format!("{tag}.gguf"));
+        assert_eq!(described["files"][0]["sha256"], hash.repeat(64));
+        assert_eq!(described["files"][0]["sizeBytes"], variant["sizeBytes"]);
     }
 }
 
