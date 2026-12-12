@@ -4,6 +4,7 @@ mod engine;
 mod lines;
 
 use std::{
+    cell::RefCell,
     io,
     os::unix::net::UnixStream,
     path::Path,
@@ -41,9 +42,8 @@ pub(super) fn available(ready: &Ready) -> bool {
 
 pub(super) fn run(
     ready: &Ready,
-    (id, tail): (&str, u64),
+    (id, tail, deadline): (&str, u64, Instant),
     recipient: &mut UnixStream,
-    deadline: Instant,
     allowed: &impl Fn() -> bool,
 ) -> Reply {
     if !available(ready) || tail > 1_000 {
@@ -62,16 +62,31 @@ pub(super) fn run(
     if let Err(reason) = eligible(ready, id, seen.container()) {
         return refused(reason);
     }
-    let Some(container) = seen.pin(&engine, path, id, deadline) else {
+    let Some(container) = seen.pin((&engine, path), (id, deadline)) else {
         return refused(Refusal::NoContainer);
     };
     if wire::send(recipient, &Reply::Ready).is_err()
         || wire::await_start(recipient, deadline).is_err()
         || !allowed()
-        || !container.current(&engine, path, id, deadline)
+        || !container.current((&engine, path), (id, deadline))
     {
         return failed(Fault::CommandFailed);
     }
+    stream_logs(
+        (ready, &engine, &seen, &container),
+        (id, tail, deadline),
+        recipient,
+        allowed,
+    )
+}
+
+fn stream_logs(
+    (ready, engine, seen, container): (&Ready, &Engine, &engine::Target, &engine::Pinned),
+    (id, tail, deadline): (&str, u64, Instant),
+    recipient: &mut UnixStream,
+    allowed: &impl Fn() -> bool,
+) -> Reply {
+    let path = &ready.paths().socket;
     let Some((read_peer, stream)) = Engine::open(path) else {
         return failed(Fault::CommandFailed);
     };
@@ -81,12 +96,15 @@ pub(super) fn run(
     let gate = recipient.try_clone().ok();
     let mut check_at = Instant::now();
     let mut reason = FollowEnd::SourceReset;
-    let mut current = || {
+    let current = RefCell::new(|publishing| {
         if Instant::now() >= deadline || !allowed() || !gate.as_ref().is_some_and(wire::connected) {
             reason = FollowEnd::Stopped;
             return false;
         }
-        if !container.alive() {
+        if !container.alive()
+            || !engine.current()
+            || (publishing && eligible(ready, id, seen.container()).is_err())
+        {
             reason = FollowEnd::TargetLost;
             return false;
         }
@@ -94,23 +112,25 @@ pub(super) fn run(
             return true;
         }
         check_at = Instant::now() + CHECK;
-        if !container.current(&engine, path, id, deadline)
+        if !container.current((engine, path), (id, deadline))
             || eligible(ready, id, seen.container()).is_err()
         {
             reason = FollowEnd::TargetLost;
             return false;
         }
         true
-    };
-    let result = engine::stream(stream, (id, tail), &mut current).and_then(|source| {
-        lines::copy(source, seen.tty(), |frame| {
-            wire::send_follow(recipient, &frame)
-        })
     });
+    let result =
+        engine::stream(stream, (id, tail), || current.borrow_mut()(false)).and_then(|source| {
+            lines::copy(source, seen.tty(), |frame| {
+                wire::send_follow(recipient, &frame, (deadline, || current.borrow_mut()(true)))
+            })
+        });
+    drop(current);
     if result.is_err() && !wire::connected(recipient) {
         return failed(Fault::CommandFailed);
     }
-    let _ = wire::send_follow(recipient, &FollowFrame::End { reason });
+    let _ = wire::send_follow(recipient, &FollowFrame::End { reason }, (deadline, || true));
     Reply::Succeeded
 }
 

@@ -2,7 +2,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use std::time::Instant;
 use uuid::Uuid;
 
-use super::{ABSOLUTE, End, Enrollment, Holder, Now, Owner, Receipt, cursor, ring::Ring};
+use super::{ABSOLUTE, End, Enrollment, Holder, Now, Owner, Read, Receipt, cursor, ring::Ring};
 
 const CLAIM: TimeDelta = TimeDelta::seconds(15);
 const READER: TimeDelta = TimeDelta::seconds(20);
@@ -73,6 +73,31 @@ impl Live {
         self.reader_until = self.receipt.expires.min(now.0 + READER);
         self.reader_until_mono = (self.created_mono + ABSOLUTE.to_std().expect("absolute lease"))
             .min(now.1 + READER.to_std().expect("positive reader lease"));
+    }
+
+    pub(super) fn page(&self, after: Option<&str>, cursors: &cursor::Cursors) -> Read {
+        if !self.started {
+            return if after.is_some() {
+                Read::Invalid
+            } else {
+                Read::Pending
+            };
+        }
+        let binding = self.binding();
+        let next = match after {
+            Some(token) => match cursors.open(&binding, token) {
+                Some(next) => next,
+                None => return Read::Invalid,
+            },
+            None => 1,
+        };
+        match self.ring.page(next) {
+            Some(page) => {
+                let cursor = cursors.make(&binding, page.next);
+                Read::Page(page, cursor)
+            }
+            None => Read::Invalid,
+        }
     }
 
     pub(super) fn binding(&self) -> cursor::Binding<'_> {

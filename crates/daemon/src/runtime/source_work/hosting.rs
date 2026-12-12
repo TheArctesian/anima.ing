@@ -51,6 +51,7 @@ impl Hosting {
                 tracing::warn!("Hosting work journal could not be opened.");
             })
             .ok()?;
+        follow::protect_process();
         Some(Self {
             client: Arc::new(client),
             journal: Arc::new(Mutex::new(journal)),

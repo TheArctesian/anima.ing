@@ -22,18 +22,17 @@ impl HostingControl<'_> {
 
     pub(super) fn follow_log(
         &self,
-        target: (&str, u64),
+        (work, deadline): (&Work, Instant),
         stream: &mut UnixStream,
-        deadline: Instant,
         authorized: &impl Fn() -> bool,
     ) -> Reply {
         #[cfg(target_os = "linux")]
-        return follow::run(self.ready, target, stream, deadline, authorized);
-        #[cfg(not(target_os = "linux"))]
-        {
-            let _ = (target, stream, deadline, authorized);
-            refused(Refusal::TypeUnknown)
+        if let Work::Follow { container, tail } = work {
+            return follow::run(self.ready, (container, *tail, deadline), stream, authorized);
         }
+        #[cfg(not(target_os = "linux"))]
+        let _ = (work, stream, deadline, authorized);
+        refused(Refusal::TypeUnknown)
     }
 
     /// The answer to a probe or to the request for the adopted list: the list, paired, or whether

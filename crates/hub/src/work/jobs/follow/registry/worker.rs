@@ -120,11 +120,10 @@ impl FollowRegistry {
         else {
             return Ok(FollowAnswer::Refused);
         };
-        let now = state.now();
-        let lease = crate::clock::lease::end(now.0).min(expires);
-        let result = state
-            .follows
-            .ingest(id, &holder, (chunk, fingerprint), (now, lease));
+        let result =
+            state
+                .follows
+                .ingest(id, &holder, (chunk, fingerprint), (expires, || state.now()));
         match result {
             Ok((next_source_sequence, remaining_seconds)) => Ok(FollowAnswer::Accepted(Accepted {
                 next_source_sequence,

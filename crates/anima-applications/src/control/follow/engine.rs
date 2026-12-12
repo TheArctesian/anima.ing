@@ -130,10 +130,8 @@ impl Target {
 
     pub(super) fn pin(
         &self,
-        engine: &Engine,
-        path: &str,
-        id: &str,
-        deadline: Instant,
+        (engine, path): (&Engine, &str),
+        (id, deadline): (&str, Instant),
     ) -> Option<Pinned> {
         let process = pidfd_open(Pid::from_raw(self.identity.pid)?, PidfdFlags::empty()).ok()?;
         let (peer, socket) = Engine::open(path)?;
@@ -151,7 +149,11 @@ impl Target {
 }
 
 impl Pinned {
-    pub(super) fn current(&self, engine: &Engine, path: &str, id: &str, deadline: Instant) -> bool {
+    pub(super) fn current(
+        &self,
+        (engine, path): (&Engine, &str),
+        (id, deadline): (&str, Instant),
+    ) -> bool {
         if !self.alive() || !engine.current() {
             return false;
         }

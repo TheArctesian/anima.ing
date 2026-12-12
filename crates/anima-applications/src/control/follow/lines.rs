@@ -44,7 +44,7 @@ pub(super) fn copy(
             let count = (left as usize).min(BLOCK);
             source.read_exact(&mut block[..count])?;
             streams[channel].read(&block[..count], &mut send)?;
-            left -= count as u32;
+            left -= u32::try_from(count).expect("a block is bounded");
         }
     }
 }

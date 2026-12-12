@@ -148,29 +148,31 @@ impl FollowRegistry {
             tx.commit().await?;
             return Ok(None);
         };
-        let now = state.now();
-        if deadline <= now.0 {
+        if deadline <= state.clock.now() {
             return Ok(None);
         }
-        let read = if row.reason().is_some() || state.follows.live(id).is_none() {
+        if row.reason().is_some() {
             return Ok(Some(state.status(&row)));
-        } else {
-            state.follows.read((id, row.owner()), after, now)
+        }
+        let Some(read) = state
+            .follows
+            .read((id, row.owner()), after, (deadline, || state.now()))
+        else {
+            return Ok(Some(state.status(&row)));
         };
         if let Read::Ended(reason) = read {
             state
                 .finish(&mut tx, id, reason, (Operator::hub(), store::HUB_ADDRESS))
                 .await?;
             tx.commit().await?;
+            if deadline <= state.clock.now() {
+                return Ok(None);
+            }
         }
-        Ok(
-            (!matches!(read, Read::Invalid) && deadline > state.clock.now()).then(|| {
-                ReceiptState {
-                    receipt: row.receipt(),
-                    state: read,
-                }
-            }),
-        )
+        Ok((!matches!(read, Read::Invalid)).then(|| ReceiptState {
+            receipt: row.receipt(),
+            state: read,
+        }))
     }
 
     pub(in crate::work::jobs) async fn stop(
@@ -257,15 +259,13 @@ impl Shared {
         } else if self.clock.now() >= row.expires_at {
             Read::Ended(End::Expired)
         } else {
-            match self.follows.live(row.id) {
-                Some(true) => Read::Following,
-                Some(false) => Read::Pending,
-                None => Read::Ended(if row.claimed_at.is_some() {
+            self.follows.live(row.id, || self.now()).unwrap_or_else(|| {
+                Read::Ended(if row.claimed_at.is_some() {
                     End::SourceReset
                 } else {
                     End::Unavailable
-                }),
-            }
+                })
+            })
         };
         ReceiptState {
             receipt: row.receipt(),

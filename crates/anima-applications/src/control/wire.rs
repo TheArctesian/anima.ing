@@ -134,13 +134,81 @@ pub(super) fn start_failed(kind: io::ErrorKind) -> Reply {
 pub(super) fn send_follow(
     stream: &mut UnixStream,
     frame: &anima_applications_wire::FollowFrame,
+    (deadline, mut current): (Instant, impl FnMut() -> bool),
 ) -> io::Result<()> {
     let body = Zeroizing::new(serde_json::to_vec(frame).map_err(|_| io::ErrorKind::InvalidData)?);
     if body.len() > anima_applications_wire::MAX_REPLY_BYTES {
         return Err(io::ErrorKind::InvalidData.into());
     }
     let length = u32::try_from(body.len()).map_err(|_| io::ErrorKind::InvalidData)?;
-    stream.set_write_timeout(Some(std::time::Duration::from_millis(250)))?;
-    stream.write_all(&length.to_be_bytes())?;
-    stream.write_all(&body)
+    let until = deadline.min(Instant::now() + std::time::Duration::from_millis(250));
+    send_before(stream, &length.to_be_bytes(), until, &mut current)?;
+    send_before(stream, &body, until, &mut current)
+}
+
+fn send_before(
+    stream: &mut UnixStream,
+    mut bytes: &[u8],
+    deadline: Instant,
+    current: &mut impl FnMut() -> bool,
+) -> io::Result<()> {
+    while !bytes.is_empty() {
+        if !current() {
+            return Err(io::ErrorKind::PermissionDenied.into());
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        stream.set_write_timeout(Some(remaining))?;
+        match stream.write(bytes) {
+            Ok(0) => return Err(io::ErrorKind::WriteZero.into()),
+            Ok(count) => bytes = &bytes[count..],
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => (),
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn follow_refusal_after_frame_header_writes_no_private_body() {
+        let (mut write, mut read) = UnixStream::pair().unwrap();
+        let frame = anima_applications_wire::FollowFrame::Line {
+            text: "synthetic follow body".to_owned(),
+            cut: false,
+        };
+        let mut calls = 0;
+        let result = send_follow(
+            &mut write,
+            &frame,
+            (Instant::now() + FRAME_TIME, || {
+                calls += 1;
+                calls == 1
+            }),
+        );
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        drop(write);
+        let mut body = Vec::new();
+        read.read_to_end(&mut body).unwrap();
+        assert_eq!(body.len(), 4);
+    }
+
+    #[test]
+    fn expired_follow_deadline_writes_no_frame_header() {
+        let (mut write, mut read) = UnixStream::pair().unwrap();
+        let frame = anima_applications_wire::FollowFrame::End {
+            reason: anima_applications_wire::FollowEnd::Stopped,
+        };
+        let result = send_follow(&mut write, &frame, (Instant::now(), || true));
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+        drop(write);
+        let mut body = Vec::new();
+        read.read_to_end(&mut body).unwrap();
+        assert!(body.is_empty());
+    }
 }

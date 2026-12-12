@@ -4,6 +4,8 @@ mod active;
 mod cursor;
 mod registry;
 pub(super) mod ring;
+#[cfg(test)]
+mod tests;
 
 pub(crate) use registry::{
     Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowRegistry,
@@ -191,12 +193,13 @@ impl Follows {
         endings.push_back((id, reason));
     }
 
-    pub(super) fn live(&self, id: Uuid) -> Option<bool> {
-        self.active
-            .lock()
-            .expect("follow lock")
-            .get(&id)
-            .map(|item| item.started)
+    pub(super) fn live(&self, id: Uuid, time: impl FnOnce() -> Now) -> Option<Read> {
+        let active = self.active.lock().expect("follow lock");
+        active.get(&id).map(|item| match item.expired(time()) {
+            Some(reason) => Read::Ended(reason),
+            None if item.started => Read::Following,
+            None => Read::Pending,
+        })
     }
 
     pub(super) fn ingest(
@@ -204,18 +207,23 @@ impl Follows {
         id: Uuid,
         authority: &Holder,
         (chunk, fingerprint): (Chunk, [u8; 32]),
-        (now, lease): (Now, DateTime<Utc>),
+        (deadline, time): (DateTime<Utc>, impl FnOnce() -> Now),
     ) -> Result<(u64, u64), End> {
         let mut active = self.active.lock().expect("follow lock");
         let item = active.get_mut(&id).ok_or(End::Unavailable)?;
         if item.holder.as_ref() != Some(authority) {
             return Err(End::HolderLost);
         }
-        if let Some(reason) = item.expired(now) {
+        let now = time();
+        if let Some(reason) = item
+            .expired(now)
+            .or_else(|| (now.0 >= deadline).then_some(End::Expired))
+        {
             self.remember(id, reason);
             active.remove(&id);
             return Err(reason);
         }
+        let lease = crate::clock::lease::end(now.0).min(deadline);
         let remaining = item.remaining(now, lease);
         if remaining == 0 {
             self.remember(id, End::Expired);
@@ -232,37 +240,38 @@ impl Follows {
         Ok((next, remaining))
     }
 
-    pub(super) fn read(&self, (id, owner): (Uuid, Owner), after: Option<&str>, now: Now) -> Read {
+    pub(super) fn read(
+        &self,
+        (id, owner): (Uuid, Owner),
+        after: Option<&str>,
+        (deadline, time): (DateTime<Utc>, impl Fn() -> Now),
+    ) -> Option<Read> {
         let mut active = self.active.lock().expect("follow lock");
-        let Some(item) = active.get_mut(&id).filter(|item| item.owner == owner) else {
-            return Read::Invalid;
-        };
+        let item = active.get_mut(&id).filter(|item| item.owner == owner)?;
+        let now = time();
         if let Some(reason) = item.expired(now) {
             self.remember(id, reason);
             active.remove(&id);
-            return Read::Ended(reason);
+            return Some(Read::Ended(reason));
         }
-        if !item.started {
-            if after.is_some() {
-                return Read::Invalid;
-            }
-            item.refresh(now);
-            return Read::Pending;
+        if now.0 >= deadline {
+            return Some(Read::Invalid);
         }
-        let binding = item.binding();
-        let next = match after {
-            Some(token) => match self.cursors.open(&binding, token) {
-                Some(next) => next,
-                None => return Read::Invalid,
-            },
-            None => 1,
+        let result = match item.page(after, &self.cursors) {
+            Read::Invalid => return Some(Read::Invalid),
+            value => value,
         };
-        let Some(page) = item.ring.page(next) else {
-            return Read::Invalid;
-        };
-        let cursor = self.cursors.make(&binding, page.next);
+        let now = time();
+        if let Some(reason) = item.expired(now) {
+            self.remember(id, reason);
+            active.remove(&id);
+            return Some(Read::Ended(reason));
+        }
+        if now.0 >= deadline {
+            return Some(Read::Invalid);
+        }
         item.refresh(now);
-        Read::Page(page, cursor)
+        Some(result)
     }
 
     pub(super) fn stop(&self, (id, owner): (Uuid, Owner)) -> bool {

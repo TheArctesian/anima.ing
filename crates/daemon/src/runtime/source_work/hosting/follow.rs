@@ -25,6 +25,15 @@ use super::{execution::Authority, reports};
 const PAUSE: Duration = Duration::from_secs(2);
 const SLOTS: usize = 2;
 
+pub(super) fn protect_process() {
+    use rustix::process::{DumpableBehavior, set_dumpable_behavior};
+    if cfg!(feature = "disposable-follow")
+        && set_dumpable_behavior(DumpableBehavior::NotDumpable).is_err()
+    {
+        tracing::warn!("Could not protect the disposable log follow holder");
+    }
+}
+
 pub(super) fn private_process() -> bool {
     use rustix::process::{DumpableBehavior, dumpable_behavior};
     cfg!(feature = "disposable-follow")
@@ -120,7 +129,7 @@ async fn follow(client: &Client, authority: &Authority, (held, lease, item): (He
         return;
     };
     let mut sequence = 1;
-    if report(authority, held, sequence, Vec::new(), &mut window)
+    if report(authority, held, (sequence, Vec::new()), &mut window)
         .await
         .is_none()
         || !matches!(
@@ -144,7 +153,7 @@ async fn follow(client: &Client, authority: &Authority, (held, lease, item): (He
         if let Some(reason) = end {
             break reason;
         }
-        let Some(next) = report(authority, held, sequence, lines, &mut window).await else {
+        let Some(next) = report(authority, held, (sequence, lines), &mut window).await else {
             return;
         };
         sequence = next;
@@ -205,8 +214,7 @@ impl Window {
 async fn report(
     authority: &Authority,
     held: Held,
-    sequence: u64,
-    lines: Vec<Line>,
+    (sequence, lines): (u64, Vec<Line>),
     window: &mut Window,
 ) -> Option<u64> {
     let expected = sequence.checked_add(lines.len() as u64)?;
