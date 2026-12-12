@@ -173,7 +173,7 @@ export function machineGroups(copies: readonly ModelCopy[], machine: string, ask
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const STOPS: Readonly<Record<NonNullable<PullMachine['stop']>, string>> = {
+export const MODEL_WORK_STOPS: Readonly<Record<NonNullable<PullMachine['stop']>, string>> = {
   NO_SWITCH: 'never asked this hub for work',
   SWITCH_OFF: 'its switch "takes work" is off',
   OFF_IN_HUB: 'off in the hub',
@@ -206,5 +206,5 @@ export function shownCopies(copies: readonly ModelCopy[], search: string, show: 
 
 /** The name of a machine in the choice of a pull, with why it takes no model work now. */
 export function machineChoice(machine: PullMachine): string {
-  return machine.stop === null ? machine.name : `${machine.name} (${STOPS[machine.stop]})`;
+  return machine.stop === null ? machine.name : `${machine.name} (${MODEL_WORK_STOPS[machine.stop]})`;
 }

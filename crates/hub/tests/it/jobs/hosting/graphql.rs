@@ -20,6 +20,19 @@ async fn container_action_api_requires_write_and_exposes_its_queued_state_to_rea
         .graphql(Some(&read), mutation, args.clone())
         .await;
     assert_eq!(denied["errors"][0]["extensions"]["code"], "FORBIDDEN");
+    let command_line = command_line_token(&work).await;
+    let linked = work
+        .daemons
+        .graphql(Some(&command_line), mutation, args.clone())
+        .await;
+    assert_eq!(
+        linked["errors"][0]["extensions"]["code"], "CONFLICT",
+        "{linked}"
+    );
+    assert_eq!(
+        linked["errors"][0]["message"],
+        "container actions require a login or API key"
+    );
     let short = args["input"]["containerId"].as_str().unwrap()[..12].to_owned();
     args["input"]["containerId"] = json!(short);
     let invalid = work
@@ -46,6 +59,20 @@ async fn container_action_api_requires_write_and_exposes_its_queued_state_to_rea
         )
         .await;
     assert_eq!(&status["data"]["containerAction"], queued);
+}
+
+async fn command_line_token(work: &Work) -> String {
+    let issued = work
+        .daemons
+        .operate(
+            "mutation { issueCommandLineToken(computer: \"lifecycle-case\") { token } }",
+            json!({}),
+        )
+        .await;
+    issued["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no fixture command-line token: {issued}"))
+        .to_owned()
 }
 
 pub(super) async fn api_key(work: &Work, scope: &str) -> String {

@@ -177,7 +177,7 @@
         <dt>Apply ID</dt><dd><code>{status.id}</code></dd>
       </dl>
       {#if calls.back !== undefined && status.state === 'done' && !nothingKept}
-        {#key status.id}<GoBack calls={calls.back} applicationId={status.applicationId} />{/key}
+        {#key status.id}<GoBack calls={calls.back} applicationId={status.applicationId} deviceId={status.deviceId} onRestored={onApplied} />{/key}
       {/if}
     {:else}
       {#if targets === null}

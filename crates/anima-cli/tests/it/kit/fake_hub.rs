@@ -21,6 +21,7 @@ pub struct Seen {
 #[derive(Default)]
 struct Script {
     answers: HashMap<String, VecDeque<Value>>,
+    device_answers: HashMap<(String, String), Value>,
     seen: Vec<Seen>,
 }
 
@@ -59,6 +60,15 @@ impl FakeHub {
         self
     }
 
+    /// Answer a read of this device even when several machines are queried together.
+    pub fn answer_device(&self, operation: &str, id: &str, body: Value) {
+        self.script
+            .lock()
+            .expect("script")
+            .device_answers
+            .insert((operation.to_owned(), id.to_owned()), body);
+    }
+
     pub fn seen(&self) -> Vec<Seen> {
         self.script.lock().expect("script").seen.clone()
     }
@@ -92,11 +102,19 @@ async fn answer(State(script): State<Shared>, headers: HeaderMap, body: String) 
             .map(str::to_owned),
         variables: request["variables"].clone(),
     });
-    let reply = match script.answers.get_mut(&operation) {
-        Some(queue) if queue.len() > 1 => queue.pop_front(),
-        Some(queue) => queue.front().cloned(),
-        None => None,
-    };
+    let reply = request["variables"]["deviceId"]
+        .as_str()
+        .and_then(|id| {
+            script
+                .device_answers
+                .get(&(operation.clone(), id.to_owned()))
+                .cloned()
+        })
+        .or_else(|| match script.answers.get_mut(&operation) {
+            Some(queue) if queue.len() > 1 => queue.pop_front(),
+            Some(queue) => queue.front().cloned(),
+            None => None,
+        });
     reply
         .unwrap_or_else(|| refusal("INTERNAL", &format!("no answer for {operation}")))
         .to_string()
