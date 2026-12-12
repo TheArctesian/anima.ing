@@ -165,6 +165,44 @@ async fn host_001_containers_logs_takes_an_identifier_and_shows_times_when_asked
 }
 
 #[tokio::test]
+async fn h80_contains_filters_only_the_local_snapshot_and_keeps_truncation() {
+    let hub = FakeHub::start().await;
+    let mut snapshot = log();
+    snapshot["containerLog"]["cut"] = json!(true);
+    hub.answer("ContainerLogRead", data(snapshot));
+    let run = Anima::new()
+        .with("ANIMA_TOKEN", TOKEN)
+        .run(&[
+            "containers",
+            "logs",
+            DEVICE,
+            APP,
+            "--contains",
+            "  LISteNing ",
+            "--lines",
+            "100",
+            "--json",
+            "--hub",
+            &hub.origin,
+        ])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert_eq!(
+        serde_json::from_str::<Value>(&run.stdout).unwrap(),
+        json!({ "lines": [{ "at": "2026-11-18T18:00:00+00:00", "text": "listening on :3000" }], "cut": true })
+    );
+    let seen = hub.seen();
+    let [sent] = seen.as_slice() else {
+        panic!("expected one snapshot read, got {}", seen.len());
+    };
+    assert_eq!(sent.operation, "ContainerLogRead");
+    assert_eq!(
+        sent.variables,
+        json!({ "deviceId": DEVICE, "containerId": APP, "lines": 100 })
+    );
+}
+
+#[tokio::test]
 async fn host_001_containers_logs_of_an_unknown_name_reads_no_log() {
     let hub = FakeHub::start().await;
     hub.answer("ContainerList", data(containers()));

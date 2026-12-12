@@ -11624,3 +11624,19 @@ device and removal IDs on all surfaces.
    by the second container remains available, including its sentinel. Record the
    machine outcome and any difference between the reported count and observed storage.
    Confirm Docker cleanup offers no independent volume deletion.
+## HT-NEW-h80logsnapshot — Operator container log snapshot from Anima Nightly (H80)
+
+Status: Open. Related: H80 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+Use the H80 build of Anima Nightly with an isolated test Hub, an operator sign-in and a
+disposable container that emits synthetic log messages.
+
+1. Open Hosting > Applications and select Log on the container. Check the snapshot size
+   and receipt time, the oldest-first lines and the original event timestamps.
+2. Enter a literal search, choose a level and change Wrap and Timestamps. Confirm these
+   work on the received lines. Download the visible synthetic lines as text and remove
+   the test download when finished.
+3. Choose a different line limit and refresh. Switch to Details during a refresh,
+   then reopen Log. Confirm that the old response does not reappear.
+4. At a narrow window width, check that Search, Refresh and Download are reachable
+   by keyboard and that long lines scroll inside the log when wrapping is off.

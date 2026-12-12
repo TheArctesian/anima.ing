@@ -1,3 +1,4 @@
+import { SvelteDate } from 'svelte/reactivity';
 import type { ContainerCalls, ContainerDetail, ContainerLog } from './api';
 import { DEFAULT_LINES, type LineChoice } from './rows';
 
@@ -13,6 +14,7 @@ export class ContainersStore {
   logStatus = $state<ReadStatus>('idle');
   logProblem = $state('');
   log = $state.raw<ContainerLog | null>(null);
+  logReadAt = $state<string | null>(null);
 
   detailStatus = $state<ReadStatus>('idle');
   detailProblem = $state('');
@@ -26,13 +28,14 @@ export class ContainersStore {
   async select(id: string): Promise<void> {
     this.selected = id;
     this.shown = 'log';
-    this.log = null;
+    this.#discardLog();
     await this.readLog();
   }
 
   async inspect(id: string): Promise<void> {
     this.selected = id;
     this.shown = 'detail';
+    this.#discardLog();
     this.detail = null;
     await this.readDetail();
   }
@@ -56,35 +59,44 @@ export class ContainersStore {
 
   async setLines(lines: LineChoice): Promise<void> {
     this.lines = lines;
-    if (this.selected !== null) await this.readLog();
+    this.#discardLog();
+    await this.readLog();
   }
 
   async readLog(): Promise<void> {
     const id = this.selected;
-    if (id === null) return;
+    if (id === null || this.shown !== 'log') return;
     const generation = ++this.#logGeneration;
     this.logStatus = 'loading';
     const result = await this.calls.log(id, Number(this.lines));
     if (generation !== this.#logGeneration) return;
     if (!result.ok) {
+      this.log = null;
+      this.logReadAt = null;
       this.logProblem = result.error.message;
       this.logStatus = 'failed';
       return;
     }
     this.log = result.value;
+    this.logReadAt = new SvelteDate().toISOString();
     this.logProblem = '';
     this.logStatus = 'ready';
   }
 
   /** The client keeps no log and no details of a container once it is closed. */
   close(): void {
-    this.#logGeneration += 1;
+    this.#discardLog();
     this.#detailGeneration += 1;
     this.detail = null;
     this.detailStatus = 'idle';
     this.detailProblem = '';
     this.selected = null;
+  }
+
+  #discardLog(): void {
+    this.#logGeneration += 1;
     this.log = null;
+    this.logReadAt = null;
     this.logStatus = 'idle';
     this.logProblem = '';
   }

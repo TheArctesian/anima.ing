@@ -4,7 +4,7 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ContainerDetailView from './detail/ContainerDetailView.svelte';
   import ContainerLogView from './log/ContainerLogView.svelte';
-  import { LINE_CHOICES } from './rows';
+  import { LINE_CHOICES, lineTime } from './rows';
   import type { ContainersStore } from './store.svelte';
 
   /**
@@ -29,15 +29,25 @@
 {#if store.selected !== null && store.shown === 'log'}
   <section class="below log" aria-label="Log of {name}">
     <header class="bar">
-      <h3>Log of {name}</h3>
-      <Segmented label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
-      <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
-      <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
+      <div class="log-heading">
+        <h3>Log of {name}</h3>
+        {#if store.logReadAt !== null}
+          <p class="snapshot">Snapshot · up to {store.lines} lines · received <time datetime={store.logReadAt}>{lineTime(store.logReadAt)}</time></p>
+        {/if}
+      </div>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the log" onclick={() => { store.close(); }} />
+      <div class="log-actions">
+        <Segmented label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
+        <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
+        <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
+      </div>
     </header>
     {#if store.logStatus === 'failed'}
       <ErrorState message={store.logProblem} onRetry={() => void store.readLog()} />
     {:else if store.log !== null}
+      {#if store.logStatus === 'loading'}
+        <p class="reading" role="status">Refreshing. Showing the previous snapshot.</p>
+      {/if}
       <ContainerLogView log={store.log} container={name} />
     {:else}
       <p class="reading" role="status">Reading the log…</p>
@@ -66,6 +76,27 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  .log .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .log-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .snapshot {
+    margin: var(--space-1) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
 
   h3 {
