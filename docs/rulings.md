@@ -8821,6 +8821,7 @@ whether the sending of Cloudflare Email Service is generally available, its limi
 the send.
 
 ## R-831 — Scoped Hosting handoff contract
+## R-838 — Scoped Hosting handoff contract
 
 The operator chose “Approve the reviewed handoff contract” on a question card in the
 coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
@@ -8831,6 +8832,7 @@ fresh one-use TOTP code and an atomic action receipt. Review each real executor 
 result before enabling it. Hosted execution awaits approved action-bound approval.
 
 ## R-830 — Manual verification and Cloudflare provider scope
+## R-837 — Manual verification and Cloudflare provider scope
 
 The operator chose “Approve manual first and require scope evidence” on a question card
 in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
@@ -8901,3 +8903,15 @@ machine and published port. Where a path can only check a port before dialing, t
 remains pending until security review accepts an identity guarantee. Public consent retains
 the existing machine, application and port scope from R-828 for review. Private serving
 still requires trusted listener proof. Serving remains gated on contract and security review.
+## R-839 — Exact route removal handoff
+
+The operator chose “Approve the exact H113 contract and implementation” on a
+question card in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves [the exact H113 contract](../contracts/hosting-route-removal.md)
+under CON-001. An opted-in requester can prepare the four exact route identifiers
+and resume its scoped receipt. A separately signed-in self-hosted operator
+confirms the exact revision using a fresh one-use TOTP. Check the current
+requester, browser and original route before committing the route-owned local
+deletion, audit and replayable receipt together. Use disposable verification.
+The existing R-384 direct flow is separate. Hosted approval and discovery
+of inbound redirects require their own review.
