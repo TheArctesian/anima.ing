@@ -14,11 +14,11 @@
 
 <span class="who">
   <BrandMark mark={row.mark} size="sm" />
-  <span>
+  <span class="identity">
     {#if opens}
       <button type="button" class="open" aria-expanded={open} onclick={ontoggle}><span aria-hidden="true">{open ? '▾' : '▸'}</span> {row.name}</button>
     {:else}<span class="lone" title={row.selectionId}>{row.name}</span>{/if}
-    <span class="mark">{row.managedApplicationId === null ? 'Not managed' : 'Managed'}</span> <span class="sub">{what}</span>
+    <span class="mark">{row.managedApplicationId === null ? 'Not managed' : 'Managed'}</span> <span class="sub" class:image={!opens}>{what}</span>
   </span>
 </span>
 
@@ -27,6 +27,10 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  .identity {
+    min-inline-size: 0;
   }
 
   .open,
@@ -47,6 +51,10 @@
   .sub {
     display: block;
     color: var(--text-secondary);
+  }
+
+  .image {
+    overflow-wrap: anywhere;
   }
 
   /* The mark is a word with a border that repeats it (MAT-005). */
