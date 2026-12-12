@@ -16,7 +16,7 @@
 | [Benjamin Looi](https://www.benjaminlooi.dev/blog/how-i-back-up-nextcloud-and-immich-in-my-homelab) | Nextcloud and Immich have separate backup procedures. Borg and rclone provide local and offsite copies. The photo backup includes a database dump. | A generic folder copy can miss state. Each package could describe restore order and consistency checks for Hosting. |
 | [Immablog](https://blog.imma.page/tech/2026/01/02/homelab.html) | A NAS setup combines Immich, Home Assistant, Audiobookshelf and Gitea. | Photos, Home and Library can share a device without sharing access or an update cycle. |
 | [Subodh Dahal](https://subodhdahal.com/blog/reading-and-discovery-feed-curation/) | FreshRSS gathers feeds and newsletters. A Karakeep button saves selected posts. | A small action that links two services can be a complete extension. |
-| [Duncan Smith](https://duncansmith.tech/homelab/) | The inventory includes Actual Budget, Paperless-ngx, FreshRSS, Immich, Audiobookshelf and Karakeep. | Offer connections to existing tools before asking an operator to migrate data. |
+| [Duncan Smith](https://duncansmith.tech/homelab/) | The inventory includes Paperless-ngx, FreshRSS, Immich, Audiobookshelf and Karakeep. | Offer connections to existing tools before asking an operator to migrate data. |
 
 ## Candidates for review
 
@@ -30,7 +30,6 @@ These are suggestions. Compatibility, licensing for distribution, resource use, 
 | 3 | Document inbox with Paperless-ngx | Connect an existing inbox. Review a receipt and suggest a link to a Money entry. Add Tika and Gotenberg only for formats that need them. | Keep identity documents in the existing Class A workflow. A separate archive cannot receive those files for extraction (VIS-002). |
 | 4 | Books and audio with Audiobookshelf and optional Kavita | Resume a title from Library and reconcile progress from two devices. | Three setups name Audiobookshelf. Reuse XP-13 for the catalogue. No dependency on the Arr stack. |
 | 5 | Household planning with KitchenOwl or Mealie | Open a meal plan and prepare a shopping list. Check household membership before a shared edit. | KitchenOwl appears in Tripathi's setup and Mealie in Rusho's. Start with one provider. Keep Anima's single-operator boundary. |
-| 6 | Money connection with Actual Budget | Read a budget period. Compare it with an imported statement without counting transactions twice. | An optional path for existing users. The first Money release can work with files alone. |
 | Later | Home cameras with Frigate | Start with device health on the home network. Test feed access separately from entity state. | Hardware, retention, privacy and network access need their own review before inclusion in Home. |
 
 **Keep in Hosting.** Backup scheduling, offsite copies, recovery and application health apply across the list. H122 is deferred.
