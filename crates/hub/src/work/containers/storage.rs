@@ -2,9 +2,11 @@
 //!
 //! A size is the text that Docker writes (`13.6MB`): Docker gives no exact number here.
 
+use std::collections::BTreeMap;
+
 use serde::Deserialize;
 
-use super::{Error, docker::failure};
+use super::{Error, docker::failure, model::ContainerId};
 use crate::fleet::ssh::{CommandOutput, FixedCommand};
 
 const DETAILED_FORMAT: &str = concat!(
@@ -24,6 +26,11 @@ const USAGE_FORMAT: &str = concat!(
 /// No label is asked for.
 const USERS_FORMAT: &str = concat!(
     r#"'{"kind":"container","names":{{json .Names}},"image":{{json .Image}},"#,
+    r#""mounts":{{json .Mounts}},"networks":{{json .Networks}}}'"#,
+);
+
+const STORAGE_USERS_FORMAT: &str = concat!(
+    r#"'{"kind":"container","id":{{json .ID}},"names":{{json .Names}},"image":{{json .Image}},"#,
     r#""mounts":{{json .Mounts}},"networks":{{json .Networks}}}'"#,
 );
 
@@ -55,6 +62,13 @@ pub struct Volume {
     pub size: String,
     pub container_count: Option<u32>,
     pub containers: Vec<String>,
+    pub observed_consumers: Vec<VolumeConsumer>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct VolumeConsumer {
+    pub container_id: String,
+    pub name: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -83,7 +97,7 @@ pub struct Network {
     pub containers: Vec<String>,
 }
 
-fn and_users(command: FixedCommand) -> FixedCommand {
+fn and_users(command: FixedCommand, format: &'static str) -> FixedCommand {
     command
         .arg("&&")
         .arg("docker")
@@ -91,7 +105,7 @@ fn and_users(command: FixedCommand) -> FixedCommand {
         .arg("-a")
         .arg("--no-trunc")
         .arg("--format")
-        .arg(USERS_FORMAT)
+        .arg(format)
 }
 
 pub(super) fn storage_command() -> FixedCommand {
@@ -107,7 +121,7 @@ pub(super) fn storage_command() -> FixedCommand {
         .arg("df")
         .arg("--format")
         .arg(USAGE_FORMAT);
-    and_users(sizes)
+    and_users(sizes, STORAGE_USERS_FORMAT)
 }
 
 pub(super) fn networks_command() -> FixedCommand {
@@ -117,7 +131,7 @@ pub(super) fn networks_command() -> FixedCommand {
         .arg("--no-trunc")
         .arg("--format")
         .arg(NETWORKS_FORMAT);
-    and_users(networks)
+    and_users(networks, USERS_FORMAT)
 }
 
 /// Docker writes each number and each truth value as text.
@@ -175,6 +189,7 @@ impl VolumeLine {
             size: self.size,
             container_count: self.count.parse().ok(),
             containers: Vec::new(),
+            observed_consumers: Vec::new(),
         }
     }
 }
@@ -223,8 +238,9 @@ impl NetworkLine {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq, Eq)]
 struct User {
+    id: Option<String>,
     names: String,
     image: String,
     mounts: String,
@@ -289,6 +305,29 @@ fn using(users: &[User], wanted: impl Fn(&User) -> bool) -> Vec<String> {
         .collect()
 }
 
+/// Index the same rows that reported the mounts. Conflicting duplicates cannot identify a consumer.
+fn identified_users(users: &[User]) -> BTreeMap<&str, Option<&User>> {
+    let mut identified = BTreeMap::new();
+    for user in users {
+        let Some(id) = user
+            .id
+            .as_deref()
+            .filter(|id| id.len() == 64 && ContainerId::parse(id).is_ok())
+        else {
+            continue;
+        };
+        identified
+            .entry(id)
+            .and_modify(|seen: &mut Option<&User>| {
+                if seen.is_some_and(|row| row != user) {
+                    *seen = None;
+                }
+            })
+            .or_insert(Some(user));
+    }
+    identified
+}
+
 /// # Errors
 /// `Unreadable` for cut or unexpected output; `NoDocker` or `DockerFailed` for a failed command.
 pub(super) fn storage(output: &CommandOutput) -> Result<Storage, Error> {
@@ -310,8 +349,19 @@ pub(super) fn storage(output: &CommandOutput) -> Result<Storage, Error> {
     for image in &mut read.images {
         image.containers = using(&users, |user| user.runs(image));
     }
+    let identified = identified_users(&users);
     for volume in &mut read.volumes {
         volume.containers = using(&users, |user| User::lists(&user.mounts, &volume.name));
+        volume.observed_consumers = identified
+            .iter()
+            .filter_map(|(&id, user)| {
+                user.filter(|user| User::lists(&user.mounts, &volume.name))
+                    .map(|user| VolumeConsumer {
+                        container_id: id.to_owned(),
+                        name: user.name(),
+                    })
+            })
+            .collect();
     }
     Ok(read)
 }
