@@ -11485,3 +11485,22 @@ container that is already present in Docker inventory. Give it a known image and
    For a fixture key, verify a full-detail request still receives the existing refusal.
 
 Result: Open.
+
+## HT-NEW-h105volumeinventory — Volume details in Anima Nightly (H105)
+
+Status: Open. Related: H105 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+Use an isolated test Hub and a matching Anima Nightly build with disposable
+synthetic fixtures for an attached named volume, an unused volume and unavailable
+consumer evidence.
+
+1. Open Hosting > Storage and follow a volume name. Repeat from the machine's
+   Volumes section. Check the machine link, driver, size and reference count.
+2. Follow the identified consumer link. Check that the inventory opens for the
+   same machine and full container ID. Repeat with a replacement container of the
+   same name in the fixture and check that the old link reports no current match.
+3. Compare the attached, reported unused and unknown results. Check that the
+   unused filter includes only an explicit zero with no observed consumer.
+4. Sign in as the operator to inspect synthetic mount details through the
+   existing container Details action. Compare the ordinary CLI and MCP volume
+   projection with the graphical volume page. Leave the fixture volumes in place.
