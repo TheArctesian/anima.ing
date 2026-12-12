@@ -3,7 +3,15 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Select from '$lib/forms/input/Select.svelte';
+  import type { HubResult } from '$lib/hub/hub';
+  import type { Container } from '../api';
   import { ACTIONS, actionEnded, actionMessage, type Action, type ActionStatus, type ContainerActionCalls } from './api';
+
+  type Observation = { container: Container } | { missing: true } | { problem: string };
+
+  const HEALTH: Readonly<Record<Container['health'], string>> = {
+    HEALTHY: 'Healthy', UNHEALTHY: 'Unhealthy', STARTING: 'Starting', NONE: 'No health check reported',
+  };
 
   interface Props {
     calls: ContainerActionCalls;
@@ -13,14 +21,15 @@
     name: string;
     opener: HTMLElement;
     onClose: () => void;
-    onDone: () => void;
+    observe: () => Promise<HubResult<readonly Container[]> | null>;
   }
-  const { calls, deviceId, deviceName, containerId, name, opener, onClose, onDone }: Props = $props();
+  const { calls, deviceId, deviceName, containerId, name, opener, onClose, observe }: Props = $props();
   let chosen = $state<Action | ''>('');
   let status = $state<ActionStatus | null>(null);
   let problem = $state('');
   let sending = $state(false);
   let checking = $state(false);
+  let observation = $state.raw<Observation | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
 
@@ -45,27 +54,45 @@
       return;
     }
     status = answer.value;
-    checkLater();
+    follow(answer.value);
+  }
+
+  function follow(next: ActionStatus): void {
+    if (actionEnded(next)) void readHealth();
+    else checkLater();
+  }
+
+  async function readHealth(): Promise<void> {
+    observation = null;
+    const result = await observe();
+    if (closed) return;
+    if (result === null || !result.ok) {
+      observation = { problem: result?.error.message ?? 'The latest container health could not be confirmed.' };
+      return;
+    }
+    const container = result.value.find((item) => item.id === containerId);
+    observation = container === undefined ? { missing: true } : { container };
   }
 
   async function read(): Promise<void> {
     if (status === null || checking || actionEnded(status)) return;
     checking = true;
-    const answer = await calls.status(status.id);
+    const id = status.id;
+    const answer = await calls.status(id);
     if (closed) return;
     checking = false;
-    if (!answer.ok || answer.value === null) {
+    if (!answer.ok || answer.value?.id !== id) {
       problem = 'The action result is unavailable. Check its status again.';
       return;
     }
     problem = '';
     status = answer.value;
-    if (status.state === 'done') onDone();
-    if (!actionEnded(status)) checkLater();
+    follow(answer.value);
   }
 </script>
 
-<Modal open title="{name} on {deviceName}" preset="sm" onClose={() => { if (!sending) onClose(); }} returnTo={() => opener}>
+<Modal open solid title="{name} on {deviceName}" preset="sm" onClose={() => { if (!sending) onClose(); }} returnTo={() => opener}>
+  <p class="fact"><span>Container ID</span><code>{containerId}</code></p>
   {#if status === null}
     <label class="choice">Action
       <Select bind:value={chosen}>
@@ -79,8 +106,20 @@
       <p class="note">This can interrupt requests to the container.</p>
     {/if}
   {:else}
-    <p role="status">{actionMessage(status)}</p>
-    <p class="note">Action ID <code>{status.id}</code></p>
+    <p class="fact"><span>Requested action</span><b>{ACTIONS.find((action) => action.value === chosen)?.label}</b></p>
+    <p role="status" class="result">{actionMessage(status)}</p>
+    <p class="fact"><span>Action ID</span><code>{status.id}</code></p>
+    {#if actionEnded(status)}
+      <section aria-label="Current container health">
+        <h3>Current container health</h3>
+        {#if observation === null}<p role="status">Reading {deviceName}…</p>
+        {:else if 'container' in observation}
+          <p><b>{HEALTH[observation.container.health]}</b> <span class="note">· {observation.container.status}</span></p>
+        {:else if 'missing' in observation}
+          <p>The device no longer lists this container ID.</p>
+        {:else}<p class="error" role="alert">{observation.problem}</p>{/if}
+      </section>
+    {/if}
   {/if}
   {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
   {#snippet footer()}
@@ -94,14 +133,24 @@
       >{chosen === '' ? 'Queue action' : `Queue ${chosen.toLowerCase()}`}</FormButton>
     {:else if problem !== ''}
       <FormButton busy={checking} onclick={() => void read()}>Check status</FormButton>
+    {:else if observation !== null && 'problem' in observation}
+      <FormButton onclick={() => void readHealth()}>Read health again</FormButton>
     {/if}
   {/snippet}
 </Modal>
 
 <style>
+  .fact {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
   .choice {
     display: grid;
     gap: var(--space-2);
+    margin-block-start: var(--space-3);
   }
 
   p {
@@ -112,6 +161,17 @@
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
+
+  .result { font-weight: var(--weight-medium); }
+
+  section {
+    margin-block-start: var(--space-4);
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  h3 { margin: 0; font-size: var(--text-sm); }
+  section p { margin-block-start: var(--space-1); }
 
   .error {
     color: var(--status-down);

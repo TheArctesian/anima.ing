@@ -134,8 +134,8 @@ export class HostingStore {
     this.#followLater(apply);
   }
 
-  async refreshMachine(id: string): Promise<void> {
-    await this.#readContainers(id, this.#generation);
+  async refreshMachine(id: string): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
+    return this.#readContainers(id, this.#generation);
   }
 
   /** Reads the machines, then the containers of each at the same time. An answer to an earlier read is dropped. */
@@ -192,9 +192,9 @@ export class HostingStore {
     return store;
   }
 
-  async #readContainers(id: string, generation: number): Promise<void> {
+  async #readContainers(id: string, generation: number): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
     const result = await this.calls.containers(id);
-    if (generation !== this.#generation) return;
+    if (generation !== this.#generation) return null;
     this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
     if (result.ok) await this.#readInstalls(id, generation);
     const pane = this.pane;
@@ -202,6 +202,7 @@ export class HostingStore {
       pane.store.close();
       this.pane = null;
     }
+    return generation === this.#generation ? result : null;
   }
 
   #change(id: string, change: Partial<Place>): void {
