@@ -191,12 +191,12 @@ pub(super) async fn read(
         })
         .transpose()?;
     Ok(HostingApplyRecoveryPage {
-        rows: rows.into_iter().map(view).collect::<Result<_>>()?,
+        rows: rows.iter().map(view).collect::<Result<_>>()?,
         next_cursor,
     })
 }
 
-fn view(row: store::Row) -> Result<HostingApplyRecovery> {
+fn view(row: &store::Row) -> Result<HostingApplyRecovery> {
     let state = State::from_stored(&row.state).ok_or_else(invalid_record)?;
     let application = row
         .application_id

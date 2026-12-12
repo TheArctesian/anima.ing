@@ -93,16 +93,7 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "Read the state of a removal of a managed application by its ID, and the count of containers, networks, volumes and images that it took away.",
         ).returns(&[("removal", "object", "The removal ID, application ID, device ID, state, reason, what was asked and what was removed.")])
     } else if tool == DeviceTool::ApplicationApplies {
-        Definition::new::<Applies>(
-            "anima_application_applies",
-            Access::Read,
-            Effect::Reads,
-            "List recent managed Compose applies on one device. With recover: true, find your older operations to follow by ID. Recovery checks the current credential and returns scoped metadata, with no log or files.",
-        ).returns(&[
-            ("applies", "array", "The device's recent applies in the default mode."),
-            ("rows", "array", "Recovery rows with operation ID and scoped request ID when available."),
-            ("nextCursor", "string", "Present when another recovery page is available. Use it as after with the same filters."),
-        ])
+        applies_definition()
     } else if tool == DeviceTool::ApplicationApplyStatus {
         Definition::new::<Status>(
             "anima_application_apply_status",
@@ -119,6 +110,19 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
         )
         .returns(&[("devices", "array", "One ID and name per device.")])
     }
+}
+
+fn applies_definition() -> Definition {
+    Definition::new::<Applies>(
+        "anima_application_applies",
+        Access::Read,
+        Effect::Reads,
+        "List recent managed Compose applies on one device. With recover: true, find your older operations to follow by ID. Recovery checks the current credential and returns scoped metadata, with no log or files.",
+    ).returns(&[
+        ("applies", "array", "The device's recent applies in the default mode."),
+        ("rows", "array", "Recovery rows with operation ID and scoped request ID when available."),
+        ("nextCursor", "string", "Present when another recovery page is available. Use it as after with the same filters."),
+    ])
 }
 
 pub(super) async fn call(
