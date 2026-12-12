@@ -23,11 +23,25 @@
   const detailsId = `${instance}-copy-details`;
   let selected = $state('');
   const copy = $derived(store.copies.find((entry) => entry.id === selected));
+  let removalCycle = $state(0);
   let removing = $state.raw<{ readonly id: string; readonly address: string; readonly machine: string } | null>(null);
   const removalCopy = $derived(store.copies.find((entry) => entry.id === removing?.id));
   const removalMessage = $derived(removalCopy?.origin === 'FOUND'
     ? 'Anima releases its reference to this copy. The source files and the library entry stay available.'
     : 'The machine cancels any active download and removes the files of this copy. The library entry and copies on other machines stay available.');
+
+  function closeRemoval(): void {
+    removing = null;
+    removalCycle += 1;
+  }
+
+  async function confirmRemoval() {
+    const target = removing;
+    if (target === null) return { ok: false as const, error: { code: 'NOT_FOUND' as const, message: 'Select a copy to remove.' } };
+    const result = await store.remove(target.id);
+    if (result.ok && removing === target) closeRemoval();
+    return result;
+  }
 </script>
 
 {#if store.status === 'failed'}
@@ -92,18 +106,16 @@
   {#if row.load !== ''}<span class="sub load">{row.load}</span>{/if}
 {/snippet}
 
-<ConfirmModal
-  open={removing !== null}
-  title="Remove {removing?.address ?? ''} from {removing?.machine ?? ''}?"
-  body={removalMessage}
-  confirmLabel="Remove"
-  onConfirm={async () => {
-    const result = await store.remove(removing?.id ?? '');
-    if (result.ok) removing = null;
-    return result;
-  }}
-  onCancel={() => { removing = null; }}
-/>
+{#key removalCycle}
+  <ConfirmModal
+    open={removing !== null}
+    title="Remove {removing?.address ?? ''} from {removing?.machine ?? ''}?"
+    body={removalMessage}
+    confirmLabel="Remove"
+    onConfirm={confirmRemoval}
+    onCancel={closeRemoval}
+  />
+{/key}
 
 <style>
   .empty {

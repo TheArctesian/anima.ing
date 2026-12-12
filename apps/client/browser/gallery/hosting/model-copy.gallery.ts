@@ -50,9 +50,11 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
       await expect(details).toHaveCount(0);
       await page.getByRole('button', { name: `Remove ${ADDRESS} from nas` }).press('Enter');
       const dialog = page.locator('[role="dialog"], [role="alertdialog"]');
+      await expect(dialog).toBeVisible();
       await expect(dialog).toContainText(`Remove ${ADDRESS} from nas?`);
+      await expect.poll(() => dialog.evaluate((panel) => getComputedStyle(panel).opacity)).toBe('1');
       expect(removals).toEqual([]);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/hosting-model-copy-removal.png` });
+      await page.screenshot({ path: `${FOLDER}${mode.folder}/hosting-model-copy-removal.png`, animations: 'disabled' });
       await dialog.getByRole('button', { name: 'Cancel', exact: true }).press('Enter');
       expect(removals).toEqual([]);
     });

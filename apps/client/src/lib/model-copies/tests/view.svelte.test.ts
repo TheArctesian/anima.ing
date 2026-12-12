@@ -51,6 +51,17 @@ it('PULL-009: Remove asks first, then the row says Removing and offers no second
   expect(calls.removals).toEqual(['c-pop-gemma']);
   expect(text('tbody td:nth-of-type(1)').some((cell) => cell.startsWith('Removing'))).toBe(true);
   expect(document.querySelector('button[aria-label="Remove gemma3:4b-q8_0 from pop-os"]')).toBeNull();
+
+  document.querySelector<HTMLButtonElement>('button[aria-label="Remove qwen3:8b-q4_k_m from nas"]')?.click();
+  flushSync();
+  const second = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+    .find((button) => button.textContent.trim() === 'Remove');
+  expect(second?.getAttribute('aria-disabled')).not.toBe('true');
+  second?.click();
+  await Promise.resolve();
+  await Promise.resolve();
+  flushSync();
+  expect(calls.removals).toEqual(['c-pop-gemma', 'c-nas-qwen']);
 });
 
 it('FIT-023: Pin on a copy that the machine has asks the hub, and the button then offers Unpin', async () => {
