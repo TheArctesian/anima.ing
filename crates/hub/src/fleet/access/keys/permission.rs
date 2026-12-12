@@ -68,6 +68,7 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         "prepareHostingRouteRemoval",
         Permission::HostingRouteRemovalRequest,
     ),
+    ("hostingApplyRecovery", Permission::HostingRequest),
 ];
 
 impl Permission {

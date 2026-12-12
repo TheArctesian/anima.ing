@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (373)
+## 4. Checks that only the operator can do (374)
 
 | Check | What |
 | --- | --- |
@@ -565,6 +565,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-h110reviewkinds | Review redirects and streams in Nightly (H110) |
 | HT-NEW-h113handoff | Review and verify a scoped route removal (H113) |
 | HT-NEW-h111scopedroutecheck | Review one scoped DNS check in the browser (H111) |
+| HT-NEW-h77recoverinstall | Recover a Hosting operation after closing the client (H77) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

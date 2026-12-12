@@ -1,5 +1,7 @@
 //! Scoped Hosting request tools. A browser operator owns any restricted action.
 
+mod readiness;
+
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -20,6 +22,7 @@ const WRITE: Access = Access::Permitted(KeyPermission::HostingRequest);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostingTool {
     Capabilities,
+    Readiness,
     Request,
     Status,
     Watch,
@@ -57,11 +60,18 @@ struct WatchInput {
 }
 
 impl HostingTool {
-    pub const ALL: [Self; 4] = [Self::Capabilities, Self::Request, Self::Status, Self::Watch];
+    pub const ALL: [Self; 5] = [
+        Self::Capabilities,
+        Self::Readiness,
+        Self::Request,
+        Self::Status,
+        Self::Watch,
+    ];
 
     #[must_use]
     pub fn definition(self) -> Definition {
         match self {
+            Self::Readiness => readiness::definition(),
             Self::Capabilities => Definition::new::<Empty>(
                 "anima_hosting_capabilities", READ, Effect::Reads,
                 "Reports which Hosting requests this credential can prepare and the current blocker.",
@@ -76,9 +86,10 @@ impl HostingTool {
             ).returns(&[("request", "object", "Current scoped request and blocker.")]),
             Self::Watch => Definition::new::<WatchInput>(
                 "anima_hosting_watch", READ, Effect::Reads,
-                "Repeat authorized reads of one Hosting request within a bounded number of checks.",
+                "Follow one authorized Hosting request and read its bound install result. Run again with the same request ID to resume. Re-plan a failed install before requesting another.",
             ).returns(&[
                 ("request", "object", "Last observed status."),
+                ("install", "object", "Bound operation ID, apply state, failure code and observed health. Present once an install job exists."),
                 ("checks", "integer", "Number of checks completed."),
                 ("terminal", "boolean", "Whether that status is terminal."),
             ]),
@@ -89,6 +100,7 @@ impl HostingTool {
     /// Invalid arguments, a missing request or recipe, or the Hub's refusal.
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
+            Self::Readiness => readiness::call(hub, arguments).await,
             Self::Capabilities => {
                 let Empty {} = parse(arguments)?;
                 Ok(json!({ "capabilities": hosting::capabilities(hub).await? }))

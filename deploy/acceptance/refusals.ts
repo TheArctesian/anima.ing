@@ -152,6 +152,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "hostingRouteRemovalCapability",
   "hostingRouteRemovalRequest",
   "prepareHostingRouteRemoval",
+  "hostingApplyRecovery",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
@@ -160,6 +161,7 @@ export const QUERY_ROOTS: readonly string[] = [
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
   "hostingCapabilities", "hostingRequest", "hostingReview", "hostingRouteRequest", "hostingRouteReview",
   "hostingRouteCheckRequest", "hostingRouteCheckReview",
+  "hostingApplyRecovery",
   "hostingDomainZones", "hostingDomainStatus", "hostingDomainIngress", "hostingDomainWildcardPreview",
   "hostingRouteRemovalCapability", "hostingRouteRemovalRequest", "hostingRouteRemovalReview",
 ];

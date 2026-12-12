@@ -2,6 +2,7 @@
 //! Anima OS (AOS-051).
 
 mod parity;
+mod plan;
 
 use serde_json::{Value, json};
 

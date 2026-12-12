@@ -207,3 +207,29 @@ it('HSE-018: a device that cannot host says why, and nothing else is read', asyn
   expect(asked).toEqual([]);
   expect(hosting.containersAsked).toEqual([]);
 });
+
+
+it('H68 describes disabled SSH on the exact machine without probing Docker', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
+    setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('SSH is turned off for this device.');
+  expect(readiness?.textContent).toContain('Not checked');
+  expect(readiness?.textContent).toContain('Recently advertised');
+  expect(hosting.containersAsked).toEqual([]);
+  expect(hosting.storageAsked).toEqual([]);
+  expect(document.querySelector('a[href$="/devices/m-pop"]')).not.toBeNull();
+});
+
+it('H68 reads Docker once for an explicitly selected down machine with saved SSH setup', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'DOWN',
+    setup: { enabled: true, credentialStored: true, acceptedHostKey: true } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('Docker readable');
+  expect(hosting.containersAsked).toEqual(['m-pop']);
+  expect(hosting.storageAsked).toEqual(['m-pop']);
+  expect(section('applications')?.textContent).toContain('watchtower');
+  expect(section('volumes')?.textContent).toContain('old-photos');
+});

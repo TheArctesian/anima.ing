@@ -7,6 +7,9 @@ import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
 import type { CopyCalls } from '$lib/model-copies/api';
 import { CopiesStore } from '$lib/model-copies/store.svelte';
 import type { HostingCalls, Machine } from '../api';
+import type { ApplyTarget } from '../compose/api';
+import type { ToolProbe } from '../readiness/api';
+import { setupProblem } from '../readiness/observations';
 import { VolumeStore } from '../storage/store.svelte';
 import { HostingStore, type ReadStatus } from '../store.svelte';
 import { metricSpan, metricTiles, type HourTile } from './hour';
@@ -19,10 +22,11 @@ export interface MachinePageCalls {
   readonly copies: CopyCalls;
   readonly routes: RouteCalls;
   readonly catalogue: CatalogueCalls;
+  readonly tools?: (id: string) => Promise<HubResult<ToolProbe | null>>;
 }
 
 /** The words when the machine is not among the machines that can host. */
-export const NOT_A_MACHINE = 'This device is not a machine that can host: it is not in the hub, or its SSH is off.';
+export const NOT_A_MACHINE = 'This device is unavailable in the Hub inventory.';
 
 /**
  * HSE-018: the Hosting page of one machine. The machine comes from the list of Machines; its charts from
@@ -34,6 +38,9 @@ export class MachinePageStore {
   machine = $state.raw<Machine | null>(null);
   /** When the machine last loaded, in milliseconds since the epoch. */
   readAt = $state<number | null>(null);
+  targets = $state.raw<HubResult<readonly ApplyTarget[]> | null>(null);
+  tools = $state.raw<HubResult<ToolProbe | null> | null>(null);
+  dockerSetupProblem = $derived(setupProblem(this.machine?.setup));
   metricsStatus = $state<ReadStatus>('idle');
   metricsProblem = $state('');
   metricsRange = $state<MetricRange>('HOUR');
@@ -78,7 +85,9 @@ export class MachinePageStore {
   async load(): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
-    const result = await this.calls.hosting.machines();
+    this.targets = null;
+    this.tools = null;
+    const result = await this.calls.hosting.machines(true);
     if (generation !== this.#generation) return;
     const machine = result.ok ? (result.value.find((each) => each.id === this.id) ?? null) : null;
     if (machine === null) {
@@ -91,7 +100,26 @@ export class MachinePageStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();
-    await Promise.all([this.readMetrics(this.metricsRange), this.applications.load(), this.volumes.load(), this.models.load(), this.routes.load()]);
+    await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation),
+      this.models.load(), this.routes.load(), this.#readDocker(machine)]);
+  }
+
+  async #readDocker(machine: Machine): Promise<void> {
+    if (setupProblem(machine.setup) !== null) return;
+    // Both panels consume one observation from this refresh of the exact machine.
+    const observed = this.calls.hosting.containers(machine.id);
+    await Promise.all([this.applications.load(() => observed), this.volumes.load(() => observed)]);
+  }
+
+  async #readTargets(generation: number): Promise<void> {
+    const result = await this.calls.hosting.apply.targets();
+    if (generation === this.#generation) this.targets = result;
+  }
+
+  async #readTools(generation: number): Promise<void> {
+    if (this.calls.tools === undefined) return;
+    const result = await this.calls.tools(this.id);
+    if (generation === this.#generation) this.tools = result;
   }
 
   async readMetrics(range: MetricRange): Promise<void> {

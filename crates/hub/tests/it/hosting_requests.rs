@@ -37,16 +37,16 @@ async fn key(hub: &Hub, login: &str, name: &str, permissions: &[&str]) -> String
         .to_owned()
 }
 
-async fn catalogue_intent(hub: &Hub, token: &str) -> Value {
+async fn catalogue_intent(hub: &Hub, token: &str, entry: &str) -> Value {
     let metadata = hub
         .post(
             Some(token),
-            "{ catalogueEntry(id: \"vaultwarden\") { hostingRevision } }",
-            json!({}),
+            "query($id: String!) { catalogueEntry(id: $id) { hostingRevision } }",
+            json!({ "id": entry }),
         )
         .await;
     json!({ "input": { "catalogueInstall": {
-        "entryId": "vaultwarden",
+        "entryId": entry,
         "deviceId": DEVICE,
         "recipeRevision": metadata["data"]["catalogueEntry"]["hostingRevision"],
     }}})
@@ -67,7 +67,7 @@ async fn h65_an_opted_in_key_can_prepare_and_read_only_its_own_request(pool: PgP
     let requester = key(&hub, &login, "hosting-agent", &["HOSTING_REQUEST"]).await;
     let other = key(&hub, &login, "other-agent", &["HOSTING_REQUEST"]).await;
     let plain = key(&hub, &login, "ordinary-agent", &[]).await;
-    let intent = catalogue_intent(&hub, &requester).await;
+    let intent = catalogue_intent(&hub, &requester, "vaultwarden").await;
     let refused = hub.post(Some(&plain), PREPARE, intent.clone()).await;
     assert_eq!(error(&refused), "FORBIDDEN");
 
@@ -101,7 +101,7 @@ async fn h65_expiry_and_recipe_revision_do_not_queue_an_install(pool: PgPool) {
     let hub = Hub::new(&pool, start());
     let login = hub.token().await;
     let requester = key(&hub, &login, "hosting-agent", &["HOSTING_REQUEST"]).await;
-    let intent = catalogue_intent(&hub, &requester).await;
+    let intent = catalogue_intent(&hub, &requester, "vaultwarden").await;
     let mut stale = intent.clone();
     stale["input"]["catalogueInstall"]["recipeRevision"] = json!("old revision");
     let rejected = hub.post(Some(&requester), PREPARE, stale).await;
@@ -151,7 +151,7 @@ async fn h65_a_second_hub_cannot_read_or_authenticate_a_foreign_request(pool: Pg
         &["HOSTING_REQUEST"],
     )
     .await;
-    let intent = catalogue_intent(&hub, &requester).await;
+    let intent = catalogue_intent(&hub, &requester, "vaultwarden").await;
     let prepared = hub.post(Some(&requester), PREPARE, intent).await;
     let id = prepared["data"]["prepareHostingRequest"]["id"]
         .as_str()
@@ -172,4 +172,46 @@ async fn h65_a_second_hub_cannot_read_or_authenticate_a_foreign_request(pool: Pg
     drop(other);
     other_pool.close().await;
     Postgres::cleanup_test(&context.db_name).await.unwrap();
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../fixtures", scripts("devices"))
+)]
+async fn h74_hosting_permission_cannot_queue_directly_or_prepare_restricted_recipes(pool: PgPool) {
+    set_operator(&pool).await;
+    let hub = Hub::new(&pool, start());
+    let login = hub.token().await;
+    let requester = key(&hub, &login, "catalogue-agent", &["HOSTING_REQUEST"]).await;
+    let direct = hub
+        .post(
+            Some(&requester),
+            "mutation($deviceId: ID!) {
+                installCatalogueEntry(deviceId: $deviceId, entryId: \"vaultwarden\") {
+                    apply { id }
+                }
+            }",
+            json!({ "deviceId": DEVICE }),
+        )
+        .await;
+    assert_eq!(error(&direct), "FORBIDDEN", "{direct}");
+
+    for (entry, reason) in [
+        ("code-server", "root in its container"),
+        ("jellyfin", "Anima did not test this entry"),
+    ] {
+        let intent = catalogue_intent(&hub, &requester, entry).await;
+        let refused = hub.post(Some(&requester), PREPARE, intent).await;
+        assert_eq!(error(&refused), "CONFLICT", "{refused}");
+        let message = refused["errors"][0]["message"]
+            .as_str()
+            .expect("the fixed recipe refusal");
+        assert!(message.contains(reason), "{refused}");
+    }
+
+    let jobs: i64 = sqlx::query_scalar("select count(*) from jobs.jobs")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(jobs, 0);
 }
