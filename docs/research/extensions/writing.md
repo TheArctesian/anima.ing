@@ -371,3 +371,36 @@ Another sync tool on the same folder:
 - That a rename by another program on the same drive shows in Obsidian as a rename. The help page states the delete-and-create result only for a move across drives.
 - For Logseq: that a file graph is a plain folder that other sync tools can sync in two directions.
 - For Notesnook and Anytype: the storage format on the device, and whether they export Markdown.
+
+## 8. SilverBullet compatibility test, 2026-12-11
+
+This follow-up is separate from the document review of 2026-12-05. It changes no requirements or approvals.
+The question for XP-03 was whether an existing Markdown vault could keep its links and tolerate edits from two clients.
+
+**Setup.** We verified the SHA-256 digest of the Linux x86-64 server from [SilverBullet 3.0.1](https://github.com/silverbulletmd/silverbullet/releases/tag/3.0.1).
+We ran the server on loopback in two modes, each with its own copy of the same synthetic vault.
+One used the read-only publish command. The other used a writable space with a disposable local account.
+We used a fresh Brave browser profile, clicked links and compared files byte by byte.
+No personal vault, Obsidian client, plugin or Obsidian Sync account participated.
+
+**Fixture.** Seven Markdown notes included a nested target, two files called Kit in different folders and one file with CRLF endings.
+A PNG, an empty Canvas board and a sample Obsidian settings file brought the total to ten.
+The [link](https://obsidian.md/help/links) and [embed](https://obsidian.md/help/embeds) examples below use Obsidian syntax.
+
+| Test | Observed result |
+| --- | --- |
+| Open `[[People/Alex]]`, `[[Alex]]`, `[[People/Alex\|Trip buddy]]` and a Markdown link to `People/Alex.md` | Each opened the same note. Its Linked Mentions listed the source lines. |
+| Navigate to `[[People/Alex#Schedule]]` and embed that section and the PNG | The heading link scrolled to the section. The section and image rendered inline. |
+| Open `[[People/Alex#^train]]` for a paragraph ending in `^train` | The note opened at the top. The link appeared in backlinks but missed the paragraph. |
+| Set the YAML alias Lex and enter `[[Lex]]` directly | SilverBullet treated Lex as a missing page. An explicit path with display text worked. |
+| Click `[[Kit]]` with two matching files | The picker offered both. Before selection, the backlink already appeared on A/Kit. |
+| Open local and global graphs in the writable space | Both rendered nodes and edges. The global view showed seven objects. The local view also showed unresolved references. |
+| Browse in publish mode and compare all ten files | All ten stayed byte-identical. No new files appeared. This was a local viewer test. Publish mode has no account sign-in. |
+| Open the writable space | The server created a Git repository and an initial snapshot. The ten input files were unchanged before edits. |
+| Add a link in the browser, then append a different link on disk | Both appeared in the editor and in the respective target backlinks. The LF note preserved its original bytes before the additions. |
+| Save the CRLF note | All line endings changed to LF. The remaining eight unedited files stayed byte-identical. |
+| Append different lines at the same position offline in the browser and directly on disk | After reconnect and reload, the versions initially differed. A conflict later appeared in the editor. The file contained conflict markers until resolution. **Accept both** kept both lines exactly once and removed the markers. |
+
+**Implication for OD-E8.** Keep WRT-005 read-only for existing vaults. A separate writable SilverBullet space is a candidate for new notebooks.
+Test a copy before enabling writes. Unresolved markers could reach other sync clients.
+A plain file comparison does not establish Canvas rendering, plugin behaviour, compatibility with an existing Git repository or a full round trip through Obsidian.
