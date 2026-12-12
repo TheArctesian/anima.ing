@@ -83,6 +83,10 @@ export const REFUSED_ROOTS: readonly string[] = [
   "revokeModelAddressCredential",
   "revokeModelKey",
   "containerLog",
+  "containerFollowStatus",
+  "startContainerFollow",
+  "pageContainerFollow",
+  "stopContainerFollow",
   "containerDetail",
   "queueApplicationApply",
   "queueApplicationApplyFromRepository",
@@ -164,7 +168,7 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 
 export const QUERY_ROOTS: readonly string[] = [
   "applicationHistorySummary",
-  "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
+  "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerFollowStatus", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
   "hostingCapabilities", "hostingRequest", "hostingReview", "hostingRouteRequest", "hostingRouteReview",
