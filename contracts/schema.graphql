@@ -1479,6 +1479,7 @@ type ContainerActionRequest {
 type Container {
   "The full identifier of Docker: 64 hexadecimal characters."
   id: String!
+  use: ContainerUse
   "The daemon recently advertised container actions on this device."
   actionsAvailable: Boolean!
   "A completed apply on the device matches the project and its Docker-reported Compose paths."
@@ -1507,6 +1508,13 @@ type Container {
   composeAdoptedWorkingDir: String
   "The Compose files recorded at the adoption, paths on the device; empty when the project is not adopted. Text from the machine."
   composeAdoptedFiles: [String!]!
+}
+
+type ContainerUse {
+  cpuPercent: Float
+  memoryBytes: Float!
+  memoryLimitBytes: Float
+  at: DateTime!
 }
 
 "The health check that Docker runs in a container."

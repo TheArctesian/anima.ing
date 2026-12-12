@@ -1,4 +1,6 @@
-//! `anima containers list` (HOST-001).
+//! `anima containers list` (HOST-001, HOST-018).
+
+pub(crate) mod usage;
 
 use super::documents::{ContainerList, container_list};
 use crate::devices::get::resolve;
@@ -15,6 +17,9 @@ const SHORT_ID: usize = 12;
 pub struct ListArgs {
     /// The device's ID or its exact name.
     device: String,
+    /// Show current CPU and memory observations, with their sample time when available.
+    #[arg(long)]
+    usage: bool,
 }
 
 impl ListArgs {
@@ -25,6 +30,10 @@ impl ListArgs {
     /// SSH credential, has no Docker or does not answer.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
+        if self.usage {
+            let found = usage::fetch(&hub, &self.device).await?;
+            return invocation.output.data(&found, usage::table);
+        }
         let found = fetch(&hub, &self.device).await?;
         invocation.output.data(&found, table)
     }
