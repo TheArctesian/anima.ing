@@ -2,6 +2,7 @@
 
 pub mod agents;
 pub mod api;
+pub mod applications;
 pub mod attachments;
 pub mod auth;
 pub mod bots;
