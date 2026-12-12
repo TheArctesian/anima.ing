@@ -1,0 +1,2 @@
+2026-12-12T04:33:04.308Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/device-containers-v2.md: screen-changed-after-mockup apps/client/src/lib/catalogue has 4 layout file(s) that changed after ba879cfa6; compare [device-containers-v2/index.html](device-containers-v2/index.html) again
