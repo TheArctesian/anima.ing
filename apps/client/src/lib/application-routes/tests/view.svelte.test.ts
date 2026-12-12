@@ -2,6 +2,8 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
+import inventory from '../../../../../../crates/anima-cli/tests/it/containers/routes.json';
+import type { ApplicationRoute } from '../api';
 import { fakeAdd } from '../adding/tests/adding.fixture';
 import RoutesSection from '../RoutesSection.svelte';
 import { RoutesStore } from '../store.svelte';
@@ -36,9 +38,9 @@ const button = (label: string) => [...document.querySelectorAll<HTMLButtonElemen
 const row = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('ul[aria-label="Routes"] button')].find((each) => each.textContent.includes(name));
 const reasonOf = (control: Element | undefined) => document.getElementById(control?.getAttribute('aria-describedby') ?? '')?.textContent ?? '';
 
-async function open(hosted = true): Promise<RoutesStore> {
-  const store = new RoutesStore(calls, hosted, () => NOW);
-  app = mount(RoutesSection, { target: document.body, props: { store, adder: fakeAdd(), now: () => NOW } });
+async function open(hosted = true, now = NOW): Promise<RoutesStore> {
+  const store = new RoutesStore(calls, hosted, () => now);
+  app = mount(RoutesSection, { target: document.body, props: { store, adder: fakeAdd(), now: () => now } });
   flushSync();
   await settle();
   return store;
@@ -134,6 +136,7 @@ it('H21: a name that is not proven shows the TXT record with Copy, and says that
   row('wiki.example.com')?.click();
   flushSync();
   const records = document.querySelector('section[aria-label="DNS records"]')?.textContent ?? '';
+  expect(document.querySelector('[aria-label="Checks"]')?.textContent).toContain('No DNS proof check recorded.');
   expect(records).toContain('_anima.wiki.example.com');
   expect(records).toContain('anima-route=hub_1.wiki');
   expect(records).toContain('The hub does not give it to this screen yet');
@@ -181,4 +184,47 @@ it('H21: Remove asks first, then removes the route and shows the list; a refusal
   expect(calls.removed).toEqual(['route-vault', 'route-vault']);
   expect(row('vault.example.com')).toBeUndefined();
   expect(row('wiki.example.com')).toBeDefined();
+});
+
+
+it('H108 groups observed expiry without treating a stream or an unissued route as a certificate', async () => {
+  calls.routes = inventory.routes as ApplicationRoute[];
+  const first = inventory.routes[0];
+  if (first === undefined) throw new Error('The synthetic lost route is required.');
+  const store = await open(false, new Date(inventory.now));
+  button('Certificates')?.click();
+  flushSync();
+  const expired = document.querySelector<HTMLButtonElement>('ul[aria-label="Expired certificates"] button');
+  expect(expired?.textContent).toContain(first.name);
+  expect(expired?.textContent).toContain('Certificate ended');
+  expect(expired?.textContent).toContain('Name lost');
+  expect(document.querySelector('ul[aria-label="Not issued certificates"]')?.textContent).toContain('go.example.test');
+  expect(text()).not.toContain('stream.example.test');
+  expired?.click();
+  flushSync();
+  expect(store.selected).toBe(first.id);
+  const identifiers = document.querySelector('[aria-label="Target identifiers"]')?.textContent;
+  for (const id of [first.id, first.applicationId, first.deviceId]) expect(identifiers).toContain(id);
+  expect(document.querySelector('[aria-label="DNS records"]')?.textContent).toContain(first.proofRecordValue);
+  const traffic = document.querySelector('[aria-label="Traffic"]');
+  expect(traffic?.querySelector(`b[title="${String(first.bytesOut)} bytes"]`)).not.toBeNull();
+  expect(traffic?.textContent).toContain('Refused9');
+  expect(calls.checked).toEqual([]);
+  expect(calls.removed).toEqual([]);
+  button('Routes')?.click();
+  flushSync();
+  expect(document.querySelector('ul[aria-label="Expired certificates"]')).not.toBeNull();
+  expect(text()).toContain('0 serving, 2 waiting');
+});
+
+
+it('H108 an unavailable route selection never substitutes another route detail', async () => {
+  const store = await open();
+  store.select('opaque-unavailable-route');
+  flushSync();
+  expect(text()).toContain('Route unavailable');
+  expect(document.querySelector('[aria-label="Target identifiers"]')).toBeNull();
+  button('Back to routes')?.click();
+  flushSync();
+  expect(row('vault.example.com')).toBeDefined();
 });

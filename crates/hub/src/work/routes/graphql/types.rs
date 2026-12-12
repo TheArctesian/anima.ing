@@ -47,7 +47,7 @@ impl From<KindValue> for Kind {
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum)]
 #[graphql(name = "ApplicationRouteAccess")]
-pub(super) enum AccessValue {
+pub(in crate::work) enum AccessValue {
     Public,
     Private,
 }
@@ -80,11 +80,22 @@ pub(super) enum ProofValue {
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum)]
 #[graphql(name = "ApplicationRouteWait")]
-pub(super) enum WaitValue {
+pub(in crate::work) enum WaitValue {
     Proof,
     MachineConsent,
     ApplicationRecord,
     Certificate,
+}
+
+impl From<Waits> for WaitValue {
+    fn from(waits: Waits) -> Self {
+        match waits {
+            Waits::Proof => Self::Proof,
+            Waits::MachineConsent => Self::MachineConsent,
+            Waits::ApplicationRecord => Self::ApplicationRecord,
+            Waits::Certificate => Self::Certificate,
+        }
+    }
 }
 
 /// A route with what its fields need: the rule of the proof and the time of the read.
@@ -179,12 +190,7 @@ impl RouteView {
     }
 
     async fn waits_for(&self) -> Option<WaitValue> {
-        self.route.waits(self.now).map(|waits| match waits {
-            Waits::Proof => WaitValue::Proof,
-            Waits::MachineConsent => WaitValue::MachineConsent,
-            Waits::ApplicationRecord => WaitValue::ApplicationRecord,
-            Waits::Certificate => WaitValue::Certificate,
-        })
+        self.route.waits(self.now).map(Into::into)
     }
 
     async fn checked_at(&self) -> Option<DateTime<Utc>> {

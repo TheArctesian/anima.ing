@@ -29,6 +29,10 @@ pub async fn held(hub: &Hub) -> Result<Vec<KeyPermission>, HubError> {
         .filter_map(|permission| match permission {
             key_permissions::KeyPermission::DEVICE_POLICY => Some(KeyPermission::DevicePolicy),
             key_permissions::KeyPermission::DEVICE_LEASE => Some(KeyPermission::DeviceLease),
+            key_permissions::KeyPermission::HOSTING_REQUEST => Some(KeyPermission::HostingRequest),
+            key_permissions::KeyPermission::HOSTING_ROUTE_REQUEST => {
+                Some(KeyPermission::HostingRouteRequest)
+            }
             key_permissions::KeyPermission::Other(_) => None,
         })
         .collect())

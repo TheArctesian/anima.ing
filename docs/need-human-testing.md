@@ -11469,3 +11469,64 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-NEW-h65separatebrowser — Resume a Hosting install in a separate browser (H65)
+
+Status: Open. Related: H65 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the Hosting requests contract](../contracts/hosting-requests.md).
+
+Use a disposable self-hosted Hub and an authorized test machine. Select a
+tested catalogue recipe and only the network settings approved for that test.
+
+1. Prepare the exact recipe and machine with an explicitly opted-in write key.
+   Read the same request through the other agent transport. Check the request ID,
+   target, expiry and pending review state.
+2. Open the returned Hub path in a separate signed-in browser. Compare recipe
+   revision, target, and whether the recipe publishes a network port. Try the
+   code used for sign-in and check the request is still pending.
+3. Submit a fresh unused code for the same revision. Reload the receipt and
+   resume the bounded watch in the other transport. Confirm there is one job,
+   that it progresses and the test application appears on the one machine.
+4. Try a second request after changing the target's settings. Check that the
+   old request cannot queue work. Use an ordinary key and check that it cannot
+   prepare a request or read the scoped receipt.
+
+## HT-NEW-h109privatependingroute — Review a pending private route from Hosting (H109)
+
+Status: Open. Related: H109 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the private route request contract](../contracts/hosting-route-requests.md).
+
+Use a disposable self-hosted Hub and one authorized test machine with a managed
+application that has a running, published host TCP port. Use a test hostname.
+The synthetic tests exercise identity, port and address evidence, exact request
+scope, and review at desktop and phone widths. Check the whole workflow with
+the actual machine and Nightly shell.
+
+1. Prepare the route as an opted-in key using `anima route add --prepare` with
+   the exact managed app, device and published port. Read the same request in
+   MCP. Check that a sibling key cannot read it.
+2. Open the request link in a separately signed-in browser. Compare the app,
+   machine, hostname, port, access and any same-site warning. Use the same code
+   as sign-in once and confirm the request still awaits approval.
+3. Use a fresh authenticator code and confirm the same route ID in the browser,
+   CLI and MCP. Refresh the request and confirm one route row and a proof blocker.
+   Leave actual DNS, proof and certificates untouched.
+4. Prepare another test request. Change only the test application's published
+   port before reviewing it. Confirm that approval refuses the changed target.
+
+## HT-NEW-h111routeproof — Compare one route proof and next blocker (H111)
+
+Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly and a disposable Hub with a designated pending route.
+
+1. Open the route in Hosting. Compare its exact ID, unchecked proof and
+   reported serving blocker with `route show --diagnose` and
+   `anima_route_get` with `diagnose: true`.
+2. Have the signed-in operator choose Check now for this test route after
+   confirming the test hostname and its DNS settings. Check that the route
+   reports the new check time and a supported outcome. Compare the three
+   read surfaces again. For a check without proof, the copy leaves the cause unknown.
+3. Verify a read key can inspect the saved observation and still receives
+   a refusal for the direct check mutation. Confirm that the agent read
+   leaves the existing check timestamp unchanged.
