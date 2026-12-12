@@ -154,7 +154,7 @@ impl Query {
         Ok(row.map(|row| view(row, now, local)))
     }
 
-    /// Review one of this operator's requests from an independent browser session.
+    /// Review one of this operator's requests from an independent browser session, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn hosting_review(&self, ctx: &Context<'_>, id: ID) -> Result<Option<HostingRequest>> {
         let identity = approval::reviewer(ctx, "hostingReview")?;
@@ -200,7 +200,7 @@ impl Mutation {
         Ok(view(row, now, approval::self_hosted(ctx)?))
     }
 
-    /// Approve the reviewed revision using a fresh authenticator code in a self-hosted browser.
+    /// Approve the reviewed revision using a fresh authenticator code in a self-hosted browser, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn approve_hosting_request(
         &self,
