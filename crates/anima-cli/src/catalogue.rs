@@ -4,6 +4,7 @@
 pub mod documents;
 pub mod install;
 pub mod list;
+pub(crate) mod plan;
 pub mod profiles;
 pub mod show;
 
@@ -21,6 +22,8 @@ pub enum CatalogueCommand {
     /// the hub does not install it, the names of its environment variables and its Compose
     /// file.
     Show(show::ShowArgs),
+    /// Read an advisory Catalogue plan for one exact machine. Queues no work.
+    Plan(plan::Args),
     /// Ask the hub to install one entry on a device. The hub refuses today and says why; the
     /// exit status is 1.
     Install(install::InstallArgs),
@@ -39,6 +42,7 @@ impl CatalogueCommand {
         match self {
             Self::List(args) => args.run(invocation).await,
             Self::Show(args) => args.run(invocation).await,
+            Self::Plan(args) => args.run(invocation).await,
             Self::Install(args) => args.run(invocation).await,
             Self::Profiles(args) => args.run(invocation).await,
         }

@@ -1,6 +1,9 @@
 //! `anima catalogue` and its MCP tools (task H38, CMD-030, R-234), and the hardware profiles of
 //! Anima OS (AOS-051).
 
+mod parity;
+mod plan;
+
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
@@ -12,6 +15,11 @@ const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
 const REASON: &str = "This entry needs a database on the machine. The hub cannot install it \
                       until task H6 of the hosted applications plan is built. No machine was \
                       reached.";
+const GENERATED_REASON: &str = "Anima did not test this entry on a machine with this image. \
+                                Install it from the Anima app in a web browser, or wait for a \
+                                test that passes.";
+const DIGEST_REASON: &str = "Anima did not test this entry: it is generated from the data of its \
+                             publisher. To install it, a person confirms the digest of its image.";
 const COMPOSE: &str = "services:\n  postgres:\n    image: postgres@sha256:0\n";
 const DIGEST: &str = "sha256:0000000000000000000000000000000000000000000000000000000000000000";
 
@@ -21,22 +29,35 @@ fn refused() -> Value {
 }
 
 fn listed() -> Value {
-    json!({ "catalogueEntries": [
+    let mut reply = json!({ "catalogueEntries": [
         { "id": "owntracks-recorder", "name": "OwnTracks Recorder", "kind": "APPLICATION",
           "version": "1.0.7", "tags": ["location"], "marks": [], "class": "APPLICATION",
           "tier": "TESTED",
           "lastMachineTest": "2026-11-20", "pinned": "2026-11-20",
-          "install": { "refusal": "INSTALL_NOT_BUILT", "needsOpenToNetwork": false } },
+          "install": { "refusal": "INSTALL_NOT_BUILT", "reason": REASON, "needsOpenToNetwork": false } },
         { "id": "postgresql", "name": "PostgreSQL", "kind": "DATABASE", "version": "18.7",
           "tags": ["database"], "marks": [], "lastMachineTest": null, "pinned": "2026-11-20",
           "class": "APPLICATION", "tier": "TESTED",
-          "install": { "refusal": "INSTALL_NOT_BUILT", "needsOpenToNetwork": false } },
+          "install": { "refusal": "INSTALL_NOT_BUILT", "reason": REASON, "needsOpenToNetwork": false } },
         { "id": "code-server", "name": "code-server", "kind": "APPLICATION",
           "version": "4.145.2-ls377", "tags": ["linuxserver", "programming"], "marks": [],
           "lastMachineTest": null, "pinned": "2026-11-21", "class": "SHELL",
           "tier": "GENERATED",
-          "install": { "refusal": "GENERATED_NEEDS_DIGEST", "needsOpenToNetwork": false } }
-    ] })
+          "install": { "refusal": "GENERATED_NEEDS_DIGEST", "reason": DIGEST_REASON, "needsOpenToNetwork": false } },
+        { "id": "jellyfin", "name": "Jellyfin", "kind": "APPLICATION",
+          "version": "10.11.3", "tags": ["linuxserver", "media servers"], "marks": ["NETWORK_PORT"],
+          "lastMachineTest": null, "pinned": "2026-11-21", "class": "APPLICATION",
+          "tier": "GENERATED",
+          "install": { "refusal": "GENERATED_NOT_TESTED", "reason": GENERATED_REASON, "needsOpenToNetwork": true } }
+    ] });
+    for entry in reply["catalogueEntries"].as_array_mut().unwrap() {
+        entry["digests"] = json!([DIGEST]);
+        entry["networkPorts"] = json!([]);
+        entry["streams"] = json!([]);
+        entry["optionalParts"] = json!([]);
+    }
+    reply["catalogueEntries"][3]["networkPorts"] = json!([{ "port": 7359, "protocols": ["udp"] }]);
+    reply
 }
 
 fn described() -> Value {
@@ -66,7 +87,9 @@ fn generated() -> Value {
         "streams": [{ "port": 7359, "protocols": ["udp"] }],
         "optionalParts": [{ "kind": "DEVICE", "path": "/dev/dri", "on": false,
           "needsMachineSetting": true }],
-        "digests": [DIGEST], "install": refused(), "environmentVariables": ["TZ"],
+        "digests": [DIGEST], "environmentVariables": ["TZ"],
+        "install": { "refusal": "GENERATED_NOT_TESTED", "reason": GENERATED_REASON,
+                     "needsOpenToNetwork": false, "apply": null },
         "composeFile": COMPOSE
     } })
 }

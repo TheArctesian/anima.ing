@@ -544,7 +544,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 
 | Set | Read | Change |
 | --- | --- | --- |
-| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_profiles` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
+| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_profiles`, `anima_catalogue_plan` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
 | `checks` | `anima_check_get` (with heartbeats and uptime) | `anima_check_create`, `anima_check_update`, `anima_check_set_paused`, `anima_check_delete` |
 | `maintenance` | `anima_maintenance_list` | `anima_maintenance_create`, `anima_maintenance_update`, `anima_maintenance_delete`, `anima_maintenance_set_active` |
 | `events` | `anima_events_search`, `anima_audit_list`, `anima_audit_verify` (R-138), `anima_settings_history` (SET-007, R-647; not built) | |
@@ -603,6 +603,12 @@ and it reaches no machine. `anima_catalogue_profiles` (read, tool set `devices`;
 R-786, AOS-051 of [spare-computer-os.md](../proposals/spare-computer-os.md)) lists the GPU
 hardware profiles of Anima OS with their facts and the fixed text that each is for Anima OS only
 (`anima catalogue profiles`); it takes and returns no secret, decides no trust and changes no device.
+H73 adds `anima_catalogue_plan` (read, tool set `devices`; CLI `anima catalogue plan ENTRY DEVICE`).
+It reads the exact shipped recipe revision and selected machine through existing K1 queries. The
+report gives image digests, named volumes, bind mount count, environment variable names, reported
+published-port overlaps and the dated Compose advertisement. The default request retains its
+recipe-level refusal. Machine policy, final paths and host sockets remain unknown, and an install
+requires its separate authorization and request.
 No tool returns the details of a container
 (`containerDetail`, HOST-017): the command, the labels and the health-check command can hold a
 secret as the environment can (MCP-004), so the root is closed to every API key and only

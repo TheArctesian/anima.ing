@@ -242,6 +242,7 @@ dependencies = [
  "chrono",
  "clap",
  "clap_complete",
+ "compose-rules",
  "crossterm",
  "futures-util",
  "getrandom 0.4.3",
