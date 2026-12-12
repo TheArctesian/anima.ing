@@ -152,7 +152,7 @@ async fn h117_exact_owner_and_protected_namespace_are_checked_without_disclosure
     assert_eq!(response["data"]["revokeApiKey"], key_id);
     let revoked = read(&app, &key, &allowed, 1).await;
     assert_eq!(revoked["data"]["hostingDomainWildcardPreview"], Value::Null);
-    assert!(matches!(code(&revoked), "UNAUTHENTICATED" | "FORBIDDEN"));
+    assert_eq!(code(&revoked), "UNAUTHENTICATED");
 }
 
 async fn assert_protection(
