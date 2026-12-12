@@ -104,7 +104,7 @@ impl RouteTool {
             )
             .returns(&[
                 ("route", "object", ROUTE),
-                ("diagnosis", "object", "When requested, dns is NOT_CHECKED, NOT_VERIFIED, PROVEN, LOST or UNKNOWN. nextBlocker is the Hub's first reported blocker, NONE_REPORTED or UNKNOWN."),
+                ("diagnosis", "object", "When requested, dns is NOT_CHECKED, NOT_VERIFIED, PROVEN, LOST or UNKNOWN. nextBlocker is the Hub's first reported blocker, NONE_REPORTED or UNKNOWN. transportNote explains the fixed HTTPS redirect or the stream forwarding path when applicable."),
             ]),
             Self::Add => Definition::new::<PrepareInput>(
                 "anima_route_add",
