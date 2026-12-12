@@ -5,14 +5,14 @@ use sha2::{Digest as _, Sha256};
 use crate::{Recipe, entry::Entry};
 
 static CURRENT: LazyLock<BTreeMap<String, String>> =
-    LazyLock::new(|| crate::shipped().into_iter().filter_map(eligible).collect());
+    LazyLock::new(|| crate::shipped().iter().filter_map(eligible).collect());
 
-fn eligible(recipe: Recipe) -> Option<(String, String)> {
+fn eligible(recipe: &Recipe) -> Option<(String, String)> {
     let metadata = recipe.entry.as_deref()?;
     let entry: Entry = serde_json::from_str(metadata).ok()?;
     if entry.anima.override_slots.is_empty()
         || !entry.tested_with_its_images()
-        || !crate::check(&recipe).is_empty()
+        || !crate::check(recipe).is_empty()
     {
         return None;
     }
@@ -31,6 +31,10 @@ pub fn is_current(id: &str, revision: &str) -> bool {
 }
 
 /// The immutable Hosting revision of the original entry, Compose and environment texts.
+///
+/// # Panics
+///
+/// Panics if the length of a text exceeds the digest format’s `u64` length field.
 #[must_use]
 pub fn recipe_revision(parts: [&str; 3]) -> String {
     let mut hash = Sha256::new();
