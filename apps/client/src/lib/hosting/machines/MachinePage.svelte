@@ -59,7 +59,7 @@
       {:else if title === 'Models'}
         <CopyList store={store.models} />
       {:else if title === 'Volumes'}
-        <VolumeList store={store.volumes} />
+        <VolumeList store={store.volumes} machineDetail />
       {:else}
         <RoutesSection store={store.routes} {adder} />
       {/if}

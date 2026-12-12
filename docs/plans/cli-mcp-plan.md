@@ -579,7 +579,12 @@ The model key (L1-9, [model-request Section 3.1](../../contracts/compute/model-r
 (HOST-001, R-149). No tool returns the log of a container: a log can hold a secret (MCP-004), so
 `containerLog` is closed to every API key and only `anima containers logs` reads it.
 `anima_container_storage` and `anima_container_networks` (read, tool set `devices`) give the images,
-the volumes and the networks of one device (HOST-020, R-150); `anima_container_list` also gives the
+volumes, Docker disk usage and networks of one device (HOST-020, R-150). The storage tool and
+`anima containers storage <device> --json` give the original `images`, `volumes` and `usage` lists plus
+`usageByType` (H104). The standard categories are `images`, `containers`, `localVolumes` and
+`buildCache`. A missing category is null, as is a size or reclaimable estimate that Docker did
+not report. Reported amounts keep Docker's rounded units and percentages.
+`anima_container_list` also gives the
 one state of each Compose project (HOST-019) and where Compose found the project (R-211, task H15;
 `anima containers projects` lists the projects). `anima_container_updates` (read, tool set `devices`)
 says for each container whether its public registry has a newer image (HOST-021); it pulls and
