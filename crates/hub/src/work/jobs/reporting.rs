@@ -138,14 +138,7 @@ async fn save_report(
     {
         application_apply::watch::add(conn, &next, now).await?;
     }
-    if report.state == WorkState::Refused {
-        if counts_toward_cooldown(job.asked.kind) {
-            fault(conn, bus, (device, Fault::Refused), now).await?;
-        }
-        trail::attempt_ended(conn, &next, (device, "refused"), (client, now)).await?;
-    } else if next.state.is_final() {
-        trail::attempt_ended(conn, &next, (device, next.state.as_str()), (client, now)).await?;
-    }
+    record_end(conn, bus, (device, job, &next, report.state), (client, now)).await?;
     Ok(Reporting::Reported(Reported {
         lease: Lease {
             until: next.lease_ends_at.unwrap_or(now),
@@ -153,6 +146,23 @@ async fn save_report(
         stop: next.stop.map(|reason| StopOrder { reason }),
         log_end: Some(next.log_end),
     }))
+}
+
+async fn record_end(
+    conn: &mut PgConnection,
+    bus: &Bus,
+    (device, job, next, reported): (DeviceId, &Job, &Job, WorkState),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<(), Error> {
+    if reported == WorkState::Refused {
+        if counts_toward_cooldown(job.asked.kind) {
+            fault(conn, bus, (device, Fault::Refused), now).await?;
+        }
+        trail::attempt_ended(conn, next, (device, "refused"), (client, now)).await?;
+    } else if next.state.is_final() {
+        trail::attempt_ended(conn, next, (device, next.state.as_str()), (client, now)).await?;
+    }
+    Ok(())
 }
 
 fn counts_toward_cooldown(kind: WorkKind) -> bool {
