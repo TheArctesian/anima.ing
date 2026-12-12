@@ -6,7 +6,7 @@ use sqlx::PgConnection;
 
 use crate::{
     fleet::{
-        access::{ThresholdProfileAdmission, ThresholdProfileBinding},
+        access::device_threshold::{ThresholdProfileAdmission, ThresholdProfileBinding},
         metrics::{self, lock_fixture_profile},
     },
     ids::DeviceId,

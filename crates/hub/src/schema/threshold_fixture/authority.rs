@@ -11,8 +11,8 @@ use crate::{
     clock::Clock,
     fleet::{
         access::{
-            Identity, Permission, SameOrigin, TokenKind, lock_device_threshold_grant,
-            lock_threshold_operator_session,
+            Identity, Permission, SameOrigin, TokenKind,
+            device_threshold::{lock_device_threshold_grant, lock_threshold_operator_session},
         },
         metrics::{FixtureProfile, lock_fixture_profile},
     },

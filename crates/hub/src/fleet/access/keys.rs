@@ -4,7 +4,7 @@
 //! LOG-005, LOG-015, D-23, P3-004).
 
 mod configuration;
-mod device_threshold;
+pub(crate) mod device_threshold;
 mod graphql;
 mod history;
 mod permission;
@@ -17,10 +17,6 @@ use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor};
 use zeroize::Zeroizing;
 
-pub(crate) use device_threshold::{
-    ThresholdProfileAdmission, ThresholdProfileBinding, lock_device_threshold_grant,
-    lock_threshold_operator_session,
-};
 pub(super) use graphql::{ApiKeyCreated, ApiKeyInput, api_keys, create_api_key, revoke_api_key};
 pub use permission::Permission;
 

@@ -8,14 +8,15 @@ use chrono::{DateTime, Utc};
 use crate::{
     api_errors::{FieldError, internal, invalid, schema_dependency},
     clock::Clock,
-    fleet::access::{
-        Error as AccessError, Permission, ThresholdProfileAdmission, ThresholdProfileBinding,
-        TokenKind, lock_factor_account,
-    },
+    fleet::access::{Error as AccessError, Permission, TokenKind, lock_factor_account},
     ids::{OperatorId, TokenId},
 };
 
-use super::{configuration, device_threshold, history, to_graphql};
+use super::{
+    configuration, device_threshold,
+    device_threshold::{ThresholdProfileAdmission, ThresholdProfileBinding},
+    history, to_graphql,
+};
 
 pub(super) fn require_permission_issuer(kind: TokenKind, permissions: &[Permission]) -> Result<()> {
     if permissions.iter().any(|permission| {

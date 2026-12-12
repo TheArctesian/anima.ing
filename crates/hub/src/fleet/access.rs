@@ -1,5 +1,6 @@
-//! Operator accounts, desktop and browser sign-in, API tokens, keys and the GraphQL guard
-//! (SEC-002, API-003, INT-003, D-3, D-23). Permitted networks and edge (NET-001–003, SEC-001, SEC-008).
+//! Who may use the hub: operator accounts, sign-in (desktop and browser), API tokens, API keys
+//! for scripts and the GraphQL guard (SEC-002, API-003, INT-003, D-3, D-23), and from where:
+//! permitted networks and the listening edge (NET-001 to NET-003, SEC-001, SEC-008).
 
 mod actor;
 mod bearer;
@@ -49,10 +50,7 @@ pub use guard::{
 };
 pub use identity::{Identity, client_addr, identify, identify_connection, operator_for_token};
 pub use keys::Permission;
-pub(crate) use keys::{
-    ThresholdProfileAdmission, ThresholdProfileBinding, lock_device_threshold_grant,
-    lock_threshold_operator_session,
-};
+pub(crate) use keys::device_threshold;
 pub use layer::{Edge, permitted_networks_layer};
 pub use login::browser_ticket::{BrowserTickets, TICKET_BYTES};
 pub use login::hosted::{BrowserSession, HostedDevice, sign_in_hosted, sign_in_hosted_browser};
