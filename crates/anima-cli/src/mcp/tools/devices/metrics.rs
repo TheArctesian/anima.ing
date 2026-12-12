@@ -108,10 +108,10 @@ mod tests {
 
     #[test]
     fn mcp_009_a_series_is_short_unless_detail_asks_for_points() {
-        let points: Vec<Value> = (0..168)
+        let points: Vec<Value> = (0_i32..168)
             .map(|index| {
-                let at = chrono::DateTime::UNIX_EPOCH + chrono::TimeDelta::hours(index);
-                json!({ "at": at, "value": index, "min": null, "max": null })
+                let at = chrono::DateTime::UNIX_EPOCH + chrono::TimeDelta::hours(i64::from(index));
+                json!({ "at": at, "value": f64::from(index), "min": null, "max": null })
             })
             .collect();
         let series: Series = serde_json::from_value(json!({

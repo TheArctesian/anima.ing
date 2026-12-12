@@ -7,11 +7,11 @@ use crate::kit::{Anima, fake_hub::data};
 #[tokio::test]
 async fn h67_metrics_share_week_units_timestamps_and_gaps_with_bounded_detail() {
     let hub = hub().await;
-    let points: Vec<Value> = (0..168)
+    let points: Vec<Value> = (0_i32..168)
         .filter(|index| !(42..47).contains(index))
         .map(|index| {
-            let at = chrono::DateTime::UNIX_EPOCH + chrono::TimeDelta::hours(index);
-            json!({ "at": at, "value": index, "min": null, "max": null })
+            let at = chrono::DateTime::UNIX_EPOCH + chrono::TimeDelta::hours(i64::from(index));
+            json!({ "at": at, "value": f64::from(index), "min": null, "max": null })
         })
         .collect();
     hub.answer(
