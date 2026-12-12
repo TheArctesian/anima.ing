@@ -179,10 +179,8 @@ async fn h78_search_uses_members_and_show_requires_the_exact_selection_on_one_de
     session.finish().await;
 }
 
-#[tokio::test]
-async fn h90_adoption_is_reported_only_for_the_whole_unmanaged_project() {
+fn adoption_inventory() -> Value {
     let mut case = fixture();
-    let machine = text(&case["readable"], "id").to_owned();
     let member = case["containers"][0].clone();
     let managed = case["managed"].clone();
     let observed_rows = [
@@ -208,6 +206,13 @@ async fn h90_adoption_is_reported_only_for_the_whole_unmanaged_project() {
             })
             .collect(),
     );
+    case
+}
+
+#[tokio::test]
+async fn h90_adoption_is_reported_only_for_the_whole_unmanaged_project() {
+    let case = adoption_inventory();
+    let machine = text(&case["readable"], "id").to_owned();
     let hub = hub().await;
     seed(&hub, &case);
     let cli = command(&hub, &["list", "--device", &machine]).await;
