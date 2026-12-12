@@ -11469,3 +11469,19 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-393 — Compare a model variant on one machine in Anima Nightly
+
+Status: Open. Requirement: H96, FIT-004 and FIT-005.
+
+Use Anima Nightly with a test Hub that has a model with two recorded variants, a machine with reported hardware and a
+registered machine without a hardware report. The steps use reads.
+
+1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
+2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
+   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
+   with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
+3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
+   display clears the previous decision and both command surfaces return an empty fit array.
+4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
+   new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.

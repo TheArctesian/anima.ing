@@ -116,9 +116,10 @@ impl ModelTool {
                 Access::Read,
                 Effect::Reads,
                 "The models of the library in name order: name, family, parameter count, \
-                 context length, capability tags, licence, aliases, and each variant by its \
-                 address name:tag with its format, quantisation and size. A tag says what \
-                 a model can do, not that a device runs it.",
+                 context length, capability tags, licence, publisher, source repositories and \
+                 aliases. Each variant has an address name:tag, format, quantisation, repository \
+                 and size. Pass the concrete address for a pull. Use anima_model_show with \
+                 detail to read each file's size and hash.",
             )
             .returns(&[("models", "array", "The models of the library.")]),
             Self::Show => Definition::new::<ShowInput>(
