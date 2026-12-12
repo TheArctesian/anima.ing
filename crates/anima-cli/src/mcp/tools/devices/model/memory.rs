@@ -31,10 +31,13 @@ pub(super) struct KeepInput {
     device: String,
     /// The variant, name:tag, such as qwen3:8b-q4_k_m.
     model: String,
-    /// A pinned copy stays loaded, and comes back when other work took its memory.
+    /// Ask the machine to persist or remove the pin on this exact copy.
     pinned: bool,
     /// Seconds with no use before the machine unloads the copy, 60 to 86400; 900 when not given.
     idle_seconds: Option<u32>,
+    /// Read the queued job and last reported load. Persisted policy remains unknown.
+    #[serde(default)]
+    status: bool,
 }
 
 /// The tool of the fit of the variants on the machines (FIT-005, task L1-20).
@@ -62,9 +65,17 @@ pub(super) fn keep_definition() -> Definition {
         "Sets whether one machine keeps its copy of a variant name:tag loaded: pinned, it \
          stays loaded and comes back when other work took its memory; else the machine \
          unloads it after idleSeconds with no use. Only a copy on its machine \
-         (DOWNLOADED or VALIDATED). Returns the job; anima_model_copies shows the load.",
+         (DOWNLOADED or VALIDATED). Returns the queued job ID. With status, returns the request, job state \
+         and last reported load separately. The persisted policy is unknown.",
     )
-    .returns(&[("job", "string", "The ID of the job.")])
+    .returns(&[
+        ("job", "string", "The ID of the job."),
+        ("copyId", "string", "Exact copy ID when status is requested."),
+        ("deviceId", "string", "Exact machine ID when status is requested."),
+        ("requestedPinned", "boolean", "Requested pin when status is requested."),
+        ("requestedIdleSeconds", "integer", "Requested idle seconds when status is requested."),
+        ("observation", "object", "Job and load observations when status is requested."),
+    ])
 }
 
 pub(super) async fn fit(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
@@ -85,5 +96,9 @@ pub(super) async fn keep(hub: &Hub, arguments: Option<JsonObject>) -> Result<Val
         pinned: input.pinned,
         idle_seconds: input.idle_seconds,
     };
-    Ok(json!({ "job": crate::model_copies::keep::keep(hub, &asked).await? }))
+    let receipt = crate::model_copies::keep::request(hub, &asked, input.status).await?;
+    if input.status {
+        return Ok(json(&receipt));
+    }
+    Ok(json!({ "job": receipt.job }))
 }

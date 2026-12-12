@@ -62,16 +62,24 @@ it('PULL-009: Remove asks first, then the row says Removing and offers no second
   await vi.waitFor(() => expect(calls.removals).toEqual(['c-pop-gemma', 'c-nas-qwen']));
 });
 
-it('FIT-023: Pin on a copy that the machine has asks the hub, and the button then offers Unpin', async () => {
+it('H100 shows the exact keep request separately from unknown persistence and the existing load', async () => {
   await open();
-  expect(document.querySelector('button[aria-label="Pin qwen3:8b-q4_k_m on pop-os"]')).toBeNull();
-  document.querySelector<HTMLButtonElement>('button[aria-label="Pin gemma3:4b-q8_0 on pop-os"]')?.click();
-  await Promise.resolve();
-  await Promise.resolve();
+  document.querySelector<HTMLButtonElement>('button[aria-label="Details for gemma3:4b-q8_0 on pop-os"]')?.click();
   flushSync();
-  expect(calls.keeps).toEqual([['c-pop-gemma', true, 900]]);
-  expect(text('tbody td:nth-of-type(1)')).toContain('Ready In memory · pin asked');
-  expect(document.querySelector('button[aria-label="Unpin gemma3:4b-q8_0 on pop-os"]')).not.toBeNull();
+  const region = [...document.querySelectorAll('section')].find((node) => node.querySelector('h4')?.textContent === 'Memory policy');
+  if (region === undefined) throw new Error('Missing memory policy');
+  const input = region.querySelector('input');
+  if (input === null) throw new Error('Missing idle timeout');
+  input.value = '60';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  flushSync();
+  const pin = [...region.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Request pin');
+  pin?.click();
+  await vi.waitFor(() => expect(calls.keeps).toEqual([['c-pop-gemma', true, 60]]));
+  await vi.waitFor(() => expect(region.textContent).toContain('Pin · 60 s idle'));
+  expect(region.textContent).toContain('900 s idle');
+  expect(region.textContent).toContain('Persisted policyUnknown');
+  expect(calls.keepJobs).toEqual(['job-keep-c-pop-gemma']);
 });
 
 it('HSE-013: a hub with no copy says so and how to get one', async () => {

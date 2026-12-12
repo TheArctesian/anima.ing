@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { HostingFoundModelsQuery, HostingModelCopiesQuery, ModelPullChoicesQuery } from '$lib/hub/generated/graphql';
+import type { HostingFoundModelsQuery, HostingModelCopiesQuery, HostingModelKeepJobQuery, ModelPullChoicesQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 // The fragment is only read by codegen, which inlines it into the documents that spread it.
@@ -30,6 +30,7 @@ void graphql(`
       state
       idleSeconds
       pinned
+      readAt
     }
     createdAt
   }
@@ -79,7 +80,15 @@ const REMOVE = graphql(`
   }
 `);
 
-// FIT-022, FIT-023: the hub gives the job of the machine; the load shows the keep in the next model report.
+const KEEP_JOB = graphql(`
+  query HostingModelKeepJob($id: ID!) {
+    job(id: $id) {
+      job { id kind type deviceId state reason endedAt }
+    }
+  }
+`);
+
+
 const KEEP = graphql(`
   mutation HostingKeepModelCopy($id: ID!, $keep: ModelKeepInput!) {
     keepModelCopy(id: $id, keep: $keep)
@@ -122,6 +131,7 @@ const USE = graphql(`
 `);
 
 export type ModelCopy = HostingModelCopiesQuery['modelCopies'][number];
+export type KeepJob = NonNullable<HostingModelKeepJobQuery['job']>['job'];
 export type CopyState = ModelCopy['state'];
 export type CopyLoad = NonNullable<ModelCopy['load']>;
 export type FoundModel = HostingFoundModelsQuery['foundModels'][number];
@@ -163,6 +173,7 @@ export interface CopyCalls {
   use(deviceId: string, found: string): Promise<HubResult<ModelCopy>>;
   /** Pins a copy or ends its pin, with its idle seconds (null: the default of the hub); the job (FIT-022, FIT-023). */
   keep(id: string, pinned: boolean, idleSeconds: number | null): Promise<HubResult<string>>;
+  keepJob(job: string): Promise<HubResult<KeepJob | null>>;
 }
 
 /** The copy calls of the hub. */
@@ -200,6 +211,10 @@ export function copiesApi(hub: Pick<Hub, 'request'>): CopyCalls {
     use: async (deviceId, found) => {
       const result = await hub.request(USE, { deviceId, found });
       return result.ok ? { ok: true, value: result.value.useFoundModel } : result;
+    },
+    keepJob: async (id) => {
+      const result = await hub.request(KEEP_JOB, { id });
+      return result.ok ? { ok: true, value: result.value.job?.job ?? null } : result;
     },
     keep: async (id, pinned, idleSeconds) => {
       const result = await hub.request(KEEP, { id, keep: { pinned, idleSeconds } });

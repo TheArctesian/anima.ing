@@ -15,7 +15,7 @@ use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
 use crate::model_copies::copies::fetch;
 use crate::model_copies::documents::{ModelPull, model_pull};
-use crate::model_copies::found;
+use crate::model_copies::{found, policy};
 use crate::model_library::documents::{ModelList, ModelShow, model_list, model_show};
 
 mod memory;
@@ -48,6 +48,14 @@ pub enum ModelTool {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ListInput {}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CopiesInput {
+    /// Read the last observed load and its timestamp for each exact copy.
+    #[serde(default)]
+    memory_policy: bool,
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -134,16 +142,17 @@ impl ModelTool {
                  such model.",
             )
             .returns(&[("model", "object", "The model; null when unknown.")]),
-            Self::Copies => Definition::new::<ListInput>(
+            Self::Copies => Definition::new::<CopiesInput>(
                 "anima_model_copies",
                 Access::Read,
                 Effect::Reads,
                 "Each copy of a model that a machine has, pulls or removes: its machine, its \
                  address name:tag, its size, its state (QUEUED, DOWNLOADING, DOWNLOADED, \
                  VALIDATING, VALIDATED, FAILED, REMOVING), the progress of a running pull and \
-                 the reason of a failure. Next: anima_model_pull, anima_model_remove.",
+                 the reason of a failure. Use memoryPolicy for the last observed load, its report time, \
+                 and unknown persisted policy. Next: anima_model_pull, anima_model_remove.",
             )
-            .returns(&[("copies", "array", "The copies.")]),
+            .returns(&[("copies", "array", "The copies, or their load observations if memoryPolicy was requested.")]),
             Self::Pull => Definition::new::<CopyInput>(
                 "anima_model_pull",
                 Access::Write,
@@ -248,7 +257,10 @@ async fn show(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolErr
 }
 
 async fn copies(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
-    let _: ListInput = parse(arguments)?;
+    let input: CopiesInput = parse(arguments)?;
+    if input.memory_policy {
+        return Ok(json!({ "copies": json(&policy::memories(hub).await?) }));
+    }
     Ok(json!({ "copies": json(&fetch(hub).await?) }))
 }
 

@@ -4,6 +4,7 @@
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import CopyKeep from './CopyKeep.svelte';
   import CopyDetail from './CopyDetail.svelte';
   import PullCopy from './PullCopy.svelte';
   import { copyPills, machineGroups, shownCopies, type CopyRow } from './rows';
@@ -12,12 +13,11 @@
   /**
    * HSE-013: the copies of the models in one list, one group for each machine as HSE-002; each row names its place
    * (HSE-014). A row has its state, the progress of a pull that runs (PULL-007), the reason of a failure, and Remove
-   * (PULL-009). A copy that a server holds says so, with its pin or idle time; Pin and Unpin keep it loaded or end that
-   * (FIT-022, FIT-023).
+   * (PULL-009). The selected copy's details show its observed load and memory policy controls (FIT-022, FIT-023).
    */
   const { store }: { store: CopiesStore } = $props();
 
-  const groups = $derived(machineGroups(shownCopies(store.copies, store.search, store.show), store.machine, store.asked, store.sort.value));
+  const groups = $derived(machineGroups(shownCopies(store.copies, store.search, store.show), store.machine, store.sort.value));
   const places = $derived(machineGroups(store.copies, ''));
   const instance = $props.id();
   const detailsId = `${instance}-copy-details`;
@@ -78,16 +78,13 @@
               </th>
               <td>{@render state(row)}</td>
               <td class="action">
-                {#if row.keepable}
-                  <FormButton size="sm" tone="ghost" aria-label="{row.pinned ? 'Unpin' : 'Pin'} {row.address} on {group.name}" onclick={() => void store.keep(row.id, !row.pinned, row.idleSeconds)}>{row.pinned ? 'Unpin' : 'Pin'}</FormButton>
-                {/if}
                 {#if !row.removing}
                   <FormButton size="sm" tone="ghost" aria-label="Remove {row.address} from {group.name}" onclick={() => { removing = { id: row.id, address: row.address, machine: group.name }; }}>Remove</FormButton>
                 {/if}
               </td>
             </tr>
             {#if copy?.id === row.id}
-              <tr class="detail"><td colspan="3"><CopyDetail {copy} id={detailsId} /></td></tr>
+              <tr class="detail" id={detailsId}><td colspan="3"><CopyDetail {copy} id={`${detailsId}-overview`} /><CopyKeep {copy} {store} /></td></tr>
             {/if}
           {/each}
         </tbody>
