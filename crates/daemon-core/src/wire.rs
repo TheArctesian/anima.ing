@@ -19,6 +19,7 @@ pub(crate) mod times;
 mod update;
 mod work;
 pub use build_recipes::{BuildRecipes, REPOSITORY_TOKEN, SOURCE_IMAGE_PRIVATE_CHECKOUT};
+pub use work::{ContainerFollow, container_follow};
 
 pub use crate::device_key::messages::{
     DeviceKeyRequest, DeviceKeyState, KeyAlgorithm, KeyKind, KeyOffer, KeyState,

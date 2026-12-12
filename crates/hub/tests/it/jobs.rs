@@ -7,6 +7,7 @@ mod artifacts;
 mod copies;
 mod device_work;
 mod flow;
+mod follow;
 mod found;
 mod hosting;
 mod model;

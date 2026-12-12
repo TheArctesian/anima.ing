@@ -55,8 +55,9 @@ pub(super) async fn claim(
     holder: Holder,
     (body, name): (Value, &str),
     request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
+    follow: Option<(jobs::FollowService, daemon_core::device_key::KeyId, bool)>,
 ) -> Response {
-    issue(state, holder, (body, name), request)
+    issue(state, holder, (body, name), request, follow)
         .await
         .unwrap_or_else(|error| remote_threads::response(&error))
 }
@@ -66,6 +67,7 @@ async fn issue(
     holder: Holder,
     (body, name): (Value, &str),
     (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
+    mut follow: Option<(jobs::FollowService, daemon_core::device_key::KeyId, bool)>,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
     let offer: ThreadOffer = parse(body)?;
@@ -76,6 +78,11 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
+    if let Some((_, key, _)) = follow.as_ref()
+        && !super::super::device_key::store::still_confirmed(&mut tx, holder.device, key).await?
+    {
+        follow = None;
+    }
     let enabled = offer.enabled();
     if !private_output
         && base
@@ -105,6 +112,7 @@ async fn issue(
                     thread_at,
                     threads_on: offer.threads == Some(Switch::On),
                     model_policy: policy,
+                    follow,
                 },
             ),
         )

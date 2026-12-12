@@ -31,6 +31,7 @@ pub use daemon_core::{
     readings::{Cpu, Disk, Interface, Load, Memory, Reading},
 };
 pub use feed::Feed;
+pub(crate) use ingest::FollowEnrollments;
 pub use ingest::{
     AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, SignInCopies, daemon_router,
     enrol_code, spawn_stale_watch,

@@ -3,7 +3,7 @@ use serde_json::json;
 use sqlx::PgConnection;
 
 use super::super::{set_device_work as set_work, store};
-use super::{bad, stop};
+use super::{bad, follow, stop};
 use crate::{
     api_errors::{ErrorCode, begin, coded, commit, internal},
     fleet::{
@@ -19,6 +19,37 @@ pub struct Mutation;
 
 #[Object(name = "JobsMutation")]
 impl Mutation {
+    #[graphql(guard = "Authenticated")]
+    async fn start_container_follow(
+        &self,
+        ctx: &Context<'_>,
+        device_id: ID,
+        container_id: ID,
+        request_id: ID,
+        tail: i32,
+    ) -> Result<follow::ContainerFollowReceipt> {
+        follow::start(ctx, (device_id, container_id, request_id), tail).await
+    }
+
+    #[graphql(guard = "Authenticated")]
+    async fn page_container_follow(
+        &self,
+        ctx: &Context<'_>,
+        follow_id: ID,
+        after: Option<String>,
+    ) -> Result<Option<follow::ContainerFollowPage>> {
+        follow::page(ctx, follow_id, after.as_deref()).await
+    }
+
+    #[graphql(guard = "Authenticated")]
+    async fn stop_container_follow(
+        &self,
+        ctx: &Context<'_>,
+        follow_id: ID,
+    ) -> Result<Option<follow::ContainerFollowReceipt>> {
+        follow::stop(ctx, follow_id).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn stop_job(&self, ctx: &Context<'_>, id: ID) -> Result<bool> {
         person_only(ctx)?;

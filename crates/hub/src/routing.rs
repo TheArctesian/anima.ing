@@ -1,5 +1,6 @@
 //! Compose the hub routes under the shared network and origin policy.
 mod graphql;
+pub(crate) use graphql::follow::{HttpPost, RawPage};
 mod sign_in_copies;
 pub mod web_client;
 
@@ -119,7 +120,24 @@ fn all_routes_with_devices(
                 slots: Arc::new(tokio::sync::Semaphore::new(128)),
             });
     let beside = beside_graphql(&dependencies, &origin, devices);
+    // The exact reviewed H92 implementation currently runs only in disposable test builds.
+    let disposable = cfg!(feature = "test-support").then(|| {
+        let service = work::jobs::FollowService::new(
+            (
+                dependencies.pool.clone(),
+                dependencies.bus.clone(),
+                dependencies.clock.clone(),
+            ),
+            Arc::new(fleet::metrics::FollowEnrollments::default()),
+        );
+        service.spawn_expiration();
+        service
+    });
     let routes = graphql::router_with_model_address(dependencies, origin).merge(beside);
+    let routes = match disposable {
+        Some(service) => routes.layer(axum::Extension(service)),
+        None => routes,
+    };
     let routes = if link_mode {
         routes.layer(fleet::access::loopback_names_layer(
             &CLIENT_ORIGINS,

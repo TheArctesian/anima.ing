@@ -1,5 +1,7 @@
 //! HTTP and WebSocket entry points for the GraphQL schema.
 
+pub(crate) mod follow;
+
 use std::{sync::Arc, time::Duration};
 
 use async_graphql_axum::GraphQLResponse;
@@ -171,12 +173,24 @@ async fn graphql(
     if let Some(client) = fleet::access::client_addr(&extensions) {
         request = request.data(client);
     }
+    if let Some(service) = extensions.get::<crate::work::jobs::FollowService>() {
+        request = request.data(service.clone());
+    }
     // For a sign-in, which has no identity yet to carry it (LOG-016).
     request = request.data(fleet::access::Declaration::of_headers(&headers));
     let from =
         (route.origin.as_ref()).and_then(|origin| fleet::access::SameOrigin::of(&headers, origin));
     let identified =
         fleet::access::identify(&route.db, &headers, from.as_ref(), route.clock.now()).await;
+    let candidate = identified
+        .as_ref()
+        .ok()
+        .and_then(Option::as_ref)
+        .is_some_and(follow::candidate);
+    let page = match follow::admit(&mut request, candidate) {
+        Ok(page) => page,
+        Err(response) => return response,
+    };
     if let Some(from) = from {
         request = request.data(from);
     }
@@ -190,7 +204,7 @@ async fn graphql(
             async_graphql::Response::from_errors(vec![error])
         }
     };
-    GraphQLResponse::from(response).into_response()
+    follow::respond(GraphQLResponse::from(response).into_response(), page)
 }
 
 /// Upgrades `GET /graphql` to a `graphql-transport-ws` connection. The token comes from the

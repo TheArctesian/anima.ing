@@ -1,7 +1,10 @@
 //! The bodies of the work route (K10); no job holds a command, an argument, a path, an address, an image name or an environment variable.
 //! No body holds a secret but the answer to a secret request, which this file does not type.
 
+mod follow;
 mod hosting;
+pub use follow::ContainerFollow;
+pub use follow::report as container_follow;
 pub use hosting::{
     AdoptedApply, AdoptedVerb, ApplicationApply, ApplicationBack, ApplicationHealth,
     ApplicationRemove, COMPOSE_FILE, ContainerAction, ContainerVerb, DockerPrune, ENVIRONMENT_FILE,
@@ -32,6 +35,8 @@ pub enum WorkType {
     Build,
     Runner,
     ContainerAction,
+    /// K10 Section 6.4.11. Raw lines use the private signed follow report.
+    ContainerFollow,
     ApplicationApply,
     /// K10 Section 6.4.9.
     ApplicationBack,
@@ -83,6 +88,7 @@ impl WorkType {
             Self::Build => "build",
             Self::Runner => "runner",
             Self::ContainerAction => "container_action",
+            Self::ContainerFollow => "container_follow",
             Self::ApplicationApply => "application_apply",
             Self::ApplicationBack => "application_back",
             Self::ApplicationRemove => "application_remove",
@@ -110,6 +116,7 @@ impl WorkType {
             Self::Build,
             Self::Runner,
             Self::ContainerAction,
+            Self::ContainerFollow,
             Self::ApplicationApply,
             Self::ApplicationBack,
             Self::ApplicationRemove,

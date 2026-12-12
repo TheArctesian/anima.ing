@@ -41,6 +41,7 @@ pub(crate) struct Dispatch {
     pub thread_at: Option<DateTime<Utc>>,
     pub threads_on: bool,
     pub model_policy: Option<super::ModelPolicy>,
+    pub follow: Option<(super::FollowService, daemon_core::device_key::KeyId, bool)>,
 }
 
 /// Places work in the caller's authenticated claim transaction.
@@ -64,6 +65,18 @@ pub(crate) async fn claim_in(
             hosting::claim_next(conn, (&machine, slots.mutation, claim), (client, now)).await?
     {
         return Ok(host);
+    }
+    if let Some((follows, signer, enabled)) = dispatch.follow
+        && let Some(host) = follows
+            .offer(
+                conn,
+                (device, &signer),
+                (claim, enabled && !machine.off_by_operator),
+                client,
+            )
+            .await?
+    {
+        return Ok(Claimed::Host(Box::new(host)));
     }
     if work_off && claim.applications == Switch::Off && claim.switch == Switch::On {
         return Ok(Claimed::Off);

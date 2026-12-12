@@ -2416,6 +2416,55 @@ type CatalogueEntry {
 }
 
 "One line of the log of a container: what it wrote to either output stream."
+enum ContainerFollowState {
+  PENDING
+  FOLLOWING
+  ENDED
+  UNAVAILABLE
+}
+
+enum ContainerFollowEnd {
+  STOPPED
+  EXPIRED
+  HOLDER_LOST
+  TARGET_LOST
+  SOURCE_RESET
+  UNAVAILABLE
+}
+
+enum ContainerFollowGapReason {
+  RETENTION
+  SOURCE_DROPPED
+  SOURCE_RESET
+}
+
+type ContainerFollowReceipt {
+  followId: ID!
+  deviceId: ID!
+  containerId: ID!
+  state: ContainerFollowState!
+  expiresAt: DateTime!
+  reason: ContainerFollowEnd
+}
+
+type ContainerFollowEntry {
+  sequence: String!
+  text: String!
+  cut: Boolean!
+}
+
+type ContainerFollowGap {
+  reason: ContainerFollowGapReason!
+  earliestSequence: String
+}
+
+type ContainerFollowPage {
+  receipt: ContainerFollowReceipt!
+  entries: [ContainerFollowEntry!]!
+  gap: ContainerFollowGap
+  nextCursor: String
+}
+
 type ContainerLogLine {
   "When Docker took the line; null when the line has no time."
   at: DateTime
@@ -5822,6 +5871,8 @@ type HostingRouteCheckRequest {
 }
 
 type Query {
+  """The exact operator's private follow receipt. API keys and builder tokens receive FORBIDDEN."""
+  containerFollowStatus(requestId: ID!): ContainerFollowReceipt
   "Read a selected zone's manual ingress guidance and a scoped proposal."
   hostingDomainIngress(connectionId: ID!, requestId: ID): HostingDomainIngress
   hostingDomainWildcardPreview(connectionId: ID!, expectedIngressRevision: Int!): HostingDomainWildcardPreview
@@ -6141,6 +6192,12 @@ type Query {
 }
 
 type Mutation {
+  """Start a bounded operator-only follow. API keys and builder tokens receive FORBIDDEN."""
+  startContainerFollow(deviceId: ID!, containerId: ID!, requestId: ID!, tail: Int!): ContainerFollowReceipt!
+  """Read the next bounded raw page through the fixed HTTP POST. API keys and builder tokens receive FORBIDDEN."""
+  pageContainerFollow(followId: ID!, after: String): ContainerFollowPage
+  """Stop the exact operator's follow. API keys and builder tokens receive FORBIDDEN."""
+  stopContainerFollow(followId: ID!): ContainerFollowReceipt
   "Prepare an exact manual ingress proposal from the Hub's configuration."
   prepareHostingDomainIngress(input: HostingDomainIngressInput!): HostingIngressProposal!
   "Record the exact manual ingress guidance approved by the Hub browser operator, never an API key."

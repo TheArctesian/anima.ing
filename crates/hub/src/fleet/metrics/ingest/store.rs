@@ -181,6 +181,22 @@ pub(super) async fn lock_token(
     Ok(lock_token_until(conn, device, token, now).await?.is_some())
 }
 
+/// Reads the exact current enrollment under the same lock as W7 confirmation and renewal.
+pub(super) async fn follow_enrollment(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Result<Option<(Vec<u8>, DateTime<Utc>)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT token_sha256, expires_at FROM metrics.daemons
+         WHERE device_id = $1 AND expires_at > $2 FOR UPDATE",
+    )
+    .bind(device)
+    .bind(now)
+    .fetch_optional(conn)
+    .await
+}
+
 pub(super) async fn lock_token_until(
     conn: &mut PgConnection,
     device: DeviceId,

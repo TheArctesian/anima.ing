@@ -1,5 +1,6 @@
 mod application_work;
 mod change;
+mod follow;
 mod history_summary;
 mod view;
 
@@ -30,6 +31,15 @@ pub struct Query;
 
 #[Object(name = "JobsQuery")]
 impl Query {
+    #[graphql(guard = "Authenticated")]
+    async fn container_follow_status(
+        &self,
+        ctx: &Context<'_>,
+        request_id: ID,
+    ) -> Result<Option<follow::ContainerFollowReceipt>> {
+        follow::status(ctx, request_id).await
+    }
+
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,

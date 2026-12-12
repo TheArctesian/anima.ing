@@ -56,7 +56,8 @@ fn position(work_type: WorkType) -> Option<usize> {
         WorkType::ModelMeasure => 17,
         WorkType::ModelKeep => 18,
         WorkType::ModelDrain => 19,
-        WorkType::Unknown => return None,
+        // The follow protocol has no generic job row.
+        WorkType::Unknown | WorkType::ContainerFollow => return None,
     })
 }
 

@@ -8,6 +8,7 @@
 
 #[cfg(unix)]
 mod artifact_upload;
+mod follow;
 mod remote_threads;
 mod secret_response;
 mod secret_route;
@@ -26,9 +27,10 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
-use daemon_core::device_key::Subject;
+use daemon_core::device_key::{KeyId, Subject};
 use daemon_core::wire::{DaemonToken, RefusalCode, WorkReport};
 use serde::{Deserialize, de::DeserializeOwned};
+use zeroize::Zeroizing;
 
 use self::secret_route::serve as secret;
 use self::workspace_secret::serve as workspace_credential;
@@ -75,6 +77,8 @@ struct Asked<T> {
     token: DaemonToken,
     /// What the `Anima-Signature` of the request says (K10 Section 15.8).
     signed: Signed,
+    signer: Option<KeyId>,
+    raw: Zeroizing<Vec<u8>>,
     /// The turn of the device, held until the answer is made (K8 Section 6).
     _turn: Turn<DeviceId>,
 }
@@ -94,8 +98,14 @@ async fn asked<T: DeserializeOwned>(
     let bytes = read_body(state, headers, body, limit)
         .await
         .map_err(refused)?;
-    let signed =
-        device_key::signed(state, (headers, Subject::Body(&bytes)), (device, path), now).await?;
+    let signer = device_key::verified(
+        state,
+        (headers, Subject::Body(&bytes)),
+        (device, ("POST", path)),
+        now,
+    )
+    .await?;
+    let signed = signer.as_ref().map_or(Signed::NoKey, |_| Signed::Confirmed);
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
         device,
@@ -103,6 +113,8 @@ async fn asked<T: DeserializeOwned>(
         body,
         token,
         signed,
+        signer,
+        raw: bytes,
         _turn: turn,
     })
 }
@@ -148,6 +160,7 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
     #[cfg(not(unix))]
     let private_output = false;
     let policy = request.extensions().get::<jobs::ModelPolicy>().copied();
+    let follow = request.extensions().get::<jobs::FollowService>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
         served!(
@@ -156,7 +169,8 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
             Route::WorkClaim,
             claimed,
             private_output,
-            policy
+            policy,
+            follow
         )
     })
     .await
@@ -169,9 +183,18 @@ async fn report(State(state): State<DaemonState>, request: Request) -> Response 
     #[cfg(not(unix))]
     let artifacts = None;
     let note = request.extensions().get::<jobs::ReportNote>().copied();
+    let follow = request.extensions().get::<jobs::FollowService>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
-        served!(state, request, Route::WorkReport, reported, artifacts, note)
+        served!(
+            state,
+            request,
+            Route::WorkReport,
+            reported,
+            artifacts,
+            note,
+            follow
+        )
     })
     .await
 }
@@ -214,11 +237,12 @@ fn failed(error: jobs::Error) -> Stop {
 async fn claimed(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, client, private_output, policy): (
+    (address, client, private_output, policy, follow): (
         Turn<IpAddr>,
         ClientAddr,
         bool,
         Option<jobs::ModelPolicy>,
+        Option<jobs::FollowService>,
     ),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
@@ -237,11 +261,15 @@ async fn claimed(
         device: asked.device,
         token: asked.token,
     };
+    let follow = follow
+        .zip(asked.signer)
+        .map(|(service, signer)| (service, signer, follow::advertised(&asked.raw)));
     Ok(threads::claim(
         state,
         holder,
         (asked.body, &asked.name),
         (client, private_output, policy),
+        follow,
     )
     .await)
 }
@@ -249,15 +277,16 @@ async fn claimed(
 async fn reported(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, client, artifacts, note): (
+    (address, client, artifacts, note, follow): (
         Turn<IpAddr>,
         ClientAddr,
         Option<ArtifactStore>,
         Option<jobs::ReportNote>,
+        Option<jobs::FollowService>,
     ),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
-    let asked: Asked<serde_json::Value> =
+    let mut asked: Asked<serde_json::Value> =
         asked(state, request, address, (REPORT, REPORT_LIMIT, now)).await?;
     let device = asked.device;
     let refused = |code| Stop::Refused(code, Some(device));
@@ -269,6 +298,17 @@ async fn reported(
         device,
         token: asked.token,
     };
+    let private = follow::from_verified_body(&asked.raw, &mut asked.body);
+    if let Some(response) = follow::receive(
+        state,
+        &holder,
+        (&asked.body, private),
+        (follow, asked.signer.as_ref(), client),
+    )
+    .await?
+    {
+        return Ok(response);
+    }
     match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
         Ok(Some(response)) => return Ok(response),
         Ok(None) => {}

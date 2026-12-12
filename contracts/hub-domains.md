@@ -999,3 +999,15 @@ pub async fn served(db: &PgPool, vault: &Vault, now: DateTime<Utc>) -> Result<Ve
 pub async fn target_of(db: &PgPool, application: ApplicationId, now: DateTime<Utc>) -> Result<(DeviceId, SocketAddr), Error>;
 pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>) -> Result<(), Error>;
 ```
+
+### H92 follow custody
+
+Metrics passes the typed private follow chunk to Jobs only after W7 verifies
+the original body and the ordinary holder transaction rechecks the current
+bearer and confirmed signer. Metrics removes the private member before generic
+work routing. The router supplies Jobs with one Metrics-owned adapter that
+locks the exact device and its current daemon row and returns only an opaque
+process-bound authenticator and its expiry. Access rechecks the exact current
+operator session and its existing linked parent in the same transaction. Jobs
+owns the bounded volatile ring and its safe receipt. The [H92 operator follow
+contract](hosting-container-follow.md) defines both paths.

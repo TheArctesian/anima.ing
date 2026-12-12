@@ -32,8 +32,8 @@ pub(in crate::fleet::metrics) async fn identity<'e>(
 }
 
 /// The `confirmed` key of `device`.
-pub(in crate::fleet::metrics) async fn confirmed(
-    db: &PgPool,
+pub(in crate::fleet::metrics) async fn confirmed<'e>(
+    db: impl sqlx::PgExecutor<'e>,
     device: DeviceId,
 ) -> Result<Option<PublicKey>, sqlx::Error> {
     let der: Option<Vec<u8>> = sqlx::query_scalar(

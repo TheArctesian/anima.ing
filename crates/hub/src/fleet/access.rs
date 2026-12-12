@@ -8,6 +8,7 @@ mod browser;
 mod builder_tokens;
 mod connection;
 mod error;
+mod follow_session;
 pub mod graphql;
 mod guard;
 mod identity;
@@ -44,6 +45,7 @@ pub use browser::{SameOrigin, cookie_value};
 pub use builder_tokens::{IssuedToken, issue_builder_token, revoke_builder_token};
 pub use connection::{MESSAGE_LIMIT, SUBPROTOCOL, SocketAccess, accept_socket};
 pub use error::Error;
+pub(crate) use follow_session::current as current_follow_session;
 pub use graphql::AuthPayload;
 pub use guard::{
     Authenticated, BUILDER_FIELDS, BuilderSignedIn, SignInRequired, operator_only, person_only,

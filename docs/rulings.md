@@ -8982,3 +8982,13 @@ all proof writers share the version fence. The existing
 `HOSTING_ROUTE_REQUEST` opt-in covers preparation and exact requester reads.
 The separate current self-hosted browser operator approves with fresh TOTP.
 Live DNS checks require separate authorization.
+
+## R-NEW-h92follow — Operator container log follow
+
+On 2026-12-11 (America/Los_Angeles), the operator approved the exact [H92
+container follow contract](../contracts/hosting-container-follow.md) and
+separately approved its narrow Metrics-owned K3 enrollment check for disposable
+implementation. The existing protected-target exclusion and operator authority
+apply. Raw text stays in bounded memory. CLI and the graphical operator use the
+same private Hub page. MCP receives no follow controls, raw content, cursor or
+derived log summary. Production activation is separate.

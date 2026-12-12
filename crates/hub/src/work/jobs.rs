@@ -6,6 +6,10 @@ mod artifacts;
 mod claiming;
 mod device_work;
 mod enqueue;
+mod follow;
+pub(crate) use follow::{
+    Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowService,
+};
 pub mod graphql;
 mod hosting;
 mod lifecycle;
