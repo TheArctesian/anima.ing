@@ -1,6 +1,7 @@
 //! Model library selection from the real CLI and MCP entry points (H93).
 mod discovery;
 mod discovered;
+mod endpoint;
 
 use serde_json::{Value, json};
 
