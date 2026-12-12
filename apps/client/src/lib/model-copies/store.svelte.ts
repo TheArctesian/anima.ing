@@ -189,7 +189,7 @@ export class CopiesStore {
       const result = await this.calls.keepJob(request.job);
       if (this.keepRequests.get(id) !== request) return;
       if (!result.ok) {
-        this.keepRequests.set(id, { ...request, error: result.error.message });
+        this.keepRequests.set(id, { ...request, status: null, error: result.error.message });
         return;
       }
       const job = result.value;

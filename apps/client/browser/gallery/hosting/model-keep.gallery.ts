@@ -66,7 +66,7 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
 
       await policy.getByRole('button', { name: 'Read job status' }).press('Enter');
       await expect(policy.getByRole('status')).toHaveText('failed · limit_disk');
-      await expect(policy.getByText('This report predates the job’s end.')).toBeVisible();
+      await expect(policy.getByText('The Hub accepted this report before the job ended.')).toBeVisible();
       await expect(policy.getByText('Unknown', { exact: true })).toBeVisible();
       expect(requests).toEqual([{ id: COPY, keep: { pinned: true, idleSeconds: 60 } }]);
       expect(reads).toEqual([JOB, JOB]);

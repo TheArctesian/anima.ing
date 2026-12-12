@@ -1,7 +1,7 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { ModelCopy } from './api';
-  import { canKeep, loadWords } from './rows';
+  import { canKeep, loadStateWord } from './rows';
   import type { CopiesStore } from './store.svelte';
 
   const { copy, store }: { copy: ModelCopy; store: CopiesStore } = $props();
@@ -26,10 +26,11 @@
     <div><dt>Persisted policy</dt><dd>Unknown</dd></div>
     <div>
       <dt>Last observed load</dt>
-      <dd>{copy.load === null ? 'Unknown' : loadWords(copy.load)}</dd>
+      <dd>{copy.load === null ? 'Unknown' : loadStateWord(copy.load)}</dd>
       {#if copy.load !== null && loadReadAt !== null}
-        <dd>{copy.load.idleSeconds} s idle · <time datetime={copy.load.readAt}>{loadReadAt.toLocaleString()}</time></dd>
-        {#if request?.status?.endedAt && !acceptedAfterJob}<dd>This report predates the job’s end.</dd>{/if}
+        <dd>{copy.load.pinned ? 'Pinned' : 'Unpinned'} · {copy.load.idleSeconds} s idle</dd>
+        <dd><time datetime={copy.load.readAt}>{loadReadAt.toLocaleString()}</time></dd>
+        {#if request?.status?.endedAt && !acceptedAfterJob}<dd>The Hub accepted this report before the job ended.</dd>{/if}
       {/if}
     </div>
     {#if request}
@@ -70,7 +71,7 @@
   dd { overflow-wrap: anywhere; }
   dl {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(10rem, 45%)), 1fr));
     gap: var(--space-3);
   }
 

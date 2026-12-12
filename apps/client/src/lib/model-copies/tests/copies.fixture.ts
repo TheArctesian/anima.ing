@@ -47,6 +47,7 @@ export interface FakeCopies extends CopyCalls {
   readonly keeps: [string, boolean, number | null][];
   /** The answer of the next Pin or Unpin; the default is a job. */
   keepJobResult: KeepJob | null;
+  keepJobError: HubError | null;
   readonly keepJobs: string[];
   keepFails: HubError | null;
   listAsked: number;
@@ -66,6 +67,7 @@ export function fakeCopies(): FakeCopies {
     keeps: [],
     keepFails: null,
     keepJobResult: null,
+    keepJobError: null,
     keepJobs: [],
     listAsked: 0,
     pullFails: null,
@@ -97,7 +99,7 @@ export function fakeCopies(): FakeCopies {
     },
     keepJob: (id) => {
       fake.keepJobs.push(id);
-      return ok(fake.keepJobResult);
+      return fake.keepJobError === null ? ok(fake.keepJobResult) : refused(fake.keepJobError);
     },
     remove: (id) => {
       fake.removals.push(id);

@@ -119,10 +119,14 @@ function idleWords(seconds: number): string {
   return `${String(Math.round(seconds / 3600))} h`;
 }
 
+export function loadStateWord(load: CopyLoad): string {
+  return LOADS[load.state];
+}
+
 /** The last reported load of a copy, independently of any requested memory policy. */
 export function loadWords(load: CopyLoad | null): string {
   if (load === null) return '';
-  return `${LOADS[load.state]} · ${load.pinned ? 'pinned' : `unloads after ${idleWords(load.idleSeconds)} with no use`}`;
+  return `${loadStateWord(load)} · ${load.pinned ? 'pinned' : `unloads after ${idleWords(load.idleSeconds)} with no use`}`;
 }
 
 export function canKeep(copy: ModelCopy): boolean {

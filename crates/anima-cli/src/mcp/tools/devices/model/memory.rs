@@ -31,6 +31,8 @@ pub(super) struct KeepInput {
     device: String,
     /// The variant, name:tag, such as qwen3:8b-q4_k_m.
     model: String,
+    /// Exact copy ID from anima_model_copies when this machine has multiple copies at the address.
+    copy_id: Option<String>,
     /// Ask the machine to persist or remove the pin on this exact copy.
     pinned: bool,
     /// Seconds with no use before the machine unloads the copy, 60 to 86400; 900 when not given.
@@ -93,6 +95,7 @@ pub(super) async fn keep(hub: &Hub, arguments: Option<JsonObject>) -> Result<Val
     let asked = crate::model_copies::keep::Keep {
         device: &input.device,
         model: &input.model,
+        copy_id: input.copy_id.as_deref(),
         pinned: input.pinned,
         idle_seconds: input.idle_seconds,
     };

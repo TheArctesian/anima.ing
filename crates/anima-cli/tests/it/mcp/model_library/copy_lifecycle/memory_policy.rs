@@ -137,3 +137,42 @@ async fn h100_stdio_keeps_original_queue_shape_and_rejects_wrong_machine_job_evi
     assert_eq!(receipt["observation"]["memory"]["deviceId"], MACHINE);
     session.finish().await;
 }
+
+#[tokio::test]
+async fn h100_cli_and_mcp_require_exact_identity_before_mutating_an_ambiguous_address() {
+    let hub = hub().await;
+    let mut choices = listed();
+    choices[1]["place"] = choices[0]["place"].clone();
+    choices[1]["origin"] = json!("FOUND");
+    hub.answer("ModelCopies", data(json!({ "modelCopies": choices })));
+    hub.answer("ModelCopyKeep", data(json!({ "keepModelCopy": JOB })));
+    let cli = anima(&hub, &["model", "pin", MACHINE, ADDRESS]).await;
+    assert_eq!(cli.code, 6, "{cli:?}");
+    let (mut session, _) = Desk::new()
+        .start(&hub, LOGIN_TOKEN, &["--allow-write"])
+        .await;
+    let args = json!({ "device": MACHINE, "model": ADDRESS, "pinned": true });
+    let refused = session.call("anima_model_keep", args.clone()).await;
+    assert_eq!(refused["isError"], true, "{refused}");
+    assert!(hub.seen().iter().all(|r| r.operation != "ModelCopyKeep"));
+
+    let cli = anima(
+        &hub,
+        &["model", "pin", MACHINE, ADDRESS, "--copy-id", OTHER_COPY],
+    )
+    .await;
+    assert_eq!(cli.code, 0, "{cli:?}");
+    assert_eq!(cli.json(), JOB);
+    let mut exact = args;
+    exact["copyId"] = json!(COPY);
+    let accepted = session.call("anima_model_keep", exact).await;
+    assert_eq!(accepted["structuredContent"], json!({ "job": JOB }));
+    let targeted: Vec<_> = hub
+        .seen()
+        .into_iter()
+        .filter(|r| r.operation == "ModelCopyKeep")
+        .map(|r| r.variables["id"].clone())
+        .collect();
+    assert_eq!(targeted, [json!(OTHER_COPY), json!(COPY)]);
+    session.finish().await;
+}

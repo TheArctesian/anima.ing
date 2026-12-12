@@ -20,6 +20,9 @@ pub struct KeepArgs {
     device: String,
     /// The variant of the copy, name:tag.
     model: String,
+    /// The exact copy ID from model copies, required if the machine has multiple copies at this address.
+    #[arg(long)]
+    copy_id: Option<String>,
     /// Seconds with no use before the machine unloads the copy, 60 to 86400 (default 900).
     #[arg(long)]
     idle_seconds: Option<u32>,
@@ -32,6 +35,7 @@ pub struct KeepArgs {
 pub struct Keep<'a> {
     pub device: &'a str,
     pub model: &'a str,
+    pub copy_id: Option<&'a str>,
     pub pinned: bool,
     pub idle_seconds: Option<u32>,
 }
@@ -53,14 +57,20 @@ pub(crate) async fn request(
     status: bool,
 ) -> Result<KeepReceipt, Failure> {
     let device_id = resolve(hub, keep.device).await?;
-    let copy = fetch(hub)
-        .await?
-        .into_iter()
-        .find(|copy| copy.place.id == device_id && copy.address == keep.model)
-        .ok_or_else(|| Failure::NotFound {
-            message: format!("{} has no copy of {}.", keep.device, keep.model),
-            hint: Some(Hint::run("anima model copies".to_owned())),
-        })?;
+    let mut matches = fetch(hub).await?.into_iter().filter(|copy| {
+        copy.place.id == device_id
+            && copy.address == keep.model
+            && keep.copy_id.is_none_or(|id| copy.id == id)
+    });
+    let copy = matches.next().ok_or_else(|| Failure::NotFound {
+        message: format!("{} has no copy of {}.", keep.device, keep.model),
+        hint: Some(Hint::run("anima model copies".to_owned())),
+    })?;
+    if matches.next().is_some() {
+        return Err(Failure::Conflict {
+            message: "This machine has multiple matching copies. Read model copies and select the exact copy ID.".to_owned(),
+        });
+    }
     let copy_id = copy.id;
     let job = hub
         .run::<ModelCopyKeep>(model_copy_keep::Variables {
@@ -97,6 +107,7 @@ impl KeepArgs {
         let asked = Keep {
             device: &self.device,
             model: &self.model,
+            copy_id: self.copy_id.as_deref(),
             pinned,
             idle_seconds: self.idle_seconds,
         };
@@ -107,11 +118,7 @@ impl KeepArgs {
         invocation.output.data(&receipt.job, |job| {
             let mut table = Table::record();
             table.pair("Address", self.model.as_str());
-            table.pair("Requested pin", if pinned { "yes" } else { "no" });
-            table.pair(
-                "Requested idle",
-                format!("{} s", receipt.requested_idle_seconds),
-            );
+            table.pair("Pinned", if pinned { "yes" } else { "no" });
             table.pair("Job", job.as_str());
             table
         })
