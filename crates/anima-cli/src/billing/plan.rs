@@ -161,7 +161,7 @@ fn written(money: &Money, whole: bool) -> String {
         2
     };
     let unit = 10_u64.pow(digits);
-    let figure = if digits == 0 || (whole && money.minor % unit == 0) {
+    let figure = if digits == 0 || (whole && money.minor.is_multiple_of(unit)) {
         (money.minor / unit).to_string()
     } else {
         format!("{}.{:02}", money.minor / unit, money.minor % unit)
