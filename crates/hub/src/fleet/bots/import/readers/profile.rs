@@ -10,7 +10,7 @@ use serde_json::Value;
 use super::frontmatter;
 use super::{Outcome, not_of_this_source, other_keys};
 use crate::fleet::bots::import::model::{Found, Skip, SourceFile};
-use crate::fleet::bots::import::{names, timing};
+use crate::fleet::bots::import::{MOST_DRAFTS, names, timing};
 use crate::fleet::bots::model::Program;
 
 /// The fields of a job that come across, or that decide whether it does.
@@ -57,7 +57,11 @@ pub(super) fn read(files: &[SourceFile], kind: Kind) -> Vec<Outcome> {
     };
     let origin = profile.jobs.map(|file| file.path.as_str());
     if let (Some(origin), false) = (origin, jobs.is_empty()) {
-        outcomes.extend(jobs.iter().map(|job| draft(origin, job, (name, soul))));
+        let taken = jobs.iter().take(MOST_DRAFTS);
+        outcomes.extend(taken.map(|job| draft(origin, job, (name, soul))));
+        if jobs.len() > MOST_DRAFTS {
+            outcomes.push(Err(Skip::new(origin, "more jobs than one import gives")));
+        }
     } else if let Some(file) = profile.soul {
         let found = Found::new(&file.path, name, Program::ClaudeCode, file.text.clone());
         outcomes.push(Ok(found));

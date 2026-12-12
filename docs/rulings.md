@@ -8820,6 +8820,20 @@ such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.in
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
 
+## R-842 — An API key reads only the agent folder of the source in an import (OD-THR161)
+
+The operator, 2026-12-11, first-hand, on a question card of the coordinating session. They chose the option "Agent folders only" (C) of OD-THR161 of [agent-threads.md](proposals/agent-threads.md). The security read of TH224 ([th224-security-read.md](research/bots/th224-security-read.md), finding 2, SF-505) had proved that an API key of read scope reads the whole text of any Markdown file of a repository of the hub through `botImportPreview`, which `codeFile` refuses to it.
+
+It decides:
+
+1. With `repositoryId` or `link`, an API key reads only the agent folder of the named source (`.claude/agents`, `.codex/agents`, `.github/workflows`, `.grok/agents`, `.github/agents`, `.opencode/agents`, at the root or under a folder) and a file of the source directly in it; for Hermes, OpenClaw and Orca, a folder (of which the hub reads only the fixed files) or one of the fixed files (`SOUL.md`, `IDENTITY.md`, `cron/jobs.json`, `dev.orca.bot-sharing/bot.json`).
+2. A link or a repository read outside that place is refused with FORBIDDEN and a fixed sentence, before the hub looks up the repository or fetches anything.
+3. The change of K1 in the descriptions of `botImportPreview` and `BotImportInput` in [schema.graphql](../contracts/schema.graphql) is approved under CON-001.
+
+The coordinating session's narrow reading, which this record keeps: only an API key is limited. A login, browser or command-line token reads each path as before, as `codeFile` lets it. An Anima bot file has no fixed place in a repository, so an API key reads none from a repository; it can still send the file as `files`.
+
+It does not decide: a limit for `files`, which each token may still send; the state of agent-threads.md, which stays Direction decided.
+
 ## R-831 — Scoped Hosting handoff contract
 ## R-838 — Scoped Hosting handoff contract
 
