@@ -12084,7 +12084,11 @@ test workers, test applications and a separately approved test zone.
    process. Rotate the clients for the other application. Match each request,
    job, application, worker and health observation.
 2. Open Hosting in Anima Nightly. Inspect the exact applications, workers
-   and retained data through the existing sidebar.
+   and retained data through the existing sidebar. For H89, read the
+   verified configuration and compare one service restart declaration.
+   Check that the version and both declarations match the CLI and MCP.
+   Discard the draft. Sign out with a new draft open and confirm that
+   it is absent on return. No settings change or job should occur.
 3. Rehearse the one-wildcard sequence. Check namespace conflicts and
    withheld machine consent. After a separately authorized provider write
    succeeds, restart the disposable Hub before it records completion and
