@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { lineageFrom, treeOf, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
+import { lineageFrom, treeOf, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace, type TreeLimit } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -37,6 +37,8 @@ export interface RunRow {
   readonly parent?: string;
   /** Why the tree of this root thread waits for the person (THR-110). */
   readonly treeHeld?: string;
+  /** The limit at which the tree of this root thread waits: only the person raises it or keeps it (THR-114). */
+  readonly treeLimit?: TreeLimit;
   readonly sideChatCapable?: boolean;
   readonly program: Program;
   readonly localTerminalCapable?: boolean;
@@ -162,6 +164,8 @@ export type Action =
   | { readonly call: 'interrupt'; readonly thread: string }
   | { readonly call: 'stop'; readonly thread: string }
   | { readonly call: 'raise_limit' }
+  /** The answer of the person to a tree that waits at its limit: a yes raises the limits one step (THR-114). */
+  | { readonly call: 'answer_limit'; readonly thread: string; readonly raise: boolean }
   | { readonly call: 'folder'; readonly folder: string }
   /** The folders in an absolute folder, to choose a project by browsing (TH113); hidden ones only with `hidden`. */
   | { readonly call: 'folders'; readonly folder: string; readonly hidden?: boolean }

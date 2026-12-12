@@ -65,10 +65,16 @@ export function lineageFrom(value: unknown, id: string): RunLineage | null {
   return typeof sourceTurn === 'string' && sourceTurn.trim() !== '' ? { parent, sourceTurn } : null;
 }
 
-/** The place of a row in its tree: a parent that is a different runner thread, and a hold of its tree (THR-066, THR-110). */
-export function treeOf(value: Record<string, unknown>, id: string): { readonly parent?: string; readonly treeHeld?: string } {
+/** The guidance that a start in the tree of a root thread would pass, so that the tree waits for the person (THR-114). */
+export type TreeLimit = 'depth' | 'children' | 'running';
+const TREE_LIMITS: readonly unknown[] = ['depth', 'children', 'running'];
+
+/** The place of a row in its tree: a parent that is a different runner thread, and a hold of its tree (THR-066, THR-110, THR-114). */
+export function treeOf(value: Record<string, unknown>, id: string): { readonly parent?: string; readonly treeHeld?: string; readonly treeLimit?: TreeLimit } {
+  const held = typeof value.tree_held === 'string' && value.tree_held !== '' ? value.tree_held : null;
   return {
     ...(isRunnerId(value.parent) && value.parent !== id ? { parent: value.parent } : {}),
-    ...(typeof value.tree_held === 'string' && value.tree_held !== '' ? { treeHeld: value.tree_held } : {}),
+    ...(held === null ? {} : { treeHeld: held }),
+    ...(held !== null && TREE_LIMITS.includes(value.tree_limit) ? { treeLimit: value.tree_limit as TreeLimit } : {}),
   };
 }

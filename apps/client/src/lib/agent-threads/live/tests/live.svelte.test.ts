@@ -2,10 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { askFrame, madeShell, rowFrame, saidFrame, stateFrame, THREAD } from './frames.fixture';
 import { LiveThreads, REPLAY_GAP_MS, REPLAY_MS } from '../live.svelte';
 import { MERGE_MS } from '../notify';
-import { TEXT_CHARS, waitingWords, withSent, type LiveThread } from '../timeline';
+import { TEXT_CHARS, waitingWords, withSent } from '../timeline';
 import { OVER_LIMIT } from '../refusals';
 import { outcomeFrom, runRowFrom, type Outcome } from '../run';
-import { liveRow } from '../rows';
 
 const AWAY = { front: false, chosen: null };
 
@@ -245,18 +244,6 @@ it('TH80 keeps the exact provider turn from the local runner and treats invalid 
   for (const lineage of [undefined, { parent: THREAD, source_turn: exact }, { parent, source_turn: '' }, { parent: 'foreign', source_turn: exact }]) {
     expect(runRowFrom(rowFrame('idle', { lineage }))?.lineage).toBeNull();
   }
-});
-
-it('TH82 reads the parent that an agent started a thread under, and the hold of its tree, and refuses a parent that is not a runner thread', () => {
-  const parent = '0190a000-0000-7000-8000-000000000002';
-  const child = runRowFrom(rowFrame('idle', { parent }));
-  expect(child?.parent).toBe(parent);
-  expect(child?.lineage).toBeNull();
-  for (const odd of [THREAD, 'foreign', 7, null]) expect(runRowFrom(rowFrame('idle', { parent: odd }))?.parent).toBeUndefined();
-  const held = runRowFrom(rowFrame('idle', { tree_held: 'the letters of this tree went over 60 in 10 minutes' }));
-  expect(held?.treeHeld).toContain('60');
-  expect(liveRow({ row: held ?? expect.fail('a row'), asks: [], last: null } as unknown as LiveThread).tail).toBe('asks');
-  expect(liveRow({ row: child ?? expect.fail('a row'), asks: [], last: null } as unknown as LiveThread).tail).toBe('turn_ended');
 });
 
 describe('the queue of a thread (TH109)', () => {

@@ -9,9 +9,11 @@
     /** Raises the limit and sends the start that waited. */
     onRaise: () => Promise<CallResult>;
     onKeep: () => void;
+    /** The words of the runner for a tree that waits at its limit; the warning alone when absent. */
+    words?: string;
   }
 
-  const { open, onRaise, onKeep }: Props = $props();
+  const { open, onRaise, onKeep, words = OVER_LIMIT }: Props = $props();
   let busy = $state(false);
   let problem = $state<string | null>(null);
 
@@ -28,7 +30,7 @@
 <!-- The soft limit (THR-114): the sentence of the operator, word for word. The person raises the limit, or the start
      does not go. -->
 <Modal {open} title="Soft limit" onClose={onKeep} preset="sm" warning>
-  <p>{OVER_LIMIT}</p>
+  <p>{words}</p>
   {#if problem !== null}<p class="problem" role="alert">{problem}</p>{/if}
   <div class="acts">
     <FormButton data-autofocus onclick={onKeep}>Keep the limit</FormButton>
