@@ -12,6 +12,7 @@
 
   const { calls, applicationId, deviceId, onRestored }: Props = $props();
   let reviewing = $state(false);
+  let queueUncertain = $state(false);
   let reviewHeading = $state<HTMLElement>();
   let back = $state.raw<BackStatus | null>(null);
   let sending = $state(false);
@@ -36,7 +37,7 @@
   }
 
   async function goBack(): Promise<void> {
-    if (!reviewing || sending || back !== null) return;
+    if (!reviewing || sending || queueUncertain || back !== null) return;
     sending = true;
     problem = '';
     const answer = await calls.queue(applicationId);
@@ -47,6 +48,7 @@
       return;
     }
     if (!matches(answer.value)) {
+      queueUncertain = true;
       problem = 'The Hub returned a different rollback receipt. Check the application before trying again.';
       return;
     }
@@ -94,15 +96,15 @@
       <h3 tabindex="-1" bind:this={reviewHeading}>Roll back images for this application?</h3>
       <p>Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
       <div class="actions">
-        <FormButton size="sm" disabled={sending} onclick={() => { reviewing = false; problem = ''; }}>Cancel rollback</FormButton>
-        <FormButton size="sm" tone="primary" busy={sending} onclick={() => void goBack()}>Queue image rollback</FormButton>
+        <FormButton size="sm" disabled={sending} onclick={() => { reviewing = false; if (!queueUncertain) problem = ''; }}>Cancel rollback</FormButton>
+        <FormButton size="sm" tone="primary" busy={sending} disabled={queueUncertain} onclick={() => void goBack()}>Queue image rollback</FormButton>
       </div>
     {:else}
       <p>Go back to earlier images. This does not bring back data.</p>
       <FormButton size="sm" onclick={() => void review()}>Go back to earlier images</FormButton>
     {/if}
   {:else}
-    <p role="status">{backMessage(back)}</p>
+    <p role="status">{problem !== '' ? 'Last observed. ' : ''}{backMessage(back)}</p>
     <div class="actions">
       <p>Rollback ID <code>{back.id}</code></p>
       {#if !backEnded(back)}

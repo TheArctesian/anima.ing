@@ -211,3 +211,19 @@ it('H91: reads the same rollback receipt after a temporary refusal and rejects a
   expect(status.mock.calls).toEqual([['back-1'], ['back-1'], ['back-1']]);
   expect(queued).toHaveBeenCalledExactlyOnceWith('app-9');
 });
+
+it('H91: does not offer a second queue after an unbound acknowledgement', async () => {
+  const queued = await applied('app-9', true);
+  queued.mockResolvedValueOnce({ ok: true, value: {
+    id: 'incorrect', applicationId: 'app-9', deviceId: 'different-device', state: 'queued',
+    reason: null, health: null, dataNotRestored: null,
+  } });
+  button('Go back to earlier images').click();
+  flushSync();
+  button('Queue image rollback').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('Check the application before trying again.');
+  button('Queue image rollback').click();
+  expect(queued).toHaveBeenCalledExactlyOnceWith('app-9');
+});

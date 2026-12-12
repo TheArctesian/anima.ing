@@ -79,7 +79,7 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_application_back_status",
             Access::Read,
             Effect::Reads,
-            "Read the exact image rollback receipt by ID. The result reports operation state, observed health and whether data was restored. This is a read. Retry it with the same ID if unavailable.",
+            "Read the exact image rollback receipt by ID. The result reports operation state, observed health and the dataNotRestored flag. This is a read. Retry it with the same ID if unavailable.",
         ).returns(&[("back", "object", "The ID, application ID, device ID, state, reason, health and dataNotRestored.")])
     } else if tool == DeviceTool::AdoptedApplyStatus {
         Definition::new::<Removal>(
