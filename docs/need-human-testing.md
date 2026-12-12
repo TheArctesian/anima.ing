@@ -11623,3 +11623,24 @@ operation ID, target, current state and observed health. Use the application,
 machine, state and source filters. Follow the recovered operation and confirm
 that each read preserves the original job count. Use a sibling key to verify
 that it cannot recover the first key's request.
+
+
+## HT-NEW-h75overrides — Review typed Catalogue settings in Anima Nightly
+
+Status: Open. Related to H75 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the Catalogue overrides contract](../contracts/catalogue-overrides.md).
+
+Use the matching Anima Nightly client with a disposable Hub and the synthetic
+Relay recipe. The shipped recipe and real engine paths remain unavailable.
+
+1. Open Hosting › Catalogue, select the synthetic recipe and the intended
+   machine, then open Configure. Check the same sidebar and the exact target.
+2. Change the loopback port and a typed setting. Compare the default and
+   effective values, plan digest and recipe revision with the scoped CLI or
+   MCP plan for the same fixture. Prepare one inert request.
+3. Open the exact review in a separate signed-in browser session. Trigger one
+   disposable check and inspect its short validity window. Approve the fixture
+   with a fresh test code and compare the scoped receipt ID, job state and
+   observed health. Reopen the receipt and verify that the job count stays fixed.
+
+Result: Open.
