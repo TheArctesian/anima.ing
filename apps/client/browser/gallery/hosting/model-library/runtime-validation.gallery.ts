@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 import { copy, GIB } from '../../../../src/lib/model-copies/fixtures/copies';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { HEIGHT, MODES, storedSettings, type Mode } from '../../shots';
 import { onOperations } from '../../steps';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
@@ -15,7 +15,12 @@ const MODEL = 'gemma3:4b-q8_0';
 const PASSED_AT = '2026-12-11T10:00:00Z';
 const LOADED = { state: 'READY', idleSeconds: 900, pinned: false, readAt: '2026-12-11T18:25:00Z' } as const;
 
-for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includes(entry.width))) {
+const modes: readonly Mode[] = [
+  ...MODES.filter((mode) => !mode.dyslexic && mode.width === 1280),
+  { width: 430, theme: 'light', dyslexic: false, folder: 'light-430' },
+];
+
+for (const mode of modes) {
   test.describe(`runtime-validation-${mode.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
     test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });
