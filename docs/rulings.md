@@ -8956,3 +8956,7 @@ all proof writers share the version fence. The existing
 `HOSTING_ROUTE_REQUEST` opt-in covers preparation and exact requester reads.
 The separate current self-hosted browser operator approves with fresh TOTP.
 Live DNS checks require separate authorization.
+
+## R-NEW-hostingconfiguration — Recorded application configuration
+
+The operator approved the exact H89 read and its disposable implementation on 2026-12-11, including the additive K10 offer, local message and private report, the W7 same-confirmed-key recheck and the narrow K3 Metrics-to-Jobs report interface. [Recorded application configuration](../contracts/hosting-application-configuration.md) defines these additions and the K1 and K2 bindings. The read returns only the recorded restart declaration of each service for one exact installed application and machine. The signed-in operator or an explicitly granted agent can read it. The grant is independent of scoped History. H89 in this ruling adds no settings writer, draft sharing, Docker command or new W7 authority. Disposable verification is approved. Production activation is a separate decision.
