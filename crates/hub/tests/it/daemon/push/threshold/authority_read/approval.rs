@@ -29,7 +29,7 @@ const PREPARE: &str = "mutation($input: DeviceThresholdProposalInput!) {
     prepareDeviceThresholdChange(input: $input) { id deviceId revision state expiresAt }
 }";
 const REVIEW: &str = "query($id: ID!) {
-    deviceThresholdReview(requestId: $id) { approvalIntent proposedThresholdBasisPoints destinationIds }
+    deviceThresholdReview(requestId: $id) { request { state } approvalIntent proposedThresholdBasisPoints destinationIds }
 }";
 const APPROVE: &str = "mutation($id: ID!, $revision: ID!, $intent: String!) {
     approveDeviceThresholdChange(requestId: $id, expectedRevision: $revision, approvalIntent: $intent) {

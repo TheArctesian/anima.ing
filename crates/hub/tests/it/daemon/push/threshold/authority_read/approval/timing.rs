@@ -33,12 +33,12 @@ async fn k8_threshold_expired_browser_intent_stays_expired_across_rewind_and_res
         .1;
     assert_eq!(error(&denied).1, "NOT_FOUND");
 
+    hub.clock.advance(TimeDelta::seconds(-1));
     let restarted = browser(&pool, &hub);
     let invalidated = post(&restarted, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
         .await
         .1;
     assert_eq!(error(&invalidated).1, "CONFLICT");
-    hub.clock.advance(TimeDelta::seconds(-1));
     assert_restarted_pending(&restarted, (&agent, &cookie), (request, proposal)).await;
     hub.clock.advance(TimeDelta::seconds(1));
     hub.clock.advance(TimeDelta::seconds(121));
@@ -67,8 +67,8 @@ async fn assert_restarted_pending(
 ) {
     let retired = agent_post(restarted, agent, RECEIPT, json!({ "id": request["id"] })).await;
     assert_eq!(
-        retired["data"]["deviceThresholdChange"]["state"],
-        "INELIGIBLE"
+        retired["data"]["deviceThresholdChange"]["state"], "INELIGIBLE",
+        "{retired}"
     );
     let review = post(
         restarted,
