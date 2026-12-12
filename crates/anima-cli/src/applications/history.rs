@@ -43,7 +43,7 @@ impl Args {
         if let Some(device) = self.device {
             let result =
                 scoped::read(hub, (self.application, device), (self.limit, self.after)).await?;
-            return scoped::print(output, &result);
+            return scoped::print(*output, &result);
         }
         let application_id = self.application.to_string();
         let variables = application_history::Variables {

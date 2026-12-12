@@ -201,7 +201,7 @@ pub(in crate::fleet::access) async fn create_api_key(
             .await
             .map_err(to_graphql)?;
     }
-    let created = create(&mut tx, trail, &wanted, bytes, (&scopes, clock))
+    let created = create(&mut tx, trail, (&wanted, bytes), (&scopes, clock))
         .await
         .map_err(to_graphql)?;
     if !scopes.is_empty() {
