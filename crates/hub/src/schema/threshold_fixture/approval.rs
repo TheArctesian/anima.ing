@@ -53,8 +53,8 @@ impl DeviceThresholdApprovalMutation {
         let submitted = submitted_digest(reviewer, &approval_intent).ok_or_else(changed)?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let scope = review_authority::lock(&mut tx, reviewer, request).await?;
-        let now = ReviewTime::sample(ctx)?.wall;
-        scope.confirm(now)?;
+        let now = ReviewTime::sample(ctx)?;
+        scope.confirm(now.wall)?;
         if scope.request.revision != revision {
             return Err(changed());
         }
@@ -63,18 +63,18 @@ impl DeviceThresholdApprovalMutation {
                 return Err(changed());
             }
             tx.commit().await.map_err(internal)?;
-            let checked = ReviewTime::sample(ctx)?.wall;
-            scope.confirm(checked)?;
+            let checked = ReviewTime::sample(ctx)?;
+            scope.confirm(checked.wall)?;
             if scope
                 .request
                 .approved_at
-                .is_some_and(|committed| checked < committed)
+                .is_some_and(|committed| checked.wall < committed)
             {
                 return Err(changed());
             }
-            return Ok(DeviceThresholdRequest::of(scope.request, checked));
+            return Ok(DeviceThresholdRequest::of(scope.request, checked.now()));
         }
-        if now >= scope.request.expires_at
+        if scope.request.expired_at(now.now())
             || scope
                 .request
                 .retired_at_restart(&ReviewTime::fingerprint(ctx)?)
@@ -85,11 +85,11 @@ impl DeviceThresholdApprovalMutation {
             ctx,
             (&mut tx, &scope),
             (reviewer, &approval_intent, &submitted),
-            now,
+            now.wall,
         )
         .await?;
         tx.commit().await.map_err(internal)?;
-        Ok(DeviceThresholdRequest::of(receipt, now))
+        Ok(DeviceThresholdRequest::of(receipt, now.now()))
     }
 }
 
@@ -115,6 +115,9 @@ async fn apply_review(
         window.ends_at = window.ends_at.min(cutoff);
     }
 
+    let request_tick =
+        u64::try_from(scope.request.preparation_until_tick).map_err(|_| changed())?;
+    window.deadline_millis = window.deadline_millis.min(request_tick);
     let confirmed = ReviewTime::sample(ctx)?;
     require_window(confirmed, &window)?;
     let applied = apply::change(conn, scope, &snapshot, confirmed.wall).await?;

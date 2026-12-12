@@ -56,7 +56,8 @@ impl DeviceThresholdRequest {
         self
     }
 
-    pub(super) fn of(request: Request, now: DateTime<Utc>) -> Self {
+    pub(super) fn of(request: Request, now: (DateTime<Utc>, u64)) -> Self {
+        let expired = request.expired_at(now);
         let (operation, target) = match request.proposal.0.change {
             Change::Create { .. } => (DeviceThresholdOperation::Create, None),
             Change::Update { rule, .. } => (DeviceThresholdOperation::Update, Some(rule.id)),
@@ -65,7 +66,7 @@ impl DeviceThresholdRequest {
         };
         let state = if request.approved_at.is_some() {
             DeviceThresholdRequestState::Approved
-        } else if now >= request.expires_at {
+        } else if expired {
             DeviceThresholdRequestState::Expired
         } else {
             DeviceThresholdRequestState::Pending
@@ -111,14 +112,15 @@ impl DeviceThresholdPrepareMutation {
         let clock = authority::clock(ctx)?.as_ref();
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let scope = authority::lock(ctx, &mut tx, proposal.device).await?;
-        let now = clock.now();
-        scope.confirm(now)?;
+        let now = ReviewTime::sample(ctx)?;
+        scope.confirm(now.wall)?;
         let requester = Requester {
             credential: identity.hosting_requester(),
             operator: identity.operator().ok_or_else(authority::unavailable)?.id,
             device: scope.device,
             valid_until: scope.credential_expiry.min(scope.profile.token_expires),
             preparation_boot: ReviewTime::fingerprint(ctx)?,
+            elapsed_at_admission: now.elapsed_millis,
         };
         let request = requests::prepare(
             &mut tx,
@@ -128,16 +130,16 @@ impl DeviceThresholdPrepareMutation {
         )
         .await
         .map_err(prepare_error)?;
-        let checked = clock.now();
-        scope.confirm(checked)?;
-        if checked < now || (request.approved_at.is_none() && checked >= request.expires_at) {
+        let checked = ReviewTime::sample(ctx)?;
+        scope.confirm(checked.wall)?;
+        if request.approved_at.is_none() && request.expired_at(checked.now()) {
             return Err(coded(
                 "That threshold preparation expired.",
                 ErrorCode::Conflict,
             ));
         }
         tx.commit().await.map_err(internal)?;
-        Ok(DeviceThresholdRequest::of(request, checked))
+        Ok(DeviceThresholdRequest::of(request, checked.now()))
     }
 }
 

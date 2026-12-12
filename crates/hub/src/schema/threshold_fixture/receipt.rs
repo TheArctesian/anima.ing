@@ -43,7 +43,6 @@ impl DeviceThresholdReceiptQuery {
         let owner = identity.operator().ok_or_else(authority::unavailable)?.id;
         let request =
             canonical_uuid(&request_id, "requestId").map_err(|error| invalid(&[error]))?;
-        let clock = authority::clock(ctx)?;
         let pool = pool(ctx)?;
         let found = requests::origin_target(pool, (request, owner, credential))
             .await
@@ -56,16 +55,12 @@ impl DeviceThresholdReceiptQuery {
             .map_err(internal)?
             .filter(|row| row.source_profile == scope.profile.generation)
             .ok_or_else(authority::unavailable)?;
-        let expected = clock.now();
-        scope.confirm(expected)?;
+        scope.confirm(ReviewTime::sample(ctx)?.wall)?;
         tx.commit().await.map_err(internal)?;
-        let now = clock.now();
-        scope.confirm(now)?;
-        if now < expected {
-            return Err(authority::unavailable());
-        }
+        let now = ReviewTime::sample(ctx)?;
+        scope.confirm(now.wall)?;
         let retired = receipt.retired_at_restart(&ReviewTime::fingerprint(ctx)?);
-        let projected = DeviceThresholdRequest::of(receipt, now);
+        let projected = DeviceThresholdRequest::of(receipt, now.now());
         Ok(if retired {
             projected.ineligible()
         } else {

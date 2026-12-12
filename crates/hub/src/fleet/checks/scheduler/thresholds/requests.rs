@@ -18,6 +18,7 @@ pub(crate) struct Request {
     pub(crate) device_id: DeviceId,
     pub(crate) source_profile: Uuid,
     preparation_boot: Vec<u8>,
+    pub(crate) preparation_until_tick: i64,
     pub(crate) revision: Uuid,
     pub(crate) proposal: Json<Proposal>,
     pub(crate) proposal_digest: Vec<u8>,
@@ -29,6 +30,12 @@ pub(crate) struct Request {
 }
 
 impl Request {
+    pub(crate) fn expired_at(&self, (wall, elapsed): (DateTime<Utc>, u64)) -> bool {
+        wall >= self.expires_at
+            || u64::try_from(self.preparation_until_tick)
+                .map_or(true, |deadline| elapsed >= deadline)
+    }
+
     pub(crate) fn retired_at_restart(&self, current_boot: &[u8; 32]) -> bool {
         self.approved_at.is_none() && self.preparation_boot.as_slice() != current_boot
     }
@@ -40,6 +47,7 @@ pub(crate) struct Requester {
     pub(crate) device: DeviceId,
     pub(crate) valid_until: DateTime<Utc>,
     pub(crate) preparation_boot: [u8; 32],
+    pub(crate) elapsed_at_admission: u64,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -91,7 +99,7 @@ pub(crate) async fn prepare(
         if checked < now {
             return Err(PrepareError::Changed);
         }
-        return replay(old, (scope.valid_until, checked));
+        return replay(old, scope, checked);
     }
     if at_capacity(conn, scope, now).await? {
         return Err(PrepareError::Capacity);
@@ -116,12 +124,13 @@ async fn at_capacity(
     let (all, exact): (i64, i64) = sqlx::query_as(
         "SELECT count(*), count(*) FILTER (WHERE credential_id = $1 AND device_id = $2)
          FROM checks.threshold_fixture_requests
-         WHERE approved_at IS NULL AND expires_at > $3 AND preparation_boot = $4",
+         WHERE approved_at IS NULL AND expires_at > $3 AND preparation_boot = $4 AND preparation_until_tick > $5",
     )
     .bind(scope.credential)
     .bind(scope.device)
     .bind(now)
     .bind(scope.preparation_boot.as_slice())
+    .bind(i64::try_from(scope.elapsed_at_admission).unwrap_or(i64::MAX))
     .fetch_one(conn)
     .await?;
     Ok(all >= PENDING_PER_HUB || exact >= PENDING_PER_DEVICE_AND_CREDENTIAL)
@@ -134,7 +143,7 @@ async fn replayable(
 ) -> Result<Option<Request>, sqlx::Error> {
     sqlx::query_as(
         "SELECT
-            id, device_id, source_profile, preparation_boot, revision, proposal,
+            id, device_id, source_profile, preparation_boot, preparation_until_tick, revision, proposal,
             proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision
          FROM checks.threshold_fixture_requests
          WHERE credential_id = $1 AND operator_id = $2 AND caller_request_id = $3 FOR UPDATE",
@@ -148,12 +157,13 @@ async fn replayable(
 
 fn replay(
     request: Request,
-    (credential_expires, now): (DateTime<Utc>, DateTime<Utc>),
+    scope: &Requester,
+    now: DateTime<Utc>,
 ) -> Result<Request, PrepareError> {
-    if now >= credential_expires {
+    if now >= scope.valid_until {
         return Err(PrepareError::Unavailable);
     }
-    if now >= request.expires_at && request.approved_at.is_none() {
+    if request.approved_at.is_none() && request.expired_at((now, scope.elapsed_at_admission)) {
         return Err(PrepareError::Changed);
     }
     Ok(request)
@@ -166,12 +176,18 @@ async fn insert(
     now: DateTime<Utc>,
 ) -> Result<Request, PrepareError> {
     let expiry = (now + REQUEST_TTL).min(scope.valid_until);
+    let elapsed =
+        i64::try_from(scope.elapsed_at_admission).map_err(|_| PrepareError::Unavailable)?;
+    // Anchor to the caller's earlier trusted sample so awaited locks never extend the budget.
+    let deadline = elapsed
+        .checked_add((expiry - now).num_milliseconds())
+        .ok_or(PrepareError::Unavailable)?;
     Ok(sqlx::query_as(
         "INSERT INTO checks.threshold_fixture_requests
             (id, credential_id, operator_id, device_id, caller_request_id, revision, source_profile,
-             preparation_boot, proposal, proposal_digest, created_at, expires_at)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, gen_random_uuid(), $5, $6, $7, $8, $9, $10)
-         RETURNING id, device_id, source_profile, preparation_boot, revision, proposal,
+             preparation_boot, preparation_until_tick, proposal, proposal_digest, created_at, expires_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, gen_random_uuid(), $5, $6, $7, $8, $9, $10, $11)
+         RETURNING id, device_id, source_profile, preparation_boot, preparation_until_tick, revision, proposal,
              proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision",
     )
     .bind(scope.credential)
@@ -180,6 +196,7 @@ async fn insert(
     .bind(proposal.caller_request_id)
     .bind(profile)
     .bind(scope.preparation_boot.as_slice())
+    .bind(deadline)
     .bind(Json(proposal))
     .bind(signature)
     .bind(now)
@@ -214,7 +231,7 @@ pub(crate) async fn lock_reviewed(
     target: &OwnedTarget,
 ) -> Result<Option<Request>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, device_id, source_profile, preparation_boot, revision,
+        "SELECT id, device_id, source_profile, preparation_boot, preparation_until_tick, revision,
                 proposal, proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision
          FROM checks.threshold_fixture_requests
          WHERE id = $1 AND operator_id = $2 AND credential_id = $3 AND device_id = $4
@@ -240,7 +257,7 @@ pub(crate) async fn complete(
          SET approved_at = $3, approved_rule_id = $4, approved_rule_revision = $5,
              approved_intent_digest = $6
          WHERE id = $1 AND revision = $2 AND approved_at IS NULL AND expires_at > $3
-         RETURNING id, device_id, source_profile, preparation_boot, revision,
+         RETURNING id, device_id, source_profile, preparation_boot, preparation_until_tick, revision,
              proposal, proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision",
     )
     .bind(request)

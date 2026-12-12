@@ -21,9 +21,15 @@ struct Boot {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Stamp {
-    pub(super) wall: DateTime<Utc>,
-    pub(super) elapsed_millis: u64,
+pub(in crate::schema) struct Stamp {
+    pub(in crate::schema) wall: DateTime<Utc>,
+    pub(in crate::schema) elapsed_millis: u64,
+}
+
+impl Stamp {
+    pub(in crate::schema) fn now(self) -> (DateTime<Utc>, u64) {
+        (self.wall, self.elapsed_millis)
+    }
 }
 
 impl ReviewTime {
@@ -42,7 +48,7 @@ impl ReviewTime {
         }
     }
 
-    pub(super) fn sample(ctx: &Context<'_>) -> Result<Stamp> {
+    pub(in crate::schema) fn sample(ctx: &Context<'_>) -> Result<Stamp> {
         let time = schema_dependency::<Self>(ctx)?;
         let mut observed = time.observed.lock().map_err(|_| changed())?;
         let wall = authority::clock(ctx)?.now();

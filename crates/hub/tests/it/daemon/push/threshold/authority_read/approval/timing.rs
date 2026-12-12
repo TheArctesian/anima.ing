@@ -79,10 +79,10 @@ async fn assert_restarted_pending(
     )
     .await
     .1;
-    assert!(
-        review["data"]["deviceThresholdReview"]["approvalIntent"].is_null(),
-        "{review}"
-    );
+    let terminal = &review["data"]["deviceThresholdReview"];
+    assert_eq!(terminal["request"]["state"], "INELIGIBLE", "{review}");
+    assert!(terminal["approvalIntent"].is_null());
+    assert!(review.get("errors").is_none(), "{review}");
     let duplicate = agent_post(restarted, agent, PREPARE, proposal).await;
     assert_eq!(error(&duplicate).1, "CONFLICT");
     let new = agent_post(
@@ -149,13 +149,15 @@ async fn seed(pool: &PgPool) -> (Daemons, String, Uuid) {
     hub.token_for(PVE_01).await;
     let generation = configured(pool, now).await;
     bind_profile(pool, generation).await;
-    let key = hub.operate(
-        super::super::CREATE,
-        json!({ "input": { "name": "timing fixture", "scope": "WRITE", "madeFor": "AGENT",
-            "permissions": ["DEVICE_THRESHOLD_REQUEST"], "expiresAt": now + TimeDelta::hours(1),
-            "deviceThresholdScope": { "deviceId": PVE_01, "expiresAt": now + TimeDelta::minutes(10) },
+    let key = hub
+        .operate(
+            super::super::CREATE,
+            json!({ "input": { "name": "timing fixture", "scope": "WRITE", "madeFor": "AGENT",
+            "permissions": ["DEVICE_THRESHOLD_REQUEST"], "expiresAt": now + TimeDelta::hours(2),
+            "deviceThresholdScope": { "deviceId": PVE_01, "expiresAt": now + TimeDelta::hours(1) },
         } }),
-    ).await;
+        )
+        .await;
     let agent = key["data"]["createApiKey"]["secret"]
         .as_str()
         .unwrap()
@@ -196,4 +198,45 @@ async fn block_receipt(pool: &PgPool) -> sqlx::Transaction<'_, sqlx::Postgres> {
         .await
         .unwrap();
     barrier
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../../../fixtures", scripts("devices"))
+)]
+async fn k8_threshold_expired_pending_proposal_cannot_reopen_on_wall_rewind_or_elapsed_expiry(
+    pool: PgPool,
+) {
+    let (hub, agent, _) = seed(&pool).await;
+    let web = browser(&pool, &hub);
+    let cookie = sign_in(&web).await;
+    let draft = agent_post(&web, &agent, PREPARE, prepare_input(Uuid::new_v4(), 7_500)).await;
+    let request = &draft["data"]["prepareDeviceThresholdChange"];
+    let id = json!({ "id": request["id"] });
+    hub.clock.advance(TimeDelta::minutes(16));
+    let expired = agent_post(&web, &agent, RECEIPT, id.clone()).await;
+    assert_eq!(expired["data"]["deviceThresholdChange"]["state"], "EXPIRED");
+    hub.clock.advance(TimeDelta::minutes(-2));
+    let rewound = post(&web, REVIEW, id, Some(&cookie), ORIGIN).await.1;
+    assert_eq!(error(&rewound).1, "CONFLICT");
+
+    hub.clock.advance(TimeDelta::minutes(3));
+    let renewed = agent_post(&web, &agent, PREPARE, prepare_input(Uuid::new_v4(), 7_500)).await;
+    let request = &renewed["data"]["prepareDeviceThresholdChange"];
+    let request_id = request["id"].as_str().unwrap().parse::<Uuid>().unwrap();
+    sqlx::query(
+        "UPDATE checks.threshold_fixture_requests SET preparation_until_tick = 0 WHERE id = $1",
+    )
+    .bind(request_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let id = json!({ "id": request_id });
+    let elapsed = agent_post(&web, &agent, RECEIPT, id.clone()).await;
+    assert_eq!(elapsed["data"]["deviceThresholdChange"]["state"], "EXPIRED");
+    let review = post(&web, REVIEW, id, Some(&cookie), ORIGIN).await.1;
+    let reviewed = &review["data"]["deviceThresholdReview"];
+    assert_eq!(reviewed["request"]["state"], "EXPIRED", "{review}");
+    assert!(reviewed["approvalIntent"].is_null());
+    assert_eq!(counts(&pool).await, (2, 0, 0));
 }

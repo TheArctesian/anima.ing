@@ -6,7 +6,7 @@ use chrono::{DateTime, Utc};
 use super::{
     super::{authority, input::canonical_uuid, limits, prepare::DeviceThresholdRequest},
     intent, review_authority, review_snapshot,
-    time::ReviewTime,
+    time::{ReviewTime, Stamp},
 };
 use crate::{
     api_errors::{internal, invalid, pool, schema_dependency},
@@ -46,28 +46,28 @@ impl DeviceThresholdReviewQuery {
         let id = canonical_uuid(&request_id, "requestId").map_err(|error| invalid(&[error]))?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let scope = review_authority::lock(&mut tx, reviewer, id).await?;
-        let now = ReviewTime::sample(ctx)?.wall;
-        scope.confirm(now)?;
+        let now = ReviewTime::sample(ctx)?;
+        scope.confirm(now.wall)?;
         let retired = scope
             .request
             .retired_at_restart(&ReviewTime::fingerprint(ctx)?);
-        if retired || scope.request.approved_at.is_some() || now >= scope.request.expires_at {
+        if retired || scope.request.approved_at.is_some() || scope.request.expired_at(now.now()) {
             tx.commit().await.map_err(internal)?;
             scope.confirm(ReviewTime::sample(ctx)?.wall)?;
-            let mut reviewed = view(scope, None, None, now);
+            let mut terminal = view(scope, None, None, now);
             if retired {
-                reviewed.request = reviewed.request.ineligible();
+                terminal.request = terminal.request.ineligible();
             }
-            return Ok(reviewed);
+            return Ok(terminal);
         }
-        let snapshot = review_snapshot::capture(&mut tx, &scope, now).await?;
+        let snapshot = review_snapshot::capture(&mut tx, &scope, now.wall).await?;
         let current = ReviewTime::sample(ctx)?;
         scope.confirm(current.wall)?;
         let expiry = scope.expires_at.min(scope.request.expires_at);
         let deadline = snapshot
             .deadline(&scope.request.proposal.0.change)?
             .map_or(expiry, |cutoff| cutoff.min(expiry));
-        let approval = if current.wall < deadline {
+        let approval = if current.wall < deadline && !scope.request.expired_at(current.now()) {
             intent::issue(
                 schema_dependency::<Vault>(ctx)?,
                 &binding(ctx, reviewer, &scope, &snapshot.digest)?,
@@ -78,9 +78,9 @@ impl DeviceThresholdReviewQuery {
             None
         };
         tx.commit().await.map_err(internal)?;
-        let checked = ReviewTime::sample(ctx)?.wall;
-        scope.confirm(checked)?;
-        if checked >= deadline {
+        let checked = ReviewTime::sample(ctx)?;
+        scope.confirm(checked.wall)?;
+        if checked.wall >= deadline || scope.request.expired_at(checked.now()) {
             return Err(review_snapshot::changed());
         }
         Ok(view(scope, Some(&snapshot), approval, checked))
@@ -110,7 +110,7 @@ fn view(
     scope: review_authority::Session,
     snapshot: Option<&review_snapshot::Snapshot>,
     approval_intent: Option<String>,
-    now: DateTime<Utc>,
+    now: Stamp,
 ) -> DeviceThresholdReview {
     let current = snapshot.and_then(|snapshot| snapshot.rule.as_ref());
     let requested = &scope.request.proposal.0.change;
@@ -127,7 +127,7 @@ fn view(
     let destination_ids = destinations.iter().map(|id| ID(id.to_string())).collect();
     let proposed_threshold_basis_points = criteria.map(|criteria| criteria.threshold_basis_points);
     DeviceThresholdReview {
-        request: DeviceThresholdRequest::of(scope.request, now),
+        request: DeviceThresholdRequest::of(scope.request, now.now()),
         metric: metric.or_else(|| {
             current.and_then(|rule| DeviceThresholdMetric::from_storage_str(&rule.kind))
         }),

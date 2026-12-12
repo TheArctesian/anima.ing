@@ -86,9 +86,9 @@ export async function seedThresholdRows(): Promise<void> {
 
     INSERT INTO checks.threshold_fixture_requests
         (id, credential_id, operator_id, device_id, caller_request_id, revision, source_profile,
-         preparation_boot, proposal, proposal_digest, created_at, expires_at)
+         preparation_boot, preparation_until_tick, proposal, proposal_digest, created_at, expires_at)
     SELECT gen_random_uuid(), g.credential_id, g.operator_id, g.device_id, gen_random_uuid(),
-           gen_random_uuid(), p.generation, decode(repeat('01', 32), 'hex'),
+           gen_random_uuid(), p.generation, decode(repeat('01', 32), 'hex'), 300000,
            '{"kind":"fixture"}', decode(repeat('ef', 32), 'hex'),
            now(), now() + interval '5 minutes'
     FROM access.device_threshold_grants AS g

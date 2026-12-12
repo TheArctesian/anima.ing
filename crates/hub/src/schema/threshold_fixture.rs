@@ -14,14 +14,14 @@ mod receipt;
 use async_graphql::MergedObject;
 
 #[derive(MergedObject, Default)]
-pub(super) struct Queries(
+pub(super) struct DeviceThresholdQueries(
     read::DeviceThresholdAlertsQuery,
     receipt::DeviceThresholdReceiptQuery,
     approval::DeviceThresholdReviewQuery,
 );
 
 #[derive(MergedObject, Default)]
-pub(super) struct Mutations(
+pub(super) struct DeviceThresholdMutations(
     prepare::DeviceThresholdPrepareMutation,
     approval::DeviceThresholdApprovalMutation,
 );
