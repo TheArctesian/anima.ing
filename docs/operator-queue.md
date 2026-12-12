@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (365)
+## 4. Checks that only the operator can do (366)
 
 | Check | What |
 | --- | --- |
@@ -557,6 +557,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-389 | Mobile Code projects, drafts and requests (M2-10) |
 | HT-NEW-h90adoptedreceipt | Follow the same adopted Compose receipt in Anima Nightly (H90) |
 | HT-NEW-h96fitcomparison | Compare a model variant on one machine in Anima Nightly |
+| HT-NEW-h87recordedsource | Compare saved repository source in Nightly (H87) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

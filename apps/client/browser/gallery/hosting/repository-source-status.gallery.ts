@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
 import inventory from '../../../../../crates/anima-cli/tests/it/containers/applications.json' with { type: 'json' };
 import { HUB_ORIGIN } from '../../synthetic/access';
@@ -17,6 +17,52 @@ const MODES: readonly Mode[] = [
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
+async function injectSource(page: Page): Promise<{ observed: unknown[]; mutations: string[] }> {
+  const hub = await installSyntheticHub(page.context(), {});
+  await hub.signIn();
+
+  const observed: unknown[] = [];
+  const mutations: string[] = [];
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    const request = route.request().postDataJSON() as { query: string; variables: { applicationId?: string } };
+    const operation = getOperationAST(parse(request.query));
+    const name = operation?.name?.value ?? 'Unknown';
+    if (operation?.operation === 'mutation') mutations.push(name);
+    switch (name) {
+      case 'HostingMachines':
+        await route.fulfill({ json: { data: { devices: {
+          edges: [{ node: { ...inventory.readable, status: 'UP', metricsSource: 'DAEMON', readings: null, ssh: { enabled: true } } }],
+          pageInfo: { hasNextPage: false, endCursor: null },
+        } } } });
+        break;
+      case 'Containers':
+        await route.fulfill({ json: { data: { containers: inventory.containers.map((member) => ({
+          ...member, image: 'registry.example.test/mosaic:1', actionsAvailable: true, status: '', ports: [],
+          createdAt: null, composeService: null, composeWorkingDir: null, composeFiles: [],
+          composeAdopted: false, composeAdoptedWorkingDir: null, composeAdoptedFiles: [],
+        })) } } });
+        break;
+      case 'HostingApplies':
+        await route.fulfill({ json: { data: { applicationApplies: [] } } });
+        break;
+      case 'HostingApplicationWork':
+        await route.fulfill({ json: { data: { applicationWork: { nodes: [], pageInfo: { hasNextPage: false } } } } });
+        break;
+      case 'HostingRecordedApplicationSource':
+        observed.push(request.variables);
+        await route.fulfill({ json: { data: { applicationSource: {
+          applicationId: inventory.managed, repository: '0190a000-0000-7000-8005-000000000087',
+          path: 'deploy/production/compose.yaml', branch: 'stable', commit: QUEUED, follow: 'AUTO',
+          pending: PENDING, held: 'NEW_VARIABLE', checkedAt: '2026-12-11T18:00:00Z', problem: 'The repository could not be read.',
+        } } } });
+        break;
+      default:
+        await route.fallback();
+    }
+  });
+  return { observed, mutations };
+}
+
 for (const mode of MODES) {
   test(`H87 expands the recorded source for one managed application at ${mode.width}px`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
@@ -26,48 +72,7 @@ for (const mode of MODES) {
       for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
     }, storedSettings(mode));
     await installDesktopShell(page.context(), EVERY_STATE);
-    const hub = await installSyntheticHub(page.context(), {});
-    await hub.signIn();
-
-    const observed: unknown[] = [];
-    const mutations: string[] = [];
-    await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
-      const request = route.request().postDataJSON() as { query: string; variables: { applicationId?: string } };
-      const operation = getOperationAST(parse(request.query));
-      const name = operation?.name?.value ?? 'Unknown';
-      if (operation?.operation === 'mutation') mutations.push(name);
-      switch (name) {
-        case 'HostingMachines':
-          await route.fulfill({ json: { data: { devices: {
-            edges: [{ node: { ...inventory.readable, status: 'UP', metricsSource: 'DAEMON', readings: null, ssh: { enabled: true } } }],
-            pageInfo: { hasNextPage: false, endCursor: null },
-          } } } });
-          break;
-        case 'Containers':
-          await route.fulfill({ json: { data: { containers: inventory.containers.map((member) => ({
-            ...member, image: 'registry.example.test/mosaic:1', actionsAvailable: true, status: '', ports: [],
-            createdAt: null, composeService: null, composeWorkingDir: null, composeFiles: [],
-            composeAdopted: false, composeAdoptedWorkingDir: null, composeAdoptedFiles: [],
-          })) } } });
-          break;
-        case 'HostingApplies':
-          await route.fulfill({ json: { data: { applicationApplies: [] } } });
-          break;
-        case 'HostingApplicationWork':
-          await route.fulfill({ json: { data: { applicationWork: { nodes: [], pageInfo: { hasNextPage: false } } } } });
-          break;
-        case 'HostingRecordedApplicationSource':
-          observed.push(request.variables);
-          await route.fulfill({ json: { data: { applicationSource: {
-            applicationId: inventory.managed, repository: '0190a000-0000-7000-8005-000000000087',
-            path: 'deploy/production/compose.yaml', branch: 'stable', commit: QUEUED, follow: 'AUTO',
-            pending: PENDING, held: 'NEW_VARIABLE', checkedAt: '2026-12-11T18:00:00Z', problem: 'The repository could not be read.',
-          } } } });
-          break;
-        default:
-          await route.fallback();
-      }
-    });
+    const { observed, mutations } = await injectSource(page);
 
     await page.goto(`${HUB_ORIGIN}/hosting`);
     const menu = page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: 'mosaic', exact: true });

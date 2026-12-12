@@ -11499,3 +11499,20 @@ registered machine without a hardware report. The steps use reads.
    display clears the previous decision and both command surfaces return an empty fit array.
 4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
    new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
+
+## HT-NEW-h87recordedsource — Compare saved repository source in Nightly (H87)
+
+Status: Open. Related: H87 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly on an authorized test Hub with a managed repository-backed
+application and a saved pending or held observation. This check needs only
+the saved observation.
+
+1. Open the exact managed application in Hosting. Compare its repository ID,
+   path, follow policy, last queued SHA and recorded check time with
+   `anima containers apply-source` and `anima_application_source`.
+2. Compare the pending commit and hold or saved read problem. When the Hub
+   reports a read problem, the panel calls the pending SHA the last observed
+   pending commit. The source does not say that the queued commit completed.
+3. Read the panel again, then close the row and open another managed
+   application. Confirm that each panel shows its own saved record.
