@@ -131,9 +131,7 @@ pub(super) async fn write(
         )
         .await?;
     }
-    metrics_store::add_series(&mut tx, push.device, &rows.series, now).await?;
-    let kept = metrics_store::add_points(&mut tx, push.device, &rows.values).await?;
-    threshold::observe(&mut tx, &push, rows).await?;
+    let kept = write_points(&mut tx, &push, rows, now).await?;
     if taken.was_stale {
         events::record(&mut tx, bus, now, fresh_again(push.device, push.name)).await?;
     }
@@ -143,6 +141,18 @@ pub(super) async fn write(
     let receipts = record_agents(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
     Ok(Written::Kept(kept, receipts))
+}
+
+async fn write_points(
+    conn: &mut PgConnection,
+    push: &Push<'_>,
+    rows: &Rows,
+    now: DateTime<Utc>,
+) -> Result<i64, Error> {
+    metrics_store::add_series(conn, push.device, &rows.series, now).await?;
+    let kept = metrics_store::add_points(conn, push.device, &rows.values).await?;
+    threshold::observe(conn, push, rows).await?;
+    Ok(kept)
 }
 
 async fn write_announcements(

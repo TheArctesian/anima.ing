@@ -76,8 +76,7 @@ pub(in crate::fleet::metrics) async fn admit(
     conn: &mut PgConnection,
     device: DeviceId,
     (device_epoch, enrollment): (Uuid, Uuid),
-    values: &[PointValue],
-    now: DateTime<Utc>,
+    (values, now): (&[PointValue], DateTime<Utc>),
 ) -> Result<(), sqlx::Error> {
     let (mut kinds, mut endpoints, mut amounts) = (Vec::new(), Vec::new(), Vec::new());
     for value in values {

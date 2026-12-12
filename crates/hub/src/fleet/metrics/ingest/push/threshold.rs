@@ -33,20 +33,19 @@ pub(super) async fn observe(
         }
         if let Some(generations) = threshold::current_generations(&mut private, push.device).await?
         {
-            threshold::admit(&mut private, push.device, generations, &rows.values, now).await?;
+            threshold::admit(&mut private, push.device, generations, (&rows.values, now)).await?;
         }
         Ok::<(), crate::fleet::metrics::Error>(())
     }
     .await;
-    match decision {
-        Ok(()) => private.commit().await?,
-        Err(_) => {
-            private.rollback().await?;
-            tracing::warn!(
-                domain = "metrics",
-                "threshold evidence could not be recorded"
-            );
-        }
+    if decision.is_ok() {
+        private.commit().await?;
+    } else {
+        private.rollback().await?;
+        tracing::warn!(
+            domain = "metrics",
+            "threshold evidence could not be recorded"
+        );
     }
     Ok(())
 }
