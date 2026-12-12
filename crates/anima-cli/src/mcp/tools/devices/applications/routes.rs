@@ -1,4 +1,6 @@
-//! Route reads and the scoped preparation of private route requests.
+//! Route reads and scoped operator handoffs.
+
+mod check;
 
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -22,6 +24,8 @@ pub enum RouteTool {
     Get,
     Add,
     RequestStatus,
+    Check,
+    CheckStatus,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -73,11 +77,20 @@ const ROUTE: &str = "id, name, kind (WEB, REDIRECT, TCP_STREAM, UDP_STREAM), acc
                      checkedAt, requests, bytesIn, bytesOut, refused, createdAt.";
 
 impl RouteTool {
-    pub const ALL: [Self; 4] = [Self::List, Self::Get, Self::Add, Self::RequestStatus];
+    pub const ALL: [Self; 6] = [
+        Self::List,
+        Self::Get,
+        Self::Add,
+        Self::RequestStatus,
+        Self::Check,
+        Self::CheckStatus,
+    ];
 
     #[must_use]
     pub fn definition(self) -> Definition {
         match self {
+            Self::Check => check::prepare_definition(),
+            Self::CheckStatus => check::status_definition(),
             Self::List => Definition::new::<ListInput>(
                 "anima_route_list",
                 Access::Read,
@@ -129,6 +142,8 @@ impl RouteTool {
     /// [`ToolError`] for wrong arguments, an unknown route or the hub's refusal.
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
+            Self::Check => check::prepare(hub, arguments).await,
+            Self::CheckStatus => check::status(hub, arguments).await,
             Self::List => {
                 let input: ListInput = parse(arguments)?;
                 let variables = route_list::Variables {

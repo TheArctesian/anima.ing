@@ -2,6 +2,14 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Query.hostingRouteCheckReview",
+        "the separate operator browser reviews the exact route and policy (H111)",
+    ),
+    (
+        "Mutation.approveHostingRouteCheck",
+        "the separate self-hosted browser operator approves one bounded observation with a fresh factor (H111)",
+    ),
+    (
         "Query.hostingReview",
         "the separate operator browser sees the proposal, while command-line requesters read their scoped status (H65)",
     ),
