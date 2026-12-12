@@ -47,13 +47,11 @@ async fn h109_only_dedicated_grant_reaches_private_target_validation(pool: PgPoo
 
     let no_inventory = hub.post(Some(&requester), PREPARE, proposal()).await;
     assert_eq!(error(&no_inventory), "UNAVAILABLE", "{no_inventory}");
-    assert!(
-        sqlx::query_scalar::<_, i64>("select count(*) from hosting.route_requests")
-            .fetch_one(&pool)
-            .await
-            .unwrap()
-            == 0
-    );
+    let count: i64 = sqlx::query_scalar("select count(*) from hosting.route_requests")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 0);
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
