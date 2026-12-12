@@ -1,7 +1,7 @@
 //! Bounded evidence from the exact device and the current opted-in collection generation.
 
 use chrono::{DateTime, TimeDelta, Utc};
-use sqlx::PgConnection;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::PointValue;
@@ -144,6 +144,34 @@ async fn prune(
     .bind(device)
     .bind(now)
     .execute(conn)
+    .await?;
+    Ok(())
+}
+
+/// Expires old evidence even when the source never sends another batch.
+pub(in crate::fleet::metrics) async fn prune_idle(
+    db: &PgPool,
+    now: DateTime<Utc>,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "WITH expired AS (
+            SELECT source.generation FROM metrics.threshold_sources AS source
+            WHERE EXISTS (SELECT 1 FROM metrics.threshold_slots AS slot
+                          WHERE slot.generation = source.generation
+                            AND slot.endpoint <= date_trunc('minute', $1::timestamptz, 'UTC') - interval '6 minutes')
+            ORDER BY source.device_id, source.kind LIMIT 128 FOR UPDATE OF source SKIP LOCKED
+         ), fenced AS (
+            UPDATE metrics.threshold_sources AS source
+            SET clock_floor = GREATEST(source.clock_floor, $1)
+            FROM expired WHERE source.generation = expired.generation
+            RETURNING source.generation
+         )
+         DELETE FROM metrics.threshold_slots AS slot USING fenced
+         WHERE slot.generation = fenced.generation
+           AND slot.endpoint <= date_trunc('minute', $1::timestamptz, 'UTC') - interval '6 minutes'",
+    )
+    .bind(now)
+    .execute(db)
     .await?;
     Ok(())
 }

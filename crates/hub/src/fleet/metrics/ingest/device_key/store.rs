@@ -161,9 +161,26 @@ pub(in crate::fleet::metrics) async fn retire_all(
     )
     .bind(device)
     .bind(now)
+    .execute(&mut *conn)
+    .await?;
+    if retired.rows_affected() > 0 {
+        advance_threshold_enrollment(conn, device).await?;
+    }
+    Ok(retired.rows_affected())
+}
+
+async fn advance_threshold_enrollment(
+    conn: &mut PgConnection,
+    device: DeviceId,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE metrics.daemons SET threshold_enrollment_generation = gen_random_uuid()
+         WHERE device_id = $1",
+    )
+    .bind(device)
     .execute(conn)
     .await?;
-    Ok(retired.rows_affected())
+    Ok(())
 }
 
 /// The key of an enrolment, in the transaction that uses the code (K10 Section 15.4): each

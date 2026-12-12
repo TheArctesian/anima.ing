@@ -75,8 +75,10 @@ pub(in crate::fleet::metrics) async fn confirm(
     .bind(device)
     .bind(key)
     .bind(now)
-    .execute(conn)
+    .execute(&mut *conn)
     .await?;
+    // Explicit confirmation of another key is not a renewal signed by the current key.
+    super::advance_threshold_enrollment(conn, device).await?;
     Ok(true)
 }
 

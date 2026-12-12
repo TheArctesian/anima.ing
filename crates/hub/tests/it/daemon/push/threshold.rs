@@ -12,6 +12,8 @@ use uuid::Uuid;
 
 use super::{Daemons, PVE_01, cpu_batch, pushing_now};
 
+mod identity;
+
 fn device() -> DeviceId {
     PVE_01.parse().unwrap()
 }
@@ -61,6 +63,7 @@ async fn push(daemons: &Daemons, token: &str, at: DateTime<Utc>, value: f64) {
 )]
 async fn k8_threshold_seals_only_exact_ten_second_endpoints(pool: PgPool) {
     let start = pushing_now(&pool)
+        .await
         .duration_trunc(TimeDelta::minutes(1))
         .unwrap();
     let daemons = Daemons::at(&pool, start).await;
@@ -109,6 +112,7 @@ async fn k8_threshold_never_revives_an_exact_scope_after_source_switch_or_reenro
     pool: PgPool,
 ) {
     let start = pushing_now(&pool)
+        .await
         .duration_trunc(TimeDelta::minutes(1))
         .unwrap();
     let daemons = Daemons::at(&pool, start).await;

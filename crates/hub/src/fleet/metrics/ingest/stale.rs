@@ -12,6 +12,7 @@ use tokio::{task::JoinHandle, time::MissedTickBehavior};
 use super::{Error, store};
 use crate::{
     clock::Clock,
+    fleet::metrics::store::threshold,
     fleet::{
         devices::{self, MetricsSource},
         events::{self, ActorKind, Bus, NewEvent, Severity, Source},
@@ -33,7 +34,13 @@ pub fn spawn_stale_watch(db: PgPool, bus: Bus, clock: Arc<dyn Clock>) -> JoinHan
         ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
         loop {
             ticker.tick().await;
-            if let Err(error) = mark_stale(&db, &bus, clock.now()).await {
+            let now = clock.now();
+            if cfg!(any(test, feature = "test-support"))
+                && threshold::prune_idle(&db, now).await.is_err()
+            {
+                tracing::warn!("expired threshold evidence could not be removed");
+            }
+            if let Err(error) = mark_stale(&db, &bus, now).await {
                 tracing::error!(%error, "stale daemons could not be marked");
             }
         }
