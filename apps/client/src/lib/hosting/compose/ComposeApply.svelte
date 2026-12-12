@@ -1,14 +1,17 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
-  import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import KeyValueList from '$lib/page/KeyValueList.svelte';
   import { composeName } from '../installs/installs';
-  import RepositorySource, { type Source } from './RepositorySource.svelte';
-  import ComposeEditor from './ComposeEditor.svelte';
-  import GoBack from './GoBack.svelte';
-  import { ended, statusMessage, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
+  import type { Source } from './RepositorySource.svelte';
+  import ComposeDraftForm from './deployment/ComposeDraftForm.svelte';
+  import ComposeReview from './deployment/ComposeReview.svelte';
+  import { applyBinding, canonicalUuid, queueReceipt, readReceipt, type ComposeDraft } from './deployment/receipt';
+  import ApplyReceipt from './deployment/ApplyReceipt.svelte';
+  import { ended, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
   interface Props {
     calls: ApplyCalls;
@@ -30,6 +33,11 @@
   let environment = $state('');
   let applicationId = $state('');
   let draftId = '';
+  let review = $state.raw<Readonly<{ input: ComposeDraft; machine: string; fromExistingId: boolean }> | null>(null);
+  let unconfirmed = $state.raw<Pick<ComposeDraft, 'applicationId' | 'deviceId'> | null>(null);
+  const unresolved = new SvelteSet<string>();
+  let directReceipt = $state(false);
+  let editor = $state<HTMLFieldSetElement>();
   let trackId = $state('');
   let pull = $state(true);
   let keepPrevious = $state(true);
@@ -58,8 +66,8 @@
     returnFocus = button;
     open = true;
     problem = '';
-    if (status === null) await loadTargets();
-    else if (!ended(status)) await readStatus(status.id);
+    if (status !== null && !ended(status)) await readStatus(status.id);
+    else if (status === null && unconfirmed === null) await loadTargets();
   }
 
   async function loadTargets(): Promise<void> {
@@ -81,13 +89,80 @@
     if (sending) return;
     clearTimeout(timer);
     open = false;
+    clearDraft();
+  }
+
+  function clearDraft(): void {
+    review = null;
     compose = '';
     environment = '';
     syntax = null;
   }
 
-  async function queue(): Promise<void> {
-    if (!ready || sending || reading || status !== null) return;
+  function reviewDirect(): void {
+    if (fromRepository || !ready || reading || sending || status !== null || unconfirmed !== null) return;
+    const machine = targets?.find((option) => option.id === target);
+    if (machine === undefined) return;
+    const fromExistingId = applicationId.trim() !== '';
+    const id = fromExistingId ? canonicalUuid(applicationId.trim()) : crypto.randomUUID();
+    if (id === null || id === '00000000-0000-0000-0000-000000000000') {
+      problem = 'Enter a valid application UUID before reviewing.';
+      return;
+    }
+    if (unresolved.has(applyBinding({ applicationId: id, deviceId: machine.id }))) {
+      problem = 'Track the earlier apply before trying this application and machine again.';
+      return;
+    }
+    problem = '';
+    review = {
+      machine: machine.name, fromExistingId,
+      input: {
+        deviceId: machine.id, applicationId: id, composeFile: compose, environmentFile: environment === '' ? null : environment,
+        pull: !fromExistingId || pull, keepPrevious,
+      },
+    };
+  }
+
+  async function editDraft(): Promise<void> {
+    review = null;
+    problem = '';
+    await tick();
+    editor?.querySelector('select')?.focus();
+  }
+
+  async function queueDirect(): Promise<void> {
+    if (review === null || sending || reading || status !== null) return;
+    const { input, fromExistingId } = review;
+    if (onlyId !== null && onlyId !== input.deviceId) {
+      await editDraft();
+      problem = 'The target changed. Choose the machine and review it again.';
+      return;
+    }
+    sending = true;
+    problem = '';
+    const receipt = queueReceipt(await calls.queue(input), input);
+    sending = false;
+    if (!open) return;
+    if (receipt !== null && 'problem' in receipt) {
+      problem = receipt.problem;
+      return;
+    }
+    directReceipt = true;
+    nothingKept = !fromExistingId || !input.keepPrevious;
+    if (receipt === null) {
+      unresolved.add(applyBinding(input));
+      unconfirmed = { deviceId: input.deviceId, applicationId: input.applicationId };
+      clearDraft();
+      return;
+    }
+    onQueued?.(receipt.value, composeName(input.composeFile));
+    clearDraft();
+    status = receipt.value;
+    checkLater();
+  }
+
+  async function queueRepository(): Promise<void> {
+    if (!fromRepository || !ready || sending || reading || status !== null) return;
     sending = true;
     problem = '';
     const id = applicationId.trim();
@@ -100,9 +175,7 @@
       keepPrevious,
     };
     nothingKept = id === '' || !keepPrevious;
-    const answer = fromRepository
-      ? await calls.queueFromRepository({ ...common, ...source, ref: source.ref.trim(), path: source.path.trim() })
-      : await calls.queue({ ...common, composeFile: compose });
+    const answer = await calls.queueFromRepository({ ...common, ...source, ref: source.ref.trim(), path: source.path.trim() });
     sending = false;
     if (!open) return;
     if (!answer.ok) {
@@ -127,25 +200,23 @@
 
   async function readStatus(id: string): Promise<void> {
     if (sending || reading || id.trim() === '') return;
+    const expectedId = canonicalUuid(id.trim()) ?? id.trim();
+    const expected = status ?? unconfirmed;
     reading = true;
-    nothingKept = false;
-    const answer = await calls.status(id.trim());
+    if (!directReceipt) nothingKept = false;
+    const receipt = readReceipt(await calls.status(expectedId), expectedId, expected, onlyId);
     reading = false;
     if (!open) return;
-    if (!answer.ok || answer.value === null) {
-      problem = answer.ok ? 'No apply has that ID.' : answer.error.message;
+    if ('problem' in receipt) {
+      problem = receipt.problem;
       return;
     }
     problem = '';
-    if (onlyId !== null && answer.value.deviceId !== onlyId) {
-      problem = 'This apply belongs to a different device.';
-      return;
-    }
+    if (unconfirmed !== null) unresolved.delete(applyBinding(receipt.value));
+    unconfirmed = null;
     const wasDone = status?.state === 'done';
-    compose = '';
-    environment = '';
-    syntax = null;
-    status = answer.value;
+    clearDraft();
+    status = receipt.value;
     if (status.state === 'done' && !wasDone) onApplied(status.deviceId);
     checkLater();
   }
@@ -156,6 +227,8 @@
     applicationId = retry ? status?.applicationId ?? '' : '';
     status = null;
     draftId = '';
+    unconfirmed = null;
+    directReceipt = false;
     trackId = '';
     problem = '';
     pull = true;
@@ -170,17 +243,20 @@
 {#if open}
   <Modal open title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
     {#if status !== null}
-      <p role="status">{statusMessage(status)}</p>
-      <dl class="result">
-        <dt>Device</dt><dd>{targets?.find((option) => option.id === status?.deviceId)?.name ?? status.deviceId}</dd>
-        <dt>Application ID</dt><dd><code>{status.applicationId}</code></dd>
-        <dt>Apply ID</dt><dd><code>{status.id}</code></dd>
-      </dl>
-      {#if calls.back !== undefined && status.state === 'done' && !nothingKept}
-        {#key status.id}<GoBack calls={calls.back} applicationId={status.applicationId} />{/key}
-      {/if}
+      <ApplyReceipt {status} machine={targets?.find((option) => option.id === status?.deviceId)?.name}
+        back={nothingKept ? undefined : calls.back} focusOnOpen={directReceipt} {onApplied} />
+    {:else if review !== null}
+      <ComposeReview machine={review.machine} deviceId={review.input.deviceId}
+        applicationId={review.input.applicationId} fromExistingId={review.fromExistingId}
+        pull={review.input.pull} keepPrevious={review.input.keepPrevious} environmentAttached={review.input.environmentFile !== null} />
     {:else}
-      {#if targets === null}
+      {#if unconfirmed !== null}
+        <p role="alert">The Hub did not confirm this deployment. Track its apply ID or prepare a different application or machine.</p>
+        <KeyValueList pairs={[
+          { label: 'Device ID', value: unconfirmed.deviceId, mono: true },
+          { label: 'Application ID', value: unconfirmed.applicationId, mono: true },
+        ]} />
+      {:else if targets === null}
         <p role="status">Finding devices ready for Compose…</p>
       {:else if targets.length === 0}
         {#if problem === ''}
@@ -188,38 +264,9 @@
         {/if}
         <FormButton size="sm" onclick={() => void loadTargets()}>Refresh devices</FormButton>
       {:else}
-        <fieldset disabled={sending} class="fields">
-          <label class="field">Target device
-            <Select bind:value={target}>
-              <option value="" disabled>Choose a device</option>
-              {#each targets as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
-            </Select>
-          </label>
-          <div class="source" role="radiogroup" aria-label="Source">
-            <label><input type="radio" bind:group={fromRepository} value={false} /> Paste a file</label>
-            <label><input type="radio" bind:group={fromRepository} value={true} /> From a repository</label>
-          </div>
-          {#if fromRepository}
-            <RepositorySource {calls} bind:source />
-            <details open={environment !== ''}>
-              <summary>Environment file</summary>
-              <label class="field">Variables
-                <textarea rows="4" placeholder="NAME=value" spellcheck={false} autocapitalize="none" autocomplete="off" bind:value={environment}></textarea>
-              </label>
-            </details>
-          {:else}
-            <ComposeEditor calls={calls} bind:compose bind:environment bind:syntax tooLarge={fileLimit} />
-          {/if}
-          <details open={applicationId !== ''}>
-            <summary>Update an existing application</summary>
-            <label class="field">Application ID
-              <Input bind:value={applicationId} />
-            </label>
-            <label><input type="checkbox" bind:checked={pull} /> Pull images again</label>
-            <label><input type="checkbox" bind:checked={keepPrevious} /> Keep the previous version</label>
-          </details>
-          {#if fileLimit}<p role="alert">Use up to 256 KiB for Compose and 64 KiB for the environment file.</p>{/if}
-        </fieldset>
+        <ComposeDraftForm {calls} {targets} {sending} {fileLimit}
+          bind:editor bind:target bind:compose bind:environment bind:source bind:fromRepository
+          bind:applicationId bind:pull bind:keepPrevious bind:syntax />
       {/if}
       <details>
         <summary>Track an apply</summary>
@@ -232,8 +279,17 @@
     {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
     {#snippet footer()}
       <FormButton aria-disabled={sending} onclick={close}>Close</FormButton>
-      {#if status === null}
-        <FormButton tone="primary" busy={sending} aria-disabled={!ready || reading} onclick={() => void queue()}>Queue apply</FormButton>
+      {#if review !== null}
+        <FormButton aria-disabled={sending} onclick={() => void editDraft()}>Edit draft</FormButton>
+        <FormButton tone="primary" busy={sending} onclick={() => void queueDirect()}>Queue apply</FormButton>
+      {:else if status === null && unconfirmed !== null}
+        <FormButton aria-disabled={reading} onclick={newApply}>Prepare a different apply</FormButton>
+      {:else if status === null}
+        {#if fromRepository}
+          <FormButton tone="primary" busy={sending} aria-disabled={!ready || reading} onclick={() => void queueRepository()}>Queue apply</FormButton>
+        {:else}
+          <FormButton tone="primary" aria-disabled={!ready || reading} onclick={reviewDirect}>Review deployment</FormButton>
+        {/if}
       {:else if ended(status)}
         <FormButton tone="primary" onclick={newApply}>{status.reason === 'secret_failed' ? 'Prepare fresh apply' : 'New apply'}</FormButton>
       {:else if problem !== ''}
@@ -244,41 +300,17 @@
 {/if}
 
 <style>
-  .fields,
-  .field {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .fields {
-    min-inline-size: 0;
-    padding: 0;
-    border: 0;
-  }
-
   summary {
     margin-block: var(--space-3) var(--space-2);
     color: var(--text-secondary);
     cursor: pointer;
   }
 
-  .track,
-  .source {
+  .track {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
     gap: var(--space-2);
-  }
-
-  .result {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-2) var(--space-4);
-  }
-
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
   }
 
   .error {

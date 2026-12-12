@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (368)
+## 4. Checks that only the operator can do (370)
 
 | Check | What |
 | --- | --- |
@@ -560,6 +560,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-h79inventorysummary | Container inventory from Anima Nightly (H79) |
 | HT-NEW-h105volumeinventory | Volume details in Anima Nightly (H105) |
 | HT-NEW-h87recordedsource | Compare saved repository source in Nightly (H87) |
+| HT-NEW-h91rollbackreceipt | Review and follow one image rollback (H91) |
+| HT-NEW-h85directreview | Review and follow one Compose upload (H85) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

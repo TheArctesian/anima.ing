@@ -11559,3 +11559,27 @@ the saved observation.
    pending commit. The source does not say that the queued commit completed.
 3. Read the panel again, then close the row and open another managed
    application. Confirm that each panel shows its own saved record.
+
+## HT-NEW-h91rollbackreceipt — Review and follow one image rollback (H91)
+
+Status: Open. Related: H91 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly, a disposable Hub and a designated test application whose
+operator has approved an image-only rollback. Keep a test volume with data
+written by the newer version.
+
+1. Open the exact update receipt in Deploy Compose. Open the rollback review
+   and cancel it. Check the target and confirm that no rollback job appeared.
+2. Review and queue one rollback under the existing H19 authority. Check that
+   the current data risk is visible. Record the returned receipt ID. Simulate
+   one temporary read failure and select Read rollback status again.
+3. Compare that same ID, the application and device, final operation state
+   and reported health with `application rollback-status` and
+   `anima_application_back_status`. Confirm there was one job and the data
+   written by the newer version remains in the test volume.
+
+## HT-NEW-h85directreview — Review and follow one Compose upload (H85)
+
+Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly pointed at a test Hub. Open Deploy Compose from Hosting and select a test machine. Paste a disposable Compose draft and attach a synthetic environment file. Check that Review deployment shows the exact machine and application IDs, image and previous-version choices, and attachment presence. Edit the draft and review it again. With test deployment permission, queue once and confirm the same receipt through a temporary read failure. Verify that retry reads the existing apply and the result reports health separately.

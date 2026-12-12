@@ -6,6 +6,7 @@ pub(crate) mod rows;
 
 use serde::Serialize;
 
+use crate::containers::apply::back;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::text::enum_name;
@@ -25,6 +26,10 @@ pub enum ApplicationCommand {
     List(ListArgs),
     /// Read one exact application selection on one device.
     Show(ShowArgs),
+    /// Queue a managed application to the images kept on its machine. Volumes keep their current data.
+    Rollback(back::Back),
+    /// Read one image rollback receipt and its observed health. Does not queue another.
+    RollbackStatus(back::Status),
 }
 
 #[derive(Debug, clap::Args)]
@@ -66,9 +71,9 @@ impl ApplicationCommand {
     /// # Errors
     /// Invalid filters or target, a missing application, or a hub refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let hub = invocation.hub()?;
         match self {
             Self::List(args) => {
+                let hub = invocation.hub()?;
                 let filter = Filter {
                     device: args.device,
                     search: args.search,
@@ -86,11 +91,14 @@ impl ApplicationCommand {
                 Ok(())
             }
             Self::Show(args) => {
+                let hub = invocation.hub()?;
                 let application = reading::show(&hub, &args.device, &args.selection).await?;
                 invocation
                     .output
                     .data(&Shown { application }, |found| detail(&found.application))
             }
+            Self::Rollback(args) => args.run(invocation).await,
+            Self::RollbackStatus(args) => args.run(invocation).await,
         }
     }
 }
