@@ -73,7 +73,7 @@
     {/snippet}
   </HostingToolbar>
   {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
-  <div class="inventory">
+  <div style:container-type="inline-size">
     <table bind:this={inventoryTable} tabindex="-1">
       <caption>The applications and the containers of each machine</caption>
       <thead>
@@ -102,7 +102,7 @@
               <th scope="row"><ApplicationName {row} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
               <td>
                 <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
-                {#if row.grouped}<span class="sub member-count">{row.runningCount} of {row.containers.length} running</span>{/if}
+                {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
               </td>
               <td class="sub">{update(row)}</td>
               <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
@@ -157,19 +157,10 @@
 {/if}
 
 <style>
-  .member-count {
-    display: block;
-    color: var(--text-secondary);
-  }
-
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
-  }
-
-  .inventory {
-    container-type: inline-size;
   }
 
   table {
