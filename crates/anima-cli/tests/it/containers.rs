@@ -5,6 +5,7 @@ mod applications;
 mod back;
 mod compose_file;
 mod details;
+mod history;
 mod hosting;
 mod lifecycle;
 mod network_inventory;

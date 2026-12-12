@@ -1,6 +1,7 @@
-//! Read the applications visible in container inventory (H78, HOST-051, CMD-030).
+//! Read application inventory and operator-scoped work history (H78, H82, CMD-030).
 
 mod documents;
+mod history;
 pub(crate) mod reading;
 pub(crate) mod removal;
 pub(crate) mod repositories;
@@ -36,6 +37,8 @@ pub enum ApplicationCommand {
     RollbackStatus(back::Status),
     /// Read the removal impact for a managed application. Changes nothing.
     RemovePlan(removal::Args),
+    /// Read a managed application’s install, update and removal history with operator authority.
+    History(history::Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -97,6 +100,7 @@ impl ApplicationCommand {
                 }
                 Ok(())
             }
+            Self::History(args) => args.run(&invocation.hub()?, &invocation.output).await,
             Self::Show(args) => {
                 let hub = invocation.hub()?;
                 let application = reading::show(&hub, &args.device, &args.selection).await?;

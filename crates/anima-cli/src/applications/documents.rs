@@ -1,5 +1,7 @@
 use graphql_client::GraphQLQuery;
 
+use crate::hub::scalars::DateTime;
+
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
@@ -35,3 +37,12 @@ pub(super) struct RemovalPlanMembers;
     variables_derives = "Debug"
 )]
 pub(super) struct RemovalPlanRoutes;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/applications/history.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ApplicationHistory;
