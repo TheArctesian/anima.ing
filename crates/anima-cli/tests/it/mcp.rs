@@ -3,6 +3,7 @@
 mod asking;
 mod calls;
 mod changes;
+mod compute_policy;
 mod engine;
 mod engine_bots;
 mod engine_projects;

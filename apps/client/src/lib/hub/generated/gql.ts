@@ -179,6 +179,9 @@ type Documents = {
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n": typeof types.HostingCheckComposeDocument,
     "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n": typeof types.HostingComposeFromRunDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": typeof types.HostingApplicationWorkDocument,
+    "\n  query HostingComputePolicies {\n    devicePolicies {\n      ...HostingComputePolicy\n    }\n  }\n": typeof types.HostingComputePoliciesDocument,
+    "\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n": typeof types.HostingSetComputePolicyDocument,
+    "\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n": typeof types.HostingComputePolicyFragmentDoc,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingRemovalStatusDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": typeof types.LinkDevicesDocument,
@@ -486,6 +489,9 @@ const documents: Documents = {
     "\n  query HostingCheckCompose($file: String!) {\n    composeFileCheck(file: $file) {\n      syntaxValid\n      problems { code severity line column }\n      cut\n    }\n  }\n": types.HostingCheckComposeDocument,
     "\n  query HostingComposeFromRun($command: String!) {\n    composeFromDockerRun(command: $command) { composeFile refusal refusedAt notes notConverted }\n  }\n": types.HostingComposeFromRunDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": types.HostingApplicationWorkDocument,
+    "\n  query HostingComputePolicies {\n    devicePolicies {\n      ...HostingComputePolicy\n    }\n  }\n": types.HostingComputePoliciesDocument,
+    "\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n": types.HostingSetComputePolicyDocument,
+    "\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n": types.HostingComputePolicyFragmentDoc,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingRemovalStatusDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": types.LinkDevicesDocument,
@@ -1302,6 +1308,18 @@ export function graphql(source: "\n  query HostingComposeFromRun($command: Strin
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"): (typeof documents)["\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingComputePolicies {\n    devicePolicies {\n      ...HostingComputePolicy\n    }\n  }\n"): (typeof documents)["\n  query HostingComputePolicies {\n    devicePolicies {\n      ...HostingComputePolicy\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n"): (typeof documents)["\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n"): (typeof documents)["\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

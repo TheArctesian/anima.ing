@@ -10,6 +10,7 @@ import type { DeviceMetricsView } from '$lib/metrics/api';
 import { NVIDIA, point, series } from '$lib/metrics/metrics.fixture';
 import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
 import { fakeHosting, type FakeHosting } from '../hosting.fixture';
+import type { ComputePolicyCalls } from '../policy/api';
 import MachinePage from './MachinePage.svelte';
 import { MachinePageStore, NOT_A_MACHINE } from './page.svelte';
 
@@ -71,7 +72,11 @@ async function open(id = 'm-pop'): Promise<MachinePageStore> {
   };
   const routes = fakeRoutes([route({ id: 'r-photos', name: 'photos.example.com', deviceId: 'm-pop' }), route({ id: 'r-wiki', name: 'wiki.example.com', deviceId: 'm-nas' })]);
   const store = new MachinePageStore(id, { hosting, metrics, copies, routes, catalogue: fakeCatalogue() }, false, () => NOW);
-  app = mount(MachinePage, { target: document.body, props: { store, adder: fakeAdd() } });
+  const policy: ComputePolicyCalls = {
+    show: () => Promise.resolve({ ok: true, value: null }),
+    set: () => Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'No policy.' } }),
+  };
+  app = mount(MachinePage, { target: document.body, props: { store, adder: fakeAdd(), policy } });
   await store.load();
   await settle();
   return store;

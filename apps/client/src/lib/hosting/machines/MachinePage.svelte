@@ -11,6 +11,8 @@
   import LoadingState from '$lib/states/LoadingState.svelte';
   import HostingList from '../HostingList.svelte';
   import { MACHINE_TONES } from '../list';
+  import type { ComputePolicyCalls } from '../policy/api';
+  import ComputePolicyPanel from '../policy/ComputePolicyPanel.svelte';
   import VolumeList from '../storage/VolumeList.svelte';
   import HourTiles from './HourTiles.svelte';
   import type { MachinePageStore } from './page.svelte';
@@ -20,7 +22,7 @@
    * HSE-018: the Hosting page of one machine: its name, state and device page; Install here and Pull a model here; the
    * tiles of its last hour; then its applications, models, volumes and routes in the rows of their sections.
    */
-  const { store, adder }: { store: MachinePageStore; adder: AddCalls } = $props();
+  const { store, adder, policy }: { store: MachinePageStore; adder: AddCalls; policy: ComputePolicyCalls } = $props();
   let picking = $state(false);
   let chosen = $state('');
   const SECTIONS = ['Applications', 'Models', 'Volumes', 'Routes'] as const;
@@ -47,6 +49,7 @@
     <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
   </header>
   <HourTiles {store} />
+  {#key machine.id}<ComputePolicyPanel deviceId={machine.id} calls={policy} />{/key}
   {#each SECTIONS as title (title)}
     <section aria-labelledby="machine-{title.toLowerCase()}">
       <h3 id="machine-{title.toLowerCase()}">{title}</h3>
