@@ -18,6 +18,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "logout",
   "issueCommandLineToken",
   "selectHostingDomainZone",
+  "selectHostingDomainIngress",
   "startSession",
   "openFiles",
   "setSshCredential",
@@ -130,13 +131,15 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "prepareHostingDomainConnection",
   "hostingDomainZones",
   "hostingDomainStatus",
+  "prepareHostingDomainIngress",
+  "hostingDomainIngress",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
-  "hostingDomainZones", "hostingDomainStatus",
+  "hostingDomainZones", "hostingDomainStatus", "hostingDomainIngress",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */
