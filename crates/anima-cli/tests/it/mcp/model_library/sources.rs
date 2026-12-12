@@ -87,7 +87,7 @@ async fn h95_mcp_keeps_write_gating_and_cannot_confirm_untrusted_imports() {
         )
         .await;
     assert_eq!(blocked["isError"], true, "{blocked}");
-    assert!(import_reads(&hub).is_empty());
+    assert_eq!(import_reads(&hub), [] as [Value; 0]);
     let refused = enabled.call(ADD, json!({"repository": UNAPPROVED})).await;
     assert_eq!(refused["isError"], true, "{refused}");
     assert_eq!(

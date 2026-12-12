@@ -87,7 +87,7 @@ async fn h70_machine_pins_workload_identity_and_preserves_refusal_on_both_surfac
     for read in &seen {
         match read.operation.as_str() {
             "ApplicationInventory" | "HostingMachineStorage" => {
-                assert_eq!(read.variables["deviceId"], DEVICE)
+                assert_eq!(read.variables["deviceId"], DEVICE);
             }
             "HostingMachineIdentity" => assert_eq!(read.variables["id"], DEVICE),
             "HostingMachineRoutes" => assert!(!read.query.contains("proofRecordValue")),
