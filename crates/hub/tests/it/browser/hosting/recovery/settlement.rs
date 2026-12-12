@@ -15,6 +15,8 @@ use super::{
 };
 use crate::daemon::harness::{Daemons, PERMITTED, PVE_01};
 
+const APPROVAL_DELAY: TimeDelta = TimeDelta::seconds(60);
+
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
@@ -33,7 +35,7 @@ async fn h127_an_approved_install_settles_and_recovers_its_exact_receipt(pool: P
     let sibling = key(&hub, &login, "sibling", &["HOSTING_REQUEST"]).await;
     let request = prepare_using(&hub, &requester.secret).await;
 
-    let now = start() + TimeDelta::seconds(60);
+    let now = start() + APPROVAL_DELAY;
     let cookie = operator_cookie(&pool, &code(&secret, now - TimeDelta::seconds(30))).await;
     let headers = [("origin", PUBLIC), ("cookie", cookie.as_str())];
     let browser = browser_hub(&pool, now);
@@ -92,13 +94,15 @@ async fn recover_exact(
     let result = read(hub, requester, exact.clone()).await;
     let rows = page(&result)["rows"].as_array().unwrap();
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0]["requestId"], receipt["id"]);
-    assert_eq!(rows[0]["operationId"], receipt["jobId"]);
-    assert_eq!(rows[0]["applicationId"], receipt["applicationId"]);
-    assert_eq!(rows[0]["deviceId"], TARGET);
-    assert_eq!(rows[0]["state"], "DONE");
-    assert_eq!(rows[0]["observedHealth"], "HEALTHY");
-    assert_eq!(rows[0]["failure"], Value::Null);
+    let row = &rows[0];
+    let expected = json!({
+        "requestId": receipt["id"], "operationId": receipt["jobId"],
+        "applicationId": receipt["applicationId"], "deviceId": TARGET,
+        "queuedAt": (start() + APPROVAL_DELAY).to_rfc3339(),
+        "source": "HANDOFF", "state": "DONE",
+        "observedHealth": "HEALTHY", "failure": null,
+    });
+    assert_eq!(row, &expected);
 
     let wrong = json!({"source": "HANDOFF", "state": "DONE", "deviceId": PVE_01});
     assert_eq!(page(&read(hub, requester, wrong).await)["rows"], json!([]));
@@ -112,7 +116,7 @@ async fn recover_exact(
     assert_eq!(page(&browser_read), page(&result));
 }
 
-async fn settle(daemons: &Daemons, (holder, other): (&str, &str), receipt: &Value) {
+async fn claim_install(daemons: &Daemons, (holder, other): (&str, &str), receipt: &Value) -> Value {
     let claim = |device| {
         json!({
             "device": device, "switch": "off", "applications": "on",
@@ -129,7 +133,11 @@ async fn settle(daemons: &Daemons, (holder, other): (&str, &str), receipt: &Valu
     assert_eq!(item["parameters"]["application"], receipt["applicationId"]);
     assert_eq!(item["attempt"], 1);
     assert_eq!(item["secrets"], json!([COMPOSE_FILE, ENVIRONMENT_FILE]));
+    item
+}
 
+async fn settle(daemons: &Daemons, (holder, other): (&str, &str), receipt: &Value) {
+    let item = claim_install(daemons, (holder, other), receipt).await;
     let report = |state, result| {
         json!({
             "id": item["id"], "attempt": item["attempt"], "state": state, "result": result,
