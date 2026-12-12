@@ -8945,3 +8945,14 @@ between threads) and THR-202 (a "done" that the runner checks). They chose "Both
 Each task of stage 7 gets a separate security read before it merges into `dev` (TH82S of the
 proposal). OD-THR8 and OD-THR25 stay as R-290 decided them. A tree that spans machines through
 the hub is a change of a contract and is not part of this approval.
+
+## R-NEW-treecaller — Accept that a credential of a tree works from each process of the user (OD-THR162)
+
+The operator decided OD-THR162 of [the agent threads proposal](proposals/agent-threads.md) on
+2026-12-12 (America/Los_Angeles), first-hand, on a question card in the session that coordinates the
+Code work. The card said that each program of the same user can read the credential file of a
+different thread and use the tools of that thread, and that a check of the caller would take about a
+day. They chose "Accept the risk".
+
+The broker of the tree keeps the check of the user ID only. SF-NEW-treecredentialcaller is accepted
+under R-292: an agent of the same user is trusted as the user. TH82 may merge into `dev` with it.

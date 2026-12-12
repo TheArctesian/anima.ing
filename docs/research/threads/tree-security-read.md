@@ -38,10 +38,10 @@ What must never happen:
 
 | # | Severity | Finding | Entry | State |
 |---|---|---|---|---|
-| 1 | High | A parent that is not in Full access gets commands run with no question: a child in its folder runs the hooks and the MCP servers of project files that the parent wrote | SF-NEW-treeprojectfiles | Built (uncommitted, Section 2.1) |
-| 2 | Medium | A link inside the folder of the parent gives the child a folder outside it | SF-NEW-treelinkfolder | Built (uncommitted, Section 2.2) |
-| 3 | Medium | One tree fills the mailbox of the runner: each letter and each report of each other tree is refused | SF-NEW-treemailboxfill | Built (uncommitted, Section 2.3) |
-| 4 | Low | A pipe stops a thread of the runner for each check; a hard link and a swapped link read a file outside | SF-NEW-treefilecheckpipe | Built (uncommitted, Section 2.4) |
+| 1 | High | A parent that is not in Full access gets commands run with no question: a child in its folder runs the hooks and the MCP servers of project files that the parent wrote | SF-NEW-treeprojectfiles | Built (commit 0d16d6434, Section 2.1) |
+| 2 | Medium | A link inside the folder of the parent gives the child a folder outside it | SF-NEW-treelinkfolder | Built (commit 0d16d6434, Section 2.2) |
+| 3 | Medium | One tree fills the mailbox of the runner: each letter and each report of each other tree is refused | SF-NEW-treemailboxfill | Built (commit 0d16d6434, Section 2.3) |
+| 4 | Low | A pipe stops a thread of the runner for each check; a hard link and a swapped link read a file outside | SF-NEW-treefilecheckpipe | Built (commit 0d16d6434, Section 2.4) |
 | 5 | Medium | The broker does not check that the caller of a credential is a process of its thread: a copied credential starts a child with the reach of a different thread | SF-NEW-treecredentialcaller | Open: OD-THR162 (Section 2.5) |
 | 6 | Low | A check of a branch reads refs that the child can move | SF-NEW-treedonerefs | Open: recorded (Section 2.6) |
 | 7 | Info | Checked, and held | (none) | Section 3 |

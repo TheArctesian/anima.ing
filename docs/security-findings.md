@@ -409,11 +409,11 @@ that owns the area.
 | SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: decided by R-802 (A); waits for the build |
 | SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
 | SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
-| SF-NEW-treeprojectfiles | A parent that is not in Full access gets commands run with no question: a child in its folder runs the hooks and the MCP servers of project files that the parent wrote. High | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Open: built, uncommitted on `threads/tree-messaging` |
-| SF-NEW-treelinkfolder | A link inside the folder of the parent gives the child a folder outside it. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Open: built, uncommitted on `threads/tree-messaging` |
-| SF-NEW-treemailboxfill | One tree fills the mailbox of the runner, so each letter and each report of each other tree is refused. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Open: built, uncommitted on `threads/tree-messaging` |
-| SF-NEW-treecredentialcaller | The broker does not check that the caller of a credential is a process of its thread: a copied credential starts a child with the reach of a different thread. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Open: OD-THR162 |
-| SF-NEW-treefilecheckpipe | A pipe stops a thread of the runner for each check of a file; a hard link and a swapped link read a file outside the folder of the child. Low | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Open: built, uncommitted on `threads/tree-messaging` |
+| SF-NEW-treeprojectfiles | A parent that is not in Full access gets commands run with no question: a child in its folder runs the hooks and the MCP servers of project files that the parent wrote. High | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
+| SF-NEW-treelinkfolder | A link inside the folder of the parent gives the child a folder outside it. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
+| SF-NEW-treemailboxfill | One tree fills the mailbox of the runner, so each letter and each report of each other tree is refused. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
+| SF-NEW-treecredentialcaller | The broker does not check that the caller of a credential is a process of its thread: a copied credential starts a child with the reach of a different thread. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Accepted: R-NEW-treecaller |
+| SF-NEW-treefilecheckpipe | A pipe stops a thread of the runner for each check of a file; a hard link and a swapped link read a file outside the folder of the child. Low | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
 | SF-NEW-treedonerefs | A check of a branch reads refs of this computer that the child can move. Low | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Open |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
@@ -7288,7 +7288,7 @@ Correction (built): a parent that is not in Full access cannot start a child in 
 the notice of THR-046; a new worktree, with the files of its commit, still can. What stays: a project
 `.codex/config.toml` is not read by the notice.
 
-State: Open (built, uncommitted).
+State: Fixed by commit 0d16d6434.
 
 ### SF-NEW-treelinkfolder: A link inside the folder of the parent gives the child a folder outside it. Medium
 
@@ -7305,7 +7305,7 @@ A child in Accept edits in the home folder writes a shell profile with no questi
 
 Correction (built): both folders are made real before `within`, and the start uses the real folder.
 
-State: Open (built, uncommitted).
+State: Fixed by commit 0d16d6434.
 
 ### SF-NEW-treemailboxfill: One tree fills the mailbox of the runner. Medium
 
@@ -7323,7 +7323,7 @@ each report of each child is dropped, until the person lets that tree go on. Pro
 Correction (built): at most 32 letters (`MOST_TREE_LETTERS`) wait for the threads of one tree; the next letter of an
 agent is refused with words. Reports are not counted.
 
-State: Open (built, uncommitted).
+State: Fixed by commit 0d16d6434.
 
 ### SF-NEW-treecredentialcaller: A copied credential works from each process of the user. Medium
 
@@ -7344,7 +7344,7 @@ Correction: not built. A check of the ancestry of the peer (`SO_PEERCRED`, `LOCA
 from the holder, the table of `ps` with start times) is feasible on Linux and macOS; the record of the read gives the
 work. Decision: OD-THR162 of agent-threads.md.
 
-State: Open.
+State: Accepted by R-NEW-treecaller (OD-THR162, option C): an agent of the same user is trusted as the user (R-292).
 
 ### SF-NEW-treefilecheckpipe: The check of a file waits on a pipe and reads a second name. Low
 
@@ -7364,7 +7364,7 @@ Proof: `th84s_a_pipe_in_the_folder_of_the_child_never_stops_the_check` (no end i
 Correction (built): `O_NONBLOCK` and `O_NOCTTY`; only a regular file with one name whose opened path is inside the
 folder is read.
 
-State: Open (built, uncommitted).
+State: Fixed by commit 0d16d6434.
 
 ### SF-NEW-treedonerefs: A check of a branch reads refs that the child can move. Low
 
