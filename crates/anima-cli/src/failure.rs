@@ -108,13 +108,12 @@ impl Failure {
             | Self::Write { .. }
             | Self::Paging { .. }
             | Self::NotDelivered { .. } => "FAILED",
-            Self::Ended { status, .. } => {
-                if *status == exit::UNAVAILABLE {
-                    Code::Unavailable.as_str()
-                } else {
-                    "FAILED"
-                }
-            }
+            Self::Ended { status, .. } => match *status {
+                exit::UNAVAILABLE => Code::Unavailable.as_str(),
+                exit::SIGN_IN => Code::Unauthenticated.as_str(),
+                exit::NOT_FOUND => Code::NotFound.as_str(),
+                _ => "FAILED",
+            },
         }
     }
 

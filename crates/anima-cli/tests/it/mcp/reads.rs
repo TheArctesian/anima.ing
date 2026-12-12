@@ -1,6 +1,7 @@
 //! MCP-009.
 
 mod agents;
+mod billing;
 mod git;
 mod link;
 
