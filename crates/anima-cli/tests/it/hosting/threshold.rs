@@ -1,5 +1,6 @@
 //! Exact disposable threshold transport and projection.
 
+#[path = "threshold/mcp.rs"]
 mod mcp;
 
 use serde_json::{Value, json};
