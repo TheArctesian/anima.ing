@@ -34,6 +34,7 @@ function fake(community = false) {
       };
     },
     settings: async () => ({ ok: true, value: { featured: ['unsloth/Qwen-GGUF', 'unsloth/No-result-GGUF'], community, inLibrary: { 'unsloth/qwen-gguf': 'qwen' } } }),
+    sourcePolicy: async () => ({ ok: true, value: { organisations: ['unsloth'], publisherApproval: 'BY_HAND' } }),
     setCommunity: async (on) => (community ? { ok: true, value: on } : { ok: false, error: { message: 'Only a person turns it on.' } as never }),
     add: async (name, untrusted) => {
       added.push(untrusted ? `${name} (untrusted)` : name);

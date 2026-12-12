@@ -2,6 +2,7 @@
 mod discovery;
 mod discovered;
 mod endpoint;
+mod sources;
 
 use serde_json::{Value, json};
 

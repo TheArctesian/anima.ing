@@ -11513,3 +11513,21 @@ State: Open.
 Use Anima Nightly with a disposable test Hub. Open Hosting > Models and select a downloaded copy with no observed load. Its runtime validation control should explain the need to load it first.
 
 Open a copy already reported ready on an enrolled runtime. Start Validate runtime. Confirm that the copy shows the fixed validation in progress and then the Hub’s result, runtime, version and backend. Match the copy ID and result with `anima model combinations --detail`. Check that the file stage stays independently visible.
+## HT-NEW-h95modelimport — Review an exact Hugging Face import in Anima Nightly (H95)
+
+Status: Open. Related: H95 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a permitted disposable Hub, approved sample repositories and a separate
+signed-in operator. In Hosting, open Hugging Face with community search off.
+Choose Add repository without searching. Verify the exact repository and
+library name in review, along with the tag replacement and download
+information. Back out of an unapproved review and check that the Library is
+unchanged. If an unapproved fixture was authorized, repeat and explicitly
+confirm it. Confirm it creates a library model and no machine pull.
+
+Compare an approved import via `anima model add` and `anima_model_add`, using a
+write-scoped key with local change permission. Read approved organisations and
+publisher mode via `anima model source list`, `anima model source mode` and
+`anima_model_sources`. Check that an agent cannot confirm an unapproved import
+or modify publisher and community settings. Use the test Hub's library and
+job views to compare the approved result with the observed absence of a pull.

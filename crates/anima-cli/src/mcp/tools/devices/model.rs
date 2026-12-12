@@ -22,6 +22,7 @@ mod endpoint;
 mod memory;
 mod removal;
 mod search;
+mod sources;
 mod validation;
 
 use memory::{fit, fit_definition, keep, keep_definition};
@@ -46,6 +47,8 @@ pub enum ModelTool {
     Search,
     Featured,
     SearchSettings,
+    Add,
+    Sources,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -104,7 +107,7 @@ const VARIANT_KEYS: [&str; 6] = [
 ];
 
 impl ModelTool {
-    pub const ALL: [Self; 16] = [
+    pub const ALL: [Self; 18] = [
         Self::List,
         Self::Show,
         Self::Endpoint,
@@ -121,6 +124,8 @@ impl ModelTool {
         Self::Search,
         Self::Featured,
         Self::SearchSettings,
+        Self::Add,
+        Self::Sources,
     ];
 
     #[must_use]
@@ -175,6 +180,8 @@ impl ModelTool {
             Self::Found | Self::Find | Self::Use => self.found_definition(),
             Self::Fit => fit_definition(),
             Self::Search | Self::Featured | Self::SearchSettings => search::definition(self),
+            Self::Add => sources::add_definition(),
+            Self::Sources => sources::sources_definition(),
         }
     }
 
@@ -240,6 +247,8 @@ impl ModelTool {
             Self::Search | Self::Featured | Self::SearchSettings => {
                 search::call(self, hub, arguments).await
             }
+            Self::Add => sources::add(hub, arguments).await,
+            Self::Sources => sources::sources(hub, arguments).await,
         }
     }
 }
