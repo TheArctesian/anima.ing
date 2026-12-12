@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import ContainerPane from '$lib/containers/ContainerPane.svelte';
+  import ContainerActionDialog from '$lib/containers/action/ContainerActionDialog.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -19,7 +20,18 @@
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
-  const { store, oninstall }: { store: HostingStore; oninstall?: (machineId: string) => void } = $props();
+  const { store, oninstall, showConnections = false }: { store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean } = $props();
+
+  let inventoryTable: HTMLTableElement | undefined = $state();
+  let actionTarget = $state.raw<{
+    machineId: string; machineName: string; containerId: string; name: string; returnTo: () => HTMLElement | undefined;
+  } | null>(null);
+
+  // Retain the action target if the container disappears from the inventory after a refresh.
+  function chooseAction(machine: { id: string; name: string }, container: { id: string; name: string }, opener: HTMLElement): void {
+    actionTarget = { machineId: machine.id, machineName: machine.name, containerId: container.id, name: container.name,
+      returnTo: () => opener.isConnected ? opener : inventoryTable };
+  }
 
   const groups = $derived(placeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
   const all = $derived(placeGroups(store.places, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
@@ -40,7 +52,7 @@
     if (row.newer === null) return '';
     if (row.newer > 0) return 'Newer image';
     if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
-    return row.containers.every((container) => container.update?.words === 'Up to date') ? 'Up to date' : 'Not known';
+    return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
   }
 </script>
 
@@ -61,7 +73,7 @@
     {/snippet}
   </HostingToolbar>
   {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
-  <table>
+  <table bind:this={inventoryTable} tabindex="-1">
     <caption>The applications and the containers of each machine</caption>
     <thead>
       <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
@@ -82,23 +94,30 @@
         </tr>
         {#if store.view === 'applications'}<InstallRows rows={installRows(store.installs, group.id, store.places.find((place) => place.id === group.id)?.containers ?? [])} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
         {#each group.rows as row (row.key)}
-          {@const opens = row.containers.length > 1 || row.what === 'Compose project'}
+          {@const opens = row.grouped}
+          {@const single = row.containers[0]}
           {@const open = store.open.includes(row.key)}
-          <tr class:wash={row.needsYou} class={row.tone}>
+          <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class={row.tone} data-selection-id={row.selectionId}>
             <th scope="row"><ApplicationName {row} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
-            <td><span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span></td>
+            <td>
+              <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
+              {#if row.grouped}<span class="sub member-count">{row.runningCount} of {row.containers.length} running</span>{/if}
+            </td>
             <td class="sub">{update(row)}</td>
-            <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} machineId={group.id} machineName={group.name} container={row.containers[0]} />{:else if row.what === 'Compose project'}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+            <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
           </tr>
           {#if opens && open}
-            {#if row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
+            {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
               <!-- HOST-030: where the project was started from, as Docker says; read only. -->
               <tr class="inner started">
                 <th scope="row" colspan="4"><span class="line">
-                  {#if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
-                  <span class="sub">Started by Compose</span>
-                  {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
-                  {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
+                  {#if store.only === null}<span class="path">Selection ID <code>{row.selectionId}</code></span>
+                  {:else if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
+                  {#if row.folder !== null || row.files.length > 0}
+                    <span class="sub">Started by Compose</span>
+                    {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
+                    {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
+                  {/if}
                 </span></th>
               </tr>
             {/if}
@@ -108,7 +127,7 @@
                 <td colspan="4"><ApplicationHistory calls={store.history} applicationId={row.managedApplicationId} /></td>
               </tr>
             {/if}
-            {@const adopted = row.what === 'Compose project' ? adoption(row) : null}
+            {@const adopted = row.projectControls ? adoption(row) : null}
             {#if adopted !== null}
               <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
             {/if}
@@ -117,7 +136,7 @@
                 <th scope="row">{container.name} <span class="sub">Container of {row.name}</span></th>
                 <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
                 <td class="sub">{container.update?.words ?? ''}</td>
-                <td class="action"><HostingRowActions {store} machineId={group.id} machineName={group.name} {container} /></td>
+                <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
               </tr>
             {/each}
           {/if}
@@ -128,7 +147,19 @@
   {#if store.pane !== null}<ContainerPane store={store.pane.store} name={store.pane.name} />{/if}
 {/if}
 
+{#if actionTarget !== null}
+  {@const target = actionTarget}
+  <ContainerActionDialog calls={store.actions} deviceId={target.machineId} deviceName={target.machineName}
+    containerId={target.containerId} name={target.name} returnTo={target.returnTo}
+    onClose={() => { actionTarget = null; }} observe={() => store.refreshMachine(target.machineId)} />
+{/if}
+
 <style>
+  .member-count {
+    display: block;
+    color: var(--text-secondary);
+  }
+
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);

@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import BrandMark from '$lib/brands/BrandMark.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import CatalogueEntryPane from './CatalogueEntryPane.svelte';
   import CatalogueList from './CatalogueList.svelte';
+  import { entryMark, featured, TIER_LABELS } from './entry';
   import { fits, installTarget, type CatalogueMachine } from './runs';
   import type { CatalogueStore } from './store.svelte';
 
@@ -13,12 +16,31 @@
    * description of the selected entry on the right. `machines` says where each program runs and where it can run
    * (HSE-023); `installOn` names the machine that the picker chose (HSE-022), where Install queues the entry (task H60).
    */
-  const { store, machines = [], installOn = null }: {
+  const { store, machines = [], installOn = null, picker = false }: {
     store: CatalogueStore;
+    picker?: boolean;
     machines?: readonly CatalogueMachine[];
     installOn?: { readonly id: string; readonly name: string } | null;
   } = $props();
   const shown = $derived(store.shown);
+  const picks = $derived(picker || !store.unfiltered ? [] : featured(store.entries));
+  let details = $state<HTMLElement>();
+  let opener: { id: string; button: HTMLButtonElement } | undefined;
+
+  async function viewRecipe(id: string, button: HTMLButtonElement): Promise<void> {
+    opener = { id, button };
+    store.select(id);
+    await tick();
+    details?.focus();
+  }
+  async function closeRecipe(): Promise<void> {
+    const button = opener?.id === store.selected ? opener.button : undefined;
+    opener = undefined;
+    store.select(null);
+    await tick();
+    if (button?.isConnected) button.focus();
+  }
+
   const machineFits = $derived(shown === null ? [] : fits(shown, machines));
 </script>
 
@@ -37,11 +59,28 @@
       {/snippet}
     </EmptyState>
   {:else}
-    <p class="about">The applications that ship with Anima. The hub reads this list from its own program and connects to no machine.</p>
-    <div class="split">
-      <CatalogueList {store} {machines} refresh={installOn === null} />
+    {#if picks.length > 0}
+      <section class="featured" aria-label="Featured recipes">
+        <h3>Featured recipes</h3>
+        <ul class="picks">
+          {#each picks as recipe (recipe.id)}
+            <li>
+              <button type="button" aria-label="View {recipe.name} recipe" class="pick" onclick={(event) => void viewRecipe(recipe.id, event.currentTarget)}>
+                <BrandMark mark={entryMark(recipe)} />
+                <span class="recipe"><strong>{recipe.name}</strong><span>{recipe.description}</span></span>
+                <span class="tier">{TIER_LABELS[recipe.tier]}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+    <div class="split" class:with-detail={shown !== null}>
+      <CatalogueList {store} {machines} refresh={!picker} onopen={picker ? undefined : (id, button) => void viewRecipe(id, button)} />
       {#if shown !== null}
-        <CatalogueEntryPane entry={shown} {machineFits} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => { store.select(null); }} />
+        <div class="detail" bind:this={details} tabindex="-1" role="group" aria-label="{shown.name} recipe">
+          <CatalogueEntryPane entry={shown} {machineFits} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
+        </div>
       {/if}
     </div>
   {/if}
@@ -53,24 +92,90 @@
     flex-direction: column;
     gap: var(--space-3);
     min-inline-size: 0;
+    container-type: inline-size;
   }
 
-  .about {
+  .featured h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-3);
     margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pick {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-1) var(--space-3);
+    inline-size: 100%;
+    block-size: 100%;
+    padding: var(--space-4);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    color: var(--text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .pick:hover {
+    background: var(--surface-hover);
+  }
+
+  .pick:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+  }
+
+  .recipe {
+    display: grid;
+    gap: var(--space-1);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .recipe strong {
+    color: var(--text);
+  }
+
+  .tier {
+    grid-column: 2;
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
-  /* The list keeps its place when the description closes (Frame 3 of device-containers-v2). */
   .split {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
     align-items: start;
   }
 
-  /* Only the list and the description scroll, each in its own column. */
+  .with-detail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .split > :global(*) {
     max-block-size: 70vh;
+  }
+
+  .detail {
+    min-inline-size: 0;
+    overflow: auto;
+  }
+
+  @container (max-width: 42rem) {
+    .with-detail {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
