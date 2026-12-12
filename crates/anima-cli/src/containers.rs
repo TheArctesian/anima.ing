@@ -31,14 +31,8 @@ pub enum ContainerCommand {
     Control(actions::Command),
     #[command(flatten)]
     Apply(apply::Command),
-    /// List the images of a device, with the size of each and the space a clean-up can free.
-    Images(storage::StorageArgs),
-    /// List the volumes of a device, with the size of each and the space a clean-up can free.
-    Volumes(storage::StorageArgs),
-    /// Show one exact volume and the consumer identities from the same storage read.
-    Volume(storage::volume::VolumeArgs),
-    /// Show Docker's disk usage, estimated reclaimable space, images and volumes for a device.
-    Storage(storage::StorageArgs),
+    #[command(flatten)]
+    Storage(storage::Command),
     /// List the networks of Docker on a device, with the containers on each.
     Networks(networks::NetworksArgs),
     /// List the Compose projects of a device: state, running count, and where Compose found
@@ -70,10 +64,7 @@ impl ContainerCommand {
             Self::Inspect(args) => args.run(invocation).await,
             Self::Control(command) => command.run(invocation).await,
             Self::Apply(command) => command.run(invocation).await,
-            Self::Images(args) => args.images(invocation).await,
-            Self::Volumes(args) => args.volumes(invocation).await,
-            Self::Volume(args) => args.run(invocation).await,
-            Self::Storage(args) => args.report(invocation).await,
+            Self::Storage(command) => command.run(invocation).await,
             Self::Networks(args) => args.run(invocation).await,
             Self::Projects(args) => args.run(invocation).await,
             Self::Updates(args) => args.run(invocation).await,

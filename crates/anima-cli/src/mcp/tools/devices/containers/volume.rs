@@ -19,7 +19,7 @@ use crate::{
 struct Selection {
     /// The exact device ID or name from inventory.
     device: String,
-    /// The exact volume name from anima_container_storage.
+    /// The exact volume name from `anima_container_storage`.
     volume: String,
 }
 

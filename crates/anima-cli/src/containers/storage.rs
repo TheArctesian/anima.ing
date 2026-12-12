@@ -81,6 +81,29 @@ pub(super) fn reported_size(text: &str) -> Option<&str> {
 /// The digits of an image identifier the table shows, as `docker image ls` does.
 const SHORT_ID: usize = 12;
 
+#[derive(Debug, clap::Subcommand)]
+pub enum Command {
+    /// List the images of a device, with the size of each and the space a clean-up can free.
+    Images(StorageArgs),
+    /// List the volumes of a device, with the size of each and the space a clean-up can free.
+    Volumes(StorageArgs),
+    /// Show one exact volume and the consumer identities from the same storage read.
+    Volume(volume::VolumeArgs),
+    /// Show Docker's disk usage, estimated reclaimable space, images and volumes for a device.
+    Storage(StorageArgs),
+}
+
+impl Command {
+    pub(super) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::Images(args) => args.images(invocation).await,
+            Self::Volumes(args) => args.volumes(invocation).await,
+            Self::Volume(args) => args.run(invocation).await,
+            Self::Storage(args) => args.report(invocation).await,
+        }
+    }
+}
+
 #[derive(Debug, clap::Args)]
 pub struct StorageArgs {
     /// The device's ID or its exact name.
