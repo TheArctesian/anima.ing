@@ -46,7 +46,9 @@ struct StatusInput {
 #[serde(deny_unknown_fields)]
 struct ZonesInput {}
 
-const CONNECTION: &str = "The opaque request ID and expiry, same-origin browser review path, exact +     proposed and selected zones, state, and any observed provider or verification facts. +     A confirmed manual zone remains PENDING_DNS_PROOF.";
+const CONNECTION: &str = "The opaque request ID and expiry, same-origin browser review path, exact \
+     proposed and selected zones, state, and any observed provider or verification facts. \
+     A confirmed manual zone remains PENDING_DNS_PROOF.";
 
 impl DomainTool {
     pub const ALL: [Self; 5] = [
@@ -64,7 +66,9 @@ impl DomainTool {
                 "anima_domain_connect",
                 Access::Permitted(KeyPermission::HostingDomainRequest),
                 Effect::Adds,
-                "Prepare a Hosting domain connection. Give the operator the browser review path so +                 they can select the exact zone. This only creates a review request. It performs no +                 provider or DNS operation. Next: anima_domain_status.",
+                "Prepare a Hosting domain connection. Give the operator the browser review path so \
+                 they can select the exact zone. This only creates a review request. It performs no \
+                 provider or DNS operation. Next: anima_domain_status.",
             )
             .returns(&[("connection", "object", CONNECTION)]),
             Self::Zones => Definition::new::<ZonesInput>(
@@ -78,7 +82,8 @@ impl DomainTool {
                 "anima_domain_status",
                 Access::PermittedRead(KeyPermission::HostingDomainRequest),
                 Effect::Reads,
-                "Read the current status of a Hosting domain connection request. An unknown or +                 foreign request has no result.",
+                "Read the current status of a Hosting domain connection request. An unknown or \
+                 foreign request has no result.",
             )
             .returns_nullable("connection", "object", CONNECTION),
             Self::Ingress => ingress::prepare_definition(),
