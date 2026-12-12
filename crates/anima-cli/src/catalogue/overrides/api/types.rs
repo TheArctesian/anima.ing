@@ -18,7 +18,7 @@ pub(crate) struct Change {
     pub value: Value,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Proposal {
     pub entry_id: String,
