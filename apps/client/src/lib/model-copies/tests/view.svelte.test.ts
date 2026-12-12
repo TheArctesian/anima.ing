@@ -35,7 +35,7 @@ it('HSE-013 and HSE-014: one group for each machine, and each row has its model,
   await open();
   expect(text('tr.group th')).toEqual(['nas 1 model · 5.0 GiB', 'pop-os 2 models · 9.0 GiB']);
   expect(text('tbody th[scope="row"]')).toEqual(['qwen3:8b-q4_k_m GGUF · Q4_K_M · 1 file · 5.0 GiB', 'gemma3:4b-q8_0 GGUF · Q8_0 · 1 file · 4.0 GiB', 'qwen3:8b-q4_k_m GGUF · Q4_K_M · 1 file · 5.0 GiB']);
-  expect(text('tbody td:nth-of-type(1)')).toEqual(['Failed A file did not match its SHA-256 value.', 'Ready In memory · unloads after 15 min with no use', 'Downloading 40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left']);
+  expect(text('tbody td:nth-of-type(1)')).toEqual(['Failed A file did not match its SHA-256 value.', 'Runtime validated In memory · unloads after 15 min with no use', 'Downloading 40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left']);
   expect(document.querySelector('progress')?.getAttribute('value')).toBe('40');
 });
 
@@ -70,7 +70,7 @@ it('FIT-023: Pin on a copy that the machine has asks the hub, and the button the
   await Promise.resolve();
   flushSync();
   expect(calls.keeps).toEqual([['c-pop-gemma', true, 900]]);
-  expect(text('tbody td:nth-of-type(1)')).toContain('Ready In memory · pin asked');
+  expect(text('tbody td:nth-of-type(1)')).toContain('Runtime validated In memory · pin asked');
   expect(document.querySelector('button[aria-label="Unpin gemma3:4b-q8_0 on pop-os"]')).not.toBeNull();
 });
 
@@ -125,4 +125,45 @@ it('H97: details follow one copy and removal waits for its separate confirmation
   const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
   expect(dialog?.textContent).toContain('Remove qwen3:8b-q4_k_m from nas?');
   expect(calls.removals).toEqual([]);
+});
+
+it('H99: follows the fixed runtime result independently of file integrity and the observed load', async () => {
+  const id = 'c-pop-gemma';
+  const target = calls.copies.find((entry) => entry.id === id);
+  if (target === undefined) throw new Error('Fixture needs the loaded copy');
+  calls.copies = calls.copies.map((entry) => entry.id === id ? { ...target, state: 'DOWNLOADED', load: null } : entry);
+  const store = await open();
+  const details = document.querySelector<HTMLButtonElement>('button[aria-label="Details for gemma3:4b-q8_0 on pop-os"]');
+  if (details === null) throw new Error('Missing exact copy controls');
+  details.click();
+  flushSync();
+  const validate = () => [...document.querySelectorAll<HTMLButtonElement>('button')]
+    .find((button) => button.textContent.trim() === 'Validate runtime');
+  expect(validate()?.disabled).toBe(true);
+  expect(document.body.textContent).toContain('Load this copy before validating it.');
+
+  calls.copies = calls.copies.map((entry) => entry.id === id ? { ...entry, load: target.load } : entry);
+  await store.load(true);
+  flushSync();
+  expect(validate()?.disabled).toBe(false);
+  validate()?.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Validating runtime'));
+  expect(calls.validations).toEqual([id]);
+  expect(store.copies.find((entry) => entry.id === id)?.load).toEqual(target.load);
+  expect(store.copies.find((entry) => entry.id === 'c-pop-qwen')?.state).toBe('DOWNLOADING');
+
+  const combination = { copyId: id, deviceId: 'm-pop', runtime: 'llama_server', version: 'b8100', backend: 'cuda', state: 'DOWNLOADED' as const, validatedAt: null };
+  calls.combinations = [{ ...combination, deviceId: 'm-nas', version: 'other-version' }, combination];
+  calls.copies = calls.copies.map((entry) => entry.id === id ? { ...entry, reason: 'probe_failed' } : entry);
+  await store.load(true);
+  await vi.waitFor(() => expect(text('section header [role="status"]')).toContain('Failed'));
+  expect(document.body.textContent).toContain('b8100');
+  expect(document.body.textContent).not.toContain('other-version');
+  expect(document.body.textContent).toContain('Download reported complete');
+
+  calls.copies = calls.copies.map((entry) => entry.id === id ? { ...entry, reason: 'runtime_changed' } : entry);
+  calls.combinations = [{ ...combination, validatedAt: '2026-12-11T10:00:00Z' }];
+  await store.load(true);
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Previous pass'));
+  expect(text('section header [role="status"]')).toContain('Runtime changed');
 });

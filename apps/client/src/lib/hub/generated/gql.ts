@@ -214,6 +214,8 @@ type Documents = {
     "\n  query HostingModelScanTargets {\n    devicePolicies {\n      device { id name }\n      stopReason\n    }\n  }\n": typeof types.HostingModelScanTargetsDocument,
     "\n  query HostingModelScan($id: ID!) {\n    job(id: $id) { job { id type state endedAt } }\n  }\n": typeof types.HostingModelScanDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingUseFoundModelDocument,
+    "\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n": typeof types.HostingValidateModelCopyDocument,
+    "\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n": typeof types.HostingModelCombinationsDocument,
     "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!, $first: Int!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: $first) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": typeof types.HostingModelHubSearchDocument,
     "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": typeof types.HostingModelHubSettingsDocument,
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": typeof types.HostingSetModelHubCommunityDocument,
@@ -534,6 +536,8 @@ const documents: Documents = {
     "\n  query HostingModelScanTargets {\n    devicePolicies {\n      device { id name }\n      stopReason\n    }\n  }\n": types.HostingModelScanTargetsDocument,
     "\n  query HostingModelScan($id: ID!) {\n    job(id: $id) { job { id type state endedAt } }\n  }\n": types.HostingModelScanDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": types.HostingUseFoundModelDocument,
+    "\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n": types.HostingValidateModelCopyDocument,
+    "\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n": types.HostingModelCombinationsDocument,
     "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!, $first: Int!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: $first) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": types.HostingModelHubSearchDocument,
     "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": types.HostingModelHubSettingsDocument,
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": types.HostingSetModelHubCommunityDocument,
@@ -1468,6 +1472,14 @@ export function graphql(source: "\n  query HostingModelScan($id: ID!) {\n    job
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n"): (typeof documents)["\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n"): (typeof documents)["\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

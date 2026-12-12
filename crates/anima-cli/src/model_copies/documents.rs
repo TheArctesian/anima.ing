@@ -93,3 +93,12 @@ pub struct ModelCopyValidate;
     variables_derives = "Debug"
 )]
 pub struct ModelCombinations;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/model_copies/combination_reasons.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ModelCombinationReasons;

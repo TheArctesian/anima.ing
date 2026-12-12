@@ -9,7 +9,7 @@ it('HSE-013: one group for each machine by name, the copies by address, each wit
     ['pop-os', '2 models · 9.0 GiB'],
   ]);
   expect(groups[1]?.rows.map((row) => [row.address, row.state, row.what])).toEqual([
-    ['gemma3:4b-q8_0', 'Ready', 'GGUF · Q8_0 · 1 file · 4.0 GiB'],
+    ['gemma3:4b-q8_0', 'Runtime validated', 'GGUF · Q8_0 · 1 file · 4.0 GiB'],
     ['qwen3:8b-q4_k_m', 'Downloading', 'GGUF · Q4_K_M · 1 file · 5.0 GiB'],
   ]);
 });

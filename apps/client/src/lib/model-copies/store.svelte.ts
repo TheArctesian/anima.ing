@@ -1,6 +1,6 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
-import type { CopyCalls, FoundModel, ModelCopy, PullChoices } from './api';
+import type { CopyCalls, FoundModel, ModelCopy, PullChoices, RuntimeCombination, ValidationReceipt } from './api';
 import { withReasons } from './refusal';
 import { ModelScans } from './scans.svelte';
 import { KeptSort } from '$lib/hosting/toolbar/sort.svelte';
@@ -138,6 +138,20 @@ export class CopiesStore {
     if (result.ok) this.asked = { ...this.asked, [id]: pinned };
     else this.keepRefusal = result.error.message;
     return result;
+  }
+
+  async validateCopy(id: string): Promise<HubResult<ValidationReceipt>> {
+    const result = withReasons(await this.calls.validate(id));
+    if (result.ok && result.value.id === id) {
+      this.#generation += 1;
+      const { state, reason } = result.value;
+      this.copies = this.copies.map((copy) => copy.id === id ? { ...copy, state, reason } : copy);
+    }
+    return result;
+  }
+
+  combination(id: string, deviceId: string): Promise<HubResult<RuntimeCombination | null>> {
+    return this.calls.combination(id, deviceId);
   }
 
   /** R-444: uses a found model where it is; its copy joins the list and the model leaves the found list. */

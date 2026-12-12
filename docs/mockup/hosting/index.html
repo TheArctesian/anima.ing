@@ -1049,25 +1049,34 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       </li>
       <li class="tr group" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px"><span><b class="mono" style="color: var(--text)">pop-os</b> · 2 models · 9.0 GiB</span><span></span><span></span></li>
       <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
-        <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">gemma3:4b-q8_0</b><span class="sec">GGUF · Q8_0 · 1 file · 4.0 GiB</span></span>
-        <span class="cell2" style="gap: var(--space-1)"><span class="st up">Ready</span><span class="sec">In memory · unloads after 15 min with no use</span></span>
+        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="true" aria-controls="sample-model-copy">gemma3:4b-q8_0 ▾</button><span class="sec">GGUF · Q8_0 · 1 file · 4.0 GiB</span></span>
+        <span class="cell2" style="gap: var(--space-1)"><span class="st up">Runtime validated</span><span class="sec">In memory · unloads after 15 min with no use</span></span>
         <span class="r"><button class="btn quiet sm" type="button">Pin</button><button class="btn quiet sm" type="button">Remove</button></span>
       </li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
-        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="true" aria-controls="sample-model-copy">qwen3:8b-q4_k_m ▾</button><span class="sec">GGUF · Q4_K_M · 1 file · 5.0 GiB</span></span>
-        <span class="cell2" style="gap: var(--space-1)"><span class="st deg">Downloading</span><span style="display: block; height: 4px; border-radius: 2px; background: var(--border-subtle)"><span style="display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--accent)"></span></span><span class="sec">40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left</span></span>
-        <span class="r"><button class="btn quiet sm" type="button">Remove</button></span>
-      </li>
       <li id="sample-model-copy" style="padding: var(--space-3) var(--space-4); background: var(--surface-sunken)">
-        <section aria-label="qwen3:8b-q4_k_m on pop-os">
-          <b>qwen3:8b-q4_k_m on pop-os</b><span class="sec"> · Downloading</span>
+        <section aria-label="gemma3:4b-q8_0 on pop-os">
+          <b>gemma3:4b-q8_0 on pop-os</b><span class="sec"> · Runtime validated</span>
           <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2)">
-            <div><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-pop</code></dd></div>
-            <div><dt class="sec">Source</dt><dd style="margin: 0">unsloth/Qwen3-8B-GGUF</dd></div>
-            <div><dt class="sec">Files</dt><dd style="margin: 0">1 · 5.0 GiB</dd></div>
-            <div><dt class="sec">Transferred</dt><dd style="margin: 0">2.0 GiB of 5.0 GiB</dd></div>
+            <div><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-gemma</code></dd></div>
+            <div><dt class="sec">Source</dt><dd style="margin: 0">bartowski/gemma-3-4b-it-GGUF</dd></div>
+            <div><dt class="sec">Files</dt><dd style="margin: 0">1 · 4.0 GiB</dd></div>
+            <div><dt class="sec">File stage</dt><dd style="margin: 0">Download reported complete</dd></div>
+          </dl>
+          <p class="note">The pull checks file sizes and the library’s pinned SHA-256 values.</p>
+          <div class="toolbar"><b>Runtime validation</b><span>Passed</span><span class="grow"></span><button class="btn sm" type="button">Validate runtime</button></div>
+          <p class="note">The machine sends a fixed request to this copy’s runtime.</p>
+          <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2)">
+            <div><dt class="sec">Runtime</dt><dd style="margin: 0">llama_server</dd></div>
+            <div><dt class="sec">Version</dt><dd style="margin: 0">b8100</dd></div>
+            <div><dt class="sec">Backend</dt><dd style="margin: 0">cuda</dd></div>
+            <div><dt class="sec">Passed at</dt><dd style="margin: 0">Dec 11, 2:00 AM</dd></div>
           </dl>
         </section>
+      </li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
+        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="false">qwen3:8b-q4_k_m ▸</button><span class="sec">GGUF · Q4_K_M · 1 file · 5.0 GiB</span></span>
+        <span class="cell2" style="gap: var(--space-1)"><span class="st deg">Downloading</span><span style="display: block; height: 4px; border-radius: 2px; background: var(--border-subtle)"><span style="display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--accent)"></span></span><span class="sec">40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left</span></span>
+        <span class="r"><button class="btn quiet sm" type="button">Remove</button></span>
       </li>
     </ul>
     <p class="note">The list reads again by itself while a model waits, downloads or is removed.</p>
@@ -1096,7 +1105,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use in place. Find models asks the chosen machine, or all available machines, to read their allowed folders again. The scan receipt shows its job ID and the Hub state. Completion refreshes the found models. The names, machines and numbers are examples. H97 opens copy details from the variant row and names that machine in the removal confirmation.</figcaption>
+<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use in place. Find models asks the chosen machine, or all available machines, to read their allowed folders again. The scan receipt shows its job ID and the Hub state. Completion refreshes the found models. An open eligible copy separates its download file stage from runtime validation. The runtime uses a fixed request and records the observed result, version and hardware backend. A failed request keeps the downloaded files available. The names, machines and numbers are examples. H97 opens copy details from the variant row and names that machine in the removal confirmation.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">

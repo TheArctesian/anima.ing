@@ -15,6 +15,8 @@ const REPOSITORY: &str = "unsloth/Qwen3-8B-GGUF";
 const BYTES: f64 = 4_700_000_000.0;
 const HASH: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
+mod runtime_validation;
+
 fn listed() -> Value {
     json!({
         "name": "qwen3", "family": "qwen3", "parameterCount": 8_200_000_000.0,

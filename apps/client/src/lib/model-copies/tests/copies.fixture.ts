@@ -1,5 +1,5 @@
 import type { HubError, HubResult } from '$lib/hub/hub';
-import type { CopyCalls, FoundModel, ModelCopy, ModelScan, PullChoices } from '../api';
+import type { CopyCalls, FoundModel, ModelCopy, ModelScan, PullChoices, RuntimeCombination } from '../api';
 import { copy, COPIES, GIB } from '../fixtures/copies';
 
 export { copy, COPIES } from '../fixtures/copies';
@@ -47,6 +47,8 @@ export interface FakeCopies extends CopyCalls {
   readonly pulls: [string, string][];
   readonly removals: string[];
   readonly keeps: [string, boolean, number | null][];
+  readonly validations: string[];
+  combinations: RuntimeCombination[];
   /** The answer of the next Pin or Unpin; the default is a job. */
   keepFails: HubError | null;
   listAsked: number;
@@ -66,6 +68,8 @@ export function fakeCopies(): FakeCopies {
     pulls: [],
     removals: [],
     keeps: [],
+    validations: [],
+    combinations: [],
     keepFails: null,
     listAsked: 0,
     pullFails: null,
@@ -97,6 +101,11 @@ export function fakeCopies(): FakeCopies {
       if (model === undefined) return refused({ code: 'NOT_FOUND', message: 'The last model report of that machine lists no such model.' });
       return ok(copy({ id: `c-${key.slice(0, 4)}`, place: model.place, address: model.name, origin: 'FOUND', quantisation: '', repository: 'ollama', state: 'QUEUED' }));
     },
+    validate: (id) => {
+      fake.validations.push(id);
+      return ok({ id, state: 'VALIDATING' as const, reason: null });
+    },
+    combination: (id, deviceId) => ok(fake.combinations.find((value) => value.copyId === id && value.deviceId === deviceId) ?? null),
     keep: (id, pinned, idleSeconds) => {
       fake.keeps.push([id, pinned, idleSeconds]);
       return fake.keepFails === null ? ok(`job-keep-${id}`) : refused(fake.keepFails);
