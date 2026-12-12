@@ -119,12 +119,7 @@ function selectedHistory(form: NewKeyForm, now: Date, expiresAt: Date) {
   return checkHistoryGrants(form.grants ?? [], now, expiresAt);
 }
 
-/** Nothing is sent while there is a problem (D-23). */
-export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
-  const name = form.name.trim();
-  const expiresAt = expiryOf(form, now);
-  const problems = [nameProblem(name), madeForProblem(form.madeFor), expiryProblem(expiresAt, now)].filter((problem) => problem !== null);
-  if (problems.length > 0 || expiresAt === null || form.madeFor === null) return { ok: false, problems };
+function keyPermissions(form: NewKeyForm): NonNullable<ApiKeyInput['permissions']> {
   const permissions: NonNullable<ApiKeyInput['permissions']> = [];
   if (form.scope === 'WRITE') {
     if (form.deviceLease === true) permissions.push('DEVICE_LEASE');
@@ -132,6 +127,16 @@ export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
     if (form.hostingRouteRequest === true) permissions.push('HOSTING_ROUTE_REQUEST');
     if (form.hostingRouteRemovalRequest === true) permissions.push('HOSTING_ROUTE_REMOVAL_REQUEST');
   }
+  return permissions;
+}
+
+/** Nothing is sent while there is a problem (D-23). */
+export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
+  const name = form.name.trim();
+  const expiresAt = expiryOf(form, now);
+  const problems = [nameProblem(name), madeForProblem(form.madeFor), expiryProblem(expiresAt, now)].filter((problem) => problem !== null);
+  if (problems.length > 0 || expiresAt === null || form.madeFor === null) return { ok: false, problems };
+  const permissions = keyPermissions(form);
   const history = selectedHistory(form, now, expiresAt);
   if (typeof history === 'string') return { ok: false, problems: [{ field: 'history', message: history }] };
   const configuration = form.scope === 'WRITE' && form.madeFor === 'AGENT' && form.applicationConfiguration === true
