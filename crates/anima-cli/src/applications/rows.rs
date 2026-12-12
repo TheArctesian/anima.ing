@@ -30,6 +30,8 @@ pub(crate) struct Application {
     pub managed_application_id: Option<String>,
     pub name: String,
     pub kind: Kind,
+    /// Reported by the machine for a whole unmanaged Compose project. Null if unknown or inapplicable.
+    pub adopted: Option<bool>,
     pub state: String,
     pub container_count: usize,
     pub running_count: usize,
@@ -119,6 +121,7 @@ impl Identity {
             },
             name,
             kind,
+            adopted: adopted(kind, rows, whole_project),
             state: group_state(kind, rows, running_count, whole_project),
             container_count: rows.len(),
             running_count,
@@ -161,6 +164,16 @@ pub(super) fn applications(containers: Vec<Container>, machine: &Machine) -> Vec
         .collect();
     rows.sort_by(|a, b| (&a.name, &a.selection_id).cmp(&(&b.name, &b.selection_id)));
     rows
+}
+
+fn adopted(kind: Kind, rows: &[Container], whole_project: bool) -> Option<bool> {
+    if kind != Kind::Project || !whole_project {
+        return None;
+    }
+    let reported = rows[0].compose_adopted?;
+    rows.iter()
+        .all(|row| row.compose_adopted == Some(reported))
+        .then_some(reported)
 }
 
 fn group_state(kind: Kind, rows: &[Container], running: usize, whole_project: bool) -> String {

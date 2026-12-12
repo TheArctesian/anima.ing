@@ -11469,3 +11469,18 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-NEW-h90adoptedreceipt — Follow the same adopted Compose receipt in Anima Nightly (H90)
+
+Status: Open. Related: H90 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a disposable Hub and an approved test stack already adopted by its machine
+owner. Compare Application Show in the CLI and MCP with the selected project
+in Hosting. Use another project with only a Compose label or an incomplete
+machine report and verify it does not appear adopted.
+
+Ask the signed-in operator to Stop the test stack. Make the first status read
+fail in the test setup. Confirm the row retains the same request ID, device,
+project and observed progress. Read that receipt again and compare the
+terminal result through the CLI and MCP. Confirm Stop did not report running
+stack health and the status retry created no second action.

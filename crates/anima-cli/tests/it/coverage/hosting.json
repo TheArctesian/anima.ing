@@ -25,7 +25,7 @@
     {"task": "H87", "hub": ["Query.applicationSource", "Mutation.setApplicationFollow", "Mutation.applyPendingSource"], "cli": ["containers apply-source", "containers apply-follow", "containers apply-pending"], "mcp": ["anima_application_source"], "ui": "Repository source and pending revision", "state": "discovery", "gap": "Operator follow changes exist. Add scoped pending status and handoff."},
     {"task": "H88", "hub": ["Mutation.queueApplicationRemove", "Query.applicationRemove"], "cli": ["containers remove", "containers remove-status"], "mcp": ["anima_application_remove_status"], "ui": "Application Remove confirmation", "state": "discovery", "gap": "Restricted removal needs typed impact review and data retention verification"},
     {"task": "H89", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Approved saved-configuration and review flow pending"},
-    {"task": "H90", "hub": ["Query.containers"], "cli": [], "mcp": [], "ui": "Applications project inventory", "state": "discovery", "gap": "Reconcile H16 adopted-project controls and operator access"},
+    {"task": "H90", "hub": ["Query.containers", "Mutation.queueAdoptedApply", "Query.adoptedApply"], "cli": ["application list", "application show", "containers adopted", "containers adopted-status"], "mcp": ["anima_application_list", "anima_application_get", "anima_adopted_apply_status"], "ui": "Adopted Compose observation and exact action status retry", "state": "discovery", "gap": "Adoption stays with the machine owner and control stays with the operator. Agent control has no approved executor."},
     {"task": "H91", "hub": ["Query.applicationApply"], "cli": [], "mcp": [], "ui": "Deploy Compose and observed apply health", "state": "discovery", "gap": "Reconcile H19 kept-version image rollback and compare health"},
     {"task": "H92", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Bounded log follow and application resource history pending"},
     {"task": "H93", "hub": ["Query.libraryModels", "Query.libraryModel"], "cli": ["model list", "model show"], "mcp": ["anima_model_list", "anima_model_show"], "ui": "Models Library and variant detail", "state": "discovery", "gap": "Compare model publisher, license, hashes, sizes and variants"},
@@ -65,7 +65,6 @@
   ],
   "pending": [
     {"task": "H77", "hub": ["Query.applicationApplies"], "cli": ["containers applies", "containers apply-log"], "mcp": ["anima_application_applies"]},
-    {"task": "H90", "hub": ["Mutation.queueAdoptedApply", "Query.adoptedApply"], "cli": ["containers adopted", "containers adopted-status"], "mcp": ["anima_adopted_apply_status"]},
     {"task": "H91", "hub": ["Mutation.queueApplicationBack", "Query.applicationBack"], "cli": ["containers back", "containers back-status"], "mcp": ["anima_application_back", "anima_application_back_status"]}
   ],
   "sharedExclusions": {

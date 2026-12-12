@@ -178,3 +178,68 @@ async fn h78_search_uses_members_and_show_requires_the_exact_selection_on_one_de
     assert!(denied["structuredContent"].is_null());
     session.finish().await;
 }
+
+#[tokio::test]
+async fn h90_adoption_is_reported_only_for_the_whole_unmanaged_project() {
+    let mut case = fixture();
+    let machine = text(&case["readable"], "id").to_owned();
+    let member = case["containers"][0].clone();
+    let managed = case["managed"].clone();
+    let observed_rows = [
+        ("orchard", Some(true), Value::Null),
+        ("orchard", Some(true), Value::Null),
+        ("garden", Some(false), Value::Null),
+        ("shed", Some(true), Value::Null),
+        ("shed", None, Value::Null),
+        ("shadow", Some(true), Value::Null),
+        ("shadow", Some(true), managed),
+    ];
+    case["containers"] = Value::Array(
+        observed_rows
+            .into_iter()
+            .enumerate()
+            .map(|(index, (project, flag, managed))| {
+                let mut row = member.clone();
+                row["id"] = json!(format!("{index:064x}"));
+                row["composeProject"] = json!(project);
+                row["composeAdopted"] = json!(flag);
+                row["managedApplicationId"] = managed;
+                row
+            })
+            .collect(),
+    );
+    let hub = hub().await;
+    seed(&hub, &case);
+    let cli = command(&hub, &["list", "--device", &machine]).await;
+    assert_eq!(cli.code, 0, "{cli:?}");
+    let answer = cli.json();
+    let rows = answer["applications"].as_array().expect("application rows");
+    for (project, adopted) in [
+        ("orchard", Some(true)),
+        ("garden", Some(false)),
+        ("shed", None),
+        ("shadow", None),
+    ] {
+        let selection = format!("project:{project}");
+        let row = rows
+            .iter()
+            .find(|row| row["selectionId"] == selection)
+            .expect("the exact unmanaged group");
+        assert_eq!(row["adopted"], json!(adopted), "{selection}");
+        assert_eq!(row["deviceId"], machine);
+    }
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let result = session.call(LIST, json!({"device": machine})).await;
+    assert_eq!(observed(&result), &answer);
+    session.finish().await;
+    for request in hub
+        .seen()
+        .iter()
+        .filter(|request| request.operation == "ApplicationInventory")
+    {
+        assert!(request.query.contains("composeAdopted"));
+        assert!(!request.query.contains("composeAdoptedWorkingDir"));
+        assert!(!request.query.contains("composeAdoptedFiles"));
+    }
+}

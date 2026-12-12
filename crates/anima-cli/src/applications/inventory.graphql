@@ -7,5 +7,6 @@ query ApplicationInventory($deviceId: ID!) {
     managedApplicationId
     composeProject
     composeProjectState
+    composeAdopted
   }
 }

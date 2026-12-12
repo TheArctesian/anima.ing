@@ -192,10 +192,11 @@ function individualRow(place: Place, row: ContainerRow, container: Container | u
 
 /** HOST-030 and HOST-031: location and adoption metadata describe the complete Compose project. */
 function projectContext(members: readonly Container[]): Pick<ApplicationRow, 'folder' | 'files' | 'adopted' | 'adoptedFolder' | 'adoptedFiles'> {
+  const reported = members[0]?.composeAdopted ?? null;
   return {
     folder: members.find((container) => container.composeWorkingDir != null)?.composeWorkingDir ?? null,
     files: members.find((container) => container.composeFiles.length > 0)?.composeFiles ?? [],
-    adopted: members.find((container) => container.composeAdopted != null)?.composeAdopted ?? null,
+    adopted: members.every((container) => container.composeAdopted === reported) ? reported : null,
     adoptedFolder: members.find((container) => container.composeAdoptedWorkingDir != null)?.composeAdoptedWorkingDir ?? null,
     adoptedFiles: members.find((container) => container.composeAdoptedFiles.length > 0)?.composeAdoptedFiles ?? [],
   };

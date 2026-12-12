@@ -10,6 +10,8 @@ import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE } from '../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h78/', import.meta.url));
+const ADOPTED_FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h90/', import.meta.url));
+const adoptedReceipt = { id: 'paper-stop', deviceId: inventory.readable.id, project: 'paper', action: 'STOP', pull: false, state: 'finishing', reason: null, health: null };
 const refusal = 'Docker was not read: this machine has no SSH credential.';
 
 function containers() {
@@ -21,7 +23,7 @@ function containers() {
   }));
 }
 
-async function injectInventory(page: Page): Promise<void> {
+async function injectInventory(page: Page, withAdoptedProject = false): Promise<void> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
@@ -39,7 +41,7 @@ async function injectInventory(page: Page): Promise<void> {
         break;
       case 'Containers':
         await route.fulfill({ json: device === inventory.readable.id
-          ? { data: { containers: containers() } }
+          ? { data: { containers: withAdoptedProject ? adoptedInventory() : containers() } }
           : { data: null, errors: [{ message: refusal, extensions: { code: 'CONFLICT' } }] },
         });
         break;
@@ -56,6 +58,38 @@ async function injectInventory(page: Page): Promise<void> {
         await route.fallback();
     }
   });
+}
+
+function adoptedInventory() {
+  const rows = containers();
+  const seed = rows[0];
+  if (seed === undefined) throw new Error('The synthetic inventory needs a template row.');
+  return [...rows, { ...seed, id: 'e'.repeat(64), name: 'paper-web', managedApplicationId: null,
+    composeProject: 'paper', composeProjectState: 'RUNNING', composeAdopted: true }];
+}
+
+async function scriptAdoptedAction(page: Page): Promise<{ reads: string[]; queues: unknown[] }> {
+  const reads: string[] = [];
+  const queues: unknown[] = [];
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    const request = route.request().postDataJSON() as { query: string; variables: { id?: string; input?: unknown } };
+    const operation = getOperationAST(parse(request.query))?.name?.value;
+    if (operation === 'HostingQueueAdoptedApply') {
+      queues.push(request.variables.input);
+      await route.fulfill({ json: { data: { queueAdoptedApply: adoptedReceipt } } });
+    } else if (operation === 'HostingAdoptedApplyStatus') {
+      const id = request.variables.id;
+      expect(id).toBe(adoptedReceipt.id);
+      reads.push(id ?? '');
+      const json = reads.length === 1
+        ? { data: null, errors: [{ message: 'This receipt cannot be read yet.', extensions: { code: 'UNAVAILABLE' } }] }
+        : { data: { adoptedApply: { ...adoptedReceipt, state: 'done', health: 'not_waited' } } };
+      await route.fulfill({ json });
+    } else {
+      await route.fallback();
+    }
+  });
+  return { reads, queues };
 }
 
 const cases: readonly Mode[] = [
@@ -114,5 +148,40 @@ for (const mode of cases) {
       await managed.evaluate((row) => { row.scrollIntoView({ block: 'center' }); });
       await page.screenshot({ path: `${FOLDER}phone-light-detail.png` });
     }
+  });
+}
+
+for (const mode of cases) {
+  test(`H90 adopted Stop receipt at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
+    await page.setViewportSize({ width: mode.width, height: HEIGHT });
+    await page.emulateMedia({ colorScheme: mode.theme });
+    await page.context().addInitScript((settings) => {
+      for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+    }, storedSettings(mode));
+    await installDesktopShell(page.context(), EVERY_STATE);
+    await injectInventory(page, true);
+    const { reads, queues } = await scriptAdoptedAction(page);
+    await page.goto(`${HUB_ORIGIN}/hosting`);
+
+    await page.locator('tr[data-selection-id="project:paper"]').getByRole('button', { name: 'paper', exact: true }).press('Enter');
+    const detail = page.locator('div.adopted').filter({ has: page.getByRole('group', { name: 'Actions for paper' }) });
+    await expect(detail.getByText('Adopted at the machine')).toBeVisible();
+    await detail.getByRole('button', { name: 'Stop', exact: true }).press('Enter');
+    await expect(detail.getByRole('status')).toHaveText('Confirming that the stack stopped.');
+    await detail.getByRole('button', { name: 'Read status', exact: true }).press('Enter');
+    await expect(detail.getByRole('alert')).toHaveText('The result of the action is unavailable. Read the same receipt again.');
+    await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    mkdirSync(ADOPTED_FOLDER, { recursive: true });
+    await detail.scrollIntoViewIfNeeded();
+    await page.screenshot({ animations: 'disabled', path: `${ADOPTED_FOLDER}${mode.folder}-retry.png` });
+
+    await detail.getByRole('button', { name: 'Read status again', exact: true }).press('Enter');
+    await expect(detail.getByRole('status')).toHaveText('Stopped. Anima did not wait for its health.');
+    await expect(detail.getByRole('status')).toBeFocused();
+    expect(reads).toEqual([adoptedReceipt.id, adoptedReceipt.id]);
+    expect(queues).toEqual([{ deviceId: inventory.readable.id, project: 'paper', action: 'STOP', pull: false }]);
+    await page.screenshot({ animations: 'disabled', path: `${ADOPTED_FOLDER}${mode.folder}-result.png` });
   });
 }
