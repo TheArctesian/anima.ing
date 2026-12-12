@@ -122,24 +122,13 @@ it('HSE-022: Install from the catalogue of a machine with nothing installed asks
   expect(asked).toEqual(['m-mini']);
 });
 
-it('queues a confirmed container action for the exact device and refreshes only after completion', async () => {
-  const queue = vi.fn(calls.actions.queue);
-  const status = vi.fn(calls.actions.status);
-  await open({
-    ...calls,
-    containers: async (device) => {
-      const result = await calls.containers(device);
-      return result.ok && device === 'm-pop'
-        ? { ok: true, value: result.value.map((container) => ({ ...container, actionsAvailable: true })) }
-        : result;
-    },
-    actions: { queue, status },
-  });
-  vi.useFakeTimers();
-  const button = (label: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((each) =>
-    each.getAttribute('aria-label') === label || each.textContent?.trim() === label);
-  expect(button('Actions for samba')).toBeUndefined();
-  button('Actions for watchtower')?.click();
+function actionButton(label: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    button.getAttribute('aria-label') === label || button.textContent?.trim() === label);
+}
+
+function confirmRestart(): void {
+  actionButton('Actions for watchtower')?.click();
   flushSync();
   expect(document.querySelector('[role="dialog"]')?.textContent).toContain('watchtower on pop-os');
   const action = document.querySelector<HTMLSelectElement>('[role="dialog"] select');
@@ -147,18 +136,83 @@ it('queues a confirmed container action for the exact device and refreshes only 
   action.value = 'RESTART';
   action.dispatchEvent(new Event('change', { bubbles: true }));
   flushSync();
-  button('Queue restart')?.click();
+  actionButton('Queue restart')?.click();
+}
+
+it('H81 keeps exact action completion separate from newly observed health', async () => {
+  const queue = vi.fn(calls.actions.queue);
+  const status = vi.fn(calls.actions.status);
+  let afterAction = false;
+  await open({
+    ...calls,
+    containers: async (device) => {
+      const result = await calls.containers(device);
+      if (!result.ok || device !== 'm-pop') return result;
+      return { ok: true, value: result.value.map((item) => ({ ...item, actionsAvailable: true,
+        ...(afterAction && item.id === 'c'.repeat(64) ? { health: 'UNHEALTHY' as const, status: 'Up 1 second (unhealthy)' } : {}),
+      })) };
+    },
+    actions: { queue, status },
+  });
+  vi.useFakeTimers();
+  expect(actionButton('Actions for samba')).toBeUndefined();
+  confirmRestart();
   await Promise.resolve();
   flushSync();
   expect(queue).toHaveBeenCalledExactlyOnceWith('m-pop', 'c'.repeat(64), 'RESTART');
   expect(document.querySelector('[role="status"]')?.textContent).toContain('Queued');
   expect(calls.containersAsked.filter((id) => id === 'm-pop')).toHaveLength(1);
 
+  afterAction = true;
   await vi.advanceTimersByTimeAsync(2500);
   flushSync();
   expect(status).toHaveBeenCalledExactlyOnceWith('action-1');
   expect(document.querySelector('[role="status"]')?.textContent).toContain('Completed.');
+  expect(document.querySelector('[aria-label="Current container health"]')?.textContent).toContain('Unhealthy');
   expect(calls.containersAsked.filter((id) => id === 'm-pop')).toHaveLength(2);
+});
+
+it('H81 retains the receipt through a refused health read and an absent exact container', async () => {
+  const queue = vi.fn(calls.actions.queue);
+  const status = vi.fn(calls.actions.status).mockResolvedValue({ ok: true, value: { id: 'action-1', state: 'failed', reason: 'protected' } });
+  let afterAction = false;
+  await open({
+    ...calls,
+    containers: async (device) => {
+      const result = await calls.containers(device);
+      if (!result.ok || device !== 'm-pop') return result;
+      return { ok: true, value: afterAction ? [] : result.value.map((item) => ({ ...item, actionsAvailable: true })) };
+    },
+    actions: { queue, status },
+  });
+  vi.useFakeTimers();
+  confirmRestart();
+  await Promise.resolve();
+  calls.failing['m-pop'] = 'The device could not be reached.';
+  afterAction = true;
+  await vi.advanceTimersByTimeAsync(2500);
+  flushSync();
+  const dialog = document.querySelector('[role="dialog"]');
+  expect(dialog?.textContent).toContain('action-1');
+  expect(dialog?.textContent).toContain('This container is protected');
+  expect(dialog?.querySelector('[role="alert"]')?.textContent).toContain('The device could not be reached.');
+
+  delete calls.failing['m-pop'];
+  const retry = actionButton('Read health again');
+  retry?.click();
+  retry?.click();
+  flushSync();
+  expect(retry?.getAttribute('aria-busy')).toBe('true');
+  expect(calls.containersAsked.filter((id) => id === 'm-pop')).toHaveLength(3);
+  await vi.advanceTimersByTimeAsync(0);
+  flushSync();
+  expect(dialog?.textContent).toContain('The device no longer lists this container ID.');
+  expect(queue).toHaveBeenCalledTimes(1);
+  expect(status).toHaveBeenCalledTimes(1);
+  actionButton('Close')?.click();
+  await vi.advanceTimersByTimeAsync(500);
+  flushSync();
+  expect(document.activeElement).toBe(document.querySelector('table'));
 });
 
 it('H78 opens the managed selection without taking unrelated members of the same Compose project', async () => {

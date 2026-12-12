@@ -1,0 +1,130 @@
+{
+  "machines": [
+    {
+      "id": "0190a000-0000-7000-8002-000000000083",
+      "name": "atlas"
+    },
+    {
+      "id": "0190a000-0000-7000-8002-000000000084",
+      "name": "birch"
+    }
+  ],
+  "containers": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "paper-web",
+      "image": "docker.io/library/nginx:1.27",
+      "state": "RUNNING",
+      "status": "Up 1 hour",
+      "health": "HEALTHY",
+      "ports": [
+        "0.0.0.0:8080->80/tcp",
+        "443/tcp"
+      ],
+      "createdAt": null,
+      "actionsAvailable": false,
+      "managedApplicationId": null,
+      "composeProject": "paper",
+      "composeService": "web",
+      "composeProjectState": "RUNNING",
+      "composeWorkingDir": null,
+      "composeFiles": [],
+      "composeAdopted": false,
+      "composeAdoptedWorkingDir": null,
+      "composeAdoptedFiles": []
+    },
+    {
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "paper-cache",
+      "image": "docker.io/library/redis:7",
+      "state": "RUNNING",
+      "status": "Up 1 hour",
+      "health": "HEALTHY",
+      "ports": [],
+      "createdAt": null,
+      "actionsAvailable": false,
+      "managedApplicationId": null,
+      "composeProject": "paper",
+      "composeService": "cache",
+      "composeProjectState": "RUNNING",
+      "composeWorkingDir": null,
+      "composeFiles": [],
+      "composeAdopted": false,
+      "composeAdoptedWorkingDir": null,
+      "composeAdoptedFiles": []
+    },
+    {
+      "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "name": "paper-worker",
+      "image": "ghcr.io/demo/paper-worker:1.27",
+      "state": "RUNNING",
+      "status": "Up 1 hour",
+      "health": "HEALTHY",
+      "ports": [],
+      "createdAt": null,
+      "actionsAvailable": false,
+      "managedApplicationId": null,
+      "composeProject": "paper",
+      "composeService": "worker",
+      "composeProjectState": "RUNNING",
+      "composeWorkingDir": null,
+      "composeFiles": [],
+      "composeAdopted": false,
+      "composeAdoptedWorkingDir": null,
+      "composeAdoptedFiles": []
+    }
+  ],
+  "updates": [
+    {
+      "containerId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "container": "paper-web",
+      "image": "docker.io/library/nginx:1.27",
+      "state": "NEWER_IMAGE",
+      "reason": null,
+      "localDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "registryDigest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "containerId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "container": "paper-cache",
+      "image": "docker.io/library/redis:7",
+      "state": "NOT_KNOWN",
+      "reason": "REGISTRY_NOT_READ",
+      "localDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "registryDigest": null
+    },
+    {
+      "containerId": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "container": "paper-worker",
+      "image": "ghcr.io/demo/paper-worker:1.27",
+      "state": "UP_TO_DATE",
+      "reason": null,
+      "localDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "registryDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "networks": [
+    {
+      "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "name": "paper_front",
+      "driver": "bridge",
+      "scope": "local",
+      "internal": false,
+      "containers": [
+        "paper-web",
+        "paper-worker"
+      ]
+    },
+    {
+      "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "name": "paper_shadow",
+      "driver": "bridge",
+      "scope": "local",
+      "internal": true,
+      "containers": [
+        "paper-web-shadow",
+        "paper-cache"
+      ]
+    }
+  ]
+}
