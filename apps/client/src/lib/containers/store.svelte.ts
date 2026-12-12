@@ -17,6 +17,7 @@ export class ContainersStore {
   detailStatus = $state<ReadStatus>('idle');
   detailProblem = $state('');
   detail = $state.raw<ContainerDetail | null>(null);
+  detailReadAt = $state<number | null>(null);
 
   #detailGeneration = 0;
   #logGeneration = 0;
@@ -34,6 +35,7 @@ export class ContainersStore {
     this.selected = id;
     this.shown = 'detail';
     this.detail = null;
+    this.detailReadAt = null;
     await this.readDetail();
   }
 
@@ -50,6 +52,7 @@ export class ContainersStore {
       return;
     }
     this.detail = result.value;
+    this.detailReadAt = Date.now();
     this.detailProblem = '';
     this.detailStatus = 'ready';
   }
@@ -81,6 +84,7 @@ export class ContainersStore {
     this.#logGeneration += 1;
     this.#detailGeneration += 1;
     this.detail = null;
+    this.detailReadAt = null;
     this.detailStatus = 'idle';
     this.detailProblem = '';
     this.selected = null;

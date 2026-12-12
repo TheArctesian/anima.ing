@@ -52,7 +52,7 @@
 {#snippet install()}<a class="install" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/snippet}
 
 <HostingOverview hosting={store} {routes} now={new Date()} onshow={(id, row) => void show(id, row)} />
-<HostingList {store} showConnections oninstall={(id) => { machine = id; picking = true; }} />
+<HostingList {store} showConnections canReadUsage oninstall={(id) => { machine = id; picking = true; }} />
 <CataloguePicker store={catalogue} machines={store.places} bind:machine open={picking} onClose={() => { picking = false; }} />
 
 <style>
