@@ -8847,3 +8847,22 @@ tool uses the sign-in of the command line and starts none. Settings on a hosted 
 "Plan and usage" of HM-T39: through the path of the gateway in a browser and through the route of the site in the
 application. No figure passes through the hub, and no route of the site or of the pool is added for the figures. Task
 HM-T68 builds it. Not decided: where the price of the plan comes from (HM-D43).
+
+## R-NEW-hubprice — The pool gives the price of the plan of each hub in its answer of use (HM-D43)
+
+Operator, 2026-12-11, relayed by the operator's session "Paid plan launch setup" from its chat, not first-hand in the
+session that records it. The session that builds HM-T68 of [hosted-mode.md](proposals/hosted-mode.md) wrote the question
+with a recommendation, and the relay quoted the answer word for word.
+
+The question: where do Settings, `anima billing` and the MCP tool of HM-T68 get the price of the plan? The answer of the
+pool ([account-usage.md](../contracts/account-usage.md)) gave the amount of the month so far, not the price of a month
+of the plan, and this repository may not hold a price (R-434). Three options were shown: (A) the pool adds the price of a
+month of the plan of each hub to its answer, from the list of prices that it bills with, and the site passes it on,
+recommended; (B) the site adds the price to its route from the copy of its checkout, which a browser does not read,
+because the browser reads the answer of the pool through the gateway; (C) the hub shows no price and sends the person to
+the page of the account. The operator answered "A, from the pool".
+
+Thus: the answer of use of the pool gives, for each hub, the price of a month of its plan, from the same list of prices
+that makes the invoice. The site passes it on unchanged, so a browser and the application read the same price. The price
+stays out of this repository: the hub shows the figure that the answer gives. The change is in the private pool service;
+it is merged and deployed only at the operator's word. HM-D43 is decided.
