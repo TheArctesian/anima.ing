@@ -1,5 +1,5 @@
 use chrono::{DateTime, TimeDelta, Utc};
-use sqlx::{FromRow, PgPool};
+use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;
 
 use crate::{
@@ -7,11 +7,18 @@ use crate::{
     ids::{OperatorId, TokenId},
 };
 
+const LIFETIME: TimeDelta = TimeDelta::minutes(30);
+
 #[derive(Clone, Copy)]
 pub(super) struct Principal {
     pub operator: OperatorId,
     pub requester: TokenId,
     pub browser: bool,
+}
+
+pub(super) struct Selection<'a> {
+    pub id: Uuid,
+    pub zone: &'a str,
 }
 
 #[derive(FromRow)]
@@ -81,7 +88,6 @@ pub(super) async fn prepare(
     who: Principal,
     zone: Option<&str>,
     now: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
 ) -> Result<Request, Error> {
     let mut tx = db.begin().await?;
     sqlx::query_scalar::<_, Uuid>("select id from access.operators where id = $1 for update")
@@ -114,7 +120,7 @@ pub(super) async fn prepare(
     .bind(who.requester)
     .bind(zone)
     .bind(now)
-    .bind(expires_at)
+    .bind(now + LIFETIME)
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -153,26 +159,19 @@ pub(super) async fn zones(db: &PgPool, who: Principal) -> Result<Vec<Request>, E
     .await?)
 }
 
-pub(super) async fn select(
-    db: &PgPool,
-    who: Principal,
-    id: Uuid,
-    zone: &str,
-    clock: &dyn Clock,
-) -> Result<Request, Error> {
-    let mut tx = db.begin().await?;
+async fn lock_tokens(db: &mut PgConnection, who: Principal, id: Uuid) -> Result<Vec<Token>, Error> {
     let requester = sqlx::query_scalar::<_, Option<TokenId>>(
         "select case when zone is null then requester_id end from hosting_domains.requests
          where operator_id = $1 and id = $2",
     )
     .bind(who.operator)
     .bind(id)
-    .fetch_optional(&mut *tx)
+    .fetch_optional(&mut *db)
     .await?
     .ok_or(Error::Missing)?;
     // Token deletion clears the draft's foreign key, so both operations lock tokens before
     // the request. Sorting also orders the locks when a browser reviews its own request.
-    let tokens = sqlx::query_as::<_, Token>(
+    Ok(sqlx::query_as::<_, Token>(
         "select id, kind, scope, expires_at, idle_seconds, last_used_at, permissions
          from access.api_tokens where operator_id = $1 and (id = $2 or id = $3)
          order by id for share",
@@ -180,8 +179,19 @@ pub(super) async fn select(
     .bind(who.operator)
     .bind(who.requester)
     .bind(requester)
-    .fetch_all(&mut *tx)
-    .await?;
+    .fetch_all(db)
+    .await?)
+}
+
+pub(super) async fn select(
+    db: &PgPool,
+    who: Principal,
+    selection: Selection<'_>,
+    clock: &dyn Clock,
+) -> Result<Request, Error> {
+    let Selection { id, zone } = selection;
+    let mut tx = db.begin().await?;
+    let tokens = lock_tokens(&mut tx, who, id).await?;
     let row = sqlx::query_as::<_, Request>(
         "select id, requester_id, proposed_zone, zone, expires_at, selected_at from hosting_domains.requests
          where operator_id = $1 and id = $2 for update",

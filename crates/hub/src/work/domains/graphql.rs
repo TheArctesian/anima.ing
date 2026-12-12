@@ -1,17 +1,20 @@
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the async-graphql Enum derive generates async trait impls"
+)]
+
 use std::sync::Arc;
 
 use async_graphql::{Context, Enum, ID, InputObject, Object, Result, SimpleObject};
-use chrono::{DateTime, TimeDelta, Utc};
+use chrono::{DateTime, Utc};
 
-use super::store::{self, Error, Principal, Request};
+use super::store::{self, Error, Principal, Request, Selection};
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     clock::Clock,
     fleet::access::{Authenticated, SameOrigin, Scope, operator_only},
     work::routes::names::{NameRules, RouteName},
 };
-
-const LIFETIME: TimeDelta = TimeDelta::minutes(30);
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum)]
 enum HostingDomainProvider {
@@ -139,15 +142,9 @@ impl Mutation {
         }
         let zone = input.zone.as_deref().map(normalize).transpose()?;
         let now = now(ctx)?;
-        let row = store::prepare(
-            pool(ctx)?,
-            who,
-            zone.as_ref().map(RouteName::as_str),
-            now,
-            now + LIFETIME,
-        )
-        .await
-        .map_err(to_graphql)?;
+        let row = store::prepare(pool(ctx)?, who, zone.as_ref().map(RouteName::as_str), now)
+            .await
+            .map_err(to_graphql)?;
         Ok(HostingDomainConnection::new(row, now))
     }
 
@@ -169,7 +166,11 @@ impl Mutation {
         let id = id.parse().map_err(|_| to_graphql(Error::Missing))?;
         let zone = normalize(&zone)?;
         let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?;
-        let row = store::select(pool(ctx)?, who, id, zone.as_str(), clock.as_ref())
+        let selection = Selection {
+            id,
+            zone: zone.as_str(),
+        };
+        let row = store::select(pool(ctx)?, who, selection, clock.as_ref())
             .await
             .map_err(to_graphql)?;
         Ok(HostingDomainConnection::new(row, clock.now()))
