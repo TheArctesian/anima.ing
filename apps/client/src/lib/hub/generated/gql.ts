@@ -239,6 +239,7 @@ type Documents = {
     "mutation ApproveHostingReview($input: HostingApprovalInput!) {\n  approveHostingRequest(input: $input) { id entryId entryName entryVersion deviceId deviceName recipeRevision revision state blocker expiresAt needsOpenToNetwork jobId applicationId jobState }\n}": typeof types.ApproveHostingReviewDocument,
     "query HostingInstallObservation($id: ID!) {\n  applicationApply(id: $id) { id applicationId deviceId state health }\n}": typeof types.HostingInstallObservationDocument,
     "\n  query HostingRecordedApplicationSource($applicationId: ID!) {\n    applicationSource(applicationId: $applicationId) {\n      applicationId repository path branch commit follow pending held checkedAt problem\n    }\n  }\n": typeof types.HostingRecordedApplicationSourceDocument,
+    "\n  query HostingAppliedRepositorySource($applicationId: ID!, $deviceId: ID!) {\n    applicationAppliedSource(applicationId: $applicationId, deviceId: $deviceId) {\n      commit settledAt\n    }\n  }\n": typeof types.HostingAppliedRepositorySourceDocument,
     "\n  query HostingVolumeDetail($deviceId: ID!) {\n    containerStorage(deviceId: $deviceId) {\n      volumes {\n        name\n        driver\n        size\n        containerCount\n        containers\n        observedConsumers { containerId name }\n      }\n    }\n  }\n": typeof types.HostingVolumeDetailDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": typeof types.LinkDevicesDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": typeof types.LinkRelayDocument,
@@ -614,6 +615,7 @@ const documents: Documents = {
     "mutation ApproveHostingReview($input: HostingApprovalInput!) {\n  approveHostingRequest(input: $input) { id entryId entryName entryVersion deviceId deviceName recipeRevision revision state blocker expiresAt needsOpenToNetwork jobId applicationId jobState }\n}": types.ApproveHostingReviewDocument,
     "query HostingInstallObservation($id: ID!) {\n  applicationApply(id: $id) { id applicationId deviceId state health }\n}": types.HostingInstallObservationDocument,
     "\n  query HostingRecordedApplicationSource($applicationId: ID!) {\n    applicationSource(applicationId: $applicationId) {\n      applicationId repository path branch commit follow pending held checkedAt problem\n    }\n  }\n": types.HostingRecordedApplicationSourceDocument,
+    "\n  query HostingAppliedRepositorySource($applicationId: ID!, $deviceId: ID!) {\n    applicationAppliedSource(applicationId: $applicationId, deviceId: $deviceId) {\n      commit settledAt\n    }\n  }\n": types.HostingAppliedRepositorySourceDocument,
     "\n  query HostingVolumeDetail($deviceId: ID!) {\n    containerStorage(deviceId: $deviceId) {\n      volumes {\n        name\n        driver\n        size\n        containerCount\n        containers\n        observedConsumers { containerId name }\n      }\n    }\n  }\n": types.HostingVolumeDetailDocument,
     "\n  query LinkDevices {\n    linkDevices {\n      key\n      fingerprint\n      name\n      address\n      path\n      relay\n      expiresAt\n      streams\n    }\n  }\n": types.LinkDevicesDocument,
     "\n  query LinkRelay {\n    linkRelay {\n      relay {\n        name\n        nodes\n        kind\n      }\n      next {\n        name\n        nodes\n        kind\n      }\n      moveStartedAt\n    }\n  }\n": types.LinkRelayDocument,
@@ -1678,6 +1680,10 @@ export function graphql(source: "query HostingInstallObservation($id: ID!) {\n  
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingRecordedApplicationSource($applicationId: ID!) {\n    applicationSource(applicationId: $applicationId) {\n      applicationId repository path branch commit follow pending held checkedAt problem\n    }\n  }\n"): (typeof documents)["\n  query HostingRecordedApplicationSource($applicationId: ID!) {\n    applicationSource(applicationId: $applicationId) {\n      applicationId repository path branch commit follow pending held checkedAt problem\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingAppliedRepositorySource($applicationId: ID!, $deviceId: ID!) {\n    applicationAppliedSource(applicationId: $applicationId, deviceId: $deviceId) {\n      commit settledAt\n    }\n  }\n"): (typeof documents)["\n  query HostingAppliedRepositorySource($applicationId: ID!, $deviceId: ID!) {\n    applicationAppliedSource(applicationId: $applicationId, deviceId: $deviceId) {\n      commit settledAt\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
