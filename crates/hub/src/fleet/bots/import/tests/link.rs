@@ -3,6 +3,7 @@
 
 use proptest::prelude::*;
 
+use crate::fleet::bots::import::Source;
 use crate::fleet::bots::import::link::{Kind, Link, parse};
 
 #[test]
@@ -72,10 +73,9 @@ proptest! {
 }
 
 /// R-NEW-importfolders (OD-THR161): an API key reads only the folder of an agent or a workflow,
-/// and only the fixed files of a profile or a package; a login token is not limited here.
+/// and a file of the source directly in it; a login token is not limited here.
 #[test]
-fn r_importfolders_an_api_key_reads_only_the_folder_or_the_files_of_its_source() {
-    use crate::fleet::bots::import::Source;
+fn r_importfolders_an_api_key_reads_only_the_folder_of_an_agent_or_a_workflow() {
     let agents = [
         (Source::ClaudeCodeAgent, ".claude/agents", "review.md"),
         (Source::CodexAgent, ".codex/agents", "review.toml"),
@@ -85,46 +85,50 @@ fn r_importfolders_an_api_key_reads_only_the_folder_or_the_files_of_its_source()
         (Source::OpencodeAgent, ".opencode/agents", "review.md"),
     ];
     for (source, folder, file) in agents {
-        assert!(source.key_may_read(folder, false), "{source:?}");
-        assert!(
-            source.key_may_read(&format!("apps/web/{folder}"), false),
-            "{source:?}"
-        );
-        assert!(
-            source.key_may_read(&format!("{folder}/{file}"), true),
-            "{source:?}"
-        );
-        for (path, is_file) in [
-            ("", false),
-            ("docs", false),
-            ("docs/runbook.md", true),
-            (&format!("{folder}/deeper/{file}") as &str, true),
-            (&format!("x{folder}/{file}"), true),
-            (&format!("{folder}/notes.txt"), true),
-            (folder, true),
-        ] {
-            assert!(!source.key_may_read(path, is_file), "{source:?} {path}");
+        let inside = [
+            (folder.to_owned(), false),
+            (format!("apps/web/{folder}"), false),
+            (format!("{folder}/{file}"), true),
+        ];
+        let outside = [
+            (String::new(), false),
+            ("docs".to_owned(), false),
+            ("docs/runbook.md".to_owned(), true),
+            (format!("{folder}/deeper/{file}"), true),
+            (format!("x{folder}/{file}"), true),
+            (format!("{folder}/notes.txt"), true),
+            (folder.to_owned(), true),
+        ];
+        let read = |(path, file): &(String, bool)| source.key_may_read(path, *file);
+        assert!(inside.iter().all(read), "{source:?}");
+        assert!(!outside.iter().any(read), "{source:?}");
+    }
+}
+
+/// R-NEW-importfolders: for a profile or a package, a folder (the hub reads only its fixed files)
+/// or one of its fixed files; no Anima bot file, which has no fixed place.
+#[test]
+fn r_importfolders_an_api_key_reads_only_the_fixed_files_of_a_profile_or_a_package() {
+    let (h, c, o) = (Source::Hermes, Source::Openclaw, Source::Orca);
+    let cases = [
+        (vec![h, c, o], "", false, true),
+        (vec![h, c, o], "profiles/work", false, true),
+        (vec![h, c, o], "profiles/work/SOUL.md", true, true),
+        (vec![h, c, o], "docs/runbook.md", true, false),
+        (vec![h, c, o], "SOUL.md.bak", true, false),
+        (vec![h, c], "p/cron/jobs.json", true, true),
+        (vec![h, c], "p/xcron/jobs.json", true, false),
+        (vec![h, c], "p/config.json", true, false),
+        (vec![c], "IDENTITY.md", true, true),
+        (vec![h], "IDENTITY.md", true, false),
+        (vec![o], "dev.orca.bot-sharing/bot.json", true, true),
+        (vec![o], "bot.json", true, false),
+        (vec![Source::Anima], "", false, false),
+        (vec![Source::Anima], "bots/triage.json", true, false),
+    ];
+    for (sources, path, file, may) in cases {
+        for source in sources {
+            assert_eq!(source.key_may_read(path, file), may, "{source:?} {path}");
         }
     }
-    for source in [Source::Hermes, Source::Openclaw, Source::Orca] {
-        assert!(source.key_may_read("", false), "{source:?}");
-        assert!(source.key_may_read("profiles/work", false), "{source:?}");
-        assert!(
-            source.key_may_read("profiles/work/SOUL.md", true),
-            "{source:?}"
-        );
-        assert!(!source.key_may_read("docs/runbook.md", true), "{source:?}");
-        assert!(!source.key_may_read("SOUL.md.bak", true), "{source:?}");
-    }
-    for source in [Source::Hermes, Source::Openclaw] {
-        assert!(source.key_may_read("p/cron/jobs.json", true));
-        assert!(!source.key_may_read("p/xcron/jobs.json", true));
-        assert!(!source.key_may_read("p/config.json", true));
-    }
-    assert!(Source::Openclaw.key_may_read("IDENTITY.md", true));
-    assert!(!Source::Hermes.key_may_read("IDENTITY.md", true));
-    assert!(Source::Orca.key_may_read("dev.orca.bot-sharing/bot.json", true));
-    assert!(!Source::Orca.key_may_read("bot.json", true));
-    assert!(!Source::Anima.key_may_read("", false));
-    assert!(!Source::Anima.key_may_read("bots/triage.json", true));
 }
