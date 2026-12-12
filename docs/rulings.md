@@ -8819,3 +8819,23 @@ write. OFR-069 names Cloudflare as the email supplier on the Privacy page. Not d
 such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.ing` as they are, is proposed. Not checked:
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
+
+## R-831 — Scoped Hosting handoff contract
+
+The operator chose “Approve the reviewed handoff contract” on a question card in the
+coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
+[the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+An opted-in agent may prepare a typed request and read its own scoped result.
+Self-hosted execution requires the separate signed-in browser, an exact revision, a
+fresh one-use TOTP code and an atomic action receipt. Review each real executor and
+result before enabling it. Hosted execution awaits approved action-bound approval.
+
+## R-830 — Manual verification and Cloudflare provider scope
+
+The operator chose “Approve manual first and require scope evidence” on a question card
+in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
+part of [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+Build manual verification first. Enable read-only provider enrollment only after the
+security review accepts evidence of scope limited to the selected zone. An opted-in
+agent can prepare and read its own request. The operator enrolls the credential.
+Live provider changes and public route consent each require their separate approval.
