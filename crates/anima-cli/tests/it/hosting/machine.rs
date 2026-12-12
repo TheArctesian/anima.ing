@@ -124,7 +124,7 @@ async fn h70_machine_preserves_device_scoped_volume_name_and_missing_usage() {
     let hub = hub().await;
     seed(&hub);
     hub.answer_device("HostingMachineStorage", DEVICE, data(json!({"containerStorage": {
-        "volumes": [],
+        "volumes": [{"name": "atlas-data", "driver": "local", "size": "48 MB", "containerCount": null}],
         "usage": [{"type": "Build Cache", "size": "N/A", "totalCount": 0, "activeCount": 0, "reclaimable": ""}],
     }})));
     let cli = Anima::new()
