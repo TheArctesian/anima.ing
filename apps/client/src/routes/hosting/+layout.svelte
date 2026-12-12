@@ -10,7 +10,7 @@
 
   const { children }: { children: Snippet } = $props();
   const current = $derived(sectionOf(page.url.pathname));
-  const detailPage = $derived(page.route.id === '/hosting/requests/[request]' || page.route.id === '/hosting/install-history' || page.route.id === '/hosting/routes/requests/[request]');
+  const detailPage = $derived(page.route.id === '/hosting/requests/[request]' || page.route.id === '/hosting/install-history' || page.route.id === '/hosting/routes/requests/[request]' || page.route.id === '/hosting/catalogue/settings/[entry]' || page.route.id === '/hosting/catalogue/overrides/[request]');
   const head = provideHead();
 </script>
 

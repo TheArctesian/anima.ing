@@ -1349,6 +1349,30 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 10, dark, 1280 px: Install from the catalogue on the group of a machine with nothing installed (mini, Frame 1) opens the Catalogue as a picker with that machine chosen (HSE-022, task H55). The rows, the search and the arrow keys are those of Frame 4; Machine changes the machine, and the button of the selected entry says where it installs. Install queues the entry on the chosen machine, and the line under the head follows the apply (task H60); PostgreSQL, a database, stays off with its reason until task H6. Search, Tier, Class and Tag keep the same rules as Frame 4. The picker keeps the chosen machine and leaves out Featured recipes. Target plan reads the chosen machine and recipe on demand. A failed Docker read is unknown and leaves the Install control separate (H73).</figcaption>
 </figure>
 <figure>
+<div class="v2" data-theme="dark" style="max-width: 940px; padding: var(--space-5)">
+  <div class="head"><h2>Configure Relay</h2><p class="sec">Recipe 1.2 · New managed application</p></div>
+  <section class="pane" aria-label="Machine and settings" style="padding: var(--space-5)">
+    <dl class="facts">
+      <dt>Machine</dt><dd>Atlas Lab</dd>
+      <dt>Loopback host port</dt><dd><code>41001</code> · TCP loopback</dd>
+      <dt>Display details</dt><dd>On</dd>
+    </dl>
+    <div class="acts"><button class="btn go" type="button">Preview exact settings</button></div>
+  </section>
+  <section class="pane" aria-label="Review the configuration" style="margin-top: var(--space-4); padding: var(--space-5)">
+    <h3>Review the configuration</h3>
+    <dl class="facts">
+      <dt>Machine</dt><dd>Atlas Lab · <code>0190a000-0000-7000-8002-000000000012</code></dd>
+      <dt>Loopback host port</dt><dd>Default <code>127.0.0.1:8080</code> · Effective <code>127.0.0.1:41001</code> → relay:8080</dd>
+      <dt>Display details</dt><dd>Default Off · Effective On</dd>
+      <dt>Machine admission</dt><dd>Not checked</dd>
+    </dl>
+    <div class="acts"><button class="btn go" type="button">Prepare review request</button></div>
+  </section>
+</div>
+<figcaption>Frame 10a, Catalogue configuration (H75). Only reviewed typed settings are offered. An exact plan names the recipe revision and machine before a separately signed-in browser checks admission and confirms the apply. Queue state and runtime health have their own fields on that review.</figcaption>
+</figure>
+<figure>
 <div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm-title">
   <h2 id="rm-title">Remove Tracks from nas</h2>

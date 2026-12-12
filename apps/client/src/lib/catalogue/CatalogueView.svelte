@@ -80,7 +80,7 @@
       {#if shown !== null}
         <div class="detail" bind:this={details} tabindex="-1" role="group" aria-label="{shown.name} recipe">
           {#key shown.id}
-            <CatalogueEntryPane entry={shown} {machineFits} {machines} fixedPlanTarget={installOn} loadPlan={(entry, device) => store.plan(entry, device)} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
+            <CatalogueEntryPane entry={shown} {machineFits} {machines} fixedPlanTarget={installOn} loadPlan={(entry, device) => store.plan(entry, device)} loadOverrides={(entry) => store.overrideAvailable(entry)} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
           {/key}
         </div>
       {/if}
