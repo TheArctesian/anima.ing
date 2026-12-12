@@ -30,6 +30,13 @@ async fn h75_only_the_current_signed_probe_receipt_replays(pool: PgPool) {
     let ack = work.report(&daemon, &report).await;
     assert_eq!(ack.0, StatusCode::OK, "{ack:?}");
     assert_eq!(work.report(&daemon, &report).await, ack);
+    let formatted = Request::post("/work/v1/report")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {daemon}"))
+        .body(Body::from(serde_json::to_string_pretty(&report).unwrap()))
+        .unwrap();
+    let (status, _) = work.daemons.send(formatted, PERMITTED).await;
+    assert_eq!(status, StatusCode::CONFLICT);
     let mut changed = report.clone();
     changed["result"]["seconds"] = json!(2);
     assert_eq!(work.report(&daemon, &changed).await.0, StatusCode::CONFLICT);

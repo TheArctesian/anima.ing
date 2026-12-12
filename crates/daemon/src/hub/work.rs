@@ -116,11 +116,13 @@ mod tests {
         let disabled = json(&ClaimEnvelope {
             claim: &claim,
             configuration_v1: false,
+            follow: None,
         });
         assert_eq!(*disabled, *legacy);
         let enabled = json(&ClaimEnvelope {
             claim: &claim,
             configuration_v1: true,
+            follow: None,
         });
         let mut advertised: Value = serde_json::from_slice(&enabled).expect("claim JSON");
         assert_eq!(

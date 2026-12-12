@@ -3,7 +3,6 @@
 
 mod follow;
 mod hosting;
-pub use anima_applications_wire::configuration as application_configuration;
 pub use follow::{ContainerFollow, report as container_follow};
 pub use hosting::{
     ADMISSION_HUB_SECONDS, ADMISSION_LOCAL_SECONDS, ADMISSION_PARAMETER_BYTES,

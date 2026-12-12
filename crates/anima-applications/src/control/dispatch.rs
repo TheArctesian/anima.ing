@@ -205,3 +205,50 @@ impl HostingControl<'_> {
         Some(reply)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(work_type: &str, parameters: serde_json::Value) -> String {
+        serde_json::json!({
+            "id": "019acb59-4070-7924-b258-9cc9c7c364f0",
+            "type": work_type, "kind": "host", "attempt": 1,
+            "lease": {"until": "2026-12-12T07:30:00Z"},
+            "limits": {"seconds":15,"idleSeconds":0,"memoryBytes":0,"diskBytes":0,"orphanSeconds":0},
+            "project": null, "secrets": [], "parameters": parameters
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn each_private_socket_command_refuses_the_other_work_type() {
+        let follow = item(
+            "container_follow",
+            serde_json::json!({"container": "a".repeat(64), "tail": 0}),
+        );
+        let back = item(
+            "application_back",
+            serde_json::json!({"application":"019acb59-4070-7924-b258-9cc9c7c364f0"}),
+        );
+        assert!(matches!(
+            read_item(Command::Follow {
+                json: follow.clone()
+            }),
+            Ok(Some((_, Destination::Follow)))
+        ));
+        assert!(matches!(
+            read_item(Command::ItemWithConfigurationV1 { json: back.clone() }),
+            Ok(Some((_, Destination::Configuration)))
+        ));
+        for blocked in [
+            Command::Item {
+                json: follow.clone(),
+            },
+            Command::ItemWithConfigurationV1 { json: follow },
+            Command::Follow { json: back },
+        ] {
+            assert!(matches!(read_item(blocked), Err(Refusal::TypeUnknown)));
+        }
+    }
+}

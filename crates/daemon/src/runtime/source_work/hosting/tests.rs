@@ -275,7 +275,9 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
         Command::ProbeApply
         | Command::ProbeConfigurationV1
         | Command::ItemWithConfigurationV1 { .. }
-        | Command::Adopted => {
+        | Command::Adopted
+        | Command::ProbeFollow
+        | Command::Follow { .. } => {
             return write_reply(
                 &mut stream,
                 &Reply::Refused {

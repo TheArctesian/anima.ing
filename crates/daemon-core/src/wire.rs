@@ -18,6 +18,7 @@ mod thread_summaries;
 pub(crate) mod times;
 mod update;
 mod work;
+pub use anima_applications_wire::configuration as application_configuration;
 pub use build_recipes::{BuildRecipes, REPOSITORY_TOKEN, SOURCE_IMAGE_PRIVATE_CHECKOUT};
 pub use work::{ContainerFollow, container_follow};
 
@@ -79,5 +80,5 @@ pub use work::{
     MAX_LOG_PART_BYTES, MODEL_TYPES, ModelOutcome, ModelState, OFFER_AGE_SECONDS,
     OVERRIDE_APPLY_SECONDS, Progress, PruneMember, PublicPort, Removed, Reported, SecretRequest,
     ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs,
-    WorkReport, WorkRepository, WorkResult, WorkState, WorkType, application_configuration,
+    WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
 };
