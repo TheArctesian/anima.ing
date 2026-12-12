@@ -91,7 +91,7 @@ async function openFound(): Promise<CopiesStore> {
 it('PULL-012: each found model says where it is, a GGUF model has Use, and Use asks for that model', async () => {
   await openFound();
   expect(text('tbody th[scope="row"]')).toEqual(['Qwen/Qwen3-8B/model.safetensors Hugging Face · SAFETENSORS · 1 file · 5.0 GiB', 'qwen3:8b Ollama · GGUF · 1 file · 5.0 GiB']);
-  expect(text('td.action')).toEqual(['GGUF only', 'Use']);
+  expect(text('td.action')).toEqual(['GGUF required', 'Use in place']);
   document.querySelector<HTMLButtonElement>('button[aria-label="Use qwen3:8b on pop-os where it is"]')?.click();
   await Promise.resolve();
   await Promise.resolve();

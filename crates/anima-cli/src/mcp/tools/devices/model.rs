@@ -52,6 +52,13 @@ pub struct ListInput {}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct FoundInput {
+    /// Include the state of this job ID returned by `anima_model_find`.
+    scan: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ShowInput {
     /// The model's name, an alias, or name:tag.
     name: String,
@@ -170,7 +177,7 @@ impl ModelTool {
     /// The tools of the found models (PULL-012, R-444).
     fn found_definition(self) -> Definition {
         match self {
-            Self::Found => Definition::new::<ListInput>(
+            Self::Found => Definition::new::<FoundInput>(
                 "anima_model_found",
                 Access::Read,
                 Effect::Reads,
@@ -178,15 +185,18 @@ impl ModelTool {
                  cache or a folder of its settings keeps them, from its last model report, with \
                  no copy that uses them: the machine, the tool, the name that the tool shows, \
                  the format, the size, whether it is usable (GGUF only) and its key. Never a \
-                 path. Next: anima_model_find, anima_model_use.",
+                 path. Supply scan to include its current state. Next: anima_model_find, anima_model_use.",
             )
-            .returns(&[("found", "array", "The found models.")]),
+            .returns(&[
+                ("found", "array", "The latest reports of found models."),
+                ("scan", "object", "The state of the requested scan, when supplied."),
+            ]),
             Self::Find => Definition::new::<DeviceInput>(
                 "anima_model_find",
                 Access::Write,
                 Effect::Adds,
                 "Asks one machine for its model state, so that it reads its found models again. \
-                 Returns the job; when it is done, anima_model_found lists the models. A machine \
+                 Returns the job ID. Pass it as scan to anima_model_found to review state and results. A machine \
                  whose setting findModels is off lists none.",
             )
             .returns(&[("job", "string", "The ID of the job.")]),
@@ -271,7 +281,10 @@ async fn pull(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolErr
 }
 
 async fn found(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
-    let _: ListInput = parse(arguments)?;
+    let input: FoundInput = parse(arguments)?;
+    if let Some(id) = input.scan {
+        return Ok(json(&found::review(hub, id).await?));
+    }
     Ok(json!({ "found": json(&found::fetch(hub).await?) }))
 }
 

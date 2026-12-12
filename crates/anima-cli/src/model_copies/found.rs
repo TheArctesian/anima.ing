@@ -3,8 +3,11 @@
 //! settings keeps them, and their use where they are (task L1-22; PULL-012, R-444).
 
 use super::documents::{
-    FindModels, FoundModels, UseFoundModel, find_models, found_models, use_found_model,
+    FindModels, FoundModels, ModelScan, UseFoundModel, find_models, found_models, model_scan,
+    use_found_model,
 };
+use serde::Serialize;
+
 use crate::devices::get::resolve;
 use crate::failure::{Failure, Hint};
 use crate::hub::Hub;
@@ -15,9 +18,20 @@ use crate::output::text::enum_name;
 
 pub type Found = found_models::FoundModelsFoundModels;
 pub type Used = use_found_model::UseFoundModelUseFoundModel;
+pub type Scan = model_scan::ModelScanJobJob;
+
+#[derive(Serialize)]
+pub struct ScanReview {
+    pub scan: Scan,
+    pub found: Vec<Found>,
+}
 
 #[derive(Debug, clap::Args)]
-pub struct FoundArgs {}
+pub struct FoundArgs {
+    /// Include the state of this job ID returned by `anima model find`.
+    #[arg(long)]
+    scan: Option<String>,
+}
 
 #[derive(Debug, clap::Args)]
 pub struct FindArgs {
@@ -56,6 +70,24 @@ pub async fn find(hub: &Hub, device: &str) -> Result<String, Failure> {
         .find_models)
 }
 
+/// Reads a scan's state and then reads the machines' latest reports.
+/// # Errors
+/// The hub's refusal, or [`Failure::NotFound`] for an unknown or unrelated job.
+pub async fn review(hub: &Hub, id: String) -> Result<ScanReview, Failure> {
+    let scan = hub
+        .run::<ModelScan>(model_scan::Variables { id: id.clone() })
+        .await?
+        .job
+        .map(|detail| detail.job)
+        .filter(|job| job.id == id && job.type_ == "model_report")
+        .ok_or_else(|| Failure::NotFound {
+            message: "No such model scan.".to_owned(),
+            hint: None,
+        })?;
+    let found = fetch(hub).await?;
+    Ok(ScanReview { scan, found })
+}
+
 /// Uses the found model `model` (a key or a shown name) of `device` where it is.
 ///
 /// # Errors
@@ -92,7 +124,19 @@ impl FoundArgs {
     /// # Errors
     /// The hub's refusal; a missing token.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let found = fetch(&invocation.hub()?).await?;
+        let hub = invocation.hub()?;
+        if let Some(id) = self.scan {
+            let review = review(&hub, id).await?;
+            invocation.output.note(&format!(
+                "Scan {}: {}. Showing the latest reports from the machines.",
+                review.scan.id,
+                enum_name(&review.scan.state),
+            ));
+            return invocation
+                .output
+                .data(&review, |review| table(&review.found));
+        }
+        let found = fetch(&hub).await?;
         invocation.output.data(&found, |found| table(found))?;
         if found.is_empty() {
             invocation
@@ -115,9 +159,9 @@ impl FindArgs {
             table.pair("Job", job.as_str());
             table
         })?;
-        invocation
-            .output
-            .note("When the job is done, anima model found lists the models.");
+        invocation.output.note(
+            "Use anima model found --scan <job> to check the scan and read the latest reports.",
+        );
         Ok(())
     }
 }

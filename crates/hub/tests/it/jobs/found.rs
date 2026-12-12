@@ -13,6 +13,7 @@ use crate::daemon::harness::PVE_01;
 const FOUND: &str = "{ foundModels { found tool name format fileCount sizeBytes usable
     place { kind id name } } }";
 pub(super) const FIND: &str = "mutation($deviceId: ID!) { findModels(deviceId: $deviceId) }";
+const SCAN: &str = "query($id: ID!) { job(id: $id) { job { id type state endedAt } } }";
 const USE: &str = "mutation($deviceId: ID!, $found: String!) {
     useFoundModel(deviceId: $deviceId, found: $found) { id address origin state } }";
 const REMOVE: &str = "mutation($id: ID!) { removeModelCopy(id: $id) { id state } }";
@@ -90,8 +91,20 @@ async fn pull_012_a_found_model_is_listed_and_used_where_it_is(pool: sqlx::PgPoo
         .daemons
         .operate(FIND, json!({ "deviceId": PVE_01 }))
         .await;
-    assert!(asked["data"]["findModels"].is_string(), "{asked}");
-    finish(&work, &token, "model_report", &state()).await;
+    let id = &asked["data"]["findModels"];
+    assert!(id.is_string(), "{asked}");
+    let queued = work.daemons.operate(SCAN, json!({ "id": id })).await;
+    assert_eq!(
+        queued["data"]["job"]["job"],
+        json!({ "id": id, "type": "model_report", "state": "QUEUED", "endedAt": null })
+    );
+    let item = finish(&work, &token, "model_report", &state()).await;
+    assert_eq!(item["id"], *id);
+    let complete = work.daemons.operate(SCAN, json!({ "id": id })).await;
+    let scan = &complete["data"]["job"]["job"];
+    assert_eq!(scan["id"], *id);
+    assert_eq!(scan["state"], "DONE");
+    assert!(scan["endedAt"].is_string(), "{complete}");
 
     let listed = work.daemons.operate(FOUND, json!({})).await;
     let found = listed["data"]["foundModels"]

@@ -64,12 +64,41 @@ it('PULL-012: the list keeps the found models, and Use adds the copy and takes t
   expect(store.found.map((each) => each.found)).toEqual(['b'.repeat(64)]);
 });
 
-it('PULL-012: Find models asks each machine that has asked for work, and the page then reads again', async () => {
+it('H98: tracks only accepted scan IDs and reloads the reports after a completed scan', async () => {
   const { calls, store } = make();
-  const result = await store.findAll();
-  expect(result).toEqual({ ok: true, value: 2 });
+  await store.load();
+  await store.scans.loadTargets();
+  await store.scans.start();
   expect(calls.finds).toEqual(['m-nas', 'm-pop']);
-  expect(store.finding).toBe(true);
+  expect(store.scans.tracking).toBe(true);
+
+  await store.scans.read();
+  expect(calls.scansRead).toEqual(['job-m-nas', 'job-m-pop']);
+  expect(calls.listAsked).toBe(1);
+
+  calls.foundModels = calls.foundModels.filter((model) => model.place.id === 'm-pop');
+  calls.scanStates['job-m-nas'] = 'FAILED';
+  calls.scanStates['job-m-pop'] = 'DONE';
+  await store.scans.read();
+  expect(store.scans.runs.map((run) => run.state)).toEqual(['FAILED', 'DONE']);
+  expect(store.scans.tracking).toBe(false);
+  expect(calls.listAsked).toBe(2);
+  expect(store.found).toEqual(calls.foundModels);
+});
+
+it('H98: scopes the scan to the chosen machine and resumes the exact pending job', async () => {
+  const { calls, store } = make();
+  await store.scans.loadTargets();
+  store.scans.selected = 'm-pop';
+  await store.scans.start();
+  for (let i = 0; i < 12; i += 1) await store.scans.read();
+  expect(store.scans.paused).toBe(true);
+  expect(store.scans.tracking).toBe(false);
+  await store.scans.start();
+  expect(calls.finds).toEqual(['m-pop']);
+  const reads = calls.scansRead.length;
+  store.scans.resume();
+  expect(calls.scansRead.slice(reads)).toEqual(['job-m-pop']);
 });
 
 it('PULL-001: a refusal with a reason for a field gives that reason, not the general sentence', async () => {
