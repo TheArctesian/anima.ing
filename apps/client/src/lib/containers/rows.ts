@@ -52,7 +52,7 @@ const STATE_WORDS: Readonly<Record<Container['state'], string>> = {
 type ProjectState = NonNullable<Container['composeProjectState']>;
 
 /** HOST-019: the hub makes the state by one rule; the client only gives it words and a colour. */
-const PROJECT_STATES: Readonly<Record<ProjectState, readonly [string, Tone]>> = {
+export const PROJECT_STATES: Readonly<Record<ProjectState, readonly [string, Tone]>> = {
   RUNNING: ['Running', 'up'],
   UNHEALTHY: ['Unhealthy', 'down'],
   PARTLY_RUNNING: ['Partly running', 'warning'],
