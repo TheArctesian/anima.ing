@@ -199,7 +199,7 @@ impl Mutation {
         Ok(view(row, &zone, &env))
     }
 
-    /// Record the exact manual ingress guidance approved by the Hub browser operator.
+    /// Record the exact manual ingress guidance approved by the Hub browser operator, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn select_hosting_domain_ingress(
         &self,

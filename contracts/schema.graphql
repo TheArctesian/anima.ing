@@ -5739,7 +5739,7 @@ type Query {
 type Mutation {
   "Prepare an exact manual ingress proposal from the Hub's configuration."
   prepareHostingDomainIngress(input: HostingDomainIngressInput!): HostingIngressProposal!
-  "Record the exact manual ingress guidance approved by the Hub browser operator."
+  "Record the exact manual ingress guidance approved by the Hub browser operator, never an API key."
   selectHostingDomainIngress(input: HostingDomainIngressSelection!): HostingIngressProposal!
   "Prepare a manual domain connection for browser review."
   prepareHostingDomainConnection(input: HostingDomainInput!): HostingDomainConnection!
