@@ -7,7 +7,7 @@ use serde_json::json;
 use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub, hub_holding};
 use crate::kit::fake_hub::{FakeHub, refusal};
 
-const DEVICE_READ_TOOLS: [&str; 34] = [
+const DEVICE_READ_TOOLS: [&str; 35] = [
     "anima_fleet_overview",
     "anima_devices_search",
     "anima_device_get",
@@ -38,6 +38,7 @@ const DEVICE_READ_TOOLS: [&str; 34] = [
     "anima_screen_sharing_get",
     "anima_hosting_capabilities",
     "anima_hosting_readiness",
+    "anima_hosting_setup_request",
     "anima_hosting_status",
     "anima_hosting_watch",
     "anima_secrets_list",

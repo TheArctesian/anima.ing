@@ -30,6 +30,8 @@ pub enum HostingCommand {
     Capabilities,
     /// Read one machine’s SSH, Docker, daemon and Compose readiness observations.
     Readiness(readiness::Args),
+    /// Show the next setup steps for the operator or owner of one machine.
+    Setup(readiness::setup::SetupArgs),
     /// Prepare a catalogue install for a separate operator review.
     Request {
         /// Target device ID or exact name.
@@ -65,6 +67,7 @@ impl HostingCommand {
         let output = &invocation.output;
         match self {
             Self::Readiness(args) => args.run(&hub, output).await,
+            Self::Setup(args) => args.run(&hub, output).await,
             Self::Capabilities => output.data(&capabilities(&hub).await?, capability_table),
             Self::Request {
                 device,

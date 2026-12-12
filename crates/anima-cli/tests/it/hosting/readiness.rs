@@ -226,3 +226,42 @@ async fn h68_cli_reports_missing_ssh_setup_without_a_docker_probe() {
     assert_eq!(answer["daemonTools"], json!({"state":"not_reported"}));
     assert_reads(&hub, cedar, false);
 }
+
+#[tokio::test]
+async fn h69_cli_and_mcp_point_to_the_same_owner_and_machine_without_writes() {
+    let fixture = fixture();
+    let cedar = &fixture["machines"][2];
+    let id = device_id(cedar);
+    let terminal = FakeHub::start().await;
+    seed(&terminal, &fixture, cedar, false);
+    let result = Anima::new()
+        .with("ANIMA_TOKEN", API_KEY)
+        .run(&["hosting", "setup", id, "--json", "--hub", &terminal.origin])
+        .await;
+    assert_eq!(result.code, 0, "{result:?}");
+    let guide = result.json();
+    assert_eq!(guide["machine"]["deviceId"], id);
+    let ssh = &guide["steps"][0];
+    assert_eq!(ssh["issue"], "ssh_credential_missing");
+    assert_eq!(ssh["owner"], "hub_operator");
+    assert_eq!(
+        ssh["path"],
+        format!("/devices/{id}?tab=settings&section=ssh")
+    );
+    let compose = &guide["steps"][1];
+    assert_eq!(compose["issue"], "compose_not_advertised");
+    assert_eq!(compose["owner"], "machine_owner");
+    assert!(compose["path"].is_null());
+    assert_reads(&terminal, cedar, false);
+
+    let desk = Desk::new();
+    let agents = hub().await;
+    seed(&agents, &fixture, cedar, false);
+    let (mut session, _) = desk.start(&agents, API_KEY, &[]).await;
+    let answer = session
+        .call("anima_hosting_setup_request", json!({ "device": id }))
+        .await;
+    assert_eq!(answer["structuredContent"], guide, "{answer}");
+    session.finish().await;
+    assert_reads(&agents, cedar, true);
+}
