@@ -5,11 +5,12 @@
   import ContainerConnections from './networking/ContainerConnections.svelte';
   import type { HostingStore } from './store.svelte';
 
-  const { store, machineId, machineName, container }: {
+  const { store, machineId, machineName, container, showConnections }: {
     store: HostingStore;
     machineId: string;
     machineName: string;
     container: ContainerRow;
+    showConnections: boolean;
   } = $props();
 
   const pressed = (shown: 'log' | 'detail') => store.pane?.machineId === machineId
@@ -22,7 +23,7 @@
 
 <FormButton size="sm" tone="ghost" aria-pressed={pressed('detail')} aria-label="Details of {container.name}" onclick={() => void store.openDetail(machineId, container.id, container.name)}>Details</FormButton>
 <FormButton size="sm" tone="ghost" aria-pressed={pressed('log')} aria-label="Log of {container.name}" onclick={() => void store.openLog(machineId, container.id, container.name)}>Log</FormButton>
-{#if store.only === null}
+{#if showConnections}
   <FormButton size="sm" tone="ghost" icon="carbon:network-3" label="Ports and networks for {container.name}"
     onclick={(event) => { connectionsFrom = event.currentTarget; }} />
 {/if}

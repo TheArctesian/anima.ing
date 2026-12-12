@@ -33,7 +33,7 @@ it('H83 discovers only the selected machine and joins its reported network names
   });
   store.view = 'containers';
   store.machine = target.id;
-  screen = mount(HostingList, { target: document.body, props: { store } });
+  screen = mount(HostingList, { target: document.body, props: { store, showConnections: true } });
   await store.load();
   flushSync();
   expect(updates).not.toHaveBeenCalled();

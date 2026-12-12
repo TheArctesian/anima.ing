@@ -77,9 +77,11 @@ for (const mode of MODES) {
     }, storedSettings(mode));
     await installDesktopShell(page.context(), EVERY_STATE);
     const observed = await attachObservations(page);
-    await page.goto(`${HUB_ORIGIN}/hosting`);
+    const isMachinePage = mode.width === 390;
+    await page.goto(`${HUB_ORIGIN}/hosting${isMachinePage ? `/machines/${TARGET}` : ''}`);
     await page.getByRole('radio', { name: 'Containers', exact: true }).click();
-    await page.getByRole('combobox', { name: 'Machine' }).selectOption(TARGET);
+    if (isMachinePage) await expect(page.getByRole('heading', { name: 'atlas', exact: true })).toBeVisible();
+    else await page.getByRole('combobox', { name: 'Machine' }).selectOption(TARGET);
     expect(observed).toEqual([]);
     await page.getByRole('button', { name: 'Look for newer images' }).click();
     await expect(page.getByRole('table')).toContainText('Newer image');

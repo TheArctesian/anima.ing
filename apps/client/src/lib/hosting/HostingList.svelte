@@ -15,7 +15,7 @@
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
-  const { store, oninstall }: { store: HostingStore; oninstall?: (machineId: string) => void } = $props();
+  const { store, oninstall, showConnections = false }: { store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean } = $props();
 
   const groups = $derived(placeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
   const all = $derived(placeGroups(store.places, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
@@ -82,7 +82,7 @@
             <th scope="row"><ApplicationName {row} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
             <td><span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span></td>
             <td class="sub">{update(row)}</td>
-            <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} machineId={group.id} machineName={group.name} container={row.containers[0]} />{:else if row.what === 'Compose project'}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+            <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={row.containers[0]} />{:else if row.what === 'Compose project'}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
           </tr>
           {#if opens && open}
             {#if row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
@@ -107,7 +107,7 @@
                 <th scope="row">{container.name} <span class="sub">Container of {row.name}</span></th>
                 <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
                 <td class="sub">{container.update?.words ?? ''}</td>
-                <td class="action"><HostingRowActions {store} machineId={group.id} machineName={group.name} {container} /></td>
+                <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} /></td>
               </tr>
             {/each}
           {/if}
