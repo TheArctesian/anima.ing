@@ -11977,3 +11977,26 @@ that holds `month_price`.
    computer.", then the words of step 4.
 
 Result: Open.
+
+### HT-NEW-h127journey — Rehearse the complete Hosting journey in Anima Nightly (H127)
+
+Status: Open. Related: H127 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+This check needs the reviewed H112 serving path and H121 provider recovery.
+Use a matching Anima Nightly client and a disposable Hub with two eligible
+test workers, test applications and a separately approved test zone.
+
+1. Prepare a tested Catalogue install in the CLI, approve its exact request
+   in a separate browser and recover the settled receipt in a fresh MCP
+   process. Rotate the clients for the other application. Match each request,
+   job, application, worker and health observation.
+2. Open Hosting in Anima Nightly. Inspect the exact applications, workers
+   and retained data through the existing sidebar.
+3. Rehearse the one-wildcard sequence. Check namespace conflicts and
+   withheld machine consent. After a separately authorized provider write
+   succeeds, restart the disposable Hub before it records completion and
+   check that recovery reconciles the exact write.
+4. Remove one exact route. Verify that the other route and both
+   applications retain their expected state and data.
+
+Result: Open.
