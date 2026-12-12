@@ -11,7 +11,13 @@ export const POOL_ANSWER = {
   ],
   total: 412,
   prices_set: true,
-  hubs: [{ id: 'h1', state: 'running', size: 'solo', plan: 'hobby', disk_limit_bytes: 10_000_000_000, disk_used_bytes: 2_500_000_000 }],
+  hubs: [
+    {
+      id: 'h1', state: 'running', size: 'solo', plan: 'hobby', paid_by_another: false, disk_limit_bytes: 10_000_000_000, disk_used_bytes: 2_500_000_000,
+      // A sample price, not one of Anima.ing: this repository holds none (R-434).
+      month_price: { running: 700, asleep: 700 },
+    },
+  ],
 };
 
 export const withHub = (hub: Record<string, unknown>) => ({ ...POOL_ANSWER, hubs: [{ ...POOL_ANSWER.hubs[0], ...hub }] });

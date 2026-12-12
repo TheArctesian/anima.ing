@@ -18,6 +18,7 @@ use super::outcome::{OPERATOR_ONLY, result};
 use super::permissions::State;
 use super::selection::{Row, statement};
 use super::untrusted::{cleaned_result, fitted};
+use crate::billing::account::Account;
 use crate::failure::Failure;
 use crate::hub::{Hub, TokenKind};
 use crate::shortening::{Shortening, original};
@@ -31,6 +32,8 @@ pub struct Server {
     instructions: String,
     /// SHA-001 to SHA-008.
     shortening: Shortening,
+    /// The sign-in of the Anima.ing account for the billing tool (HM-T68).
+    account: Option<Account>,
 }
 
 impl Server {
@@ -55,7 +58,15 @@ impl Server {
             sign_in_only,
             instructions,
             shortening: Shortening::off(),
+            account: None,
         }
+    }
+
+    /// The account that the billing tool reads (HM-T68).
+    #[must_use]
+    pub fn with_account(mut self, account: Account) -> Self {
+        self.account = Some(account);
+        self
     }
 
     /// When on, the server also lists the tool that gives an original (SHA-016).
@@ -118,18 +129,20 @@ impl Server {
                 return refused(approval::sentence(&refusal, definition.name));
             }
         }
-        let outcome =
-            row.entry.tool.call(&self.hub, request.arguments).await.map(
-                |value| match cleaned_result(&request.name, value) {
-                    // After MCP-008, so that the stored original is the cleaned answer (SHA-008).
-                    Value::Object(fields) => fit(Value::Object(self.shortening.applied(
-                        &request.name,
-                        fields,
-                        SystemTime::now(),
-                    ))),
-                    other => other,
-                },
-            );
+        let outcome = row
+            .entry
+            .tool
+            .call(&self.hub, self.account.as_ref(), request.arguments)
+            .await
+            .map(|value| match cleaned_result(&request.name, value) {
+                // After MCP-008, so that the stored original is the cleaned answer (SHA-008).
+                Value::Object(fields) => fit(Value::Object(self.shortening.applied(
+                    &request.name,
+                    fields,
+                    SystemTime::now(),
+                ))),
+                other => other,
+            });
         result(outcome, self.token)
     }
 }
