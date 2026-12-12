@@ -31,3 +31,18 @@ The service runs one job at a time. The input and output limits are each 65,536 
 ## Device test
 
 With the same environment, run `ANIMA_PROOT=1 ./gradlew :tauri-plugin-runner:connectedDebugAndroidTest` from the generated Android project on a connected ARM64 device. The Alpine test checks availability, line counting, sorting, a binary gzip round trip, output limits, rejected operations, cleanup and restart. Use the instrumentation argument `linux=required` to fail if PRoot was omitted. Use `linux=disabled` to verify a stock build rejects Linux starts.
+
+## Catalogue installations (M6-5)
+
+For the two optional server recipes, pass a third argument to `prepare-proot.py`. Supply a directory containing the Alpine aarch64 packages `valkey-9.0.8-r0.apk` and `caddy-2.11.9-r0.apk`. Preparation verifies both digests and stages only the server binaries. Running preparation without that directory removes these optional assets.
+
+On the enrolled Android device, open Hosting → Catalogue → On this Android device. Review the recipe and choose Install and start. Anima checks enrollment and hub contact before launching the server. Only a successful local protocol check records an installation. Hosting → Applications lists installations for this enrollment. Stop preserves data in app-private storage excluded from Android backup. Remove requires confirmation and deletes this recipe's data. Android may stop the process. Restart from Applications.
+
+| Program | Private HTTP requests on port 47102 | Storage |
+| --- | --- | --- |
+| Valkey | PUT, GET and DELETE at `/v1/store/{key}` | Up to 256 keys with 64 KiB each. The service saves a snapshot after each mutation. SQLite uses the same route with separate data. |
+| Caddy | PUT or GET at `/v1/site` | One file of up to 64 KiB. A write replaces the file atomically. Reads go through Caddy and return opaque bytes. |
+
+Only one workload runs at a time. Both servers listen on private Unix sockets. The link accepts fixed operations only. Power and thermal pauses block requests while the child stays resident. PRoot sees its own memory map for the ARM64 Valkey safety check. This build provides local installation, without remote scheduling, arbitrary Compose input, public routes or boot persistence.
+
+Use the instrumentation argument `servers=required` to require both recipes in the deployment test. Use `servers=disabled` to check that a build without the assets rejects both deployment commands.

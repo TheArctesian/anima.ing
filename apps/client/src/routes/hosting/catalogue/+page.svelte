@@ -7,6 +7,8 @@
   import { HardwareProfileStore } from '$lib/hardware-profiles/store.svelte';
   import { hostingApi } from '$lib/hosting/api';
   import { HostingStore } from '$lib/hosting/store.svelte';
+  import { isAndroid } from '$lib/platform/mobile';
+  import AndroidApplications from '$lib/hosting/AndroidApplications.svelte';
   import { useHub } from '$lib/hub/context';
 
   // The catalogue that ships with the hub (tasks H38, H39 and H55): its rows say on which machines each program runs, and its
@@ -23,5 +25,8 @@
   });
 </script>
 
+{#if typeof navigator !== 'undefined' && isAndroid(navigator)}
+  <AndroidApplications origin={hub.address.origin} catalogue />
+{/if}
 <CatalogueView {store} machines={machines.places} />
 <HardwareProfiles store={profiles} />

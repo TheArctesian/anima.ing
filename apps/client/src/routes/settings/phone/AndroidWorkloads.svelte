@@ -59,13 +59,16 @@
   {/snippet}
   <span role="status">
     {#if active && run}
-      {apps[active].title} · {run.state} · {run.completed} completed
+      {active === 'valkey' ? 'Valkey' : active === 'caddy' ? 'Caddy' : apps[active].title} · {run.state} · {run.completed} completed
     {:else if run}
       Stopped
     {:else}
       Checking availability…
     {/if}
   </span>
+  {#if active === 'valkey' || active === 'caddy'}
+    <FormButton disabled={!!pending} onclick={() => command('stop')}>Stop</FormButton>
+  {/if}
   {#snippet message()}
     {#if run?.state === 'paused'}<p class="hint">Paused for power, memory or temperature. Work resumes when conditions improve.</p>{/if}
     {#if error}<p role="alert">{error}</p>{/if}

@@ -1,10 +1,13 @@
 import { invoke } from '@tauri-apps/api/core';
 
-type Workload = 'store' | 'sha256' | 'linux';
-export type Action = Workload | 'status' | 'stop';
+export type Recipe = 'caddy' | 'valkey';
+type Workload = Recipe | 'store' | 'sha256' | 'linux';
+export type Action = Exclude<Workload, Recipe> | `${'start' | 'remove' | 'deploy'}-${Recipe}` | 'apps' | 'status' | 'stop';
 export interface Run {
-  state: 'running' | 'paused' | 'starting' | 'stopped' | 'failed';
+  state: 'running' | 'paused' | 'starting' | 'stopping' | 'stopped' | 'failed';
   name: Workload | '';
+  bundled?: Recipe[];
+  installed?: Recipe[];
   completed: number;
   linuxAvailable: boolean;
 }

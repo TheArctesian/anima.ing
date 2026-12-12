@@ -27,9 +27,10 @@ class WorkloadTest {
     }
 
     private fun await(state: String) {
-        val end = SystemClock.elapsedRealtime() + 6000
+        val end = SystemClock.elapsedRealtime() + 14000
         do {
             val run = WorkloadService.current
+            check(run.state != "failed") { "Failed: $run" }
             if (run.state == state && path.exists() == (state != "stopped")) return
             Thread.sleep(50)
         } while (SystemClock.elapsedRealtime() < end)
@@ -78,6 +79,48 @@ class WorkloadTest {
         request('D', "blob")
         request('G', "blob", expected = 404)
         request('P', "overflow")
+    }
+
+    @Test fun deployApps() {
+        val mode = InstrumentationRegistry.getArguments().getString("servers")
+        if (mode == "disabled" || (mode != "required" && ProotApp.bundled(context).isEmpty())) {
+            check(ProotApp.bundled(context).isEmpty())
+            for (name in ProotApp.recipes) {
+                check(runCatching { command("deploy-$name") }.isFailure)
+            }
+            check(!path.exists())
+            return
+        }
+        check(ProotApp.bundled(context) == ProotApp.recipes)
+        val blob = ByteArray(65536) { it.toByte() }
+        for (name in ProotApp.recipes) {
+            val key = if (name == "valkey") "blob" else ""
+            val get = if (name == "valkey") 'G' else 'R'
+            check(runCatching { command("start-$name") }.isFailure)
+            command("deploy-$name")
+            await("running")
+            check(ProotApp.installed(context, UUID.fromString(id), name))
+            check(runCatching { command("deploy-" + ProotApp.recipes.first { it != name }) }.isFailure)
+            check(!ProotApp.installed(context, UUID.randomUUID(), name))
+            check(runCatching { command("remove-$name") }.isFailure)
+            request('H', "", expected = 404)
+            request(if (name == "valkey") 'P' else 'W', key, blob)
+            check(request(get, key, expected = 200).contentEquals(blob))
+            command("stop")
+            await("stopped")
+            check(runCatching { command("deploy-$name") }.isFailure)
+            command("start-$name")
+            await("running")
+            check(request(get, key, expected = 200).contentEquals(blob))
+            if (name == "valkey") {
+                request('D', key)
+                request(get, key, expected = 404)
+            }
+            command("stop")
+            await("stopped")
+            command("remove-$name")
+            check(!ProotApp.volume(context, UUID.fromString(id), name).exists())
+        }
     }
 
     @Test fun alpineJobs() {

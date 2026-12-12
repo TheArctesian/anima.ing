@@ -33,22 +33,37 @@ class WorkloadService : Service() {
         @Volatile internal var current = Run("stopped")
             private set
 
-        internal fun command(context: Context, args: WorkloadArgs): Run {
+        @Synchronized internal fun command(context: Context, args: WorkloadArgs): Run {
             val intent = Intent(context, WorkloadService::class.java)
-            when (args.action) {
+            val action = args.action
+            val name = action.substringAfter('-')
+            if (name in ProotApp.recipes) {
+                val id = java.util.UUID.fromString(args.device)
+                check(current.state in setOf("stopped", "failed"))
+                val installed = ProotApp.installed(context, id, name)
+                if (action == "remove-$name") {
+                    check(installed && ProotApp.volume(context, id, name).deleteRecursively())
+                    return current
+                }
+                check(name in ProotApp.bundled(context))
+                check(action == (if (installed) "start-$name" else "deploy-$name"))
+            } else require(action == name)
+            when (name) {
+                "apps" -> return current
                 "status" -> return current
                 "stop" -> {
                     context.stopService(intent)
                     return Run("stopped")
                 }
-                "store", "sha256", "linux" -> {
+                "store", "sha256", "linux", "valkey", "caddy" -> {
                     check(args.action != "linux" || LinuxJobs.available(context))
                     check(current.state in setOf("stopped", "failed"))
-                    val start = intent.putExtra("name", args.action).putExtra("socket", args.socket)
+                    val start = intent.putExtra("name", name).putExtra("socket", args.socket)
                         .putExtra("device", args.device).putExtra("expires", args.expires)
                     if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(start)
                     else context.startService(start)
-                    return Run("starting", args.action)
+                    current = Run("starting", name)
+                    return current
                 }
                 else -> error("Unknown workload")
             }
@@ -77,10 +92,17 @@ class WorkloadService : Service() {
             } catch (_: Exception) {
                 publish(Run("failed", name))
             } finally {
-                if (!stopping) stopSelf()
+                finishWorker()
             }
         }
         return START_NOT_STICKY
+    }
+
+    private var finished = false
+
+    @Synchronized private fun finishWorker() {
+        finished = true
+        if (!stopping) stopSelf() else current = Run("stopped")
     }
 
     @Synchronized private fun publish(run: Run) {
@@ -90,7 +112,7 @@ class WorkloadService : Service() {
     @Synchronized override fun onDestroy() {
         stopping = true
         worker.shutdown()
-        if (current.state != "failed") current = Run("stopped")
+        if (current.state != "failed") current = if (finished) Run("stopped") else Run("stopping", current.name)
         super.onDestroy()
     }
 
@@ -104,6 +126,8 @@ class WorkloadService : Service() {
             .setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("Anima server").setContentText(when (name) {
+                "valkey" -> "Valkey"
+                "caddy" -> "Caddy"
                 "store" -> "SQLite store"
                 "linux" -> "Alpine Linux jobs"
                 else -> "SHA-256 checksums"
@@ -122,7 +146,7 @@ class WorkloadService : Service() {
             LocalSocket().use { socket ->
                 socket.bind(LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM))
                 val listener = LocalServerSocket(socket.fileDescriptor)
-                Workloads(this, name, file).use { workload ->
+                Workloads(this, name, file, id).use { workload ->
                     runLoop(listener, workload, name, expires)
                 }
             }
@@ -138,6 +162,7 @@ class WorkloadService : Service() {
         }
         var completed = 0
         while (!stopping && System.currentTimeMillis() < expires) {
+            check(workload.alive())
             val paused = constrained()
             publish(Run(if (paused) "paused" else "running", name, completed))
             if (Os.poll(arrayOf(poll), 1000) == 0 || stopping) continue

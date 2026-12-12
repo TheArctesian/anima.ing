@@ -11,11 +11,13 @@ import java.io.File
 import java.security.MessageDigest
 
 internal const val MAX_BYTES = 65536
-private const val MAX_KEYS = 256
-private val keyPattern = Regex("[a-zA-Z0-9_-]{1,64}")
+internal const val MAX_KEYS = 256
+internal val keyPattern = Regex("[a-zA-Z0-9_-]{1,64}")
 
 // One serialized request per private connection. Only the app's own link can submit work.
-internal class Workloads(context: Context, private val name: String, file: File) : Closeable {
+internal class Workloads(context: Context, private val name: String, file: File, id: java.util.UUID) : Closeable {
+    private val app = if (name in ProotApp.recipes) ProotApp(context, id, name) else null
+    fun alive() = app?.alive() != false
     private val linux = if (name == "linux") LinuxJobs(context) else null
     private val db = if (name == "store") {
         SQLiteDatabase.openOrCreateDatabase(file, null).apply {
@@ -24,6 +26,7 @@ internal class Workloads(context: Context, private val name: String, file: File)
     } else null
 
     override fun close() {
+        app?.close()
         linux?.close()
         db?.close()
     }
@@ -40,6 +43,7 @@ internal class Workloads(context: Context, private val name: String, file: File)
         val payload = ByteArray(length).also(input::readFully)
         val (status, result) = when {
             paused() -> 503 to null
+            app != null -> app.handle(op, key, payload)
             linux != null && key.isEmpty() -> linux.run(op, payload, paused)
             else -> execute(op, key, payload)
         }

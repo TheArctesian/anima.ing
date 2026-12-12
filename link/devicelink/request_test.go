@@ -11,6 +11,9 @@ func TestWorkloadRejectsInvalidRequests(t *testing.T) {
 		request string
 		code    int
 	}{
+		{"GET /v1/site HTTP/1.1\r\nContent-Length: 2\r\n", 400},
+		{"GET /v1/site/other HTTP/1.1\r\n", 404},
+		{"DELETE /v1/site HTTP/1.1\r\n", 404},
 		{"GET /v1/linux/gzip HTTP/1.1\r\n", 404},
 		{"POST /v1/linux/sh HTTP/1.1\r\n", 404},
 		{"POST /v1/linux/sort?option=x HTTP/1.1\r\n", 404},
@@ -38,6 +41,17 @@ func TestLinuxJobFrame(t *testing.T) {
 		status, reply := runRequest(strings.NewReader(req), worker)
 		if status != 200 || string(reply) != "ok" || worker.String() != op+"\x00\x00\x00\x00\x04-x\x00\n" {
 			t.Errorf("bad %s frame %q, status %d", path, worker.String(), status)
+		}
+	}
+}
+
+func TestSiteFrame(t *testing.T) {
+	for method, op := range map[string]string{"GET": "R", "PUT": "W"} {
+		worker := bytes.NewBufferString("\x00\xc8\x00\x00\x00\x02ok")
+		req := method + " /v1/site HTTP/1.1\r\nHost: node\r\n\r\n"
+		status, reply := runRequest(strings.NewReader(req), worker)
+		if status != 200 || string(reply) != "ok" || worker.String() != op+"\x00\x00\x00\x00\x00" {
+			t.Errorf("bad %s frame %q, status %d", method, worker.String(), status)
 		}
 	}
 }

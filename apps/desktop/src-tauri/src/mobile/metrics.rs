@@ -155,6 +155,9 @@ pub(super) async fn workload_start(
     if enrolled.expires_at <= chrono::Utc::now() {
         return None;
     }
+    if action == "apps" {
+        return Some(serde_json::json!({"action":action,"device":enrolled.device}));
+    }
     send(webview, origin).await?;
     if tokens::reporting_link(webview, origin).await? != account
         || credential(webview, &account).await?.device != enrolled.device

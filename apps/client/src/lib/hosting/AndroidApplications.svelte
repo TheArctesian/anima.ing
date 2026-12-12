@@ -1,0 +1,97 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { resolve } from '$app/paths';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import { androidWorkload, type Action, type Recipe, type Run } from '$lib/desktop/runner/workload';
+
+  let { origin, catalogue = false }: { origin: string; catalogue?: boolean } = $props();
+  const recipes = {
+    valkey: { title: 'Valkey 9.0.8', detail: 'Store up to 256 keys. Use GET, PUT or DELETE at /v1/store/{key}.' },
+    caddy: { title: 'Caddy 2.11.9', detail: 'Serve one file. Use PUT to replace it and GET to read it at /v1/site.' },
+  };
+  let run = $state<Run>();
+  let review = $state<Recipe>();
+  let busy = $state(false);
+  let error = $state('');
+  const active = $derived(run && !['stopped', 'failed'].includes(run.state) ? run.name : '');
+  const rows = $derived((catalogue ? run?.bundled : run?.installed) ?? []);
+  let revision = 0;
+
+  async function update(action: Action = 'apps') {
+    if (busy) return;
+    const request = ++revision;
+    if (action !== 'apps') {
+      busy = true;
+      error = '';
+      review = undefined;
+    }
+    try {
+      if (action !== 'apps') await androidWorkload(origin, action);
+      const result = await androidWorkload(origin, 'apps');
+      if (revision === request) run = result;
+    } catch {
+      if (request !== revision) return;
+      if (action === 'apps') run = undefined;
+      else error = 'Could not complete the change. Check the hub connection and try again.';
+    } finally {
+      if (request === revision) busy = false;
+    }
+  }
+
+  onMount(() => {
+    void update();
+    const timer = window.setInterval(() => {
+      if (!document.hidden && run && active) void update();
+    }, 2000);
+    return () => {
+      revision++;
+      window.clearInterval(timer);
+    };
+  });
+</script>
+
+{#if run && (run.bundled?.length || run.installed?.length)}
+  <section aria-label="Android applications">
+    <h2>On this Android device</h2>
+    <p>Run one PRoot service at a time. The paired hub can send up to 64 KiB per request on port 47102.</p>
+    {#if active}<p role="status">{active} · {run.state} · {run.completed} completed</p>{/if}
+    {#if run.state === 'failed'}<p role="alert">{run.name} failed. Check device resources and try again.</p>{/if}
+    {#if error}<p role="alert">{error}</p>{/if}
+    {#each rows as name (name)}
+      {@const installed = run.installed?.includes(name)}
+      <div class="recipe">
+        <div>
+          <strong>{recipes[name].title}</strong>
+          <p>{recipes[name].detail}</p>
+        </div>
+        {#if active === name}
+          <FormButton disabled={busy || run.state === 'stopping'} onclick={() => update('stop')}>Stop</FormButton>
+        {:else if catalogue && installed}
+          <a href={resolve('/hosting')}>Manage in Applications</a>
+        {:else if review === name && !active}
+          <p>{installed ? 'Removal deletes all saved data for this app on this device.' : 'Install the bundled program and start it now. Stopping keeps its data on this device.'}</p>
+          <FormButton onclick={() => review = undefined}>Cancel</FormButton>
+          <FormButton tone={installed ? 'danger' : 'primary'} disabled={busy}
+            onclick={() => update(installed ? `remove-${name}` : `deploy-${name}`)}>
+            {installed ? 'Delete app and data' : 'Install and start'}
+          </FormButton>
+        {:else}
+          {#if installed && run.bundled?.includes(name)}
+            <FormButton disabled={busy || !!active} onclick={() => update(`start-${name}`)}>Start</FormButton>
+          {/if}
+          <FormButton disabled={busy || !!active} onclick={() => review = name}>{installed ? 'Remove' : 'Review install'}</FormButton>
+        {/if}
+      </div>
+    {:else}
+      <a href={resolve('/hosting/catalogue')}>Browse Android applications</a>
+    {/each}
+  </section>
+{/if}
+
+<style>
+  section { display: grid; gap: var(--space-3); padding: var(--space-4); }
+  .recipe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .recipe > div { flex: 1 1 18rem; }
+  p, h2 { margin: 0; }
+  a { color: var(--accent); }
+</style>

@@ -13,6 +13,8 @@
   import HostingOverview from '$lib/hosting/overview/HostingOverview.svelte';
   import { HostingStore } from '$lib/hosting/store.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
+  import { isAndroid } from '$lib/platform/mobile';
+  import AndroidApplications from '$lib/hosting/AndroidApplications.svelte';
   import { useHub } from '$lib/hub/context';
 
   // Applications (HSE-002): the one list of applications and containers of all machines (task H42, stage 1, read only).
@@ -56,6 +58,9 @@
   </div>
 {/snippet}
 
+{#if typeof navigator !== 'undefined' && isAndroid(navigator)}
+  <AndroidApplications origin={hub.address.origin} />
+{/if}
 <HostingOverview hosting={store} {routes} now={new Date()} onshow={(id, row) => void show(id, row)} />
 <HostingList canReadUsage {store} showConnections showConfiguration oninstall={(id) => { machine = id; picking = true; }} />
 <CataloguePicker store={catalogue} machines={store.places} bind:machine open={picking} onClose={() => { picking = false; }} />

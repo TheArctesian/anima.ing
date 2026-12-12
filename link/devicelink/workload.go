@@ -72,7 +72,7 @@ func runRequest(client io.Reader, worker io.ReadWriter) (int, []byte) {
 	if op == 0 {
 		return 404, nil
 	}
-	if (op == 'G' || op == 'D') && req.ContentLength != 0 {
+	if (op == 'G' || op == 'D' || op == 'R') && req.ContentLength != 0 {
 		return 400, nil
 	}
 	data, err := io.ReadAll(req.Body)
@@ -102,6 +102,14 @@ func runRequest(client io.Reader, worker io.ReadWriter) (int, []byte) {
 }
 
 func operation(method, path string) (byte, string) {
+	if path == "/v1/site" {
+		switch method {
+		case http.MethodGet:
+			return 'R', ""
+		case http.MethodPut:
+			return 'W', ""
+		}
+	}
 	if method == http.MethodPost {
 		switch path {
 		case "/v1/sha256":

@@ -22,7 +22,15 @@ class RunnerPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread {
             try {
                 val args = invoke.parseArgs(WorkloadArgs::class.java)
-                invoke.resolve(WorkloadService.command(activity, args).json(activity))
+                val result = WorkloadService.command(activity, args).json(activity)
+                if (args.action == "apps") {
+                    val id = java.util.UUID.fromString(args.device)
+                    result.put("bundled", org.json.JSONArray(ProotApp.bundled(activity)))
+                    result.put("installed", org.json.JSONArray(ProotApp.recipes.filter {
+                        ProotApp.installed(activity, id, it)
+                    }))
+                }
+                invoke.resolve(result)
             } catch (_: Exception) {
                 invoke.reject("Could not change the Android workload.")
             }
