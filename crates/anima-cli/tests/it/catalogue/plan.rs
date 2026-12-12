@@ -1,6 +1,6 @@
 //! H73 using the shipped CLI and MCP against a synthetic K1 endpoint.
 
-use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as Input};
+use graphql_parser::query::{Definition, Field, OperationDefinition, Selection, Value as Input};
 use serde_json::{Value, json};
 
 use super::anima;
@@ -66,18 +66,7 @@ fn assert_reads(hub: &FakeHub, machine: &Value, mcp: bool, probed: bool) {
             "CataloguePlanRecipe" => ("catalogueEntry", Some(("id", "relay"))),
             "HostingReadinessDevice" => ("device", Some(("id", id(machine)))),
             "CataloguePlanInventory" => {
-                let fields: Vec<_> = root
-                    .selection_set
-                    .items
-                    .iter()
-                    .map(|field| {
-                        let Selection::Field(field) = field else {
-                            panic!("an explicit inventory field")
-                        };
-                        field.name.as_str()
-                    })
-                    .collect();
-                assert_eq!(fields, ["name", "ports"]);
+                assert_inventory_fields(root);
                 ("containers", Some(("deviceId", id(machine))))
             }
             "ApplicationApplyTargets" => ("applicationApplyTargets", None),
@@ -93,9 +82,24 @@ fn assert_reads(hub: &FakeHub, machine: &Value, mcp: bool, probed: bool) {
             );
             assert_eq!(read.variables, json!({(key):value}));
         } else {
-            assert!(root.arguments.is_empty());
+            assert_eq!(root.arguments, Vec::<(String, Input<'_, String>)>::new());
         }
     }
+}
+
+fn assert_inventory_fields(root: &Field<'_, String>) {
+    let fields: Vec<_> = root
+        .selection_set
+        .items
+        .iter()
+        .map(|field| {
+            let Selection::Field(field) = field else {
+                panic!("an explicit inventory field")
+            };
+            field.name.as_str()
+        })
+        .collect();
+    assert_eq!(fields, ["name", "ports"]);
 }
 
 fn without_read_times(mut plan: Value) -> Value {
