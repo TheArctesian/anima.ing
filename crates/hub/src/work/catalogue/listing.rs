@@ -1,5 +1,7 @@
 //! The entries that the hub lists: each recipe that passes the static test of task H36.
 
+use std::fmt::Write as _;
+
 use catalogue::{Recipe, check, entry::Entry};
 use sha2::{Digest as _, Sha256};
 
@@ -44,7 +46,11 @@ fn revision(parts: [&str; 3]) -> String {
         );
         hash.update(part.as_bytes());
     }
-    format!("{:x}", hash.finalize())
+    let mut encoded = String::with_capacity(64);
+    for byte in hash.finalize() {
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    encoded
 }
 
 /// A recipe with a finding is not listed (HOST-047).
