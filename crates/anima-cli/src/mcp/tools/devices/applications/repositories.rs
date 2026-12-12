@@ -27,7 +27,7 @@ struct Input {
     after: Option<String>,
 }
 
-pub(super) fn definition() -> Definition {
+pub(in crate::mcp::tools::devices) fn definition() -> Definition {
     Definition::new::<Input>(
         "anima_application_repositories",
         Access::Read,
@@ -40,7 +40,10 @@ pub(super) fn definition() -> Definition {
     ])
 }
 
-pub(super) async fn call(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+pub(in crate::mcp::tools::devices) async fn call(
+    hub: &Hub,
+    arguments: Option<JsonObject>,
+) -> Result<Value, ToolError> {
     let input: Input = parse(arguments)?;
     if let Some(repository) = input.repository {
         let page = repositories::branches(hub, repository, input.after).await?;

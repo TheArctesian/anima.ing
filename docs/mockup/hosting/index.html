@@ -1516,7 +1516,13 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <label>Follow the branch<span class="field"><select aria-label="Follow the branch"><option>Auto</option></select></span></label>
   </div>
   <p class="warn" role="note">Auto applies each new commit of main without you. Anyone who can push to main controls what nas runs. A force-push, a refused rule or a new variable still waits for you.</p>
-  <p>The hub reads the file at the commit that the branch names now and applies that commit. The environment file comes only from you, never from the repository.</p>
+  <section aria-label="Branch observation">
+    <button class="btn sm" type="button">Read branch commit</button>
+    <p>Observed <code>main</code> at <code>e35db623db9a0057666435f8cf6adc01956327b9</code>.</p>
+    <p>Compose path <code>deploy/compose.yaml</code>.</p>
+    <button class="btn sm" type="button">Use this commit</button>
+  </section>
+  <p>The Hub reads the branch head at submission. Use a commit SHA to hold the version you reviewed.</p>
   <label class="lab">Environment file<span class="field"><input placeholder="NAME=value" aria-label="Environment file"></span></label>
   <div class="foot"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Queue apply</button></div>
 </div>

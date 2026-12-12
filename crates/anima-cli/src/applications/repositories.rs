@@ -57,7 +57,7 @@ type Branch = hosting_repository_branches::HostingRepositoryBranchesBranchesEdge
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Branches {
+pub(crate) struct BranchPage {
     repository_id: String,
     branches: Vec<Branch>,
     read: hosting_repository_branches::HostingRepositoryBranchesBranchesRead,
@@ -105,7 +105,7 @@ pub(crate) async fn branches(
     hub: &Hub,
     repository: Uuid,
     after: Option<String>,
-) -> Result<Branches, Failure> {
+) -> Result<BranchPage, Failure> {
     let repository_id = repository.to_string();
     let page = hub
         .run::<HostingRepositoryBranches>(hosting_repository_branches::Variables {
@@ -114,7 +114,7 @@ pub(crate) async fn branches(
         })
         .await?
         .branches;
-    Ok(Branches {
+    Ok(BranchPage {
         repository_id,
         branches: page.edges.into_iter().map(|edge| edge.node).collect(),
         next_cursor: page
