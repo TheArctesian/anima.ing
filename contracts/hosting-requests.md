@@ -5,7 +5,7 @@
 | Document | K1 and K10 Hosting additions under CON-001 |
 | Version | 1.0 |
 | Date | 2026-12-11 |
-| Status | Approved by the operator in R-NEW-hostinghandoffcontract and R-NEW-hostingdomainscope. Real action executors and Cloudflare credential scope evidence need the reviews below. |
+| Status | Approved by the operator in R-831 and R-830. Real action executors and Cloudflare credential scope evidence need the reviews below. |
 
 ## H65 operator handoff
 

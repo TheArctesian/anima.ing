@@ -8833,6 +8833,8 @@ the send.
 
 ## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
 
+## R-831 — Scoped Hosting handoff contract
+
 The operator chose “Approve the reviewed handoff contract” on a question card in the
 coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
 [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
@@ -8842,6 +8844,7 @@ fresh one-use TOTP code and an atomic action receipt. Review each real executor 
 result before enabling it. Hosted execution awaits approved action-bound approval.
 
 ## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
+## R-830 — Manual verification and Cloudflare provider scope
 
 The operator chose “Approve manual first and require scope evidence” on a question card
 in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115

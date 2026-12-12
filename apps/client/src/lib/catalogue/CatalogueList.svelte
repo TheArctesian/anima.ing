@@ -2,9 +2,10 @@
   import { tick } from 'svelte';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Select from '$lib/forms/input/Select.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
-  import { SHELL_REASON, TIER_LABELS, entryMark, rowLine, unreviewed, type TierChoice } from './entry';
+  import { CLASS_LABELS, SHELL_REASON, TIER_LABELS, entryMark, rowLine, unreviewed, type ClassChoice, type TierChoice } from './entry';
   import { runsOn, type CatalogueMachine } from './runs';
   import type { CatalogueStore } from './store.svelte';
 
@@ -15,12 +16,25 @@
    * head stays at the top while its rows pass. The arrow keys move the selection from row to row, also from the search.
    */
   /** `refresh` adds the time of the last read and Refresh to the toolbar (HSE-021); the picker has neither. */
-  const { store, machines = [], refresh = false }: { store: CatalogueStore; machines?: readonly CatalogueMachine[]; refresh?: boolean } = $props();
+  const { store, machines = [], refresh = false, onopen }: {
+    store: CatalogueStore;
+    machines?: readonly CatalogueMachine[];
+    refresh?: boolean;
+    onopen?: (id: string, button: HTMLButtonElement) => void;
+  } = $props();
+
+  function activate(id: string, button: HTMLButtonElement): void {
+    if (onopen === undefined) store.select(id === store.selected ? null : id);
+    else onopen(id, button);
+  }
+
   function facts(entry: (typeof store.entries)[number]): string {
     const where = runsOn(entry, machines);
     return where.length === 0 ? rowLine(entry) : `${rowLine(entry)} · Runs on ${where.join(', ')}`;
   }
   const TIERS: readonly TierChoice[] = ['ALL', 'TESTED', 'GENERATED'];
+  const CLASSES: readonly ClassChoice[] = ['ALL', 'APPLICATION', 'SHELL'];
+  const tags = $derived([...new Set(store.entries.flatMap((entry) => entry.tags))].sort((left, right) => left.localeCompare(right)));
   const tierOptions = $derived(TIERS.map((value) => ({ value, label: TIER_LABELS[value], count: store.counts[value] })));
   const groups = $derived(store.groups);
   const shown = $derived(groups.reduce((sum, group) => sum + group.entries.length, 0));
@@ -38,14 +52,28 @@
 
 <section class="list" aria-label="Entries">
   <div class="tools">
-    <HostingToolbar find="Search by name or tag" bind:search={store.search} onsearchkeydown={(event) => void arrow(event)} pills={tierOptions} pillsLabel="Tier" bind:pill={store.tier}
-      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined} />
+    <HostingToolbar find="Search by name, ID or tag" bind:search={store.search} onsearchkeydown={(event) => void arrow(event)} pills={tierOptions} pillsLabel="Tier" bind:pill={store.tier}
+      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined}>
+      {#snippet extra()}
+        <label class="choice">Class
+          <Select bind:value={store.classChoice}>
+            {#each CLASSES as value (value)}<option {value}>{CLASS_LABELS[value]}</option>{/each}
+          </Select>
+        </label>
+        <label class="choice">Tag
+          <Select bind:value={store.tag}>
+            <option value="">All tags</option>
+            {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
+          </Select>
+        </label>
+      {/snippet}
+    </HostingToolbar>
   </div>
   <p class="shown" role="status">{shown} {shown === 1 ? 'entry' : 'entries'}</p>
   {#if shown === 0}
-    <EmptyState title="No entry matches the search" line="Clear the search, or choose a different tier.">
+    <EmptyState title="No entry matches the search" line="Clear the filters to see the full catalogue.">
       {#snippet action()}
-        <FormButton size="sm" onclick={() => { store.filter('', 'ALL'); }}>Clear the search</FormButton>
+        <FormButton size="sm" onclick={() => { store.clearFilters(); }}>Clear filters</FormButton>
       {/snippet}
     </EmptyState>
   {:else}
@@ -56,7 +84,7 @@
           <ul class="entries">
             {#each group.entries as entry (entry.id)}
               <li>
-                <button type="button" class="entry" aria-pressed={entry.id === store.selected} onkeydown={(event) => void arrow(event)} onclick={() => { store.select(entry.id === store.selected ? null : entry.id); }}>
+                <button type="button" class="entry" aria-pressed={entry.id === store.selected} onkeydown={(event) => void arrow(event)} onclick={(event) => { activate(entry.id, event.currentTarget); }}>
                   <BrandMark mark={entryMark(entry)} />
                   <span class="name">{entry.name}{#if entry.class === 'SHELL'}<span class="mark">Shell</span>{/if}{#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}</span>
                   <span class="mark">{TIER_LABELS[entry.tier]}</span>
@@ -88,6 +116,14 @@
 
   .tools {
     padding-inline: var(--space-4);
+  }
+
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
   }
 
   .shown {
