@@ -160,14 +160,18 @@ async fn h92_signed_follow_keeps_raw_bytes_in_the_exact_operator_post(pool: PgPo
         .await;
     assert!(!denied.to_string().contains(CANARY));
 
+    assert_metadata_only(&hub, &pool, follow_id, page["nextCursor"].as_str().unwrap()).await;
+}
+
+async fn assert_metadata_only(hub: &Daemons, pool: &PgPool, follow_id: &Value, cursor: &str) {
     let generic: Vec<String> =
         sqlx::query_scalar("SELECT row_to_json(row)::text FROM jobs.container_follows row")
-            .fetch_all(&pool)
+            .fetch_all(pool)
             .await
             .unwrap();
     assert_eq!(generic.len(), 1);
     assert!(!generic[0].contains(CANARY));
-    assert!(!generic[0].contains(page["nextCursor"].as_str().unwrap()));
+    assert!(!generic[0].contains(cursor));
     let generic_job = hub
         .operate(
             "query($id: ID!) { job(id:$id) { job { id } log } }",
@@ -179,12 +183,12 @@ async fn h92_signed_follow_keeps_raw_bytes_in_the_exact_operator_post(pool: PgPo
     let audit: Vec<String> = sqlx::query_scalar(
         "SELECT change::text FROM events.audit_log WHERE change->>'operation' = 'container_follow'",
     )
-    .fetch_all(&pool)
+    .fetch_all(pool)
     .await
     .unwrap();
     assert_eq!(audit.len(), 1);
     assert!(!audit[0].contains(CANARY));
-    assert!(!audit[0].contains(page["nextCursor"].as_str().unwrap()));
+    assert!(!audit[0].contains(cursor));
 }
 
 #[sqlx::test(
