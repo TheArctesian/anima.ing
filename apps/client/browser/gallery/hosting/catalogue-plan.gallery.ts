@@ -90,6 +90,18 @@ for (const mode of modes) {
     await plan.scrollIntoViewIfNeeded();
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-observed.png` });
 
+    const recipeOutcome = plan.getByText('Requires an exact listed image digest');
+    await recipeOutcome.scrollIntoViewIfNeeded();
+    await expect(recipeOutcome).toBeInViewport();
+    await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-recipe.png` });
+    await select.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.getByRole('button', { name: 'Close the description' })).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    const install = page.getByRole('button', { name: 'Install on Atlas' });
+    await expect(install).toBeFocused();
+    await expect(install).toBeInViewport();
+
     await select.selectOption(fixture.refused.id);
     await expect(page.getByRole('button', { name: 'Install on Birch' })).toHaveAttribute('aria-disabled', 'true');
     await expect(plan.getByText('8081/tcp is reported by reader')).toHaveCount(0);
