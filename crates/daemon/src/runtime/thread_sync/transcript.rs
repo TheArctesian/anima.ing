@@ -40,12 +40,12 @@ struct Journal {
 }
 
 pub(super) async fn publish(
-    home: &Home,
     target: &Target,
     rows: &[ThreadSummary],
-    (policy, permitted): (&UsageSettings, &[Uuid]),
+    permitted: &[Uuid],
     mut scan: recovery::Scan<'_>,
 ) {
+    let (home, policy) = scan.sharing;
     if !enabled(home) {
         discard_unshared(home, target.device, &[]);
         return;
@@ -64,17 +64,17 @@ pub(super) async fn publish(
         if !authorized(home, policy) {
             return;
         }
-        send_thread(home, target, row, (&credential, policy), &mut scan).await;
+        send_thread(target, row, &credential, &mut scan).await;
     }
 }
 
 async fn send_thread(
-    home: &Home,
     target: &Target,
     row: &ThreadSummary,
-    (credential, policy): (&Credential, &UsageSettings),
+    credential: &Credential,
     scan: &mut recovery::Scan<'_>,
 ) {
+    let (home, policy) = scan.sharing;
     let name = journal_name(target.device, row.runner_id);
     let Some(mut journal) = read(home, &name) else {
         return;
@@ -87,7 +87,7 @@ async fn send_thread(
         if let Some(updates) = updates {
             journal.record(updates);
             if journal.can_recover() {
-                scan.recover(home, policy, row, &mut journal).await;
+                scan.recover(row, &mut journal).await;
             }
         }
     }

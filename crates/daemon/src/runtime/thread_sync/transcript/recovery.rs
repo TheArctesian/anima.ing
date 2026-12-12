@@ -20,6 +20,7 @@ pub(in crate::runtime::thread_sync) struct Recovery {
 }
 
 pub(in crate::runtime::thread_sync) struct Scan<'a> {
+    pub(super) sharing: (&'a Home, &'a UsageSettings),
     user: &'a Path,
     threads: &'a [ThreadRow],
     tried: &'a mut HashMap<Uuid, Instant>,
@@ -31,10 +32,12 @@ impl Recovery {
         &'a mut self,
         user: &'a Path,
         threads: &'a [ThreadRow],
+        sharing: (&'a Home, &'a UsageSettings),
     ) -> Scan<'a> {
         self.tried
-            .retain(|_, at| at.elapsed() < Duration::from_secs(900));
+            .retain(|_, at| at.elapsed() < Duration::from_mins(15));
         Scan {
+            sharing,
             user,
             threads,
             tried: &mut self.tried,
@@ -52,13 +55,7 @@ struct Source {
 }
 
 impl Scan<'_> {
-    pub(super) async fn recover(
-        &mut self,
-        home: &Home,
-        policy: &UsageSettings,
-        row: &ThreadSummary,
-        journal: &mut Journal,
-    ) {
+    pub(super) async fn recover(&mut self, row: &ThreadSummary, journal: &mut Journal) {
         // At most one file search per publication tick, off the async executor.
         if self.used || self.tried.contains_key(&row.runner_id) {
             return;
@@ -89,6 +86,7 @@ impl Scan<'_> {
         };
         self.used = true;
         self.tried.insert(row.runner_id, Instant::now());
+        let (home, policy) = self.sharing;
         let owned = (home.clone(), policy.clone());
         let read = tokio::task::spawn_blocking(move || source.messages(&owned.0, &owned.1)).await;
         if let Ok(Some(messages)) = read

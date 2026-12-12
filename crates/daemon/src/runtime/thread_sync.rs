@@ -88,15 +88,8 @@ pub(in crate::runtime) async fn publish(
             last = Some(snapshot);
         }
         if let Some(snapshot) = &last {
-            let scan = recovery.scan(&user, &threads);
-            transcript::publish(
-                &home,
-                &target,
-                &snapshot.rows,
-                (&settings, &permitted),
-                scan,
-            )
-            .await;
+            let scan = recovery.scan(&user, &threads, (&home, &settings));
+            transcript::publish(&target, &snapshot.rows, &permitted, scan).await;
         }
     }
 }

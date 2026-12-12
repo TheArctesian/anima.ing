@@ -45,8 +45,8 @@ async fn restored_thread_recovers_once_and_continues_with_runner_sequences() {
     let row = crate::runtime::thread_sync::summary(&thread, &source.user, &policy).unwrap();
     let mut journal = Journal::default();
     Recovery::default()
-        .scan(&source.user, &[thread])
-        .recover(&home, &policy, &row, &mut journal)
+        .scan(&source.user, &[thread], (&home, &policy))
+        .recover(&row, &mut journal)
         .await;
     assert_eq!(journal.pending.len(), 2);
     assert_eq!(journal.pending[0].content["text"], "Check the build");
