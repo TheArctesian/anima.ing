@@ -74,7 +74,11 @@ fn project(request: impl Serialize, field: &str, expected: &str) -> Result<Value
         status: exit::UNAVAILABLE,
     };
     let value = serde_json::to_value(request).map_err(|_| bad_reply())?;
-    if value[field].as_str() != Some(expected)
+    let id = value["id"].as_str().ok_or_else(bad_reply)?;
+    let uuid = uuid::Uuid::parse_str(id).map_err(|_| bad_reply())?;
+    if id != uuid.to_string()
+        || value["reviewPath"].as_str() != Some(format!("/hosting/routes/check/{uuid}").as_str())
+        || value[field].as_str() != Some(expected)
         || (!value["receipt"].is_null() && value["receipt"]["routeId"] != value["routeId"])
     {
         return Err(bad_reply());
@@ -86,19 +90,36 @@ pub(super) fn table(request: &Value) -> Table {
     let mut result = Table::new(vec!["FIELD", "VALUE"]);
     for (label, value) in [
         ("Request", &request["id"]),
+        ("Revision", &request["revision"]),
+        ("Expires", &request["expiresAt"]),
         ("Route", &request["routeId"]),
         ("Name", &request["name"]),
+        ("Application", &request["applicationId"]),
+        ("Machine", &request["deviceId"]),
+        ("Route type", &request["kind"]),
+        ("Access", &request["access"]),
+        ("Application port", &request["port"]),
+        ("Listen port", &request["listenPort"]),
+        ("Protocol", &request["protocol"]),
+        ("Proof rule", &request["rule"]),
         ("State", &request["state"]),
         ("Blocker", &request["blocker"]),
         ("Review", &request["reviewPath"]),
         ("Observation", &request["receipt"]["observation"]),
         ("Checked", &request["receipt"]["checkedAt"]),
         ("Proof", &request["receipt"]["proof"]),
+        (
+            "Consecutive unsuccessful checks",
+            &request["receipt"]["failedReads"],
+        ),
         ("Waits for", &request["receipt"]["waitsFor"]),
     ] {
-        if let Some(value) = value.as_str() {
-            result.row(vec![label.into(), Cell::new(value)]);
-        }
+        let cell = match value {
+            Value::String(text) => Cell::new(text),
+            Value::Number(number) => Cell::new(&number.to_string()),
+            _ => continue,
+        };
+        result.row(vec![label.into(), cell]);
     }
     result
 }

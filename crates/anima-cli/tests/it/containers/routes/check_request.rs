@@ -108,3 +108,49 @@ async fn h111_an_ordinary_write_key_cannot_discover_or_call_route_check_tools() 
             .all(|item| matches!(item.operation.as_str(), "Me" | "KeyPermissions"))
     );
 }
+
+#[tokio::test]
+async fn h111_refuses_a_reply_with_a_different_browser_review_path() {
+    let hub = hub_holding(json!(["HOSTING_ROUTE_REQUEST"])).await;
+    let mut wrong = pending();
+    wrong["reviewPath"] = json!("/hosting/routes/check/0190a000-0000-7000-8006-000000000112");
+    hub.answer(
+        "PrepareHostingRouteCheck",
+        data(json!({ "prepareHostingRouteCheck": wrong })),
+    );
+    let receipt = run(&hub, &["check", ROUTE, "--prepare"]).await;
+    assert_ne!(receipt.code, 0, "{receipt:?}");
+    assert!(receipt.stdout.is_empty(), "{receipt:?}");
+}
+
+#[tokio::test]
+async fn h111_human_receipt_shows_the_review_target_and_observation_count() {
+    let hub = hub_holding(json!(["HOSTING_ROUTE_REQUEST"])).await;
+    let mut complete = pending();
+    complete["state"] = json!("CHECKED");
+    complete["receipt"] = json!({
+        "routeId": ROUTE, "checkedAt": "2026-12-11T22:30:30Z",
+        "observation": "NOT_VERIFIED", "proof": "WAITING", "failedReads": 1, "waitsFor": "PROOF",
+    });
+    hub.answer(
+        "HostingRouteCheckStatus",
+        data(json!({ "hostingRouteCheckRequest": complete })),
+    );
+    let receipt = run(&hub, &["check-status", REQUEST]).await;
+    assert_eq!(receipt.code, 0, "{receipt:?}");
+    for word in [
+        "Expires",
+        "application-111",
+        "machine-111",
+        "3000",
+        "HUB_BOUND_TXT",
+    ] {
+        assert!(receipt.stdout.contains(word), "{receipt:?}");
+    }
+    assert!(
+        receipt.stdout.lines().any(|line| {
+            line.contains("Consecutive unsuccessful checks") && line.trim_end().ends_with(" 1")
+        }),
+        "{receipt:?}"
+    );
+}
