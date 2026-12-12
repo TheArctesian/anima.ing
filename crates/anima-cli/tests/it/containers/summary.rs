@@ -2,7 +2,7 @@ use graphql_parser::query::{Definition, OperationDefinition, Selection};
 use serde_json::{Value, json};
 
 use crate::kit::fake_hub::{FakeHub, data};
-use crate::mcp::session::{API_KEY, Desk, hub};
+use crate::mcp::session::{API_KEY, Desk, Session, hub};
 
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
 const CONTAINER: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -120,22 +120,23 @@ async fn h79_cli_and_mcp_agree_on_the_exact_safe_inventory_and_drop_private_fiel
     assert_eq!(result["isError"], false, "{result}");
     assert_eq!(result["structuredContent"], expected);
     assert!(!result.to_string().contains(PRIVATE));
-    let rejected = mcp
-        .call(
-            TOOL,
-            json!({ "deviceId": DEVICE, "containerId": CONTAINER, "full": true }),
-        )
-        .await;
-    assert_eq!(rejected["isError"], true);
-    let short = mcp
-        .call(
-            TOOL,
-            json!({ "deviceId": DEVICE, "containerId": &CONTAINER[..12] }),
-        )
-        .await;
-    assert_eq!(short["isError"], true);
+    assert_no_full_or_inexact_request(&mut mcp).await;
     mcp.finish().await;
 
+    assert_summary_requests(&hub);
+}
+
+async fn assert_no_full_or_inexact_request(mcp: &mut Session) {
+    for input in [
+        json!({ "deviceId": DEVICE, "containerId": CONTAINER, "full": true }),
+        json!({ "deviceId": DEVICE, "containerId": &CONTAINER[..12] }),
+        json!({ "deviceId": "atlas", "containerId": CONTAINER }),
+    ] {
+        assert_eq!(mcp.call(TOOL, input).await["isError"], true);
+    }
+}
+
+fn assert_summary_requests(hub: &FakeHub) {
     let queries: Vec<_> = hub
         .seen()
         .into_iter()
