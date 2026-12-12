@@ -14,6 +14,14 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "execution requires the separate self-hosted browser, a fresh action-bound factor and the current exact admission observation (H75)",
     ),
     (
+        "Query.deviceThresholdReview",
+        "the independently signed-in Browser reviews the exact disposable threshold proposal (H125)",
+    ),
+    (
+        "Mutation.approveDeviceThresholdChange",
+        "only the same-origin Browser can confirm the exact device threshold review intent (H125)",
+    ),
+    (
         "Query.hostingRouteReview",
         "the separate browser owner reviews exact private route preparation while the originating CLI reads scoped status (H109)",
     ),

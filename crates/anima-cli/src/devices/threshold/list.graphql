@@ -1,0 +1,7 @@
+query DeviceThresholdList($deviceId: ID!) {
+  deviceThresholdAlerts(deviceId: $deviceId) {
+    id revision metric thresholdBasisPoints muteUntil deliveryMuted
+    incident { id openedWindowEnd }
+    evidence { state windowEnd observedAt expectedSlots observedSlots minuteMeansPercent }
+  }
+}
