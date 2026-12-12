@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { HEIGHT, MODES, storedSettings, type Mode } from '../../shots';
 import { onOperations } from '../../steps';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
