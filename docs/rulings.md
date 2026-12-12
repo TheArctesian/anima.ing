@@ -8767,3 +8767,41 @@ item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`), as writ
 that builds them, as R-684 did, because K1 has no `@pending` mark (P3-002).
 
 It does not decide: the screens of H10 and H57. It starts no code.
+
+## R-NEW-hostingstepup — Self-hosted TOTP first for the Hosting operator handoff
+
+The operator chose “Approve self-hosted TOTP first” first-hand on a question card in the
+coordinating session on 2026-12-11 (America/Los_Angeles). This decision applies to OD-HOST-70
+of [hosted-applications-plan.md](plans/hosted-applications-plan.md), as decided by R-815.
+
+1. H65’s first execution path is for a self-hosted operator with TOTP, subject to security
+   and contract review under CON-001. The operator reviews the exact request in a separate
+   signed-in browser and enters a fresh, unused TOTP code for that review. The hub verifies
+   the code and binds the submitted approval to the exact request revision and the reviewing
+   session. An earlier sign-in check does not approve the action.
+2. On a hosted hub, users can prepare requests and read scoped status. Hosted execution waits
+   for review of a method that proves fresh operator approval for the exact action. The
+   current hosted sign-in gives the hub no proof tied to that action.
+3. R-815 governs the existing refusals and keeps raw logs with the operator. This ruling
+   records the design decision. The current access rules apply until the reviewed contract
+   is implemented.
+
+## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
+
+The operator chose “Approve the reviewed handoff contract” on a question card in the
+coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
+[the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+An opted-in agent may prepare a typed request and read its own scoped result.
+Self-hosted execution requires the separate signed-in browser, an exact revision, a
+fresh one-use TOTP code and an atomic action receipt. Review each real executor and
+result before enabling it. Hosted execution awaits approved action-bound approval.
+
+## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
+
+The operator chose “Approve manual first and require scope evidence” on a question card
+in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
+part of [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+Build manual verification first. Enable read-only provider enrollment only after the
+security review accepts evidence of scope limited to the selected zone. An opted-in
+agent can prepare and read its own request. The operator enrolls the credential.
+Live provider changes and public route consent each require their separate approval.

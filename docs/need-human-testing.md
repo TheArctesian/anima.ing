@@ -11468,3 +11468,24 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-NEW-h65separatebrowser — Resume a Hosting install in a separate browser (H65)
+
+Status: Open. Related: H65 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the Hosting requests contract](../contracts/hosting-requests.md).
+
+Use a disposable self-hosted Hub and an authorized test machine. Select a
+tested catalogue recipe and only the network settings approved for that test.
+
+1. Prepare the exact recipe and machine with an explicitly opted-in write key.
+   Read the same request through the other agent transport. Check the request ID,
+   target, expiry and pending review state.
+2. Open the returned Hub path in a separate signed-in browser. Compare recipe
+   revision, target, and whether the recipe publishes a network port. Try the
+   code used for sign-in and check the request is still pending.
+3. Submit a fresh unused code for the same revision. Reload the receipt and
+   resume the bounded watch in the other transport. Confirm there is one job,
+   that it progresses and the test application appears on the one machine.
+4. Try a second request after changing the target's settings. Check that the
+   old request cannot queue work. Use an ordinary key and check that it cannot
+   prepare a request or read the scoped receipt.

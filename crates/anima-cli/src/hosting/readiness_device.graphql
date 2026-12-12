@@ -7,7 +7,7 @@ query HostingReadinessDevice($id: ID!) {
     ssh {
       enabled
       credentialStored
-      hostKey { __typename }
+      hostKey { algorithm }
     }
     work {
       onAtMachine
