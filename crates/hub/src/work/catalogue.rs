@@ -14,6 +14,7 @@ mod tests;
 
 use std::sync::LazyLock;
 
+pub(crate) use self::environment::files_of;
 pub use self::install::{Ask, Install, Refusal, install};
 pub use self::model::{EntryKind, Listed, MarkKind};
 

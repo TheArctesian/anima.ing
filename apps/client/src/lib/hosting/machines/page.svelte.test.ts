@@ -86,8 +86,19 @@ it('HSE-018: the header has the name, the status words of the Devices page, the 
   const head = document.querySelector('header.head');
   expect(head?.querySelector('h2')?.textContent).toBe('pop-os');
   expect(head?.textContent).toContain('Up');
-  expect(head?.textContent).toContain('30 s ago');
+  expect(head?.textContent).toContain('Latest reading 30 s ago');
+  expect(head?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
+  expect(head?.textContent).not.toContain('Stale metrics');
   expect([...(head?.querySelectorAll('a') ?? [])].find((link) => link.textContent === 'Device page')?.getAttribute('href')).toMatch(/\/devices\/m-pop$/);
+});
+
+it('H66: a selected machine can be Up and still have stale readings', async () => {
+  await open('m-nas');
+  const head = document.querySelector('header.head');
+  expect(head?.querySelector('h2')?.textContent).toBe('nas');
+  expect(head?.textContent).toContain('Up');
+  expect(head?.textContent).toContain('Stale metrics');
+  expect(asked).toEqual(['m-nas']);
 });
 
 it('HSE-018: the tiles give processor, memory, the disk of the reading and VRAM now, with the peak of the last hour', async () => {
@@ -152,4 +163,30 @@ it('HSE-018: a device that cannot host says why, and nothing else is read', asyn
   expect(document.body.textContent).toContain(NOT_A_MACHINE);
   expect(asked).toEqual([]);
   expect(hosting.containersAsked).toEqual([]);
+});
+
+
+it('H68 describes disabled SSH on the exact machine without probing Docker', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
+    setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('SSH is turned off for this device.');
+  expect(readiness?.textContent).toContain('Not checked');
+  expect(readiness?.textContent).toContain('Recently advertised');
+  expect(hosting.containersAsked).toEqual([]);
+  expect(hosting.storageAsked).toEqual([]);
+  expect(document.querySelector('a[href$="/devices/m-pop"]')).not.toBeNull();
+});
+
+it('H68 reads Docker once for an explicitly selected down machine with saved SSH setup', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'DOWN',
+    setup: { enabled: true, credentialStored: true, acceptedHostKey: true } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('Docker readable');
+  expect(hosting.containersAsked).toEqual(['m-pop']);
+  expect(hosting.storageAsked).toEqual(['m-pop']);
+  expect(section('applications')?.textContent).toContain('watchtower');
+  expect(section('volumes')?.textContent).toContain('old-photos');
 });
