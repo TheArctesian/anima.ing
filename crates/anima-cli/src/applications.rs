@@ -2,6 +2,7 @@
 
 mod documents;
 pub(crate) mod reading;
+pub(crate) mod removal;
 pub(crate) mod repositories;
 pub(crate) mod rows;
 
@@ -33,6 +34,8 @@ pub enum ApplicationCommand {
     Rollback(back::Back),
     /// Read one image rollback receipt and its observed health. Does not queue another.
     RollbackStatus(back::Status),
+    /// Read the removal impact for a managed application. Changes nothing.
+    RemovePlan(removal::Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -75,6 +78,7 @@ impl ApplicationCommand {
     /// Invalid filters or target, a missing application, or a hub refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::RemovePlan(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::List(args) => {
                 let hub = invocation.hub()?;
                 let filter = Filter {

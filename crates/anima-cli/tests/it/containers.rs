@@ -8,6 +8,7 @@ mod details;
 mod hosting;
 mod lifecycle;
 mod network_inventory;
+mod removal_plan;
 mod repositories;
 mod routes;
 mod source;

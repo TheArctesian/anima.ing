@@ -17,3 +17,21 @@ pub struct ApplicationInventory;
     variables_derives = "Debug"
 )]
 pub struct ApplicationMachines;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/applications/removal.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub(super) struct RemovalPlanMembers;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/applications/removal.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub(super) struct RemovalPlanRoutes;

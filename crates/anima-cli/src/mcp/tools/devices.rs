@@ -16,7 +16,7 @@ mod read;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
-use applications::{catalogue_entries, inventory, repositories};
+use applications::{catalogue_entries, inventory, removal, repositories};
 
 use rmcp::model::JsonObject;
 use serde_json::Value;
@@ -47,6 +47,7 @@ pub enum DeviceTool {
     ContainerActionStatus,
     ApplicationList,
     ApplicationGet,
+    ApplicationRemovePlan,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
     ApplicationApplies,
@@ -73,7 +74,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 43] = [
+    pub const ALL: [Self; 44] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -93,6 +94,7 @@ impl DeviceTool {
         Self::ContainerActionStatus,
         Self::ApplicationList,
         Self::ApplicationGet,
+        Self::ApplicationRemovePlan,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
         Self::ApplicationApplies,
@@ -143,6 +145,7 @@ impl DeviceTool {
             Self::ApplicationList => inventory::list_definition(),
             Self::ApplicationGet => inventory::get_definition(),
             Self::ApplicationRepositories => repositories::definition(),
+            Self::ApplicationRemovePlan => removal::definition(),
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
             | Self::ApplicationApplies
@@ -200,6 +203,7 @@ impl DeviceTool {
             Self::ApplicationList => inventory::list(hub, arguments).await,
             Self::ApplicationGet => inventory::get(hub, arguments).await,
             Self::ApplicationRepositories => repositories::call(hub, arguments).await,
+            Self::ApplicationRemovePlan => removal::call(hub, arguments).await,
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
             | Self::ApplicationApplies

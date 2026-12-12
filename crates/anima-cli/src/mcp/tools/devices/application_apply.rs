@@ -93,8 +93,8 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_application_remove_status",
             Access::Read,
             Effect::Reads,
-            "Read the state of a removal of a managed application by its ID, and the count of containers, networks, volumes and images that it took away.",
-        ).returns(&[("removal", "object", "The removal ID, application ID, device ID, state, reason, what was asked and what was removed.")])
+            "Read a managed application removal by ID, including the requested volume policy and machine-reported counts. A count gives no per-volume or bind-data evidence.",
+        ).returns(&[("removal", "object", "The removal ID, application ID, device ID, state, reason, requested removal flags and reported resource counts.")])
     } else if tool == DeviceTool::ApplicationApplies {
         Definition::new::<Applies>(
             "anima_application_applies",
