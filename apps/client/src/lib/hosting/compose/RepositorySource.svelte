@@ -12,6 +12,7 @@
 
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { SvelteMap } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
@@ -55,7 +56,7 @@
     }
     const page = answer.value;
     const existing = after === undefined ? [] : repositories ?? [];
-    const merged = new Map(existing.map((entry) => [entry.id, entry]));
+    const merged = new SvelteMap(existing.map((entry) => [entry.id, entry]));
     for (const entry of page.choices) merged.set(entry.id, entry);
     repositories = [...merged.values()];
     nextRepository = page.next;
