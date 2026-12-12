@@ -22,14 +22,12 @@ async fn h75_generic_jobs_and_historical_audit_omit_private_work(pool: PgPool) {
     let ordinary = key(&hub, &login, "ordinary", &[]).await;
 
     let at = start() - TimeDelta::minutes(1);
-    let public = job(&pool, at, "container_action", &[], 120).await;
-    let probe = job(&pool, start(), "application_admission", &[], 8).await;
+    let public = job(&pool, at, ("container_action", &[], 120)).await;
+    let probe = job(&pool, start(), ("application_admission", &[], 8)).await;
     let apply = job(
         &pool,
         start(),
-        "catalogue_override_apply",
-        &["compose_file"],
-        1800,
+        ("catalogue_override_apply", &["compose_file"], 1800),
     )
     .await;
 
@@ -38,8 +36,7 @@ async fn h75_generic_jobs_and_historical_audit_omit_private_work(pool: PgPool) {
         &hub,
         &pool,
         [&scoped, &ordinary, &login],
-        public,
-        [probe, apply],
+        (public, [probe, apply]),
     )
     .await;
 }
@@ -73,29 +70,26 @@ async fn check_historical_audit(
     hub: &Hub,
     pool: &PgPool,
     tokens: [&str; 3],
-    public: Uuid,
-    [probe, apply]: [Uuid; 2],
+    (public, [probe, apply]): (Uuid, [Uuid; 2]),
 ) {
     let at = start() - TimeDelta::minutes(1);
     // Historical action details have no own type marker. The durable approval still
     // identifies them even when the job rows no longer exist.
-    audit(pool, public, at, "end", json!({"reason":"ordinary"})).await;
+    audit(pool, public, at, ("end", json!({"reason":"ordinary"}))).await;
     let request = Uuid::now_v7();
     for id in [probe, apply] {
         audit(
             pool,
             id,
             at,
-            "accept",
-            json!({"catalogueOverrideRequestId":request}),
+            ("accept", json!({"catalogueOverrideRequestId":request})),
         )
         .await;
         audit(
             pool,
             id,
             start(),
-            "end",
-            json!({"reason":"private collision"}),
+            ("end", json!({"reason":"private collision"})),
         )
         .await;
     }
@@ -127,7 +121,11 @@ async fn check_historical_audit(
     assert_eq!(preserved, 2);
 }
 
-async fn job(pool: &PgPool, at: DateTime<Utc>, kind: &str, secrets: &[&str], seconds: i64) -> Uuid {
+async fn job(
+    pool: &PgPool,
+    at: DateTime<Utc>,
+    (kind, secrets, seconds): (&str, &[&str], i64),
+) -> Uuid {
     let id = Uuid::now_v7();
     sqlx::query(
         "insert into jobs.jobs
@@ -149,7 +147,7 @@ async fn job(pool: &PgPool, at: DateTime<Utc>, kind: &str, secrets: &[&str], sec
     id
 }
 
-async fn audit(pool: &PgPool, id: Uuid, at: DateTime<Utc>, action: &str, change: Value) {
+async fn audit(pool: &PgPool, id: Uuid, at: DateTime<Utc>, (action, change): (&str, Value)) {
     sqlx::query("select events.ensure_day_partition('audit_log', $1)")
         .bind(at)
         .execute(pool)
