@@ -28,33 +28,8 @@ use crate::{
 async fn hosting_use_joins_exact_inventory_through_the_receipt_deadline(pool: PgPool) {
     let exact = "a".repeat(64);
     let other = "b".repeat(64);
-    let lines = LISTED.replace(ID, &exact).replace(&"a".repeat(72), &other);
-    let bench = device(&pool, exiting(&lines, 0)).await;
-    let selected = bench.device.id;
-    let schema = Schema::build(Query, EmptyMutation, EmptySubscription)
-        .data(pool.clone())
-        .data(bench.vault)
-        .data(policy())
-        .data(Arc::new(FixedClock(now())) as Arc<dyn Clock>)
-        .finish();
-    let query = format!(
-        r#"{{ containers(deviceId:"{selected}") {{
-            id observation: use {{ cpuPercent memoryBytes memoryLimitBytes at }}
-        }} }}"#
-    );
-    let read = async || {
-        let identity = Identity::api_key_for_tests(
-            Operator {
-                id: "0190a000-0000-7000-8000-000000000001".parse().unwrap(),
-                name: "operator".to_owned(),
-                actor: Actor::for_tests(),
-            },
-            now() + TimeDelta::days(1),
-        );
-        let response = schema.execute(identity.attach(Request::new(&query))).await;
-        assert!(response.errors.is_empty(), "{:?}", response.errors);
-        response.data.into_json().unwrap()["containers"].clone()
-    };
+    let (selected, schema) = inventory(&pool, &exact, &other).await;
+    let read = async || read_usage(&schema, selected).await;
     let absent = json!([
         {"id": exact, "observation": null},
         {"id": other, "observation": null}
@@ -101,6 +76,45 @@ async fn hosting_use_joins_exact_inventory_through_the_receipt_deadline(pool: Pg
             .unwrap();
         assert_eq!(read().await, absent);
     }
+}
+
+async fn inventory(
+    pool: &PgPool,
+    exact: &str,
+    other: &str,
+) -> (DeviceId, Schema<Query, EmptyMutation, EmptySubscription>) {
+    let lines = LISTED.replace(ID, exact).replace(&"a".repeat(72), other);
+    let bench = device(pool, exiting(&lines, 0)).await;
+    let selected = bench.device.id;
+    let schema = Schema::build(Query, EmptyMutation, EmptySubscription)
+        .data(pool.clone())
+        .data(bench.vault)
+        .data(policy())
+        .data(Arc::new(FixedClock(now())) as Arc<dyn Clock>)
+        .finish();
+    (selected, schema)
+}
+
+async fn read_usage(
+    schema: &Schema<Query, EmptyMutation, EmptySubscription>,
+    selected: DeviceId,
+) -> Value {
+    let query = format!(
+        r#"{{ containers(deviceId:"{selected}") {{
+            id observation: use {{ cpuPercent memoryBytes memoryLimitBytes at }}
+        }} }}"#
+    );
+    let identity = Identity::api_key_for_tests(
+        Operator {
+            id: "0190a000-0000-7000-8000-000000000001".parse().unwrap(),
+            name: "operator".to_owned(),
+            actor: Actor::for_tests(),
+        },
+        now() + TimeDelta::days(1),
+    );
+    let response = schema.execute(identity.attach(Request::new(query))).await;
+    assert!(response.errors.is_empty(), "{:?}", response.errors);
+    response.data.into_json().unwrap()["containers"].clone()
 }
 
 fn item(id: &str, memory: u32) -> Value {
