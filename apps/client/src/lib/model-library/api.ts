@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { HostingLibraryQuery, HostingModelFitsQuery } from '$lib/hub/generated/graphql';
+import type { HostingLibraryQuery, HostingLibraryModelQuery, HostingModelFitsQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 import { copiesApi } from '$lib/model-copies/api';
 
@@ -14,13 +14,29 @@ const LIBRARY = graphql(`
       capabilities
       licence
       publisher
+      sourceRepositories
       aliases
       variants {
         address
         tag
         format
         quantisation
+        sourceRepository
         sizeBytes
+      }
+    }
+  }
+`);
+
+// The pinned file manifest of the model that is open.
+const MODEL = graphql(`
+  query HostingLibraryModel($name: String!) {
+    libraryModel(name: $name) {
+      name
+      variants {
+        address
+        revision
+        files { path sizeBytes sha256 }
       }
     }
   }
@@ -52,12 +68,15 @@ const FITS = graphql(`
 
 export type LibraryModel = HostingLibraryQuery['libraryModels'][number];
 export type LibraryVariant = LibraryModel['variants'][number];
+export type ModelManifest = NonNullable<HostingLibraryModelQuery['libraryModel']>;
 export type ModelFit = HostingModelFitsQuery['modelFits'][number];
 
 /** What the Library of Hosting asks of the hub; its store and tests take this. */
 export interface LibraryCalls {
   /** The models of the library, in name order. */
   models(): Promise<HubResult<readonly LibraryModel[]>>;
+  /** The file manifests of the selected model, if the hub still lists it. */
+  model(name: string): Promise<HubResult<ModelManifest | null>>;
   /** The fit of each variant of `model` on each machine, at `context` tokens or the default. */
   fits(model: string, context: number | null): Promise<HubResult<readonly ModelFit[]>>;
   /** Asks one machine to download one variant name:tag (PULL-001). */
@@ -71,6 +90,10 @@ export function libraryApi(hub: Pick<Hub, 'request'>): LibraryCalls {
     models: async () => {
       const result = await hub.request(LIBRARY, {});
       return result.ok ? { ok: true, value: result.value.libraryModels } : result;
+    },
+    model: async (name) => {
+      const result = await hub.request(MODEL, { name });
+      return result.ok ? { ok: true, value: result.value.libraryModel } : result;
     },
     fits: async (model, context) => {
       const result = await hub.request(FITS, { model, filter: { contextTokens: context } });
