@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
 import type { CopyCalls, FoundModel, ModelCopy, PullChoices } from './api';
 import { withReasons } from './refusal';
@@ -42,7 +43,7 @@ export class CopiesStore {
   choices = $state.raw<PullChoices>({ machines: [], variants: [] });
 
   #generation = 0;
-  readonly #pendingRemovals = new Map<string, { readonly address: string; readonly machine: string }>();
+  readonly #pendingRemovals = new SvelteMap<string, { readonly address: string; readonly machine: string }>();
 
   constructor(private readonly calls: CopyCalls) {}
 
