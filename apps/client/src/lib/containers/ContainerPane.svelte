@@ -35,10 +35,12 @@
           <p class="snapshot">Snapshot · up to {store.lines} lines · received <time datetime={store.logReadAt}>{lineTime(store.logReadAt)}</time></p>
         {/if}
       </div>
-      <Segmented label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
-      <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
-      <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the log" onclick={() => { store.close(); }} />
+      <div class="log-actions">
+        <Segmented label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
+        <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
+        <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
+      </div>
     </header>
     {#if store.logStatus === 'failed'}
       <ErrorState message={store.logProblem} onRetry={() => void store.readLog()} />
@@ -77,12 +79,17 @@
   }
 
   .log .bar {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
   }
 
-  .log-heading {
-    flex: 1 1 12rem;
-    min-inline-size: 0;
+  .log-actions {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
   }
 
   .snapshot {

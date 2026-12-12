@@ -40,6 +40,7 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
       await expect(lines).toHaveCount(12);
       await page.evaluate(() => document.fonts.ready);
       await snapshot.scrollIntoViewIfNeeded();
+      await page.mouse.move(4, 4);
       await page.screenshot({ path: `${FOLDER}${mode.folder}/operator-snapshot.png` });
     });
   });
