@@ -64,3 +64,11 @@ export function lineageFrom(value: unknown, id: string): RunLineage | null {
   if (!isRunnerId(parent) || parent === id) return null;
   return typeof sourceTurn === 'string' && sourceTurn.trim() !== '' ? { parent, sourceTurn } : null;
 }
+
+/** The place of a row in its tree: a parent that is a different runner thread, and a hold of its tree (THR-066, THR-110). */
+export function treeOf(value: Record<string, unknown>, id: string): { readonly parent?: string; readonly treeHeld?: string } {
+  return {
+    ...(isRunnerId(value.parent) && value.parent !== id ? { parent: value.parent } : {}),
+    ...(typeof value.tree_held === 'string' && value.tree_held !== '' ? { treeHeld: value.tree_held } : {}),
+  };
+}

@@ -2,11 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { askFrame, madeShell, rowFrame, saidFrame, stateFrame, THREAD } from './frames.fixture';
 import { LiveThreads, REPLAY_GAP_MS, REPLAY_MS } from '../live.svelte';
 import { MERGE_MS } from '../notify';
-import { TEXT_CHARS, waitingWords, withSent } from '../timeline';
+import { TEXT_CHARS, waitingWords, withSent, type LiveThread } from '../timeline';
 import { OVER_LIMIT } from '../refusals';
 import { outcomeFrom, runRowFrom, type Outcome } from '../run';
 import { liveRow } from '../rows';
-import type { LiveThread } from '../timeline';
 
 const AWAY = { front: false, chosen: null };
 

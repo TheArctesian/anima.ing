@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { isRunnerId, lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
+import { lineageFrom, treeOf, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -208,14 +208,6 @@ function rowCapabilities(value: Fields, root: boolean): Pick<RunRow, 'previewFil
     ...(root && value.preview_files === true ? { previewFiles: true as const } : {}),
     sideChatCapable: value.side_chat_capable === true,
     localTerminalCapable: root && value.local_terminal_capable === true,
-  };
-}
-
-/** The place of a row in its tree: a parent that is a different runner thread, and a hold of its tree. */
-function treeOf(value: Fields, id: string): Pick<RunRow, 'parent' | 'treeHeld'> {
-  return {
-    ...(isRunnerId(value.parent) && value.parent !== id ? { parent: value.parent } : {}),
-    ...(typeof value.tree_held === 'string' && value.tree_held !== '' ? { treeHeld: value.tree_held } : {}),
   };
 }
 
