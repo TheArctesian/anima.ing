@@ -2,6 +2,14 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Query.hostingRouteReview",
+        "the separate browser owner reviews exact private route preparation while the originating CLI reads scoped status (H109)",
+    ),
+    (
+        "Mutation.approveHostingRouteRequest",
+        "exact private route registration requires browser approval with a fresh factor (H109)",
+    ),
+    (
         "Query.hostingRouteCheckReview",
         "the separate operator browser reviews the exact route and policy (H111)",
     ),
