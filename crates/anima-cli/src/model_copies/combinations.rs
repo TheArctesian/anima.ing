@@ -45,11 +45,12 @@ pub async fn fetch(hub: &Hub) -> Result<Vec<Combination>, Failure> {
 /// # Errors
 /// The hub's refusal; a missing token.
 pub async fn describe(hub: &Hub) -> Result<Vec<Detail>, Failure> {
-    let (combinations, copies) = tokio::try_join!(
+    let (combinations, copies) = tokio::join!(
         fetch(hub),
         hub.run::<ModelCombinationReasons>(model_combination_reasons::Variables),
-    )?;
-    let mut reasons: HashMap<_, _> = copies
+    );
+    let combinations = combinations?;
+    let mut reasons: HashMap<_, _> = copies?
         .model_copies
         .into_iter()
         .filter(|copy| {
