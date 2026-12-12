@@ -102,6 +102,8 @@ enum KeyPermission {
   HOSTING_ROUTE_REQUEST
   "Prepare and read a scoped Hosting domain connection request (H115)."
   HOSTING_DOMAIN_REQUEST
+  "Prepare and follow this key's own Catalogue override requests (H75)."
+  CATALOGUE_OVERRIDE_REQUEST
 }
 
 enum HostingDomainProvider {
@@ -2287,6 +2289,192 @@ type CatalogueEntry {
   composeFile: String!
   "The names of the variables of the environment file of the entry, in its order. Never a value."
   environmentVariables: [String!]!
+  "Recipe-approved settings for separate Catalogue override review."
+  overrideSlots: [CatalogueOverrideSlot!]!
+}
+
+# Catalogue overrides (H75, catalogue-overrides.md).
+
+enum CatalogueOverrideKind {
+  PUBLISHED_PORT
+  ENVIRONMENT_BOOLEAN
+  ENVIRONMENT_INTEGER
+  ENVIRONMENT_CHOICE
+}
+
+type CatalogueOverrideChoice {
+  id: String!
+  label: String!
+}
+
+type CatalogueOverrideSlot {
+  id: String!
+  label: String!
+  kind: CatalogueOverrideKind!
+  default: CatalogueOverrideValue!
+  minimum: Int
+  maximum: Int
+  choices: [CatalogueOverrideChoice!]!
+}
+
+input CatalogueOverrideValueInput @oneOf {
+  publishedPort: Int
+  environmentBoolean: Boolean
+  environmentInteger: Int
+  environmentChoice: String
+}
+
+input CatalogueOverrideChangeInput {
+  slot: String!
+  value: CatalogueOverrideValueInput!
+}
+
+input CatalogueOverrideProposalInput {
+  entryId: String!
+  recipeRevision: String!
+  deviceId: ID!
+  changes: [CatalogueOverrideChangeInput!]!
+}
+
+enum CatalogueOverridePortProtocol {
+  TCP
+}
+
+enum CatalogueOverrideBindScope {
+  LOOPBACK_IPV4
+}
+
+type CatalogueOverridePortValue {
+  service: String!
+  publishedPort: Int!
+  containerPort: Int!
+  protocol: CatalogueOverridePortProtocol!
+  bindScope: CatalogueOverrideBindScope!
+}
+
+type CatalogueOverrideBooleanValue {
+  enabled: Boolean!
+}
+
+type CatalogueOverrideIntegerValue {
+  number: Int!
+}
+
+type CatalogueOverrideChoiceValue {
+  choice: String!
+}
+
+union CatalogueOverrideValue =
+    CatalogueOverridePortValue
+  | CatalogueOverrideBooleanValue
+  | CatalogueOverrideIntegerValue
+  | CatalogueOverrideChoiceValue
+
+type CatalogueOverrideChange {
+  slot: String!
+  label: String!
+  default: CatalogueOverrideValue!
+  effective: CatalogueOverrideValue!
+}
+
+type CatalogueOverridePlan {
+  digest: String!
+  entryId: String!
+  entryName: String!
+  entryVersion: String!
+  recipeRevision: String!
+  deviceId: ID!
+  deviceName: String!
+  imageDigests: [String!]!
+  effective: [CatalogueOverrideChange!]!
+  needsOpenToNetwork: Boolean!
+}
+
+enum CatalogueOverrideRequestState {
+  PENDING_REVIEW
+  EXPIRED
+  QUEUED
+}
+
+enum CatalogueOverrideAdmissionState {
+  NOT_CHECKED
+  CHECKING
+  CHECKED
+  REFUSED
+  UNAVAILABLE
+}
+
+enum CatalogueOverrideAdmissionReason {
+  UNSUPPORTED_MACHINE
+  STALE_REPORT
+  CHECK_EXPIRED
+  POLICY_CHANGED
+  MANAGEMENT_DISABLED
+  NETWORK_GRANT_REQUIRED
+  HOST_PORT_IN_USE
+  PROJECT_EXISTS
+  CAPACITY
+  INVENTORY_INCOMPLETE
+  PROBE_FAILED
+}
+
+type CatalogueOverrideAdmission {
+  state: CatalogueOverrideAdmissionState!
+  reason: CatalogueOverrideAdmissionReason
+  readAt: DateTime
+  expiresAt: DateTime
+}
+
+enum CatalogueOverrideOutcome {
+  CHECK_EXPIRED
+  POLICY_CHANGED
+  HOST_PORT_IN_USE
+  PROJECT_EXISTS
+  FILE_MISMATCH
+  ENGINE_START_REFUSED
+  APPLY_FAILED
+  OUTCOME_UNCONFIRMED
+}
+
+enum CatalogueOverrideHealth {
+  HEALTHY
+  UNHEALTHY
+  NO_CHECK
+  UNKNOWN
+}
+
+type CatalogueOverrideRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  state: CatalogueOverrideRequestState!
+  blocker: HostingReviewBlocker
+  reviewPath: String!
+  applicationId: ID!
+  plan: CatalogueOverridePlan!
+  admission: CatalogueOverrideAdmission!
+  jobId: ID
+  jobState: WorkJobState
+  outcome: CatalogueOverrideOutcome
+  health: CatalogueOverrideHealth
+}
+
+input CatalogueOverrideReviewInput {
+  id: ID!
+  revision: Int!
+}
+
+input CatalogueOverrideApprovalInput {
+  id: ID!
+  revision: Int!
+  planDigest: String!
+  totpCode: String!
+}
+
+input CatalogueOverridePreparationInput {
+  idempotencyKey: ID!
+  proposal: CatalogueOverrideProposalInput!
+  planDigest: String!
 }
 
 "One line of the log of a container: what it wrote to either output stream."
@@ -5836,6 +6024,12 @@ type Query {
   catalogueEntries: [CatalogueEntry!]!
   "The listed entry with this identifier; null when none is listed. Open to a read key."
   catalogueEntry(id: String!): CatalogueEntry
+  "Plan an exact reviewed Catalogue override without requesting machine work."
+  catalogueOverridePlan(input: CatalogueOverrideProposalInput!): CatalogueOverridePlan!
+  "Read the precise Catalogue override prepared by this credential."
+  catalogueOverrideRequest(id: ID!): CatalogueOverrideRequest
+  "Review one of this operator's Catalogue overrides in a signed-in browser, never an API key."
+  catalogueOverrideReview(id: ID!): CatalogueOverrideRequest
   "Each GPU hardware profile of Anima OS, in the order of os/profiles/default.nix (AOS-051). The hub reads the facts from its own program and reaches no machine and no network. Open to a read key."
   hardwareProfiles: [HardwareProfile!]!
 
@@ -6373,6 +6567,12 @@ type Mutation {
   approveHostingRequest(input: HostingApprovalInput!): HostingRequest!
   "Prepare one observed private route target for operator review."
   prepareHostingRouteRequest(input: HostingRouteProposalInput!): HostingRouteRequest!
+  "Prepare one inert exact Catalogue override request for a separate browser review."
+  prepareCatalogueOverride(input: CatalogueOverridePreparationInput!): CatalogueOverrideRequest!
+  "Request one bounded machine admission check from the review browser, never an API key."
+  checkCatalogueOverrideAdmission(input: CatalogueOverrideReviewInput!): CatalogueOverrideRequest!
+  "Approve the exact checked plan with a fresh browser authenticator code, never an API key."
+  approveCatalogueOverride(input: CatalogueOverrideApprovalInput!): CatalogueOverrideRequest!
   "Approve the exact private route revision using a fresh authenticator code in a self-hosted browser, never an API key."
   approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
 

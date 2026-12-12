@@ -128,6 +128,23 @@ impl Installed {
 
 #[Object(name = "CatalogueEntry")]
 impl Listed {
+    /// Recipe-approved settings for separate Catalogue override review.
+    #[allow(clippy::unused_async, reason = "async-graphql resolvers are async")]
+    async fn override_slots(
+        &self,
+    ) -> Vec<crate::work::hosting::catalogue_overrides::CatalogueOverrideSlot> {
+        if self.tested_with_its_images() {
+            self.entry
+                .anima
+                .override_slots
+                .iter()
+                .map(Into::into)
+                .collect()
+        } else {
+            Vec::new()
+        }
+    }
+
     async fn id(&self) -> &str {
         &self.entry.id
     }

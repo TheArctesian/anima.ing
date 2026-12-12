@@ -23,6 +23,8 @@ pub enum Permission {
     HostingRouteRequest,
     /// Prepare and read a scoped Hosting domain connection request (H115).
     HostingDomainRequest,
+    /// Prepare and follow this key's own Catalogue override requests (H75).
+    CatalogueOverrideRequest,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -53,6 +55,18 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         Permission::HostingDomainRequest,
     ),
     ("hostingApplyRecovery", Permission::HostingRequest),
+    (
+        "catalogueOverridePlan",
+        Permission::CatalogueOverrideRequest,
+    ),
+    (
+        "prepareCatalogueOverride",
+        Permission::CatalogueOverrideRequest,
+    ),
+    (
+        "catalogueOverrideRequest",
+        Permission::CatalogueOverrideRequest,
+    ),
 ];
 
 impl Permission {
@@ -64,6 +78,7 @@ impl Permission {
             Self::HostingRequest => "HOSTING_REQUEST",
             Self::HostingRouteRequest => "HOSTING_ROUTE_REQUEST",
             Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
+            Self::CatalogueOverrideRequest => "CATALOGUE_OVERRIDE_REQUEST",
         }
     }
 
@@ -75,6 +90,7 @@ impl Permission {
             "HOSTING_REQUEST" => Some(Self::HostingRequest),
             "HOSTING_ROUTE_REQUEST" => Some(Self::HostingRouteRequest),
             "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
+            "CATALOGUE_OVERRIDE_REQUEST" => Some(Self::CatalogueOverrideRequest),
             _ => None,
         }
     }

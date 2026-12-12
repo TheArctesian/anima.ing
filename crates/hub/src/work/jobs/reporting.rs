@@ -5,7 +5,7 @@ use daemon_core::wire::{Lease, Reported, StopOrder, WorkKind, WorkReport, WorkSt
 use sqlx::PgConnection;
 
 use super::{
-    Error, Queue, Reporting, application_apply, ended,
+    Error, Queue, Reporting, application_apply, catalogue_overrides, ended,
     lifecycle::{self, Refusal},
     model::{Fault, Job, State},
     placement, results, store, trail,
@@ -29,7 +29,7 @@ pub async fn report(
     let outcome = report_in(
         &mut tx,
         queue.bus,
-        (device, report, artifact_retained),
+        (device, report, artifact_retained, None),
         (client, now),
     )
     .await;
@@ -40,7 +40,12 @@ pub async fn report(
 pub(crate) async fn report_in(
     conn: &mut PgConnection,
     bus: &Bus,
-    (device, report, artifact_retained): (DeviceId, &WorkReport, bool),
+    (device, report, artifact_retained, report_digest): (
+        DeviceId,
+        &WorkReport,
+        bool,
+        Option<&[u8; 32]>,
+    ),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Reporting, Error> {
     let work_off = store::machine_locked(conn, device)
@@ -57,7 +62,17 @@ pub(crate) async fn report_in(
     if work_off && !host {
         return Ok(Reporting::Off);
     }
-    if let Some(answer) = final_replay(&job, device, report) {
+    let is_override = job.asked.work_type.is_catalogue_override();
+    if is_override {
+        if report_digest.is_none() {
+            return Ok(Reporting::NotHolder);
+        }
+        if let Some(answer) =
+            catalogue_overrides::replay(conn, &job, device, (report, report_digest)).await?
+        {
+            return Ok(Reporting::Reported(answer));
+        }
+    } else if let Some(answer) = final_replay(&job, device, report) {
         return Ok(Reporting::Reported(answer));
     }
     let mut next = match lifecycle::reported(&job, device, report, now) {
@@ -77,8 +92,20 @@ pub(crate) async fn report_in(
         store::append_log(conn, job.id, part.from, &trail::clean_log(&part.text)).await?;
         next.log_end = job.log_end + part.text.len() as u64;
     }
+    if is_override
+        && let Some(digest) = report_digest
+        && !catalogue_overrides::record(conn, (device, &job), (&mut next, report, digest), now)
+            .await?
+    {
+        return Ok(Reporting::Malformed);
+    }
     store::save(conn, &next).await?;
-    if next.state == State::Done && job.asked.work_type == WorkType::ApplicationApply {
+    if next.state == State::Done
+        && matches!(
+            job.asked.work_type,
+            WorkType::ApplicationApply | WorkType::CatalogueOverrideApply
+        )
+    {
         application_apply::watch::add(conn, &next, now).await?;
     }
     if report.state == WorkState::Refused {

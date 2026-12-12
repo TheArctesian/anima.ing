@@ -27,6 +27,11 @@ fn secrets_permitted(job: &NewJob) -> bool {
 }
 
 fn validate(job: &NewJob) -> Result<(), Error> {
+    if job.work_type.is_catalogue_override() {
+        return Err(Error::Invalid(
+            "a Catalogue override requires its reviewed request",
+        ));
+    }
     if job.work_type == WorkType::Unknown || job.kind == WorkKind::Unknown {
         return Err(Error::Invalid(
             "the type and the kind are of the fixed lists",

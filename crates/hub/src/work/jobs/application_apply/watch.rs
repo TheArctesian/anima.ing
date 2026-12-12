@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// Keeps what the file publishes with the queued job.
-pub(super) async fn keep(
+pub(in crate::work::jobs) async fn keep(
     conn: &mut PgConnection,
     job: JobId,
     published: &Published,

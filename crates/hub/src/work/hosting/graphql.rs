@@ -51,7 +51,7 @@ enum HostingRequestState {
 }
 
 #[derive(Clone, Copy, Eq, PartialEq, Enum)]
-enum HostingReviewBlocker {
+pub(super) enum HostingReviewBlocker {
     OperatorApprovalRequired,
     HostedApprovalUnavailable,
 }
@@ -223,7 +223,7 @@ impl Mutation {
     }
 }
 
-fn now(ctx: &Context<'_>) -> Result<DateTime<Utc>> {
+pub(super) fn now(ctx: &Context<'_>) -> Result<DateTime<Utc>> {
     Ok(schema_dependency::<Arc<dyn Clock>>(ctx)?.now())
 }
 
@@ -252,7 +252,7 @@ fn can_request(identity: &Identity) -> bool {
         )
 }
 
-fn review_blocker(local: bool) -> HostingReviewBlocker {
+pub(super) fn review_blocker(local: bool) -> HostingReviewBlocker {
     if local {
         HostingReviewBlocker::OperatorApprovalRequired
     } else {

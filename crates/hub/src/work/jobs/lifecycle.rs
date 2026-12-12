@@ -2,7 +2,8 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{
-    MAX_LOG_PART_BYTES, StopReason, WorkKind, WorkReport, WorkResult, WorkState, WorkType,
+    ADMISSION_REPORT_SECONDS, MAX_LOG_PART_BYTES, StopReason, WorkKind, WorkReport, WorkResult,
+    WorkState, WorkType,
 };
 
 use super::{
@@ -30,13 +31,23 @@ pub(super) enum Refusal {
     Malformed,
 }
 
+fn lease_end(kind: WorkType, now: DateTime<Utc>) -> DateTime<Utc> {
+    if kind == WorkType::ApplicationAdmission {
+        now + TimeDelta::seconds(
+            i64::try_from(ADMISSION_REPORT_SECONDS).expect("small K10 interval"),
+        )
+    } else {
+        lease::end(now)
+    }
+}
+
 pub(super) fn claimed(job: &Job, device: DeviceId, now: DateTime<Utc>) -> Job {
     Job {
         state: State::Claimed,
         attempt: job.attempt.saturating_add(1),
         holder: Some(device),
         last_device: Some(device),
-        lease_ends_at: Some(lease::end(now)),
+        lease_ends_at: Some(lease_end(job.asked.work_type, now)),
         claimed_at: Some(now),
         stop: None,
         changed_at: now,
@@ -67,7 +78,7 @@ pub(super) fn reported(
     let holds = job.holder == Some(device)
         && job.attempt == report.attempt
         && job.state.is_held()
-        && if host {
+        && if host && job.asked.work_type != WorkType::ApplicationAdmission {
             !overdue(job, now)
         } else {
             !lease::ended(job.lease_ends_at, now)
@@ -107,7 +118,9 @@ pub(super) fn reported(
         next.result = result;
         next.ended_at = Some(now);
     } else {
-        next.lease_ends_at = Some(lease::end(now));
+        if job.asked.work_type != WorkType::ApplicationAdmission {
+            next.lease_ends_at = Some(lease::end(now));
+        }
         next.progress = report.progress.or(job.progress);
         if host && next.stop.is_none() && past_limit(job, now, 0) {
             next.stop = Some(StopReason::Expired);

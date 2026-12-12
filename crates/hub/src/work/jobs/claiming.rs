@@ -41,6 +41,7 @@ pub(crate) struct Dispatch {
     pub thread_at: Option<DateTime<Utc>>,
     pub threads_on: bool,
     pub model_policy: Option<super::ModelPolicy>,
+    pub confirmed_device: bool,
 }
 
 /// Places work in the caller's authenticated claim transaction.
@@ -53,6 +54,16 @@ pub(crate) async fn claim_in(
     (device, name, claim): (DeviceId, &str, &Claim),
     (client, now, dispatch): (ClientAddr, DateTime<Utc>, Dispatch),
 ) -> Result<Claimed, Error> {
+    let downgraded = if claim.types.iter().any(|kind| kind.is_catalogue_override())
+        && (!dispatch.confirmed_device || !super::catalogue_overrides::capability(claim))
+    {
+        let mut offer = claim.clone();
+        offer.types.retain(|kind| !kind.is_catalogue_override());
+        Some(offer)
+    } else {
+        None
+    };
+    let claim = downgraded.as_ref().unwrap_or(claim);
     if let Some(ports) = &claim.public_ports {
         crate::work::routes::consent::at_claim(conn, bus, (device, ports), (client, now)).await?;
     }

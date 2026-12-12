@@ -2,7 +2,7 @@
 
 pub(in crate::work::jobs) mod adopted;
 
-use daemon_core::wire::{Claim, WorkType};
+use daemon_core::wire::{ADMISSION_QUEUE_SECONDS, Claim, WorkType};
 
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{PgConnection, PgPool};
@@ -16,6 +16,10 @@ use crate::{
 };
 
 pub(in crate::work::jobs) const WAIT: TimeDelta = TimeDelta::minutes(10);
+
+fn admission_wait() -> TimeDelta {
+    TimeDelta::seconds(i64::try_from(ADMISSION_QUEUE_SECONDS).expect("small K10 interval"))
+}
 
 pub(in crate::work::jobs) async fn duplicate(
     conn: &mut PgConnection,
@@ -67,6 +71,7 @@ pub(in crate::work::jobs) async fn next(
          AND created_at > $2
          AND ($3 OR (work_type = 'container_action' AND parameters->>'action' = 'stop'))
          AND work_type = ANY($4)
+         AND (work_type <> 'application_admission' OR created_at > $5)
          AND (work_type NOT IN ('application_apply', 'application_back', 'application_remove') OR NOT EXISTS (
             SELECT 1 FROM jobs.jobs active WHERE active.machine_id = $1
                AND active.work_type IN ('application_apply', 'application_back', 'application_remove')
@@ -88,6 +93,7 @@ pub(in crate::work::jobs) async fn next(
         .bind(now - WAIT)
         .bind(allow_mutation)
         .bind(&types)
+        .bind(now - admission_wait())
         .fetch_optional(conn)
         .await?;
     row.map(Job::try_from).transpose()
@@ -98,11 +104,13 @@ pub(in crate::work::jobs) async fn unclaimed_expired(
     now: DateTime<Utc>,
 ) -> Result<Vec<Job>, Error> {
     let sql = format!(
-        "{SELECT_JOB}WHERE kind = 'host' AND state = 'queued' AND created_at <= $1
+        "{SELECT_JOB}WHERE kind = 'host' AND state = 'queued'
+         AND (created_at <= $1 OR (work_type = 'application_admission' AND created_at <= $2))
          ORDER BY created_at, id LIMIT 50 FOR UPDATE SKIP LOCKED"
     );
     let rows: Vec<JobRow> = sqlx::query_as(&sql)
         .bind(now - WAIT)
+        .bind(now - admission_wait())
         .fetch_all(conn)
         .await?;
     rows.into_iter().map(Job::try_from).collect()
