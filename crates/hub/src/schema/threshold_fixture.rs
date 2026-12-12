@@ -37,7 +37,7 @@ pub async fn evaluate_threshold_fixture(
     )
     .await?;
     let applied = if let Some(window) = evidence {
-        let applied = thresholds::decide_for_fixture(
+        let decided_at = thresholds::decide_for_fixture(
             &mut tx,
             &target,
             (
@@ -49,19 +49,20 @@ pub async fn evaluate_threshold_fixture(
             clock,
         )
         .await?;
-        if applied
-            && !metrics::threshold_fixture_decision_is_current(
+        if let Some(decided_at) = decided_at {
+            let current = metrics::threshold_fixture_decision_is_current(
                 &mut tx,
                 (target.device_id, metric),
-                &window,
+                (&window, decided_at),
                 clock,
             )
-            .await?
-        {
-            tx.rollback().await?;
-            return Ok(false);
+            .await?;
+            if !current {
+                tx.rollback().await?;
+                return Ok(false);
+            }
         }
-        applied
+        decided_at.is_some()
     } else if metrics::threshold_fixture_scope_retired(
         &mut tx,
         (target.device_id, metric),

@@ -9,6 +9,7 @@ fn rule() -> Rule {
         source: Uuid::new_v4(),
         minimum: 7500,
         last_window_end: None,
+        last_decided_at: None,
         active_incident: None,
         mute: None,
     }
@@ -114,4 +115,14 @@ fn threshold_decision_after_replaced_mute_uses_only_fresh_current_episode() {
     let mut retired = window(&rule, 420, above);
     retired.generation = Uuid::new_v4();
     assert!(rule.decide(&retired, at(440)).is_none());
+}
+
+#[test]
+fn threshold_decision_refuses_a_clock_before_the_last_committed_decision() {
+    let mut rule = rule();
+    rule.last_window_end = Some(at(180));
+    rule.last_decided_at = Some(at(261));
+    let recent = window(&rule, 240, [Some(6_000_000); 3]);
+    assert!(rule.decide(&recent, at(260)).is_none());
+    assert!(rule.decide(&recent, at(261)).is_some());
 }

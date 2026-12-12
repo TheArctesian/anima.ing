@@ -29,6 +29,7 @@ pub(super) struct Locked {
     pub(super) evaluation_epoch: Uuid,
     threshold_basis_points: i32,
     window_end: Option<DateTime<Utc>>,
+    collected_at: Option<DateTime<Utc>>,
     #[sqlx(default)]
     incident: Option<Uuid>,
     mute_epoch: Option<Uuid>,
@@ -56,6 +57,7 @@ impl Locked {
             minimum: u16::try_from(self.threshold_basis_points)
                 .expect("the thresholds table bounds threshold_basis_points"),
             last_window_end: self.window_end,
+            last_decided_at: self.collected_at,
             active_incident: self.incident,
             mute,
         }
@@ -67,7 +69,7 @@ pub(super) async fn lock_exact(
     target: &RuleTarget,
 ) -> Result<Option<Locked>, sqlx::Error> {
     let row = sqlx::query_as::<_, Locked>(
-        "SELECT evaluation_epoch, threshold_basis_points, window_end,
+        "SELECT evaluation_epoch, threshold_basis_points, window_end, collected_at,
                 mute_epoch, mute_until, current_notice_pending, destination_ids
          FROM checks.threshold_rules
          WHERE id = $1 AND device_id = $2 AND source_generation = $3

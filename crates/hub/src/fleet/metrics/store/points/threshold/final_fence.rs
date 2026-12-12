@@ -4,7 +4,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use super::{ThresholdMetric, ThresholdWindow, current_generations};
+use super::{ThresholdMetric, ThresholdWindow, current_generations, newest_seal_ready_end};
 use crate::{
     clock::Clock,
     fleet::{devices, metrics::Error},
@@ -18,7 +18,7 @@ use crate::{
 pub async fn threshold_fixture_decision_is_current(
     conn: &mut PgConnection,
     scope: (DeviceId, ThresholdMetric),
-    window: &ThresholdWindow,
+    (window, decided_at): (&ThresholdWindow, DateTime<Utc>),
     clock: &dyn Clock,
 ) -> Result<bool, Error> {
     let Some((expires_at, clock_floor)) =
@@ -28,7 +28,11 @@ pub async fn threshold_fixture_decision_is_current(
     };
     // Capture time after the last awaited database read. The caller commits once we return.
     let now = clock.now();
-    Ok(now >= clock_floor && now < expires_at && now < window.ends_at + TimeDelta::minutes(2))
+    Ok(now >= clock_floor
+        && now >= decided_at
+        && now < expires_at
+        && now < window.ends_at + TimeDelta::minutes(2)
+        && newest_seal_ready_end(now) == Some(window.ends_at))
 }
 
 /// Whether the exact scope no longer belongs to a current daemon enrollment.

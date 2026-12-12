@@ -30,6 +30,7 @@ pub(super) struct Rule {
     pub(super) source: Uuid,
     pub(super) minimum: u16,
     pub(super) last_window_end: Option<DateTime<Utc>>,
+    pub(super) last_decided_at: Option<DateTime<Utc>>,
     pub(super) active_incident: Option<Uuid>,
     pub(super) mute: Option<Mute>,
 }
@@ -91,6 +92,7 @@ impl Rule {
         let ends_at = window.ends_at;
         if self.source != window.generation
             || self.last_window_end.is_some_and(|last| ends_at <= last)
+            || self.last_decided_at.is_some_and(|last| now < last)
             || now < ends_at + WINDOW_GRACE
             || now >= ends_at + DECISION_AGE
         {

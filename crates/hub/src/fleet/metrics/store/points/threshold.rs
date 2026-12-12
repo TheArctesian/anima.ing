@@ -214,9 +214,7 @@ pub async fn seal_threshold_window(
         return Ok(None);
     }
     let now = clock.now();
-    let ended = now - SEAL_GRACE;
-    let minute = ended.timestamp().div_euclid(60) * 60;
-    let Some(ends_at) = DateTime::<Utc>::from_timestamp(minute, 0) else {
+    let Some(ends_at) = newest_seal_ready_end(now) else {
         return Ok(None);
     };
     if !seal(
@@ -230,6 +228,12 @@ pub async fn seal_threshold_window(
         return Ok(None);
     }
     Ok(Some(window(conn, generation, ends_at).await?))
+}
+
+fn newest_seal_ready_end(now: DateTime<Utc>) -> Option<DateTime<Utc>> {
+    let ended = now - SEAL_GRACE;
+    let minute = ended.timestamp().div_euclid(60) * 60;
+    DateTime::<Utc>::from_timestamp(minute, 0)
 }
 
 async fn seal(

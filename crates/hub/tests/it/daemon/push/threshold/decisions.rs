@@ -1,13 +1,13 @@
 //! PostgreSQL integration of the sealed K8 window and the isolated threshold decision store.
 
-use std::sync::atomic::{AtomicU8, Ordering};
-
 use anima_hub::{clock::Clock, schema::evaluate_threshold_fixture};
 use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use super::{Daemons, PVE_01, configured, device, push, pushing_now};
+
+mod fence;
 
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
@@ -102,60 +102,6 @@ async fn assert_closed_cleanly(pool: &PgPool, rule: Uuid) {
     );
 }
 
-struct LateCommitClock {
-    cutoff: AtomicU8,
-    observed: DateTime<Utc>,
-    late: DateTime<Utc>,
-}
-
-impl Clock for LateCommitClock {
-    fn now(&self) -> DateTime<Utc> {
-        if self.cutoff.fetch_add(1, Ordering::Relaxed) < 2 {
-            self.observed
-        } else {
-            self.late
-        }
-    }
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../../fixtures", scripts("devices"))
-)]
-async fn k8_threshold_decision_does_not_commit_after_await_crosses_its_age(pool: PgPool) {
-    let start = pushing_now(&pool)
-        .await
-        .duration_trunc(TimeDelta::minutes(1))
-        .unwrap();
-    let daemons = Daemons::at(&pool, start).await;
-    let token = daemons.token_for(PVE_01).await;
-    let generation = configured(&pool, start).await;
-    let (rule, _) = configured_rule(&pool, generation).await;
-    feed(&daemons, &token, start, (1..=18, 75.0)).await;
-    let clock = LateCommitClock {
-        cutoff: AtomicU8::new(0),
-        observed: start + TimeDelta::seconds(200),
-        late: start + TimeDelta::minutes(5),
-    };
-    assert!(
-        !evaluate_threshold_fixture(&pool, (device(), rule), &clock)
-            .await
-            .unwrap()
-    );
-    assert!(clock.cutoff.load(Ordering::Relaxed) >= 3);
-    assert_eq!(intents(&pool, rule, "opened").await, 0);
-    assert_eq!(
-        sqlx::query_scalar::<_, i64>(
-            "SELECT count(*) FROM checks.threshold_incidents WHERE rule_id = $1"
-        )
-        .bind(rule)
-        .fetch_one(&pool)
-        .await
-        .unwrap(),
-        0
-    );
-}
-
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
@@ -201,41 +147,6 @@ async fn k8_threshold_decision_retires_replaced_sources_without_a_recovery(pool:
             .await
             .unwrap()
     );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../../fixtures", scripts("devices"))
-)]
-async fn k8_threshold_decision_does_not_commit_when_enrollment_expires_after_seal(pool: PgPool) {
-    let start = pushing_now(&pool)
-        .await
-        .duration_trunc(TimeDelta::minutes(1))
-        .unwrap();
-    let daemons = Daemons::at(&pool, start).await;
-    let token = daemons.token_for(PVE_01).await;
-    let generation = configured(&pool, start).await;
-    let (rule, _) = configured_rule(&pool, generation).await;
-    feed(&daemons, &token, start, (1..=18, 75.0)).await;
-    let late = start + TimeDelta::seconds(201);
-    sqlx::query("UPDATE metrics.daemons SET expires_at = $2 WHERE device_id = $1")
-        .bind(device())
-        .bind(late)
-        .execute(&pool)
-        .await
-        .unwrap();
-    let clock = LateCommitClock {
-        cutoff: AtomicU8::new(0),
-        observed: late - TimeDelta::seconds(1),
-        late,
-    };
-    assert!(
-        !evaluate_threshold_fixture(&pool, (device(), rule), &clock)
-            .await
-            .unwrap()
-    );
-    assert!(clock.cutoff.load(Ordering::Relaxed) >= 3);
-    assert_eq!(intents(&pool, rule, "opened").await, 0);
 }
 
 async fn feed(

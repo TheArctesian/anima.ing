@@ -47,12 +47,12 @@ pub async fn decide_for_fixture(
     target: &RuleTarget,
     (generation, ends_at, minute_sums, observed_slots): (Uuid, DateTime<Utc>, [Option<i64>; 3], u8),
     clock: &dyn Clock,
-) -> Result<bool, sqlx::Error> {
+) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
     if !cfg!(any(test, feature = "test-support")) {
-        return Ok(false);
+        return Ok(None);
     }
     let Some(locked) = store::lock_exact(conn, target).await? else {
-        return Ok(false);
+        return Ok(None);
     };
     let now = clock.now();
     let window = Window {
@@ -62,7 +62,7 @@ pub async fn decide_for_fixture(
         observed_slots,
     };
     let Some(decided) = locked.rule(target.source_generation).decide(&window, now) else {
-        return Ok(false);
+        return Ok(None);
     };
     let notice = apply_incident(conn, (target.id, locked.evaluation_epoch), &decided, now).await?;
     store::advance(conn, target.id, &decided, now).await?;
@@ -83,7 +83,7 @@ pub async fn decide_for_fixture(
         )
         .await?;
     }
-    Ok(true)
+    Ok(Some(now))
 }
 
 /// Retires an exact rule whose source no longer has authority. This never records recovery.
