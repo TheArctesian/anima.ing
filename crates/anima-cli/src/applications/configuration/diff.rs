@@ -23,10 +23,10 @@ pub struct Args {
     /// One recorded Compose service.
     #[arg(long)]
     service: String,
-    /// NO, ALWAYS, UNLESS_STOPPED or ON_FAILURE.
+    /// `NO`, `ALWAYS`, `UNLESS_STOPPED` or `ON_FAILURE`.
     #[arg(long)]
     restart: String,
-    /// Optional unsigned decimal retry count for ON_FAILURE. Zero is uncapped.
+    /// Optional unsigned decimal retry count for `ON_FAILURE`. Zero is uncapped.
     #[arg(long)]
     failure_limit: Option<String>,
 }
@@ -45,6 +45,21 @@ struct Policy {
 }
 
 impl Policy {
+    fn proposed(
+        service: &str,
+        mode: String,
+        failure_limit: Option<String>,
+    ) -> Result<Self, Failure> {
+        let policy = Self {
+            mode,
+            failure_limit,
+        };
+        if !is_name(service) || !policy.valid() {
+            return Err(invalid());
+        }
+        Ok(policy)
+    }
+
     fn valid(&self) -> bool {
         match self.mode.as_str() {
             "NO" | "ALWAYS" | "UNLESS_STOPPED" => self.failure_limit.is_none(),
@@ -111,13 +126,7 @@ impl Args {
         let application_id = uuid(&self.application_id)?;
         let device_id = uuid(&self.device_id)?;
         uuid(&self.version)?;
-        let after = Policy {
-            mode: self.restart,
-            failure_limit: self.failure_limit,
-        };
-        if !is_name(&self.service) || !after.valid() {
-            return Err(invalid());
-        }
+        let after = Policy::proposed(&self.service, self.restart, self.failure_limit)?;
         let row = read(hub, (application_id, device_id))
             .await?
             .configuration
