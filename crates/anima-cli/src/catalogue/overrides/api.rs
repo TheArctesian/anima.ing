@@ -11,28 +11,28 @@ use crate::{devices::get::resolve, failure::Failure, hub::Hub};
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/catalogue/overrides/operations.graphql"
+    query_path = "src/catalogue/overrides/revision.graphql"
 )]
 struct CatalogueOverrideRevision;
 
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/catalogue/overrides/operations.graphql"
+    query_path = "src/catalogue/overrides/preview.graphql"
 )]
 struct CatalogueOverridePreview;
 
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/catalogue/overrides/operations.graphql"
+    query_path = "src/catalogue/overrides/prepare.graphql"
 )]
 struct CatalogueOverridePrepare;
 
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/catalogue/overrides/operations.graphql"
+    query_path = "src/catalogue/overrides/status.graphql"
 )]
 struct CatalogueOverrideReceipt;
 
