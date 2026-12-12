@@ -8839,3 +8839,15 @@ write. OFR-069 names Cloudflare as the email supplier on the Privacy page. Not d
 such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.ing` as they are, is proposed. Not checked:
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
+
+## R-NEW-hostinghistoryscope — Scoped agent application history
+
+First-hand in the Hosting orchestration session on 2026-12-11 (America/Los_Angeles),
+the operator chose “Approve the scoped history contract on existing opted-in keys”.
+This approves the exact [H82 contract](../contracts/hosting-application-history.md)
+under CON-001. The first release reuses opted-in agent WRITE keys and keeps their
+existing permissions. Each grant covers up to eight exact application and device
+pairs bound to their current verified installation. Reinstall invalidates all
+earlier grants for that binding. Earlier unstamped work stays in operator history.
+The new read returns bounded job summaries with fixed reasons and opaque IDs.
+A history-only credential requires a separate review.
