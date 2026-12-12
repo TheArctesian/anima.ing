@@ -18,6 +18,7 @@ use crate::ids::{ApplicationId, DeviceId, RouteId};
 mod account;
 mod certificates;
 mod challenges;
+mod removals;
 
 pub(super) use self::account::{acme_account, acme_registered, insert_acme_key, take_acme_attempt};
 pub(super) use self::challenges::{
@@ -28,6 +29,8 @@ pub(super) use self::certificates::{
     StoredCertificate, certificate, issue_failed, issue_state, lock_warning, set_warned,
     store_certificate, with_certificate,
 };
+
+pub(in crate::work) use removals::{lock_removal, removal_snapshot};
 
 const SELECT: &str = "SELECT r.id, r.name, r.kind, r.access, r.application_id, r.device_id, \
                              r.port, r.listen_port, r.protocol, r.redirect_to, r.address, \

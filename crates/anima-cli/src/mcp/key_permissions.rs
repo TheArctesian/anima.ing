@@ -36,6 +36,9 @@ pub async fn held(hub: &Hub) -> Result<Vec<KeyPermission>, HubError> {
             key_permissions::KeyPermission::HOSTING_DOMAIN_REQUEST => {
                 Some(KeyPermission::HostingDomainRequest)
             }
+            key_permissions::KeyPermission::HOSTING_ROUTE_REMOVAL_REQUEST => {
+                Some(KeyPermission::HostingRouteRemovalRequest)
+            }
             key_permissions::KeyPermission::Other(_) => None,
         })
         .collect())

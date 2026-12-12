@@ -23,6 +23,8 @@ pub enum Permission {
     HostingRouteRequest,
     /// Prepare and read a scoped Hosting domain connection request (H115).
     HostingDomainRequest,
+    /// Prepare and follow this key's own route removal requests (H113).
+    HostingRouteRemovalRequest,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -52,6 +54,18 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         "hostingDomainWildcardPreview",
         Permission::HostingDomainRequest,
     ),
+    (
+        "hostingRouteRemovalCapability",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "hostingRouteRemovalRequest",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "prepareHostingRouteRemoval",
+        Permission::HostingRouteRemovalRequest,
+    ),
 ];
 
 impl Permission {
@@ -63,6 +77,7 @@ impl Permission {
             Self::HostingRequest => "HOSTING_REQUEST",
             Self::HostingRouteRequest => "HOSTING_ROUTE_REQUEST",
             Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
+            Self::HostingRouteRemovalRequest => "HOSTING_ROUTE_REMOVAL_REQUEST",
         }
     }
 
@@ -74,6 +89,7 @@ impl Permission {
             "HOSTING_REQUEST" => Some(Self::HostingRequest),
             "HOSTING_ROUTE_REQUEST" => Some(Self::HostingRouteRequest),
             "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
+            "HOSTING_ROUTE_REMOVAL_REQUEST" => Some(Self::HostingRouteRemovalRequest),
             _ => None,
         }
     }

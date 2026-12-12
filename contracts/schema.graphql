@@ -102,6 +102,8 @@ enum KeyPermission {
   HOSTING_ROUTE_REQUEST
   "Prepare and read a scoped Hosting domain connection request (H115)."
   HOSTING_DOMAIN_REQUEST
+  "Prepare and follow this key's own route removal requests (H113)."
+  HOSTING_ROUTE_REMOVAL_REQUEST
 }
 
 enum HostingDomainProvider {
@@ -2196,6 +2198,83 @@ type HostingRouteRequest {
   sameSiteAsHub: Boolean!
   routeId: ID
   waitsFor: ApplicationRouteWait
+}
+
+input HostingRouteRemovalInput {
+  routeId: ID!
+  expectedName: String!
+  applicationId: ID!
+  deviceId: ID!
+}
+
+input HostingRouteRemovalApproval {
+  id: ID!
+  revision: Int!
+  reviewDigest: String!
+  totpCode: String!
+}
+
+enum HostingRouteRemovalState {
+  PENDING_REVIEW
+  REMOVED
+  EXPIRED
+}
+
+enum HostingRouteRemovalBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+}
+
+enum HostingRouteRemovalReviewIssue {
+  TARGET_CHANGED_OR_MISSING
+}
+
+enum HostingRouteLocalRecord {
+  CERTIFICATE_AND_KEY
+  TRAFFIC_COUNTERS
+}
+
+type HostingRouteRemovalCapability {
+  canPrepare: Boolean!
+  canApprove: Boolean!
+  blocker: HostingRouteRemovalBlocker
+}
+
+type HostingRouteRemovalRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  reviewPath: String!
+  state: HostingRouteRemovalState!
+  blocker: HostingRouteRemovalBlocker
+  receipt: HostingRouteRemovalReceipt
+}
+
+type HostingRouteRemovalReceipt {
+  routeId: ID!
+  removedAt: DateTime!
+}
+
+type HostingRouteRemovalReview {
+  request: HostingRouteRemovalRequest!
+  target: HostingRouteRemovalTarget
+  reviewDigest: String
+  issue: HostingRouteRemovalReviewIssue
+}
+
+type HostingRouteRemovalTarget {
+  routeId: ID!
+  name: String!
+  kind: ApplicationRouteKind!
+  access: ApplicationRouteAccess!
+  applicationId: ID!
+  deviceId: ID!
+  port: Int
+  listenPort: Int
+  protocol: String
+  redirectHost: String
+  waitsFor: ApplicationRouteWait
+  localRecords: [HostingRouteLocalRecord!]!
 }
 
 type CatalogueEntry {
@@ -5803,6 +5882,10 @@ type Query {
   hostingReview(id: ID!): HostingRequest
   "Read the exact private route request prepared by this credential."
   hostingRouteRequest(id: ID!): HostingRouteRequest
+  hostingRouteRemovalCapability: HostingRouteRemovalCapability!
+  hostingRouteRemovalRequest(id: ID!): HostingRouteRemovalRequest
+  "Review one exact route removal from a same-origin operator browser, never an API key."
+  hostingRouteRemovalReview(id: ID!): HostingRouteRemovalReview
   "Review one of this operator's private route requests from a signed-in browser, never an API key."
   hostingRouteReview(id: ID!): HostingRouteRequest
 
@@ -6327,6 +6410,9 @@ type Mutation {
   approveHostingRequest(input: HostingApprovalInput!): HostingRequest!
   "Prepare one observed private route target for operator review."
   prepareHostingRouteRequest(input: HostingRouteProposalInput!): HostingRouteRequest!
+  prepareHostingRouteRemoval(input: HostingRouteRemovalInput!): HostingRouteRemovalRequest!
+  "Approve the exact route removal with a fresh factor in a self-hosted browser, never an API key."
+  approveHostingRouteRemoval(input: HostingRouteRemovalApproval!): HostingRouteRemovalRequest!
   "Approve the exact private route revision using a fresh authenticator code in a self-hosted browser, never an API key."
   approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
 

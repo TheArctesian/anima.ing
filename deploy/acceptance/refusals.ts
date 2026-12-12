@@ -94,6 +94,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "approveHostingRequest",
   "hostingRouteReview",
   "approveHostingRouteRequest",
+  "hostingRouteRemovalReview",
+  "approveHostingRouteRemoval",
   "applicationWork",
   "queueAdoptedApply",
   "createLocationIngestToken",
@@ -143,6 +145,9 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "prepareHostingDomainIngress",
   "hostingDomainIngress",
   "hostingDomainWildcardPreview",
+  "hostingRouteRemovalCapability",
+  "hostingRouteRemovalRequest",
+  "prepareHostingRouteRemoval",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
@@ -151,6 +156,7 @@ export const QUERY_ROOTS: readonly string[] = [
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
   "hostingCapabilities", "hostingRequest", "hostingReview", "hostingRouteRequest", "hostingRouteReview",
   "hostingDomainZones", "hostingDomainStatus", "hostingDomainIngress", "hostingDomainWildcardPreview",
+  "hostingRouteRemovalCapability", "hostingRouteRemovalRequest", "hostingRouteRemovalReview",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */

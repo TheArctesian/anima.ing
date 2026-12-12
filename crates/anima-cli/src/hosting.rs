@@ -2,7 +2,9 @@
 
 mod documents;
 
-use std::time::Duration;
+use std::{future::Future, time::Duration};
+
+use tokio::time::Instant;
 
 use serde::Serialize;
 
@@ -47,7 +49,7 @@ pub enum HostingCommand {
         /// The request ID returned by Hosting request.
         id: String,
         /// Maximum number of checks, one per second.
-        #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(u16).range(1..=120))]
+        #[arg(long, default_value_t = DEFAULT_WATCH_CHECKS, value_parser = clap::value_parser!(u16).range(1..=120))]
         checks: u16,
     },
 }
@@ -136,25 +138,57 @@ pub(crate) async fn status(hub: &Hub, id: &str) -> Result<Status, Failure> {
 }
 
 #[derive(Serialize)]
-pub(crate) struct WatchResult {
-    request: Status,
+pub(crate) struct WatchResult<R = Status> {
+    pub(crate) request: R,
     terminal: bool,
     checks: u16,
 }
 
 pub(crate) async fn watch(hub: &Hub, id: &str, limit: u16) -> Result<WatchResult, Failure> {
+    watch_receipts(|| status(hub, id), terminal, limit, None).await
+}
+
+pub(crate) const DEFAULT_WATCH_CHECKS: u16 = 30;
+
+pub(crate) async fn watch_receipts<R, Read, ReadFuture>(
+    mut read: Read,
+    terminal: impl Fn(&R) -> bool,
+    limit: u16,
+    deadline: Option<Instant>,
+) -> Result<WatchResult<R>, Failure>
+where
+    Read: FnMut() -> ReadFuture,
+    ReadFuture: Future<Output = Result<R, Failure>>,
+{
     let limit = limit.clamp(1, 120);
     let mut checks = 1;
-    let mut request = status(hub, id).await?;
+    let mut request = if let Some(deadline) = deadline {
+        tokio::time::timeout_at(deadline, read())
+            .await
+            .map_err(|_| Failure::NotDelivered {
+                message: "The Hub did not answer before the watch deadline.".to_owned(),
+            })??
+    } else {
+        read().await?
+    };
     while !terminal(&request) && checks < limit {
-        tokio::time::sleep(Duration::from_secs(1)).await;
-        request = status(hub, id).await?;
+        let next = async {
+            tokio::time::sleep(Duration::from_secs(1)).await;
+            read().await
+        };
+        request = if let Some(deadline) = deadline {
+            match tokio::time::timeout_at(deadline, next).await {
+                Ok(receipt) => receipt?,
+                Err(_) => break,
+            }
+        } else {
+            next.await?
+        };
         checks += 1;
     }
-    let terminal = terminal(&request);
     Ok(WatchResult {
+        terminal: terminal(&request),
         request,
-        terminal,
         checks,
     })
 }

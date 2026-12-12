@@ -128,6 +128,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 111] = [
     "approveHostingRequest",
     "hostingRouteReview",
     "approveHostingRouteRequest",
+    "hostingRouteRemovalReview",
+    "approveHostingRouteRemoval",
     "applicationWork",
     // Only a person starts an adopted project from its own files (R-823).
     "queueAdoptedApply",

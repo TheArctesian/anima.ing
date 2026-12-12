@@ -3,6 +3,8 @@
 //! before, and it ends with the app's token, each change with its audit entry and no token in
 //! an entry (LOG-007).
 
+mod hosting_grants;
+
 use axum::{
     body::Body,
     http::{Request, header},

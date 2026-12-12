@@ -58,6 +58,8 @@ pub enum KeyPermission {
     HostingRouteRequest,
     /// Prepare and read scoped domain connection requests (H115).
     HostingDomainRequest,
+    /// Preparing and reading scoped route removal requests (H113).
+    HostingRouteRemovalRequest,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).

@@ -172,8 +172,9 @@ it('H21: Remove asks first, then removes the route and shows the list; a refusal
   flushSync();
   const dialog = () => document.querySelector('[role="dialog"]');
   expect(dialog()?.textContent).toContain('You cannot undo this.');
-  expect(dialog()?.textContent).toContain('vault.example.com stops reaching');
-  expect(dialog()?.textContent).toContain('Delete the DNS records');
+  expect(dialog()?.textContent).toContain('vault.example.com loses its route');
+  expect(dialog()?.textContent).toContain('DNS and tunnel configuration stay in place');
+  expect(dialog()?.textContent).toContain('app-vaultwarden stays on atlas');
   calls.removeFails = KEY_REFUSED;
   [...(dialog()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((each) => each.textContent.trim() === 'Remove route')?.click();
   await settle();

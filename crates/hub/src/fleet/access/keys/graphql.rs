@@ -152,6 +152,7 @@ pub(in crate::fleet::access) async fn create_api_key(
                 | Permission::HostingRequest
                 | Permission::HostingRouteRequest
                 | Permission::HostingDomainRequest
+                | Permission::HostingRouteRemovalRequest
         )
     }) && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
     {
