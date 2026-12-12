@@ -49,8 +49,7 @@ pub(super) async fn prepare(
     db: &PgPool,
     principal: Principal,
     intent: CatalogueIntent,
-    now: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    (now, expires_at): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<Request, PrepareError> {
     let mut tx = db.begin().await?;
     sqlx::query("select pg_advisory_xact_lock(hashtextextended($1, 1120))")

@@ -175,7 +175,7 @@ impl Mutation {
         let HostingRequestInput::CatalogueInstall(input) = input;
         let intent = catalogue_intent(ctx, input).await?;
         let now = now(ctx)?;
-        let row = store::prepare(pool(ctx)?, subject, intent, now, now + LIFETIME)
+        let row = store::prepare(pool(ctx)?, subject, intent, (now, now + LIFETIME))
             .await
             .map_err(|error| match error {
                 PrepareError::Quota => {

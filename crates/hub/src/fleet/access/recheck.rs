@@ -174,8 +174,7 @@ pub(crate) async fn fresh_hosting_totp(
     conn: &mut PgConnection,
     (vault, bus): (&Vault, &Bus),
     identity: &Identity,
-    code: &str,
-    now: DateTime<Utc>,
+    (code, now): (&str, DateTime<Utc>),
 ) -> Result<Recheck, Error> {
     let Some(operator) = identity.operator() else {
         return Ok(Recheck::CodeRequired);

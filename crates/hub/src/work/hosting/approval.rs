@@ -6,7 +6,7 @@ use serde_json::json;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use super::store::{self, Request};
+use super::store::{self, CatalogueIntent, Request};
 use crate::{
     api_errors::{ErrorCode, coded, internal, pool, schema_dependency},
     clock::Clock,
@@ -60,28 +60,11 @@ pub(super) async fn approve(
             ErrorCode::Forbidden,
         ));
     }
-    let operator = reviewer.operator().ok_or_else(unavailable)?;
     let id = id.parse::<Uuid>().map_err(|_| unavailable())?;
     let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?;
-    let vault = schema_dependency::<Vault>(ctx)?;
-    let bus = schema_dependency::<Bus>(ctx)?;
     let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-    if !lock_factor_account(&mut tx, operator.id)
-        .await
-        .map_err(internal)?
-    {
-        return Err(unavailable());
-    }
-    let (request, requester_expires) = store::lock_review(&mut tx, operator.id, id)
-        .await
-        .map_err(internal)?
-        .ok_or_else(unavailable)?;
-    let reviewer_expires = lock_hosting_browser(&mut tx, reviewer)
-        .await
-        .map_err(internal)?
-        .ok_or_else(|| factor_refusal(Recheck::SignedOut))?;
+    let (request, session_expires) = lock_approval(&mut tx, reviewer, id).await?;
     let now = clock.now();
-    let session_expires = reviewer_expires.min(requester_expires.unwrap_or(reviewer_expires));
     if session_expires <= now {
         return Err(unavailable());
     }
@@ -100,7 +83,9 @@ pub(super) async fn approve(
     }
 
     let code_text = std::str::from_utf8(code.expose()).map_err(internal)?;
-    let verified = fresh_hosting_totp(&mut tx, (vault, bus), reviewer, code_text, now)
+    let vault = schema_dependency::<Vault>(ctx)?;
+    let bus = schema_dependency::<Bus>(ctx)?;
+    let verified = fresh_hosting_totp(&mut tx, (vault, bus), reviewer, (code_text, now))
         .await
         .map_err(internal)?;
     if verified != Recheck::Passed {
@@ -122,6 +107,32 @@ pub(super) async fn approve(
     Ok(result)
 }
 
+async fn lock_approval(
+    conn: &mut PgConnection,
+    reviewer: &Identity,
+    id: Uuid,
+) -> Result<(Request, DateTime<Utc>)> {
+    let operator = reviewer.operator().ok_or_else(unavailable)?;
+    if !lock_factor_account(conn, operator.id)
+        .await
+        .map_err(internal)?
+    {
+        return Err(unavailable());
+    }
+    let (request, requester_expires) = store::lock_review(conn, operator.id, id)
+        .await
+        .map_err(internal)?
+        .ok_or_else(unavailable)?;
+    let reviewer_expires = lock_hosting_browser(conn, reviewer)
+        .await
+        .map_err(internal)?
+        .ok_or_else(|| factor_refusal(Recheck::SignedOut))?;
+    Ok((
+        request,
+        reviewer_expires.min(requester_expires.unwrap_or(reviewer_expires)),
+    ))
+}
+
 async fn queue(
     ctx: &Context<'_>,
     conn: &mut PgConnection,
@@ -130,33 +141,7 @@ async fn queue(
     now: DateTime<Utc>,
 ) -> Result<Request> {
     let intent = &request.intent;
-    let device_revision = devices::lock_hosting_revision(conn, intent.device_id)
-        .await
-        .map_err(|error| match error {
-            devices::Error::NotFound(_) => {
-                coded("The target machine is unavailable.", ErrorCode::Conflict)
-            }
-            other => internal(other),
-        })?;
-    if device_revision != intent.device_revision {
-        return Err(coded(
-            "The target machine changed. Prepare the request again.",
-            ErrorCode::Conflict,
-        ));
-    }
-    let entry = catalogue::entry(&intent.entry_id)
-        .filter(|entry| entry.revision == intent.recipe_revision)
-        .ok_or_else(|| coded("The catalogue recipe changed.", ErrorCode::Conflict))?;
-    // Only the existing tested application install path participates in this executor.
-    let install = catalogue::install(Some(entry), catalogue::Ask::default());
-    if let Some(refusal) = install.refusal {
-        return Err(coded(refusal.reason(), ErrorCode::Conflict));
-    }
-    let (compose, environment) = catalogue::files_of(entry).map_err(internal)?;
-    let files = jobs::ApplicationFiles {
-        compose: Secret::from(compose),
-        environment: Some(Secret::from(environment)),
-    };
+    let files = reviewed_files(conn, intent).await?;
     let vault = schema_dependency::<Vault>(ctx)?;
     let operator = reviewer.operator().ok_or_else(unavailable)?.clone();
     let client = *schema_dependency::<ClientAddr>(ctx)?;
@@ -196,6 +181,39 @@ async fn queue(
     .await
     .map_err(internal)?;
     Ok(receipt)
+}
+
+async fn reviewed_files(
+    conn: &mut PgConnection,
+    intent: &CatalogueIntent,
+) -> Result<jobs::ApplicationFiles> {
+    let device_revision = devices::lock_hosting_revision(conn, intent.device_id)
+        .await
+        .map_err(|error| match error {
+            devices::Error::NotFound(_) => {
+                coded("The target machine is unavailable.", ErrorCode::Conflict)
+            }
+            other => internal(other),
+        })?;
+    if device_revision != intent.device_revision {
+        return Err(coded(
+            "The target machine changed. Prepare the request again.",
+            ErrorCode::Conflict,
+        ));
+    }
+    let entry = catalogue::entry(&intent.entry_id)
+        .filter(|entry| entry.revision == intent.recipe_revision)
+        .ok_or_else(|| coded("The catalogue recipe changed.", ErrorCode::Conflict))?;
+    // Only the existing tested application install path participates in this executor.
+    let install = catalogue::install(Some(entry), catalogue::Ask::default());
+    if let Some(refusal) = install.refusal {
+        return Err(coded(refusal.reason(), ErrorCode::Conflict));
+    }
+    let (compose, environment) = catalogue::files_of(entry).map_err(internal)?;
+    Ok(jobs::ApplicationFiles {
+        compose: Secret::from(compose),
+        environment: Some(Secret::from(environment)),
+    })
 }
 
 fn unavailable() -> async_graphql::Error {
