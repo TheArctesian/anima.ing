@@ -97,9 +97,21 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
       await expect(follow.getByRole('listitem')).toHaveCount(3);
       await expect(follow.getByRole('button', { name: 'Download' })).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
-      await follow.scrollIntoViewIfNeeded();
+      const pane = page.getByRole('region', { name: 'Log of ollama' });
+      await pane.evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'nearest' }));
+      const stop = follow.getByRole('button', { name: 'Stop follow' });
+      await expect(stop).toBeInViewport();
+      await expect(follow.getByText('GET /api/version 200')).toBeInViewport();
+      expect(await pane.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      if (mode.width === 390) {
+        await expect.poll(() => pane.evaluate((node) => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return top >= 0 && bottom <= window.innerHeight - 60;
+        })).toBe(true);
+      }
       await page.screenshot({ path: `${FOLDER}${mode.folder}/operator-follow.png` });
-      await follow.getByRole('button', { name: 'Stop follow' }).click();
+      await stop.click();
       await expect.poll(() => stopped).toBe(1);
       await expect(follow.getByRole('listitem')).toHaveCount(0);
     });
