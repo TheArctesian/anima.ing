@@ -6,6 +6,7 @@
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
+  import ApplicationSource from './source/ApplicationSource.svelte';
   import ApplicationHistory from './history/ApplicationHistory.svelte';
   import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
   import ComposeApply from './compose/ComposeApply.svelte';
@@ -123,6 +124,11 @@
                 </tr>
               {/if}
               {#if row.managedApplicationId !== null}
+                {#if store.source !== undefined}
+                  <tr class="inner history">
+                    <td colspan="4"><ApplicationSource calls={store.source} applicationId={row.managedApplicationId} /></td>
+                  </tr>
+                {/if}
                 <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
                 <tr class="inner history">
                   <td colspan="4"><ApplicationHistory calls={store.history} applicationId={row.managedApplicationId} /></td>
