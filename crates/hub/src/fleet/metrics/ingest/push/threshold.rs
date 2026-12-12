@@ -3,12 +3,9 @@
 use sqlx::{Acquire as _, PgConnection};
 
 use super::{Push, Rows};
-use crate::{
-    clock::Clock,
-    fleet::metrics::{
-        ingest::{Error, device_key, store as enrollment},
-        store::threshold,
-    },
+use crate::fleet::metrics::{
+    ingest::{Error, device_key, store as enrollment},
+    store::threshold,
 };
 
 /// This runs under the device and daemon locks already taken by the batch writer.
@@ -16,12 +13,11 @@ pub(super) async fn observe(
     conn: &mut PgConnection,
     push: &Push<'_>,
     rows: &Rows,
-    clock: &dyn Clock,
 ) -> Result<(), Error> {
     if !cfg!(any(test, feature = "test-support")) {
         return Ok(());
     }
-    let Some(signer) = push.threshold_signer else {
+    let Some((signer, clock)) = push.threshold_verification else {
         return Ok(());
     };
     let mut private = conn.begin().await?;

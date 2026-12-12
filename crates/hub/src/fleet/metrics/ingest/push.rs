@@ -101,11 +101,7 @@ async fn push(
     } = admit(state, &token, address, now).await?;
     let refused = |code| Stop::Refused(code, Some(device));
     let (accepted, signer) = signed_batch(state, (headers, body), device, now).await?;
-    let signed = if signer.is_some() {
-        Signed::Confirmed
-    } else {
-        Signed::NoKey
-    };
+    let signed = signer.as_ref().map_or(Signed::NoKey, |_| Signed::Confirmed);
     // A device with no `confirmed` key keeps its metrics, but no thread summary (K10 Section
     // 15.8).
     let agent_threads = accepted
@@ -140,18 +136,11 @@ async fn push(
         session_references: accepted.session_references.as_ref(),
         sign_ins: accepted.sign_ins.as_ref(),
         copies,
-        threshold_signer: signer.as_ref(),
+        threshold_verification: signer.as_ref().map(|key| (key, state.clock.as_ref())),
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-    match batch::write(
-        &state.db,
-        &state.bus,
-        (pushed, &rows),
-        (now, state.clock.as_ref()),
-    )
-    .await
-    {
+    match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
         Ok(Written::Kept(kept, receipts)) => {
             if kept > 0 {
                 publish(state, device, &rows).await;

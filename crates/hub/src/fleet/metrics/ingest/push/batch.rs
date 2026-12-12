@@ -72,7 +72,7 @@ pub(super) struct Push<'a> {
     /// The owner of the copies of sign-ins; a router without it (a test of metrics alone) keeps
     /// no sign-in state and names no receipt, so the daemon sends the states again.
     pub(super) copies: Option<&'a dyn SignInCopies>,
-    pub(super) threshold_signer: Option<&'a KeyId>,
+    pub(super) threshold_verification: Option<(&'a KeyId, &'a dyn Clock)>,
 }
 
 /// What a stored batch's optional members got, for the answer (K8 Sections 4.1 and 13.1).
@@ -96,7 +96,7 @@ pub(super) async fn write(
     db: &PgPool,
     bus: &Bus,
     (push, rows): (Push<'_>, &Rows),
-    (now, clock): (DateTime<Utc>, &dyn Clock),
+    now: DateTime<Utc>,
 ) -> Result<Written, Error> {
     let mut tx = db.begin().await?;
     // Checked again under the row lock: a switch away from the daemon that committed meanwhile refuses the batch.
@@ -133,7 +133,7 @@ pub(super) async fn write(
     }
     metrics_store::add_series(&mut tx, push.device, &rows.series, now).await?;
     let kept = metrics_store::add_points(&mut tx, push.device, &rows.values).await?;
-    threshold::observe(&mut tx, &push, rows, clock).await?;
+    threshold::observe(&mut tx, &push, rows).await?;
     if taken.was_stale {
         events::record(&mut tx, bus, now, fresh_again(push.device, push.name)).await?;
     }
