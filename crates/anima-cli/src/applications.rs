@@ -42,6 +42,8 @@ pub enum ApplicationCommand {
     History(history::Args),
     /// Read the recorded restart declarations of one managed installation.
     Config(configuration::Args),
+    /// Compare a local restart declaration with one freshly read service. Changes nothing.
+    Diff(configuration::diff::Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -84,6 +86,7 @@ impl ApplicationCommand {
     /// Invalid filters or target, a missing application, or a hub refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Diff(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::Config(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::RemovePlan(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::List(args) => {

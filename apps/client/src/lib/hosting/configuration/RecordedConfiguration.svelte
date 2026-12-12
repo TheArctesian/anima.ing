@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { onMount, tick } from 'svelte';
+  import { watchSessionReset } from '$lib/access/session';
+  import Draft from './Draft.svelte';
+  import { restart, sameRecord, validId, verified } from './declaration';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Configuration, ConfigurationCalls } from './api';
 
@@ -7,46 +11,82 @@
   let reading = $state(false);
   let read = $state(false);
   let configuration = $state.raw<Configuration | null>(null);
-  let refused = $state(false);
+  let message = $state('');
+  let editing = $state(false);
+  let comparing = $state(false);
+  let compared = $state(false);
+  let panel: HTMLElement;
+  let generation = 0;
 
-  async function observe(): Promise<void> {
-    if (reading) return;
-    reading = true;
-    configuration = null;
-    refused = false;
-    const result = await calls.read(applicationId, deviceId);
-    read = true;
-    reading = false;
-    if (!result.ok || (result.value !== null && (result.value.applicationId !== applicationId || result.value.deviceId !== deviceId))) {
-      refused = true;
-      return;
-    }
-    configuration = result.value;
+  function clear(): void {
+    generation += 1;
+    comparing = false;
+    compared = false;
   }
 
-  type Policy = NonNullable<Configuration['recorded']>['services'][number]['restartPolicy'];
-  function restart(policy: Policy): string {
-    if (policy === null) return 'No declaration';
-    switch (policy.mode) {
-      case 'ALWAYS': return 'Always';
-      case 'NO': return 'Never';
-      case 'UNLESS_STOPPED': return 'Unless stopped';
-      case 'ON_FAILURE':
-        if (policy.failureLimit === '0') return 'On failure (no retry limit)';
-        return policy.failureLimit === null ? 'On failure' : `On failure (${policy.failureLimit} retries)`;
+  function reset(): void {
+    clear();
+    configuration = null;
+    message = '';
+    reading = read = editing = false;
+  }
+
+  onMount(() => watchSessionReset(reset));
+
+  async function edit(open: boolean): Promise<void> {
+    clear();
+    editing = open;
+    await tick();
+    panel.querySelector<HTMLElement>(open ? 'select' : '.start button')?.focus();
+  }
+
+  async function readTarget() {
+    return validId(applicationId) && validId(deviceId) ? calls.read(applicationId, deviceId) : null;
+  }
+
+  async function observe(service?: string): Promise<void> {
+    clear();
+    const request = generation;
+    const original = configuration?.recorded;
+    if (service === undefined) {
+      reading = true;
+      editing = false;
+      configuration = null;
+    } else comparing = true;
+    message = '';
+    const result = await readTarget();
+    if (generation !== request) return;
+    read = true;
+    reading = comparing = false;
+    if (!result?.ok || (result.value !== null && !verified(result.value, applicationId, deviceId))) {
+      editing = false;
+      configuration = null;
+      message = 'The Hub could not verify configuration for this installation.';
+      return;
     }
+    const fresh = result.value?.recorded;
+    if (service !== undefined && fresh) {
+      if (!sameRecord(original, fresh) || !fresh.services.some((item) => item.service === service)) {
+        editing = false;
+        configuration = null;
+        message = 'Configuration changed. Read it again and choose a service.';
+        return;
+      }
+      compared = true;
+    } else editing = false;
+    configuration = result.value;
   }
 </script>
 
-<section class="configuration" aria-label="Recorded configuration" aria-busy={reading}>
+<section bind:this={panel} class="configuration" aria-label="Recorded configuration" aria-busy={reading || comparing}>
   <div class="head">
     <span>Recorded configuration</span>
     <FormButton size="sm" tone="ghost" busy={reading} onclick={() => void observe()}>{read ? 'Read configuration again' : 'Read configuration'}</FormButton>
   </div>
   {#if reading}
     <p role="status">Reading recorded configuration…</p>
-  {:else if refused}
-    <p role="alert">The Hub could not verify configuration for this installation.</p>
+  {:else if message}
+    <p role="alert">{message}</p>
   {:else if configuration?.state === 'RECORDED' && configuration.recorded !== null}
     {@const version = configuration.recorded}
     <p>Restart declarations from the last verified installation. Recorded <time datetime={version.recordedAt}>{new Date(version.recordedAt).toLocaleString()}</time>.</p>
@@ -56,6 +96,11 @@
         <div><dt>{service.service}</dt><dd>{restart(service.restartPolicy)}</dd></div>
       {/each}
     </dl>
+    {#if editing}
+      <Draft record={version} {compared} {comparing} {clear} compare={(service) => void observe(service)} cancel={() => void edit(false)} />
+    {:else}
+      <div class="start"><FormButton size="sm" onclick={() => void edit(true)}>Compare a restart policy</FormButton></div>
+    {/if}
   {:else if configuration?.state === 'RECONCILING'}
     <p role="status">Installation is being reconciled. A verified configuration is unavailable.</p>
   {:else if read}
