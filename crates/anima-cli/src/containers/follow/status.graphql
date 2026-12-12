@@ -1,0 +1,3 @@
+query ContainerFollowStatus($request: ID!) {
+  containerFollowStatus(requestId: $request) { followId deviceId containerId state expiresAt reason }
+}
