@@ -54,7 +54,7 @@
     {#if store.detailStatus === 'failed'}
       <ErrorState message={store.detailProblem} onRetry={() => void store.readDetail()} />
     {:else if store.detail !== null}
-      <ContainerDetailView detail={store.detail} />
+      <ContainerDetailView detail={store.detail} readAt={store.detailReadAt} />
     {:else}
       <p class="reading" role="status">Reading the details…</p>
     {/if}

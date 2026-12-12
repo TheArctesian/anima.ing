@@ -20,6 +20,8 @@ export class HostingStore {
   /** HOST-034: the applications, or each container of each machine. */
   view = $state<View>('applications');
   open = $state.raw<readonly string[]>([]);
+  usageVisible = $state(false);
+  usageReading = $state(false);
   /** HSE-021: the sort of the rows of each machine, kept on this computer; a read leaves it as it is. */
   readonly sort = new KeptSort('anima.hosting.applications.sort', APPLICATION_SORTS);
   /** When the machines last loaded, in milliseconds since the epoch (HSE-021). */
@@ -172,6 +174,21 @@ export class HostingStore {
     this.updatesStatus = failed === undefined ? 'ready' : 'failed';
   }
 
+  async toggleUsage(): Promise<void> {
+    if (this.usageVisible) {
+      this.usageVisible = false;
+      return;
+    }
+    if (this.usageReading) return;
+    this.usageVisible = true;
+    this.usageReading = true;
+    try {
+      await this.load();
+    } finally {
+      this.usageReading = false;
+    }
+  }
+
   toggle(key: string): void {
     this.open = this.open.includes(key) ? this.open.filter((each) => each !== key) : [...this.open, key];
   }
@@ -193,7 +210,7 @@ export class HostingStore {
   }
 
   async #readContainers(id: string, generation: number): Promise<void> {
-    const result = await this.calls.containers(id);
+    const result = await this.calls.containers(id, this.usageVisible);
     if (generation !== this.#generation) return;
     this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
     if (result.ok) await this.#readInstalls(id, generation);

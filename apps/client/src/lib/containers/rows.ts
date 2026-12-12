@@ -20,6 +20,8 @@ export interface ContainerRow {
   readonly tone: Tone;
   readonly status: string;
   readonly ports: string;
+  readonly publishedPorts?: readonly string[];
+  readonly usage?: Container['usage'];
   readonly service: string;
   /** HOST-021: `null` until the operator asked the hub to look for newer images. */
   readonly update: UpdateMark | null;
@@ -104,6 +106,8 @@ function row(container: Container, updates: ReadonlyMap<string, ImageUpdate>): C
     tone: tone(container),
     status: container.status,
     ports: container.ports.join(', '),
+    publishedPorts: container.ports.filter((port) => port.includes('->')),
+    usage: container.usage,
     service: container.composeService ?? '',
     update: update === undefined ? null : updateMark(update),
   };
