@@ -18,6 +18,10 @@ export function canonicalUuid(value: string): string | null {
 type Binding = Pick<ApplyStatus, 'applicationId' | 'deviceId'>;
 type ReadReceipt = { value: ApplyStatus } | { problem: string };
 
+export function applyBinding({ applicationId, deviceId }: Binding): string {
+  return `${deviceId}/${applicationId}`;
+}
+
 function sameBinding(receipt: ApplyStatus, expected: Binding): boolean {
   return receipt.deviceId === expected.deviceId && receipt.applicationId === expected.applicationId;
 }

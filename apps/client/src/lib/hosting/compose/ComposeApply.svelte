@@ -1,13 +1,15 @@
 <script lang="ts">
   import { onDestroy, tick } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import KeyValueList from '$lib/page/KeyValueList.svelte';
   import { composeName } from '../installs/installs';
   import type { Source } from './RepositorySource.svelte';
   import ComposeDraftForm from './deployment/ComposeDraftForm.svelte';
   import ComposeReview from './deployment/ComposeReview.svelte';
-  import { canonicalUuid, queueReceipt, readReceipt, type ComposeDraft } from './deployment/receipt';
+  import { applyBinding, canonicalUuid, queueReceipt, readReceipt, type ComposeDraft } from './deployment/receipt';
   import ApplyReceipt from './deployment/ApplyReceipt.svelte';
   import { ended, type ApplyCalls, type ApplyStatus, type ApplyTarget, type ComposeCheck } from './api';
 
@@ -33,6 +35,7 @@
   let draftId = '';
   let review = $state.raw<Readonly<{ input: ComposeDraft; machine: string; fromExistingId: boolean }> | null>(null);
   let unconfirmed = $state.raw<Pick<ComposeDraft, 'applicationId' | 'deviceId'> | null>(null);
+  const unresolved = new SvelteSet<string>();
   let directReceipt = $state(false);
   let editor = $state<HTMLFieldSetElement>();
   let trackId = $state('');
@@ -63,8 +66,8 @@
     returnFocus = button;
     open = true;
     problem = '';
-    if (status === null) await loadTargets();
-    else if (!ended(status)) await readStatus(status.id);
+    if (status !== null && !ended(status)) await readStatus(status.id);
+    else if (status === null && unconfirmed === null) await loadTargets();
   }
 
   async function loadTargets(): Promise<void> {
@@ -106,6 +109,10 @@
       problem = 'Enter a valid application UUID before reviewing.';
       return;
     }
+    if (unresolved.has(applyBinding({ applicationId: id, deviceId: machine.id }))) {
+      problem = 'Track the earlier apply before trying this application and machine again.';
+      return;
+    }
     problem = '';
     review = {
       machine: machine.name, fromExistingId,
@@ -143,6 +150,7 @@
     directReceipt = true;
     nothingKept = !fromExistingId || !input.keepPrevious;
     if (receipt === null) {
+      unresolved.add(applyBinding(input));
       unconfirmed = { deviceId: input.deviceId, applicationId: input.applicationId };
       clearDraft();
       return;
@@ -204,6 +212,7 @@
       return;
     }
     problem = '';
+    if (unconfirmed !== null) unresolved.delete(applyBinding(receipt.value));
     unconfirmed = null;
     const wasDone = status?.state === 'done';
     clearDraft();
@@ -242,11 +251,11 @@
         pull={review.input.pull} keepPrevious={review.input.keepPrevious} environmentAttached={review.input.environmentFile !== null} />
     {:else}
       {#if unconfirmed !== null}
-        <p role="alert">The Hub did not confirm this deployment. Check the application before starting another apply.</p>
-        <dl class="result">
-          <dt>Device ID</dt><dd><code>{unconfirmed.deviceId}</code></dd>
-          <dt>Application ID</dt><dd><code>{unconfirmed.applicationId}</code></dd>
-        </dl>
+        <p role="alert">The Hub did not confirm this deployment. Track its apply ID or prepare a different application or machine.</p>
+        <KeyValueList pairs={[
+          { label: 'Device ID', value: unconfirmed.deviceId, mono: true },
+          { label: 'Application ID', value: unconfirmed.applicationId, mono: true },
+        ]} />
       {:else if targets === null}
         <p role="status">Finding devices ready for Compose…</p>
       {:else if targets.length === 0}
@@ -274,7 +283,7 @@
         <FormButton aria-disabled={sending} onclick={() => void editDraft()}>Edit draft</FormButton>
         <FormButton tone="primary" busy={sending} onclick={() => void queueDirect()}>Queue apply</FormButton>
       {:else if status === null && unconfirmed !== null}
-        <FormButton aria-disabled={reading} onclick={newApply}>New apply</FormButton>
+        <FormButton aria-disabled={reading} onclick={newApply}>Prepare a different apply</FormButton>
       {:else if status === null}
         {#if fromRepository}
           <FormButton tone="primary" busy={sending} aria-disabled={!ready || reading} onclick={() => void queueRepository()}>Queue apply</FormButton>
@@ -302,17 +311,6 @@
     flex-wrap: wrap;
     align-items: end;
     gap: var(--space-2);
-  }
-
-  .result {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--space-2) var(--space-4);
-  }
-
-  dd {
-    margin: 0;
-    overflow-wrap: anywhere;
   }
 
   .error {
