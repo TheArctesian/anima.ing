@@ -58,11 +58,7 @@ async fn h89_waited_read_cannot_return_evidence_after_grant_expiry(pool: PgPool)
         .await
         .unwrap();
     let request = tokio::spawn(async move { read(&work, Some(&token), PVE_01).await });
-    waiting(
-        &pool,
-        "SELECT snapshot.revision%",
-    )
-    .await;
+    waiting(&pool, "SELECT snapshot.revision%").await;
     clock.advance(TimeDelta::minutes(10));
     lock.commit().await.unwrap();
     let refused = request.await.unwrap();
@@ -126,5 +122,82 @@ async fn h89_signer_retired_while_acceptance_waits_cannot_publish(pool: PgPool) 
     };
     let (answer, ()) = tokio::join!(request, rotate);
     assert_eq!(answer.0, StatusCode::OK, "{answer:?}");
+    selected(&work, None, "UNAVAILABLE").await;
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn h89_replacement_rolls_back_or_retires_all_queued_proof(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    enqueue(&work, PVE_01, (true, Actor::for_tests()))
+        .await
+        .unwrap();
+    apply(&work, &daemon, "application_apply", ("always", Value::Null)).await;
+    let created = issue(&work, "prior-enrollment", true).await;
+    let key = created["data"]["createApiKey"]["secret"]
+        .as_str()
+        .expect("scoped key");
+    let prior = selected(&work, Some(key), "RECORDED").await;
+    enqueue(&work, PVE_01, (false, Actor::for_tests()))
+        .await
+        .unwrap();
+    let code = work.daemons.code_for(PVE_01).await;
+    reject_snapshot_removal(&pool).await;
+    let (status, _) = work.daemons.enrol(&code).await;
+    assert_ne!(status, StatusCode::OK);
+    assert_eq!(selected(&work, Some(key), "RECORDED").await, prior);
+    let mut inspect = super::hosting(PVE_01, &super::json!([]));
+    inspect["types"] = super::json!(["container_action"]);
+    assert_eq!(
+        work.claim(&daemon, &inspect).await.0,
+        StatusCode::NO_CONTENT
+    );
+
+    sqlx::query("DROP TRIGGER h89_rejected_removal ON jobs.application_configuration")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let replacement = work.daemons.token_for(PVE_01).await;
+    assert_ne!(
+        work.claim(&daemon, &inspect).await.0,
+        StatusCode::NO_CONTENT
+    );
+    assert!(read(&work, Some(key), PVE_01).await["data"]["picked"].is_null());
+    let legacy =
+        super::begin_negotiated(&work, &replacement, "application_apply", (true, false)).await;
+    assert_eq!(
+        work.report(&replacement, &result(&legacy, None)).await.0,
+        StatusCode::OK
+    );
+    selected(&work, None, "UNAVAILABLE").await;
+}
+
+async fn reject_snapshot_removal(pool: &PgPool) {
+    sqlx::raw_sql("CREATE FUNCTION jobs.h89_reject_snapshot_removal() RETURNS trigger
+                  LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic replacement rollback'; END $$;
+                  CREATE TRIGGER h89_rejected_removal BEFORE DELETE ON jobs.application_configuration
+                    FOR EACH ROW EXECUTE FUNCTION jobs.h89_reject_snapshot_removal();")
+        .execute(pool).await.unwrap();
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn h89_replacement_retires_an_in_flight_offer(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let old = work.daemons.token_for(PVE_01).await;
+    enqueue(&work, PVE_01, (true, Actor::for_tests()))
+        .await
+        .unwrap();
+    let item = begin(&work, &old, "application_apply", true).await;
+    let current = work.daemons.token_for(PVE_01).await;
+    let terminal = result(&item, Some(("always", Value::Null)));
+    assert_ne!(work.report(&old, &terminal).await.0, StatusCode::OK);
+    // Even a valid current bearer cannot publish against the retired claim's exact stamp.
+    let _ordinary = work.report(&current, &terminal).await;
     selected(&work, None, "UNAVAILABLE").await;
 }

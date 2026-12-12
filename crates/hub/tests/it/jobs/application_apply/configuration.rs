@@ -39,6 +39,15 @@ async fn issue(work: &Work, name: &str, scoped: bool) -> Value {
 }
 
 async fn begin(work: &Work, daemon: &str, kind: &str, capable: bool) -> Value {
+    begin_negotiated(work, daemon, kind, (capable, capable)).await
+}
+
+async fn begin_negotiated(
+    work: &Work,
+    daemon: &str,
+    kind: &str,
+    (capable, expected): (bool, bool),
+) -> Value {
     let mut offer = hosting(PVE_01, &json!([]));
     offer["types"] = json!([kind]);
     if capable {
@@ -50,7 +59,7 @@ async fn begin(work: &Work, daemon: &str, kind: &str, capable: bool) -> Value {
     assert_eq!(
         item.get("applicationConfigurationV1")
             .and_then(Value::as_bool),
-        capable.then_some(true)
+        expected.then_some(true)
     );
     preparing(work, daemon, &item).await;
     for phase in ["running", "finishing"] {
