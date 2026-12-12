@@ -35,6 +35,9 @@ type Documents = {
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": typeof types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": typeof types.CheckApplicationRouteDocument,
     "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n": typeof types.RemoveApplicationRouteDocument,
+    "fragment HostingRouteRequestReviewFields on HostingRouteRequest {\n  id revision expiresAt state blocker name applicationId deviceId deviceName\n  publishedPort access sameSiteAsHub routeId waitsFor\n}": typeof types.HostingRouteRequestReviewFieldsFragmentDoc,
+    "query ReviewPrivateHostingRoute($id: ID!) {\n  hostingRouteReview(id: $id) { ...HostingRouteRequestReviewFields }\n}": typeof types.ReviewPrivateHostingRouteDocument,
+    "mutation RegisterPrivateHostingRoute($input: HostingRouteApprovalInput!) {\n  approveHostingRouteRequest(input: $input) { ...HostingRouteRequestReviewFields }\n}": typeof types.RegisterPrivateHostingRouteDocument,
     "\n  query Builders {\n    builders {\n      id\n      name\n      platform {\n        os\n        arch\n      }\n      online\n    }\n  }\n": typeof types.BuildersDocument,
     "\n  mutation EnrolBuilder($name: String!, $platform: BuilderPlatformInput!) {\n    enrolBuilder(name: $name, platform: $platform) {\n      builder {\n        id\n      }\n      token\n    }\n  }\n": typeof types.EnrolBuilderDocument,
     "\n  mutation RevokeBuilder($id: ID!) {\n    revokeBuilder(id: $id)\n  }\n": typeof types.RevokeBuilderDocument,
@@ -350,6 +353,9 @@ const documents: Documents = {
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": types.CheckApplicationRouteDocument,
     "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n": types.RemoveApplicationRouteDocument,
+    "fragment HostingRouteRequestReviewFields on HostingRouteRequest {\n  id revision expiresAt state blocker name applicationId deviceId deviceName\n  publishedPort access sameSiteAsHub routeId waitsFor\n}": types.HostingRouteRequestReviewFieldsFragmentDoc,
+    "query ReviewPrivateHostingRoute($id: ID!) {\n  hostingRouteReview(id: $id) { ...HostingRouteRequestReviewFields }\n}": types.ReviewPrivateHostingRouteDocument,
+    "mutation RegisterPrivateHostingRoute($input: HostingRouteApprovalInput!) {\n  approveHostingRouteRequest(input: $input) { ...HostingRouteRequestReviewFields }\n}": types.RegisterPrivateHostingRouteDocument,
     "\n  query Builders {\n    builders {\n      id\n      name\n      platform {\n        os\n        arch\n      }\n      online\n    }\n  }\n": types.BuildersDocument,
     "\n  mutation EnrolBuilder($name: String!, $platform: BuilderPlatformInput!) {\n    enrolBuilder(name: $name, platform: $platform) {\n      builder {\n        id\n      }\n      token\n    }\n  }\n": types.EnrolBuilderDocument,
     "\n  mutation RevokeBuilder($id: ID!) {\n    revokeBuilder(id: $id)\n  }\n": types.RevokeBuilderDocument,
@@ -742,6 +748,18 @@ export function graphql(source: "\n  mutation CheckApplicationRoute($id: ID!) {\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n"): (typeof documents)["\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "fragment HostingRouteRequestReviewFields on HostingRouteRequest {\n  id revision expiresAt state blocker name applicationId deviceId deviceName\n  publishedPort access sameSiteAsHub routeId waitsFor\n}"): (typeof documents)["fragment HostingRouteRequestReviewFields on HostingRouteRequest {\n  id revision expiresAt state blocker name applicationId deviceId deviceName\n  publishedPort access sameSiteAsHub routeId waitsFor\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query ReviewPrivateHostingRoute($id: ID!) {\n  hostingRouteReview(id: $id) { ...HostingRouteRequestReviewFields }\n}"): (typeof documents)["query ReviewPrivateHostingRoute($id: ID!) {\n  hostingRouteReview(id: $id) { ...HostingRouteRequestReviewFields }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation RegisterPrivateHostingRoute($input: HostingRouteApprovalInput!) {\n  approveHostingRouteRequest(input: $input) { ...HostingRouteRequestReviewFields }\n}"): (typeof documents)["mutation RegisterPrivateHostingRoute($input: HostingRouteApprovalInput!) {\n  approveHostingRouteRequest(input: $input) { ...HostingRouteRequestReviewFields }\n}"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

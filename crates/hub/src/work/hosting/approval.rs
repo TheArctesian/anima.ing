@@ -218,7 +218,7 @@ fn unavailable() -> async_graphql::Error {
     coded("That Hosting request is unavailable.", ErrorCode::NotFound)
 }
 
-fn factor_refusal(outcome: Recheck) -> async_graphql::Error {
+pub(super) fn factor_refusal(outcome: Recheck) -> async_graphql::Error {
     let text = match outcome {
         Recheck::CodeRequired | Recheck::Passed => "Enter a fresh, unused authenticator code.",
         Recheck::NotEnrolled => "Set up an authenticator before approving Hosting requests.",

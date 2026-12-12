@@ -14,7 +14,7 @@ mod subsystem;
 #[cfg(test)]
 pub(crate) mod tests;
 
-use std::time::Duration;
+use std::{net::IpAddr, time::Duration};
 
 use chrono::{DateTime, Utc};
 use russh::client::Handle;
@@ -33,6 +33,7 @@ const OUTPUT_CAP: usize = 4 * 1024 * 1024;
 /// target rule and deny list (P2-004). Dropping it ends the connection.
 pub struct SshLink {
     handle: Handle<Observer>,
+    target: IpAddr,
 }
 
 /// What one command left: its exit status, its standard output up to [`OUTPUT_CAP`], and
@@ -140,11 +141,16 @@ pub async fn link(
     device: &Device,
     _now: DateTime<Utc>,
 ) -> Result<SshLink, Error> {
-    let handle = connect::open(db, vault, policy, device).await?;
-    Ok(SshLink { handle })
+    let (handle, target) = connect::open(db, vault, policy, device).await?;
+    Ok(SshLink { handle, target })
 }
 
 impl SshLink {
+    /// The exact checked address this authenticated link reached, including a routed link.
+    pub(crate) const fn target_ip(&self) -> IpAddr {
+        self.target
+    }
+
     /// Runs `command` on its own session channel with one `exec` and no other request, within
     /// `limit`: standard output up to [`OUTPUT_CAP`], standard error dropped unread, and the
     /// exit status. The link stays open for the next command.

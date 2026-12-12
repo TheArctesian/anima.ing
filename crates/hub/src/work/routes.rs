@@ -179,6 +179,10 @@ pub fn routing_here(unix: bool) -> Result<(), Error> {
     }
 }
 
+pub(in crate::work) fn private_web_port(port: i64) -> Result<u16, Error> {
+    Ok(target::check_port(port, Access::Private)?)
+}
+
 /// Adds a name to an application, with a new token and its target fixed now. The caller has
 /// checked who may do this (SF-232).
 ///

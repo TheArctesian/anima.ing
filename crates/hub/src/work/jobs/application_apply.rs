@@ -103,6 +103,18 @@ pub async fn application_bound(
     application_files::bound(&mut conn, application, device).await
 }
 
+/// Check that an installed application's existing machine binding holds through this transaction.
+///
+/// # Errors
+/// A storage failure.
+pub(in crate::work) async fn lock_application_binding(
+    conn: &mut PgConnection,
+    application: Uuid,
+    device: DeviceId,
+) -> Result<bool, Error> {
+    application_files::bound_locked(conn, application, device).await
+}
+
 async fn enqueue(
     (queue, vault): (Queue<'_>, &Vault),
     (application, device, pull, keep): (Uuid, DeviceId, bool, bool),

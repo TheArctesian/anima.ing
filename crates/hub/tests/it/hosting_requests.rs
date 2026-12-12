@@ -1,3 +1,5 @@
+mod routes;
+
 use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::{

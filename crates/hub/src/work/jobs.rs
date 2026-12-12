@@ -29,6 +29,7 @@ use uuid::Uuid;
 
 use enqueue::queued;
 
+pub(in crate::work) use application_apply::lock_application_binding;
 pub(crate) use application_apply::prepare_application_apply;
 pub use application_apply::{
     ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,

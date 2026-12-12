@@ -1,3 +1,5 @@
+mod routes;
+
 use axum::Router;
 use chrono::TimeDelta;
 use serde_json::{Value, json};

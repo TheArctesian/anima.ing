@@ -11489,3 +11489,26 @@ tested catalogue recipe and only the network settings approved for that test.
 4. Try a second request after changing the target's settings. Check that the
    old request cannot queue work. Use an ordinary key and check that it cannot
    prepare a request or read the scoped receipt.
+
+## HT-NEW-h109privatependingroute — Review a pending private route from Hosting (H109)
+
+Status: Open. Related: H109 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the private route request contract](../contracts/hosting-route-requests.md).
+
+Use a disposable self-hosted Hub and one authorized test machine with a managed
+application that has a running, published host TCP port. Use a test hostname.
+The synthetic tests exercise identity, port and address evidence, exact request
+scope, and review at desktop and phone widths. Check the whole workflow with
+the actual machine and Nightly shell.
+
+1. Prepare the route as an opted-in key using `anima route add --prepare` with
+   the exact managed app, device and published port. Read the same request in
+   MCP. Check that a sibling key cannot read it.
+2. Open the request link in a separately signed-in browser. Compare the app,
+   machine, hostname, port, access and any same-site warning. Use the same code
+   as sign-in once and confirm the request still awaits approval.
+3. Use a fresh authenticator code and confirm the same route ID in the browser,
+   CLI and MCP. Refresh the request and confirm one route row and a proof blocker.
+   Leave actual DNS, proof and certificates untouched.
+4. Prepare another test request. Change only the test application's published
+   port before reviewing it. Confirm that approval refuses the changed target.

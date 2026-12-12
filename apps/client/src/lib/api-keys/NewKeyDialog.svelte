@@ -84,7 +84,7 @@
           <legend>Scope</legend>
           {#each SCOPES as scope (scope.id)}
             <label><input type="radio" name="{ids}-scope" value={scope.id} bind:group={form.scope}
-              onchange={() => { if (scope.id === 'READ') { form.deviceLease = false; form.hostingRequest = false; } }} /> {scope.label} <small>{scope.hint}</small></label>
+              onchange={() => { if (scope.id === 'READ') { form.deviceLease = false; form.hostingRequest = false; form.hostingRouteRequest = false; } }} /> {scope.label} <small>{scope.hint}</small></label>
           {/each}
         </fieldset>
         {#if form.scope === 'WRITE'}
@@ -92,6 +92,7 @@
             <legend>Permissions</legend>
             <label><input type="checkbox" bind:checked={form.deviceLease} /> Lease test devices</label>
             <label><input type="checkbox" bind:checked={form.hostingRequest} /> Prepare and follow Hosting requests</label>
+            <label><input type="checkbox" bind:checked={form.hostingRouteRequest} /> Prepare and follow private route requests</label>
           </fieldset>
         {/if}
         <!-- Nothing is chosen at first: the operator must say who uses the key (LOG-015). -->

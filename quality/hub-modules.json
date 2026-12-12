@@ -326,9 +326,11 @@
     "hosting": [
       "access",
       "catalogue",
+      "containers",
       "credentials",
       "devices",
-      "jobs"
+      "jobs",
+      "routes"
     ],
     "files": [
       "access"

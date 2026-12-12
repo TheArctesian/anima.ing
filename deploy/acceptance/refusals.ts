@@ -90,6 +90,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "queueDockerPrune",
   "hostingReview",
   "approveHostingRequest",
+  "hostingRouteReview",
+  "approveHostingRouteRequest",
   "applicationWork",
   "queueAdoptedApply",
   "createLocationIngestToken",
@@ -131,13 +133,15 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "hostingCapabilities",
   "prepareHostingRequest",
   "hostingRequest",
+  "prepareHostingRouteRequest",
+  "hostingRouteRequest",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
-  "hostingCapabilities", "hostingRequest", "hostingReview",
+  "hostingCapabilities", "hostingRequest", "hostingReview", "hostingRouteRequest", "hostingRouteReview",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */

@@ -54,6 +54,8 @@ pub enum KeyPermission {
     DeviceLease,
     /// Preparing and reading scoped Hosting requests (H65).
     HostingRequest,
+    /// Preparing and reading scoped private route requests (H109).
+    HostingRouteRequest,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).

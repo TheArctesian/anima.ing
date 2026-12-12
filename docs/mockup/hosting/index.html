@@ -1605,5 +1605,33 @@ application_apply output: Error response from daemon: pull access denied for wik
 </div>
 <figcaption>Frame 24, dark, 1280 px. The separate browser reviews the exact H65 request. It shows the catalogue entry, target machine, revision and expiry before accepting a fresh code. A queued receipt shows the job and its observed state. The approval controls are available on a self-hosted hub with an eligible browser session.</figcaption>
 </figure>
+<figure id="private-route-review">
+<div class="v2" data-theme="dark" style="width: 920px; box-sizing: border-box; padding: var(--space-6); background: var(--surface-base)">
+  <section class="pane" aria-labelledby="private-route-review-heading" style="padding: var(--space-5)">
+    <div style="display: flex; gap: var(--space-3); justify-content: space-between; align-items: baseline; flex-wrap: wrap">
+      <div><h2 class="title" id="private-route-review-heading">Review private route</h2><p>photos.apps.example.net</p></div>
+      <p class="sec">Awaiting your approval</p>
+    </div>
+    <dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: var(--space-3); overflow-wrap: anywhere">
+      <div><dt>Application</dt><dd><code>0190a000-0000-7000-8009-000000000001</code></dd></div>
+      <div><dt>Machine</dt><dd>atlas</dd></div>
+      <div><dt>Published TCP port</dt><dd>3000</dd></div>
+      <div><dt>Access</dt><dd>Private HTTPS</dd></div>
+    </dl>
+    <p>Registration creates a pending route. Ownership proof and the trusted application record are checked separately.</p>
+    <div style="display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3)">
+      <label>Authenticator code<br><input type="text" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      <button class="btn primary" type="button">Approve pending route</button>
+    </div>
+    <p class="sec">Revision 1 · Expires Dec 11, 2026, 7:00 AM</p>
+    <section aria-label="Route receipt example" style="margin-top: var(--space-4)">
+      <p class="sec">Route registered</p>
+      <strong>Waiting for ownership proof</strong>
+      <p>Open registered route</p>
+    </section>
+  </section>
+</div>
+<figcaption>Private route approval and its receipt (H109). Approval appears for a current self-hosted browser. The registered route reports its current blocker. Review and receipt are consecutive states.</figcaption>
+</figure>
 </body>
 </html>

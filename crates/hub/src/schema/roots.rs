@@ -78,6 +78,7 @@ struct DevicesToProjectsQuery(
 #[derive(MergedObject, Default)]
 struct JobsToVpnQuery(
     hosting::graphql::Query,
+    hosting::graphql::RouteRequestQuery,
     jobs::graphql::Query,
     routes::graphql::Query,
     retention::graphql::Query,
@@ -154,6 +155,7 @@ struct ContainersToLinksMutation(
 #[derive(MergedObject, Default)]
 struct MaintenanceToSessionsMutation(
     hosting::graphql::Mutation,
+    hosting::graphql::RouteRequestMutation,
     maintenance::graphql::Mutation,
     metrics::graphql::device_keys::DaemonCredentialMutation,
     TokenRevocation,

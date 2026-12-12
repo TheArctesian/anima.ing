@@ -12,8 +12,8 @@
 //! serve, so adding and checking a route is refused: "Routing needs a hub on Linux." (R-366).
 //! Each change writes one audit entry and one event in its own transaction.
 
-mod trail;
-mod types;
+pub(in crate::work) mod trail;
+pub(in crate::work) mod types;
 
 use std::{str::FromStr, sync::Arc};
 
@@ -39,7 +39,7 @@ use crate::{
 #[derive(Clone)]
 pub struct Dns(pub Arc<dyn Resolver>);
 
-fn settings(ctx: &Context<'_>) -> Result<Settings> {
+pub(in crate::work) fn settings(ctx: &Context<'_>) -> Result<Settings> {
     let config = schema_dependency::<Arc<Config>>(ctx)?;
     let policy = schema_dependency::<AddressPolicy>(ctx)?;
     Ok(Settings::new(config, policy.clone()))
@@ -55,7 +55,7 @@ fn parse<T: FromStr>(id: &ID, field: &'static str) -> Result<T> {
 }
 
 /// The K7 form of a route error. No message holds a secret.
-fn to_graphql(error: Error) -> async_graphql::Error {
+pub(in crate::work) fn to_graphql(error: Error) -> async_graphql::Error {
     match error {
         Error::NotFound => coded("No such route.", ErrorCode::NotFound),
         Error::NoDevice => coded("No such device.", ErrorCode::NotFound),

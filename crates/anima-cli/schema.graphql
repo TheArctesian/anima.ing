@@ -98,6 +98,8 @@ enum KeyPermission {
   DEVICE_LEASE
   "Prepare and follow this key's own Hosting requests (H65)."
   HOSTING_REQUEST
+  "Prepare and follow this key's own private pending-route requests (H109)."
+  HOSTING_ROUTE_REQUEST
 }
 
 type ApiKey {
@@ -1991,6 +1993,49 @@ type HostingRequest {
   applicationId: ID
   "Observed queue state of the request's bound job, when it is still available."
   jobState: WorkJobState
+}
+
+input HostingRouteProposalInput {
+  name: String!
+  applicationId: ID!
+  deviceId: ID!
+  publishedPort: Int!
+  access: ApplicationRouteAccess = PRIVATE
+}
+
+input HostingRouteApprovalInput {
+  id: ID!
+  revision: Int!
+  totpCode: String!
+}
+
+enum HostingRouteRequestState {
+  PENDING_REVIEW
+  EXPIRED
+  REGISTERED
+}
+
+enum HostingRouteRequestBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+}
+
+type HostingRouteRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  state: HostingRouteRequestState!
+  blocker: HostingRouteRequestBlocker
+  reviewPath: String!
+  name: String!
+  applicationId: ID!
+  deviceId: ID!
+  deviceName: String!
+  publishedPort: Int!
+  access: ApplicationRouteAccess!
+  sameSiteAsHub: Boolean!
+  routeId: ID
+  waitsFor: ApplicationRouteWait
 }
 
 type CatalogueEntry {
@@ -5589,6 +5634,10 @@ type Query {
   hostingRequest(id: ID!): HostingRequest
   "Review one of this operator's requests from an independent browser session."
   hostingReview(id: ID!): HostingRequest
+  "Read the exact private route request prepared by this credential."
+  hostingRouteRequest(id: ID!): HostingRouteRequest
+  "Review one of this operator's private route requests from a signed-in browser."
+  hostingRouteReview(id: ID!): HostingRouteRequest
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
   "What happened from `from` up to, not including, `to`, newest first: by start, then by reference, both descending. Entries from the clocks of different machines are in that order only by their recorded instants, not in an exact order (TML-011). categories null: all; empty: none. first is 1 to 200. VALIDATION when to is not after from."
@@ -6101,6 +6150,10 @@ type Mutation {
   prepareHostingRequest(input: HostingRequestInput!): HostingRequest!
   "Approve the reviewed revision using a fresh authenticator code in a self-hosted browser."
   approveHostingRequest(input: HostingApprovalInput!): HostingRequest!
+  "Prepare one observed private route target for operator review."
+  prepareHostingRouteRequest(input: HostingRouteProposalInput!): HostingRouteRequest!
+  "Approve the exact private route revision using a fresh authenticator code."
+  approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
 
   # The model library (compute plan L1-4; R-343)
   "Reads a Hugging Face repository (organisation/name) and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved when confirmUntrusted is false (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer. Trust (R-751): a repository of an organisation in approvedModelSources is read at once. A repository of any other organisation needs confirmUntrusted true, which the client sets after a step that says the organisation is not trusted; the model of such a repository never adds its publisher to approvedModelSources, and the audit entry says untrusted. confirmUntrusted true is FORBIDDEN for an API key and an agent: only a person confirms."

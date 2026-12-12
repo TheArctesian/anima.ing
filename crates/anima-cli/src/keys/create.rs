@@ -44,6 +44,7 @@ enum PermissionArg {
     DevicePolicy,
     DeviceLease,
     HostingRequest,
+    HostingRouteRequest,
 }
 
 /// K1 `MadeFor` (LOG-015).
@@ -123,6 +124,7 @@ impl PermissionArg {
             Self::DevicePolicy => key_create::KeyPermission::DEVICE_POLICY,
             Self::DeviceLease => key_create::KeyPermission::DEVICE_LEASE,
             Self::HostingRequest => key_create::KeyPermission::HOSTING_REQUEST,
+            Self::HostingRouteRequest => key_create::KeyPermission::HOSTING_ROUTE_REQUEST,
         }
     }
 }
