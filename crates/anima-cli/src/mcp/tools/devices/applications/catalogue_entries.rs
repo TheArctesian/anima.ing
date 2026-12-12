@@ -16,10 +16,6 @@ use crate::mcp::outcome::ToolError;
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ListInput {}
-
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProfilesInput {}
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -70,13 +66,14 @@ pub async fn call(
 }
 
 fn list_definition() -> Definition {
-    Definition::new::<ListInput>(
+    Definition::new::<list::ListArgs>(
         "anima_catalogue_list",
         Access::Read,
         Effect::Reads,
         "The entries of the catalogue of applications that ships with Anima: each recipe that \
          passed the static test of the hub. No machine is reached. lastMachineTest null means \
-         that the entry is not tested on a machine. Next: anima_catalogue_show.",
+         that the entry is not tested on a machine. Query, tier, class and an exact tag can be \
+         combined. A listed recipe still has its own install requirements. Next: anima_catalogue_show.",
     )
     .returns(&[
         ("count", "integer", "How many entries are listed."),
@@ -88,14 +85,15 @@ fn list_definition() -> Definition {
              a person in the Anima app in a web browser installs it), tier (TESTED by Anima or GENERATED from the data of a \
              publisher), version, tags, marks (NETWORK_PORT, ENGINE_SOCKET, HOST_NETWORK, \
              DEVICE), lastMachineTest (a day, or null: not tested on a machine), pinned (the day \
-             of the last pin of the images), install (refusal and needsOpenToNetwork).",
+             of the last pin of the images), digests, networkPorts, streams, optionalParts, and \
+             install (refusal, reason and needsOpenToNetwork).",
         ),
     ])
 }
 
 async fn list_entries(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
-    let ListInput {} = parse(arguments)?;
-    let found = list::fetch(hub).await?;
+    let filters: list::ListArgs = parse(arguments)?;
+    let found = list::fetch(hub, &filters).await?;
     Ok(Value::Object(object([
         ("count", json!(found.len())),
         ("entries", json(&found)),
