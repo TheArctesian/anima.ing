@@ -37,8 +37,7 @@ pub(in crate::mcp::tools::devices) fn definition() -> Definition {
     ).returns(&[
         ("applicationId", "string", "The requested managed application."),
         ("deviceId", "string", "The requested machine."),
-        ("configuration", "object", "The exact recorded observation or null when the tuple is unavailable."),
-    ])
+    ]).returns_nullable("configuration", "object", "The exact recorded observation or null when the tuple is unavailable.")
 }
 
 pub(in crate::mcp::tools::devices) async fn call(
@@ -63,13 +62,12 @@ pub(in crate::mcp::tools::devices) fn diff_definition() -> Definition {
         ("version", "string", "Recorded version."),
         ("recordedAt", "string", "Receipt time."),
         ("service", "string", "Selected service."),
-        ("before", "object", "Recorded declaration or null."),
         ("after", "object", "Proposed declaration."),
         ("changed", "boolean", "Whether the declarations differ."),
         ("restartImpact", "string", "Unknown."),
         ("engineSupport", "string", "Unknown."),
         ("rollback", "string", "Unknown."),
-    ])
+    ]).returns_nullable("before", "object", "Recorded declaration or null.")
 }
 
 pub(in crate::mcp::tools::devices) async fn diff(
