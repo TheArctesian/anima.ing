@@ -1,8 +1,9 @@
+mod inputs;
 mod types;
 pub(crate) use types::{Change, Effective, Plan, Proposal, Request, Value};
 
 use graphql_client::GraphQLQuery;
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use uuid::Uuid;
 
 use crate::{devices::get::resolve, failure::Failure, hub::Hub};
@@ -17,16 +18,14 @@ struct CatalogueOverrideRevision;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/catalogue/overrides/operations.graphql",
-    variable_types("super::Proposal")
+    query_path = "src/catalogue/overrides/operations.graphql"
 )]
 struct CatalogueOverridePreview;
 
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/catalogue/overrides/operations.graphql",
-    variable_types("super::Preparation")
+    query_path = "src/catalogue/overrides/operations.graphql"
 )]
 struct CatalogueOverridePrepare;
 
@@ -39,14 +38,6 @@ struct CatalogueOverrideReceipt;
 
 // Keep the shared CLI/MCP JSON projection and its strict UUID and integer decoding.
 type DateTime = String;
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Preparation {
-    proposal: Proposal,
-    plan_digest: String,
-    idempotency_key: Uuid,
-}
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -108,7 +99,7 @@ pub(crate) async fn preview(hub: &Hub, proposal: &Proposal) -> Result<Plan, Fail
     let response: PlanResponse = hub
         .send(&CatalogueOverridePreview::build_query(
             catalogue_override_preview::Variables {
-                input: proposal.clone(),
+                input: inputs::preview(proposal),
             },
         ))
         .await?;
@@ -133,10 +124,10 @@ pub(crate) async fn prepare(
     let response: PreparedResponse = hub
         .send(&CatalogueOverridePrepare::build_query(
             catalogue_override_prepare::Variables {
-                input: Preparation {
-                    proposal: proposal.clone(),
+                input: catalogue_override_prepare::CatalogueOverridePreparationInput {
+                    proposal: inputs::prepare(proposal),
                     plan_digest: plan.to_owned(),
-                    idempotency_key,
+                    idempotency_key: idempotency_key.to_string(),
                 },
             },
         ))
