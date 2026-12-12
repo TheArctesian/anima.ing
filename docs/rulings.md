@@ -8830,6 +8830,18 @@ Self-hosted execution requires the separate signed-in browser, an exact revision
 fresh one-use TOTP code and an atomic action receipt. Review each real executor and
 result before enabling it. Hosted execution awaits approved action-bound approval.
 
+## R-NEW-hostingapplyrecovery — Recover a managed install by its scoped operation
+
+The operator chose “Approve scoped recovery, including same-operator Login
+metadata” on 2026-12-11 (America/Los_Angeles). This approves the H77 read in
+[Hosting requests](../contracts/hosting-requests.md#h77-managed-apply-recovery)
+under CON-001 after independent review. An opted-in key can recover only
+its own approved installs with an extant receipt and active credential.
+The owning browser operator or bearer Login can also recover that operator's
+direct applies from the stable audit owner ID. The bounded read provides
+operation metadata and no actor names, files, logs or action authority.
+The existing H65 retention rule still applies.
+
 ## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
 
 The operator chose “Approve manual first and require scope evidence” on a question card
