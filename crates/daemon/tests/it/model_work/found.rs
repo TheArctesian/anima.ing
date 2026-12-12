@@ -139,8 +139,10 @@ pub(super) async fn adopt(
     .await
 }
 
-/// Each path below `root` with its size, mode and modification time.
-pub(super) fn snapshot(root: &Path) -> BTreeMap<PathBuf, (u64, u32, i64)> {
+pub(super) type Snapshot = (u64, u32, i64, Option<String>);
+
+/// Each path below `root` with its size, mode, modification time, and file checksum.
+pub(super) fn snapshot(root: &Path) -> BTreeMap<PathBuf, Snapshot> {
     let mut seen = BTreeMap::new();
     let mut queue = vec![root.to_path_buf()];
     while let Some(path) = queue.pop() {
@@ -153,11 +155,13 @@ pub(super) fn snapshot(root: &Path) -> BTreeMap<PathBuf, (u64, u32, i64)> {
             );
         }
         seen.insert(
-            path,
+            path.clone(),
             (
                 meta.len(),
                 meta.mode(),
                 meta.mtime_nsec() + meta.mtime() * 1_000_000_000,
+                meta.is_file()
+                    .then(|| sha(&std::fs::read(&path).expect("fixture file"))),
             ),
         );
     }
