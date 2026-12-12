@@ -59,15 +59,15 @@ pub(super) async fn publish(
         .iter()
         .filter(|row| permitted.binary_search(&row.runner_id).is_ok())
     {
-        if let Some(folder) = root.as_deref()
-            && !scan.in_folder(row.runner_id, folder)
+        if let Some(folder) = root.as_ref()
+            && !scan.in_scope(row.runner_id, folder)
         {
             continue;
         }
-        if !permitted_now(home, policy, root.as_deref()) {
+        if !permitted_now(home, policy, root.as_ref()) {
             return;
         }
-        send_thread(target, row, &credential, (&mut scan, root.as_deref())).await;
+        send_thread(target, row, &credential, (&mut scan, root.as_ref())).await;
     }
 }
 
@@ -75,7 +75,7 @@ async fn send_thread(
     target: &Target,
     row: &ThreadSummary,
     credential: &Credential,
-    (scan, folder): (&mut recovery::Scan<'_>, Option<&std::path::Path>),
+    (scan, folder): (&mut recovery::Scan<'_>, Option<&sharing::Consent>),
 ) {
     let (home, policy) = scan.sharing;
     let name = journal_name(target.device, row.runner_id);

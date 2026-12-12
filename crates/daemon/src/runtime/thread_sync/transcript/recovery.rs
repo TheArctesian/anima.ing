@@ -55,10 +55,10 @@ struct Source {
 }
 
 impl Scan<'_> {
-    pub(super) fn in_folder(&self, id: Uuid, path: &Path) -> bool {
+    pub(super) fn in_scope(&self, id: Uuid, scope: &super::sharing::Consent) -> bool {
         self.threads
             .iter()
-            .any(|thread| thread.id == id && thread.folder == path)
+            .any(|thread| thread.id == id && scope.includes(&thread.folder, thread.started))
     }
 
     pub(super) async fn recover(&mut self, row: &ThreadSummary, journal: &mut Journal) {

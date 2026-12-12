@@ -249,6 +249,7 @@ pub(crate) fn remote_publishable(home: &Home, row: &ThreadRow) -> bool {
     let Ok(settings) = UsageSettings::read(home) else {
         return false;
     };
-    (transcripts_enabled(home) || workspace(home).as_ref() == Some(&row.folder))
+    (transcripts_enabled(home)
+        || workspace(home).is_some_and(|permit| permit.includes(&row.folder, row.started)))
         && summary(row, &user, &settings).is_some()
 }

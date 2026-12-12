@@ -32,11 +32,14 @@ pub(super) async fn enrol(
         store: &store,
         now: chrono::Utc::now(),
     };
-    let fresh = matches!(home.read_config(), Ok(None));
+    let fresh = match home.read_config() {
+        Ok(current) => current.is_none(),
+        Err(error) => return failure(&error),
+    };
     #[cfg(unix)]
     if !remote_code
         && serves_a_person(home.dir())
-        && let Err(error) = start_here::set_switch(home.dir(), false)
+        && let Err(error) = start_here::turn_and_say(home, false)
     {
         return failure(&error);
     }

@@ -14,7 +14,7 @@ use crate::{
 };
 
 /// The settings file of the owner in the daemon folder; [`super::start_here`] writes it.
-pub(super) const SETTINGS: &str = "remote-code-settings.json";
+pub(crate) const SETTINGS: &str = "remote-code-settings.json";
 
 /// `threads` is the switch "Threads may start here" (TH33, off by default); `allowed_folders` is
 /// its list of folders (THR-129).
@@ -80,7 +80,7 @@ impl Policy {
             ceiling: Mode::Plan,
             ..Settings::default()
         });
-        let workspace = crate::runtime::thread_sync::workspace(home);
+        let workspace = crate::runtime::thread_sync::workspace(home).map(|permit| permit.path);
         let sharing = (workspace.is_some()
             || crate::runtime::thread_sync::transcripts_enabled(home))
         .then(|| UsageSettings::read(home).ok())

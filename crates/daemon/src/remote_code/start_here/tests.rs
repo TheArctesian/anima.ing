@@ -230,6 +230,12 @@ fn a_fresh_workspace_is_supervised_and_shares_only_its_own_conversations() {
     set_switch(m.home.dir(), false).unwrap();
     assert!(crate::runtime::thread_sync::workspace(&m.home).is_none());
     set_switch(m.home.dir(), true).unwrap();
+    let allowed = crate::runtime::thread_sync::workspace(&m.home).unwrap();
+    assert!(!allowed.includes(&targets[0].folder, chrono::DateTime::UNIX_EPOCH));
+    assert!(allowed.includes(
+        &targets[0].folder,
+        chrono::Utc::now() + chrono::TimeDelta::seconds(1)
+    ));
     let sync = "thread-sync.json";
     let bytes = std::fs::read(m.home.dir().join(sync)).unwrap();
     let mut value: Value = serde_json::from_slice(&bytes).unwrap();
@@ -273,4 +279,21 @@ fn enrollment_does_not_take_over_existing_files_or_turn_on_sharing_again() {
     .unwrap();
     assert!(!first_workspace(&m.home, &m.user).unwrap());
     assert!(!m.policy().starts_enabled());
+}
+
+#[test]
+fn opting_out_before_enrollment_creates_private_settings_and_rejects_null_scope() {
+    let m = machine();
+    let home = Home::at(m.user.join("first-enrollment"));
+    turn_and_say(&home, false).unwrap();
+    assert!(!policy::read_file(home.dir()).unwrap().threads);
+    assert!(home.dir().join(policy::SETTINGS).is_file());
+    private_file::write(
+        home.dir(),
+        "thread-sync.json",
+        br#"{"shareTranscripts":true,"workspace":null}"#,
+    )
+    .unwrap();
+    assert!(!crate::runtime::thread_sync::transcripts_enabled(&home));
+    assert!(crate::runtime::thread_sync::workspace(&home).is_none());
 }
