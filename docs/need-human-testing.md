@@ -11490,3 +11490,19 @@ tested catalogue recipe and only the network settings approved for that test.
 4. Try a second request after changing the target's settings. Check that the
    old request cannot queue work. Use an ordinary key and check that it cannot
    prepare a request or read the scoped receipt.
+
+## HT-NEW-h69ownersetup — Follow Hosting readiness to the right machine owner (H69)
+
+Status: Open. Related: H69 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly, a disposable Hub and a designated test machine.
+
+1. Select the test machine in Hosting. Compare saved SSH setup, Docker and
+   Compose with `hosting setup` and `anima_hosting_setup_request` for its exact
+   ID. Check that the missing credential and the local owner step are distinct.
+2. Follow Open SSH settings and verify that the device and section match.
+   Leave credential entry to the operator. Return to Hosting and confirm the
+   old observations remain until a fresh read reflects the operator's change.
+3. For a machine with a work switch disabled locally, check that the owner
+   step points to the machine. Refresh readiness after an owner-approved
+   test change and compare the fresh observations across the three surfaces.
