@@ -59,7 +59,8 @@ fn check_definition() -> Definition {
         Effect::Reads,
         "Checks the syntax of a Compose file that you give as text: is it YAML, and does it \
          have the form of a Compose file (services, an image or a build for each service, \
-         known keys, the right form of the common keys). This is a check of the syntax only: \
+         known keys, the right form of the common keys). Use literal variable references for \
+         secret values. The hub checks the syntax of the submitted text only: \
          it does not say that a machine accepts the file, and it installs nothing. The hub \
          reaches no device, runs nothing and keeps nothing. A problem gives a fixed code, a \
          line, a column, the number of its service and the name of a key that Compose \
@@ -111,8 +112,9 @@ const FROM_RUN_DESCRIPTION: &str = "Changes one `docker run` command that you gi
      with `$(`, a backtick, a pipe, `;`, `&&`, `||`, a redirection or an expansion of a \
      shell (`{a,b}`, `~`, `*`). A `$NAME` stays as text for Compose to fill. An option \
      with no key in a Compose file is not an error: its name is in notConverted. The file \
-     holds the values of the command that you gave, so do not give a command with a \
-     secret that you must not hold. This result removes control and invisible \
+     holds the values of the submitted command. Use literal variable references for \
+     secret values and keep their values in the local Environment file. This result \
+     removes control and invisible \
      characters from each text and cuts a long text: when that would change the file, \
      composeFile is null and withheld says why, so that you never get a changed file. \
      Do not install a file from this result without a person reading it. It installs \
