@@ -25,7 +25,7 @@ pub(crate) enum WorkJobState {
 }
 
 impl WorkJobState {
-    pub(super) const fn word(self) -> &'static str {
+    pub(in crate::work) const fn word(self) -> &'static str {
         match self {
             Self::Queued => "queued",
             Self::Claimed => "claimed",

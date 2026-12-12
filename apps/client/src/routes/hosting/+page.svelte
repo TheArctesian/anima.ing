@@ -46,13 +46,20 @@
 </script>
 
 <!-- The catalogue is the page below Applications (HSE-004); an install from it waits for task H6. -->
-{#snippet install()}<a class="install" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/snippet}
+{#snippet install()}
+  <div class="actions">
+    <a class="install" href={resolve(store.machine === '' ? '/hosting/install-history' : `/hosting/install-history?device=${encodeURIComponent(store.machine)}`)}>Recover installs</a>
+    <a class="install" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>
+  </div>
+{/snippet}
 
 <HostingOverview hosting={store} {routes} now={new Date()} onshow={show} />
 <HostingList {store} oninstall={(id) => { machine = id; picking = true; }} />
 <CataloguePicker store={catalogue} machines={store.places} bind:machine open={picking} onClose={() => { picking = false; }} />
 
 <style>
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
   .install {
     display: inline-flex;
     align-items: center;

@@ -10,7 +10,7 @@
 
   const { children }: { children: Snippet } = $props();
   const current = $derived(sectionOf(page.url.pathname));
-  const review = $derived(page.route.id === '/hosting/requests/[request]');
+  const applicationDetail = $derived(page.route.id === '/hosting/requests/[request]' || page.route.id === '/hosting/install-history');
   const head = provideHead();
 </script>
 
@@ -23,7 +23,7 @@
 <div class="hosting">
   <HostingSections {current} />
   <div class="page">
-    {#if review}
+    {#if applicationDetail}
       {@render children()}
     {:else if current.bare === true}
       <section aria-label={current.title}>{@render children()}</section>

@@ -8,7 +8,11 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::apply::{self, adopted, back, removal, source},
+    containers::apply::{
+        self, adopted, back,
+        progress::{Applies, ApplyRead},
+        removal, source,
+    },
     hub::Hub,
     mcp::{
         arguments::parse,
@@ -30,13 +34,6 @@ struct Status {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct Targets {}
-
-#[derive(Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct Applies {
-    /// An enrolled device's ID or exact name.
-    device: String,
-}
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -100,8 +97,12 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_application_applies",
             Access::Read,
             Effect::Reads,
-            "List the managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first. It gives no log.",
-        ).returns(&[("applies", "array", "The apply ID, application ID, device ID, state, health and reason of each.")])
+            "List recent managed Compose applies on one device. With recover: true, find your older operations to follow by ID. Recovery checks the current credential and returns scoped metadata, with no log or files.",
+        ).returns(&[
+            ("applies", "array", "The device's recent applies in the default mode."),
+            ("rows", "array", "Recovery rows with operation ID and scoped request ID when available."),
+            ("nextCursor", "string", "Present when another recovery page is available. Use it as after with the same filters."),
+        ])
     } else if tool == DeviceTool::ApplicationApplyStatus {
         Definition::new::<Status>(
             "anima_application_apply_status",
@@ -153,7 +154,10 @@ async fn call_apply(
         Ok(json!({ "removal": removal::status(hub, requested.id).await? }))
     } else if tool == DeviceTool::ApplicationApplies {
         let requested: Applies = parse(arguments)?;
-        Ok(json!({ "applies": apply::progress::list(hub, &requested.device).await? }))
+        match requested.read(hub).await? {
+            ApplyRead::Device(applies) => Ok(json!({ "applies": applies })),
+            ApplyRead::Recovery(page) => Ok(crate::mcp::arguments::json(&page)),
+        }
     } else if tool == DeviceTool::ApplicationApplyStatus {
         let requested: Status = parse(arguments)?;
         Ok(json!({ "apply": apply::status(hub, requested.id).await? }))

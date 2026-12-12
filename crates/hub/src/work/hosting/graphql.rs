@@ -10,6 +10,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{
     approval,
+    recovery::{self, HostingApplyRecoveryInput, HostingApplyRecoveryPage},
     store::{self, CatalogueIntent, PrepareError, Principal, Request},
 };
 use crate::{
@@ -115,6 +116,16 @@ impl HostingRequest {
 
 #[Object(name = "HostingQuery")]
 impl Query {
+    /// Recover existing application operation IDs in this credential's scope.
+    #[graphql(guard = "Authenticated")]
+    async fn hosting_apply_recovery(
+        &self,
+        ctx: &Context<'_>,
+        input: HostingApplyRecoveryInput,
+    ) -> Result<HostingApplyRecoveryPage> {
+        recovery::read(ctx, &input).await
+    }
+
     /// The Hosting actions available to this credential.
     #[graphql(guard = "Authenticated")]
     #[expect(
