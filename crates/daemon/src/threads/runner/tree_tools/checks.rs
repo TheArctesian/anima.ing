@@ -89,6 +89,12 @@ async fn git_fact(place: &Place, fact: Fact<'_>, no: &str) -> Found {
 /// Whether the file `path` inside `folder` holds `text`. A path that leaves the folder, also by
 /// a link, is a fail; only the first [`MOST_READ`] bytes are read.
 fn file_holds(folder: &Path, path: &str, text: &[u8]) -> Found {
+    if text.is_empty() || !agent_threads::tree::path_ok(path) {
+        // The parse refuses both; a record written by hand must not reach `windows(0)`.
+        return Found::NotChecked(
+            "the check names no text or no path inside the folder".to_owned(),
+        );
+    }
     let Ok(folder) = std::fs::canonicalize(folder) else {
         return Found::NotChecked("the folder of the child is not there".to_owned());
     };
@@ -144,5 +150,14 @@ mod tests {
             Found::Failed("the path leaves the folder of the child".to_owned())
         );
         assert!(matches!(file_holds(&child, "docs", b"x"), Found::Failed(_)));
+        // A record changed by hand: no text, or a path that leaves the folder.
+        assert!(matches!(
+            file_holds(&child, "docs/a.md", b""),
+            Found::NotChecked(_)
+        ));
+        assert!(matches!(
+            file_holds(&child, "../secret", b"hello"),
+            Found::NotChecked(_)
+        ));
     }
 }
