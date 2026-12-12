@@ -83,11 +83,12 @@ for (const mode of MODES) {
     if (isMachinePage) await expect(page.getByRole('heading', { name: 'atlas', exact: true })).toBeVisible();
     else await page.getByRole('combobox', { name: 'Machine' }).selectOption(TARGET);
     expect(observed).toEqual([]);
-    await page.getByRole('button', { name: 'Look for newer images' }).click();
-    await expect(page.getByRole('table')).toContainText('Newer image');
-    await expect(page.getByRole('table')).toContainText('Registry did not answer');
-    await expect(page.getByRole('table')).toContainText('Up to date');
-    await page.getByRole('button', { name: 'Ports and networks for paper-web' }).click();
+    await page.getByRole('button', { name: 'Look for newer images' }).press('Enter');
+    const table = page.getByRole('table', { name: 'The applications and the containers of each machine' });
+    await expect(table).toContainText('Newer image');
+    await expect(table).toContainText('Registry did not answer');
+    await expect(table).toContainText('Up to date');
+    await page.getByRole('button', { name: 'Ports and networks for paper-web' }).press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Ports and networks' });
     await expect(dialog).toContainText(`Container ID ${inventory.containers[0]?.id}`);
     await expect(dialog).toContainText('0.0.0.0:8080->80/tcp');
