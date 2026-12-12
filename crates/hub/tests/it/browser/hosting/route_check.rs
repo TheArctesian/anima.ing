@@ -21,6 +21,8 @@ use tokio::sync::Notify;
 
 use crate::hub::dependencies;
 
+mod atomic;
+
 use super::{
     Hub, PASSWORD, PUBLIC, PgPool, TARGET, TimeDelta, USERNAME, browser_hub, code, enrol, json,
     operator_cookie, post, start,
