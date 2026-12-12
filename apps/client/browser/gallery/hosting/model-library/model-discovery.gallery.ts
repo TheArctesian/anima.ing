@@ -1,14 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
-import { onOperations } from '../steps';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { onOperations } from '../../steps';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/', import.meta.url));
 const FEATURED = 'unsloth/Qwen3-8B-GGUF';
 const FIRST = 'unsloth/Qwen3-Coder-GGUF';
 const COMMUNITY = 'researcher/Qwen3-Reasoner-MLX';

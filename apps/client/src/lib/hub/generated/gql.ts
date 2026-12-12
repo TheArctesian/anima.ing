@@ -217,22 +217,30 @@ type Documents = {
     "\n  mutation SetDaemonNeed($deviceId: ID!, $need: DaemonNeed) {\n    setDaemonNeed(deviceId: $deviceId, need: $need) {\n      id\n      daemonNeed\n    }\n  }\n": typeof types.SetDaemonNeedDocument,
     "\n  subscription BatteryChargesAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": typeof types.BatteryChargesAddedDocument,
     "\n  subscription ContainerSamplesAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": typeof types.ContainerSamplesAddedDocument,
-    "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n    }\n    createdAt\n  }\n": typeof types.CopyFieldsFragmentDoc,
+    "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n      readAt\n    }\n    createdAt\n  }\n": typeof types.CopyFieldsFragmentDoc,
     "\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingModelCopiesDocument,
     "\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        sizeBytes\n      }\n    }\n  }\n": typeof types.ModelPullChoicesDocument,
     "\n  mutation HostingPullModel($deviceId: ID!, $model: String!) {\n    pullModel(deviceId: $deviceId, model: $model) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingPullModelDocument,
     "\n  mutation HostingRemoveModelCopy($id: ID!) {\n    removeModelCopy(id: $id) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingRemoveModelCopyDocument,
+    "\n  query HostingModelKeepJob($id: ID!) {\n    job(id: $id) {\n      job { id kind type deviceId state reason endedAt }\n    }\n  }\n": typeof types.HostingModelKeepJobDocument,
     "\n  mutation HostingKeepModelCopy($id: ID!, $keep: ModelKeepInput!) {\n    keepModelCopy(id: $id, keep: $keep)\n  }\n": typeof types.HostingKeepModelCopyDocument,
     "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": typeof types.HostingFoundModelsDocument,
     "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": typeof types.HostingFindModelsDocument,
+    "\n  query HostingModelScanTargets {\n    devicePolicies {\n      device { id name }\n      stopReason\n    }\n  }\n": typeof types.HostingModelScanTargetsDocument,
+    "\n  query HostingModelScan($id: ID!) {\n    job(id: $id) { job { id type state endedAt } }\n  }\n": typeof types.HostingModelScanDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingUseFoundModelDocument,
+    "\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n": typeof types.HostingValidateModelCopyDocument,
+    "\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n": typeof types.HostingModelCombinationsDocument,
     "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!, $first: Int!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: $first) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": typeof types.HostingModelHubSearchDocument,
     "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": typeof types.HostingModelHubSettingsDocument,
+    "\n  query HostingModelSourcePolicy {\n    approvedModelSources\n    modelPublisherApproval\n  }\n": typeof types.HostingModelSourcePolicyDocument,
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": typeof types.HostingSetModelHubCommunityDocument,
-    "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n": typeof types.HostingAddLibraryModelDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!, $name: String) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted, name: $name) {\n      name\n    }\n  }\n": typeof types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": typeof types.HostingLibraryDocument,
     "\n  query HostingLibraryModel($name: String!) {\n    libraryModel(name: $name) {\n      name\n      variants {\n        address\n        sourceRepository\n        revision\n        files { path sizeBytes sha256 }\n      }\n    }\n  }\n": typeof types.HostingLibraryModelDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": typeof types.HostingModelFitsDocument,
+    "\n  query HostingModelEndpointMachines {\n    devicePolicies { device { id name } }\n  }\n": typeof types.HostingModelEndpointMachinesDocument,
+    "\n  query HostingModelEndpoint($device: ID!, $target: String!) {\n    device(id: $device) { id name os }\n    libraryModel(name: $target) { name aliases variants { tag address } }\n    modelAddressModels {\n      id\n      anima {\n        alias\n        variants { tag copies { node { id } load } }\n      }\n    }\n  }\n": typeof types.HostingModelEndpointDocument,
     "\n    query PhoneCodeAttention {\n      agentThreads(state: \"needs_you\", first: 10) {\n        nodes { id }\n      }\n    }\n  ": typeof types.PhoneCodeAttentionDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": typeof types.DeliveryFieldsFragmentDoc,
     "\n  fragment NotificationChannelFields on NotificationChannel {\n    id\n    name\n    kind\n    onByDefault\n    settings {\n      __typename\n      ... on WebhookSettings {\n        origin\n        method\n        headerNames\n      }\n      ... on NtfySettings {\n        server\n        priority\n        tokenStored\n      }\n      ... on EmailSettings {\n        host\n        port\n        security\n        username\n        from\n        to\n        passwordStored\n      }\n      ... on AppriseSettings {\n        server\n        mode\n        tags\n      }\n    }\n    template {\n      title\n      body\n    }\n    lastDelivery {\n      ...DeliveryFields\n    }\n  }\n": typeof types.NotificationChannelFieldsFragmentDoc,
@@ -549,22 +557,30 @@ const documents: Documents = {
     "\n  mutation SetDaemonNeed($deviceId: ID!, $need: DaemonNeed) {\n    setDaemonNeed(deviceId: $deviceId, need: $need) {\n      id\n      daemonNeed\n    }\n  }\n": types.SetDaemonNeedDocument,
     "\n  subscription BatteryChargesAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": types.BatteryChargesAddedDocument,
     "\n  subscription ContainerSamplesAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": types.ContainerSamplesAddedDocument,
-    "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n    }\n    createdAt\n  }\n": types.CopyFieldsFragmentDoc,
+    "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n      readAt\n    }\n    createdAt\n  }\n": types.CopyFieldsFragmentDoc,
     "\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n": types.HostingModelCopiesDocument,
     "\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        sizeBytes\n      }\n    }\n  }\n": types.ModelPullChoicesDocument,
     "\n  mutation HostingPullModel($deviceId: ID!, $model: String!) {\n    pullModel(deviceId: $deviceId, model: $model) {\n      ...CopyFields\n    }\n  }\n": types.HostingPullModelDocument,
     "\n  mutation HostingRemoveModelCopy($id: ID!) {\n    removeModelCopy(id: $id) {\n      ...CopyFields\n    }\n  }\n": types.HostingRemoveModelCopyDocument,
+    "\n  query HostingModelKeepJob($id: ID!) {\n    job(id: $id) {\n      job { id kind type deviceId state reason endedAt }\n    }\n  }\n": types.HostingModelKeepJobDocument,
     "\n  mutation HostingKeepModelCopy($id: ID!, $keep: ModelKeepInput!) {\n    keepModelCopy(id: $id, keep: $keep)\n  }\n": types.HostingKeepModelCopyDocument,
     "\n  query HostingFoundModels {\n    foundModels {\n      found\n      place {\n        kind\n        id\n        name\n      }\n      tool\n      name\n      format\n      fileCount\n      sizeBytes\n      usable\n      readAt\n    }\n  }\n": types.HostingFoundModelsDocument,
     "\n  mutation HostingFindModels($deviceId: ID!) {\n    findModels(deviceId: $deviceId)\n  }\n": types.HostingFindModelsDocument,
+    "\n  query HostingModelScanTargets {\n    devicePolicies {\n      device { id name }\n      stopReason\n    }\n  }\n": types.HostingModelScanTargetsDocument,
+    "\n  query HostingModelScan($id: ID!) {\n    job(id: $id) { job { id type state endedAt } }\n  }\n": types.HostingModelScanDocument,
     "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n": types.HostingUseFoundModelDocument,
+    "\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n": types.HostingValidateModelCopyDocument,
+    "\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n": types.HostingModelCombinationsDocument,
     "\n  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!, $first: Int!) {\n    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: $first) {\n      repositories {\n        repository\n        organisation\n        approved\n        featured\n        formats\n        downloads\n        likes\n        task\n        baseModel\n        licence\n        createdAt\n      }\n      readAt\n      organisationsLeftOut\n    }\n  }\n": types.HostingModelHubSearchDocument,
     "\n  query HostingModelHubSettings {\n    featuredModelRepositories\n    modelHubCommunitySearch\n    libraryModels {\n      name\n      sourceRepositories\n    }\n  }\n": types.HostingModelHubSettingsDocument,
+    "\n  query HostingModelSourcePolicy {\n    approvedModelSources\n    modelPublisherApproval\n  }\n": types.HostingModelSourcePolicyDocument,
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": types.HostingSetModelHubCommunityDocument,
-    "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n": types.HostingAddLibraryModelDocument,
+    "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!, $name: String) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted, name: $name) {\n      name\n    }\n  }\n": types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": types.HostingLibraryDocument,
     "\n  query HostingLibraryModel($name: String!) {\n    libraryModel(name: $name) {\n      name\n      variants {\n        address\n        sourceRepository\n        revision\n        files { path sizeBytes sha256 }\n      }\n    }\n  }\n": types.HostingLibraryModelDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": types.HostingModelFitsDocument,
+    "\n  query HostingModelEndpointMachines {\n    devicePolicies { device { id name } }\n  }\n": types.HostingModelEndpointMachinesDocument,
+    "\n  query HostingModelEndpoint($device: ID!, $target: String!) {\n    device(id: $device) { id name os }\n    libraryModel(name: $target) { name aliases variants { tag address } }\n    modelAddressModels {\n      id\n      anima {\n        alias\n        variants { tag copies { node { id } load } }\n      }\n    }\n  }\n": types.HostingModelEndpointDocument,
     "\n    query PhoneCodeAttention {\n      agentThreads(state: \"needs_you\", first: 10) {\n        nodes { id }\n      }\n    }\n  ": types.PhoneCodeAttentionDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": types.DeliveryFieldsFragmentDoc,
     "\n  fragment NotificationChannelFields on NotificationChannel {\n    id\n    name\n    kind\n    onByDefault\n    settings {\n      __typename\n      ... on WebhookSettings {\n        origin\n        method\n        headerNames\n      }\n      ... on NtfySettings {\n        server\n        priority\n        tokenStored\n      }\n      ... on EmailSettings {\n        host\n        port\n        security\n        username\n        from\n        to\n        passwordStored\n      }\n      ... on AppriseSettings {\n        server\n        mode\n        tags\n      }\n    }\n    template {\n      title\n      body\n    }\n    lastDelivery {\n      ...DeliveryFields\n    }\n  }\n": types.NotificationChannelFieldsFragmentDoc,
@@ -1507,7 +1523,7 @@ export function graphql(source: "\n  subscription ContainerSamplesAdded($deviceI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n    }\n    createdAt\n  }\n"): (typeof documents)["\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n    }\n    createdAt\n  }\n"];
+export function graphql(source: "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n      readAt\n    }\n    createdAt\n  }\n"): (typeof documents)["\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n      readAt\n    }\n    createdAt\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1527,6 +1543,10 @@ export function graphql(source: "\n  mutation HostingRemoveModelCopy($id: ID!) {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query HostingModelKeepJob($id: ID!) {\n    job(id: $id) {\n      job { id kind type deviceId state reason endedAt }\n    }\n  }\n"): (typeof documents)["\n  query HostingModelKeepJob($id: ID!) {\n    job(id: $id) {\n      job { id kind type deviceId state reason endedAt }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation HostingKeepModelCopy($id: ID!, $keep: ModelKeepInput!) {\n    keepModelCopy(id: $id, keep: $keep)\n  }\n"): (typeof documents)["\n  mutation HostingKeepModelCopy($id: ID!, $keep: ModelKeepInput!) {\n    keepModelCopy(id: $id, keep: $keep)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1539,7 +1559,23 @@ export function graphql(source: "\n  mutation HostingFindModels($deviceId: ID!) 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query HostingModelScanTargets {\n    devicePolicies {\n      device { id name }\n      stopReason\n    }\n  }\n"): (typeof documents)["\n  query HostingModelScanTargets {\n    devicePolicies {\n      device { id name }\n      stopReason\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelScan($id: ID!) {\n    job(id: $id) { job { id type state endedAt } }\n  }\n"): (typeof documents)["\n  query HostingModelScan($id: ID!) {\n    job(id: $id) { job { id type state endedAt } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"): (typeof documents)["\n  mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {\n    useFoundModel(deviceId: $deviceId, found: $found) {\n      ...CopyFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n"): (typeof documents)["\n  mutation HostingValidateModelCopy($id: ID!) {\n    validateModelCopy(id: $id) { id state reason }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n"): (typeof documents)["\n  query HostingModelCombinations {\n    modelCombinations { copyId deviceId runtime version backend state validatedAt }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1551,11 +1587,15 @@ export function graphql(source: "\n  query HostingModelHubSettings {\n    featur
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query HostingModelSourcePolicy {\n    approvedModelSources\n    modelPublisherApproval\n  }\n"): (typeof documents)["\n  query HostingModelSourcePolicy {\n    approvedModelSources\n    modelPublisherApproval\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n"): (typeof documents)["\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n"];
+export function graphql(source: "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!, $name: String) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted, name: $name) {\n      name\n    }\n  }\n"): (typeof documents)["\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!, $name: String) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted, name: $name) {\n      name\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1568,6 +1608,14 @@ export function graphql(source: "\n  query HostingLibraryModel($name: String!) {
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n"): (typeof documents)["\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelEndpointMachines {\n    devicePolicies { device { id name } }\n  }\n"): (typeof documents)["\n  query HostingModelEndpointMachines {\n    devicePolicies { device { id name } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingModelEndpoint($device: ID!, $target: String!) {\n    device(id: $device) { id name os }\n    libraryModel(name: $target) { name aliases variants { tag address } }\n    modelAddressModels {\n      id\n      anima {\n        alias\n        variants { tag copies { node { id } load } }\n      }\n    }\n  }\n"): (typeof documents)["\n  query HostingModelEndpoint($device: ID!, $target: String!) {\n    device(id: $device) { id name os }\n    libraryModel(name: $target) { name aliases variants { tag address } }\n    modelAddressModels {\n      id\n      anima {\n        alias\n        variants { tag copies { node { id } load } }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

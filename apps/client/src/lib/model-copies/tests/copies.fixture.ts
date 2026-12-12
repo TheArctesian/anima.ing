@@ -1,5 +1,5 @@
 import type { HubError, HubResult } from '$lib/hub/hub';
-import type { CopyCalls, FoundModel, ModelCopy, PullChoices } from '../api';
+import type { CopyCalls, FoundModel, KeepJob, ModelCopy, ModelScan, PullChoices, RuntimeCombination } from '../api';
 import { copy, COPIES, GIB } from '../fixtures/copies';
 
 export { copy, COPIES } from '../fixtures/copies';
@@ -41,11 +41,18 @@ export interface FakeCopies extends CopyCalls {
   copies: ModelCopy[];
   foundModels: FoundModel[];
   readonly finds: string[];
+  readonly scansRead: string[];
+  readonly scanStates: Record<string, ModelScan['state']>;
   readonly uses: [string, string][];
   readonly pulls: [string, string][];
   readonly removals: string[];
   readonly keeps: [string, boolean, number | null][];
+  readonly validations: string[];
+  combinations: RuntimeCombination[];
   /** The answer of the next Pin or Unpin; the default is a job. */
+  keepJobResult: KeepJob | null;
+  keepJobError: HubError | null;
+  readonly keepJobs: string[];
   keepFails: HubError | null;
   listAsked: number;
   /** The answer of the next pull and removal; the default is a new copy and REMOVING. */
@@ -58,11 +65,18 @@ export function fakeCopies(): FakeCopies {
     copies: [...COPIES],
     foundModels: [...FOUND],
     finds: [],
+    scansRead: [],
+    scanStates: {},
     uses: [],
     pulls: [],
     removals: [],
     keeps: [],
+    validations: [],
+    combinations: [],
     keepFails: null,
+    keepJobResult: null,
+    keepJobError: null,
+    keepJobs: [],
     listAsked: 0,
     pullFails: null,
     removeAnswer: null,
@@ -81,15 +95,30 @@ export function fakeCopies(): FakeCopies {
       fake.finds.push(deviceId);
       return ok(`job-${deviceId}`);
     },
+    scanTargets: () => ok(CHOICES.machines.filter((machine) => machine.stop !== 'NO_SWITCH')),
+    scan: (id) => {
+      fake.scansRead.push(id);
+      const state = fake.scanStates[id] ?? 'QUEUED';
+      return ok({ id, state, type: 'model_report', endedAt: state === 'DONE' ? '2026-12-11T00:00:00Z' : null });
+    },
     use: (deviceId, key) => {
       fake.uses.push([deviceId, key]);
       const model = fake.foundModels.find((each) => each.found === key);
       if (model === undefined) return refused({ code: 'NOT_FOUND', message: 'The last model report of that machine lists no such model.' });
       return ok(copy({ id: `c-${key.slice(0, 4)}`, place: model.place, address: model.name, origin: 'FOUND', quantisation: '', repository: 'ollama', state: 'QUEUED' }));
     },
+    validate: (id) => {
+      fake.validations.push(id);
+      return ok({ id, state: 'VALIDATING' as const, reason: null });
+    },
+    combination: (id, deviceId) => ok(fake.combinations.find((value) => value.copyId === id && value.deviceId === deviceId) ?? null),
     keep: (id, pinned, idleSeconds) => {
       fake.keeps.push([id, pinned, idleSeconds]);
       return fake.keepFails === null ? ok(`job-keep-${id}`) : refused(fake.keepFails);
+    },
+    keepJob: (id) => {
+      fake.keepJobs.push(id);
+      return fake.keepJobError === null ? ok(fake.keepJobResult) : refused(fake.keepJobError);
     },
     remove: (id) => {
       fake.removals.push(id);

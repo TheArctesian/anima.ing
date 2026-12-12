@@ -2,6 +2,7 @@ import type { HubResult } from '$lib/hub/hub';
 import { withReasons } from '$lib/model-copies/refusal';
 import type { FitMachine, FitRequest, LibraryCalls, LibraryModel, ModelFit, ModelManifest } from './api';
 import { bestFit, runs, variantFits } from './fit';
+import type { EndpointCalls } from './endpoint/api';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 type Manifest =
@@ -37,6 +38,10 @@ export class LibraryStore {
   #manifestRead = 0;
 
   constructor(private readonly calls: LibraryCalls, readonly deviceId?: string) {}
+
+  get endpoints(): EndpointCalls {
+    return this.calls.endpoints;
+  }
 
   get model(): LibraryModel | undefined {
     return this.models.find((model) => model.name === this.selected);

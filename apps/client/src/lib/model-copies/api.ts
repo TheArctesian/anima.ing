@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { HostingFoundModelsQuery, HostingModelCopiesQuery, ModelPullChoicesQuery } from '$lib/hub/generated/graphql';
+import type { HostingFoundModelsQuery, HostingModelCombinationsQuery, HostingModelCopiesQuery, HostingModelKeepJobQuery, HostingModelScanQuery, HostingValidateModelCopyMutation, ModelPullChoicesQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 // The fragment is only read by codegen, which inlines it into the documents that spread it.
@@ -30,6 +30,7 @@ void graphql(`
       state
       idleSeconds
       pinned
+      readAt
     }
     createdAt
   }
@@ -79,7 +80,15 @@ const REMOVE = graphql(`
   }
 `);
 
-// FIT-022, FIT-023: the hub gives the job of the machine; the load shows the keep in the next model report.
+const KEEP_JOB = graphql(`
+  query HostingModelKeepJob($id: ID!) {
+    job(id: $id) {
+      job { id kind type deviceId state reason endedAt }
+    }
+  }
+`);
+
+
 const KEEP = graphql(`
   mutation HostingKeepModelCopy($id: ID!, $keep: ModelKeepInput!) {
     keepModelCopy(id: $id, keep: $keep)
@@ -113,6 +122,21 @@ const FIND = graphql(`
   }
 `);
 
+const SCAN_TARGETS = graphql(`
+  query HostingModelScanTargets {
+    devicePolicies {
+      device { id name }
+      stopReason
+    }
+  }
+`);
+
+const SCAN = graphql(`
+  query HostingModelScan($id: ID!) {
+    job(id: $id) { job { id type state endedAt } }
+  }
+`);
+
 const USE = graphql(`
   mutation HostingUseFoundModel($deviceId: ID!, $found: String!) {
     useFoundModel(deviceId: $deviceId, found: $found) {
@@ -121,9 +145,29 @@ const USE = graphql(`
   }
 `);
 
+const VALIDATE = graphql(`
+  mutation HostingValidateModelCopy($id: ID!) {
+    validateModelCopy(id: $id) { id state reason }
+  }
+`);
+
+const COMBINATIONS = graphql(`
+  query HostingModelCombinations {
+    modelCombinations { copyId deviceId runtime version backend state validatedAt }
+  }
+`);
+
+export type ValidationReceipt = HostingValidateModelCopyMutation['validateModelCopy'];
+export type RuntimeCombination = HostingModelCombinationsQuery['modelCombinations'][number];
 export type ModelCopy = HostingModelCopiesQuery['modelCopies'][number];
+export type KeepJob = NonNullable<HostingModelKeepJobQuery['job']>['job'];
 export type CopyState = ModelCopy['state'];
 export type CopyLoad = NonNullable<ModelCopy['load']>;
+export type ModelScan = NonNullable<HostingModelScanQuery['job']>['job'];
+export interface ScanTarget {
+  readonly id: string;
+  readonly name: string;
+}
 export type FoundModel = HostingFoundModelsQuery['foundModels'][number];
 type Policy = ModelPullChoicesQuery['devicePolicies'][number];
 
@@ -159,10 +203,19 @@ export interface CopyCalls {
   found(): Promise<HubResult<readonly FoundModel[]>>;
   /** Asks one machine to read its found models again: the job. */
   find(deviceId: string): Promise<HubResult<string>>;
+  /** Existing devices that have reported their model work switch. */
+  scanTargets(): Promise<HubResult<readonly ScanTarget[]>>;
+  /** Reads only the requested scan's state and end time. */
+  scan(id: string): Promise<HubResult<ModelScan | null>>;
   /** Uses a found model where it is (R-444): the new copy. */
   use(deviceId: string, found: string): Promise<HubResult<ModelCopy>>;
+  /** Queues the fixed validation of one loaded copy. */
+  validate(id: string): Promise<HubResult<ValidationReceipt>>;
+  /** The recorded runtime combination of this copy on this machine. */
+  combination(id: string, deviceId: string): Promise<HubResult<RuntimeCombination | null>>;
   /** Pins a copy or ends its pin, with its idle seconds (null: the default of the hub); the job (FIT-022, FIT-023). */
   keep(id: string, pinned: boolean, idleSeconds: number | null): Promise<HubResult<string>>;
+  keepJob(job: string): Promise<HubResult<KeepJob | null>>;
 }
 
 /** The copy calls of the hub. */
@@ -197,9 +250,35 @@ export function copiesApi(hub: Pick<Hub, 'request'>): CopyCalls {
       const result = await hub.request(FIND, { deviceId });
       return result.ok ? { ok: true, value: result.value.findModels } : result;
     },
+    scanTargets: async () => {
+      const result = await hub.request(SCAN_TARGETS, {});
+      if (!result.ok) return result;
+      const machines = result.value.devicePolicies.filter((policy) => policy.stopReason !== 'NO_SWITCH').map((policy) => policy.device);
+      return { ok: true, value: machines.sort((a, b) => a.name.localeCompare(b.name)) };
+    },
+    scan: async (id) => {
+      const result = await hub.request(SCAN, { id });
+      if (!result.ok) return result;
+      const job = result.value.job?.job;
+      return { ok: true, value: job?.type === 'model_report' && job.id === id ? job : null };
+    },
     use: async (deviceId, found) => {
       const result = await hub.request(USE, { deviceId, found });
       return result.ok ? { ok: true, value: result.value.useFoundModel } : result;
+    },
+    validate: async (id) => {
+      const result = await hub.request(VALIDATE, { id });
+      return result.ok ? { ok: true, value: result.value.validateModelCopy } : result;
+    },
+    combination: async (id, deviceId) => {
+      const result = await hub.request(COMBINATIONS, {});
+      if (!result.ok) return result;
+      const value = result.value.modelCombinations.find((row) => row.copyId === id && row.deviceId === deviceId);
+      return { ok: true, value: value ?? null };
+    },
+    keepJob: async (id) => {
+      const result = await hub.request(KEEP_JOB, { id });
+      return result.ok ? { ok: true, value: result.value.job?.job ?? null } : result;
     },
     keep: async (id, pinned, idleSeconds) => {
       const result = await hub.request(KEEP, { id, keep: { pinned, idleSeconds } });

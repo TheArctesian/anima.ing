@@ -1051,50 +1051,75 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       </li>
       <li class="tr group" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px"><span><b class="mono" style="color: var(--text)">pop-os</b> · 2 models · 9.0 GiB</span><span></span><span></span></li>
       <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
-        <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">gemma3:4b-q8_0</b><span class="sec">GGUF · Q8_0 · 1 file · 4.0 GiB</span></span>
-        <span class="cell2" style="gap: var(--space-1)"><span class="st up">Ready</span><span class="sec">In memory · unloads after 15 min with no use</span></span>
-        <span class="r"><button class="btn quiet sm" type="button">Pin</button><button class="btn quiet sm" type="button">Remove</button></span>
-      </li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
-        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="true" aria-controls="sample-model-copy">qwen3:8b-q4_k_m ▾</button><span class="sec">GGUF · Q4_K_M · 1 file · 5.0 GiB</span></span>
-        <span class="cell2" style="gap: var(--space-1)"><span class="st deg">Downloading</span><span style="display: block; height: 4px; border-radius: 2px; background: var(--border-subtle)"><span style="display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--accent)"></span></span><span class="sec">40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left</span></span>
+        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="true" aria-controls="sample-model-copy">gemma3:4b-q8_0 ▾</button><span class="sec">GGUF · Q8_0 · 1 file · 4.0 GiB</span></span>
+        <span class="cell2" style="gap: var(--space-1)"><span class="st up">Runtime validated</span><span class="sec">Last reported in memory · 15 min idle timeout</span></span>
         <span class="r"><button class="btn quiet sm" type="button">Remove</button></span>
       </li>
       <li id="sample-model-copy" style="padding: var(--space-3) var(--space-4); background: var(--surface-sunken)">
-        <section aria-label="qwen3:8b-q4_k_m on pop-os">
-          <b>qwen3:8b-q4_k_m on pop-os</b><span class="sec"> · Downloading</span>
+        <section aria-label="gemma3:4b-q8_0 on pop-os">
+          <b>gemma3:4b-q8_0 on pop-os</b><span class="sec"> · Runtime validated</span>
           <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2)">
-            <div><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-pop</code></dd></div>
-            <div><dt class="sec">Source</dt><dd style="margin: 0">unsloth/Qwen3-8B-GGUF</dd></div>
-            <div><dt class="sec">Files</dt><dd style="margin: 0">1 · 5.0 GiB</dd></div>
-            <div><dt class="sec">Transferred</dt><dd style="margin: 0">2.0 GiB of 5.0 GiB</dd></div>
+            <div><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-gemma</code></dd></div>
+            <div><dt class="sec">Source</dt><dd style="margin: 0">bartowski/gemma-3-4b-it-GGUF</dd></div>
+            <div><dt class="sec">Files</dt><dd style="margin: 0">1 · 4.0 GiB</dd></div>
+            <div><dt class="sec">File stage</dt><dd style="margin: 0">Download reported complete</dd></div>
+          </dl>
+          <p class="note">The pull checks file sizes and the library’s pinned SHA-256 values.</p>
+          <div class="toolbar"><b>Runtime validation</b><span>Passed</span><span class="grow"></span><button class="btn sm" type="button">Validate runtime</button></div>
+          <p class="note">The machine sends a fixed request to this copy’s runtime.</p>
+          <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2)">
+            <div><dt class="sec">Runtime</dt><dd style="margin: 0">llama_server</dd></div>
+            <div><dt class="sec">Version</dt><dd style="margin: 0">b8100</dd></div>
+            <div><dt class="sec">Backend</dt><dd style="margin: 0">cuda</dd></div>
+            <div><dt class="sec">Passed at</dt><dd style="margin: 0">Dec 11, 2:00 AM</dd></div>
           </dl>
         </section>
+        <section aria-label="Memory policy" style="border-top: 1px solid var(--border-subtle); padding-top: var(--space-2)">
+          <b>Memory policy</b>
+          <dl style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2)">
+            <div><dt class="sec">Persisted policy</dt><dd style="margin: 0">Unknown</dd></div>
+            <div><dt class="sec">Last observed load</dt><dd style="margin: 0">In memory<br>Unpinned · 900 s idle<br><time datetime="2026-12-11T18:25:00Z">Dec 11, 10:25 AM</time></dd></div>
+            <div><dt class="sec">Requested policy</dt><dd style="margin: 0">Pin · 60 s idle</dd></div>
+            <div><dt class="sec">Keep job</dt><dd style="margin: 0">queued<br><code>sample-keep-job</code><br><button class="btn quiet sm" type="button">Read job status</button></dd></div>
+          </dl>
+          <label class="sec">Idle timeout (seconds) <input type="number" min="60" max="86400" value="60"></label>
+          <button class="btn quiet sm" type="button">Request pin</button>
+          <button class="btn quiet sm" type="button">Request unpin</button>
+        </section>
+      </li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 160px">
+        <span class="cell2"><button class="btn quiet sm mono" type="button" aria-expanded="false">qwen3:8b-q4_k_m ▸</button><span class="sec">GGUF · Q4_K_M · 1 file · 5.0 GiB</span></span>
+        <span class="cell2" style="gap: var(--space-1)"><span class="st deg">Downloading</span><span style="display: block; height: 4px; border-radius: 2px; background: var(--border-subtle)"><span style="display: block; width: 40%; height: 100%; border-radius: 2px; background: var(--accent)"></span></span><span class="sec">40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left</span></span>
+        <span class="r"><button class="btn quiet sm" type="button">Remove</button></span>
       </li>
     </ul>
     <p class="note">The list reads again by itself while a model waits, downloads or is removed.</p>
     <div class="toolbar">
       <b style="color: var(--text)">Found on the machines</b>
       <span class="grow"></span>
+      <span class="field"><select aria-label="Scan machine"><option>All machines</option><option selected>pop-os</option></select></span>
       <button class="btn sm" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Find models</button>
     </div>
-    <p class="note">Models that Ollama, LM Studio or Hugging Face already keeps on a machine. Use one where it is: the machine checks each file and uses no more disk.</p>
+    <p class="note">Scan the folders allowed on each machine. Using a model in place reads its files where they already live and records a reference. The source files stay in their original folders.</p>
+    <ul class="table" aria-label="Model scans">
+      <li class="tr group" style="grid-template-columns: auto auto minmax(0, 1fr)"><span>pop-os</span><b>Complete</b><code class="sec">0190a000-0000-7000-8003-000000000003</code></li>
+    </ul>
     <ul class="table">
-      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 96px"><span>Model</span><span></span></li>
-      <li class="tr group" style="grid-template-columns: minmax(0, 1fr) 96px"><span><b class="mono" style="color: var(--text)">pop-os</b></span><span></span></li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 96px">
+      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 120px"><span>Model</span><span></span></li>
+      <li class="tr group" style="grid-template-columns: minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">pop-os</b></span><span></span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px">
         <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">Qwen/Qwen3-8B/model.safetensors</b><span class="sec">Hugging Face · SAFETENSORS · 4 files · 15.3 GiB</span></span>
-        <span class="r sec">GGUF only</span>
+        <span class="r sec">GGUF required</span>
       </li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 96px">
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px">
         <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">qwen3:8b</b><span class="sec">Ollama · GGUF · 1 file · 4.9 GiB</span></span>
-        <span class="r"><button class="btn quiet sm" type="button">Use</button></span>
+        <span class="r"><button class="btn quiet sm" type="button">Use in place</button></span>
       </li>
     </ul></div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use. Find models asks each machine to read its folders again. The names, machines and numbers are examples. H97 opens copy details from the variant row and names that machine in the removal confirmation.</figcaption>
+<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use in place. Find models asks the chosen machine, or all available machines, to read their allowed folders again. The scan receipt shows its job ID and the Hub state. Completion refreshes the found models. An open eligible copy separates its download file stage from runtime validation. The runtime uses a fixed request and records the observed result, version and hardware backend. A failed request keeps the downloaded files available. The names, machines and numbers are examples. H97 opens copy details from the variant row and names that machine in the removal confirmation. The expanded row shows requested memory policy, the exact keep job and the prior observed load separately. It shows unknown policy when no persisted value is available.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
@@ -1159,13 +1184,24 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <p>qwen3-8b-q4_k_m.gguf <span class="sec">4.4 GiB</span></p>
           <p class="sec" style="overflow-wrap: anywhere">SHA-256 <code>2222222222222222222222222222222222222222222222222222222222222222</code></p>
         </section>
+        <details open style="padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border-subtle)">
+          <summary>Model endpoint</summary>
+          <p><label>Machine <select><option>pop-os</option><option>windows-lab</option></select></label> <button class="btn quiet sm" type="button">Read again</button></p>
+          <dl style="display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-2)">
+            <div><dt class="sec">Machine</dt><dd style="margin: 0">pop-os</dd></div>
+            <div><dt class="sec">Variant</dt><dd style="margin: 0"><code>qwen3:8b-q4_k_m</code></dd></div>
+            <div><dt class="sec">Aliases for qwen3</dt><dd style="margin: 0">coder</dd></div>
+            <div><dt class="sec">Local address</dt><dd style="margin: 0">Unavailable off-host · listener unverified</dd></div>
+            <div><dt class="sec">Catalogue observation</dt><dd style="margin: 0">ready</dd></div>
+          </dl>
+        </details>
         <p class="note" style="padding: var(--space-3) var(--space-4)">An estimate from the size, the layers and the memory that each machine reports, with the memory share of its policy. The machine checks again when it loads the model.</p>
       </section>
     </div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 9, dark, 1280 px: Hosting, Models, the Library below Models (H96, task L1-20 of compute-plan.md, FIT-001 to FIT-005, SEL-005), drawn from the model pages of Unsloth Studio and LM Studio. The list on the left has each model of the library with the mark of its publisher (its brand mark in its own colours, UI-014; the first letter in the accent colour for a publisher with no mark, as Nomic here), its name, its publisher, its parameters and its context, its capability tags (LIBM-008), and the best fit of its variants on any machine; Fits a machine leaves out each model that fits no machine. The pane on the right is the selected model: its facts, its tags and its variants, each with its format, quantisation, size and its best fit; the selected variant has one row for each machine that sent its hardware values, with the fit and the reason in words (modelFits). The fit words: Fits on the GPU, Partly on the GPU (part in the system memory, slower), CPU only, Fits at a smaller context, Too large, Fit not known (the files give no layer shape). Context changes the context of the estimate. Variant files show the selected address, source repository, pinned revision and each file’s size and SHA-256 from the hub. Opening a model focuses its detail. On a narrow window the detail sits below the list. Pull takes the selected variant to the machine with the best fit; the dialog of Frame 8 changes the machine. Add from Hugging Face is anima model add. The names, machines and numbers are examples. Compare fit reads one variant on the selected machine at the requested context and shows the Hub’s evaluated tokens and fit reason. A visit from Check model fit here keeps the selected machine in the filters, the pull target, and the exact variant comparison. Back to machine returns to the same device (H70).</figcaption>
+<figcaption>Frame 9, dark, 1280 px: Hosting, Models, the Library below Models (H96, task L1-20 of compute-plan.md, FIT-001 to FIT-005, SEL-005), drawn from the model pages of Unsloth Studio and LM Studio. The list on the left has each model of the library with the mark of its publisher (its brand mark in its own colours, UI-014; the first letter in the accent colour for a publisher with no mark, as Nomic here), its name, its publisher, its parameters and its context, its capability tags (LIBM-008), and the best fit of its variants on any machine; Fits a machine leaves out each model that fits no machine. The pane on the right is the selected model: its facts, its tags and its variants, each with its format, quantisation, size and its best fit; the selected variant has one row for each machine that sent its hardware values, with the fit and the reason in words (modelFits). The fit words: Fits on the GPU, Partly on the GPU (part in the system memory, slower), CPU only, Fits at a smaller context, Too large, Fit not known (the files give no layer shape). Context changes the context of the estimate. Variant files show the selected address, source repository, pinned revision and each file’s size and SHA-256 from the hub. Model endpoint (H102) opens an explicit machine selector and reports aliases and exact variant/device catalogue observations. The local address row gives the host-only availability boundary and leaves the listener unverified. Opening a model focuses its detail. On a narrow window the detail sits below the list. Pull takes the selected variant to the machine with the best fit; the dialog of Frame 8 changes the machine. Add from Hugging Face is anima model add. The names, machines and numbers are examples. Compare fit reads one variant on the selected machine at the requested context and shows the Hub’s evaluated tokens and fit reason. A visit from Check model fit here keeps the selected machine in the filters, the pull target, and the exact variant comparison. Back to machine returns to the same device (H70).</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 1120px;">
@@ -1576,6 +1612,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="pane-head"><label class="field" style="flex: 1"><input value="qwen" aria-label="Search Hugging Face"></label><button class="btn primary" type="button">Search</button></div>
         <div class="pane-tools"><label>Search scope <select><option>Approved publishers</option><option>Community</option></select></label></div>
         <div class="pane-tools"><label>Sort <select><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label><label>Limit <input type="number" min="1" max="50" value="30" style="width: 4rem"></label></div>
+        <div class="pane-tools"><button class="btn sm" type="button">Add repository</button></div>
         <details style="padding: var(--space-2) var(--space-4)" open>
           <summary>Featured by Anima <span class="n">3</span></summary>
           <ul>
@@ -1610,7 +1647,22 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 16, dark, 1280 px. Hosting, Models, Hugging Face (H94, LIBM-004). Search submits the scope, sort and result limit together. Featured by Anima lists the hub’s curated names separately from the ordered results. Results and selected repository show publisher approval, independent of curation and library membership. The community search policy is separate from the search scope. The selected repository reuses the Library for its library model’s variants and fit. The results in the frame are examples.</figcaption>
+<figcaption>Frame 16, dark, 1280 px. Hosting, Models, Hugging Face (H94, LIBM-004). Search submits the scope, sort and result limit together. Featured by Anima lists the hub’s curated names separately from the ordered results. Results and selected repository show publisher approval, independent of curation and library membership. The community search policy is separate from the search scope. The selected repository reuses the Library for its library model’s variants and fit. Add repository opens a review for an exact name even with community search off (H95). The results in the frame are examples.</figcaption>
+</figure>
+
+<figure>
+<div class="v2" data-theme="dark" style="display: grid; place-items: center; width: 760px; min-height: 440px; padding: var(--space-6); background: var(--surface-base)">
+  <section class="rm" aria-labelledby="frame16a-import">
+    <h2 id="frame16a-import">Add a repository</h2>
+    <div class="mono">Elsewhere/Fern-GGUF</div>
+    <p>Library name <b>fern</b></p>
+    <p class="warn"><b>Unapproved source.</b> A model from Elsewhere may be unsafe to load. Continue only if you trust the publisher.</p>
+    <p>The Hub reads repository metadata and may fetch small files to compute missing hashes. Existing variants with matching model names and tags are replaced. A machine download is a separate action.</p>
+    <details><summary>Approved organisations</summary><p>Arbor</p></details>
+    <div class="foot"><button class="btn" type="button">Back</button><button class="btn go" type="button">Add unapproved repository</button></div>
+  </section>
+</div>
+<figcaption>Frame 16a, dark, 760 px. The repository review displays the exact source and optional library name (H95). An operator explicitly confirms an unapproved source. Add saves metadata, and a machine pull is a separate action.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 960px; padding: var(--space-6)">

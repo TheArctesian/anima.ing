@@ -1,4 +1,5 @@
-import type { HubCalls, HubRepository, HubSettings, ModelHubScope, ModelHubSort } from './api';
+import type { HubResult } from '$lib/hub/hub';
+import type { HubCalls, HubRepository, HubSettings, ModelHubScope, ModelHubSort, SourcePolicy } from './api';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -81,14 +82,18 @@ export class HubStore {
     return true;
   }
 
+  sourcePolicy(): Promise<HubResult<SourcePolicy>> {
+    return this.calls.sourcePolicy();
+  }
+
   /**
    * Reads the selected repository into the library (LIBM-004); the name of the model, or null with the refusal. `untrusted` is
    * true only after the person confirmed an organisation that is not on the trusted list.
    */
-  async add(repository: string, untrusted = false): Promise<string | null> {
+  async add(repository: string, untrusted = false, name?: string): Promise<string | null> {
     this.refusal = '';
     this.adding = true;
-    const result = await this.calls.add(repository, untrusted);
+    const result = await this.calls.add(repository, untrusted, name);
     this.adding = false;
     if (!result.ok) {
       this.refusal = result.error.message;
