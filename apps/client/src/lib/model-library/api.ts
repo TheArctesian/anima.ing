@@ -86,8 +86,8 @@ export interface LibraryCalls {
   models(): Promise<HubResult<readonly LibraryModel[]>>;
   /** The file manifests of the selected model, if the hub still lists it. */
   model(name: string): Promise<HubResult<ModelManifest | null>>;
-  /** The fit of each variant of `model` on each machine, at `context` tokens or the default. */
-  fits(model: string, context: number | null): Promise<HubResult<readonly ModelFit[]>>;
+  /** The fit of each variant of `model` on each machine, at `context` tokens or the default, optionally for one machine. */
+  fits(model: string, context: number | null, deviceId?: string): Promise<HubResult<readonly ModelFit[]>>;
   /** All registered machines eligible as estimate targets, including those without recent hardware data. */
   fitMachines(): Promise<HubResult<readonly FitMachine[]>>;
   /** Read the fit of one concrete variant on a selected machine. */
@@ -108,8 +108,8 @@ export function libraryApi(hub: Pick<Hub, 'request'>): LibraryCalls {
       const result = await hub.request(MODEL, { name });
       return result.ok ? { ok: true, value: result.value.libraryModel } : result;
     },
-    fits: async (model, context) => {
-      const result = await hub.request(FITS, { model, filter: { contextTokens: context } });
+    fits: async (model, context, deviceId) => {
+      const result = await hub.request(FITS, { model, filter: { contextTokens: context, ...(deviceId === undefined ? {} : { deviceId }) } });
       return result.ok ? { ok: true, value: result.value.modelFits } : result;
     },
     fitMachines: () => readDeviceNames(hub),

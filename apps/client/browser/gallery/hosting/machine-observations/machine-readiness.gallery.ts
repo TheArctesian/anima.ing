@@ -2,15 +2,15 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
-import scenario from '../../../../../crates/anima-cli/tests/it/hosting/readiness.json' with { type: 'json' };
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, storedSettings, type Mode } from '../shots';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import scenario from '../../../../../../crates/anima-cli/tests/it/hosting/readiness.json' with { type: 'json' };
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, storedSettings, type Mode } from '../../shots';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h68/', import.meta.url));
-const SETUP_FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h69/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h68/', import.meta.url));
+const SETUP_FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h69/', import.meta.url));
 const modes: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },

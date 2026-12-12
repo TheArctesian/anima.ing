@@ -14,7 +14,9 @@
   const number = new Intl.NumberFormat();
   let machines = $state.raw<HubResult<readonly FitMachine[]> | null>(null);
   let loadingMachines = $state(false);
-  let deviceId = $state('');
+  let chosen = $state('');
+  const deviceId = $derived(store.deviceId ?? chosen);
+  const canCompare = $derived(store.deviceId !== undefined || (machines?.ok === true && machines.value.some((machine) => machine.id === deviceId)));
   let context = $state<number | null>(8192);
   let pending = $state.raw<FitRequest | null>(null);
   let answer = $state.raw<{ request: FitRequest; result: HubResult<ModelFit | null> } | null>(null);
@@ -41,7 +43,7 @@
   }
 
   function onToggle(event: Event & { currentTarget: HTMLDetailsElement }): void {
-    if (event.currentTarget.open && machines === null && !loadingMachines) void loadMachines();
+    if (store.deviceId === undefined && event.currentTarget.open && machines === null && !loadingMachines) void loadMachines();
   }
 
   function machineLabel(machine: FitMachine): string {
@@ -50,7 +52,7 @@
 
   async function compare(event: SubmitEvent): Promise<void> {
     event.preventDefault();
-    if (busy || machines?.ok !== true || !machines.value.some((machine) => machine.id === deviceId)) return;
+    if (busy || !canCompare) return;
     if (typeof context !== 'number' || !Number.isInteger(context) || context < 1 || context > MAX_CONTEXT) return;
     const request: FitRequest = { address, deviceId, contextTokens: context };
     const read = ++generation;
@@ -64,33 +66,35 @@
 </script>
 
 <details ontoggle={onToggle}>
-  <summary>Compare fit on a machine</summary>
+  <summary>{store.deviceId === undefined ? 'Compare fit on a machine' : 'Compare fit on this machine'}</summary>
   <div class="content">
     <p class="variant">{address}</p>
-    {#if loadingMachines}
+    {#if store.deviceId !== undefined || (machines?.ok === true && machines.value.length > 0)}
+      <form onsubmit={compare}>
+        {#if store.deviceId !== undefined}
+          <div class="target"><span>Target machine</span><strong>{store.machines[0]?.place.name ?? store.deviceId}</strong></div>
+        {:else if machines?.ok}
+          <label>
+            <span>Target machine</span>
+            <Select bind:value={chosen} required>
+              <option value="">Choose a machine</option>
+              {#each machines.value as machine (machine.id)}<option value={machine.id}>{machineLabel(machine)}</option>{/each}
+            </Select>
+          </label>
+        {/if}
+        <label>
+          <span>Context tokens</span>
+          <Input type="number" bind:value={context} min={1} max={MAX_CONTEXT} step={1} required />
+        </label>
+        <FormButton type="submit" size="sm" {busy}>{busy ? 'Estimating…' : 'Estimate'}</FormButton>
+      </form>
+    {:else if loadingMachines}
       <p role="status">Reading machines…</p>
     {:else if machines !== null && !machines.ok}
       <p class="problem" role="alert">{machines.error.message}</p>
       <div><FormButton size="sm" onclick={() => void loadMachines()}>Read again</FormButton></div>
     {:else if machines?.ok}
-      {#if machines.value.length === 0}
-        <p>No machines are registered on this hub.</p>
-      {:else}
-        <form onsubmit={compare}>
-          <label>
-            <span>Target machine</span>
-            <Select bind:value={deviceId} required>
-              <option value="">Choose a machine</option>
-              {#each machines.value as machine (machine.id)}<option value={machine.id}>{machineLabel(machine)}</option>{/each}
-            </Select>
-          </label>
-          <label>
-            <span>Context tokens</span>
-            <Input type="number" bind:value={context} min={1} max={MAX_CONTEXT} step={1} required />
-          </label>
-          <FormButton type="submit" size="sm" {busy}>{busy ? 'Estimating…' : 'Estimate'}</FormButton>
-        </form>
-      {/if}
+      <p>No machines are registered on this hub.</p>
     {/if}
 
     {#if visible !== null}
@@ -149,6 +153,8 @@
     gap: var(--space-2);
     align-items: end;
   }
+
+  .target { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
 
   label {
     display: grid;

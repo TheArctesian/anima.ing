@@ -11479,21 +11479,6 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
 
-## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
-
-Status: Open. Requirement: H96, FIT-004 and FIT-005.
-
-Use Anima Nightly with a test Hub that has a model with two recorded variants, a machine with reported hardware and a
-registered machine without a hardware report. The steps use reads.
-
-1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
-2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
-   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
-   with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
-3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
-   display clears the previous decision and both command surfaces return an empty fit array.
-4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
-   new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
 ## HT-NEW-h65separatebrowser — Resume a Hosting install in a separate browser (H65)
 
 Status: Open. Related: H65 of [the Hosting plan](plans/hosted-applications-plan.md)
@@ -11625,3 +11610,36 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 3. For a machine with a work switch disabled locally, check that the owner
    step points to the machine. Refresh readiness after an owner-approved
    test change and compare the fresh observations across the three surfaces.
+## HT-NEW-h70machineworkloads — Trace one machine's workloads in Anima Nightly (H70)
+
+Status: Open. Related: H70 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a disposable Hub with two distinct machines that have similarly named workloads.
+Open the selected machine from Hosting, then compare its inventory with
+`anima hosting machine <device> --json` and `anima_hosting_machine`. Check
+the application selection and application ID, model copy ID, the Docker volume
+name on that device and the route ID. Confirm a denied Docker or volume read
+shows unavailable while other readable sections remain present.
+
+Use the keyboard to open each workload section. Follow Check model fit here
+and confirm the estimate and any pull offered name the selected machine, including
+when no hardware estimate exists. Return to the machine. Open Install here
+and Deploy Compose and compare the chosen device. With a disposable recorded
+apply, check that a receipt on the other device cannot expose the earlier-images
+action. Check that the action for an exact receipt on this machine names its
+own application. Stop before queuing either an apply or a rollback.
+## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
+
+Status: Open. Requirement: H96, FIT-004 and FIT-005.
+
+Use Anima Nightly with a test Hub that has a model with two recorded variants, a machine with reported hardware and a
+registered machine without a hardware report. The steps use reads.
+
+1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
+2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
+   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
+   with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
+3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
+   display clears the previous decision and both command surfaces return an empty fit array.
+4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
+   new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.

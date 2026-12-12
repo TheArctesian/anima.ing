@@ -234,3 +234,23 @@ it('H68 reads Docker once for an explicitly selected down machine with saved SSH
   expect(section('applications')?.textContent).toContain('watchtower');
   expect(section('volumes')?.textContent).toContain('old-photos');
 });
+
+it('H70 links workloads to their exact section, and carries the selected machine into model fit', async () => {
+  await open();
+  const workloads = document.querySelector('nav[aria-labelledby="machine-workloads"]');
+  expect(workloads?.querySelector('a[href$="?device=m-pop"]')?.textContent).toBe('Check model fit here');
+  const links = [...(workloads?.querySelectorAll('li a') ?? [])];
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['#machine-applications', '#machine-models', '#machine-volumes', '#machine-routes']);
+  expect(links.at(-1)?.querySelector('strong')?.textContent).toBe('1');
+  expect(document.querySelector('#machine-routes')?.getAttribute('tabindex')).toBe('-1');
+});
+
+it('H70 distinguishes unreadable storage from an observed empty machine workload', async () => {
+  hosting.storage = () => Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'Volume inventory refused.' } });
+  hosting.containers = () => Promise.resolve({ ok: true, value: [] });
+  await open();
+  const workloads = document.querySelector('nav[aria-labelledby="machine-workloads"]');
+  expect(workloads?.querySelector('a[href="#machine-applications"] strong')?.textContent).toBe('0');
+  expect(workloads?.querySelector('a[href="#machine-volumes"] strong')?.textContent).toBe('Unavailable');
+  expect(section('volumes')?.textContent).toContain('Volume inventory refused.');
+});

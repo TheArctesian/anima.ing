@@ -114,6 +114,21 @@ pub(crate) async fn show(hub: &Hub, target: &str, selection: &str) -> Result<App
         })
 }
 
+pub(crate) async fn for_machine(
+    hub: &Hub,
+    id: &str,
+    name: &str,
+) -> Result<Vec<Application>, Failure> {
+    read(
+        hub,
+        &Machine {
+            id: id.into(),
+            name: Some(name.into()),
+        },
+    )
+    .await
+}
+
 async fn read(hub: &Hub, machine: &Machine) -> Result<Vec<Application>, Failure> {
     let variables = application_inventory::Variables {
         device_id: machine.id.clone(),

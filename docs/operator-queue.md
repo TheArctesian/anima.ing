@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (371)
+## 4. Checks that only the operator can do (372)
 
 | Check | What |
 | --- | --- |
@@ -555,7 +555,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-388 | Sheets, the keyboard and a failed join on a real iPhone (M2-9) |
 | HT-376 | The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225) |
 | HT-389 | Mobile Code projects, drafts and requests (M2-10) |
-| HT-NEW-h96fitcomparison | Compare a model variant on one machine in Anima Nightly |
 | HT-NEW-h65separatebrowser | Resume a Hosting install in a separate browser (H65) |
 | HT-NEW-h109privatependingroute | Review a pending private route from Hosting (H109) |
 | HT-NEW-h111routeproof | Compare one route proof and next blocker (H111) |
@@ -563,6 +562,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-h116manualingress | Manual domain ingress from Anima Nightly (H116) |
 | HT-NEW-h117manualpreview | Wildcard DNS preview from Anima Nightly (H117) |
 | HT-NEW-h69ownersetup | Follow Hosting readiness to the right machine owner (H69) |
+| HT-NEW-h70machineworkloads | Trace one machine's workloads in Anima Nightly (H70) |
+| HT-NEW-h96fitcomparison | Compare a model variant on one machine in Anima Nightly |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

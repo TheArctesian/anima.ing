@@ -36,7 +36,7 @@ export class LibraryStore {
   #generation = 0;
   #manifestRead = 0;
 
-  constructor(private readonly calls: LibraryCalls) {}
+  constructor(private readonly calls: LibraryCalls, readonly deviceId?: string) {}
 
   get model(): LibraryModel | undefined {
     return this.models.find((model) => model.name === this.selected);
@@ -50,7 +50,8 @@ export class LibraryStore {
 
   /** The fits of every variant of a model on every machine. */
   fitsOf(name: string): readonly ModelFit[] {
-    return this.fits[name] ?? [];
+    const fits = this.fits[name] ?? [];
+    return this.deviceId === undefined ? fits : fits.filter((fit) => fit.place.id === this.deviceId);
   }
 
   /** The best fit of each variant of a model on any machine. */
@@ -71,7 +72,7 @@ export class LibraryStore {
     const models = await this.calls.models();
     if (generation !== this.#generation) return;
     if (!models.ok) return this.#fail(models.error.message);
-    const fits = await Promise.all(models.value.map(async (model) => this.calls.fits(model.name, this.context)));
+    const fits = await Promise.all(models.value.map(async (model) => this.calls.fits(model.name, this.context, this.deviceId)));
     if (generation !== this.#generation) return;
     const refused = fits.find((result) => !result.ok);
     if (refused !== undefined && !refused.ok) return this.#fail(refused.error.message);
@@ -132,6 +133,9 @@ export class LibraryStore {
   }
 
   compareFit(request: FitRequest): Promise<HubResult<ModelFit | null>> {
+    if (this.deviceId !== undefined && request.deviceId !== this.deviceId) {
+      return Promise.resolve({ ok: false, error: { code: 'VALIDATION', message: 'Choose this machine for the estimate.', fields: [] } });
+    }
     return this.calls.compareFit(request);
   }
 
@@ -139,6 +143,10 @@ export class LibraryStore {
   async pull(fit: ModelFit): Promise<HubResult<unknown>> {
     this.refusal = '';
     this.pulled = '';
+    if (this.deviceId !== undefined && fit.place.id !== this.deviceId) {
+      this.refusal = 'Choose a variant for this machine.';
+      return { ok: false, error: { code: 'VALIDATION', message: this.refusal, fields: [] } };
+    }
     const result = withReasons(await this.calls.pull(fit.place.id, fit.address));
     if (result.ok) this.pulled = `${fit.address} to ${fit.place.name}`;
     else this.refusal = result.error.message;

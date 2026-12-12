@@ -20,7 +20,7 @@
     <Segmented
       label="Show"
       size="sm"
-      options={[{ value: 'all', label: 'All', count: store.models.length }, { value: 'fits', label: 'Fits a machine', count: fitting }]}
+      options={[{ value: 'all', label: 'All', count: store.models.length }, { value: 'fits', label: store.deviceId === undefined ? 'Fits a machine' : 'Fits here', count: fitting }]}
       bind:value={filter}
       onchange={(value) => { store.onlyFitting = value === 'fits'; }}
     />

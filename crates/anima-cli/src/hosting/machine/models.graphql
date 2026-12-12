@@ -1,0 +1,3 @@
+query HostingMachineModels {
+  modelCopies { id address state place { id } }
+}

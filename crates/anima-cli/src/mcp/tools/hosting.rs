@@ -1,5 +1,6 @@
 //! Scoped Hosting request tools. A browser operator owns any restricted action.
 
+mod machine;
 mod readiness;
 mod setup;
 
@@ -25,6 +26,7 @@ pub enum HostingTool {
     Capabilities,
     Readiness,
     Setup,
+    Machine,
     Request,
     Status,
     Watch,
@@ -62,10 +64,11 @@ struct WatchInput {
 }
 
 impl HostingTool {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Capabilities,
         Self::Readiness,
         Self::Setup,
+        Self::Machine,
         Self::Request,
         Self::Status,
         Self::Watch,
@@ -76,6 +79,7 @@ impl HostingTool {
         match self {
             Self::Readiness => readiness::definition(),
             Self::Setup => setup::definition(),
+            Self::Machine => machine::definition(),
             Self::Capabilities => Definition::new::<Empty>(
                 "anima_hosting_capabilities", READ, Effect::Reads,
                 "Reports which Hosting requests this credential can prepare and the current blocker.",
@@ -105,6 +109,7 @@ impl HostingTool {
         match self {
             Self::Readiness => readiness::call(hub, arguments).await,
             Self::Setup => setup::call(hub, arguments).await,
+            Self::Machine => machine::call(hub, arguments).await,
             Self::Capabilities => {
                 let Empty {} = parse(arguments)?;
                 Ok(json!({ "capabilities": hosting::capabilities(hub).await? }))
