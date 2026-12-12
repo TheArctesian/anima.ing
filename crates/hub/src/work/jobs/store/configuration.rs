@@ -157,7 +157,8 @@ pub(in crate::work::jobs) struct ConfigurationRow {
     pub recorded_at: Option<DateTime<Utc>>,
     pub evidence_until: Option<DateTime<Utc>>,
     pub authorization_until: Option<DateTime<Utc>>,
-    pub services: Option<Json<Vec<daemon_core::wire::application_configuration::Service>>>,
+    pub services:
+        Option<Json<Vec<daemon_core::wire::application_configuration::RestartDeclaration>>>,
     pub reconciling: bool,
 }
 

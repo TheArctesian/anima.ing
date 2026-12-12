@@ -11,7 +11,7 @@ pub const MAX_SERVICES: usize = 32;
 #[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Projection {
-    pub services: Vec<Service>,
+    pub services: Vec<RestartDeclaration>,
 }
 
 // Both ends log ordinary outcomes. The private member never appears in those logs.
@@ -24,7 +24,7 @@ impl fmt::Debug for Projection {
 
 #[derive(Clone, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
-pub struct Service {
+pub struct RestartDeclaration {
     pub service: String,
     pub restart_policy: Option<Policy>,
 }

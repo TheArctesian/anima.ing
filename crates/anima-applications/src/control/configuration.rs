@@ -3,7 +3,7 @@
 use std::{collections::BTreeMap, fmt};
 
 use anima_applications_wire::configuration::{
-    MAX_BYTES, MAX_SERVICES, Mode, Policy, Projection, Service,
+    MAX_BYTES, MAX_SERVICES, Mode, Policy, Projection, RestartDeclaration,
 };
 use compose_rules::forms::{RestartPolicy, is_name, restart_policy};
 use serde::{Deserialize, Deserializer};
@@ -28,21 +28,21 @@ pub(super) fn recorded(store: &Store<'_>, folders: &Folders, project: &str) -> O
 #[derive(Deserialize)]
 struct Form {
     name: String,
-    services: Services,
+    services: MemberForms,
 }
 
-struct Services(BTreeMap<String, FormService>);
+struct MemberForms(BTreeMap<String, MemberForm>);
 
 #[derive(Deserialize)]
-struct FormService {
+struct MemberForm {
     image: String,
     restart: Option<String>,
 }
 
-struct ServiceMap;
+struct MemberMap;
 
-impl<'de> serde::de::Visitor<'de> for ServiceMap {
-    type Value = Services;
+impl<'de> serde::de::Visitor<'de> for MemberMap {
+    type Value = MemberForms;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("a bounded map of canonical service names")
@@ -59,13 +59,13 @@ impl<'de> serde::de::Visitor<'de> for ServiceMap {
             }
             entries.insert(name, access.next_value()?);
         }
-        Ok(Services(entries))
+        Ok(MemberForms(entries))
     }
 }
 
-impl<'de> Deserialize<'de> for Services {
+impl<'de> Deserialize<'de> for MemberForms {
     fn deserialize<D: Deserializer<'de>>(source: D) -> Result<Self, D::Error> {
-        source.deserialize_map(ServiceMap)
+        source.deserialize_map(MemberMap)
     }
 }
 
@@ -85,7 +85,7 @@ fn project_form(bytes: &[u8], project: &str, records: &[Pulled]) -> Option<Proje
             Some(word) => Some(policy(restart_policy(&word)?)),
             None => None,
         };
-        values.push(Service {
+        values.push(RestartDeclaration {
             service: record.service.clone(),
             restart_policy,
         });

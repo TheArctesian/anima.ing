@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use async_graphql::{Context, Enum, ID, Result, SimpleObject};
 use chrono::{DateTime, Utc};
-use daemon_core::wire::application_configuration::{Mode, Service};
+use daemon_core::wire::application_configuration::{Mode, RestartDeclaration};
 use uuid::Uuid;
 
 use crate::{
@@ -39,7 +39,8 @@ pub(super) struct ManagedApplicationRestartPolicy {
 }
 
 #[derive(SimpleObject)]
-pub(super) struct ManagedApplicationServiceConfig {
+#[graphql(name = "ManagedApplicationServiceConfig")]
+pub(super) struct ManagedApplicationMemberConfig {
     service: String,
     restart_policy: Option<ManagedApplicationRestartPolicy>,
 }
@@ -48,7 +49,7 @@ pub(super) struct ManagedApplicationServiceConfig {
 pub(super) struct ManagedApplicationConfigVersion {
     version: ID,
     recorded_at: DateTime<Utc>,
-    services: Vec<ManagedApplicationServiceConfig>,
+    services: Vec<ManagedApplicationMemberConfig>,
 }
 
 #[derive(SimpleObject)]
@@ -134,8 +135,8 @@ fn forbidden() -> async_graphql::Error {
     )
 }
 
-fn service(value: Service) -> ManagedApplicationServiceConfig {
-    ManagedApplicationServiceConfig {
+fn service(value: RestartDeclaration) -> ManagedApplicationMemberConfig {
+    ManagedApplicationMemberConfig {
         service: value.service,
         restart_policy: value
             .restart_policy
