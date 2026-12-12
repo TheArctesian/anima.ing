@@ -55,7 +55,14 @@ async fn h108_route_inventory_agrees_on_proof_loss_expiry_and_observed_traffic()
     assert_eq!(structured(&getting)["route"], detail.json());
     session.finish().await;
     let reads = hub.seen();
-    let expected = ["RouteList", "RouteShow", "Me", "RouteList", "RouteShow"];
+    let expected = [
+        "RouteList",
+        "RouteShow",
+        "Me",
+        "KeyPermissions",
+        "RouteList",
+        "RouteShow",
+    ];
     assert_eq!(
         reads
             .iter()
@@ -63,7 +70,10 @@ async fn h108_route_inventory_agrees_on_proof_loss_expiry_and_observed_traffic()
             .collect::<Vec<_>>(),
         expected
     );
-    for read in reads.iter().filter(|read| read.operation != "Me") {
+    for read in reads
+        .iter()
+        .filter(|read| !matches!(read.operation.as_str(), "Me" | "KeyPermissions"))
+    {
         if read.operation == "RouteList" {
             assert_eq!(read.variables, json!({"applicationId": application}));
             selection(&read.query, "applicationRoutes", "applicationId", expired);
@@ -118,7 +128,8 @@ async fn h108_route_detail_keeps_dns_and_destination_case_and_surfaces_a_refusal
     let redirect = &case["routes"][1];
     let id = redirect["id"].as_str().expect("redirect id");
     let hub = hub().await;
-    hub.answer("RouteShow", data(json!({ "applicationRoute": redirect })));
+    hub.answer("RouteShow", data(json!({ "applicationRoute": redirect })))
+        .answer("RouteShow", refusal("FORBIDDEN", DENIED));
     let shown = run(&hub, &["show", id]).await;
     assert_eq!(shown.code, 0, "{shown:?}");
     for field in ["proofRecordValue", "redirectTo"] {
@@ -135,7 +146,6 @@ async fn h108_route_detail_keeps_dns_and_destination_case_and_surfaces_a_refusal
         "{}",
         shown.stdout
     );
-    hub.answer("RouteShow", refusal("FORBIDDEN", DENIED));
     let denied = run(&hub, &["show", id, "--json"]).await;
     assert_eq!(denied.error()["code"], "FORBIDDEN");
     let desk = Desk::new();
