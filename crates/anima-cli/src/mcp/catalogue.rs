@@ -56,6 +56,8 @@ pub enum KeyPermission {
     HostingRequest,
     /// Preparing and reading scoped private route requests (H109).
     HostingRouteRequest,
+    /// Preparing and reading scoped route removal requests (H113).
+    HostingRouteRemovalRequest,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).

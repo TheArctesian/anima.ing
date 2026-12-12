@@ -1,5 +1,7 @@
 //! H113: the existing direct path reviews one route and confirms it with a fresh read.
 
+mod mcp;
+
 use serde_json::{Value, json};
 
 use super::fixture;

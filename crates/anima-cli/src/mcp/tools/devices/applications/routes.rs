@@ -12,6 +12,7 @@ use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
 use crate::routes::{
     documents::{RouteList, RouteShow, route_list, route_show},
+    remove::request as removal,
     request,
 };
 
@@ -21,6 +22,8 @@ pub enum RouteTool {
     Get,
     Add,
     RequestStatus,
+    Remove,
+    RemoveStatus,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -57,6 +60,31 @@ struct RequestStatusInput {
     id: String,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct RemoveInput {
+    /// Exact route ID from an authorized read or the operator.
+    route_id: String,
+    /// Expected hostname of the existing route.
+    expected_name: String,
+    /// Application ID stored on the route.
+    application_id: String,
+    /// Device ID stored on the route.
+    device_id: String,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct RemoveStatusInput {
+    /// The scoped request ID from `anima_route_remove`.
+    id: String,
+    /// Read the same receipt until it is removed, expired or the 30-second watch ends.
+    #[serde(default)]
+    watch: bool,
+}
+
+const REMOVAL: &str = "Scoped request ID, revision, expiry, browser review path, state, blocker and optional committed route removal receipt.";
+
 const REQUEST: &str = "Exact scoped request with target, revision, expiry, state, review path, and any registered route ID and current blocker.";
 
 const ROUTE: &str = "id, name, kind (WEB, REDIRECT, TCP_STREAM, UDP_STREAM), access (PUBLIC: \
@@ -69,7 +97,14 @@ const ROUTE: &str = "id, name, kind (WEB, REDIRECT, TCP_STREAM, UDP_STREAM), acc
                      checkedAt, requests, bytesIn, bytesOut, refused, createdAt.";
 
 impl RouteTool {
-    pub const ALL: [Self; 4] = [Self::List, Self::Get, Self::Add, Self::RequestStatus];
+    pub const ALL: [Self; 6] = [
+        Self::List,
+        Self::Get,
+        Self::Add,
+        Self::RequestStatus,
+        Self::Remove,
+        Self::RemoveStatus,
+    ];
 
     #[must_use]
     pub fn definition(self) -> Definition {
@@ -112,6 +147,24 @@ impl RouteTool {
                 "Read a private route request created by this credential. Use the request ID from anima_route_add.",
             )
             .returns(&[("request", "object", REQUEST)]),
+            Self::Remove => Definition::new::<RemoveInput>(
+                "anima_route_remove",
+                Access::Permitted(KeyPermission::HostingRouteRemovalRequest),
+                Effect::Adds,
+                "Prepare one exact route removal for an independent operator browser review. Give the operator the review path and follow the scoped request with anima_route_remove_status.",
+            )
+            .returns(&[("request", "object", REMOVAL)]),
+            Self::RemoveStatus => Definition::new::<RemoveStatusInput>(
+                "anima_route_remove_status",
+                Access::PermittedRead(KeyPermission::HostingRouteRemovalRequest),
+                Effect::Reads,
+                "Read one route removal request made by this credential. A removed receipt means the Hub committed deletion of that exact route ID.",
+            )
+            .returns(&[
+                ("request", "object", REMOVAL),
+                ("checks", "integer", "Number of completed checks when watch is set."),
+                ("terminal", "boolean", "Whether the observed result is terminal when watch is set."),
+            ]),
         }
     }
 
@@ -167,6 +220,31 @@ impl RouteTool {
                     )
                 })?;
                 Ok(Value::Object(object([("request", json(&result))])))
+            }
+            Self::Remove => {
+                let input: RemoveInput = parse(arguments)?;
+                let result = removal::prepare(
+                    hub,
+                    removal::Proposal {
+                        route_id: input.route_id,
+                        expected_name: input.expected_name,
+                        application_id: input.application_id,
+                        device_id: input.device_id,
+                    },
+                )
+                .await?;
+                Ok(Value::Object(object([("request", json(&result))])))
+            }
+            Self::RemoveStatus => {
+                let input: RemoveStatusInput = parse(arguments)?;
+                if input.watch {
+                    Ok(json(&removal::watch(hub, &input.id).await?))
+                } else {
+                    Ok(Value::Object(object([(
+                        "request",
+                        json(&removal::status(hub, &input.id).await?),
+                    )])))
+                }
             }
         }
     }
