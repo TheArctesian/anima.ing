@@ -8993,3 +8993,15 @@ loopback TCP ports, typed environment values, a bounded machine admission
 check and an exact worker recheck. Fresh-volume choices remain unavailable
 until the worker can prove ownership of the exact volume through attachment.
 Each actual recipe and machine profile needs independent enablement evidence.
+
+## R-NEW-h107volumecount — Measure named volumes after an authorized removal
+
+The operator chose “Approve the reviewed exact H107 contract and disposable
+implementation” in the coordinating session on 2026-12-11 (America/Los_Angeles).
+The question specified one directly listening, protected rootful Linux Docker
+engine, one verified Unix connection across the snapshots, and one post-removal
+read for the exact prior names. It specified an unavailable count with the
+completed removal result preserved on socket-activated or ambiguous engines.
+This approves the H107 measurement in [K10 Section 7](../contracts/work-route.md#7-report-log-and-stop)
+under CON-001, with disposable tests. The existing removal request, machine
+approval, actions and receipt shape remain the authority.

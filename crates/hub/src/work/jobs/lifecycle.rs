@@ -99,7 +99,7 @@ pub(super) fn reported(
     // Only codes of the fixed lists are kept: a result is never text of the machine.
     let result = match &report.result {
         Some(sent) if host => {
-            Some(results::host(sent, report.state, job.asked.work_type).ok_or(Refusal::Malformed)?)
+            Some(results::for_host_job(sent, report.state, job).ok_or(Refusal::Malformed)?)
         }
         Some(sent) => Some(results::checked(sent, job.asked.kind).ok_or(Refusal::Malformed)?),
         None => None,

@@ -205,6 +205,22 @@ fn host_cause(result: &WorkResult, kind: WorkType) -> Option<String> {
     })
 }
 
+/// Use the queued removal choice when accepting a signed result or its retry.
+pub(super) fn for_host_job(
+    result: &WorkResult,
+    state: WorkState,
+    job: &super::model::Job,
+) -> Option<WorkResult> {
+    let mut checked = host(result, state, job.asked.work_type)?;
+    if job.asked.work_type == WorkType::ApplicationRemove
+        && job.asked.parameters["volumes"].as_bool() != Some(true)
+        && let Some(removed) = &mut checked.removed
+    {
+        removed.volumes = None;
+    }
+    Some(checked)
+}
+
 /// A count or a size above the integers that a JSON number holds exactly is not a fact.
 fn checked_removed(removed: Removed) -> Removed {
     let fit = |freed: Freed| Freed {
