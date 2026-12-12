@@ -141,7 +141,10 @@ async fn h117_exact_owner_and_protected_namespace_are_checked_without_disclosure
         "FORBIDDEN"
     );
 
-    assert_protection(&pool, &app, &headers, &key, &allowed).await;
+    assert_protection(&app, &headers, &key).await;
+    let unidentified = fixture_app(&pool, None, false);
+    let blocked = read(&unidentified, &key, &allowed, 1).await;
+    assert_eq!(code(&blocked), "UNAVAILABLE");
     let response = hub
         .post(
             Some(&login),
@@ -155,13 +158,7 @@ async fn h117_exact_owner_and_protected_namespace_are_checked_without_disclosure
     assert_eq!(code(&revoked), "UNAUTHENTICATED");
 }
 
-async fn assert_protection(
-    pool: &PgPool,
-    app: &Router,
-    headers: &[(&str, &str)],
-    key: &str,
-    allowed: &Value,
-) {
+async fn assert_protection(app: &Router, headers: &[(&str, &str)], key: &str) {
     for protected in [
         "control.test",
         "hub.control.test",
@@ -176,7 +173,4 @@ async fn assert_protection(
             "The wildcard overlaps a protected Hub namespace."
         );
     }
-    let unidentified = fixture_app(pool, None, false);
-    let blocked = read(&unidentified, key, allowed, 1).await;
-    assert_eq!(code(&blocked), "UNAVAILABLE");
 }
