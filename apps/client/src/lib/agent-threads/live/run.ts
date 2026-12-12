@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
+import { isRunnerId, lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -33,6 +33,10 @@ export interface RunRow {
   readonly previewFiles?: true;
   readonly id: string;
   readonly lineage?: RunLineage | null;
+  /** The thread whose agent started this one with the tools of its tree (THR-066). */
+  readonly parent?: string;
+  /** Why the tree of this root thread waits for the person (THR-110). */
+  readonly treeHeld?: string;
   readonly sideChatCapable?: boolean;
   readonly program: Program;
   readonly localTerminalCapable?: boolean;
@@ -207,6 +211,14 @@ function rowCapabilities(value: Fields, root: boolean): Pick<RunRow, 'previewFil
   };
 }
 
+/** The place of a row in its tree: a parent that is a different runner thread, and a hold of its tree. */
+function treeOf(value: Fields, id: string): Pick<RunRow, 'parent' | 'treeHeld'> {
+  return {
+    ...(isRunnerId(value.parent) && value.parent !== id ? { parent: value.parent } : {}),
+    ...(typeof value.tree_held === 'string' && value.tree_held !== '' ? { treeHeld: value.tree_held } : {}),
+  };
+}
+
 export function runRowFrom(value: unknown): RunRow | null {
   if (!isRecord(value)) return null;
   const id = str(value.id);
@@ -220,7 +232,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...treeOf(value, id), ...rowCapabilities(value, lineage === null) };
 }
 
 function questionFrom(value: unknown): Question | null {

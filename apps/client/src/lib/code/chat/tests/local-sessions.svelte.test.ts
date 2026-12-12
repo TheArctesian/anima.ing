@@ -293,3 +293,20 @@ it('THR-067 hides fork actions without capability or Codex and keeps a newer sel
   await settle();
   expect(sideChats()).toHaveLength(0);
 });
+
+it('TH82 nests a thread that an agent started under its parent, and a held tree waits for the person at its root', async () => {
+  const [root, child] = [lineageId(1), lineageId(2)];
+  const rows = [
+    { ...run(root, 'Tree root', 'idle'), tree_held: 'the letters of this tree went over 60 in 10 minutes' },
+    { ...run(child, 'Agent child', 'working'), parent: root },
+  ];
+  await open(root, { running: rows });
+  expect(sidebarThread(root).nextElementSibling).toBe(sidebarThread(child));
+  expect(sidebarThread(root).textContent).toContain('Approval');
+  expect(sidebarThread(child).textContent).toContain('Working');
+  expect(document.querySelector('[aria-label="Thread breadcrumb"]')?.textContent).not.toContain('Agent child');
+  const details = document.querySelector<HTMLButtonElement>('[aria-label="Toggle thread details"]') ?? expect.fail('Missing details toggle');
+  details.click();
+  await settle();
+  expect(document.querySelector('section[aria-label="Side chats"]')?.textContent ?? '').not.toContain('Agent child');
+});

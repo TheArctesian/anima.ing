@@ -27,7 +27,8 @@ export function liveRow(thread: LiveThread): ThreadRow {
     model: row.model,
     started: row.started,
     last: thread.last,
-    tail: thread.asks.length > 0 ? 'asks' : ready ? 'nothing' : TAILS[row.state],
+    // A tree held at its rate waits for the person at its root (THR-110).
+    tail: thread.asks.length > 0 || row.treeHeld !== undefined ? 'asks' : ready ? 'nothing' : TAILS[row.state],
     ...(ready ? { sideChatReady: true } : {}),
   };
 }
