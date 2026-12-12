@@ -107,6 +107,7 @@ for (const mode of MODES) {
     await expect(page.getByRole('button', { name: new RegExp(redirect.name) })).toBeVisible();
     await expect(targetRow).toHaveCount(0);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual(['RemoveApplicationRoute']);
-    await page.screenshot({ path: `${REMOVAL}${mode.folder}-receipt.png` });
+    await expect(dialog).toBeHidden();
+    await page.screenshot({ path: `${REMOVAL}${mode.folder}-receipt.png`, animations: 'disabled' });
   });
 }
