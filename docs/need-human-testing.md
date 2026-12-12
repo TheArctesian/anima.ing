@@ -11923,3 +11923,23 @@ Relay recipe. The shipped recipe and real engine paths remain unavailable.
    observed health. Reopen the receipt and verify that the job count stays fixed.
 
 Result: Open.
+
+
+### HT-NEW-h125thresholds — Threshold observations and the separate operator review
+
+Use a matching Anima Nightly client and a disposable self-hosted Hub with one
+approved synthetic threshold profile and a synthetic destination. No live
+channel or target is needed.
+
+1. In Hosting › Machines, open the exact fixture machine. Check the usual
+   sidebar and the CPU and memory panel. Open the panel and compare the
+   complete and incomplete summaries, incident and mute with the scoped
+   CLI or MCP read for that machine.
+2. Prepare a change from the scoped CLI or MCP and open its exact Browser
+   review with a separate signed-in operator session. Check the device,
+   request, current and proposed values, and destination before confirming.
+3. Read the saved receipt again. Check that it keeps the same request and
+   rule revision and makes only one change. Open a different machine and
+   check that it keeps its ordinary Hosting page if thresholds are unavailable.
+
+Result: Open.
