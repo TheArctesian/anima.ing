@@ -4,6 +4,7 @@
 mod application_apply;
 #[cfg(unix)]
 mod artifacts;
+mod catalogue_custody;
 mod copies;
 mod device_work;
 mod flow;

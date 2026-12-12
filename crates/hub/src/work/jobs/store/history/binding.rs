@@ -49,16 +49,20 @@ pub(in crate::work::jobs) async fn installed(
 ) -> Result<bool, Error> {
     let active = sqlx::query_scalar(
         "WITH work AS (
-           SELECT generation FROM jobs.application_history_work WHERE job_id = $1
+           SELECT application_id, device_id, generation
+           FROM jobs.application_history_work WHERE job_id = $1
          ), installed AS (
            UPDATE jobs.application_machines AS binding
            SET history_known = true, history_installed = true
            WHERE binding.application_id = $2 AND binding.device_id = $3
-             AND binding.history_generation = (SELECT generation FROM work)
+             AND EXISTS (SELECT 1 FROM work
+                         WHERE work.application_id = binding.application_id
+                           AND work.device_id = binding.device_id
+                           AND work.generation = binding.history_generation)
            RETURNING true
          )
          SELECT EXISTS (SELECT 1 FROM installed) OR (
-           NOT EXISTS (SELECT 1 FROM work)
+           $4 AND NOT EXISTS (SELECT 1 FROM work)
            AND EXISTS (SELECT 1 FROM jobs.application_machines
                        WHERE application_id = $2 AND device_id = $3 AND history_legacy)
          )",
@@ -66,6 +70,7 @@ pub(in crate::work::jobs) async fn installed(
     .bind(job.id)
     .bind(application)
     .bind(device)
+    .bind(job.asked.work_type == WorkType::ApplicationApply)
     .fetch_one(conn)
     .await?;
     Ok(active)

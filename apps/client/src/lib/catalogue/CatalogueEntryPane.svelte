@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
@@ -16,9 +17,10 @@
    * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
    * entry can run there and why not.
    */
-  const { entry, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, installOn = null, installs = null, onclose }: {
+  const { entry, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, loadOverrides, installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
     loadPlan: CatalogueCalls['plan'];
+    loadOverrides?: (entry: string) => Promise<boolean> | undefined;
     machineFits?: readonly Fit[];
     machines?: readonly CatalogueMachine[];
     fixedPlanTarget?: { readonly id: string; readonly name: string } | null;
@@ -28,6 +30,14 @@
   } = $props();
   const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
   let planMachine = $state('');
+  let configurable = $state(false);
+  $effect(() => {
+    const id = entry.id;
+    let current = true;
+    configurable = false;
+    void loadOverrides?.(id)?.then((value) => { if (current) configurable = value; });
+    return () => { current = false; };
+  });
   const installTarget = $derived(fixedPlanTarget ?? (planMachine === '' ? installOn : machines.find((machine) => machine.id === planMachine) ?? null));
   const progress = $derived(installs?.of(entry.id) ?? null);
   const off = $derived(entry.install.refusal !== null || installTarget === null || installs === null
@@ -51,6 +61,9 @@
       {#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}
     </div>
     <div class="actions">
+      {#if configurable}
+        <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
+      {/if}
       <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
     </div>

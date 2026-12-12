@@ -63,6 +63,16 @@ type Documents = {
     "\n  query CatalogueEntries {\n    catalogueEntries {\n      id\n      name\n      description\n      kind\n      version\n      author\n      tags\n      documentationUrl\n      marks\n      networkPorts {\n        port\n        protocols\n      }\n      class\n      tier\n      origin {\n        publisher\n        read\n      }\n      reviewedBy\n      reviewedOn\n      streams {\n        port\n        protocols\n      }\n      optionalParts {\n        kind\n        path\n        on\n        needsMachineSetting\n      }\n      lastMachineTest\n      pinned\n      install {\n        refusal\n        reason\n        needsOpenToNetwork\n      }\n      environmentVariables\n      composeFile\n      digests\n    }\n  }\n": typeof types.CatalogueEntriesDocument,
     "\n  mutation CatalogueInstallEntry($entryId: String!, $deviceId: ID!, $digest: String) {\n    installCatalogueEntry(entryId: $entryId, deviceId: $deviceId, digest: $digest) {\n      refusal\n      reason\n      apply { id applicationId deviceId state reason health }\n    }\n  }\n": typeof types.CatalogueInstallEntryDocument,
     "\n  query CatalogueInstallApply($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": typeof types.CatalogueInstallApplyDocument,
+    "fragment OverrideSlotValue on CatalogueOverrideValue {\n  __typename\n  ... on CatalogueOverridePortValue { service publishedPort containerPort protocol bindScope }\n  ... on CatalogueOverrideBooleanValue { enabled }\n  ... on CatalogueOverrideIntegerValue { number }\n  ... on CatalogueOverrideChoiceValue { choice }\n}": typeof types.OverrideSlotValueFragmentDoc,
+    "fragment ExactCatalogueOverridePlan on CatalogueOverridePlan {\n  digest entryId entryName entryVersion recipeRevision deviceId deviceName imageDigests\n  effective { slot label default { ...OverrideSlotValue } effective { ...OverrideSlotValue } }\n}": typeof types.ExactCatalogueOverridePlanFragmentDoc,
+    "fragment CatalogueBrowserOverrideRequest on CatalogueOverrideRequest {\n  id revision expiresAt state blocker reviewPath applicationId\n  plan { ...ExactCatalogueOverridePlan }\n  admission { state reason readAt expiresAt }\n  jobId jobState outcome health\n}": typeof types.CatalogueBrowserOverrideRequestFragmentDoc,
+    "query CatalogueOverrideDiscovery($id: String!) {\n  catalogueEntry(id: $id) { id overrideSlots { id } }\n}": typeof types.CatalogueOverrideDiscoveryDocument,
+    "query CatalogueOverrideRecipe($id: String!) {\n  catalogueEntry(id: $id) {\n    id name version hostingRevision\n    overrideSlots { id label kind minimum maximum choices { id label } default { ...OverrideSlotValue } }\n  }\n}": typeof types.CatalogueOverrideRecipeDocument,
+    "query PreviewCatalogueOverride($input: CatalogueOverrideProposalInput!) {\n  catalogueOverridePlan(input: $input) { ...ExactCatalogueOverridePlan }\n}": typeof types.PreviewCatalogueOverrideDocument,
+    "mutation PrepareCatalogueOverride($input: CatalogueOverridePreparationInput!) {\n  prepareCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}": typeof types.PrepareCatalogueOverrideDocument,
+    "query CatalogueOverrideReview($id: ID!) {\n  catalogueOverrideReview(id: $id) { ...CatalogueBrowserOverrideRequest }\n}": typeof types.CatalogueOverrideReviewDocument,
+    "mutation CheckCatalogueOverride($id: ID!, $revision: Int!) {\n  checkCatalogueOverrideAdmission(input: { id: $id, revision: $revision }) { ...CatalogueBrowserOverrideRequest }\n}": typeof types.CheckCatalogueOverrideDocument,
+    "mutation ApproveCatalogueOverride($input: CatalogueOverrideApprovalInput!) {\n  approveCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}": typeof types.ApproveCatalogueOverrideDocument,
     "\n  query CataloguePlanRecipe($id: String!) {\n    catalogueEntry(id: $id) {\n      id name hostingRevision digests environmentVariables composeFile\n      install { refusal reason needsOpenToNetwork }\n    }\n  }\n": typeof types.CataloguePlanRecipeDocument,
     "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } }\n  }\n": typeof types.CataloguePlanMachineDocument,
     "\n  query CataloguePlanInventory($deviceId: ID!) {\n    containers(deviceId: $deviceId) { name ports }\n  }\n": typeof types.CataloguePlanInventoryDocument,
@@ -423,6 +433,16 @@ const documents: Documents = {
     "\n  query CatalogueEntries {\n    catalogueEntries {\n      id\n      name\n      description\n      kind\n      version\n      author\n      tags\n      documentationUrl\n      marks\n      networkPorts {\n        port\n        protocols\n      }\n      class\n      tier\n      origin {\n        publisher\n        read\n      }\n      reviewedBy\n      reviewedOn\n      streams {\n        port\n        protocols\n      }\n      optionalParts {\n        kind\n        path\n        on\n        needsMachineSetting\n      }\n      lastMachineTest\n      pinned\n      install {\n        refusal\n        reason\n        needsOpenToNetwork\n      }\n      environmentVariables\n      composeFile\n      digests\n    }\n  }\n": types.CatalogueEntriesDocument,
     "\n  mutation CatalogueInstallEntry($entryId: String!, $deviceId: ID!, $digest: String) {\n    installCatalogueEntry(entryId: $entryId, deviceId: $deviceId, digest: $digest) {\n      refusal\n      reason\n      apply { id applicationId deviceId state reason health }\n    }\n  }\n": types.CatalogueInstallEntryDocument,
     "\n  query CatalogueInstallApply($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n": types.CatalogueInstallApplyDocument,
+    "fragment OverrideSlotValue on CatalogueOverrideValue {\n  __typename\n  ... on CatalogueOverridePortValue { service publishedPort containerPort protocol bindScope }\n  ... on CatalogueOverrideBooleanValue { enabled }\n  ... on CatalogueOverrideIntegerValue { number }\n  ... on CatalogueOverrideChoiceValue { choice }\n}": types.OverrideSlotValueFragmentDoc,
+    "fragment ExactCatalogueOverridePlan on CatalogueOverridePlan {\n  digest entryId entryName entryVersion recipeRevision deviceId deviceName imageDigests\n  effective { slot label default { ...OverrideSlotValue } effective { ...OverrideSlotValue } }\n}": types.ExactCatalogueOverridePlanFragmentDoc,
+    "fragment CatalogueBrowserOverrideRequest on CatalogueOverrideRequest {\n  id revision expiresAt state blocker reviewPath applicationId\n  plan { ...ExactCatalogueOverridePlan }\n  admission { state reason readAt expiresAt }\n  jobId jobState outcome health\n}": types.CatalogueBrowserOverrideRequestFragmentDoc,
+    "query CatalogueOverrideDiscovery($id: String!) {\n  catalogueEntry(id: $id) { id overrideSlots { id } }\n}": types.CatalogueOverrideDiscoveryDocument,
+    "query CatalogueOverrideRecipe($id: String!) {\n  catalogueEntry(id: $id) {\n    id name version hostingRevision\n    overrideSlots { id label kind minimum maximum choices { id label } default { ...OverrideSlotValue } }\n  }\n}": types.CatalogueOverrideRecipeDocument,
+    "query PreviewCatalogueOverride($input: CatalogueOverrideProposalInput!) {\n  catalogueOverridePlan(input: $input) { ...ExactCatalogueOverridePlan }\n}": types.PreviewCatalogueOverrideDocument,
+    "mutation PrepareCatalogueOverride($input: CatalogueOverridePreparationInput!) {\n  prepareCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}": types.PrepareCatalogueOverrideDocument,
+    "query CatalogueOverrideReview($id: ID!) {\n  catalogueOverrideReview(id: $id) { ...CatalogueBrowserOverrideRequest }\n}": types.CatalogueOverrideReviewDocument,
+    "mutation CheckCatalogueOverride($id: ID!, $revision: Int!) {\n  checkCatalogueOverrideAdmission(input: { id: $id, revision: $revision }) { ...CatalogueBrowserOverrideRequest }\n}": types.CheckCatalogueOverrideDocument,
+    "mutation ApproveCatalogueOverride($input: CatalogueOverrideApprovalInput!) {\n  approveCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}": types.ApproveCatalogueOverrideDocument,
     "\n  query CataloguePlanRecipe($id: String!) {\n    catalogueEntry(id: $id) {\n      id name hostingRevision digests environmentVariables composeFile\n      install { refusal reason needsOpenToNetwork }\n    }\n  }\n": types.CataloguePlanRecipeDocument,
     "\n  query CataloguePlanMachine($id: ID!) {\n    device(id: $id) { id name status ssh { enabled credentialStored hostKey { algorithm } } }\n  }\n": types.CataloguePlanMachineDocument,
     "\n  query CataloguePlanInventory($deviceId: ID!) {\n    containers(deviceId: $deviceId) { name ports }\n  }\n": types.CataloguePlanInventoryDocument,
@@ -944,6 +964,46 @@ export function graphql(source: "\n  mutation CatalogueInstallEntry($entryId: St
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query CatalogueInstallApply($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n"): (typeof documents)["\n  query CatalogueInstallApply($id: ID!) {\n    applicationApply(id: $id) { id applicationId deviceId state reason health }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "fragment OverrideSlotValue on CatalogueOverrideValue {\n  __typename\n  ... on CatalogueOverridePortValue { service publishedPort containerPort protocol bindScope }\n  ... on CatalogueOverrideBooleanValue { enabled }\n  ... on CatalogueOverrideIntegerValue { number }\n  ... on CatalogueOverrideChoiceValue { choice }\n}"): (typeof documents)["fragment OverrideSlotValue on CatalogueOverrideValue {\n  __typename\n  ... on CatalogueOverridePortValue { service publishedPort containerPort protocol bindScope }\n  ... on CatalogueOverrideBooleanValue { enabled }\n  ... on CatalogueOverrideIntegerValue { number }\n  ... on CatalogueOverrideChoiceValue { choice }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "fragment ExactCatalogueOverridePlan on CatalogueOverridePlan {\n  digest entryId entryName entryVersion recipeRevision deviceId deviceName imageDigests\n  effective { slot label default { ...OverrideSlotValue } effective { ...OverrideSlotValue } }\n}"): (typeof documents)["fragment ExactCatalogueOverridePlan on CatalogueOverridePlan {\n  digest entryId entryName entryVersion recipeRevision deviceId deviceName imageDigests\n  effective { slot label default { ...OverrideSlotValue } effective { ...OverrideSlotValue } }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "fragment CatalogueBrowserOverrideRequest on CatalogueOverrideRequest {\n  id revision expiresAt state blocker reviewPath applicationId\n  plan { ...ExactCatalogueOverridePlan }\n  admission { state reason readAt expiresAt }\n  jobId jobState outcome health\n}"): (typeof documents)["fragment CatalogueBrowserOverrideRequest on CatalogueOverrideRequest {\n  id revision expiresAt state blocker reviewPath applicationId\n  plan { ...ExactCatalogueOverridePlan }\n  admission { state reason readAt expiresAt }\n  jobId jobState outcome health\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query CatalogueOverrideDiscovery($id: String!) {\n  catalogueEntry(id: $id) { id overrideSlots { id } }\n}"): (typeof documents)["query CatalogueOverrideDiscovery($id: String!) {\n  catalogueEntry(id: $id) { id overrideSlots { id } }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query CatalogueOverrideRecipe($id: String!) {\n  catalogueEntry(id: $id) {\n    id name version hostingRevision\n    overrideSlots { id label kind minimum maximum choices { id label } default { ...OverrideSlotValue } }\n  }\n}"): (typeof documents)["query CatalogueOverrideRecipe($id: String!) {\n  catalogueEntry(id: $id) {\n    id name version hostingRevision\n    overrideSlots { id label kind minimum maximum choices { id label } default { ...OverrideSlotValue } }\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query PreviewCatalogueOverride($input: CatalogueOverrideProposalInput!) {\n  catalogueOverridePlan(input: $input) { ...ExactCatalogueOverridePlan }\n}"): (typeof documents)["query PreviewCatalogueOverride($input: CatalogueOverrideProposalInput!) {\n  catalogueOverridePlan(input: $input) { ...ExactCatalogueOverridePlan }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation PrepareCatalogueOverride($input: CatalogueOverridePreparationInput!) {\n  prepareCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}"): (typeof documents)["mutation PrepareCatalogueOverride($input: CatalogueOverridePreparationInput!) {\n  prepareCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query CatalogueOverrideReview($id: ID!) {\n  catalogueOverrideReview(id: $id) { ...CatalogueBrowserOverrideRequest }\n}"): (typeof documents)["query CatalogueOverrideReview($id: ID!) {\n  catalogueOverrideReview(id: $id) { ...CatalogueBrowserOverrideRequest }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CheckCatalogueOverride($id: ID!, $revision: Int!) {\n  checkCatalogueOverrideAdmission(input: { id: $id, revision: $revision }) { ...CatalogueBrowserOverrideRequest }\n}"): (typeof documents)["mutation CheckCatalogueOverride($id: ID!, $revision: Int!) {\n  checkCatalogueOverrideAdmission(input: { id: $id, revision: $revision }) { ...CatalogueBrowserOverrideRequest }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation ApproveCatalogueOverride($input: CatalogueOverrideApprovalInput!) {\n  approveCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}"): (typeof documents)["mutation ApproveCatalogueOverride($input: CatalogueOverrideApprovalInput!) {\n  approveCatalogueOverride(input: $input) { ...CatalogueBrowserOverrideRequest }\n}"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

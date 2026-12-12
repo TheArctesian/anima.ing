@@ -302,6 +302,7 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("events (all)"), "{text}");
-        assert!(text.contains("devices (change tools)"), "{text}");
+        assert!(text.contains("anima_device_create"), "{text}");
+        assert!(text.contains("anima_application_history"), "{text}");
     }
 }

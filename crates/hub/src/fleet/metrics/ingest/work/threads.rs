@@ -113,6 +113,7 @@ async fn issue(
                     threads_on: offer.threads == Some(Switch::On),
                     model_policy: policy,
                     follow,
+                    confirmed_device: true,
                 },
             ),
         )

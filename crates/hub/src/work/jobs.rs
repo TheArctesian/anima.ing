@@ -3,6 +3,7 @@
 
 mod application_apply;
 mod artifacts;
+pub(in crate::work) mod catalogue_overrides;
 mod claiming;
 mod device_work;
 mod enqueue;
@@ -37,8 +38,9 @@ pub(in crate::work) use application_apply::lock_application_binding;
 pub(crate) use application_apply::prepare_application_apply;
 pub use application_apply::{
     ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,
-    enqueue_followed_apply, take_application_file,
+    enqueue_followed_apply,
 };
+pub(crate) use application_apply::{catalogue_file_requires_enrollment, take_application_file};
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;

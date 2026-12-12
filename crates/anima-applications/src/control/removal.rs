@@ -17,6 +17,9 @@ use super::{
     failed, refused, start_failed, wire,
 };
 
+#[cfg(target_os = "linux")]
+mod measure;
+
 /// The most networks or volumes of one project that the program reads.
 const NAMES: usize = 256;
 
@@ -57,20 +60,67 @@ pub(super) fn run(
         Err(Reply::Refused { .. }) => return failed(Fault::CommandFailed),
         Err(reply) => return reply,
     };
+    run_plan(
+        (ready, &mut executor, removal),
+        (&plan, &inventory),
+        (stream, deadline),
+        authorized,
+    )
+}
+
+fn run_plan(
+    (ready, executor, removal): (&Ready, &mut Executor<'_>, &Removal),
+    (plan, inventory): (&Plan, &Inventory),
+    (stream, deadline): (&UnixStream, Instant),
+    authorized: impl Fn() -> bool,
+) -> Reply {
+    #[cfg(not(target_os = "linux"))]
+    let _ = ready;
+    #[cfg(target_os = "linux")]
+    let measurement = measurement(ready, removal, inventory, deadline);
+    #[cfg(target_os = "linux")]
+    let continuous = std::cell::Cell::new(true);
     let permitted = || {
+        #[cfg(target_os = "linux")]
+        if continuous.get() && measurement.as_ref().is_some_and(|proof| !proof.current()) {
+            continuous.set(false);
+        }
         if authorized() && wire::connected(stream) {
             Ok(())
         } else {
             Err(Fault::CommandFailed)
         }
     };
-    let report = executor.run_while(&plan, deadline, permitted);
+    let report = executor.run_while(plan, deadline, permitted);
     if let Some(failure) = report.failed {
         return failed(failure.fault);
     }
+    #[cfg(target_os = "linux")]
+    let volumes = {
+        let observed = permitted().is_ok() && continuous.get();
+        measurement
+            .filter(|_| observed)
+            .and_then(measure::Measurement::count)
+    };
+    #[cfg(not(target_os = "linux"))]
+    let volumes = None;
     Reply::Removed {
-        removed: counted(removal, &inventory, &plan, report.attempts.len()),
+        removed: counted(removal, inventory, plan, (report.attempts.len(), volumes)),
     }
+}
+
+#[cfg(target_os = "linux")]
+fn measurement(
+    ready: &Ready,
+    removal: &Removal,
+    inventory: &Inventory,
+    deadline: Instant,
+) -> Option<measure::Measurement> {
+    if !removal.volumes {
+        return None;
+    }
+    let project = project_of(&removal.application);
+    measure::Measurement::start(ready, (&project, inventory), deadline)
 }
 
 /// The plan of the facts of now, with the engine objects of the project that it removes.
@@ -152,7 +202,12 @@ fn names(
 
 /// What a removal that did not fail took away. The engine does not say the bytes of these
 /// commands, so each is 0. An image goes with each of its attempts that did not fail.
-fn counted(removal: &Removal, inventory: &Inventory, plan: &Plan, failed: usize) -> Removed {
+fn counted(
+    removal: &Removal,
+    inventory: &Inventory,
+    plan: &Plan,
+    (failed, volumes): (usize, Option<u64>),
+) -> Removed {
     let count = |count: usize| Count {
         count: u64::try_from(count).unwrap_or(u64::MAX),
         bytes: 0,
@@ -165,7 +220,9 @@ fn counted(removal: &Removal, inventory: &Inventory, plan: &Plan, failed: usize)
     Removed {
         containers: count(inventory.containers.len()),
         networks: count(inventory.networks.len()),
-        volumes: removal.volumes.then(|| count(inventory.volumes.len())),
+        volumes: volumes
+            .filter(|_| removal.volumes)
+            .map(|count| Count { count, bytes: 0 }),
         images: removal.images.then(|| count(images.saturating_sub(failed))),
     }
 }
@@ -209,11 +266,13 @@ mod tests {
             volumes,
             images,
         };
-        let one = counted(&removal(false, false), &inventory, &plan, 0);
+        let one = counted(&removal(false, false), &inventory, &plan, (0, Some(1)));
         assert_eq!(one.networks, Count { count: 2, bytes: 0 });
         assert_eq!((one.volumes, one.images), (None, None));
-        let all = counted(&removal(true, true), &inventory, &plan, 1);
-        assert_eq!(all.volumes, Some(Count { count: 1, bytes: 0 }));
+        let unavailable = counted(&removal(true, true), &inventory, &plan, (1, None));
+        assert!(unavailable.volumes.is_none());
+        let all = counted(&removal(true, true), &inventory, &plan, (1, Some(0)));
+        assert_eq!(all.volumes, Some(Count { count: 0, bytes: 0 }));
         assert_eq!(all.images, Some(Count { count: 2, bytes: 0 }));
     }
 }

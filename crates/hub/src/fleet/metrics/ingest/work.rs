@@ -79,6 +79,7 @@ struct Asked<T> {
     signed: Signed,
     signer: Option<KeyId>,
     raw: Zeroizing<Vec<u8>>,
+    body_digest: [u8; 32],
     /// The turn of the device, held until the answer is made (K8 Section 6).
     _turn: Turn<DeviceId>,
 }
@@ -106,6 +107,7 @@ async fn asked<T: DeserializeOwned>(
     )
     .await?;
     let signed = signer.as_ref().map_or(Signed::NoKey, |_| Signed::Confirmed);
+    let body_digest = <sha2::Sha256 as sha2::Digest>::digest(&bytes).into();
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
         device,
@@ -115,6 +117,7 @@ async fn asked<T: DeserializeOwned>(
         signed,
         signer,
         raw: bytes,
+        body_digest,
         _turn: turn,
     })
 }
@@ -330,7 +333,7 @@ async fn reported(
     let answer = jobs::report_in(
         &mut tx,
         &state.bus,
-        (device, &report, retained),
+        (device, &report, retained, Some(&asked.body_digest)),
         (client, state.clock.now()),
     )
     .await

@@ -7,7 +7,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::super::DeviceTool;
-use crate::catalogue::{install, list, plan, profiles, show};
+use super::catalogue_overrides;
+use crate::catalogue::{install, list, profiles, show};
 use crate::hosting;
 use crate::hub::Hub;
 use crate::mcp::arguments::{json, object, parse};
@@ -50,7 +51,9 @@ pub fn definition_of(tool: DeviceTool) -> Definition {
         DeviceTool::CatalogueShow => show_definition(),
         DeviceTool::CatalogueInstall => install_definition(),
         DeviceTool::CatalogueProfiles => profiles_definition(),
-        DeviceTool::CataloguePlan => plan_definition(),
+        DeviceTool::CataloguePlan => catalogue_overrides::plan_definition(),
+        DeviceTool::CatalogueApply => catalogue_overrides::apply_definition(),
+        DeviceTool::CatalogueOverrideStatus => catalogue_overrides::status_definition(),
         _ => list_definition(),
     }
 }
@@ -68,7 +71,9 @@ pub async fn call(
         DeviceTool::CatalogueShow => show_entry(hub, arguments).await,
         DeviceTool::CatalogueInstall => install_entry(hub, arguments).await,
         DeviceTool::CatalogueProfiles => list_profiles(hub, arguments).await,
-        DeviceTool::CataloguePlan => read_plan(hub, arguments).await,
+        DeviceTool::CataloguePlan => catalogue_overrides::read_plan(hub, arguments).await,
+        DeviceTool::CatalogueApply => catalogue_overrides::prepare(hub, arguments).await,
+        DeviceTool::CatalogueOverrideStatus => catalogue_overrides::status(hub, arguments).await,
         _ => list_entries(hub, arguments).await,
     }
 }
@@ -247,28 +252,4 @@ async fn list_profiles(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value
         ("count", json!(found.len())),
         ("profiles", json(&found)),
     ])))
-}
-
-#[derive(Debug, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-struct PlanInput {
-    /// The exact Catalogue entry ID.
-    entry: String,
-    /// The exact machine ID or name.
-    device: String,
-}
-
-fn plan_definition() -> Definition {
-    Definition::new::<PlanInput>(
-        "anima_catalogue_plan",
-        Access::Read,
-        Effect::Reads,
-        "Read an advisory plan for one exact Catalogue recipe and machine. Shows shipped recipe facts, the recent Compose advertisement and matching ports reported by Docker. Each read can be refused or unknown. Install requires a separate request.",
-    )
-    .returns(&[("plan", "object", "The machine, recipe revision and image digests, declared requirements, and dated observations with their scope.")])
-}
-
-async fn read_plan(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
-    let input: PlanInput = parse(arguments)?;
-    Ok(json!({ "plan": plan::read(hub, &input.entry, &input.device).await? }))
 }

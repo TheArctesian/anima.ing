@@ -15,10 +15,7 @@ use crate::model_work::names::{
 };
 use crate::model_work::releases::Release;
 use crate::model_work::settings::{self, ServerSettings};
-use crate::wire::WorkType::{
-    self, AdoptedApply, ApplicationApply, ApplicationBack, ApplicationRemove, Build,
-    ContainerAction, ContainerFollow, DockerPrune, Runner, Unknown,
-};
+use crate::wire::WorkType;
 
 type Object = Map<String, Value>;
 
@@ -262,6 +259,10 @@ fn adopt(object: &Object) -> Result<Parameters, Cause> {
 
 /// # Errors
 /// The cause of the first member that does not hold.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "all non-model types must be refused"
+)]
 pub fn read(
     work_type: WorkType,
     object: &Object,
@@ -317,7 +318,6 @@ pub fn read(
                 .ok_or(Cause::MemberUnknown)?;
             Ok(Parameters::Drain { seconds })
         }
-        Build | Runner | ContainerAction | ContainerFollow | ApplicationApply | ApplicationBack
-        | ApplicationRemove | DockerPrune | AdoptedApply | Unknown => Err(Cause::TypeUnknown),
+        _ => Err(Cause::TypeUnknown),
     }
 }
