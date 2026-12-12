@@ -34,7 +34,7 @@ struct Empty {}
 struct RequestInput {
     /// Target device ID or exact name.
     device: String,
-    /// Entry ID from anima_catalogue_list.
+    /// Entry ID from `anima_catalogue_list`.
     entry: String,
     /// Exact recipe revision. Omit to read the current revision before preparing.
     recipe_revision: Option<String>,
@@ -43,14 +43,14 @@ struct RequestInput {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct StatusInput {
-    /// Request ID returned by anima_hosting_request.
+    /// Request ID returned by `anima_hosting_request`.
     id: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct WatchInput {
-    /// Request ID returned by anima_hosting_request.
+    /// Request ID returned by `anima_hosting_request`.
     id: String,
     /// Number of checks at one per second, default 30 and limited to 120.
     checks: Option<u16>,
