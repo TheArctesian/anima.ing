@@ -9,7 +9,7 @@ use async_graphql::{Object, Result};
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
-use crate::{api_errors::internal, fleet::metrics, ids::DeviceId};
+use crate::{api_errors::internal, fleet::metrics::current_container_usage, ids::DeviceId};
 
 use super::super::model::{Container, ContainerUse};
 
@@ -19,7 +19,7 @@ pub(super) async fn mark(
     containers: &mut [Container],
     now: DateTime<Utc>,
 ) -> Result<()> {
-    let Some(batch) = metrics::current_container_usage(db, device, now)
+    let Some(batch) = current_container_usage(db, device, now)
         .await
         .map_err(internal)?
     else {

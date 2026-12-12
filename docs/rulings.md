@@ -8802,6 +8802,15 @@ after receipt. The Hub treats a saved receipt time in its apparent future as una
 observation and an inventory row without a matching reading each give null for `Container.use`. The published `at` remains the daemon's sample time. This change adds no
 history, K1 root, log access, provider operation, or K10 permission.
 
+## R-NEW-h10containerusageadapter — Let the container GraphQL adapter read one device's current observation
+
+Operator, 2026-12-11, approval relayed by the Hosting redesign orchestrator (H10, HOST-018, CON-001).
+K3 allows the `containers` GraphQL adapter to call only `metrics::current_container_usage(db, device, now)`
+after the existing authorized Docker inventory succeeds, when it returned rows and the client selects
+`Container.use`. Join the result to the existing rows by exact full container ID. Metrics owns its store
+and enforces the existing Hub receipt-time freshness bound. The listed K3 edge is for this interface only.
+It adds no K1 root, new credential scope, history, or log-follow access.
+
 ## R-829 — Paid hubs start as containers, and Cloudflare sends the automated emails (OD-OFR37, OD-OFR47)
 
 Operator, 2026-12-11, first-hand in a side chat of the operator's session "Paid plan launch setup"; each question was
