@@ -193,7 +193,7 @@ async fn seed_destination(pool: &PgPool) -> Uuid {
     id
 }
 
-async fn until_waiting(pool: &PgPool, query: &str) {
+pub(super) async fn until_waiting(pool: &PgPool, query: &str) {
     tokio::time::timeout(Duration::from_secs(5), async {
         loop {
             let waiting: bool = sqlx::query_scalar(

@@ -270,6 +270,7 @@ pub fn harden<Q, M, S>(
     let builder = builder
         .data(threshold_fixture::issuer())
         .data(threshold_fixture::ProjectionBudget::new())
+        .data(threshold_fixture::ReviewTime::new())
         .extension(threshold_fixture::Limits)
         .limit_depth(MAX_DEPTH)
         .limit_complexity(MAX_COMPLEXITY)

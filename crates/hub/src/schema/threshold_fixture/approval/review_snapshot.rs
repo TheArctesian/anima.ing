@@ -24,6 +24,21 @@ pub(super) struct Snapshot {
     pub(super) destinations: Vec<FixtureDestination>,
 }
 
+impl Snapshot {
+    pub(super) fn deadline(&self, proposal: &Change) -> Result<Option<DateTime<Utc>>> {
+        match proposal {
+            Change::Mute { until, .. } => Ok(Some(*until)),
+            Change::ClearMute(_) => self
+                .rule
+                .as_ref()
+                .and_then(|rule| rule.mute_until)
+                .map(Some)
+                .ok_or_else(changed),
+            _ => Ok(None),
+        }
+    }
+}
+
 pub(super) async fn capture(
     conn: &mut PgConnection,
     scope: &Session,

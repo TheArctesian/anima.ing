@@ -103,14 +103,6 @@ impl DeviceThresholdPrepareMutation {
         let scope = authority::lock(ctx, &mut tx, proposal.device).await?;
         let now = clock.now();
         scope.confirm(now)?;
-        if let Change::Mute { until, .. } = &proposal.change {
-            if *until <= now || *until > now + chrono::TimeDelta::hours(24) {
-                return Err(coded(
-                    "Choose a mute expiry within 24 hours.",
-                    ErrorCode::Validation,
-                ));
-            }
-        }
         let requester = Requester {
             credential: identity.hosting_requester(),
             operator: identity.operator().ok_or_else(authority::unavailable)?.id,
@@ -144,6 +136,10 @@ fn prepare_error(error: PrepareError) -> async_graphql::Error {
         PrepareError::Changed => coded(
             "That threshold preparation changed or expired.",
             ErrorCode::Conflict,
+        ),
+        PrepareError::InvalidMute => coded(
+            "Choose a mute expiry within 24 hours.",
+            ErrorCode::Validation,
         ),
         PrepareError::Capacity => coded(
             "There are too many pending threshold preparations.",

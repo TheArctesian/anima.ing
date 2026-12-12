@@ -6,6 +6,7 @@ use chrono::{DateTime, Utc};
 use super::{
     super::{authority, input::canonical_uuid, limits, prepare::DeviceThresholdRequest},
     intent, review_authority, review_snapshot,
+    time::ReviewTime,
 };
 use crate::{
     api_errors::{internal, invalid, pool, schema_dependency},
@@ -43,33 +44,36 @@ impl DeviceThresholdReviewQuery {
         let reviewer = review_authority::reviewer(ctx)?;
         let _permit = limits::projection(ctx)?;
         let id = canonical_uuid(&request_id, "requestId").map_err(|error| invalid(&[error]))?;
-        let clock = authority::clock(ctx)?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let scope = review_authority::lock(&mut tx, reviewer, id).await?;
-        let now = clock.now();
+        let now = ReviewTime::sample(ctx)?.wall;
         scope.confirm(now)?;
         if scope.request.approved_at.is_some() || now >= scope.request.expires_at {
             tx.commit().await.map_err(internal)?;
-            scope.confirm(clock.now())?;
+            scope.confirm(ReviewTime::sample(ctx)?.wall)?;
             return Ok(view(scope, None, None, now));
         }
         let snapshot = review_snapshot::capture(&mut tx, &scope, now).await?;
-        let current = clock.now();
-        scope.confirm(current)?;
-        let approval = if current >= now && current < scope.request.expires_at {
+        let current = ReviewTime::sample(ctx)?;
+        scope.confirm(current.wall)?;
+        let expiry = scope.expires_at.min(scope.request.expires_at);
+        let deadline = snapshot
+            .deadline(&scope.request.proposal.0.change)?
+            .map_or(expiry, |cutoff| cutoff.min(expiry));
+        let approval = if current.wall < deadline {
             intent::issue(
                 schema_dependency::<Vault>(ctx)?,
                 &binding(ctx, reviewer, &scope, &snapshot.digest)?,
-                (current, scope.expires_at.min(scope.request.expires_at)),
+                (current, deadline),
             )
             .map_err(internal)?
         } else {
             None
         };
         tx.commit().await.map_err(internal)?;
-        let checked = clock.now();
+        let checked = ReviewTime::sample(ctx)?.wall;
         scope.confirm(checked)?;
-        if checked < current || checked >= scope.request.expires_at {
+        if checked >= deadline {
             return Err(review_snapshot::changed());
         }
         Ok(view(scope, Some(snapshot), approval, checked))
@@ -91,6 +95,7 @@ pub(super) fn binding<'a>(
         revision: scope.request.revision,
         proposal_digest: snapshot_digest,
         source_generation: scope.profile.generation,
+        boot: ReviewTime::boot(ctx)?,
     })
 }
 

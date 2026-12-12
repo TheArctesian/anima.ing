@@ -1,0 +1,148 @@
+//! Whole-router regressions for one-use intent and exact write timing.
+
+use anima_hub::clock::Clock as _;
+use axum::Router;
+use chrono::TimeDelta;
+use serde_json::{Value, json};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use super::super::super::decisions::configured_rule;
+use super::{
+    APPROVE, Daemons, ORIGIN, PREPARE, PVE_01, REVIEW, bind_profile, browser, browser_with_hosting,
+    configured, counts, create, error, post, prepare_input, pushing_now, races::until_waiting,
+    sign_in,
+};
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../../../fixtures", scripts("devices"))
+)]
+async fn k8_threshold_expired_browser_intent_stays_expired_across_rewind_and_restart(pool: PgPool) {
+    let (hub, agent, _) = seed(&pool).await;
+    let draft = hub
+        .graphql(Some(&agent), PREPARE, prepare_input(Uuid::new_v4(), 7_500))
+        .await;
+    let request = &draft["data"]["prepareDeviceThresholdChange"];
+    let same_boot = browser(&pool, &hub);
+    let cookie = sign_in(&same_boot).await;
+    let payload = action(&same_boot, &cookie, request).await;
+
+    let hosted = browser_with_hosting(&pool, &hub, true);
+    let denied = post(&hosted, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
+        .await
+        .1;
+    assert_eq!(error(&denied).1, "NOT_FOUND");
+
+    let restarted = browser(&pool, &hub);
+    let invalidated = post(&restarted, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
+        .await
+        .1;
+    assert_eq!(error(&invalidated).1, "CONFLICT");
+    hub.clock.advance(TimeDelta::seconds(31));
+    let expired = post(&same_boot, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
+        .await
+        .1;
+    assert_eq!(error(&expired).1, "NOT_FOUND");
+    hub.clock.advance(TimeDelta::seconds(-29));
+    let rewound = post(&same_boot, APPROVE, payload, Some(&cookie), ORIGIN)
+        .await
+        .1;
+    assert_eq!(error(&rewound).1, "CONFLICT");
+    assert_eq!(counts(&pool).await, (1, 0, 0));
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../../../fixtures", scripts("devices"))
+)]
+async fn k8_threshold_mute_deadline_fences_final_receipt_write_and_inert_retry(pool: PgPool) {
+    let (hub, agent, generation) = seed(&pool).await;
+    let (rule, _) = configured_rule(&pool, generation).await;
+    let initial_revision: Uuid =
+        sqlx::query_scalar("SELECT revision FROM checks.threshold_rules WHERE id = $1")
+            .bind(rule)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let until = hub.clock.now() + TimeDelta::seconds(5);
+    let proposal = json!({ "input": {
+        "requestId": Uuid::new_v4(), "deviceId": PVE_01,
+        "change": { "mute": { "rule": { "ruleId": rule, "expectedRevision": initial_revision },
+            "until": until } },
+    }});
+    let draft = hub.graphql(Some(&agent), PREPARE, proposal.clone()).await;
+    let request = &draft["data"]["prepareDeviceThresholdChange"];
+    let web = browser(&pool, &hub);
+    let cookie = sign_in(&web).await;
+    let payload = action(&web, &cookie, request).await;
+
+    let barrier = block_receipt(&pool).await;
+    let ((), denied) = tokio::join!(
+        async {
+            until_waiting(&pool, "%UPDATE checks.threshold_fixture_requests%").await;
+            hub.clock.advance(TimeDelta::seconds(6));
+            barrier.commit().await.unwrap();
+        },
+        post(&web, APPROVE, payload, Some(&cookie), ORIGIN)
+    );
+    assert_eq!(error(&denied.1).1, "CONFLICT");
+    let state: (Uuid, Option<chrono::DateTime<chrono::Utc>>) =
+        sqlx::query_as("SELECT revision, mute_until FROM checks.threshold_rules WHERE id = $1")
+            .bind(rule)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(state, (initial_revision, None));
+    let retry = hub.graphql(Some(&agent), PREPARE, proposal).await;
+    assert_eq!(retry, draft);
+}
+
+async fn seed(pool: &PgPool) -> (Daemons, String, Uuid) {
+    let now = pushing_now(pool).await;
+    let hub = Daemons::at(pool, now).await;
+    hub.token_for(PVE_01).await;
+    let generation = configured(pool, now).await;
+    bind_profile(pool, generation).await;
+    let key = create(&hub, true, true).await;
+    let agent = key["data"]["createApiKey"]["secret"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    (hub, agent, generation)
+}
+
+async fn action(router: &Router, cookie: &str, request: &Value) -> Value {
+    let answer = post(
+        router,
+        REVIEW,
+        json!({ "id": request["id"] }),
+        Some(cookie),
+        ORIGIN,
+    )
+    .await
+    .1;
+    let intent = answer["data"]["deviceThresholdReview"]["approvalIntent"]
+        .as_str()
+        .unwrap_or_else(|| panic!("a Browser review intent is missing: {answer}"));
+    json!({ "id": request["id"], "revision": request["revision"], "intent": intent })
+}
+
+async fn block_receipt(pool: &PgPool) -> sqlx::Transaction<'_, sqlx::Postgres> {
+    sqlx::raw_sql(
+        "CREATE FUNCTION checks.threshold_fixture_hold_receipt() RETURNS trigger LANGUAGE plpgsql
+         AS $$ BEGIN PERFORM pg_advisory_xact_lock(73425); RETURN NEW; END; $$;
+         CREATE TRIGGER hold_threshold_fixture_receipt
+           BEFORE UPDATE ON checks.threshold_fixture_requests
+           FOR EACH ROW EXECUTE FUNCTION checks.threshold_fixture_hold_receipt();",
+    )
+    .execute(pool)
+    .await
+    .unwrap();
+    let mut barrier = pool.begin().await.unwrap();
+    sqlx::query("SELECT pg_advisory_xact_lock(73425)")
+        .execute(&mut *barrier)
+        .await
+        .unwrap();
+    barrier
+}

@@ -21,6 +21,7 @@ use uuid::Uuid;
 use super::{Daemons, PVE_01, bind_profile, configured, create, error, pushing_now};
 
 mod races;
+mod timing;
 use crate::hub::{PASSWORD, USERNAME, dependencies};
 
 const ORIGIN: &str = "https://threshold-fixture.invalid";
@@ -127,9 +128,17 @@ async fn counts(pool: &PgPool) -> (i64, i64, i64) {
 }
 
 fn browser(pool: &PgPool, hub: &Daemons) -> Router {
+    browser_with_hosting(pool, hub, false)
+}
+
+fn browser_with_hosting(pool: &PgPool, hub: &Daemons, hosted: bool) -> Router {
     let clock = hub.clock.clone();
     let mut parts = dependencies(pool, clock.clone(), Bus::new(16));
-    std::sync::Arc::make_mut(&mut parts.config).public_origin = ORIGIN.to_owned();
+    let config = std::sync::Arc::make_mut(&mut parts.config);
+    config.public_origin = ORIGIN.to_owned();
+    if hosted {
+        config.hosted_cloud_key_file = Some("disposable-fixture-uses-no-key-file".into());
+    }
     router_at(
         build_schema(parts),
         pool.clone(),

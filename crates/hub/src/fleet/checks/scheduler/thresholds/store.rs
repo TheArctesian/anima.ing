@@ -35,7 +35,7 @@ pub(super) struct Locked {
     mute_epoch: Option<Uuid>,
     mute_until: Option<DateTime<Utc>>,
     current_notice_pending: bool,
-    #[sqlx(default)]
+    #[sqlx(skip)]
     pub(super) destinations: Vec<FixtureDestination>,
 }
 

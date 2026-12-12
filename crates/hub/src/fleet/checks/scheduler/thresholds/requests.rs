@@ -5,7 +5,7 @@ use ring::digest::{SHA256, digest};
 use sqlx::{PgConnection, types::Json};
 use uuid::Uuid;
 
-use super::proposal::Proposal;
+use super::proposal::{Change, Proposal};
 use crate::ids::{DeviceId, OperatorId, TokenId};
 
 const PENDING_PER_DEVICE_AND_CREDENTIAL: i64 = 8;
@@ -42,6 +42,8 @@ pub(crate) enum PrepareError {
     Unavailable,
     #[error("the request changed or expired")]
     Changed,
+    #[error("the proposed mute is outside the admission window")]
+    InvalidMute,
     #[error("too many threshold requests are pending")]
     Capacity,
     #[error("threshold preparation could not be stored")]
@@ -90,6 +92,11 @@ pub(crate) async fn prepare(
     let fresh = clock.now();
     if fresh < now || fresh >= scope.valid_until {
         return Err(PrepareError::Unavailable);
+    }
+    if let Change::Mute { until, .. } = &proposal.change {
+        if *until <= fresh || *until > fresh + TimeDelta::hours(24) {
+            return Err(PrepareError::InvalidMute);
+        }
     }
     insert(conn, scope, (proposal, profile, signature.as_ref()), fresh).await
 }

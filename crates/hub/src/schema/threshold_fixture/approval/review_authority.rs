@@ -7,7 +7,8 @@ use uuid::Uuid;
 
 use super::super::authority;
 use crate::{
-    api_errors::{ErrorCode, coded, internal},
+    api_errors::{ErrorCode, coded, internal, schema_dependency},
+    config::Config,
     fleet::{
         access::{
             Identity, SameOrigin, TokenKind, device_threshold::lock_threshold_request_origin,
@@ -25,7 +26,11 @@ pub(super) struct Session {
 }
 
 pub(super) fn reviewer<'a>(ctx: &Context<'a>) -> Result<&'a Identity> {
-    if !cfg!(any(test, feature = "test-support")) {
+    if !cfg!(any(test, feature = "test-support"))
+        || schema_dependency::<Config>(ctx)?
+            .hosted_cloud_key_file
+            .is_some()
+    {
         return Err(authority::unavailable());
     }
     ctx.data_opt::<Identity>()

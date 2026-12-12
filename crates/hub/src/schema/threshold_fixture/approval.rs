@@ -5,15 +5,16 @@ mod intent;
 mod review;
 mod review_authority;
 mod review_snapshot;
+mod time;
 
 pub(super) use review::DeviceThresholdReviewQuery;
+pub(in crate::schema) use time::ReviewTime;
 
 use async_graphql::{Context, ID, Object, Result};
-use chrono::{DateTime, Utc};
 use ring::digest::SHA256;
 use subtle::ConstantTimeEq as _;
 
-use super::{authority, input::canonical_uuid, limits, prepare::DeviceThresholdRequest};
+use super::{input::canonical_uuid, limits, prepare::DeviceThresholdRequest};
 use crate::{
     api_errors::{internal, invalid, pool, schema_dependency},
     fleet::{
@@ -23,6 +24,7 @@ use crate::{
     },
 };
 use review_snapshot::changed;
+use time::Stamp;
 
 #[derive(Default)]
 pub struct DeviceThresholdApprovalMutation;
@@ -44,10 +46,9 @@ impl DeviceThresholdApprovalMutation {
         let revision = canonical_uuid(&expected_revision, "expectedRevision")
             .map_err(|error| invalid(&[error]))?;
         let submitted = submitted_digest(reviewer, &approval_intent).ok_or_else(changed)?;
-        let clock = authority::clock(ctx)?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let scope = review_authority::lock(&mut tx, reviewer, request).await?;
-        let now = clock.now();
+        let now = ReviewTime::sample(ctx)?.wall;
         scope.confirm(now)?;
         if scope.request.revision != revision {
             return Err(changed());
@@ -57,9 +58,13 @@ impl DeviceThresholdApprovalMutation {
                 return Err(changed());
             }
             tx.commit().await.map_err(internal)?;
-            let checked = clock.now();
+            let checked = ReviewTime::sample(ctx)?.wall;
             scope.confirm(checked)?;
-            if checked < now {
+            if scope
+                .request
+                .approved_at
+                .is_some_and(|committed| checked < committed)
+            {
                 return Err(changed());
             }
             return Ok(DeviceThresholdRequest::of(scope.request, checked));
@@ -68,33 +73,38 @@ impl DeviceThresholdApprovalMutation {
             return Err(changed());
         }
         let snapshot = review_snapshot::capture(&mut tx, &scope, now).await?;
-        let expires_at = intent::verify(
+        let mut window = intent::verify(
             schema_dependency::<Vault>(ctx)?,
             &review::binding(ctx, reviewer, &scope, &snapshot.digest)?,
             &approval_intent,
         )
         .map_err(internal)?
-        .ok_or_else(changed)?
-        .min(scope.request.expires_at)
-        .min(scope.expires_at);
+        .ok_or_else(changed)?;
+        window.ends_at = window
+            .ends_at
+            .min(scope.request.expires_at)
+            .min(scope.expires_at);
+        if let Some(cutoff) = snapshot.deadline(&scope.request.proposal.0.change)? {
+            window.ends_at = window.ends_at.min(cutoff);
+        }
 
-        let confirmed = clock.now();
-        require_window(now, confirmed, expires_at)?;
-        let applied = apply::change(&mut tx, &scope, &snapshot, confirmed).await?;
-        let recorded = clock.now();
-        require_window(confirmed, recorded, expires_at)?;
+        let confirmed = ReviewTime::sample(ctx)?;
+        require_window(confirmed, &window)?;
+        let applied = apply::change(&mut tx, &scope, &snapshot, confirmed.wall).await?;
+        let recorded = ReviewTime::sample(ctx)?;
+        require_window(recorded, &window)?;
         let receipt = requests::complete(
             &mut tx,
             (request, revision),
             applied,
-            (recorded, &submitted),
+            (recorded.wall, &submitted),
         )
         .await
         .map_err(internal)?
         .ok_or_else(changed)?;
-        require_window(recorded, clock.now(), expires_at)?;
+        require_window(ReviewTime::sample(ctx)?, &window)?;
         tx.commit().await.map_err(internal)?;
-        Ok(DeviceThresholdRequest::of(receipt, recorded))
+        Ok(DeviceThresholdRequest::of(receipt, recorded.wall))
     }
 }
 
@@ -110,12 +120,11 @@ fn submitted_digest(reviewer: &Identity, intent: &str) -> Option<[u8; 32]> {
     value.as_ref().try_into().ok()
 }
 
-fn require_window(
-    before: DateTime<Utc>,
-    now: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
-) -> Result<()> {
-    if now < before || now >= expires_at {
+fn require_window(now: Stamp, window: &intent::Window) -> Result<()> {
+    if now.wall < window.starts_at
+        || now.wall >= window.ends_at
+        || now.elapsed_millis >= window.deadline_millis
+    {
         return Err(changed());
     }
     Ok(())
