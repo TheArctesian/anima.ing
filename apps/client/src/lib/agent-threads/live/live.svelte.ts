@@ -264,6 +264,17 @@ export class LiveThreads {
   keepLimit(): void {
     this.overLimit = null;
   }
+
+  /** The first root thread whose tree waits at its limit, with the words of the runner (THR-114). */
+  get treeAtLimit(): { readonly thread: string; readonly words: string } | null {
+    for (const { row } of this.threads.values()) if (row.treeLimit !== undefined) return { thread: row.id, words: row.treeHeld ?? '' };
+    return null;
+  }
+
+  /** Only the person answers a tree at its limit: a yes raises the limits and starts what waited, a no drops it. */
+  answerTreeLimit(thread: string, raise: boolean): Promise<CallResult> {
+    return this.call({ call: 'answer_limit', thread, raise });
+  }
 }
 
 function pruned(threads: Map<string, LiveThread>): Map<string, LiveThread> {

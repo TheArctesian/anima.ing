@@ -2,7 +2,7 @@
 
 import { attachedFrom, promptFilesFrom, type AttachAction, type Attached, type PromptFiles } from './attachments';
 import { projectsFrom, type ProjectAction, type ProjectsOutcome } from '../projects/projects';
-import { lineageFrom, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace } from './details';
+import { lineageFrom, treeOf, usageFrom, workspaceFrom, type RunLineage, type RunUsage, type RunWorkspace, type TreeLimit } from './details';
 import { folderOutcomeFrom, workspaceFileFrom, type FolderOutcome, type WorkspaceFileAction, type WorkspaceFileOutcome } from './files';
 import { modelListsFrom, modelStatusesFrom, type ModelLists, type ModelStatuses } from './models';
 import { listingsFrom, type Listing, type ListingChange } from '../listing/listing';
@@ -33,6 +33,12 @@ export interface RunRow {
   readonly previewFiles?: true;
   readonly id: string;
   readonly lineage?: RunLineage | null;
+  /** The thread whose agent started this one with the tools of its tree (THR-066). */
+  readonly parent?: string;
+  /** Why the tree of this root thread waits for the person (THR-110). */
+  readonly treeHeld?: string;
+  /** The limit at which the tree of this root thread waits: only the person raises it or keeps it (THR-114). */
+  readonly treeLimit?: TreeLimit;
   readonly sideChatCapable?: boolean;
   readonly program: Program;
   readonly localTerminalCapable?: boolean;
@@ -158,6 +164,8 @@ export type Action =
   | { readonly call: 'interrupt'; readonly thread: string }
   | { readonly call: 'stop'; readonly thread: string }
   | { readonly call: 'raise_limit' }
+  /** The answer of the person to a tree that waits at its limit: a yes raises the limits one step (THR-114). */
+  | { readonly call: 'answer_limit'; readonly thread: string; readonly raise: boolean }
   | { readonly call: 'folder'; readonly folder: string }
   /** The folders in an absolute folder, to choose a project by browsing (TH113); hidden ones only with `hidden`. */
   | { readonly call: 'folders'; readonly folder: string; readonly hidden?: boolean }
@@ -220,7 +228,7 @@ export function runRowFrom(value: unknown): RunRow | null {
   if (id === null || program === null || folder === null || mode === null || state === null || title === null || open === null) return null;
   if (started === null || Number.isNaN(started.getTime())) return null;
   const lineage = lineageFrom(value.lineage, id);
-  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...rowCapabilities(value, lineage === null) };
+  return { id, program, folder, mode, model: str(value.model), state, session: str(value.session), title, started, ended: str(value.ended), open, queued: queuedFrom(value.queued), ...(value.queue_paused === true ? { queuePaused: true as const } : {}), lastTurn: lastTurnFrom(value.last_turn), effort: oneOf<Effort>(value.effort, EFFORTS), ...(typeof value.speed === 'string' ? { speed: value.speed } : {}), workspace: workspaceFrom(value.workspace), usage: usageFrom(value.usage), lineage, ...treeOf(value, id), ...rowCapabilities(value, lineage === null) };
 }
 
 function questionFrom(value: unknown): Question | null {

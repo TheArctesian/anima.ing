@@ -164,6 +164,7 @@ impl Vendor {
             model: None,
             effort: None,
             session: drive::SessionStart::New(prepared.run),
+            mcp_config: None,
         };
         let invocation = launch.invocation().map_err(|_| failed("step_failed"))?;
         let mut command = self.children.command(&invocation.program, prepared.user);

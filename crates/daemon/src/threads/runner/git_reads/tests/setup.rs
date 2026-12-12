@@ -61,7 +61,7 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         git,
         git_reads: git_reads::Reads::default(),
         remote: crate::threads::runner::remote_code::Remote::default(),
-        tree_mcp: None,
+        tree: crate::threads::runner::tree_tools::Tree::default(),
     }
 }
 
@@ -71,6 +71,9 @@ fn make_row(folder: PathBuf) -> ThreadRow {
         id: THREAD,
         provider_address: None,
         lineage: None,
+        parent: None,
+        tree_held: None,
+        tree_limit: None,
         side_chat_capable: false,
         local_terminal_capable: false,
         program: Program::ClaudeCode,

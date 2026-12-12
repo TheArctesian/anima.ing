@@ -137,3 +137,59 @@ async fn ahead(git: &Git, worktree: &Worktree, from: &str, to: &str) -> u32 {
     let count = git.text(Run::new(worktree.folder(), count)).await;
     count.ok().and_then(|count| count.parse().ok()).unwrap_or(0)
 }
+
+/// A fact of Git that a check of "done" asks for (THR-202). Each name passed
+/// `agent_threads::tree::branch_ok` and is read as a ref of the repository of the person, as a
+/// file; only commit IDs reach `git`.
+#[derive(Clone, Copy, Debug)]
+pub enum Fact<'a> {
+    /// The branch `branch` is merged into the branch `into`.
+    Merged { branch: &'a str, into: &'a str },
+    /// The commit of the worktree is after the branch `base`: it holds `base` and is not it.
+    AfterBase { base: &'a str },
+}
+
+impl super::Engine {
+    /// Whether `fact` holds for the worktree of `target`; `None` when a branch that it names
+    /// is not in the repository.
+    ///
+    /// # Errors
+    /// A [`agent_threads::git::GitRefusal`] when the thread has no worktree or `git` fails.
+    pub async fn fact(
+        &self,
+        target: super::Target<'_>,
+        fact: Fact<'_>,
+    ) -> Result<Option<bool>, agent_threads::git::GitRefusal> {
+        self.closed()?;
+        let _index = self.index(target).await;
+        let worktree = self.home.worktree(target.thread, target.repository)?;
+        let git = self.git.for_worktree(&worktree).await?;
+        let layout = worktree.layout();
+        let commit = |name: &str| -> Result<Option<String>, GitError> {
+            let common = layout.common_dir.as_path();
+            match refs::resolve(common, &format!("refs/heads/{name}"))? {
+                Some(id) => Ok(Some(id)),
+                None => Ok(refs::resolve(common, &format!("refs/remotes/{name}"))?),
+            }
+        };
+        let (older, newer) = match fact {
+            Fact::Merged { branch, into } => (commit(branch)?, commit(into)?),
+            Fact::AfterBase { base } => (commit(base)?, own::tip(&git, &worktree).await?.commit),
+        };
+        let (Some(older), Some(newer)) = (older, newer) else {
+            return Ok(None);
+        };
+        if matches!(fact, Fact::AfterBase { .. }) && older == newer {
+            return Ok(Some(false));
+        }
+        shared::learn(&git, &worktree, &[&older, &newer]).await?;
+        let ancestor = [
+            "merge-base",
+            "--is-ancestor",
+            "--end-of-options",
+            &older,
+            &newer,
+        ];
+        Ok(Some(git.yes(Run::new(worktree.folder(), ancestor)).await?))
+    }
+}

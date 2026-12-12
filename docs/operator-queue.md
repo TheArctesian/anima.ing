@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (393)
+## 4. Checks that only the operator can do (395)
 
 | Check | What |
 | --- | --- |
@@ -563,6 +563,8 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-421 | Compare saved repository source in Nightly (H87) |
 | HT-394 | Review and follow one image rollback (H91) |
 | HT-395 | Review and follow one Compose upload (H85) |
+| HT-427 | A real Claude Code and Codex thread starts, messages, reads and stops a child (TH80, TH82) |
+| HT-426 | A real tree waits at its limit, and each turn of a child reports to its parent (TH83, TH84) |
 | HT-420 | Select and pin a Compose repository commit (H86) |
 | HT-401 | Check removal storage on a disposable Linux machine (H107) |
 | HT-419 | Operator container log snapshot from Anima Nightly (H80) |

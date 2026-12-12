@@ -22,8 +22,8 @@ mod side_chat;
 pub(super) use side_chat::SideChatStart;
 mod worktree;
 pub(super) use crate::threads::notice::chosen_folder;
-pub(super) use new_thread::NewThread;
 use new_thread::thread_for_start;
+pub(super) use new_thread::{NewThread, NewWorktree, TreeStart};
 pub(super) use worktree::WorktreeMade;
 
 /// The starts whose copy is being asked for its version (TH97).
@@ -208,6 +208,14 @@ impl Runner {
         u32::try_from(count).unwrap_or(u32::MAX)
     }
 
+    /// The threads that count against the soft limit of threads at one time: the running ones
+    /// and the starts that wait for an answer (THR-114).
+    pub(super) fn counted(&self) -> u32 {
+        let asking = self.asks.open.len() + self.asks.making.len();
+        self.running()
+            .saturating_add(u32::try_from(asking).unwrap_or(u32::MAX))
+    }
+
     /// Whether a new thread may start now: a holder that fits (THR-113), and fewer than the soft
     /// limit of running threads with the `asking` starts that wait for an answer (THR-114).
     pub(super) fn may_start(&self, asking: u32) -> Result<(), Refusal> {
@@ -246,7 +254,7 @@ impl Runner {
 
     async fn start_in(&mut self, asking: Asking) -> Result<(), Refusal> {
         let Asking {
-            new,
+            mut new,
             back,
             path,
             copies,
@@ -258,7 +266,9 @@ impl Runner {
         if self.threads.contains_key(&id) {
             return Err(Refusal::BadValue);
         }
-        let (row, action) = self.prepared(&new, id, &path)?;
+        new.tree.mcp_config = self.claude_tree_config(id, &new);
+        let prepared = self.prepared(&new, id, &path);
+        let (row, action) = prepared.inspect_err(|_| self.revoke_tree_mcp(id))?;
         let daemon = self.dir.parent().unwrap_or(&self.dir);
         let mut notice = crate::threads::notice::before_start(&row.folder, daemon);
         let named = new.program_path.is_some();
@@ -267,6 +277,7 @@ impl Runner {
         let codex = self.codex_for_start(&row, &new, &path);
         self.silence.started(id, new.program, path);
         self.threads.insert(id, thread_for_start(&new, row, codex));
+        self.tree_start_kept(id, &new.tree);
         // The hold of the Git engine counts the roots of this thread before its agent starts,
         // and no root of its sandbox is shared with a different running thread (THR-050).
         self.rights_now();

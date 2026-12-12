@@ -10,6 +10,7 @@ use std::path::Path;
 use agent_threads::control::{
     Change, Limits, Listing, ProfileRow, Project, Queued, RunState, Workspace,
 };
+use agent_threads::tree::Mailbox;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -35,6 +36,13 @@ pub struct Record {
     /// The named account profiles of the programs (R-784); a record of before has none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub profiles: Vec<ProfileRow>,
+    /// The letters between the threads of a tree (THR-201); a record of before has none.
+    #[serde(default, skip_serializing_if = "Mailbox::is_empty")]
+    pub mail: Mailbox,
+    /// The starts that wait at a soft limit, the counts of turns and the reports of the trees
+    /// (TH83, TH84); a record of before has none.
+    #[serde(default, skip_serializing_if = "super::tree_tools::Saved::is_empty")]
+    pub tree: super::tree_tools::Saved,
 }
 
 impl Default for Record {
@@ -45,6 +53,8 @@ impl Default for Record {
             listings: Vec::new(),
             projects: Vec::new(),
             profiles: Vec::new(),
+            mail: Mailbox::default(),
+            tree: super::tree_tools::Saved::default(),
         }
     }
 }
@@ -262,6 +272,8 @@ impl Runner {
             listings: self.listings.values().cloned().collect(),
             projects: self.projects.clone(),
             profiles: self.profiles.named().to_vec(),
+            mail: self.tree.mail.clone(),
+            tree: self.tree.saved(&self.threads.keys().copied().collect()),
         };
         write_record(&self.dir, &record)
     }

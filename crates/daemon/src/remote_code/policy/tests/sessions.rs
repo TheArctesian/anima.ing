@@ -249,6 +249,7 @@ fn th209_claude_code_resumes_its_session_by_id_and_codex_starts_its_server() {
             model: None,
             effort: None,
             session: launch.session_start(runner).expect("a start"),
+            mcp_config: None,
         }
         .invocation()
         .unwrap()

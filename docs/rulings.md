@@ -9166,6 +9166,31 @@ On 2026-12-11 the operator asked to put the [research council recommendations](r
 Section 5.6 records all twelve workflows in review order. Start with Trips, Belongings and Gatherings.
 This records planning direction only. Existing contracts, deployment approvals and the base workflows keep their current status.
 
+## R-873 — Build the tree of threads and the messages between threads (TH80, TH82 to TH84)
+
+The operator approved TH80, TH82, TH83 and TH84 of
+[the agent threads proposal](proposals/agent-threads.md) for building on 2026-12-11
+(America/Los_Angeles), first-hand, on a question card in the session that coordinates the Code
+work. They chose "Approve TH80, TH82-TH84 (Recommended)".
+
+On a second question card in the same session they approved THR-200 (the envelope of a message
+between threads) and THR-202 (a "done" that the runner checks). They chose "Both (Recommended)".
+
+Each task of stage 7 gets a separate security read before it merges into `dev` (TH82S of the
+proposal). OD-THR8 and OD-THR25 stay as R-290 decided them. A tree that spans machines through
+the hub is a change of a contract and is not part of this approval.
+
+## R-874 — Accept that a credential of a tree works from each process of the user (OD-THR162)
+
+The operator decided OD-THR162 of [the agent threads proposal](proposals/agent-threads.md) on
+2026-12-12 (America/Los_Angeles), first-hand, on a question card in the session that coordinates the
+Code work. The card said that each program of the same user can read the credential file of a
+different thread and use the tools of that thread, and that a check of the caller would take about a
+day. They chose "Accept the risk".
+
+The broker of the tree keeps the check of the user ID only. SF-525 is accepted
+under R-292: an agent of the same user is trusted as the user. TH82 may merge into `dev` with it.
+
 ## R-857 — Applied repository source for one installation
 
 The operator approved exact K1, K2 and K3 changes for disposable H87 implementation in the coordinating session on 2026-12-12 (America/Los_Angeles). The Hub may return only the Git SHA and settlement time for the exact device and installation when the current saved repository UUID and canonical full path match the verified repository Apply. It uses the existing read visibility of `applicationSource`. The result describes a signed machine settlement of the Hub-selected inputs. It is unavailable after an unproven version change, removal, enrollment replacement or revoke. This ruling adds no worker wire changes, repository mutation, provider traffic for the read or production activation.
