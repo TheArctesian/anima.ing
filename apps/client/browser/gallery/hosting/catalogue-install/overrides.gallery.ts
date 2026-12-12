@@ -135,7 +135,10 @@ for (const mode of MODES) {
     await page.getByRole('button', { name: 'Check machine' }).click();
     await expect(page.getByText('Checked', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Authenticator code')).toBeVisible();
-    await page.screenshot({ path: `${FOLDER}${mode.folder}-review.png`, fullPage: true });
+    if (mode.width < 560) {
+      await page.getByLabel('Authenticator code').evaluate((input) => input.scrollIntoView({ block: 'center' }));
+    }
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-review.png`, fullPage: mode.width >= 560 });
 
     await page.getByLabel('Authenticator code').fill('123456');
     await page.getByRole('button', { name: 'Approve and queue apply' }).click();
@@ -146,7 +149,10 @@ for (const mode of MODES) {
     await expect(page.getByText(OPERATION, { exact: true })).toBeVisible();
     await expect(page.getByText('No check', { exact: true })).toBeVisible();
     expect(operations).toEqual(['preview', 'prepare', 'check', 'approve']);
-    await page.screenshot({ path: `${FOLDER}${mode.folder}-receipt.png`, fullPage: true });
+    if (mode.width < 560) {
+      await page.getByText(OPERATION, { exact: true }).evaluate((job) => job.scrollIntoView({ block: 'center' }));
+    }
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-receipt.png`, fullPage: mode.width >= 560 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }

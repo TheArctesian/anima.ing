@@ -53,6 +53,7 @@
 
   code {
     overflow-wrap: anywhere;
+    font-size: var(--text-sm);
   }
 
   .identity {

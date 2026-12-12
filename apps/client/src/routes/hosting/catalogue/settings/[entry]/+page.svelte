@@ -124,28 +124,30 @@
     <form onsubmit={(event) => void preview(event)}>
       <fieldset disabled={busy || prepared !== null}>
         <legend>Machine and settings</legend>
-        <label>Machine
-          <select required bind:value={device} onchange={reset}>
-            <option value="">Choose a machine</option>
-            {#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}
-          </select>
-        </label>
-        {#each recipe.overrideSlots as slot (slot.id)}
-          <label>{slot.label}
-            {#if slot.kind === 'ENVIRONMENT_CHOICE'}
-              <select bind:value={settings[slot.id]} onchange={reset}>
-                {#each slot.choices as choice (choice.id)}<option value={choice.id}>{choice.label}</option>{/each}
-              </select>
-            {:else if slot.kind === 'ENVIRONMENT_BOOLEAN'}
-              <select bind:value={settings[slot.id]} onchange={reset}>
-                <option value="false">Off</option><option value="true">On</option>
-              </select>
-            {:else}
-              <input inputmode="numeric" required bind:value={settings[slot.id]} oninput={reset} />
-              <small>{slot.minimum}–{slot.maximum}{slot.kind === 'PUBLISHED_PORT' ? ' · TCP loopback' : ''}</small>
-            {/if}
+        <div class="fields">
+          <label>Machine
+            <select required bind:value={device} onchange={reset}>
+              <option value="">Choose a machine</option>
+              {#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}
+            </select>
           </label>
-        {/each}
+          {#each recipe.overrideSlots as slot (slot.id)}
+            <label>{slot.label}
+              {#if slot.kind === 'ENVIRONMENT_CHOICE'}
+                <select bind:value={settings[slot.id]} onchange={reset}>
+                  {#each slot.choices as choice (choice.id)}<option value={choice.id}>{choice.label}</option>{/each}
+                </select>
+              {:else if slot.kind === 'ENVIRONMENT_BOOLEAN'}
+                <select bind:value={settings[slot.id]} onchange={reset}>
+                  <option value="false">Off</option><option value="true">On</option>
+                </select>
+              {:else}
+                <input inputmode="numeric" required bind:value={settings[slot.id]} oninput={reset} />
+                <small>{slot.minimum}–{slot.maximum}{slot.kind === 'PUBLISHED_PORT' ? ' · TCP loopback' : ''}</small>
+              {/if}
+            </label>
+          {/each}
+        </div>
       </fieldset>
       {#if reviewed === null}
         <FormButton type="submit" tone="primary" {busy}>Preview exact settings</FormButton>
@@ -185,9 +187,6 @@
   a { color: var(--accent); }
 
   fieldset {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap: var(--space-4);
     min-inline-size: 0;
     margin: 0;
     padding: var(--space-3) 0;
@@ -195,9 +194,18 @@
   }
 
   legend { font-weight: var(--weight-medium); }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    align-items: start;
+    gap: var(--space-4);
+  }
+
   select, input {
     min-inline-size: 0;
-    padding: var(--space-2);
+    block-size: var(--control-md);
+    padding: 0 var(--space-2);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
     font: inherit;
@@ -207,6 +215,6 @@
 
   @media (max-width: 560px) {
     .card { padding: var(--space-4); }
-    fieldset { grid-template-columns: minmax(0, 1fr); }
+    .fields { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

@@ -12,6 +12,7 @@ export function initialValue(value: SlotValue): string {
 
 export function label(value: SlotValue): string {
   if (value.__typename === 'CatalogueOverridePortValue') return `127.0.0.1:${String(value.publishedPort)} → ${value.service}:${String(value.containerPort)}`;
+  if (value.__typename === 'CatalogueOverrideBooleanValue') return value.enabled ? 'On' : 'Off';
   return initialValue(value);
 }
 
