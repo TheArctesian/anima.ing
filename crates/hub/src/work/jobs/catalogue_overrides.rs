@@ -2,6 +2,8 @@
 
 mod placement;
 mod reports;
+#[cfg(test)]
+mod tests;
 
 pub(in crate::work) use placement::recent_offer;
 pub(super) use placement::{capability, fit_claim, locks_file, still_authorized};
