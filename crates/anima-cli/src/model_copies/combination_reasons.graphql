@@ -1,0 +1,8 @@
+query ModelCombinationReasons {
+  modelCopies {
+    id
+    place { id }
+    state
+    reason
+  }
+}

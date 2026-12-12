@@ -6,13 +6,7 @@
 //! [`BODY_CAP`] bytes, all within one deadline. I/O edge; nothing here logs, and no error holds a
 //! header, a body or the address (LOG-007).
 
-use std::{
-    error::Error,
-    future,
-    net::{IpAddr, Ipv4Addr, Ipv6Addr},
-    sync::Arc,
-    time::Duration,
-};
+use std::{error::Error, future, net::IpAddr, sync::Arc, time::Duration};
 
 use reqwest::{
     Certificate, Client, Method, Url,
@@ -23,6 +17,8 @@ use reqwest::{
 use tokio::time::{Instant, timeout_at};
 
 use crate::fleet::targets::{AddressPolicy, resolve_checked};
+
+pub(super) use crate::fleet::targets::public_unicast as public;
 
 /// The most bytes of one answer; a certificate chain of Let's Encrypt is about 4 KiB.
 pub(super) const BODY_CAP: usize = 64 * 1024;
@@ -186,39 +182,4 @@ impl Egress {
         }
         builder.build().map_err(|_| EgressError::Setup)
     }
-}
-
-/// Whether `ip` is a public unicast address: not in a private, shared (`100.64.0.0/10`, also the
-/// VPN), loopback, link-local, documentation, benchmark, multicast or reserved range.
-#[must_use]
-pub(super) fn public(ip: IpAddr) -> bool {
-    match ip.to_canonical() {
-        IpAddr::V4(v4) => public_v4(v4),
-        IpAddr::V6(v6) => public_v6(v6),
-    }
-}
-
-fn public_v4(ip: Ipv4Addr) -> bool {
-    let [a, b, c, _] = ip.octets();
-    let reserved = a == 0
-        || a >= 240
-        || (a == 100 && (64..128).contains(&b))
-        || (a == 192 && b == 0 && c == 0)
-        || (a == 198 && (18..20).contains(&b));
-    !(reserved
-        || ip.is_private()
-        || ip.is_loopback()
-        || ip.is_link_local()
-        || ip.is_multicast()
-        || ip.is_documentation()
-        || ip.is_broadcast())
-}
-
-fn public_v6(ip: Ipv6Addr) -> bool {
-    let first = ip.segments()[0];
-    let unique_local = first & 0xfe00 == 0xfc00;
-    let link_local = first & 0xffc0 == 0xfe80;
-    let documentation = first == 0x2001 && ip.segments()[1] == 0x0db8;
-    let global_unicast = first & 0xe000 == 0x2000;
-    global_unicast && !(unique_local || link_local || documentation)
 }

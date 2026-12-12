@@ -27,6 +27,7 @@
 </script>
 
 <div class="routes">
+  {#if store.removalNote !== ''}<p class="note" role="status">{store.removalNote}</p>{/if}
   {#if store.notLinux}
     <Notice tone="warning" title={NOT_LINUX} />
   {:else if store.status === 'failed'}

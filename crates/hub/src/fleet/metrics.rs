@@ -31,6 +31,7 @@ pub use daemon_core::{
     readings::{Cpu, Disk, Interface, Load, Memory, Reading},
 };
 pub use feed::Feed;
+pub(crate) use ingest::FollowEnrollments;
 pub use ingest::{
     AfterCommit, CopiesError, DaemonEnrolment, Error as DaemonError, SignInCopies, daemon_router,
     enrol_code, spawn_stale_watch,
@@ -47,6 +48,14 @@ pub(crate) async fn hardware_for(
 ) -> Result<Option<daemon_core::hardware::Hardware>, Error> {
     store::hardware_for(conn, device).await
 }
+
+pub(crate) use store::threshold::{
+    FixtureProfile, lock_fixture_profile, source_uses_fixture_profile, start_collection,
+};
+pub use store::threshold::{
+    ThresholdMetric, ThresholdWindow, seal_threshold_window, threshold_fixture_decision_is_current,
+    threshold_fixture_scope_retired,
+};
 
 pub use storage::{DriveKind, Mount, Storage, StorageDrive};
 

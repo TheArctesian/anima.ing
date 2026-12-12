@@ -1,8 +1,11 @@
 import { adoptedApi, type AdoptedCalls } from './adopted/api';
 import { composeApplyApi, type ApplyCalls } from './compose/api';
 import { historyApi, type HistoryCalls } from './history/api';
+import { sourceApi, type SourceCalls } from './source/api';
+import { configurationApi, type ConfigurationCalls } from './configuration/api';
 import { removalApi, type RemovalCalls } from './removal/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
+import type { SavedSetup } from './readiness/observations';
 import { graphql } from '$lib/hub/generated';
 import { containersApi, type Container, type ContainerCalls, type ContainerStorage, type ImageUpdate } from '$lib/containers/api';
 import type { HostingMachinesQuery, MetricsSource } from '$lib/hub/generated/graphql';
@@ -10,7 +13,7 @@ import type { BarReadings } from '$lib/metrics/bars/bars';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 const MACHINES = graphql(`
-  query HostingMachines($after: String) {
+  query HostingMachines($after: String, $diagnose: Boolean! = false) {
     devices(first: 100, after: $after) {
       pageInfo {
         hasNextPage
@@ -28,6 +31,13 @@ const MACHINES = graphql(`
           }
           ssh {
             enabled
+            credentialStored @include(if: $diagnose)
+            hostKey @include(if: $diagnose) { __typename }
+          }
+          work @include(if: $diagnose) {
+            onAtMachine
+            onInHub
+            heldOffUntil
           }
         }
       }
@@ -45,6 +55,8 @@ export interface Machine {
   readonly metricsSource?: MetricsSource;
   readonly metricsStale?: boolean;
   readonly readings?: BarReadings | null;
+  readonly setup?: SavedSetup;
+  readonly work?: HostingMachinesQuery['devices']['edges'][number]['node']['work'];
 }
 
 /** What the section Applications asks of the hub (HSE-002). Each call reads the machine at that time; the hub keeps nothing. */
@@ -55,10 +67,12 @@ export interface HostingCalls {
   readonly removal: RemovalCalls;
   /** Task H20 (HOST-036): the result of each item of work of an application. */
   readonly history: HistoryCalls;
+  readonly source?: SourceCalls;
+  readonly configuration?: ConfigurationCalls;
   /** Task H16 (HOST-031): start, stop, restart or update of a Compose project adopted at the machine. */
   readonly adopted: AdoptedCalls;
-  /** The machines with SSH on, by name. A device with SSH off has no containers that the hub can read. */
-  machines(): Promise<HubResult<readonly Machine[]>>;
+  /** The SSH-enabled inventory, or the full device cohort for setup diagnosis. */
+  machines(diagnose?: boolean): Promise<HubResult<readonly Machine[]>>;
   containers(machineId: string, includeUsage?: boolean): Promise<HubResult<readonly Container[]>>;
   /** HOST-021: whether a newer image exists for each container of one machine. */
   updates(machineId: string): Promise<HubResult<readonly ImageUpdate[]>>;
@@ -75,21 +89,28 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     apply: composeApplyApi(hub),
     removal: removalApi(hub),
     history: historyApi(hub),
+    source: sourceApi(hub),
+    configuration: configurationApi(hub),
     adopted: adoptedApi(hub),
-    machines: async () => {
+    machines: async (diagnose = false) => {
       const machines: Machine[] = [];
       let after: string | null = null;
       for (;;) {
-        const result: HubResult<HostingMachinesQuery> = await hub.request(MACHINES, { after });
+        const result: HubResult<HostingMachinesQuery> = await hub.request(MACHINES, diagnose ? { after, diagnose } : { after });
         if (!result.ok) return result;
         const page: HostingMachinesQuery['devices'] = result.value.devices;
-        for (const { node } of page.edges) if (node.ssh.enabled) machines.push({
+        for (const { node } of page.edges) if (diagnose || node.ssh.enabled) machines.push({
           id: node.id,
           name: node.name,
           state: node.status,
           metricsSource: node.metricsSource,
           metricsStale: node.metricsStale,
           readings: node.readings,
+          ...(diagnose ? {
+            setup: { enabled: node.ssh.enabled, credentialStored: node.ssh.credentialStored ?? null,
+              acceptedHostKey: node.ssh.hostKey === undefined ? null : node.ssh.hostKey !== null },
+            work: node.work,
+          } : {}),
         });
         if (!page.pageInfo.hasNextPage || page.pageInfo.endCursor == null) return { ok: true, value: machines };
         after = page.pageInfo.endCursor;

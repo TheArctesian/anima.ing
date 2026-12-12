@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { tick } from 'svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -17,6 +18,13 @@
     detail?.querySelector('h2')?.focus();
   }
 </script>
+
+{#if store.deviceId !== undefined}
+  <div class="target">
+    <a href={resolve('/hosting/machines/[machine]', { machine: store.deviceId })}>Back to machine</a>
+    <span>Fit estimates for this machine</span>
+  </div>
+{/if}
 
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
@@ -38,6 +46,18 @@
 {/if}
 
 <style>
+  .target {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: baseline;
+    margin-block-end: var(--space-4);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .target a { color: var(--accent); }
+
   .library {
     container-type: inline-size;
   }

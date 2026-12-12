@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (367)
+## 4. Checks that only the operator can do (393)
 
 | Check | What |
 | --- | --- |
@@ -555,10 +555,36 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-388 | Sheets, the keyboard and a failed join on a real iPhone (M2-9) |
 | HT-376 | The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225) |
 | HT-389 | Mobile Code projects, drafts and requests (M2-10) |
+| HT-422 | Follow the same adopted Compose receipt in Anima Nightly (H90) |
+| HT-400 | Cleanup preview and receipt in Anima Nightly (H106) |
 | HT-393 | Compare a model variant on one machine in Anima Nightly |
+| HT-418 | Container inventory from Anima Nightly (H79) |
+| HT-399 | Volume details in Anima Nightly (H105) |
+| HT-421 | Compare saved repository source in Nightly (H87) |
 | HT-394 | Review and follow one image rollback (H91) |
 | HT-395 | Review and follow one Compose upload (H85) |
+| HT-420 | Select and pin a Compose repository commit (H86) |
+| HT-401 | Check removal storage on a disposable Linux machine (H107) |
+| HT-419 | Operator container log snapshot from Anima Nightly (H80) |
+| HT-413 | Resume a Hosting install in a separate browser (H65) |
+| HT-402 | Review a pending private route from Hosting (H109) |
+| HT-404 | Compare one route proof and next blocker (H111) |
+| HT-407 | Manual domain selection from Anima Nightly (H115) |
+| HT-408 | Manual domain ingress from Anima Nightly (H116) |
+| HT-409 | Wildcard DNS preview from Anima Nightly (H117) |
+| HT-414 | Follow Hosting readiness to the right machine owner (H69) |
+| HT-415 | Trace one machine's workloads in Anima Nightly (H70) |
+| HT-424 | Scan a machine and use one discovered model in place |
+| HT-425 | Runtime validation of one copy |
+| HT-423 | Review an exact Hugging Face import in Anima Nightly (H95) |
+| HT-403 | Review redirects and streams in Nightly (H110) |
+| HT-406 | Review and verify a scoped route removal (H113) |
+| HT-405 | Review one scoped DNS check in the browser (H111) |
+| HT-417 | Recover a Hosting operation after closing the client (H77) |
+| HT-416 | Review typed Catalogue settings in Anima Nightly |
+| HT-410 | Threshold observations and the separate operator review |
 | HT-396 | The plan, its price, the use and the invoice of a real account in Settings, the command line and MCP (HM-T68) |
+| HT-411 | Rehearse the complete Hosting journey in Anima Nightly (H127) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

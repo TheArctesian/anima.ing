@@ -4,7 +4,7 @@
 
 use async_graphql::{Context, ID, Object, Result};
 
-use super::environment::environment_file;
+use super::files_of;
 use super::model::{EntryClass, Tier, protocol_names};
 use super::parts::{GeneratedFrom, NetworkPort, OptionalPart, Port, Stream};
 use super::profiles::{HardwareProfile, hardware_profiles};
@@ -21,33 +21,6 @@ use crate::{
 pub struct Installed {
     install: Install,
     apply: Option<ApplicationApplyRequest>,
-}
-
-/// A new random value for a generated variable: 32 bytes as hexadecimal digits.
-fn generated_value() -> Result<String, getrandom::Error> {
-    use std::fmt::Write as _;
-    let mut bytes = [0_u8; 32];
-    getrandom::fill(&mut bytes)?;
-    let mut text = String::with_capacity(64);
-    for byte in bytes {
-        let _ = write!(text, "{byte:02x}");
-    }
-    Ok(text)
-}
-
-/// The Compose file and the environment file of an install of `listed`.
-fn files_of(listed: &Listed) -> Result<(String, String)> {
-    let mut failed = None;
-    let environment = environment_file(&listed.environment, &listed.entry.anima.generated, || {
-        generated_value().unwrap_or_else(|error| {
-            failed = Some(error);
-            String::new()
-        })
-    });
-    if let Some(error) = failed {
-        return Err(internal(error));
-    }
-    Ok((listed.compose.clone(), environment))
 }
 
 /// True when the request is a person signed in to the Anima app in a browser (OD-HOST-54).
@@ -118,7 +91,7 @@ impl Mutation {
         let answer = install(listed, ask);
         let apply = match (listed, answer.refusal) {
             (Some(listed), None) => {
-                let files = files_of(listed)?;
+                let files = files_of(listed).map_err(internal)?;
                 Some(queue_new(ctx, "installCatalogueEntry", device, files).await?)
             }
             _ => None,
@@ -155,6 +128,20 @@ impl Installed {
 
 #[Object(name = "CatalogueEntry")]
 impl Listed {
+    /// Recipe-approved settings for separate Catalogue override review.
+    async fn override_slots(&self) -> Vec<super::overrides::CatalogueOverrideSlot> {
+        if self.tested_with_its_images() {
+            self.entry
+                .anima
+                .override_slots
+                .iter()
+                .map(Into::into)
+                .collect()
+        } else {
+            Vec::new()
+        }
+    }
+
     async fn id(&self) -> &str {
         &self.entry.id
     }
@@ -170,6 +157,11 @@ impl Listed {
     /// The version of the application.
     async fn version(&self) -> &str {
         &self.entry.version
+    }
+
+    /// The revision of the shipped recipe accepted by Hosting handoff.
+    async fn hosting_revision(&self) -> &str {
+        &self.revision
     }
 
     async fn author(&self) -> &str {

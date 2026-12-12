@@ -3,9 +3,15 @@
 
 mod application_apply;
 mod artifacts;
+pub(in crate::work) mod catalogue_overrides;
 mod claiming;
 mod device_work;
 mod enqueue;
+mod follow;
+pub(in crate::work) mod repository_source;
+pub(crate) use follow::{
+    Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowRegistry,
+};
 pub mod graphql;
 mod hosting;
 mod lifecycle;
@@ -29,10 +35,13 @@ use uuid::Uuid;
 
 use enqueue::queued;
 
+pub(in crate::work) use application_apply::enqueue_repository_apply;
+pub(in crate::work) use application_apply::lock_application_binding;
+pub(crate) use application_apply::prepare_application_apply;
 pub use application_apply::{
     ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,
-    enqueue_followed_apply, take_application_file,
 };
+pub(crate) use application_apply::{catalogue_file_requires_enrollment, take_application_file};
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
 pub(crate) use checkout::{CheckoutSource, SourceSubmission};
 pub(super) use claiming::checkout;
@@ -50,14 +59,29 @@ pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, sourc
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
 pub use placement::{Unfit, Verdict};
 pub use reasons::Decision;
-pub(crate) use reporting::report_in;
+pub(crate) use reporting::{ConfigurationReport, ReportEvidence, report_in};
 pub use reporting::{end_lost, report};
+pub(crate) use repository_source::{
+    ENABLED as APPLIED_SOURCE_DISPOSABLE, SourceConfirmation, settle as settle_repository_source,
+};
 pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
 use crate::{
     fleet::events::{self, Bus, ClientAddr, Operator},
-    ids::JobId,
+    ids::{DeviceId, JobId},
 };
+
+/// Retire that device's H89 stamps and grants with the daemon's enrollment change.
+///
+/// # Errors
+/// A transaction or database error leaves the enrollment change unapplied too.
+pub(crate) async fn invalidate_application_configuration(
+    conn: &mut PgConnection,
+    device: DeviceId,
+) -> Result<(), sqlx::Error> {
+    store::configuration::invalidate(conn, device).await?;
+    repository_source::invalidate(conn, device).await
+}
 
 /// Read-only projection of a source build, scoped to the source recipe.
 ///

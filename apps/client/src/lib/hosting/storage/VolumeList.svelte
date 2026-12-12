@@ -18,7 +18,7 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <HostingToolbar find="Find a volume" bind:search={store.search} pills={volumePills(store.places)} bind:pill={store.show} machines={store.places} bind:machine={store.machine}
+  <HostingToolbar find="Find a volume" bind:search={store.search} pills={volumePills(store.places)} bind:pill={store.show} machines={machineDetail ? undefined : store.places} bind:machine={store.machine}
     sorts={store.sort.choices} bind:sort={store.sort.value} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
   <table>
     <caption>The volumes of each machine</caption>
@@ -44,7 +44,7 @@
         </tr>
         {#each group.rows as row (row.key)}
           <tr>
-            <th scope="row" class="volume">{row.name} {#if row.driver !== ''}<span class="driver">Driver {row.driver}</span>{/if}</th>
+            <th scope="row" class="volume"><a href="{resolve('/hosting/storage/[machine]/volume', { machine: group.id })}?volume={encodeURIComponent(row.name)}">{row.name}</a> {#if row.driver !== ''}<span class="driver">Driver {row.driver}</span>{/if}</th>
             <td class="sub">{#if row.unused}<span class="mark">Not used</span>{:else}{row.usedBy}{/if}</td>
             <td class="size">{row.size}</td>
           </tr>
@@ -115,6 +115,11 @@
 
   .volume {
     font-weight: var(--weight-medium);
+  }
+
+  .volume a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
   }
 
   .summary {

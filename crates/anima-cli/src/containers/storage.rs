@@ -1,5 +1,7 @@
 //! `anima containers storage`, `images` and `volumes` read Docker disk usage (HOST-020, H104).
 
+pub mod volume;
+
 use super::documents::{ContainerStorageRead, container_storage_read};
 use crate::devices::get::resolve;
 use crate::failure::Failure;
@@ -71,13 +73,36 @@ impl<'a> From<&'a Usage> for UsageLine<'a> {
     }
 }
 
-fn reported_size(text: &str) -> Option<&str> {
+pub(super) fn reported_size(text: &str) -> Option<&str> {
     let value = text.trim();
     (!value.is_empty() && !value.eq_ignore_ascii_case("N/A")).then_some(text)
 }
 
 /// The digits of an image identifier the table shows, as `docker image ls` does.
 const SHORT_ID: usize = 12;
+
+#[derive(Debug, clap::Subcommand)]
+pub enum Command {
+    /// List the images of a device, with the size of each and the space a clean-up can free.
+    Images(StorageArgs),
+    /// List the volumes of a device, with the size of each and the space a clean-up can free.
+    Volumes(StorageArgs),
+    /// Show one exact volume and the consumer identities from the same storage read.
+    Volume(volume::VolumeArgs),
+    /// Show Docker's disk usage, estimated reclaimable space, images and volumes for a device.
+    Storage(StorageArgs),
+}
+
+impl Command {
+    pub(super) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        match self {
+            Self::Images(args) => args.images(invocation).await,
+            Self::Volumes(args) => args.volumes(invocation).await,
+            Self::Volume(args) => args.run(invocation).await,
+            Self::Storage(args) => args.report(invocation).await,
+        }
+    }
+}
 
 #[derive(Debug, clap::Args)]
 pub struct StorageArgs {
@@ -91,7 +116,13 @@ pub struct StorageArgs {
 /// [`Failure::NotFound`] for an unknown device; the hub's refusal.
 pub async fn fetch(hub: &Hub, device: &str) -> Result<Storage, Failure> {
     let device_id = resolve(hub, device).await?;
-    let variables = container_storage_read::Variables { device_id };
+    fetch_on(hub, &device_id).await
+}
+
+pub(super) async fn fetch_on(hub: &Hub, device_id: &str) -> Result<Storage, Failure> {
+    let variables = container_storage_read::Variables {
+        device_id: device_id.to_owned(),
+    };
     Ok(hub
         .run::<ContainerStorageRead>(variables)
         .await?

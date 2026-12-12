@@ -9,6 +9,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use uuid::Uuid;
 
+mod applied;
 mod install;
 
 use self::install::from_repository;
@@ -199,6 +200,17 @@ impl Query {
             .await
             .map_err(internal)?;
         Ok(found.map(SourceView::from))
+    }
+
+    /// Last settled repository Apply for the exact device and current saved repository and path.
+    #[graphql(guard = "Authenticated")]
+    async fn application_applied_source(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        device_id: ID,
+    ) -> Result<Option<applied::AppliedSource>> {
+        applied::read(ctx, (application_id, device_id)).await
     }
 }
 

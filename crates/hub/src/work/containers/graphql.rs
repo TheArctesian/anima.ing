@@ -8,7 +8,7 @@ mod apply;
 mod back;
 mod compose_file;
 mod disk;
-mod managed;
+pub(in crate::work) mod managed;
 mod objects;
 mod prune;
 mod removal;

@@ -1,5 +1,7 @@
 //! HTTP and WebSocket entry points for the GraphQL schema.
 
+pub(crate) mod follow;
+
 use std::{sync::Arc, time::Duration};
 
 use async_graphql_axum::GraphQLResponse;
@@ -152,24 +154,13 @@ async fn graphql(
             .into_response();
     };
     if let Some(presented) = model_address::presented(&headers) {
-        let Some(schema) = route.model_address.as_ref() else {
-            return StatusCode::UNAUTHORIZED.into_response();
-        };
-        let response = model_address::graphql::execute(
-            schema,
-            &route.db,
-            (fleet::access::client_addr(&extensions), presented),
-            request,
-        )
-        .await;
-        return (
-            [(CACHE_CONTROL, "no-store")],
-            GraphQLResponse::from(response),
-        )
-            .into_response();
+        return model_response(&route, &extensions, presented, request).await;
     }
     if let Some(client) = fleet::access::client_addr(&extensions) {
         request = request.data(client);
+    }
+    if let Some(service) = extensions.get::<crate::work::jobs::FollowRegistry>() {
+        request = request.data(service.clone());
     }
     // For a sign-in, which has no identity yet to carry it (LOG-016).
     request = request.data(fleet::access::Declaration::of_headers(&headers));
@@ -177,6 +168,15 @@ async fn graphql(
         (route.origin.as_ref()).and_then(|origin| fleet::access::SameOrigin::of(&headers, origin));
     let identified =
         fleet::access::identify(&route.db, &headers, from.as_ref(), route.clock.now()).await;
+    let candidate = identified
+        .as_ref()
+        .ok()
+        .and_then(Option::as_ref)
+        .is_some_and(follow::candidate);
+    let page = match follow::admit(&mut request, candidate) {
+        Ok(page) => page,
+        Err(status) => return follow::busy(status),
+    };
     if let Some(from) = from {
         request = request.data(from);
     }
@@ -190,7 +190,30 @@ async fn graphql(
             async_graphql::Response::from_errors(vec![error])
         }
     };
-    GraphQLResponse::from(response).into_response()
+    follow::respond(GraphQLResponse::from(response).into_response(), page)
+}
+
+async fn model_response(
+    route: &GraphqlRoute,
+    extensions: &Extensions,
+    presented: &str,
+    request: async_graphql::Request,
+) -> Response {
+    let Some(schema) = route.model_address.as_ref() else {
+        return StatusCode::UNAUTHORIZED.into_response();
+    };
+    let response = model_address::graphql::execute(
+        schema,
+        &route.db,
+        (fleet::access::client_addr(extensions), presented),
+        request,
+    )
+    .await;
+    (
+        [(CACHE_CONTROL, "no-store")],
+        GraphQLResponse::from(response),
+    )
+        .into_response()
 }
 
 /// Upgrades `GET /graphql` to a `graphql-transport-ws` connection. The token comes from the

@@ -1,0 +1,5 @@
+query DeviceThresholdStatus($id: ID!) {
+  deviceThresholdChange(requestId: $id) {
+    id deviceId ruleId ruleRevision revision operation state expiresAt
+  }
+}

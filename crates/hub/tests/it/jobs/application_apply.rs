@@ -1,8 +1,11 @@
 //! The real K10 routes enforce the application binding and the one-use file lifetime.
+mod configuration;
 mod device_key;
 mod graphql;
 mod history;
+mod history_scope;
 mod progress;
+mod removal_replay;
 mod watch;
 
 use anima_hub::{

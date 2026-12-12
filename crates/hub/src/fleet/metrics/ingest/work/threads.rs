@@ -50,13 +50,26 @@ impl ThreadOffer {
     }
 }
 
+pub(super) struct ClaimDispatch {
+    pub(super) client: ClientAddr,
+    pub(super) private_output: bool,
+    pub(super) policy: Option<jobs::ModelPolicy>,
+    pub(super) negotiation: Negotiation,
+}
+
+pub(super) struct Negotiation {
+    pub(super) signer: Option<daemon_core::device_key::KeyId>,
+    pub(super) configuration: bool,
+    pub(super) follow: Option<(jobs::FollowRegistry, bool)>,
+}
+
 pub(super) async fn claim(
     state: &DaemonState,
     holder: Holder,
-    (body, name): (Value, &str),
-    request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
+    request: (Value, &str),
+    dispatch: ClaimDispatch,
 ) -> Response {
-    issue(state, holder, (body, name), request)
+    issue(state, holder, request, dispatch)
         .await
         .unwrap_or_else(|error| remote_threads::response(&error))
 }
@@ -65,7 +78,12 @@ async fn issue(
     state: &DaemonState,
     holder: Holder,
     (body, name): (Value, &str),
-    (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
+    ClaimDispatch {
+        client,
+        private_output,
+        policy,
+        negotiation,
+    }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
     let offer: ThreadOffer = parse(body)?;
@@ -76,18 +94,10 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
+    let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
-    if !private_output
-        && base
-            .build_recipes
-            .as_ref()
-            .is_some_and(|recipes| recipes.supports("source_image_v1"))
-    {
-        if base.applications.is_off() {
-            return Ok(super::busy());
-        }
-        base.build_recipes = None;
-        base.free.slots = 0;
+    if !restrict_source_image(&mut base, private_output) {
+        return Ok(super::busy());
     }
     let candidate = offer_thread(&mut tx, &holder, (&base, &offer), at).await?;
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
@@ -105,6 +115,9 @@ async fn issue(
                     thread_at,
                     threads_on: offer.threads == Some(Switch::On),
                     model_policy: policy,
+                    follow,
+                    confirmed_device: true,
+                    configuration_v1,
                 },
             ),
         )
@@ -124,6 +137,50 @@ async fn issue(
     };
     tx.commit().await?;
     Ok(answer)
+}
+
+impl Negotiation {
+    async fn confirm(
+        self,
+        conn: &mut sqlx::PgConnection,
+        device: crate::ids::DeviceId,
+    ) -> Result<
+        (
+            bool,
+            Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+        ),
+        sqlx::Error,
+    > {
+        if !(self.configuration || self.follow.is_some()) {
+            return Ok((false, None));
+        }
+        let Some(signer) = self.signer else {
+            return Ok((false, None));
+        };
+        if !super::configuration::capable(conn, device, Some(&signer)).await? {
+            return Ok((false, None));
+        }
+        let follow = self
+            .follow
+            .map(|(registry, enabled)| (registry, signer, enabled));
+        Ok((self.configuration, follow))
+    }
+}
+
+fn restrict_source_image(base: &mut Claim, private_output: bool) -> bool {
+    if !private_output
+        && base
+            .build_recipes
+            .as_ref()
+            .is_some_and(|recipes| recipes.supports("source_image_v1"))
+    {
+        if base.applications.is_off() {
+            return false;
+        }
+        base.build_recipes = None;
+        base.free.slots = 0;
+    }
+    true
 }
 
 fn parse<T: serde::de::DeserializeOwned>(body: Value) -> Result<T, Error> {

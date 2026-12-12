@@ -6,6 +6,7 @@ import { ended, type ApplyStatus } from './compose/api';
 import { matchesApply } from './compose/deployment/receipt';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
+import { refusalCode } from './readiness/observations';
 import { KeptSort } from './toolbar/sort.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -64,6 +65,14 @@ export class HostingStore {
 
   get history(): HostingCalls['history'] {
     return this.calls.history;
+  }
+
+  get source(): HostingCalls['source'] {
+    return this.calls.source;
+  }
+
+  get configuration(): HostingCalls['configuration'] {
+    return this.calls.configuration;
   }
 
   get adopted(): HostingCalls['adopted'] {
@@ -149,7 +158,7 @@ export class HostingStore {
   }
 
   /** Reads the machines, then the containers of each at the same time. An answer to an earlier read is dropped. */
-  async load(): Promise<void> {
+  async load(readContainers: HostingCalls['containers'] = (id, includeUsage) => this.calls.containers(id, includeUsage)): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
     this.updatesStatus = 'idle';
@@ -165,7 +174,7 @@ export class HostingStore {
     this.readAt = Date.now();
     this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', containers: [], updates: [] }));
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
-    await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation)));
+    await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation, readContainers)));
   }
 
   /** HOST-021: asks the hub for newer images on each machine that answered. Anima updates nothing. */
@@ -184,7 +193,7 @@ export class HostingStore {
     this.updatesStatus = failed === undefined ? 'ready' : 'failed';
   }
 
-  async toggleUsage(): Promise<void> {
+  async toggleUsage(readInventory: () => Promise<void>): Promise<void> {
     if (this.usageVisible) {
       this.usageVisible = false;
       return;
@@ -193,7 +202,7 @@ export class HostingStore {
     this.usageVisible = true;
     this.usageReading = true;
     try {
-      await this.load();
+      await readInventory();
     } finally {
       this.usageReading = false;
     }
@@ -219,10 +228,10 @@ export class HostingStore {
     return store;
   }
 
-  async #readContainers(id: string, generation: number): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
-    const result = await this.calls.containers(id, this.usageVisible);
+  async #readContainers(id: string, generation: number, readContainers: HostingCalls['containers'] = (device, includeUsage) => this.calls.containers(device, includeUsage)): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
+    const result = await readContainers(id, this.usageVisible);
     if (generation !== this.#generation) return null;
-    this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
+    this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error) });
     if (result.ok) await this.#readInstalls(id, generation);
     if (generation !== this.#generation) return null;
     const pane = this.pane;

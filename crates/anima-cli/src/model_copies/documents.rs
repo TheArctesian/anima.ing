@@ -52,6 +52,15 @@ pub struct FindModels;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/model_copies/scan.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ModelScan;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/model_copies/use.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"
@@ -70,6 +79,24 @@ pub struct ModelCopyKeep;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/model_copies/policy.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ModelMemoryPolicy;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/model_copies/policy.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ModelKeepJob;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/model_copies/validate.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"
@@ -84,3 +111,12 @@ pub struct ModelCopyValidate;
     variables_derives = "Debug"
 )]
 pub struct ModelCombinations;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/model_copies/combination_reasons.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ModelCombinationReasons;

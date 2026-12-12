@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import type { CatalogueEntry } from './api';
-  import type { Fit } from './runs';
+  import type { CatalogueCalls, CatalogueEntry } from './api';
+  import CataloguePlan from './plan/CataloguePlan.svelte';
+  import type { CatalogueMachine, Fit } from './runs';
   import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, machineTest, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
 
@@ -15,22 +17,37 @@
    * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
    * entry can run there and why not.
    */
-  const { entry, machineFits = [], installOn = null, installs = null, onclose }: {
+  const { entry, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, loadOverrides, installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
+    loadPlan: CatalogueCalls['plan'];
+    loadOverrides?: (entry: string) => Promise<boolean> | undefined;
     machineFits?: readonly Fit[];
+    machines?: readonly CatalogueMachine[];
+    fixedPlanTarget?: { readonly id: string; readonly name: string } | null;
     installOn?: { readonly id: string; readonly name: string } | null;
     installs?: Installs | null;
     onclose: () => void;
   } = $props();
   const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
+  let planMachine = $state('');
+  let configurable = $state(false);
+  $effect(() => {
+    const id = entry.id;
+    let current = true;
+    configurable = false;
+    void loadOverrides?.(id)?.then((value) => { if (current) configurable = value; });
+    return () => { current = false; };
+  });
+  const installTarget = $derived(fixedPlanTarget ?? (planMachine === '' ? installOn : machines.find((machine) => machine.id === planMachine) ?? null));
   const progress = $derived(installs?.of(entry.id) ?? null);
-  const off = $derived(entry.install.refusal !== null || installOn === null || installs === null || progress?.running === true);
+  const off = $derived(entry.install.refusal !== null || installTarget === null || installs === null
+    || progress?.running === true || progress?.canRetryRead === true);
   const line = $derived(
-    progress?.line ?? entry.install.reason ?? (installOn === null ? 'Choose the machine with Install from the catalogue in Hosting.' : 'The hub can install this entry.'),
+    progress?.line ?? entry.install.reason ?? (installTarget === null ? 'Choose the machine with Install from the catalogue in Hosting.' : 'The hub can install this entry.'),
   );
 
   function install(): void {
-    if (installOn !== null) void installs?.start(entry, installOn.id);
+    if (!off && installTarget !== null) void installs?.start(entry, installTarget.id);
   }
 </script>
 
@@ -44,16 +61,34 @@
       {#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}
     </div>
     <div class="actions">
-      <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installOn === null ? 'Install' : `Install on ${installOn.name}`}</FormButton>
+      {#if configurable}
+        <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
+      {/if}
+      <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
     </div>
   </header>
   <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
+  {#if progress?.apply !== undefined}
+    <dl class="facts" aria-label="Install operation">
+      <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>
+      <dt>{progress.canRetryRead ? 'Last observed apply state' : 'Apply state'}</dt><dd>{progress.apply.state}</dd>
+      <dt>{progress.canRetryRead ? 'Last observed health' : 'Observed health'}</dt><dd>{progress.apply.health?.replaceAll('_', ' ') ?? 'Unavailable'}</dd>
+    </dl>
+    {#if progress.canRetryRead}
+      <div><FormButton size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
+    {/if}
+  {/if}
   {#if unreviewed(entry)}
     <p class="reason" role="note"><Icon name="carbon:warning-alt" size="sm" />{UNREVIEWED_NOTE}</p>
   {/if}
   {#if entry.install.needsOpenToNetwork}
     <p class="reason">It needs the setting Open to the network at the machine.</p>
+  {/if}
+  {#if machines.length > 0}
+    {#key entry.id + (fixedPlanTarget?.id ?? '')}
+      <CataloguePlan entryId={entry.id} {machines} fixed={fixedPlanTarget} load={loadPlan} bind:choice={planMachine} />
+    {/key}
   {/if}
   <p class="description">{entry.description}</p>
   <dl class="facts">
@@ -95,7 +130,7 @@
     <dd><a href={entry.documentationUrl} target="_blank" rel="noopener noreferrer">{entry.documentationUrl}</a></dd>
   </dl>
   {#if machineFits.length > 0}
-    <h4>{entry.name} on the machines</h4>
+    <h4>Docker and published-port fit</h4>
     <ul class="fits">
       {#each machineFits as fit (fit.id)}
         <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>

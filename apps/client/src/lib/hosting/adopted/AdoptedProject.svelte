@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import type { ApplicationRow } from '../list';
   import type { HostingStore } from '../store.svelte';
   import type { AdoptedStatus } from './api';
-  import { ADOPT_AT_MACHINE, ADOPT_EXPLAINED, CHOICES, CONFIRM_SENTENCES, adoptedInput, adoptedMessage, asksAdoption, confirms, ended, offersActions, type AdoptedChoice, type Adoption } from './adopted';
+  import { ADOPT_AT_MACHINE, ADOPT_EXPLAINED, CHOICES, CONFIRM_SENTENCES, adoptedInput, adoptedMessage, asksAdoption, confirms, ended, isForAction, offersActions, type AdoptedChoice, type Adoption } from './adopted';
 
   /** HOST-031 (task H16): the controls of an open Compose project that Anima did not install; Anima never changes its file (R-211). */
   const { store, machineId, machineName, row, adoption }: { store: HostingStore; machineId: string; machineName: string; row: ApplicationRow; adoption: Adoption } = $props();
@@ -13,6 +13,8 @@
   let status = $state.raw<AdoptedStatus | null>(null);
   let problem = $state('');
   let sending = $state(false);
+  let reading = $state(false);
+  let result = $state<HTMLParagraphElement>();
   let asking = $state.raw<AdoptedChoice | null>(null);
   let back: HTMLElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -41,11 +43,16 @@
     sending = true;
     problem = '';
     clearTimeout(timer);
-    const answer = await store.adopted.queue(adoptedInput(machineId, row.name, choice));
+    const input = adoptedInput(machineId, row.name, choice);
+    const answer = await store.adopted.queue(input);
     sending = false;
     if (!alive) return;
     if (!answer.ok) {
       problem = answer.error.message;
+      return;
+    }
+    if (answer.value.id === '' || !isForAction(answer.value, input)) {
+      problem = 'The Hub did not return a matching action receipt.';
       return;
     }
     follow(answer.value);
@@ -54,19 +61,33 @@
   function follow(next: AdoptedStatus): void {
     status = next;
     if (next.state === 'done') void store.refreshMachine(machineId);
-    if (!ended(next)) timer = setTimeout(() => void read(next.id), 2500);
+    if (!ended(next)) timer = setTimeout(() => void read(), 2500);
   }
 
-  async function read(id: string): Promise<void> {
-    const answer = await store.adopted.status(id);
+  async function read(manual = false): Promise<void> {
+    const request = status;
+    if (request === null || sending || reading) return;
+    clearTimeout(timer);
+    reading = true;
+    const answer = await store.adopted.status(request.id);
+    reading = false;
     if (!alive) return;
     if (!answer.ok || answer.value === null) {
-      problem = 'The result of the action is not available. Check it again.';
+      problem = 'The result of the action is unavailable. Read the same receipt again.';
+      return;
+    }
+    if (answer.value.id !== request.id || !isForAction(answer.value, request)) {
+      problem = 'The Hub returned a different action receipt.';
       return;
     }
     problem = '';
     follow(answer.value);
+    if (manual && ended(answer.value)) {
+      await tick();
+      result?.focus();
+    }
   }
+
 </script>
 
 <div class="adopted">
@@ -76,6 +97,8 @@
       {#if row.adoptedFolder !== null}<span class="path">Recorded folder <code>{row.adoptedFolder}</code></span>{/if}
       {#if row.adoptedFiles.length > 0}<span class="path">{row.adoptedFiles.length === 1 ? 'file' : 'files'} <code>{row.adoptedFiles.join(', ')}</code></span>{/if}
     </p>
+  {:else if adoption === 'unknown'}
+    <p class="sub">The machine has not reported whether it adopted this project.</p>
   {/if}
   {#if offersActions(adoption)}
     <div class="actions" role="group" aria-label="Actions for {row.name}">
@@ -84,7 +107,15 @@
       {/each}
     </div>
   {/if}
-  {#if status !== null}<p class="sub" role="status">{adoptedMessage(status)}</p>{/if}
+  {#if status !== null}
+    <p class="sub" role="status" tabindex="-1" bind:this={result}>{adoptedMessage(status)}</p>
+    <div class="receipt">
+      <p class="sub">Request <code>{status.id}</code></p>
+      {#if !ended(status)}
+        <FormButton size="sm" busy={reading} onclick={() => void read(true)}>{problem === '' ? 'Read status' : 'Read status again'}</FormButton>
+      {/if}
+    </div>
+  {/if}
   {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
   {#if asksAdoption(adoption, status)}
     <p class="line"><strong>{ADOPT_AT_MACHINE}</strong></p>
@@ -135,10 +166,15 @@
     gap: var(--space-3);
   }
 
-  .actions {
+  .actions, .receipt {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
+  }
+
+  .receipt {
+    align-items: center;
+    overflow-wrap: anywhere;
   }
 
   .sub,

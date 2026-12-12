@@ -41,6 +41,9 @@ pub(crate) struct Dispatch {
     pub thread_at: Option<DateTime<Utc>>,
     pub threads_on: bool,
     pub model_policy: Option<super::ModelPolicy>,
+    pub follow: Option<(super::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+    pub confirmed_device: bool,
+    pub configuration_v1: bool,
 }
 
 /// Places work in the caller's authenticated claim transaction.
@@ -53,16 +56,22 @@ pub(crate) async fn claim_in(
     (device, name, claim): (DeviceId, &str, &Claim),
     (client, now, dispatch): (ClientAddr, DateTime<Utc>, Dispatch),
 ) -> Result<Claimed, Error> {
+    let downgraded = without_unconfirmed_overrides(claim, dispatch.confirmed_device);
+    let claim = downgraded.as_ref().unwrap_or(claim);
     if let Some(ports) = &claim.public_ports {
         crate::work::routes::consent::at_claim(conn, bus, (device, ports), (client, now)).await?;
     }
     let machine = record_offer(conn, bus, (device, name, claim), now).await?;
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
+    let hosting_offer = (&machine, slots.mutation, claim, dispatch.configuration_v1);
     if hosting::can_take(claim)
-        && let Some(host) =
-            hosting::claim_next(conn, (&machine, slots.mutation, claim), (client, now)).await?
+        && let Some(host) = hosting::claim_next(conn, hosting_offer, (client, now)).await?
     {
+        return Ok(host);
+    }
+    let follow_policy = (dispatch.follow, machine.off_by_operator);
+    if let Some(host) = offer_follow(conn, (device, claim, client), follow_policy).await? {
         return Ok(host);
     }
     if work_off && claim.applications == Switch::Off && claim.switch == Switch::On {
@@ -103,6 +112,39 @@ pub(crate) async fn claim_in(
         ),
     )
     .await
+}
+
+async fn offer_follow(
+    conn: &mut PgConnection,
+    (device, claim, client): (DeviceId, &Claim, ClientAddr),
+    (offer, operator_off): (
+        Option<(super::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+        bool,
+    ),
+) -> Result<Option<Claimed>, Error> {
+    let Some((follows, signer, enabled)) = offer else {
+        return Ok(None);
+    };
+    Ok(follows
+        .offer(
+            conn,
+            (device, &signer, client),
+            (claim, enabled && !operator_off),
+        )
+        .await?
+        .map(|host| Claimed::Host(Box::new(host))))
+}
+
+fn without_unconfirmed_overrides(claim: &Claim, confirmed: bool) -> Option<Claim> {
+    if claim.types.iter().any(|kind| kind.is_catalogue_override())
+        && (!confirmed || !super::catalogue_overrides::capability(claim))
+    {
+        let mut offer = claim.clone();
+        offer.types.retain(|kind| !kind.is_catalogue_override());
+        Some(offer)
+    } else {
+        None
+    }
 }
 
 async fn record_offer(

@@ -4,8 +4,10 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import type { ApiKey, ApiKeysApi } from './api';
   import KeySecret from './KeySecret.svelte';
+  import HistoryGrantFields from './history/HistoryGrantFields.svelte';
+  import { emptyHistoryGrant } from './history/grants';
   import { shownDate } from './listing';
-  import { checkNewKey, createFailure, dayText, emptyForm, EXPIRY_CHOICES, expiryOf, latestExpiry, MADE_FOR, SCOPES, type NewKeyProblem } from './new-key';
+  import { checkNewKey, createFailure, dayText, emptyForm, EXPIRY_CHOICES, expiryOf, grantFailure, latestExpiry, MADE_FOR, SCOPES, type NewKeyProblem } from './new-key';
 
   interface Props {
     api: Pick<ApiKeysApi, 'create'>;
@@ -34,6 +36,20 @@
   const nameProblem = $derived(problems.find((problem) => problem.field === 'name')?.message ?? '');
   const madeForProblem = $derived(problems.find((problem) => problem.field === 'madeFor')?.message ?? '');
   const expiryProblem = $derived(problems.find((problem) => problem.field === 'expiry')?.message ?? '');
+  const configurationProblem = $derived(problems.find((problem) => problem.field === 'configuration')?.message ?? '');
+  const historyProblem = $derived(problems.find((problem) => problem.field === 'history')?.message ?? '');
+
+  function toggleHistory(enabled: boolean): void {
+    form.applicationHistory = enabled;
+    form.grants = enabled ? [emptyHistoryGrant(1)] : [];
+    problems = problems.filter((problem) => problem.field !== 'history');
+  }
+
+  function toggleConfiguration(enabled: boolean): void {
+    form.applicationConfiguration = enabled;
+    form.configurationGrants = enabled ? [emptyHistoryGrant(1)] : [];
+    problems = problems.filter((problem) => problem.field !== 'configuration');
+  }
 
   async function submit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -50,7 +66,7 @@
     const result = await api.create(checked.input);
     busy = false;
     if (!result.ok) {
-      failure = createFailure(result.error);
+      failure = grantFailure(checked.input, result.error) ?? createFailure(result.error);
       return;
     }
     onCreated(result.value.key);
@@ -84,13 +100,17 @@
           <legend>Scope</legend>
           {#each SCOPES as scope (scope.id)}
             <label><input type="radio" name="{ids}-scope" value={scope.id} bind:group={form.scope}
-              onchange={() => { if (scope.id === 'READ') form.deviceLease = false; }} /> {scope.label} <small>{scope.hint}</small></label>
+              onchange={() => { if (scope.id === 'READ') { form.deviceLease = false; form.hostingRequest = false; form.hostingRouteRequest = false; form.hostingRouteRemovalRequest = false; form.catalogueOverrideRequest = false; toggleHistory(false); toggleConfiguration(false); } }} /> {scope.label} <small>{scope.hint}</small></label>
           {/each}
         </fieldset>
         {#if form.scope === 'WRITE'}
           <fieldset class="choice">
             <legend>Permissions</legend>
             <label><input type="checkbox" bind:checked={form.deviceLease} /> Lease test devices</label>
+            <label><input type="checkbox" bind:checked={form.hostingRequest} /> Prepare and follow Hosting requests</label>
+            <label><input type="checkbox" bind:checked={form.hostingRouteRequest} /> Prepare and follow private route requests</label>
+            <label><input type="checkbox" bind:checked={form.hostingRouteRemovalRequest} /> Prepare and follow route removal requests</label>
+            <label><input type="checkbox" bind:checked={form.catalogueOverrideRequest} /> Prepare and follow Catalogue override requests</label>
           </fieldset>
         {/if}
         <!-- Nothing is chosen at first: the operator must say who uses the key (LOG-015). -->
@@ -104,11 +124,32 @@
         >
           <legend id="{ids}-madeFor-label">Used by</legend>
           {#each MADE_FOR as user, index (user.id)}
-            <label><input id={index === 0 ? `${ids}-madeFor` : undefined} type="radio" name="{ids}-made-for" value={user.id} required bind:group={form.madeFor} /> {user.label}</label>
+            <label><input id={index === 0 ? `${ids}-madeFor` : undefined} type="radio" name="{ids}-made-for" value={user.id} required bind:group={form.madeFor} onchange={() => { if (user.id !== 'AGENT') { toggleHistory(false); toggleConfiguration(false); } }} /> {user.label}</label>
           {/each}
           <small id="{ids}-madeFor-hint">Cannot change later.</small>
           <small id="{ids}-madeFor-problem" class="problem">{madeForProblem}</small>
         </fieldset>
+        {#if form.scope === 'WRITE' && form.madeFor === 'AGENT'}
+          <HistoryGrantFields
+            id="{ids}-history"
+            enabled={form.applicationHistory ?? false}
+            rows={form.grants ?? []}
+            problem={historyProblem}
+            onToggle={toggleHistory}
+            onRows={(rows) => { form.grants = rows; }}
+          />
+          <HistoryGrantFields
+            id="{ids}-configuration"
+            title="Application configuration"
+            choice="Grant scoped configuration"
+            help="Read recorded restart declarations for selected installations. Configuration must be verified when you create the key. Each grant expires separately and ends if the app is reinstalled."
+            enabled={form.applicationConfiguration ?? false}
+            rows={form.configurationGrants ?? []}
+            problem={configurationProblem}
+            onToggle={toggleConfiguration}
+            onRows={(rows) => { form.configurationGrants = rows; }}
+          />
+        {/if}
         <fieldset class="choice" aria-describedby="{ids}-expiry-problem">
           <legend>Expires</legend>
           {#each EXPIRY_CHOICES as choice (choice.id)}

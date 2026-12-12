@@ -211,3 +211,35 @@ fn host_028_the_readers_of_the_final_form_read_a_value_as_the_check_reads_it() {
     assert_eq!(seconds("1m30s"), Some(90));
     assert_eq!(bytes("512m"), Some(512 << 20));
 }
+
+#[test]
+fn restart_policy_distinguishes_a_missing_retry_limit_and_the_full_unsigned_range() {
+    use crate::forms::{RestartPolicy, restart_policy};
+
+    assert_eq!(restart_policy("no"), Some(RestartPolicy::No));
+    assert_eq!(restart_policy("always"), Some(RestartPolicy::Always));
+    assert_eq!(
+        restart_policy("unless-stopped"),
+        Some(RestartPolicy::UnlessStopped)
+    );
+    assert_eq!(
+        restart_policy("on-failure"),
+        Some(RestartPolicy::OnFailure(None))
+    );
+    assert_eq!(
+        restart_policy("on-failure:000"),
+        Some(RestartPolicy::OnFailure(Some(0)))
+    );
+    assert_eq!(
+        restart_policy("on-failure:18446744073709551615"),
+        Some(RestartPolicy::OnFailure(Some(u64::MAX)))
+    );
+    for invalid in [
+        "on-failure:",
+        "on-failure:-1",
+        "on-failure:18446744073709551616",
+        "no:0",
+    ] {
+        assert_eq!(restart_policy(invalid), None);
+    }
+}

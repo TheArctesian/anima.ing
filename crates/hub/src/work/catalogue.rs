@@ -7,6 +7,7 @@ pub mod graphql;
 mod install;
 mod listing;
 mod model;
+pub(in crate::work) mod overrides;
 mod parts;
 mod profiles;
 #[cfg(test)]
@@ -14,6 +15,8 @@ mod tests;
 
 use std::sync::LazyLock;
 
+pub(crate) use self::environment::files_of;
+pub(in crate::work) use self::environment::filled_environment;
 pub use self::install::{Ask, Install, Refusal, install};
 pub use self::model::{EntryKind, Listed, MarkKind};
 

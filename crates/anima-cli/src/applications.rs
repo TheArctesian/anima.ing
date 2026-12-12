@@ -1,7 +1,11 @@
-//! Read the applications visible in container inventory (H78, HOST-051, CMD-030).
+//! Read application inventory and operator-scoped work history (H78, H82, CMD-030).
 
+pub(crate) mod configuration;
 mod documents;
+pub(crate) mod history;
 pub(crate) mod reading;
+pub(crate) mod removal;
+pub(crate) mod repositories;
 pub(crate) mod rows;
 
 use serde::Serialize;
@@ -26,10 +30,18 @@ pub enum ApplicationCommand {
     List(ListArgs),
     /// Read one exact application selection on one device.
     Show(ShowArgs),
+    /// List repository choices or observe the exact branch SHAs available for a Compose deployment.
+    Repositories(repositories::Repositories),
     /// Queue a managed application to the images kept on its machine. Volumes keep their current data.
     Rollback(back::Back),
     /// Read one image rollback receipt and its observed health. Does not queue another.
     RollbackStatus(back::Status),
+    /// Read the removal impact for a managed application. Changes nothing.
+    RemovePlan(removal::Args),
+    /// Read a managed application’s install, update and removal history with operator authority.
+    History(history::Args),
+    /// Read the recorded restart declarations of one managed installation.
+    Config(configuration::Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -72,6 +84,8 @@ impl ApplicationCommand {
     /// Invalid filters or target, a missing application, or a hub refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Config(args) => args.run(&invocation.hub()?, invocation.output).await,
+            Self::RemovePlan(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::List(args) => {
                 let hub = invocation.hub()?;
                 let filter = Filter {
@@ -90,6 +104,7 @@ impl ApplicationCommand {
                 }
                 Ok(())
             }
+            Self::History(args) => args.run(&invocation.hub()?, &invocation.output).await,
             Self::Show(args) => {
                 let hub = invocation.hub()?;
                 let application = reading::show(&hub, &args.device, &args.selection).await?;
@@ -97,6 +112,7 @@ impl ApplicationCommand {
                     .output
                     .data(&Shown { application }, |found| detail(&found.application))
             }
+            Self::Repositories(args) => args.run(invocation).await,
             Self::Rollback(args) => args.run(invocation).await,
             Self::RollbackStatus(args) => args.run(invocation).await,
         }
@@ -111,6 +127,7 @@ fn table(inventory: &Inventory) -> Table {
         "KIND",
         "STATE",
         "RUNNING",
+        "ADOPTION",
     ]);
     for row in &inventory.applications {
         table.row(vec![
@@ -120,6 +137,7 @@ fn table(inventory: &Inventory) -> Table {
             enum_name(&row.kind).into(),
             Cell::status(&row.state),
             format!("{}/{}", row.running_count, row.container_count).into(),
+            adoption(row).into(),
         ]);
     }
     for error in &inventory.errors {
@@ -130,9 +148,19 @@ fn table(inventory: &Inventory) -> Table {
             "unread".into(),
             error.code.as_str().into(),
             Cell::new(&error.reason),
+            "-".into(),
         ]);
     }
     table
+}
+
+fn adoption(item: &Application) -> &'static str {
+    match (item.kind, item.adopted) {
+        (Kind::Project, Some(true)) => "Adopted at machine",
+        (Kind::Project, Some(false)) => "Not adopted",
+        (Kind::Project, None) => "Unknown",
+        _ => "-",
+    }
 }
 
 fn detail(item: &Application) -> Table {
@@ -142,6 +170,9 @@ fn detail(item: &Application) -> Table {
     table.pair("Device", item.device_id.as_str());
     table.pair("Kind", enum_name(&item.kind));
     table.pair("State", Cell::status(&item.state));
+    if item.kind == Kind::Project {
+        table.pair("Adoption", adoption(item));
+    }
     table.pair(
         "Running",
         format!("{}/{}", item.running_count, item.container_count),

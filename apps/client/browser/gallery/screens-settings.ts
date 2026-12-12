@@ -100,6 +100,24 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
     windowOnly: true,
   },
   {
+    name: 'settings-scoped-application-history',
+    open: async (page) => {
+      await page.goto(`${HUB_ORIGIN}/settings`);
+      await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'API keys', exact: true }).click();
+      await page.getByRole('button', { name: 'Create API key' }).click();
+      const dialog = await openedDialog(page, 'Create API key');
+      await dialog.getByLabel('Name', { exact: true }).fill('charts-history');
+      await dialog.getByRole('radio', { name: /^Write/ }).check();
+      await dialog.getByRole('radio', { name: 'An AI agent' }).check();
+      await dialog.getByRole('checkbox', { name: 'Grant scoped history' }).check();
+      await dialog.getByLabel('Application UUID').fill('a2000000-0000-4000-8000-000000000001');
+      await dialog.getByLabel('Machine UUID').fill('a2000000-0000-4000-8000-000000000002');
+      await dialog.getByLabel('Grant expiry in local time').fill('2027-01-20T18:00');
+      await expect(dialog.getByRole('button', { name: 'Add a pair' })).toBeVisible();
+    },
+    target: (page) => page.getByRole('dialog', { name: 'Create API key' }),
+  },
+  {
     name: 'settings-revoke-key-confirm',
     open: async (page) => {
       await openSettings(page);

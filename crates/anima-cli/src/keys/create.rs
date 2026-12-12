@@ -1,7 +1,8 @@
 //! `anima key create`: the one place an API key's secret is shown (INT-003).
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use serde_json::json;
+use uuid::Uuid;
 
 use super::documents::{KeyCreate, key_create};
 use super::expiry;
@@ -22,10 +23,16 @@ pub struct CreateArgs {
     /// change made with an agent key as the work of an AI agent. It cannot change later.
     #[arg(long = "for", value_enum)]
     made_for: MadeForArg,
-    /// Allow a write key to set device policy or hold a test device lease. Repeat the flag for
-    /// more than one. Grant device-lease from a login or browser session.
+    /// Optional write-key permission. Repeat for more than one. A login or browser
+    /// session can grant device-lease, Hosting and application-history permissions.
     #[arg(long = "permission", value_enum)]
     permissions: Vec<PermissionArg>,
+    /// One application UUID, machine UUID and expiry, joined by slashes. Repeat up to eight times.
+    #[arg(long, value_name = "APP/DEVICE/RFC3339", value_parser = history_scope)]
+    history_scope: Vec<HistoryScope>,
+    /// Grant one exact configuration tuple with a Login or Browser credential. Repeat up to eight times.
+    #[arg(long, value_name = "APP/DEVICE/RFC3339", value_parser = history_scope)]
+    configuration_scope: Vec<HistoryScope>,
     /// When the key stops working: a number of days (90d) or a time (2027-01-31T00:00:00Z),
     /// at most a year from now.
     #[arg(long)]
@@ -43,6 +50,40 @@ enum ScopeArg {
 enum PermissionArg {
     DevicePolicy,
     DeviceLease,
+    HostingRequest,
+    HostingRouteRequest,
+    HostingDomainRequest,
+    HostingRouteRemovalRequest,
+    ApplicationHistory,
+    CatalogueOverrideRequest,
+    ApplicationConfiguration,
+}
+
+#[derive(Clone, Debug)]
+struct HistoryScope {
+    application_id: Uuid,
+    device_id: Uuid,
+    expires_at: DateTime<Utc>,
+}
+
+fn history_scope(value: &str) -> Result<HistoryScope, &'static str> {
+    let mut fields = value.split('/');
+    let (Some(application), Some(device), Some(expiry), None) =
+        (fields.next(), fields.next(), fields.next(), fields.next())
+    else {
+        return Err(
+            "enter an application UUID, machine UUID and RFC3339 expiry separated by slashes",
+        );
+    };
+    Ok(HistoryScope {
+        application_id: application
+            .parse()
+            .map_err(|_| "enter an application UUID")?,
+        device_id: device.parse().map_err(|_| "enter a machine UUID")?,
+        expires_at: DateTime::parse_from_rfc3339(expiry)
+            .map_err(|_| "enter an RFC3339 expiry")?
+            .to_utc(),
+    })
 }
 
 /// K1 `MadeFor` (LOG-015).
@@ -66,13 +107,7 @@ impl CreateArgs {
                 hint: None,
             })?;
         let hub = invocation.hub()?;
-        let input = key_create::ApiKeyInput {
-            name: self.name,
-            scope: self.scope.k1(),
-            made_for: self.made_for.k1(),
-            permissions: self.permissions.iter().map(|p| p.k1()).collect(),
-            expires_at,
-        };
+        let input = self.input(expires_at);
         let created = hub
             .run::<KeyCreate>(key_create::Variables { input })
             .await?
@@ -105,6 +140,37 @@ impl CreateArgs {
         };
         show_once(invocation, &secret, public)
     }
+
+    fn input(self, expires_at: String) -> key_create::ApiKeyInput {
+        key_create::ApiKeyInput {
+            name: self.name,
+            scope: self.scope.k1(),
+            made_for: self.made_for.k1(),
+            permissions: self.permissions.iter().map(|p| p.k1()).collect(),
+            application_history: (!self.history_scope.is_empty()).then(|| {
+                self.history_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationHistoryScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
+            application_configuration: (!self.configuration_scope.is_empty()).then(|| {
+                self.configuration_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationConfigurationScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
+            device_threshold_scope: None,
+            expires_at,
+        }
+    }
 }
 
 /// ", with `DEVICE_POLICY`" for a key that holds a permission; nothing for a key that holds none.
@@ -121,6 +187,15 @@ impl PermissionArg {
         match self {
             Self::DevicePolicy => key_create::KeyPermission::DEVICE_POLICY,
             Self::DeviceLease => key_create::KeyPermission::DEVICE_LEASE,
+            Self::HostingRequest => key_create::KeyPermission::HOSTING_REQUEST,
+            Self::HostingRouteRequest => key_create::KeyPermission::HOSTING_ROUTE_REQUEST,
+            Self::HostingDomainRequest => key_create::KeyPermission::HOSTING_DOMAIN_REQUEST,
+            Self::HostingRouteRemovalRequest => {
+                key_create::KeyPermission::HOSTING_ROUTE_REMOVAL_REQUEST
+            }
+            Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
+            Self::CatalogueOverrideRequest => key_create::KeyPermission::CATALOGUE_OVERRIDE_REQUEST,
+            Self::ApplicationConfiguration => key_create::KeyPermission::APPLICATION_CONFIGURATION,
         }
     }
 }

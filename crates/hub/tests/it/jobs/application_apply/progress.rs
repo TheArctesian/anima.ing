@@ -2,7 +2,7 @@
 use super::{COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Work, hosting, json, report_of};
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn the_installs_of_a_device_list_with_their_step_lines_for_an_operator_only(pool: PgPool) {

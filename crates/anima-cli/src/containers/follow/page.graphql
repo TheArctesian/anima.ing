@@ -1,0 +1,22 @@
+mutation ContainerFollowPage($followId: ID!, $after: String) {
+  pageContainerFollow(followId: $followId, after: $after) {
+    receipt {
+      followId
+      deviceId
+      containerId
+      state
+      expiresAt
+      reason
+    }
+    entries {
+      sequence
+      text
+      cut
+    }
+    gap {
+      reason
+      earliestSequence
+    }
+    nextCursor
+  }
+}

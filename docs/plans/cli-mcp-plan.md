@@ -208,7 +208,7 @@ read key; change commands with a write key).
 | `session command` | `list`, `add`, `remove`, `import <file>`, `export` (RA-051, R-639; not built): the saved commands of the operator, one line each. No command types one into a session: the person does it in a terminal of the client. |
 | `ssh <device>` L | A terminal on the device through the hub (K4 Section 8). The credential stays on the hub. |
 | `files` L | `ls`, `get`, `put` (K4 Section 9) |
-| `web` | `list`, `create`, `update`, `delete`, `suggestion accept\|dismiss`, `accept-certificate` L |
+| `web` | (in `anima_device_get`), `anima_route_list`, `anima_route_get`, and `anima_route_request_status` for the exact requesting credential | `anima_web_interface_create`, `anima_web_interface_update`, `anima_web_interface_delete`, and `anima_route_add` to prepare one pending private route under the dedicated opt-in. A self-hosted operator approves the exact revision in a separate signed-in browser with a fresh code. Direct route changes retain their existing authorization (SF-232, R-384). |
 | `agent` | `status`, `enrol` L, `revoke` L, `need keychain\|none` L (what the daemon waits for from a person; the desktop application sets it by itself, R-364) |
 | `capability` | `list` (`--tool <name>`, `--target <build target>`): the tool inventory of each device (compute plan CAP-020 to CAP-031) |
 | `agents` | `usage` (`--device <id\|name>`, `--source claude-code\|codex`, `--repository <host/owner/name>`, `--since <day>`, `--until <day>`, `--days <1-366>`, `--by device,source,model,repository,day`, repeatable; device and source by default): the sessions, prompts, tool calls and tokens of Claude Code and Codex with an estimate of the cost, which is not the bill of a subscription, and the AIS-024 sentence for a daemon that runs as a system unit (R-135; AIS-020, AIS-021, AIS-024) |
@@ -547,13 +547,13 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 
 | Set | Read | Change |
 | --- | --- | --- |
-| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_profiles` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
+| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_inspect` (H79 ordinary inventory summary), `anima_container_storage`, `anima_container_prune_plan` (H106 cleanup preview), `anima_container_volume`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_profiles`, `anima_catalogue_plan` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
 | `checks` | `anima_check_get` (with heartbeats and uptime) | `anima_check_create`, `anima_check_update`, `anima_check_set_paused`, `anima_check_delete` |
 | `maintenance` | `anima_maintenance_list` | `anima_maintenance_create`, `anima_maintenance_update`, `anima_maintenance_delete`, `anima_maintenance_set_active` |
 | `events` | `anima_events_search`, `anima_audit_list`, `anima_audit_verify` (R-138), `anima_settings_history` (SET-007, R-647; not built) | |
 | `sessions` | `anima_sessions_list` | `anima_session_end`. No command and no tool types the stored password of a device into a terminal (RA-053, R-653): the person taps it in a terminal of the client, and an API key cannot hold a session. No command and no tool sets the pointer and scroll settings of RA-071 (R-646): they are settings of the graphical view of a session, kept in each client, and the command line and MCP show no desktop session. No tool reads or types the saved commands of RA-051 (R-639): no tool types into a session (MCP-006), and a saved command is for a person to type; the command line keeps them (`anima session command`). No command and no tool does the broadcast typing of RA-052: it exists only in the client, which sends the keys of a person on the tunnels that it already holds. |
 | `notifications` | `anima_notifications_overview` (channels with no addresses, settings, deliveries) | `anima_notification_send_test`, `anima_check_set_notifications` |
-| `web` | (in `anima_device_get`), `anima_route_list`, `anima_route_get` (a public name with its proof and state; never its certificate or key) | `anima_web_interface_create`, `anima_web_interface_update`, `anima_web_interface_delete`. `addApplicationRoute`, `checkApplicationRoute` and `removeApplicationRoute` have no tool: publishing a name to the internet is a trust decision (MCP-005), and the hub refuses every API key and asks for a second factor (hosted-applications plan, Section 12, SF-232) |
+| `web` | (in `anima_device_get`), `anima_route_list`, `anima_route_get` (a public name with its proof and state; never its certificate or key), `anima_domain_zones` and `anima_domain_status` (H115 scoped reads), `anima_domain_inspect` (H116 scoped ingress and guidance state), `anima_domain_plan` (H117 scoped manual wildcard preview) | `anima_web_interface_create`, `anima_web_interface_update`, `anima_web_interface_delete`, `anima_domain_connect` (H115 scoped preparation) and `anima_domain_ingress` (H116 scoped manual ingress preparation). Manual ingress selection uses the signed-in Hub browser. `addApplicationRoute`, `checkApplicationRoute` and `removeApplicationRoute` have no tool: publishing a name to the internet is a trust decision (MCP-005), and the hub refuses every API key and asks for a second factor (hosted-applications plan, Section 12, SF-232) |
 | `releases` | `anima_releases_list`, `anima_release_publishing` (PRO-037), `anima_build_log` | `anima_release_create` L, `anima_build_cancel` L |
 | `vpn` | `anima_vpn_status` | `anima_vpn_approve_route` L. None for the removal, the expiry and the rename of a node (VPN-018, R-603): removing and expiring a node are trust decisions (MCP-005), as `revokeLinkDevice` is, and a rename changes DNS names. |
 | `billing` | `anima_billing_plan` (the same facts as `anima billing`; it uses the sign-in of `anima billing login` and starts none; R-845, HM-T68) | None: the plan changes on the page of the account. |
@@ -587,6 +587,17 @@ CPU and memory observation and sample time for each row of the exact device inve
 R-820). This view returns only container ID, name and the typed observation. A null observation
 means there is no current sample for that row. A present observation can omit CPU or the memory
 limit. The ordinary inventory response stays the same.
+
+`anima containers volume <device> <volume> --json` and `anima_container_volume` (H105, read,
+`devices`) agree on the exact reported volume and its consumer IDs. The nullable `volume`
+contains Docker's reported fields plus `useState` and `consumerEvidence`. The count and
+identified consumers are reported separately when they disagree. Full container Details
+keeps its existing operator authorization for mounts.
+Read a cleanup preview with `anima containers prune-plan <device> --class images --class networks --json`
+or `anima_container_prune_plan` in the `devices` set. H106 uses the same K1 storage read.
+Give one or more distinct classes from Containers, Networks and Images. Estimates are for
+the Docker engine and report no local eligibility. R-752 governs the existing operator request.
+
 `anima_container_storage` and `anima_container_networks` (read, tool set `devices`) give the images,
 volumes, Docker disk usage and networks of one device (HOST-020, R-150). The storage tool and
 `anima containers storage <device> --json` give the original `images`, `volumes` and `usage` lists plus
@@ -617,6 +628,20 @@ and it reaches no machine. `anima_catalogue_profiles` (read, tool set `devices`;
 R-786, AOS-051 of [spare-computer-os.md](../proposals/spare-computer-os.md)) lists the GPU
 hardware profiles of Anima OS with their facts and the fixed text that each is for Anima OS only
 (`anima catalogue profiles`); it takes and returns no secret, decides no trust and changes no device.
+H73 adds `anima_catalogue_plan` (read, tool set `devices`; CLI `anima catalogue plan ENTRY DEVICE`).
+It reads the exact shipped recipe revision and selected machine through existing K1 queries. The
+report gives image digests, named volumes, bind mount count, environment variable names, reported
+published-port overlaps and the dated Compose advertisement. The default request retains its
+recipe-level refusal. Machine policy, final paths and host sockets remain unknown, and an install
+requires its separate authorization and request.
+
+H74 adds explicit preparation to `anima catalogue install ID --device DEVICE --request` and
+`anima_catalogue_install` with `request: true`. The command accepts `--recipe-revision`; the
+tool accepts `recipeRevision`. They can pin the revision from the advisory plan or read the
+current revision. Only the tested default install uses this mode, with the existing
+`HOSTING_REQUEST` permission and separate browser approval. Follow the returned request ID
+with `anima hosting status` or `anima_hosting_status`. The direct install path keeps its
+original result and authority, including the browser-only shell refusal.
 No tool returns the details of a container
 (`containerDetail`, HOST-017): the command, the labels and the health-check command can hold a
 secret as the environment can (MCP-004), so the root is closed to every API key and only
@@ -628,6 +653,8 @@ It accepts operator-authored Compose and environment files, which can hold secre
 The operator submits them through Hosting or `anima containers apply` with a login.
 `anima_application_back` (change, tool set `devices`) queues the way back of a managed application to its kept images, and `anima_application_back_status` (read) gives its state, its health and `dataNotRestored` (task H19, HOST-032): K10 Section 6.4.12 lets an API key or an MCP tool ask, because it pulls nothing and deletes nothing. The command is `anima containers back` and `back-status`.
 `anima_application_remove_status` (read, tool set `devices`) gives the state of a removal of a managed application and what it removed. `Mutation.queueApplicationRemove` has no MCP tool (task H6, K10 Section 6.4.8): with `volumes` it deletes the data of the application, and the hub refuses each API key. The operator removes an application with `anima containers remove` and a login.
+`anima_application_config` (read, tool set `devices`, H89) and `anima application config APP --device DEVICE` read the recorded restart declaration, version and receipt time for the exact installation. The Hub allows a sign-in, a linked command-line session with a current parent, or an Agent WRITE key with an independent current configuration grant. Key creation uses `--permission application-configuration --configuration-scope APP/DEVICE/RFC3339` from a Login or Browser credential. The browser keys form offers the same exact scope.
+
 `anima_application_source` (read, tool set `devices`) gives where the Compose file of a managed application comes from: the repository, the path, the branch, the applied commit, how it follows the branch and a commit that waits or is held. It returns no file text. `Mutation.queueApplicationApplyFromRepository`, `Mutation.setApplicationFollow` and `Mutation.applyPendingSource` have no MCP tool (task H23, R-760): they choose what a machine runs, and the hub refuses each API key. The operator uses `anima containers apply --from`, `apply-follow` and `apply-pending` with a login.
 
 `anima_adopted_apply_status` (read, tool set `devices`) gives the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine (task H16, R-823). `Mutation.queueAdoptedApply` has no MCP tool (R-823): the hub accepts only a login, a browser token or the `anima` login token. The operator runs `anima containers adopted` and `anima containers adopted-status`.

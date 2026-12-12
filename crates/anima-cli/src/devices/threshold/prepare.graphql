@@ -1,0 +1,5 @@
+mutation DeviceThresholdPrepare($input: DeviceThresholdProposalInput!) {
+  prepareDeviceThresholdChange(input: $input) {
+    id deviceId ruleId ruleRevision revision operation state expiresAt
+  }
+}

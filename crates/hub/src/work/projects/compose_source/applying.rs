@@ -4,14 +4,14 @@
 
 use sqlx::PgPool;
 
-use super::{Error, environment, model::Source, store};
+use super::{Error, environment, model::Source, reading::FetchedCompose, store};
 use crate::{
     clock::Clock,
     fleet::{
         credentials::{Secret, Vault},
         events::Bus,
     },
-    work::jobs::{self, ApplicationFiles, Job, Queue},
+    work::jobs::{self, ApplicationFiles, Job, Queue, repository_source::RepositoryApply},
 };
 
 /// Who asks for the apply.
@@ -62,13 +62,16 @@ pub(super) async fn installed(db: &PgPool, source: &Source) -> Result<bool, Erro
 pub(super) async fn at_commit(
     parts: Parts<'_>,
     source: &Source,
-    (commit, text): (&str, String),
+    (commit, fetched): (&str, FetchedCompose),
     by: By,
 ) -> Result<Option<Job>, Error> {
     let now = parts.clock.now();
-    let variables: Vec<String> = compose_rules::referenced(&text).into_iter().collect();
+    let variables: Vec<String> = compose_rules::referenced(&fetched.text)
+        .into_iter()
+        .collect();
+    let provenance = provenance(source, commit, fetched.exact_path);
     let files = ApplicationFiles {
-        compose: Secret::from(text),
+        compose: Secret::from(fetched.text),
         environment: opened(parts.vault, source)?,
     };
     if !store::advance(
@@ -86,12 +89,17 @@ pub(super) async fn at_commit(
         bus: parts.bus,
     };
     let target = (source.application, source.device, source.pull, source.keep);
-    let queued = match by {
-        By::Operator(asker) => {
-            jobs::enqueue_application_apply((queue, parts.vault), target, files, (asker, now)).await
-        }
-        By::Hub => jobs::enqueue_followed_apply((queue, parts.vault), target, files, now).await,
+    let asker = match by {
+        By::Operator(asker) => Some(asker),
+        By::Hub => None,
     };
+    let queued = jobs::enqueue_repository_apply(
+        (queue, parts.vault),
+        target,
+        (files, provenance),
+        (asker, now),
+    )
+    .await;
     match queued {
         Ok(job) => Ok(Some(job)),
         Err(error) => {
@@ -103,4 +111,16 @@ pub(super) async fn at_commit(
             Err(Error::Queue(error))
         }
     }
+}
+
+pub(super) fn provenance<'a>(
+    source: &'a Source,
+    commit: &'a str,
+    exact_path: bool,
+) -> Option<RepositoryApply<'a>> {
+    exact_path.then_some(RepositoryApply {
+        repository: source.repository,
+        path: &source.path,
+        commit,
+    })
 }

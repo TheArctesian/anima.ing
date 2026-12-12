@@ -20,6 +20,9 @@ pub struct LogsArgs {
     /// Print the time Docker took each line before it.
     #[arg(long, short = 't')]
     timestamps: bool,
+    /// Keep snapshot lines containing this literal text, ignoring case.
+    #[arg(long, value_name = "TEXT")]
+    contains: Option<String>,
 }
 
 impl LogsArgs {
@@ -37,7 +40,14 @@ impl LogsArgs {
             container_id,
             lines: self.lines,
         };
-        let log = hub.run::<ContainerLogRead>(variables).await?.container_log;
+        let mut log = hub.run::<ContainerLogRead>(variables).await?.container_log;
+        if let Some(contains) = self.contains {
+            let wanted = contains.trim().to_lowercase();
+            if !wanted.is_empty() {
+                log.lines
+                    .retain(|line| line.text.to_lowercase().contains(&wanted));
+            }
+        }
         if invocation.output.json() {
             return invocation.output.data(&log, |_| Table::record());
         }

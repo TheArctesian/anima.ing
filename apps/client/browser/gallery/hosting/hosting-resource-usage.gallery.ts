@@ -139,7 +139,7 @@ for (const mode of modes) {
     await page.screenshot({ path: `${SHOTS}${mode.folder}.png` });
 
     const port = web.getByText('0.0.0.0:8080->80/tcp', { exact: true });
-    await port.scrollIntoViewIfNeeded();
+    await port.evaluate((element) => { element.scrollIntoView({ block: 'center' }); });
     await expect(port).toBeInViewport();
     await page.screenshot({ path: `${SHOTS}${mode.folder}-member.png` });
 

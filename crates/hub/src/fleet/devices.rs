@@ -160,6 +160,15 @@ pub async fn lock(conn: &mut PgConnection, id: DeviceId) -> Result<(), Error> {
     store::lock_device(conn, id).await
 }
 
+/// Lock a device and read the revision used by a Hosting approval.
+pub(crate) async fn lock_hosting_revision(
+    conn: &mut PgConnection,
+    id: DeviceId,
+) -> Result<chrono::DateTime<chrono::Utc>, Error> {
+    lock(conn, id).await?;
+    Ok(store::fetch(conn, id).await?.updated_at)
+}
+
 /// The address of the device, read in the caller's transaction.
 ///
 /// # Errors
@@ -179,6 +188,17 @@ pub async fn lock_metrics_source(
     id: DeviceId,
 ) -> Result<MetricsSource, Error> {
     store::lock_metrics_source(conn, id).await
+}
+
+/// Reads the exact threshold source generation under the device lock (H125).
+///
+/// # Errors
+/// `NotFound` for a removed device, or `Database` if it could not be read.
+pub async fn threshold_source_generation(
+    conn: &mut PgConnection,
+    id: DeviceId,
+) -> Result<uuid::Uuid, Error> {
+    store::threshold_source_generation(conn, id).await
 }
 
 /// Sets the device's metrics source to `daemon` in the caller's transaction, which stops SSH

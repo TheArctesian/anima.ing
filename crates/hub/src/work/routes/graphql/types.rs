@@ -7,6 +7,7 @@
 
 use async_graphql::{Enum, ID, InputObject, Object};
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 
 use crate::work::routes::{
     Added, Route, Waits,
@@ -14,9 +15,9 @@ use crate::work::routes::{
     proof::{Proof, ProofRule, record_name, record_value},
 };
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteKind")]
-pub(super) enum KindValue {
+pub(in crate::work) enum KindValue {
     Web,
     Redirect,
     TcpStream,
@@ -45,9 +46,9 @@ impl From<KindValue> for Kind {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteAccess")]
-pub(super) enum AccessValue {
+pub(in crate::work) enum AccessValue {
     Public,
     Private,
 }
@@ -70,21 +71,32 @@ impl From<AccessValue> for Access {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteProof")]
-pub(super) enum ProofValue {
+pub(in crate::work) enum ProofValue {
     Waiting,
     Proven,
     Lost,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Enum)]
+#[derive(Clone, Copy, PartialEq, Eq, Enum, Serialize, Deserialize)]
 #[graphql(name = "ApplicationRouteWait")]
-pub(super) enum WaitValue {
+pub(in crate::work) enum WaitValue {
     Proof,
     MachineConsent,
     ApplicationRecord,
     Certificate,
+}
+
+impl From<Waits> for WaitValue {
+    fn from(waits: Waits) -> Self {
+        match waits {
+            Waits::Proof => Self::Proof,
+            Waits::MachineConsent => Self::MachineConsent,
+            Waits::ApplicationRecord => Self::ApplicationRecord,
+            Waits::Certificate => Self::Certificate,
+        }
+    }
 }
 
 /// A route with what its fields need: the rule of the proof and the time of the read.
@@ -179,12 +191,7 @@ impl RouteView {
     }
 
     async fn waits_for(&self) -> Option<WaitValue> {
-        self.route.waits(self.now).map(|waits| match waits {
-            Waits::Proof => WaitValue::Proof,
-            Waits::MachineConsent => WaitValue::MachineConsent,
-            Waits::ApplicationRecord => WaitValue::ApplicationRecord,
-            Waits::Certificate => WaitValue::Certificate,
-        })
+        self.route.waits(self.now).map(Into::into)
     }
 
     async fn checked_at(&self) -> Option<DateTime<Utc>> {

@@ -1,0 +1,5 @@
+mutation StartContainerFollow($device: ID!, $container: ID!, $request: ID!, $tail: Int!) {
+  startContainerFollow(deviceId: $device, containerId: $container, requestId: $request, tail: $tail) {
+    followId deviceId containerId state expiresAt reason
+  }
+}

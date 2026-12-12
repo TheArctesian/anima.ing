@@ -6,7 +6,7 @@ import { fakeCalls as fakeRoutes, route } from '$lib/application-routes/tests/ro
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubResult } from '$lib/hub/hub';
-import type { DeviceMetricsView } from '$lib/metrics/api';
+import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
 import { NVIDIA, point, series } from '$lib/metrics/metrics.fixture';
 import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
 import { fakeHosting, type FakeHosting } from '../hosting.fixture';
@@ -43,6 +43,7 @@ let hosting: FakeHosting;
 let copies: FakeCopies;
 let hour: HubResult<DeviceMetricsView | null>;
 const asked: string[] = [];
+const ranges: MetricRange[] = [];
 
 beforeEach(() => {
   installAnimations();
@@ -50,6 +51,7 @@ beforeEach(() => {
   copies = fakeCopies();
   hour = { ok: true, value: HOUR };
   asked.length = 0;
+  ranges.length = 0;
 });
 
 afterEach(async () => {
@@ -65,8 +67,9 @@ async function settle(): Promise<void> {
 
 async function open(id = 'm-pop'): Promise<MachinePageStore> {
   const metrics = {
-    series: (deviceId: string) => {
+    series: (deviceId: string, range: MetricRange) => {
       asked.push(deviceId);
+      ranges.push(range);
       return Promise.resolve(hour);
     },
   };
@@ -115,6 +118,24 @@ it('HSE-018: the tiles give processor, memory, the disk of the reading and VRAM 
     'Disk / | 91 % | Peak in the last hour · 94 %',
     'VRAM | 33 % | Peak in the last hour · 36 %',
   ]);
+});
+
+it('H67: range changes use the selected machine, expose the aggregation bucket and keep missing readings unknown', async () => {
+  await open();
+  hour = { ok: true, value: { ...HOUR, series: [
+    series('NETWORK_IN_BPS', 'eth0', [point(at(70), 5_000), point(at(1), 8_000)]),
+    series('GPU_POWER_W', 'GPU 0', [point(at(70), 125), point(at(1), 140)], 0),
+  ] } };
+  button('24 hours')?.click();
+  await settle();
+  expect(asked).toEqual(['m-pop', 'm-pop']);
+  expect(ranges).toEqual(['HOUR', 'DAY']);
+  const metrics = document.querySelector('[aria-labelledby="hosting-machine-metrics"]');
+  expect(metrics?.textContent).toContain('10-minute buckets');
+  expect(metrics?.textContent).toContain('Network eth0');
+  expect(metrics?.textContent).toContain('140 W');
+  expect(metrics?.textContent).toContain('Disk usage unavailable');
+  expect(metrics?.textContent).not.toContain('GPU power unavailable');
 });
 
 it('HSE-018: a machine with no metrics says so in place of the tiles, and a failed read gives the words of the hub', async () => {
@@ -185,4 +206,74 @@ it('HSE-018: a device that cannot host says why, and nothing else is read', asyn
   expect(document.body.textContent).toContain(NOT_A_MACHINE);
   expect(asked).toEqual([]);
   expect(hosting.containersAsked).toEqual([]);
+});
+
+
+it('H68 describes disabled SSH on the exact machine without probing Docker', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'UP',
+    setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('SSH is turned off for this device.');
+  expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings&section=ssh"]')?.textContent).toBe('Open SSH settings');
+  expect(readiness?.textContent).toContain('Not checked');
+  expect(readiness?.textContent).toContain('Recently advertised');
+  expect(hosting.containersAsked).toEqual([]);
+  expect(hosting.storageAsked).toEqual([]);
+  expect(document.querySelector('a[href$="/devices/m-pop"]')).not.toBeNull();
+});
+
+it('H68 reads Docker once for an explicitly selected down machine with saved SSH setup', async () => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'm-pop', name: 'pop-os', state: 'DOWN',
+    setup: { enabled: true, credentialStored: true, acceptedHostKey: true } }] });
+  await open();
+  const readiness = document.querySelector('section[aria-labelledby="readiness"]');
+  expect(readiness?.textContent).toContain('Docker readable');
+  expect(hosting.containersAsked).toEqual(['m-pop']);
+  expect(hosting.storageAsked).toEqual(['m-pop']);
+  expect(section('applications')?.textContent).toContain('watchtower');
+  expect(section('volumes')?.textContent).toContain('old-photos');
+});
+
+it('H57/H68 shares one selected-machine read when switching resource use and refreshing', async () => {
+  const requests = vi.spyOn(hosting, 'containers');
+  await open();
+  expect(requests.mock.calls).toEqual([['m-pop', false]]);
+
+  const usage = button('Resource use');
+  usage?.click();
+  await settle();
+  expect(usage?.getAttribute('aria-pressed')).toBe('true');
+  expect(requests.mock.calls).toEqual([['m-pop', false], ['m-pop', true]]);
+  expect(section('volumes')?.textContent).toContain('old-photos');
+
+  usage?.click();
+  await settle();
+  expect(usage?.getAttribute('aria-pressed')).toBe('false');
+  expect(requests).toHaveBeenCalledTimes(2);
+  const refresh = [...(section('applications')?.querySelectorAll('button') ?? [])]
+    .find((control) => control.textContent.trim() === 'Refresh');
+  refresh?.click();
+  await settle();
+  expect(requests.mock.calls).toEqual([['m-pop', false], ['m-pop', true], ['m-pop', false]]);
+});
+
+it('H70 links workloads to their exact section, and carries the selected machine into model fit', async () => {
+  await open();
+  const workloads = document.querySelector('nav[aria-labelledby="machine-workloads"]');
+  expect(workloads?.querySelector('a[href$="?device=m-pop"]')?.textContent).toBe('Check model fit here');
+  const links = [...(workloads?.querySelectorAll('li a') ?? [])];
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['#machine-applications', '#machine-models', '#machine-volumes', '#machine-routes']);
+  expect(links.at(-1)?.querySelector('strong')?.textContent).toBe('1');
+  expect(document.querySelector('#machine-routes')?.getAttribute('tabindex')).toBe('-1');
+});
+
+it('H70 distinguishes unreadable storage from an observed empty machine workload', async () => {
+  hosting.storage = () => Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'Volume inventory refused.' } });
+  hosting.containers = () => Promise.resolve({ ok: true, value: [] });
+  await open();
+  const workloads = document.querySelector('nav[aria-labelledby="machine-workloads"]');
+  expect(workloads?.querySelector('a[href="#machine-applications"] strong')?.textContent).toBe('0');
+  expect(workloads?.querySelector('a[href="#machine-volumes"] strong')?.textContent).toBe('Unavailable');
+  expect(section('volumes')?.textContent).toContain('Volume inventory refused.');
 });

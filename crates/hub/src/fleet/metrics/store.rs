@@ -18,6 +18,7 @@ pub(super) use gpus::{Discovery, gpus, replace_gpus, write_gpus};
 pub(super) use hardware::{hardware, hardware_for, write_hardware};
 pub(super) use inventory::{inventories, write_inventory};
 pub(super) use latest::latest;
+pub(super) use points::threshold;
 pub(super) use points::{PointValue, add_points, created_series};
 pub(super) use record::{add_series, record};
 pub(super) use retention::{

@@ -1,11 +1,14 @@
 //! The K1 API key types and the work behind `apiKeys`, `createApiKey` and `revokeApiKey`. The
-//! root fields themselves are in `access::graphql`. Only a login or browser identity may use
-//! them: the backstop refuses an API key before any resolver, and each resolver asks again
-//! (D-23, WP-43 A-6).
+//! root fields themselves are in `access::graphql`. The backstop refuses API keys before any
+//! resolver runs (D-23, WP-43 A-6).
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
+
+mod issuer;
+
+use issuer::{scoped_issuer, threshold_issuer, threshold_profile, validate_scope_deadlines};
 
 use async_graphql::{
     Context, Enum, Error as GraphQlError, ErrorExtensions as _, ID, InputObject, Object, Result,
@@ -13,14 +16,19 @@ use async_graphql::{
 };
 use chrono::{DateTime, Utc};
 
-use super::{ApiKey, Created, Error, Wanted, create, list, revoke};
+use std::sync::Arc;
+
+use super::{
+    ApiKey, Created, Error, InstallationScopes, Wanted, configuration, create, device_threshold,
+    history, list, revoke,
+};
 use crate::{
-    api_errors::{ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool},
+    api_errors::{
+        ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool, schema_dependency,
+    },
+    clock::Clock,
     fleet::{
-        access::{
-            Error as AccessError, MadeFor, Permission, Scope, TokenKind, guard::operator_only,
-            login,
-        },
+        access::{Error as AccessError, MadeFor, Permission, Scope, guard::operator_only, login},
         events::Trail,
     },
     ids::ApiKeyId,
@@ -98,6 +106,43 @@ impl ApiKey {
     async fn last_used_at(&self) -> Option<DateTime<Utc>> {
         self.last_used_at
     }
+
+    /// Original application and device scopes granted to this key (H82).
+    async fn application_history(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<history::ApplicationHistoryScope>> {
+        if !self.permissions.contains(&Permission::ApplicationHistory) {
+            return Ok(Vec::new());
+        }
+        let owner = operator_only(ctx, "apiKeys")?
+            .operator()
+            .ok_or_else(|| AccessError::Unauthenticated.into_graphql())?
+            .id;
+        history::scopes(pool(ctx)?, (self.id, owner))
+            .await
+            .map_err(to_graphql)
+    }
+
+    /// Original application configuration scopes granted to this key (H89).
+    async fn application_configuration(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<configuration::ApplicationConfigurationScope>> {
+        if !self
+            .permissions
+            .contains(&Permission::ApplicationConfiguration)
+        {
+            return Ok(Vec::new());
+        }
+        let owner = operator_only(ctx, "apiKeys")?
+            .operator()
+            .ok_or_else(|| AccessError::Unauthenticated.into_graphql())?
+            .id;
+        configuration::scopes(pool(ctx)?, (self.id, owner))
+            .await
+            .map_err(to_graphql)
+    }
 }
 
 /// K1 `ApiKeyCreated`. No `Debug`: it holds the secret.
@@ -126,6 +171,11 @@ pub struct ApiKeyInput {
     /// token grants one, and only to a key with the scope `WRITE` (R-335).
     #[graphql(default)]
     permissions: Vec<Permission>,
+    /// Exact verified applications and machines for an opted-in agent key (H82).
+    application_history: Option<Vec<history::ApplicationHistoryScopeInput>>,
+    application_configuration: Option<Vec<configuration::ApplicationConfigurationScopeInput>>,
+    /// One exact disposable device and expiry for an opted-in H125 agent key.
+    device_threshold_scope: Option<device_threshold::DeviceThresholdScopeInput>,
     /// Required; at most one year from now (D-23).
     expires_at: DateTime<Utc>,
 }
@@ -145,11 +195,7 @@ pub(in crate::fleet::access) async fn create_api_key(
     input: ApiKeyInput,
 ) -> Result<ApiKeyCreated> {
     let identity = operator_only(ctx, "createApiKey")?;
-    if input.permissions.contains(&Permission::DeviceLease)
-        && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
-    {
-        return Err(AccessError::KindRefused.into_graphql());
-    }
+    issuer::require_permission_issuer(identity.kind(), &input.permissions)?;
     let wanted = Wanted {
         name: input.name,
         scope: input.scope.into(),
@@ -157,12 +203,50 @@ pub(in crate::fleet::access) async fn create_api_key(
         permissions: input.permissions,
         expires_at: input.expires_at,
     };
+    let history = history::checked(&wanted, input.application_history).map_err(to_graphql)?;
+    let configuration =
+        configuration::checked(&wanted, input.application_configuration).map_err(to_graphql)?;
+    let threshold =
+        device_threshold::checked(&wanted, input.device_threshold_scope).map_err(to_graphql)?;
     let trail = Trail::from_context(ctx)?;
     let bytes = login::random().map_err(AccessError::into_graphql)?;
+    let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?.as_ref();
     let mut tx = begin(ctx).await?;
-    let created = create(&mut tx, trail, &wanted, bytes)
-        .await
-        .map_err(to_graphql)?;
+    let issuer = (identity.hosting_requester(), trail.operator());
+    let scopes = (history.as_slice(), configuration.as_slice());
+    let issuer_until = scoped_issuer(&mut tx, issuer, scopes, clock).await?;
+    let threshold_issuer_until =
+        threshold_issuer(&mut tx, issuer, (threshold.as_ref(), issuer_until), clock).await?;
+    let threshold_binding = threshold_profile(ctx, &mut tx, threshold.as_ref()).await?;
+    let threshold = threshold.zip(threshold_binding);
+    let created = create(
+        &mut tx,
+        trail,
+        (&wanted, bytes),
+        (
+            InstallationScopes {
+                history: &history,
+                configuration: &configuration,
+                issuer_until,
+            },
+            clock,
+        ),
+    )
+    .await
+    .map_err(to_graphql)?;
+    if let Some((ref grant, ref binding)) = threshold {
+        grant
+            .insert(&mut tx, (created.key.id, issuer.1, binding.generation))
+            .await
+            .map_err(to_graphql)?;
+    }
+    validate_scope_deadlines(&mut tx, issuer, scopes, (clock, wanted.expires_at)).await?;
+    issuer::validate_threshold_deadline(
+        threshold,
+        clock,
+        wanted.expires_at,
+        threshold_issuer_until,
+    )?;
     commit(tx).await?;
     Ok(ApiKeyCreated(created))
 }

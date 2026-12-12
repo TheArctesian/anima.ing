@@ -98,6 +98,45 @@ impl Vault {
         &self.key_id
     }
 
+    pub(crate) fn application_history_cursors(&self) -> Self {
+        let key = self.application_history_key(b"anima/application-history/cursor-key/v1");
+        Self::from_key(Zeroizing::new(key))
+    }
+
+    pub(crate) fn application_history_summary_id(&self, bound: &[u8]) -> ring::hmac::Tag {
+        let key =
+            Zeroizing::new(self.application_history_key(b"anima/application-history/id-key/v1"));
+        ring::hmac::sign(&ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &*key), bound)
+    }
+
+    fn application_history_key(&self, purpose: &[u8]) -> [u8; KEY_LEN] {
+        let key = ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &*self.key);
+        ring::hmac::sign(&key, purpose)
+            .as_ref()
+            .try_into()
+            .expect("HMAC-SHA256 yields 32 bytes")
+    }
+
+    /// Authenticate a canonical H113 review under a key derived for this purpose alone.
+    pub(crate) fn route_removal_authenticator(&self, payload: &[u8]) -> ring::hmac::Tag {
+        use ring::hmac::{HMAC_SHA256, Key, sign};
+        let root = Key::new(HMAC_SHA256, self.key.as_slice());
+        let derived = sign(&root, b"anima/hosting/route-removal/review-key/v1");
+        let key = Key::new(HMAC_SHA256, derived.as_ref());
+        sign(&key, payload)
+    }
+
+    /// Authenticate the exact disposable threshold review under its own purpose-derived key.
+    pub(crate) fn threshold_review_authenticator(&self, payload: &[u8]) -> ring::hmac::Tag {
+        let key = Zeroizing::new(
+            self.application_history_key(b"anima/hosting/device-threshold/review-key/v1"),
+        );
+        ring::hmac::sign(
+            &ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &*key),
+            payload,
+        )
+    }
+
     fn cipher(&self) -> XChaCha20Poly1305 {
         XChaCha20Poly1305::new((&*self.key).into())
     }
