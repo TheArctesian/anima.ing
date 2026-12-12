@@ -11325,3 +11325,25 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-NEW-h115manualconnection — Manual domain selection from Anima Nightly (H115)
+
+Status: Open. Related: H115 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), OD-HOST-72,
+and [Hosting requests](../contracts/hosting-requests.md).
+
+Use Anima Nightly with the H115 client and an isolated Hub running the matching version. Sign in to
+the test Hub from Nightly and separately in a system browser with the browser operator account.
+Use the reserved DNS name `example.test` and stop at the pending proof screen.
+
+1. In Nightly open Hosting, then Routes. Select Connect a domain, enter `example.test`, and press
+   Prepare manual connection. Expected: the normal Nightly sidebar remains in place and
+   Review in browser is available.
+2. Open Review in browser. Expected: the system browser opens the same Hub at the request path.
+   The review shows the exact proposed zone `example.test` and its confirmation button.
+3. Confirm the manual zone. Expected: the entered zone is still `example.test` and the browser
+   reports Waiting for DNS proof. Return to Connect a domain and check the zone is listed there.
+4. Refresh the Manual zones list in Nightly. Expected: the original requester sees the same zone
+   waiting for DNS proof. For a request prepared using the CLI or MCP, use that same credential
+   to check the request ID and pending proof state.
+
+Result: Open.
