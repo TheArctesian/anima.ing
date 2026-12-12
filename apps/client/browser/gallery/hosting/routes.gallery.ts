@@ -90,7 +90,8 @@ for (const mode of MODES) {
     const rows = inventory.routes.map((each) => each.id === redirect.id && each.redirectTo !== null ? { ...each, redirectTo: `https://${target.name}/library` } : each);
     const mutations = await injectInventory(page, rows, target.id);
     await page.goto(`${HUB_ORIGIN}/hosting/routes`);
-    await page.getByRole('button', { name: new RegExp(target.name) }).press('Enter');
+    const targetRow = page.getByRole('button').filter({ has: page.getByText(target.name, { exact: true }) });
+    await targetRow.press('Enter');
     await page.getByRole('button', { name: 'Remove route', exact: true }).press('Enter');
     const dialog = page.getByRole('dialog', { name: `Remove ${target.name}?` });
     await expect(dialog).toContainText('DNS and tunnel configuration stay in place');
@@ -104,7 +105,7 @@ for (const mode of MODES) {
     await dialog.getByRole('button', { name: 'Remove route' }).press('Enter');
     await expect(page.getByText(`Removed the route for ${target.name} (${target.id}).`, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(redirect.name) })).toBeVisible();
-    await expect(page.getByRole('button', { name: new RegExp(target.name) })).toHaveCount(0);
+    await expect(targetRow).toHaveCount(0);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual(['RemoveApplicationRoute']);
     await page.screenshot({ path: `${REMOVAL}${mode.folder}-receipt.png` });
   });
