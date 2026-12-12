@@ -8852,3 +8852,16 @@ Build manual verification first. Enable read-only provider enrollment only after
 security review accepts evidence of scope limited to the selected zone. An opted-in
 agent can prepare and read its own request. The operator enrolls the credential.
 Live provider changes and public route consent each require their separate approval.
+
+## R-NEW-hostingrouteremoval — Exact route removal handoff
+
+The operator chose “Approve the exact H113 contract and implementation” on a
+question card in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves [the exact H113 contract](../contracts/hosting-route-removal.md)
+under CON-001. An opted-in requester can prepare the four exact route identifiers
+and resume its scoped receipt. A separately signed-in self-hosted operator
+confirms the exact revision using a fresh one-use TOTP. Check the current
+requester, browser and original route before committing the route-owned local
+deletion, audit and replayable receipt together. Use disposable verification.
+The existing R-384 direct flow is separate. Hosted approval and discovery
+of inbound redirects require their own review.
