@@ -73,7 +73,7 @@ impl<'a> From<&'a Usage> for UsageLine<'a> {
     }
 }
 
-fn reported_size(text: &str) -> Option<&str> {
+pub(super) fn reported_size(text: &str) -> Option<&str> {
     let value = text.trim();
     (!value.is_empty() && !value.eq_ignore_ascii_case("N/A")).then_some(text)
 }
@@ -93,7 +93,13 @@ pub struct StorageArgs {
 /// [`Failure::NotFound`] for an unknown device; the hub's refusal.
 pub async fn fetch(hub: &Hub, device: &str) -> Result<Storage, Failure> {
     let device_id = resolve(hub, device).await?;
-    let variables = container_storage_read::Variables { device_id };
+    fetch_on(hub, &device_id).await
+}
+
+pub(super) async fn fetch_on(hub: &Hub, device_id: &str) -> Result<Storage, Failure> {
+    let variables = container_storage_read::Variables {
+        device_id: device_id.to_owned(),
+    };
     Ok(hub
         .run::<ContainerStorageRead>(variables)
         .await?

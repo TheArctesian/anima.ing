@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (373)
+## 4. Checks that only the operator can do (374)
 
 | Check | What |
 | --- | --- |
@@ -556,6 +556,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-376 | The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225) |
 | HT-389 | Mobile Code projects, drafts and requests (M2-10) |
 | HT-NEW-h90adoptedreceipt | Follow the same adopted Compose receipt in Anima Nightly (H90) |
+| HT-NEW-h106cleanup | Cleanup preview and receipt in Anima Nightly (H106) |
 | HT-NEW-h96fitcomparison | Compare a model variant on one machine in Anima Nightly |
 | HT-NEW-h79inventorysummary | Container inventory from Anima Nightly (H79) |
 | HT-NEW-h105volumeinventory | Volume details in Anima Nightly (H105) |

@@ -11493,6 +11493,21 @@ fail in the test setup. Confirm the row retains the same request ID, device,
 project and observed progress. Read that receipt again and compare the
 terminal result through the CLI and MCP. Confirm Stop did not report running
 stack health and the status retry created no second action.
+## HT-NEW-h106cleanup — Cleanup preview and receipt in Anima Nightly (H106)
+
+Status: Open. Related: H106 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+Use a matching Anima Nightly build connected only to an isolated synthetic Hub.
+The fixture supplies estimates and scripted status replies. It makes no Docker changes.
+
+1. From Hosting > Machines, open Clean up. Inspect the Containers, Networks and Images
+   choices. Check the difference between a reported zero and an unavailable estimate,
+   and confirm that the modal offers no volume choice.
+2. Clear all choices and verify that the confirmation control stays inactive. Select
+   two classes and submit to the synthetic Hub.
+3. Make the fixture return one status failure. Check the existing receipt ID and the
+   last observation, retry the read, and confirm the fixture saw only one submission.
+   Check the reported terminal counts and the selected classes.
 ## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
 
 Status: Open. Requirement: H96, FIT-004 and FIT-005.

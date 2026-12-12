@@ -41,6 +41,7 @@ pub enum DeviceTool {
     ContainerInspect,
     ContainerStorage,
     ContainerVolume,
+    ContainerPrunePlan,
     ContainerNetworks,
     ContainerUpdates,
     ContainerAction,
@@ -74,7 +75,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 44] = [
+    pub const ALL: [Self; 45] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -88,6 +89,7 @@ impl DeviceTool {
         Self::ContainerInspect,
         Self::ContainerStorage,
         Self::ContainerVolume,
+        Self::ContainerPrunePlan,
         Self::ContainerNetworks,
         Self::ContainerUpdates,
         Self::ContainerAction,
@@ -138,6 +140,7 @@ impl DeviceTool {
             Self::ContainerList
             | Self::ContainerStorage
             | Self::ContainerVolume
+            | Self::ContainerPrunePlan
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
@@ -196,6 +199,7 @@ impl DeviceTool {
             Self::ContainerList
             | Self::ContainerStorage
             | Self::ContainerVolume
+            | Self::ContainerPrunePlan
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction

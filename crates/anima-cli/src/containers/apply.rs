@@ -66,6 +66,8 @@ pub enum Upkeep {
     /// Remove the stopped containers, unused networks and unused images of a device, as the
     /// signed-in operator (needs a login). Asks first; `--yes` answers for you.
     Prune(prune::Prune),
+    /// Preview Docker estimates for explicitly selected cleanup classes.
+    PrunePlan(prune::plan::PlanArgs),
     /// Show the state of a clean-up and what it took away.
     PruneStatus(prune::Status),
     /// Start, stop, restart or update in place a Compose project adopted at the machine.
@@ -98,6 +100,7 @@ impl Upkeep {
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
             Self::Prune(args) => args.run(invocation).await,
+            Self::PrunePlan(args) => args.run(invocation).await,
             Self::PruneStatus(args) => args.run(invocation).await,
             Self::Adopted(args) => args.run(invocation).await,
             Self::AdoptedStatus(args) => args.run(invocation).await,

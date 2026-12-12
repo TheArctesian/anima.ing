@@ -2,6 +2,7 @@
 //! container's log or details: a log, a command or a label can hold a secret (MCP-004, HOST-017).
 
 mod actions;
+mod prune_plan;
 mod volume;
 
 use rmcp::model::JsonObject;
@@ -30,6 +31,7 @@ pub fn definition_of(tool: DeviceTool) -> Definition {
     match tool {
         DeviceTool::ContainerStorage => storage_definition(),
         DeviceTool::ContainerVolume => volume::definition(),
+        DeviceTool::ContainerPrunePlan => prune_plan::definition(),
         DeviceTool::ContainerNetworks => networks_definition(),
         DeviceTool::ContainerUpdates => updates_definition(),
         DeviceTool::ContainerAction => actions::queue_definition(),
@@ -50,6 +52,7 @@ pub async fn call(
     match tool {
         DeviceTool::ContainerStorage => storage(hub, arguments).await,
         DeviceTool::ContainerVolume => volume::call(hub, arguments).await,
+        DeviceTool::ContainerPrunePlan => prune_plan::call(hub, arguments).await,
         DeviceTool::ContainerNetworks => networks(hub, arguments).await,
         DeviceTool::ContainerUpdates => updates(hub, arguments).await,
         DeviceTool::ContainerAction => actions::queue(hub, arguments).await,

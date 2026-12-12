@@ -9,6 +9,7 @@ mod history;
 mod hosting;
 mod lifecycle;
 mod network_inventory;
+mod prune_plan;
 mod routes;
 mod source;
 mod summary;
