@@ -30,14 +30,7 @@ impl Row {
     }
 }
 
-pub(super) async fn page(
-    db: &PgPool,
-    (scope, input): (&Scope, &Selection),
-    (first_read, now): (DateTime<Utc>, DateTime<Utc>),
-    after: Option<Position>,
-) -> Result<Vec<Row>, sqlx::Error> {
-    sqlx::query_as(
-        "select job.id AS operation_id, handoff.id AS request_id,
+const PAGE: &str = "select job.id AS operation_id, handoff.id AS request_id,
             job.parameters->>'application' AS application_id, job.machine_id AS device_id,
             job.created_at AS queued_at, job.state, job.result->>'health' AS health
          from jobs.jobs job
@@ -78,22 +71,29 @@ pub(super) async fn page(
                          and a.token_kind in ('login', 'browser')
                  )
              ))
-         order by job.created_at desc, job.id desc limit $14",
-    )
-    .bind(scope.operator)
-    .bind(scope.browser)
-    .bind(scope.requester)
-    .bind(now)
-    .bind(input.handoff())
-    .bind(first_read)
-    .bind(first_read - WINDOW)
-    .bind(input.device)
-    .bind(input.application.map(|id| id.to_string()))
-    .bind(input.state)
-    .bind(after.map(|position| position.queued_at))
-    .bind(after.map(|position| position.job))
-    .bind(input.direct(scope))
-    .bind(input.limit + 1)
-    .fetch_all(db)
-    .await
+         order by job.created_at desc, job.id desc limit $14";
+
+pub(super) async fn page(
+    db: &PgPool,
+    (scope, input): (&Scope, &Selection),
+    (first_read, now): (DateTime<Utc>, DateTime<Utc>),
+    after: Option<Position>,
+) -> Result<Vec<Row>, sqlx::Error> {
+    sqlx::query_as(PAGE)
+        .bind(scope.operator)
+        .bind(scope.browser)
+        .bind(scope.requester)
+        .bind(now)
+        .bind(input.handoff())
+        .bind(first_read)
+        .bind(first_read - WINDOW)
+        .bind(input.device)
+        .bind(input.application.map(|id| id.to_string()))
+        .bind(input.state)
+        .bind(after.map(|position| position.queued_at))
+        .bind(after.map(|position| position.job))
+        .bind(input.direct(scope))
+        .bind(input.limit + 1)
+        .fetch_all(db)
+        .await
 }
