@@ -1,6 +1,6 @@
 import type { Container, ContainerStorage, ContainerVolume } from '$lib/containers/api';
 import type { Tone } from '$lib/containers/rows';
-import { usageLine, usedBy } from '$lib/containers/storage/rows';
+import { usedBy } from '$lib/containers/storage/rows';
 import { statusLabel } from '$lib/devices/card/card';
 import type { Machine } from '../api';
 import { MACHINE_TONES } from '../list';
@@ -30,8 +30,9 @@ export interface VolumePlace extends Machine {
   /** Why the volumes did not load, in the hub's words; empty when they did. */
   readonly problem: string;
   readonly volumes: readonly ContainerVolume[];
-  /** What Docker says of the space of all volumes: in use, and what a clean-up can free (HOST-020). */
-  readonly usage: ContainerStorage['usage'];
+  readonly images: readonly ContainerStorage['images'][number][];
+  /** Docker's own usage totals and reclaimable estimates (HOST-020, H104). */
+  readonly usage: readonly ContainerStorage['usage'][number][];
   /** The containers of the machine, to name the application of each container; empty when they did not load. */
   readonly containers: readonly Container[];
 }
@@ -56,8 +57,10 @@ export interface VolumeGroup {
   readonly tone: Tone;
   readonly status: VolumePlace['status'];
   readonly problem: string;
-  /** "3 volumes, 1 not used. 1.4GB in use, 1.2GB (83%) can be freed by a clean-up"; empty while the volumes load or when they did not. */
+  /** The volume count, with unused volumes when there are any. */
   readonly summary: string;
+  readonly images: VolumePlace['images'];
+  readonly usage: VolumePlace['usage'];
   readonly rows: readonly VolumeRow[];
   /** The machine was read and has no volume. */
   readonly empty: boolean;
@@ -79,7 +82,9 @@ export function volumeGroups(places: readonly VolumePlace[], narrowing: VolumeNa
         tone: MACHINE_TONES[place.state],
         status: place.status,
         problem: place.problem,
-        summary: place.status === 'ready' ? summary(rows, usageLine(place.usage, 'volumes')) : '',
+        summary: place.status === 'ready' ? summary(rows) : '',
+        images: place.images,
+        usage: place.usage,
         rows: sorted(rows.filter(kept), narrowing.sort),
         empty: place.status === 'ready' && rows.length === 0,
       };
@@ -118,9 +123,8 @@ function volumeRow(place: VolumePlace, volume: ContainerVolume): VolumeRow {
   return { key: `${place.id}/${volume.name}`, name: volume.name, usedBy: usedBy(count, unique), size: volume.size, driver: volume.driver === 'local' ? '' : volume.driver, unused: volume.containerCount === 0 };
 }
 
-function summary(rows: readonly VolumeRow[], usage: string): string {
+function summary(rows: readonly VolumeRow[]): string {
   const unused = rows.filter((row) => row.unused).length;
   const all = `${String(rows.length)} ${rows.length === 1 ? 'volume' : 'volumes'}`;
-  const counted = unused === 0 ? all : `${all}, ${String(unused)} not used`;
-  return usage === '' ? counted : `${counted}. ${usage}`;
+  return unused === 0 ? all : `${all}, ${String(unused)} not used`;
 }

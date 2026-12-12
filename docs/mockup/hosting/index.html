@@ -934,7 +934,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <span class="grow"></span>
       <button class="btn" type="button">Refresh</button>
     </div>
-    <p class="note">The volumes that Docker keeps on each machine. Anima changes none of them yet, so each row is read only.</p>
+    <p class="note">Docker volumes and disk usage by machine.</p>
     <ul class="table">
       <li class="tr th" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span>Volume</span><span>Used by</span><span class="r">Size</span></li>
           <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">atlas</b> <span class="st up">Up</span></span><span class="sec">1 volume</span><span></span></li>
@@ -943,7 +943,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">nas</b> <span class="st up">Up</span></span><span class="sec">2 volumes, 1 not used</span><span></span></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><b class="mono" style="font-size: var(--t-sm)">jellyfin_config</b></span><span><span class="sec">Jellyfin</span></span><span class="r mono">412MB</span></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><b class="mono" style="font-size: var(--t-sm)">samba-shares</b></span><span><span class="tag" style="align-self: flex-start">Not used</span></span><span class="r mono">0B</span></li>
-          <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">pop-os</b> <span class="st up">Up</span></span><span class="sec">3 volumes, 1 not used. 39.6GB in use, 38.4GB (96%) can be freed by a clean-up</span><span></span></li>
+          <li class="tr group" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span><a class="link mono" href="#machine-detail">pop-os</a> <span class="st up">Up</span></span><span class="sec">3 volumes, 1 not used</span><span></span></li>
+          <li class="tr group"><details open><summary>Docker disk usage</summary>
+      <p class="note">Docker reports rounded sizes and estimates how much can be reclaimed.</p>
+      <dl class="tiles" style="margin: 0">
+        <div><dt>Images</dt><dd style="margin: 0">921.6MB<br>Reclaimable 13.6MB (1%)<br>3 total, 2 active</dd></div>
+        <div><dt>Containers</dt><dd style="margin: 0">0B<br>Reclaimable 0B<br>0 total, 0 active</dd></div>
+        <div><dt>Local Volumes</dt><dd style="margin: 0">39.6GB<br>Reclaimable 38.4GB (96%)<br>3 total, 2 active</dd></div>
+        <div><dt>Build Cache</dt><dd style="margin: 0">Not reported</dd></div>
+      </dl>
+      <details><summary>Image layers</summary><p class="note">example/tracks:0.36 · Size 470MB · Shared 120MB · Unique 350MB</p></details>
+    </details></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><b class="mono" style="font-size: var(--t-sm)">immich_pgdata</b></span><span><span class="sec">Immich</span></span><span class="r mono">1.2GB</span></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><b class="mono" style="font-size: var(--t-sm)">watchtower-cache</b><span class="sec">Driver nfs</span></span><span><span class="sec">watchtower</span></span><span class="r mono">12kB</span></li>
           <li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="cell2"><b class="mono" style="font-size: var(--t-sm)">old-photos</b></span><span><span class="tag" style="align-self: flex-start">Not used</span></span><span class="r mono">38.4GB</span></li>
@@ -951,7 +961,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 5, dark, 1280 px: Hosting, section Storage (HSE-015, R-428), stage 1. The volumes of each machine, one group for each machine as in Applications (HSE-002), with the machine state in the Devices words, read only. Used by names the application of a Compose project, or the container. A volume that no container uses is marked Not used. The group gives the number of volumes and, when Docker says it, the space in use and what a clean-up can free. A driver other than Docker's own local is written below the name. A machine that does not answer gives the reason in its group. The device tab loses its choice Volumes and links here (HSE-008). Stage 2 adds the actions of a volume through the work route.</figcaption>
+<figcaption>Frame 5, dark, 1280 px: Hosting, section Storage (HSE-015, R-428), stage 1. The volumes of each machine, one group for each machine as in Applications (HSE-002), with the machine state in the Devices words, read only. Used by names the application of a Compose project, or the container. A volume that no container uses is marked Not used. The Docker disk usage disclosure gives category totals and reclaimable estimates, including an observed zero and a category that was not reported. Image layers shows shared and unique sizes. The machine name opens its Hosting page (Frame 14). A driver other than Docker's own local is written below the name. A machine that does not answer gives the reason in its group. The device tab loses its choice Volumes and links here (HSE-008). Stage 2 adds the actions of a volume through the work route.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="display: block; width: 390px; height: auto; padding: 16px; box-sizing: border-box">
@@ -1339,7 +1349,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) 160px 120px 140px"><span>Name</span><span>State</span><span>Containers</span><span>Reached at</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 160px 120px 140px"><span>Immich</span><span class="st up">Running</span><span>2</span><span class="sec">No route</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 160px 120px 140px"><span>watchtower</span><span class="st up">Running</span><span>1</span><span class="sec">No route</span></li></ul>
     <div class="group-title"><h3 class="title">Models</h3></div>
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) 120px 100px 120px"><span>Variant</span><span>State</span><span>Size</span><span></span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px 100px 120px"><span class="mono">qwen3:8b-q4_k_m</span><span class="st up">Ready</span><span>5.0 GB</span><span class="btn quiet sm">Remove</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px 100px 120px"><span class="mono">llama3.2:1b-q4_k_m</span><span class="st up">Ready</span><span>0.8 GB</span><span class="btn quiet sm">Remove</span></li></ul>
-    <div class="group-title"><h3 class="title">Volumes</h3></div>
+    <div class="group-title" id="machine-detail"><h3 class="title">Volumes</h3></div>
+    <details open><summary>Docker disk usage</summary>
+      <p class="note">Docker reports rounded sizes and estimates how much can be reclaimed.</p>
+      <dl class="tiles" style="margin: 0">
+        <div><dt>Images</dt><dd style="margin: 0">921.6MB<br>Reclaimable 13.6MB (1%)<br>3 total, 2 active</dd></div>
+        <div><dt>Containers</dt><dd style="margin: 0">0B<br>Reclaimable 0B<br>0 total, 0 active</dd></div>
+        <div><dt>Local Volumes</dt><dd style="margin: 0">39.6GB<br>Reclaimable 38.4GB (96%)<br>3 total, 2 active</dd></div>
+        <div><dt>Build Cache</dt><dd style="margin: 0">Not reported</dd></div>
+      </dl>
+      <details><summary>Image layers</summary><p class="note">example/tracks:0.36 · Size 470MB · Shared 120MB · Unique 350MB</p></details>
+    </details>
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span>Volume</span><span>Used by</span><span>Size</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span class="mono">immich_pgdata</span><span>immich</span><span>1.2 GB</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span class="mono">immich_upload</span><span>immich</span><span>38 GB</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 100px"><span class="mono">old_cache</span><span class="sec">Not used</span><span>96 MB</span></li></ul>
     <div class="group-title"><h3 class="title">Routes</h3></div>
     <ul class="table"><li class="tr th" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span>Name</span><span>Target</span><span>State</span></li><li class="tr" style="grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 120px"><span class="mono">photos.example.com</span><span>Immich, port 2283</span><span class="st up">Proven</span></li></ul>

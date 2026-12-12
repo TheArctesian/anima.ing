@@ -1,4 +1,4 @@
-//! `anima containers images` and `volumes` (HOST-020) are read-only: Anima removes nothing here.
+//! `anima containers storage`, `images` and `volumes` read Docker disk usage (HOST-020, H104).
 
 use super::documents::{ContainerStorageRead, container_storage_read};
 use crate::devices::get::resolve;
@@ -6,8 +6,75 @@ use crate::failure::Failure;
 use crate::hub::Hub;
 use crate::invocation::Invocation;
 use crate::output::Table;
+use serde::Serialize;
 
 pub type Storage = container_storage_read::ContainerStorageReadContainerStorage;
+type Usage = container_storage_read::ContainerStorageReadContainerStorageUsage;
+
+/// Docker's original inventory and nullable summaries of its standard usage categories (H104).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Report<'a> {
+    #[serde(flatten)]
+    reported: &'a Storage,
+    usage_by_type: UsageByType<'a>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UsageByType<'a> {
+    images: Option<UsageLine<'a>>,
+    containers: Option<UsageLine<'a>>,
+    local_volumes: Option<UsageLine<'a>>,
+    build_cache: Option<UsageLine<'a>>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UsageLine<'a> {
+    total_count: i64,
+    active_count: i64,
+    size: Option<&'a str>,
+    reclaimable: Option<&'a str>,
+}
+
+impl<'a> Report<'a> {
+    #[must_use]
+    pub fn new(reported: &'a Storage) -> Self {
+        let summary = |kind| {
+            reported
+                .usage
+                .iter()
+                .find(|row| row.type_ == kind)
+                .map(UsageLine::from)
+        };
+        Self {
+            reported,
+            usage_by_type: UsageByType {
+                images: summary("Images"),
+                containers: summary("Containers"),
+                local_volumes: summary("Local Volumes"),
+                build_cache: summary("Build Cache"),
+            },
+        }
+    }
+}
+
+impl<'a> From<&'a Usage> for UsageLine<'a> {
+    fn from(row: &'a Usage) -> Self {
+        Self {
+            total_count: row.total_count,
+            active_count: row.active_count,
+            size: reported_size(&row.size),
+            reclaimable: reported_size(&row.reclaimable),
+        }
+    }
+}
+
+fn reported_size(text: &str) -> Option<&str> {
+    let value = text.trim();
+    (!value.is_empty() && !value.eq_ignore_ascii_case("N/A")).then_some(text)
+}
 
 /// The digits of an image identifier the table shows, as `docker image ls` does.
 const SHORT_ID: usize = 12;
@@ -54,6 +121,33 @@ impl StorageArgs {
         reclaimable(invocation, &found, "Local Volumes");
         Ok(())
     }
+
+    /// Prints the usage summary, or with `--json` the summary and full Docker inventory.
+    ///
+    /// # Errors
+    /// As [`Self::images`].
+    pub async fn report(self, invocation: &Invocation) -> Result<(), Failure> {
+        let found = fetch(&invocation.hub()?, &self.device).await?;
+        invocation
+            .output
+            .data(&Report::new(&found), |_| usage_table(&found.usage))
+    }
+}
+
+fn usage_table(found: &[Usage]) -> Table {
+    let mut table = Table::new(vec!["TYPE", "TOTAL", "ACTIVE", "SIZE", "RECLAIMABLE"]);
+    for row in found {
+        table.row(vec![
+            row.type_.as_str().into(),
+            row.total_count.to_string().into(),
+            row.active_count.to_string().into(),
+            reported_size(&row.size).unwrap_or("Not reported").into(),
+            reported_size(&row.reclaimable)
+                .unwrap_or("Not reported")
+                .into(),
+        ]);
+    }
+    table
 }
 
 /// Says, apart from the rows, how much space a clean-up of this type can free.
