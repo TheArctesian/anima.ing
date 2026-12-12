@@ -193,6 +193,11 @@ async fn offer_thread(
     (base, offer): (&Claim, &ThreadOffer),
     at: chrono::DateTime<chrono::Utc>,
 ) -> Result<Option<(remote::Owner, Uuid, chrono::DateTime<chrono::Utc>)>, Error> {
+    // Ordinary job heartbeats carry no thread switch. Only an explicit thread
+    // advertisement can replace or withdraw the runner's independent lease.
+    if offer.threads.is_none() {
+        return Ok(None);
+    }
     let owner = match holder.owner(conn).await {
         Ok(owner) => owner,
         Err(Error::Refused("TOKEN_REFUSED")) if !offer.enabled() => return Ok(None),

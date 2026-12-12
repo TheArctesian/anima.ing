@@ -9194,3 +9194,7 @@ under R-292: an agent of the same user is trusted as the user. TH82 may merge in
 ## R-857 — Applied repository source for one installation
 
 The operator approved exact K1, K2 and K3 changes for disposable H87 implementation in the coordinating session on 2026-12-12 (America/Los_Angeles). The Hub may return only the Git SHA and settlement time for the exact device and installation when the current saved repository UUID and canonical full path match the verified repository Apply. It uses the existing read visibility of `applicationSource`. The result describes a signed machine settlement of the Hub-selected inputs. It is unavailable after an unproven version change, removal, enrollment replacement or revoke. This ruling adds no worker wire changes, repository mutation, provider traffic for the read or production activation.
+
+## R-875 — Supervised starts at personal enrollment (M2-16)
+
+On 2026-12-12 the operator chose supervised remote Code by default for new personal devices, with an opt-out at enrollment. This changes the initial choice of TH33. Only a new private Anima-Workspaces folder is offered. The operator included sharing the new workspace's conversations with that choice. Personal folders, older conversations and excluded folders remain outside that grant. Keep existing settings on upgrade. A missing or unreadable policy still grants nothing. The protected Linux installation and signed Mac requirements still apply.

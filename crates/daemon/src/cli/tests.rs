@@ -120,11 +120,23 @@ fn met_019_install_is_for_the_user_unless_system_is_given() {
 
 #[test]
 fn met_012_enrol_defaults_the_hub_and_reads_a_code_or_stdin() {
-    let Ok(Command::Enrol { code, hub }) = parse(args(&format!("enrol {CODE}"))) else {
+    let Ok(Command::Enrol {
+        code,
+        hub,
+        remote_code: true,
+    }) = parse(args(&format!("enrol {CODE}")))
+    else {
         panic!("enrol with a code reads");
     };
     assert!(matches!(code, CodeSource::Given(_)));
     assert_eq!(hub, Origin::default_hub());
+    assert!(matches!(
+        parse(args("enrol --no-remote-code -")),
+        Ok(Command::Enrol {
+            remote_code: false,
+            ..
+        })
+    ));
     assert!(matches!(
         parse(args("enrol -")),
         Ok(Command::Enrol {

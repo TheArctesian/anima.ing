@@ -15,6 +15,7 @@ export interface CommandInput {
   readonly target: DaemonTarget | null;
   /** The enrolment code; it is read only to put it between single quotes of a download command. */
   readonly code: string;
+  readonly remoteCode?: boolean;
   readonly origin: string;
 }
 
@@ -39,13 +40,14 @@ const NO_TARGET_NOTE = `Choose the computer above to get the full install comman
 const NO_BINARY_NOTE = `No download is published for this computer. ${PASTE}`;
 
 /** MET-019, D-10 b. */
-export function installCommand({ release, target, code, origin }: CommandInput): CommandResult {
+export function installCommand({ release, target, code, origin, remoteCode = true }: CommandInput): CommandResult {
   if (LINK_ORIGIN.test(origin)) return { ok: false, refusal: 'link' };
   if (!ORIGIN.test(origin)) return { ok: false, refusal: 'origin' };
+  const enrol = remoteCode ? 'enrol' : 'enrol --no-remote-code';
   const sha256 = release !== null && target !== null ? release.sha256[target] : undefined;
   if (release === null || target === null || sha256 === undefined) {
     const note = release === null ? NO_RELEASE_NOTE : target === null ? NO_TARGET_NOTE : NO_BINARY_NOTE;
-    return { ok: true, command: { kind: 'enrol-only', text: `anima-daemon enrol --hub ${quote(origin)} -`, note } };
+    return { ok: true, command: { kind: 'enrol-only', text: `anima-daemon ${enrol} --hub ${quote(origin)} -`, note } };
   }
   if (!CODE.test(code)) return { ok: false, refusal: 'code' };
   const verify = target.startsWith('macos') ? 'shasum -a 256 -c -' : 'sha256sum -c -';
@@ -58,7 +60,7 @@ export function installCommand({ release, target, code, origin }: CommandInput):
     `printf '%s  %s\\n' ${quote(sha256)} "$t" | ${verify}`,
     'mkdir -p ~/.local/bin',
     `install -m 0755 "$t" ${DAEMON}`,
-    `printf '%s\\n' ${quote(code)} | ${DAEMON} enrol --hub ${quote(origin)} -`,
+    `printf '%s\\n' ${quote(code)} | ${DAEMON} ${enrol} --hub ${quote(origin)} -`,
     `${DAEMON} install`,
   ];
   return { ok: true, command: { kind: 'download', text: `(${steps.join(' && ')})` } };
