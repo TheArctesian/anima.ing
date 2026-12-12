@@ -3,6 +3,7 @@ import type { ContainerCalls } from '$lib/containers/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
+import { matchesApply } from './compose/deployment/receipt';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
 import { KeptSort } from './toolbar/sort.svelte';
@@ -134,7 +135,9 @@ export class HostingStore {
     const answer = await this.calls.apply.status(applyId);
     const install = this.installs.find((each) => each.apply.id === applyId);
     if (install === undefined || !this.#followers.has(applyId)) return;
-    const apply = answer.ok && answer.value !== null ? answer.value : install.apply;
+    const apply = answer.ok && answer.value !== null && matchesApply(answer.value, applyId, install.apply)
+      ? answer.value
+      : install.apply;
     this.installs = this.installs.map((each) => (each.apply.id === applyId ? { ...each, apply } : each));
     this.#followLater(apply);
   }

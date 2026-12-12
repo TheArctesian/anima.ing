@@ -67,6 +67,7 @@ for (const mode of MODES) {
     await editor.getByRole('textbox', { name: 'Compose file' }).fill('services:\n  web:\n    image: nginx:1.27\n');
     await editor.getByText('Update an existing application', { exact: true }).click();
     await editor.getByRole('textbox', { name: 'Application ID' }).fill(APPLICATION);
+    await editor.getByRole('button', { name: 'Review deployment' }).click();
     await editor.getByRole('button', { name: 'Queue apply' }).click();
     await editor.getByRole('button', { name: 'Go back to earlier images' }).click();
     const panel = editor.getByRole('region', { name: 'Earlier images' });
