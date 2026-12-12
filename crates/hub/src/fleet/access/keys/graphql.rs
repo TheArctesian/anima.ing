@@ -148,7 +148,10 @@ pub(in crate::fleet::access) async fn create_api_key(
     if input.permissions.iter().any(|permission| {
         matches!(
             permission,
-            Permission::DeviceLease | Permission::HostingRequest
+            Permission::DeviceLease
+                | Permission::HostingRequest
+                | Permission::HostingRouteRequest
+                | Permission::HostingRouteRemovalRequest
         )
     }) && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
     {
