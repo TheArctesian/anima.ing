@@ -95,6 +95,11 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         Permission::ApplicationConfiguration,
     ),
     ("deviceThresholdAlerts", Permission::DeviceThresholdRequest),
+    ("deviceThresholdChange", Permission::DeviceThresholdRequest),
+    (
+        "prepareDeviceThresholdChange",
+        Permission::DeviceThresholdRequest,
+    ),
 ];
 
 impl Permission {

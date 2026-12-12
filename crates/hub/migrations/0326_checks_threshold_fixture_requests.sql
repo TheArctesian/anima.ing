@@ -12,10 +12,12 @@ CREATE TABLE checks.threshold_fixture_requests (
     created_at timestamptz NOT NULL,
     expires_at timestamptz NOT NULL,
     approved_at timestamptz,
+    approved_intent_digest bytea CHECK (octet_length(approved_intent_digest) = 32),
     approved_rule_id uuid,
     approved_rule_revision uuid,
     UNIQUE (credential_id, caller_request_id),
     CHECK (expires_at > created_at AND expires_at <= created_at + interval '15 minutes'),
+    CHECK ((approved_at IS NULL) = (approved_intent_digest IS NULL)),
     CHECK ((approved_at IS NULL) = (approved_rule_id IS NULL)),
     CHECK ((approved_at IS NULL) = (approved_rule_revision IS NULL))
 );
@@ -23,3 +25,12 @@ CREATE TABLE checks.threshold_fixture_requests (
 CREATE INDEX threshold_fixture_pending_requests_by_owner
     ON checks.threshold_fixture_requests (credential_id, device_id, expires_at)
     WHERE approved_at IS NULL;
+
+-- An already-reviewed rule never acquires a replacement synthetic grant of the same channel.
+-- Only the rule is a foreign key: a retired grant remains retired after a channel is re-admitted.
+CREATE TABLE checks.threshold_fixture_rule_destinations (
+    rule_id uuid NOT NULL REFERENCES checks.threshold_rules(id) ON DELETE CASCADE,
+    channel_id uuid NOT NULL,
+    grant_id uuid NOT NULL,
+    PRIMARY KEY (rule_id, channel_id)
+);

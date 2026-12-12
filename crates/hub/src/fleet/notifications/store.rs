@@ -23,4 +23,7 @@ pub(super) use outbox::{
 };
 pub(super) use settings::{installation_settings, write_installation_settings};
 
-pub(crate) use threshold_fixture::{Notice, ThresholdFixtureIntent, enqueue_threshold_fixture};
+pub(crate) use threshold_fixture::{
+    FixtureDestination, Notice, ThresholdFixtureIntent, enqueue_threshold_fixture,
+    lock_reviewed_destinations,
+};

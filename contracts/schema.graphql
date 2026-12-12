@@ -372,6 +372,77 @@ type DeviceThresholdAlert {
   deliveryMuted: Boolean!
 }
 
+enum DeviceThresholdOperation {
+  CREATE
+  UPDATE
+  MUTE
+  CLEAR_MUTE
+}
+
+enum DeviceThresholdRequestState {
+  PENDING
+  APPROVED
+  EXPIRED
+}
+
+type DeviceThresholdRequest {
+  id: ID!
+  deviceId: ID!
+  ruleId: ID
+  ruleRevision: ID
+  revision: ID!
+  operation: DeviceThresholdOperation!
+  state: DeviceThresholdRequestState!
+  expiresAt: DateTime!
+}
+
+type DeviceThresholdReview {
+  request: DeviceThresholdRequest!
+  metric: DeviceThresholdMetric
+  previousThresholdBasisPoints: Int
+  proposedThresholdBasisPoints: Int
+  previousMuteUntil: DateTime
+  proposedMuteUntil: DateTime
+  destinationIds: [ID!]!
+  approvalIntent: String
+}
+
+input DeviceThresholdExactRuleInput {
+  ruleId: ID!
+  expectedRevision: ID!
+}
+
+input DeviceThresholdCreateInput {
+  metric: DeviceThresholdMetric!
+  thresholdBasisPoints: Int!
+  destinationIds: [ID!]!
+}
+
+input DeviceThresholdUpdateInput {
+  rule: DeviceThresholdExactRuleInput!
+  thresholdBasisPoints: Int!
+  destinationIds: [ID!]!
+}
+
+input DeviceThresholdMuteInput {
+  rule: DeviceThresholdExactRuleInput!
+  until: DateTime!
+}
+
+input DeviceThresholdChangeInput @oneOf {
+  create: DeviceThresholdCreateInput
+  update: DeviceThresholdUpdateInput
+  mute: DeviceThresholdMuteInput
+  clearMute: DeviceThresholdExactRuleInput
+}
+
+input DeviceThresholdProposalInput {
+  deviceId: ID!
+  requestId: ID!
+  change: DeviceThresholdChangeInput!
+}
+
+
 # ---------------------------------------------------------------- devices (WP-06)
 
 enum OperatingSystem {
@@ -6118,6 +6189,10 @@ type Query {
   devices(filter: DeviceFilter, sort: DeviceSort = NAME, first: Int = 50, after: String): DeviceConnection!
   "R-NEW-hostingthresholds. At most two current rule summaries for one exact disposable device. An opted-in Agent WRITE key also needs its active immutable device and profile grant. Select this as the sole operation root without fragments."
   deviceThresholdAlerts(deviceId: ID!): [DeviceThresholdAlert!]!
+  "Only the still-authorized originating credential can read the exact request."
+  deviceThresholdChange(requestId: ID!): DeviceThresholdRequest!
+  "An independent same-origin Browser review of an exact disposable request."
+  deviceThresholdReview(requestId: ID!): DeviceThresholdReview!
   tags: [String!]!
 
   check(id: ID!): Check
@@ -6530,6 +6605,10 @@ type Mutation {
   signInBrowser(input: LoginInput!): BrowserSignIn!
   "Login or browser token only (D-23, R-100)."
   createApiKey(input: ApiKeyInput!): ApiKeyCreated!
+  "Record one inert disposable threshold proposal. This never changes a rule."
+  prepareDeviceThresholdChange(input: DeviceThresholdProposalInput!): DeviceThresholdRequest!
+  "Confirm a single exact review from the independently signed-in Browser."
+  approveDeviceThresholdChange(requestId: ID!, expectedRevision: ID!, approvalIntent: String!): DeviceThresholdRequest!
   "Login or browser token only (D-23, R-100)."
   revokeApiKey(id: ID!): ID!
   "Login or browser token only (INT-003, D-23, R-100). A new code makes the device's earlier unused codes useless."

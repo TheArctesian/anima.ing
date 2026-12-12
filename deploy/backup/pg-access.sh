@@ -27,6 +27,7 @@ NEVER_BACKED_UP=(
     bots.hub_sign_ins
     access.device_threshold_grants
     checks.threshold_fixture_requests
+    checks.threshold_fixture_rule_destinations
     metrics.threshold_fixture_profiles
     metrics.threshold_sources
     metrics.threshold_slots

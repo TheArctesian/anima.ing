@@ -8,7 +8,7 @@ use super::{
     RuleTarget,
     decision::{Change, Decision, Mute, Rule},
 };
-use crate::ids::DeviceId;
+use crate::{fleet::notifications::FixtureDestination, ids::DeviceId};
 
 pub(super) async fn target(
     db: &PgPool,
@@ -35,7 +35,8 @@ pub(super) struct Locked {
     mute_epoch: Option<Uuid>,
     mute_until: Option<DateTime<Utc>>,
     current_notice_pending: bool,
-    pub(super) destination_ids: Vec<Uuid>,
+    #[sqlx(default)]
+    pub(super) destinations: Vec<FixtureDestination>,
 }
 
 impl Locked {
@@ -70,7 +71,7 @@ pub(super) async fn lock_exact(
 ) -> Result<Option<Locked>, sqlx::Error> {
     let row = sqlx::query_as::<_, Locked>(
         "SELECT evaluation_epoch, threshold_basis_points, window_end, collected_at,
-                mute_epoch, mute_until, current_notice_pending, destination_ids
+                mute_epoch, mute_until, current_notice_pending
          FROM checks.threshold_rules
          WHERE id = $1 AND device_id = $2 AND source_generation = $3
             AND revision = $4 AND retired_at IS NULL FOR UPDATE",
@@ -92,7 +93,14 @@ pub(super) async fn lock_exact(
     )
     .bind(target.id)
     .bind(row.evaluation_epoch)
-    .fetch_optional(conn)
+    .fetch_optional(&mut *conn)
+    .await?;
+    row.destinations = sqlx::query_as(
+        "SELECT channel_id, grant_id FROM checks.threshold_fixture_rule_destinations
+         WHERE rule_id = $1 ORDER BY channel_id",
+    )
+    .bind(target.id)
+    .fetch_all(conn)
     .await?;
     Ok(Some(row))
 }

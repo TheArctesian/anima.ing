@@ -1,7 +1,10 @@
 //! Dedicated fixture-only device threshold rules. Generic checks have no route to this state.
 
+pub(crate) mod approved;
 mod decision;
 pub(crate) mod projection;
+pub(crate) mod proposal;
+pub(crate) mod requests;
 mod store;
 
 use chrono::{DateTime, Utc};
@@ -79,7 +82,7 @@ pub async fn decide_for_fixture(
                 notice,
                 window_end: decided.ends_at,
                 decided_at: now,
-                destination_ids: &locked.destination_ids,
+                destinations: &locked.destinations,
             },
         )
         .await?;

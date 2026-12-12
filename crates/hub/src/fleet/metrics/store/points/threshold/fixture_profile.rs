@@ -1,5 +1,9 @@
 //! An explicitly seeded disposable profile precedes, and never infers, rule eligibility.
 
+mod collection;
+
+pub(crate) use collection::start_collection;
+
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;

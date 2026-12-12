@@ -49,7 +49,7 @@ pub(crate) async fn hardware_for(
 }
 
 pub(crate) use store::threshold::{
-    FixtureProfile, lock_fixture_profile, source_uses_fixture_profile,
+    FixtureProfile, lock_fixture_profile, source_uses_fixture_profile, start_collection,
 };
 pub use store::threshold::{
     ThresholdMetric, ThresholdWindow, seal_threshold_window, threshold_fixture_decision_is_current,

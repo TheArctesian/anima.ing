@@ -1,5 +1,9 @@
 //! One immutable exact device grant for an opted-in disposable Agent WRITE key.
 
+mod origin;
+
+pub(crate) use origin::lock_threshold_request_origin;
+
 use async_graphql::{ID, InputObject};
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;

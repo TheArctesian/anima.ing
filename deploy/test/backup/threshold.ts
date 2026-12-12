@@ -4,6 +4,7 @@ import { owner } from "../backup-fixture.ts";
 export const thresholdTables = [
   "access.device_threshold_grants",
   "checks.threshold_fixture_requests",
+  "checks.threshold_fixture_rule_destinations",
   "metrics.threshold_fixture_profiles",
   "metrics.threshold_sources",
   "metrics.threshold_slots",
@@ -68,6 +69,11 @@ export async function seedThresholdRows(): Promise<void> {
 
     INSERT INTO notifications.threshold_fixture_destinations(channel_id, grant_id)
     VALUES ('cccccccc-cccc-cccc-cccc-cccccccccccc', gen_random_uuid());
+
+    INSERT INTO checks.threshold_fixture_rule_destinations(rule_id, channel_id, grant_id)
+    SELECT rule.id, dest.channel_id, dest.grant_id
+    FROM checks.threshold_rules AS rule
+    JOIN notifications.threshold_fixture_destinations AS dest ON dest.channel_id = ANY(rule.destination_ids);
 
     INSERT INTO notifications.threshold_fixture_intents
         (id, channel_id, destination_grant, rule_id, evaluation_epoch, rule_revision,

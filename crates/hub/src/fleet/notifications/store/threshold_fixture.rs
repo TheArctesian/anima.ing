@@ -1,6 +1,11 @@
 //! Stores disposable threshold intents separately from every table the sender reads.
 
+mod review;
+
+pub(crate) use review::lock_reviewed_destinations;
+
 use chrono::{DateTime, Utc};
+use serde::Serialize;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -21,6 +26,12 @@ impl Notice {
     }
 }
 
+#[derive(Serialize, sqlx::FromRow)]
+pub(crate) struct FixtureDestination {
+    pub(crate) channel_id: Uuid,
+    pub(crate) grant_id: Uuid,
+}
+
 pub(crate) struct ThresholdFixtureIntent<'a> {
     pub(crate) rule: Uuid,
     pub(crate) revision: Uuid,
@@ -30,7 +41,7 @@ pub(crate) struct ThresholdFixtureIntent<'a> {
     pub(crate) notice: Notice,
     pub(crate) window_end: DateTime<Utc>,
     pub(crate) decided_at: DateTime<Utc>,
-    pub(crate) destination_ids: &'a [Uuid],
+    pub(crate) destinations: &'a [FixtureDestination],
 }
 
 pub(crate) async fn enqueue_threshold_fixture(
@@ -40,13 +51,19 @@ pub(crate) async fn enqueue_threshold_fixture(
     if !cfg!(any(test, feature = "test-support")) {
         return Ok(());
     }
+    let (channels, grants): (Vec<_>, Vec<_>) = event
+        .destinations
+        .iter()
+        .map(|destination| (destination.channel_id, destination.grant_id))
+        .unzip();
     let (kind, mute) = event.notice.parts();
     sqlx::query(
         "WITH eligible AS (
             SELECT destination.channel_id, destination.grant_id
             FROM notifications.threshold_fixture_destinations AS destination
-            WHERE destination.channel_id = ANY($1)
-              AND ($7 <> 'recovery' OR EXISTS (
+            JOIN unnest($1::uuid[], $11::uuid[]) AS pinned(channel_id, grant_id)
+              ON pinned.channel_id = destination.channel_id AND pinned.grant_id = destination.grant_id
+            WHERE ($7 <> 'recovery' OR EXISTS (
                 SELECT 1 FROM notifications.threshold_fixture_intents AS prior
                 WHERE prior.rule_id = $2 AND prior.evaluation_epoch = $3 AND prior.incident_id = $6
                   AND prior.channel_id = destination.channel_id
@@ -62,7 +79,7 @@ pub(crate) async fn enqueue_threshold_fixture(
                 $5, $6, $7, $8, $9, $10
          FROM eligible ON CONFLICT DO NOTHING",
     )
-    .bind(event.destination_ids)
+    .bind(channels)
     .bind(event.rule)
     .bind(event.evaluation_epoch)
     .bind(event.revision)
@@ -72,6 +89,7 @@ pub(crate) async fn enqueue_threshold_fixture(
     .bind(mute)
     .bind(event.window_end)
     .bind(event.decided_at)
+    .bind(grants)
     .execute(conn)
     .await?;
     Ok(())

@@ -199,6 +199,16 @@ pub(super) async fn configured_rule(pool: &PgPool, generation: Uuid) -> (Uuid, [
     .execute(pool)
     .await
     .unwrap();
+    sqlx::query(
+        "INSERT INTO checks.threshold_fixture_rule_destinations (rule_id, channel_id, grant_id)
+         SELECT $1, channel_id, grant_id FROM notifications.threshold_fixture_destinations
+         WHERE channel_id = ANY($2)",
+    )
+    .bind(rule)
+    .bind(&destinations[..2])
+    .execute(pool)
+    .await
+    .unwrap();
     (rule, destinations)
 }
 

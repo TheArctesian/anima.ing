@@ -12,16 +12,13 @@ use crate::{
     api_errors::{internal, invalid, pool},
     fleet::{
         access::Authenticated,
-        checks::thresholds::projection::{RuleStatus, exact_rule_status},
+        checks::thresholds::{
+            projection::{RuleStatus, exact_rule_status},
+            proposal::DeviceThresholdMetric,
+        },
         metrics::source_uses_fixture_profile,
     },
 };
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
-pub(super) enum DeviceThresholdMetric {
-    Cpu,
-    Memory,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Enum)]
 enum DeviceThresholdEvidenceState {

@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{daemon::harness::DOCKER_HOST, hub::error};
 
+mod approval;
 mod bounds;
 mod linked;
 

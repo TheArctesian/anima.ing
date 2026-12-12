@@ -5,7 +5,7 @@ mod fixture_profile;
 
 pub use final_fence::{threshold_fixture_decision_is_current, threshold_fixture_scope_retired};
 pub(crate) use fixture_profile::{
-    FixtureProfile, lock_fixture_profile, source_uses_fixture_profile,
+    FixtureProfile, lock_fixture_profile, source_uses_fixture_profile, start_collection,
 };
 
 use chrono::{DateTime, TimeDelta, Utc};

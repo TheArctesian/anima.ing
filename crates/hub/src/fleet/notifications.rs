@@ -35,7 +35,10 @@ pub use model::{
 };
 pub use observe::{adopt_defaults, for_checks, observe};
 pub use reminder::{Queued, RANDOM_TOPIC_MIN, Reminder, channels_exist, queue_reminder};
-pub(crate) use store::{Notice, ThresholdFixtureIntent, enqueue_threshold_fixture};
+pub(crate) use store::{
+    FixtureDestination, Notice, ThresholdFixtureIntent, enqueue_threshold_fixture,
+    lock_reviewed_destinations,
+};
 
 /// How many days of delivery partitions exist ahead of today (DB-004).
 const DAYS_AHEAD: i32 = 7;

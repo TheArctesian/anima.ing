@@ -101,6 +101,8 @@ export const REFUSED_ROOTS: readonly string[] = [
   "catalogueOverrideReview",
   "checkCatalogueOverrideAdmission",
   "approveCatalogueOverride",
+  "deviceThresholdReview",
+  "approveDeviceThresholdChange",
   "applicationWork",
   "queueAdoptedApply",
   "createLocationIngestToken",
@@ -162,10 +164,14 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "catalogueOverrideRequest",
   "managedApplicationConfig",
   "deviceThresholdAlerts",
+  "deviceThresholdChange",
+  "prepareDeviceThresholdChange",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
   "deviceThresholdAlerts",
+  "deviceThresholdChange",
+  "deviceThresholdReview",
   "applicationHistorySummary",
   "managedApplicationConfig",
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
