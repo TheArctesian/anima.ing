@@ -234,6 +234,9 @@
       "credentials",
       "notifications"
     ],
+    "domains": [
+      "routes"
+    ],
     "os_updates": [
       "access",
       "credentials",
@@ -345,6 +348,9 @@
       "access"
     ],
     "routes": [
+      "access"
+    ],
+    "domains": [
       "access"
     ],
     "compute": [

@@ -100,6 +100,166 @@ enum KeyPermission {
   HOSTING_REQUEST
   "Prepare and follow this key's own private pending-route requests (H109)."
   HOSTING_ROUTE_REQUEST
+  "Prepare and read a scoped Hosting domain connection request (H115)."
+  HOSTING_DOMAIN_REQUEST
+}
+
+enum HostingDomainProvider {
+  MANUAL
+  CLOUDFLARE
+}
+
+enum HostingDomainIngressMode {
+  MANUAL_DNS
+  PUBLIC_ORIGIN
+  CLOUDFLARE_TUNNEL
+}
+
+enum HostingIngressState {
+  PENDING_REVIEW
+  SELECTED
+  EXPIRED
+  REQUESTER_UNAVAILABLE
+}
+
+enum HostingIngressAvailabilityReason {
+  PUBLIC_PROBE_REVIEW_REQUIRED
+  PROVIDER_SCOPE_REVIEW_REQUIRED
+}
+
+enum HostingIngressRecordKind {
+  A
+  AAAA
+}
+
+enum HostingIngressEvidence {
+  PENDING
+  UNKNOWN
+}
+
+enum HostingIngressGuidanceState {
+  PROPOSED
+  SELECTED
+  PREVIOUS
+}
+
+input HostingDomainIngressInput {
+  connectionId: ID!
+  mode: HostingDomainIngressMode!
+  expectedRevision: Int
+}
+
+input HostingDomainIngressSelection {
+  connectionId: ID!
+  requestId: ID!
+  digest: String!
+  expectedRevision: Int
+}
+
+type HostingIngressModeAvailability {
+  mode: HostingDomainIngressMode!
+  available: Boolean!
+  reason: HostingIngressAvailabilityReason
+}
+
+type HostingIngressRecord {
+  kind: HostingIngressRecordKind!
+  value: String!
+}
+
+type HostingIngressProposal {
+  id: ID!
+  connectionId: ID!
+  zone: String!
+  mode: HostingDomainIngressMode!
+  state: HostingIngressState!
+  record: HostingIngressRecord
+  digest: String!
+  expectedRevision: Int
+  revision: Int
+  reviewPath: String!
+  expiresAt: DateTime!
+  selectedAt: DateTime
+  configurationMatches: Boolean!
+  guidanceState: HostingIngressGuidanceState!
+}
+
+type HostingDomainIngress {
+  connectionId: ID!
+  zone: String!
+  modes: [HostingIngressModeAvailability!]!
+  current: HostingIngressProposal
+  proposal: HostingIngressProposal
+  dnsProof: HostingIngressEvidence!
+  originReachability: HostingIngressEvidence!
+  certificate: HostingIngressEvidence!
+  serving: HostingIngressEvidence!
+}
+
+enum HostingWildcardPreviewState {
+  DESIRED_RECORD
+  TARGET_UNCONFIGURED
+}
+
+enum HostingWildcardPreviewAction {
+  PREVIEW_ONLY
+}
+
+type HostingWildcardDesiredRecord {
+  owner: String!
+  kind: HostingIngressRecordKind!
+  value: String!
+  ttlSeconds: Int
+}
+
+type HostingWildcardPreviewEvidence {
+  ownership: HostingIngressEvidence!
+  wildcard: HostingIngressEvidence!
+  apex: HostingIngressEvidence!
+  explicitRecords: HostingIngressEvidence!
+  delegation: HostingIngressEvidence!
+  originReachability: HostingIngressEvidence!
+  certificateCoverage: HostingIngressEvidence!
+  serving: HostingIngressEvidence!
+}
+
+type HostingDomainWildcardPreview {
+  connectionId: ID!
+  zone: String!
+  ingressRevision: Int!
+  digest: String!
+  state: HostingWildcardPreviewState!
+  action: HostingWildcardPreviewAction!
+  desired: HostingWildcardDesiredRecord
+  evidence: HostingWildcardPreviewEvidence!
+}
+
+enum HostingDomainState {
+  PENDING_REVIEW
+  PENDING_DNS_PROOF
+  EXPIRED
+  REQUESTER_UNAVAILABLE
+}
+
+input HostingDomainInput {
+  provider: HostingDomainProvider!
+  zone: String
+}
+
+type HostingDomainConnection {
+  id: ID!
+  provider: HostingDomainProvider!
+  proposedZone: String
+  zone: String
+  state: HostingDomainState!
+  expiresAt: DateTime!
+  reviewPath: String!
+  account: String
+  capabilities: [String!]!
+  selectedAt: DateTime
+  lastVerifiedAt: DateTime
+  credentialExpiresAt: DateTime
+  reconnectReason: String
 }
 
 type ApiKey {
@@ -5429,6 +5589,13 @@ type ProjectBuildPlacement {
 }
 
 type Query {
+  "Read a selected zone's manual ingress guidance and a scoped proposal."
+  hostingDomainIngress(connectionId: ID!, requestId: ID): HostingDomainIngress
+  hostingDomainWildcardPreview(connectionId: ID!, expectedIngressRevision: Int!): HostingDomainWildcardPreview
+  "The confirmed manual zones visible to this credential, at most 100 ordered by DNS name."
+  hostingDomainZones: [HostingDomainConnection!]!
+  "One visible connection request, or null for an unknown or foreign ID."
+  hostingDomainStatus(id: ID!): HostingDomainConnection
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
@@ -5729,6 +5896,14 @@ type Query {
 }
 
 type Mutation {
+  "Prepare an exact manual ingress proposal from the Hub's configuration."
+  prepareHostingDomainIngress(input: HostingDomainIngressInput!): HostingIngressProposal!
+  "Record the exact manual ingress guidance approved by the Hub browser operator, never an API key."
+  selectHostingDomainIngress(input: HostingDomainIngressSelection!): HostingIngressProposal!
+  "Prepare a manual domain connection for browser review."
+  prepareHostingDomainConnection(input: HostingDomainInput!): HostingDomainConnection!
+  "The signed-in browser operator selects the exact zone, never an API key. DNS proof remains pending."
+  selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."

@@ -11554,3 +11554,59 @@ Use Anima Nightly and a disposable Hub with a designated pending route.
 3. Verify a read key can inspect the saved observation and still receives
    a refusal for the direct check mutation. Confirm that the agent read
    leaves the existing check timestamp unchanged.
+## HT-NEW-h115manualconnection — Manual domain selection from Anima Nightly (H115)
+
+Status: Open. Related: H115 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), OD-HOST-72,
+and [Hosting requests](../contracts/hosting-requests.md).
+
+Use Anima Nightly with the H115 client and an isolated Hub running the matching version. Sign in to
+the test Hub from Nightly and separately in a system browser with the browser operator account.
+Use the reserved DNS name `example.test` and stop at the pending proof screen.
+
+1. In Nightly open Hosting, then Routes. Select Connect a domain, enter `example.test`, and press
+   Prepare manual connection. Expected: the normal Nightly sidebar remains in place and
+   Review in browser is available.
+2. Open Review in browser. Expected: the system browser opens the same Hub at the request path.
+   The review shows the exact proposed zone `example.test` and its confirmation button.
+3. Confirm the manual zone. Expected: the entered zone is still `example.test` and the browser
+   reports Waiting for DNS proof. Return to Connect a domain and check the zone is listed there.
+4. Refresh the Manual zones list in Nightly. Expected: the original requester sees the same zone
+   waiting for DNS proof. For a request prepared using the CLI or MCP, use that same credential
+   to check the request ID and pending proof state.
+
+Result: Open.
+
+## HT-NEW-h116manualingress — Manual domain ingress from Anima Nightly (H116)
+
+Status: Open. Related: H116 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
+[Hosting requests](../contracts/hosting-requests.md).
+
+Use Anima Nightly and a system browser with separate sessions on an isolated Hub running H116.
+Use the reserved zone `example.test` from the H115 check. Leave the test Hub's public address unset.
+
+1. From Hosting › Routes, open the selected test zone and choose Configure ingress. Confirm the
+   Nightly sidebar stays visible. Choose Prepare manual ingress.
+2. Open Review in browser. Check that the signed-in browser shows the same Hub, the exact zone and
+   Manual DNS with Target unconfigured. Confirm the proposed manual guidance.
+3. Check that DNS proof says Pending and that origin reachability, certificate and serving each
+   say Unknown. Return to the ingress page and verify the selected guidance is listed.
+
+Result: Open.
+
+## HT-NEW-h117manualpreview — Wildcard DNS preview from Anima Nightly (H117)
+
+Status: Open. Related: H117 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
+[the approved preview contract](../contracts/hosting-requests.md#h117-manual-wildcard-preview-revision-1).
+
+Use an isolated H117 Hub with an explicit test public hostname in a different DNS namespace from
+`example.test` and Anima Nightly running the matching client. Use the manual ingress receipt from
+HT-NEW-h116manualingress. Leave the test Hub's public routing address unset.
+
+1. From Hosting › Routes, open the selected zone, then Configure ingress and Preview wildcard DNS.
+   Expected: the normal Nightly sidebar remains available and the exact selected zone is shown.
+2. Check Preview only and Target unconfigured, with no owner, address, or apply action. DNS ownership
+   reads Pending. The other observations read Unknown separately.
+3. Open Preview reference and check the current ingress revision. Compare the digest with
+   `anima domain plan` or `anima_domain_plan` for the same review. Return using Back to ingress.
+
+Result: Open.

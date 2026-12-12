@@ -8733,6 +8733,7 @@ of [hosted-applications-plan.md](plans/hosted-applications-plan.md), as decided 
 3. R-815 governs the existing refusals and keeps raw logs with the operator. This ruling
    records the design decision. The current access rules apply until the reviewed contract
    is implemented.
+
 ## R-826 — The lists of recipes at an address are contract K1, with the rules of a pasted Compose file (HOST-025)
 
 Operator, 2026-12-05, first-hand in the session of the orchestrator, which put OD-HOST-NEW-host025 of
@@ -8820,7 +8821,6 @@ such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.in
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
 
-## R-831 — Scoped Hosting handoff contract
 ## R-NEW-hostingprivateroute — Review a pending private web route
 
 The operator chose “Approve the reviewed private pending-route handoff” on
@@ -8834,7 +8834,17 @@ certificate work and serving are separate. Public submission still requires
 the reviewed H112 binding and consent path. See the
 [web-route request contract](../contracts/hosting-route-requests.md).
 
-## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
+## R-NEW-hostingwildcardpreview — Manual wildcard preview for review (H117)
+
+On 2026-12-11 the operator approved the H117 manual wildcard preview for contract and
+security review under OD-HOST-72 and R-815, then approved revision 1 of its exact read-only
+contract under CON-001. The reviewed K1 query, scoped access, result and clients are in
+[Hosting requests, H117](../contracts/hosting-requests.md#h117-manual-wildcard-preview-revision-1).
+Unobserved DNS data stays unknown. Provider discovery, provider access, DNS operations and
+approvals that can execute an action remain outside this decision. Preserve the existing
+public route, consent and live DNS authorization rules.
+
+## R-831 — Scoped Hosting handoff contract
 
 The operator chose “Approve the reviewed handoff contract” on a question card in the
 coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
@@ -8845,7 +8855,6 @@ fresh one-use TOTP code and an atomic action receipt. Review each real executor 
 result before enabling it. Hosted execution awaits approved action-bound approval.
 
 ## R-830 — Manual verification and Cloudflare provider scope
-## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
 
 The operator chose “Approve manual first and require scope evidence” on a question card
 in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115

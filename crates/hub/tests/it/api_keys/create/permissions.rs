@@ -129,3 +129,39 @@ async fn r_335_a_key_reads_its_own_permissions_and_a_login_token_has_none(pool: 
         json!([])
     );
 }
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn hosting_handoff_grants_are_issued_by_login_and_refused_to_linked_command_line(
+    pool: PgPool,
+) {
+    let (hub, login) = signed_in(&pool).await;
+    let linked = hub
+        .post(
+            Some(&login),
+            "mutation { issueCommandLineToken(computer: \"Hosting fixture\") { token } }",
+            json!({}),
+        )
+        .await;
+    let linked = linked["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no linked token: {linked}"));
+    for permission in [
+        "HOSTING_REQUEST",
+        "HOSTING_ROUTE_REQUEST",
+        "HOSTING_DOMAIN_REQUEST",
+    ] {
+        let wanted = input_with(permission, "WRITE", &[permission]);
+        let refused = create(&hub, linked, wanted.clone()).await;
+        assert_eq!(coded(&refused).0, "FORBIDDEN", "{refused}");
+        let created = create(&hub, &login, wanted).await;
+        assert_eq!(
+            created["data"]["createApiKey"]["key"]["permissions"],
+            json!([permission]),
+            "{created}"
+        );
+    }
+    assert_eq!(
+        count(&pool, "access.api_tokens where kind = 'api_key'").await,
+        3
+    );
+}
