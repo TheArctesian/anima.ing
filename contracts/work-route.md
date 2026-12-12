@@ -1385,6 +1385,24 @@ ends the item `failed` with the cause `orphan`, which an apply that failed shows
   { "outcome": "succeeded", "cause": null, "seconds": 3, "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }, "removed": { "containers": { "count": 2, "bytes": 0 }, "images": { "count": 1, "bytes": 470400000 } } }
   ```
 
+  Under R-NEW-h107volumecount, a measurement-capable applications program
+  reports a volume count only after an authorized removal with `volumes` true,
+  and only on a reviewed, directly listening rootful Linux system Docker
+  engine. Keep one verified Unix connection for a complete bounded snapshot
+  of the project's exact named volumes, and one post-removal read restricted
+  to those prior names. Both reads and the existing removal use the same
+  protected socket and exact engine worker lifetime. A name present after
+  removal counts as present regardless of its labels. Count only prior names
+  absent from the complete post-removal result. Zero is a measured count,
+  and bytes remain zero without an engine measurement. Unsupported engines,
+  socket activation, lost connection or worker identity, incomplete data,
+  ambiguity or exhausted time leave `removed.volumes` absent while preserving
+  the completed removal and its other results. There is no retry on a new
+  connection. The Hub discards a volume result when the original item did
+  not authorize volume removal. Existing workers' counts remain reported
+  counts without provenance. This is an observation of Docker names at
+  read time; bind contents and physical erasure are outside its scope.
+
   `container_action` and `container_follow` add no member.
 - `limits` of a container item has the five members of Section 4, so that a daemon that knows
   the form does not refuse it. `seconds` has the meaning and the maximum of this paragraph.
