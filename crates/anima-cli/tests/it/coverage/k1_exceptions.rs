@@ -2,6 +2,18 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Query.catalogueOverrideReview",
+        "the separate self-hosted browser sees exact reviewed settings and private collision reasons; the originating CLI reads its scoped receipt (H75)",
+    ),
+    (
+        "Mutation.checkCatalogueOverrideAdmission",
+        "a separate authorized self-hosted browser explicitly requests the bounded admission check for the reviewed revision (H75)",
+    ),
+    (
+        "Mutation.approveCatalogueOverride",
+        "execution requires the separate self-hosted browser, a fresh action-bound factor and the current exact admission observation (H75)",
+    ),
+    (
         "Query.hostingRouteReview",
         "the separate browser owner reviews exact private route preparation while the originating CLI reads scoped status (H109)",
     ),
