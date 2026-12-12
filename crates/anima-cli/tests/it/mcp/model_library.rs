@@ -141,7 +141,7 @@ async fn compare_fit(expected: &Value) {
             ADDRESS,
             "--device",
             TARGET,
-            "--context",
+            "--context-tokens",
             FIT_CONTEXT,
             "--json",
         ],
@@ -205,4 +205,37 @@ async fn h96_selected_model_fit_preserves_the_hub_evaluation_across_cli_and_mcp(
         compare_fit(&json!([estimate(state, placement, reason)])).await;
     }
     compare_fit(&json!([])).await;
+}
+
+#[tokio::test]
+async fn h96_model_fit_uses_the_named_hub_and_the_numeric_estimate_context() {
+    let current = FakeHub::start().await;
+    let named = FakeHub::start().await;
+    named.answer("ModelFits", data(json!({ "modelFits": [] })));
+    let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
+    for (name, hub) in [("current", &current), ("named", &named)] {
+        let result = anima.run(&["context", "add", name, &hub.origin]).await;
+        assert_eq!(result.code, 0, "{result:?}");
+    }
+    let result = anima
+        .run(&[
+            "model",
+            "fit",
+            ADDRESS,
+            "--device",
+            TARGET,
+            "--context",
+            "named",
+            "--context-tokens",
+            FIT_CONTEXT,
+            "--json",
+        ])
+        .await;
+    assert_eq!(result.code, 0, "{result:?}");
+    assert_eq!(result.json(), json!([]));
+    assert!(current.seen().is_empty());
+    let seen = named.seen();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].operation, "ModelFits");
+    assert_eq!(seen[0].variables["filter"]["contextTokens"], 40960);
 }

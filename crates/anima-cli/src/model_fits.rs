@@ -31,8 +31,8 @@ pub struct FitArgs {
     device: Option<String>,
     /// The tokens of context; the default is 8192, or the context of the model when it is
     /// smaller.
-    #[arg(long)]
-    context: Option<u32>,
+    #[arg(long, value_name = "TOKENS")]
+    context_tokens: Option<u32>,
 }
 
 /// What a fit asks: the model, and optionally one device and a context.
@@ -73,7 +73,7 @@ impl FitArgs {
         let asked = Asked {
             model: self.model,
             device: self.device,
-            context: self.context,
+            context: self.context_tokens,
         };
         let fits = fetch(&invocation.hub()?, asked).await?;
         invocation.output.data(&fits, |fits| table(fits))?;

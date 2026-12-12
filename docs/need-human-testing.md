@@ -11335,7 +11335,7 @@ registered machine without a hardware report. The steps use reads.
 
 1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
 2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
-   `anima model fit <model>:<tag> --device <machine> --context <tokens> --json` and the `anima_model_fit` read tool
+   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
    with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
 3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
    display clears the previous decision and both command surfaces return an empty fit array.
