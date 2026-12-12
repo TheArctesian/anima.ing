@@ -1,6 +1,6 @@
 use aes::cipher::{BlockCipherDecrypt as _, KeyInit as _};
 use anima_gateway::handshake::Credential;
-use anima_gateway::vnc::{Account, Method, SignInError, offered, sign_in};
+use anima_gateway::vnc::{Account, SignInError, offered};
 use md5::{Digest as _, Md5};
 use num_bigint::BigUint;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _, DuplexStream, duplex};
@@ -35,9 +35,9 @@ fn counting(buffer: &mut [u8]) {
     }
 }
 
-async fn device(types: &[u8]) -> (DuplexStream, DuplexStream) {
+async fn device(banner: &[u8; 12], types: &[u8]) -> (DuplexStream, DuplexStream) {
     let (gateway, mut device) = duplex(1 << 16);
-    device.write_all(b"RFB 003.889\n").await.expect("banner");
+    device.write_all(banner).await.expect("banner");
     device
         .write_all(&[u8::try_from(types.len()).expect("few")])
         .await
@@ -72,15 +72,13 @@ async fn sent(device: &mut DuplexStream, count: usize) -> Vec<u8> {
 
 #[tokio::test]
 async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
-    let (mut gateway, mut device) = device(&[1]).await;
-    let method = offered(&mut gateway)
-        .await
-        .expect("offered")
-        .method(false, false)
-        .expect("a method");
-    assert_eq!((method, method.needs()), (Method::None, [].as_slice()));
+    let (mut gateway, mut device) = device(b"RFB 003.008\n", &[1]).await;
+    let offer = offered(&mut gateway).await.expect("offered");
+    let choice = offer.choose(false, false).expect("a method");
+    assert_eq!(choice.needs(), []);
     accept(&mut device, 0).await;
-    let size = sign_in(&mut gateway, method, ACCOUNT, &mut counting)
+    let size = choice
+        .sign_in(&mut gateway, ACCOUNT, &mut counting)
         .await
         .expect("signed in");
     assert_eq!(size, (800, 600));
@@ -102,17 +100,15 @@ async fn a_device_without_a_sign_in_opens_and_gets_the_gateways_pixel_format() {
 
 #[tokio::test]
 async fn a_vnc_password_gives_the_answer_openssl_gives() {
-    let (mut gateway, mut device) = device(&[2]).await;
-    let method = offered(&mut gateway)
-        .await
-        .expect("offered")
-        .method(false, true)
-        .expect("a method");
-    assert_eq!(method.needs(), [Credential::Password]);
+    let (mut gateway, mut device) = device(b"RFB 003.889\n", &[2]).await;
+    let offer = offered(&mut gateway).await.expect("offered");
+    let choice = offer.choose(false, true).expect("a method");
+    assert_eq!(choice.needs(), [Credential::Password]);
     let challenge: [u8; 16] = std::array::from_fn(|at| u8::try_from(at).expect("under 16"));
     device.write_all(&challenge).await.expect("challenge");
     accept(&mut device, 0).await;
-    sign_in(&mut gateway, method, ACCOUNT, &mut counting)
+    choice
+        .sign_in(&mut gateway, ACCOUNT, &mut counting)
         .await
         .expect("signed in");
     // DES-ECB of the challenge under "secret12" with each key byte bit-reversed, from
@@ -121,23 +117,23 @@ async fn a_vnc_password_gives_the_answer_openssl_gives() {
         0xad, 0xcd, 0x99, 0x7f, 0x8e, 0x16, 0xfe, 0xe5, 0x75, 0xe9, 0x73, 0xf9, 0x3c, 0x2b, 0x62,
         0xb4,
     ];
-    assert_eq!(sent(&mut device, 17).await[1..], expected);
+    drop(gateway);
+    let bytes = sent(&mut device, 17 + 1 + 20 + 4 + 36).await;
+    assert_eq!(bytes[1..17], expected);
+    assert_eq!(bytes[38..42], [2, 0, 0, 9]);
+    let encodings = bytes[42..].as_chunks::<4>().0;
+    assert!(encodings.contains(&0x44d_i32.to_be_bytes()));
+    assert!(encodings.contains(&0x451_i32.to_be_bytes()));
 }
 
 #[tokio::test]
 async fn apples_method_carries_the_account_to_a_device_that_can_read_it() {
-    let (mut gateway, mut device) = device(&[30, 33, 36, 35]).await;
-    let method = offered(&mut gateway)
-        .await
-        .expect("offered")
-        .method(true, true)
-        .expect("a method");
+    let (mut gateway, mut device) = device(b"RFB 003.889\n", &[30, 33, 36, 35]).await;
+    let offer = offered(&mut gateway).await.expect("offered");
+    let choice = offer.choose(true, true).expect("a method");
     assert_eq!(
-        (method, method.needs()),
-        (
-            Method::Apple,
-            [Credential::Username, Credential::Password].as_slice()
-        )
+        choice.needs(),
+        &[Credential::Username, Credential::Password]
     );
     let device_private = BigUint::from(0x1234_5678_9abc_def0_u64);
     let device_public = BigUint::from(2u8).modpow(&device_private, &prime());
@@ -146,7 +142,8 @@ async fn apples_method_carries_the_account_to_a_device_that_can_read_it() {
         .await
         .expect("the opening");
     accept(&mut device, 0).await;
-    sign_in(&mut gateway, method, ACCOUNT, &mut counting)
+    choice
+        .sign_in(&mut gateway, ACCOUNT, &mut counting)
         .await
         .expect("signed in");
 
@@ -166,32 +163,35 @@ async fn apples_method_carries_the_account_to_a_device_that_can_read_it() {
 
 #[tokio::test]
 async fn the_method_follows_what_the_hub_has() {
-    let (mut gateway, _device) = device(&[30, 2, 1]).await;
+    let (mut gateway, _device) = device(b"RFB 003.008\n", &[30, 2, 1]).await;
     let all = offered(&mut gateway).await.expect("offered");
-    assert_eq!(all.method(true, true).expect("a method"), Method::Apple);
     assert_eq!(
-        all.method(false, true).expect("a method"),
-        Method::VncPassword
+        all.choose(true, true).expect("a method").needs(),
+        &[Credential::Username, Credential::Password]
     );
-    assert_eq!(all.method(false, false).expect("a method"), Method::None);
+    assert_eq!(
+        all.choose(false, true).expect("a method").needs(),
+        &[Credential::Password]
+    );
+    assert_eq!(all.choose(false, false).expect("a method").needs(), []);
 }
 
 #[tokio::test]
 async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
-    let (mut gateway, _device) = device(&[2, 1]).await;
+    let (mut gateway, _device) = device(b"RFB 003.008\n", &[2, 1]).await;
     let no_apple = offered(&mut gateway).await.expect("offered");
     assert!(matches!(
-        no_apple.method(true, true),
+        no_apple.choose(true, true),
         Err(SignInError::UserNameNotUsed)
     ));
-    let (mut gateway, _device) = device(&[1]).await;
+    let (mut gateway, _device) = device(b"RFB 003.008\n", &[1]).await;
     let open = offered(&mut gateway).await.expect("offered");
     assert!(matches!(
-        open.method(false, true),
+        open.choose(false, true),
         Err(SignInError::NoMethod)
     ));
     // LVS-008: only the user name stands in the way of the password-free method.
-    let with_name = (open.method(true, false), open.method(true, true));
+    let with_name = (open.choose(true, false), open.choose(true, true));
     assert!(matches!(
         with_name,
         (
@@ -199,11 +199,11 @@ async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
             Err(SignInError::NoMethod)
         )
     ));
-    assert_eq!(open.method(false, false).expect("a method"), Method::None);
-    let (mut gateway, _device) = device(&[19, 33]).await;
+    assert_eq!(open.choose(false, false).expect("a method").needs(), []);
+    let (mut gateway, _device) = device(b"RFB 003.008\n", &[19, 33]).await;
     let unknown = offered(&mut gateway).await.expect("offered");
     for (has_username, has_password) in [(false, false), (true, true)] {
-        let method = unknown.method(has_username, has_password);
+        let method = unknown.choose(has_username, has_password);
         assert!(matches!(method, Err(SignInError::NoMethod)));
     }
 }
@@ -211,17 +211,14 @@ async fn an_account_is_never_sent_by_a_weaker_method_than_the_hub_expects() {
 #[tokio::test]
 async fn a_refused_account_is_a_refusal_and_not_a_fault() {
     for reason in [vec![0, 0, 0, 3, b'n', b'o', b'!'], vec![]] {
-        let (mut gateway, mut device) = device(&[2]).await;
-        let method = offered(&mut gateway)
-            .await
-            .expect("offered")
-            .method(false, true)
-            .expect("a method");
+        let (mut gateway, mut device) = device(b"RFB 003.008\n", &[2]).await;
+        let offer = offered(&mut gateway).await.expect("offered");
+        let choice = offer.choose(false, true).expect("a method");
         device.write_all(&[0; 16]).await.expect("challenge");
         device.write_all(&[0, 0, 0, 1]).await.expect("failed");
         device.write_all(&reason).await.expect("reason");
         device.shutdown().await.expect("closed");
-        let refused = sign_in(&mut gateway, method, ACCOUNT, &mut counting).await;
+        let refused = choice.sign_in(&mut gateway, ACCOUNT, &mut counting).await;
         assert!(matches!(refused, Err(SignInError::Refused)), "{refused:?}");
     }
 }
@@ -256,14 +253,11 @@ async fn apple_answer_to(
     opening: &[u8],
     account: Account<'_>,
 ) -> Result<(usize, usize), SignInError> {
-    let (mut gateway, mut device) = device(&[30]).await;
-    let method = offered(&mut gateway)
-        .await
-        .expect("offered")
-        .method(true, true)
-        .expect("a method");
+    let (mut gateway, mut device) = device(b"RFB 003.008\n", &[30]).await;
+    let offer = offered(&mut gateway).await.expect("offered");
+    let choice = offer.choose(true, true).expect("a method");
     device.write_all(opening).await.expect("the opening");
-    sign_in(&mut gateway, method, account, &mut counting).await
+    choice.sign_in(&mut gateway, account, &mut counting).await
 }
 
 #[tokio::test]
@@ -311,8 +305,8 @@ async fn an_account_name_longer_than_the_method_carries_is_refused() {
 
 #[tokio::test]
 async fn a_screen_with_no_width_is_refused() {
-    let (mut gateway, mut device) = self::device(&[1]).await;
-    offered(&mut gateway).await.expect("offered");
+    let (mut gateway, mut device) = self::device(b"RFB 003.008\n", &[1]).await;
+    let offer = offered(&mut gateway).await.expect("offered");
     device
         .write_all(&[0, 0, 0, 0, 0, 0, 2, 88])
         .await
@@ -322,7 +316,11 @@ async fn a_screen_with_no_width_is_refused() {
         .await
         .expect("pixel format and name");
     assert!(matches!(
-        sign_in(&mut gateway, Method::None, ACCOUNT, &mut counting).await,
+        offer
+            .choose(false, false)
+            .expect("no sign-in required")
+            .sign_in(&mut gateway, ACCOUNT, &mut counting)
+            .await,
         Err(SignInError::BadNumbers)
     ));
 }

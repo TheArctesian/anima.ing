@@ -29,6 +29,7 @@
     /** Controls on the title row, between the title and the close button. */
     headerActions?: Snippet;
     lowered?: boolean;
+    centered?: boolean;
     icon?: IconName;
     dismissible?: boolean;
     /** Solid, not frosted: for a dialog that can open over a live remote display (MAT-008). */
@@ -36,7 +37,7 @@
     children: Snippet;
   }
 
-  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
   const titleId = $props.id();
@@ -131,6 +132,7 @@
       class="frame"
       role="presentation"
       class:lowered
+      class:centered
       class:screened={size === 'screen'}
       onmousedown={(event) => {
         // A press on the scrim keeps the focus where it is, so Tab and Escape still reach the dialog.
@@ -202,6 +204,10 @@
 
   .lowered {
     --dialog-gutter: var(--space-16);
+  }
+
+  .centered {
+    align-items: center;
   }
 
   .surface {

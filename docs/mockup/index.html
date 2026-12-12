@@ -469,6 +469,8 @@ input[type=radio],input[type=checkbox]{accent-color:var(--accent);width:14px;hei
 .steps li.fail .ic{color:var(--status-down)} .steps li.failw .ic{color:var(--status-warning)}
 .steps li.todo .ic{opacity:.5}
 .rdp-stage{position:absolute;inset:0;background:var(--bg);display:flex;align-items:stretch;justify-content:stretch}
+.rdp-stage.fit-width{display:block;overflow:auto}
+.rdp-stage.fit-width .rdp-desk{width:100%;aspect-ratio:16/10}
 .rdp-desk{flex:1;position:relative;background:radial-gradient(120% 90% at 75% 15%,color-mix(in srgb,var(--accent-deep) 75%,var(--bg)) 0%,var(--bg) 70%);overflow:hidden;cursor:default;user-select:none}
 .rdp-desk .dicons{position:absolute;left:18px;top:16px;display:flex;flex-direction:column;gap:18px}
 .rdp-desk .dicon{width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--text);text-align:center}
@@ -1906,6 +1908,7 @@ function sessionHTML(s){
       : `${keysMenu(s.proto==='vnc'?['Ctrl+Alt+Del','Ctrl+Alt+Backspace','Cmd+Tab','Cmd+Space','Esc','Print Screen']:['Ctrl+Alt+Del','Win+L','Alt+Tab','Alt+F4','Print Screen','Win'])}
         <div class="menu-wrap"><button class="btn btn-sm" data-action="menu" data-menu="clip-${s.id}" aria-haspopup="true" title="Clipboard" aria-expanded="false" ${dis}>${icon('clipboard','sm')}<span class="bl">Clipboard</span></button>
           <div class="menu right clip-pop" data-menu="clip-${s.id}" hidden><label for="clip-${s.id}-t" class="small muted">Remote clipboard (text only)</label><textarea class="input mono" id="clip-${s.id}-t" rows="4">Remote text copied on ${esc(d.name)}</textarea><div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn btn-sm" data-action="clip-copy" data-sid="${s.id}">${icon('copy','sm')}Copy to this computer</button><button class="btn btn-sm btn-primary" data-action="clip-send" data-sid="${s.id}">Send to remote</button></div></div></div>
+        ${s.proto==='vnc'? `<button class="btn btn-sm" data-action="fit-width" data-sid="${s.id}" aria-pressed="${s.fitWidth===true}" ${dis}>Fit width</button>` : ''}
         <button class="btn btn-sm" data-action="fullscreen" title="Full screen" data-sid="${s.id}" ${dis}>${icon('maximize','sm')}<span class="bl">Full screen</span></button>`}
       <button class="btn btn-sm" data-action="popout" title="Move to a separate window" data-sid="${s.id}" ${s.state==='connecting'?'disabled':''}>${icon('external','sm')}<span class="bl">Pop out</span></button>
       <div class="divider-v"></div>
@@ -1918,7 +1921,7 @@ function sessionHTML(s){
   else { const vnc = s.proto==='vnc';
     const dicons = vnc ? [['hardDrive',d.os==='macOS'?'Macintosh HD':'Disk'],['folder','Projects'],['terminal','Terminal'],['trash','Trash']] : [['hardDrive','This PC'],['trash','Recycle Bin'],['folder','Projects'],['terminal','Terminal']];
     const drives = vnc ? (d.m?.disks || [{mount:'/',total:500*GiB,pct:42},{mount:'/recordings',total:4096*GiB,pct:67}]).map(x=>[x.mount, Math.round(x.total/1e9), x.pct]) : [['C:',476,61],['D: Data',1863,44],['E: Games',931,88]];
-    stage = s.state==='connecting' ? '' : `<div class="rdp-stage" id="rdp-${s.id}"><div class="rdp-desk" tabindex="0" aria-label="Remote desktop of ${esc(d.name)}">
+    stage = s.state==='connecting' ? '' : `<div class="rdp-stage${vnc && s.fitWidth ? ' fit-width' : ''}" id="rdp-${s.id}"><div class="rdp-desk" tabindex="0" aria-label="Remote desktop of ${esc(d.name)}">
       <span class="rdp-res mono" id="rdp-res-${s.id}">—</span>
       <div class="dicons">${dicons.map(([i,l])=>`<div class="dicon"><span>${icon(i)}</span><span>${esc(l)}</span></div>`).join('')}</div>
       <div class="rdp-win"><div class="tb">${icon('hardDrive','sm')}${vnc?'Disks':'This PC'}<span class="dots">${icon('chevDown','sm')}${icon('maximize','sm')}${icon('x','sm')}</span></div>
@@ -2277,6 +2280,7 @@ document.addEventListener('click', ev => {
     case 'send-keys': closeMenus(); toast(`Sent ${esc(a.dataset.k)} to ${esc(dev(S.sessions.find(x=>x.id===a.dataset.sid).deviceId).name)}.`); break;
     case 'clip-send': closeMenus(); toast('Text sent to the remote clipboard.','ok'); break;
     case 'clip-copy': closeMenus(); toast('Remote clipboard copied to this computer.','ok'); break;
+    case 'fit-width': { const session = S.sessions.find(s => s.id===a.dataset.sid); if (session?.proto==='vnc') { session.fitWidth = !session.fitWidth; renderView(); } break; }
     case 'fullscreen': { const el = $('#rdp-'+a.dataset.sid); if (el?.requestFullscreen) el.requestFullscreen().catch(()=>toast('Full screen is not available in this preview.','warn')); else toast('Full screen is not available in this preview.','warn'); break; }
     case 'term-copy': toast('Selection copied.','ok'); break;
     case 'term-paste': { const s = S.sessions.find(x=>x.id===a.dataset.sid); s.input += 'docker ps'; const el = $('#term-in-'+s.id); if (el) el.textContent = s.input; $('#term-ta-'+s.id)?.focus(); break; }

@@ -1,6 +1,8 @@
 import { expect, test } from './test-hub';
 import { createHash } from 'node:crypto';
 import { HUB_ORIGIN } from './synthetic/access';
+import type { Locator } from '@playwright/test';
+import { instruction } from './synthetic/tunnels';
 
 const FIXTURE_DEVICES = ['win-desktop', 'win-legacy', 'mac-mini', 'gpu-box', 'nas'];
 
@@ -32,5 +34,60 @@ test.describe('signed in', () => {
     expect(watch.pageErrors).toEqual([]);
     expect(watch.consoleErrors).toEqual([]);
     expect(watch.cspViolations).toEqual([]);
+  });
+});
+
+async function centerOf(locator: Locator) {
+  const box = await locator.boundingBox();
+  return box ? [Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2)] : null;
+}
+
+test.describe('VNC layout', () => {
+  test.use({ signedIn: true, reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+
+  test('the VNC sign-in prompt is centered in the window', async ({ page }) => {
+    await page.routeWebSocket((url) => url.pathname === '/tunnel', (socket) => {
+      socket.send(instruction('', '00000000-0000-4000-8000-000000000001'));
+      socket.send(instruction('required', 'password'));
+    });
+    await page.goto(`${HUB_ORIGIN}/devices`);
+    await page.getByRole('button', { name: 'VNC to mac-mini' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Sign in to mac-mini' });
+    await expect.poll(() => centerOf(dialog)).toEqual([720, 450]);
+  });
+
+  test('the portrait VNC picture fills the width automatically and can return to the centered fit', async ({ page }) => {
+    await page.routeWebSocket((url) => url.pathname === '/tunnel', (socket) => {
+      socket.send(instruction('', '00000000-0000-4000-8000-000000000001'));
+      socket.send(instruction('size', 0, 360, 640));
+      socket.send(instruction('rect', 0, 0, 0, 360, 640));
+      socket.send(instruction('cfill', 12, 0, 32, 64, 96, 255));
+      socket.send(instruction('sync', 1));
+    });
+    await page.goto(`${HUB_ORIGIN}/devices`);
+    await page.getByRole('button', { name: 'VNC to mac-mini' }).click();
+    const display = page.locator('[data-display]');
+    const picture = display.locator(':scope > div');
+    await expect(picture).toBeVisible();
+    const paneCenter = await centerOf(display);
+    expect(paneCenter).not.toBeNull();
+    const fitWidth = page.getByRole('button', { name: 'Fit width' });
+    await expect(fitWidth).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => display.evaluate((element) => {
+      const picture = element.firstElementChild?.getBoundingClientRect();
+      return picture !== undefined && Math.abs(picture.width - element.clientWidth) < 2 &&
+        Math.abs(picture.width / picture.height - 360 / 640) < 0.01 &&
+        element.scrollHeight > element.clientHeight;
+    })).toBe(true);
+
+    await display.hover();
+    await page.keyboard.down('Alt');
+    await page.mouse.wheel(0, 300);
+    await page.keyboard.up('Alt');
+    await expect.poll(() => display.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+
+    await fitWidth.click();
+    await expect(fitWidth).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => centerOf(picture)).toEqual(paneCenter);
   });
 });

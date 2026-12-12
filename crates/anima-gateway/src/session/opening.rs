@@ -131,14 +131,14 @@ where
         }
         return super::vencrypt::open(hub, opening, device, settings).await;
     }
-    let method = match offered.method(opening.username.is_some(), opening.password.is_some()) {
+    let sign_in = match offered.choose(opening.username.is_some(), opening.password.is_some()) {
         Ok(method) => method,
         Err(SignInError::UserNameNotUsed) => {
             return Err(refuse(hub, status::CLIENT_FORBIDDEN, Ended::UserNameNotUsed).await);
         }
         Err(_) => return Err(refuse(hub, status::UPSTREAM_ERROR, Ended::NoSignInMethod).await),
     };
-    ask_for_missing(hub, &mut opening, method.needs(), settings).await?;
+    ask_for_missing(hub, &mut opening, sign_in.needs(), settings).await?;
     let text = |secret: &Option<Secret>| secret.as_ref().map_or("", Secret::expose).to_owned();
     let (username, password) = (
         Zeroizing::new(text(&opening.username)),
@@ -156,7 +156,7 @@ where
         buffer[..taken.len()].copy_from_slice(taken);
         left = rest;
     };
-    let signing = vnc::sign_in(&mut device, method, account, &mut hand_out);
+    let signing = sign_in.sign_in(&mut device, account, &mut hand_out);
     let signed_in = timeout(settings.device_wait, signing).await;
     let allowed = Allowed::from(&opening);
     match signed_in {

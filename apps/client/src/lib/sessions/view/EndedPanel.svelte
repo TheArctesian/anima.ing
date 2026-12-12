@@ -7,6 +7,7 @@
     ending: SessionEnding;
     /** Whether the end is final: the hub's recorded reason has been asked for (D-4). */
     settled: boolean;
+    reconnecting?: boolean;
     onreconnect: () => void;
     /** The device's certificate changed: the button runs a new connection test, since Reconnect would be refused (K4 §3). */
     certificateChanged?: boolean;
@@ -16,7 +17,7 @@
     over?: boolean;
   }
 
-  const { ending, settled, onreconnect, certificateChanged = false, underSteps = false, over = false }: Props = $props();
+  const { ending, settled, reconnecting = false, onreconnect, certificateChanged = false, underSteps = false, over = false }: Props = $props();
   let action: HTMLButtonElement | undefined = $state();
 
   /** The button, for a caller whose dialog gives focus back to it. */
@@ -33,7 +34,7 @@
   </p>
   <button type="button" bind:this={action} disabled={!settled} onclick={onreconnect} {@attach press()}>
     <Icon name="carbon:renew" />
-    <span>{certificateChanged ? 'Check certificate' : 'Reconnect'}</span>
+    <span>{certificateChanged ? 'Check certificate' : reconnecting ? 'Reconnecting…' : 'Reconnect'}</span>
   </button>
 </div>
 

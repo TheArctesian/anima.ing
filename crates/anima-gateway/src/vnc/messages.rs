@@ -3,7 +3,7 @@
 use crate::screen::{Area, MAX_SIDE};
 
 use super::Malformed;
-use super::layout::{self, APPLE_LAYOUT, EXTENDED_SIZE, MAX_DISPLAYS, Monitor};
+use super::layout::{self, APPLE_DISPLAY_INFO, APPLE_LAYOUT, EXTENDED_SIZE, MAX_DISPLAYS, Monitor};
 
 /// The bytes of one pixel as the gateway asks for it (`requests::pixel_format`).
 pub(super) const PIXEL_BYTES: usize = 4;
@@ -154,6 +154,9 @@ pub(super) fn rect(
         if encoding == EXTENDED_SIZE || encoding == APPLE_LAYOUT {
             return layout_rect(unread, encoding, area);
         }
+        if encoding == APPLE_DISPLAY_INFO {
+            return apple_display_info(unread, area);
+        }
         if encoding == DESKTOP_SIZE {
             if !(1..=MAX_SIDE).contains(&area.width) || !(1..=MAX_SIDE).contains(&area.height) {
                 return Err(Malformed::BadSize.into());
@@ -188,6 +191,24 @@ fn cursor_rect(
     unread.take(area.width * area.height * PIXEL_BYTES + area.width.div_ceil(8) * area.height)?;
     Ok(Rect {
         area,
+        body: Body::Ignored,
+    })
+}
+
+// Legacy Apple display records give dimensions without framebuffer origins.
+fn apple_display_info(unread: &mut Unread<'_>, area: Area) -> Result<Rect<'static>, Stop> {
+    unread.take(8)?;
+    let count = unread.u16()?;
+    if count > MAX_DISPLAYS {
+        return Err(Malformed::TooManyBytes.into());
+    }
+    unread.take(28 * count)?;
+    Ok(Rect {
+        area: Area {
+            width: 0,
+            height: 0,
+            ..area
+        },
         body: Body::Ignored,
     })
 }
