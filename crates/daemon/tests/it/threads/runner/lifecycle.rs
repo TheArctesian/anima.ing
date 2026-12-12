@@ -107,3 +107,64 @@ async fn th11_a_thread_starts_asks_is_answered_survives_a_restart_and_stops_with
         );
     }
 }
+
+#[tokio::test]
+async fn th21_restart_replays_only_the_conversation_without_a_provider_file() {
+    use agent_threads::drive::DriveEvent;
+    use anima_daemon::config::private_file;
+    let program = super::CLAUDE.replace(
+        "my $pid = fork();",
+        r#"print qq({"type":"assistant","message":{"content":[{"type":"text","text":"Completed"}]}}\n);
+        my $pid = fork();"#,
+    );
+    let mut kit = Kit::with(&program);
+    let _ready = kit.client().await;
+    private_file::write(
+        &kit.path("daemon"),
+        "thread-sync.json",
+        br#"{"shareTranscripts":true}"#,
+    )
+    .unwrap();
+    let (thread, _, _) = start_and_answer(&kit).await;
+    let mut expected = Vec::new();
+    for pass in 0..3 {
+        if pass > 0 {
+            kit.end_runner();
+            kit.start();
+        }
+        let mut client = kit.client().await;
+        let call = client
+            .call(Action::Earlier {
+                thread,
+                before: u64::MAX,
+                most: 64,
+            })
+            .await;
+        let Outcome::Earlier { updates } = client.done(call).await else {
+            panic!("earlier")
+        };
+        let mut messages = Vec::new();
+        for update in updates {
+            match update.change {
+                Change::Prompt { text, .. }
+                | Change::Said {
+                    event: DriveEvent::Message { text, .. },
+                } => messages.push((update.seq, text)),
+                Change::State { .. } => (),
+                _ => assert_eq!(pass, 0, "no replay of controls or tools"),
+            }
+        }
+        if pass == 0 {
+            assert_eq!(
+                messages.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>(),
+                ["Run the command", "Completed"]
+            );
+            expected = messages;
+        } else {
+            assert_eq!(messages, expected);
+        }
+    }
+    let mut client = kit.client().await;
+    let stop = client.call(Action::Stop { thread }).await;
+    assert!(matches!(client.done(stop).await, Outcome::Stopped { .. }));
+}

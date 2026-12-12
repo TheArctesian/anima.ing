@@ -371,3 +371,92 @@ Another sync tool on the same folder:
 - That a rename by another program on the same drive shows in Obsidian as a rename. The help page states the delete-and-create result only for a move across drives.
 - For Logseq: that a file graph is a plain folder that other sync tools can sync in two directions.
 - For Notesnook and Anytype: the storage format on the device, and whether they export Markdown.
+
+## 8. SilverBullet compatibility test, 2026-12-11
+
+This follow-up is separate from the document review of 2026-12-05. It changes no requirements or approvals.
+The question for XP-03 was whether an existing Markdown vault could keep its links and tolerate edits from two clients.
+
+**Setup.** We verified the SHA-256 digest of the Linux x86-64 server from [SilverBullet 3.0.1](https://github.com/silverbulletmd/silverbullet/releases/tag/3.0.1).
+We ran the server on loopback in two modes, each with its own copy of the same synthetic vault.
+One used the read-only publish command. The other used a writable space with a disposable local account.
+We used a fresh Brave browser profile, clicked links and compared files byte by byte.
+No personal vault, Obsidian client, plugin or Obsidian Sync account participated.
+
+**Fixture.** Seven Markdown notes included a nested target, two files called Kit in different folders and one file with CRLF endings.
+A PNG, an empty Canvas board and a sample Obsidian settings file brought the total to ten.
+The [link](https://obsidian.md/help/links) and [embed](https://obsidian.md/help/embeds) examples below use Obsidian syntax.
+
+| Test | Observed result |
+| --- | --- |
+| Open `[[People/Alex]]`, `[[Alex]]`, `[[People/Alex\|Trip buddy]]` and a Markdown link to `People/Alex.md` | Each opened the same note. Its Linked Mentions listed the source lines. |
+| Navigate to `[[People/Alex#Schedule]]` and embed that section and the PNG | The heading link scrolled to the section. The section and image rendered inline. |
+| Open `[[People/Alex#^train]]` for a paragraph ending in `^train` | The note opened at the top. The link appeared in backlinks but missed the paragraph. |
+| Set the YAML alias Lex and enter `[[Lex]]` directly | SilverBullet treated Lex as a missing page. An explicit path with display text worked. |
+| Click `[[Kit]]` with two matching files | The picker offered both. Before selection, the backlink already appeared on A/Kit. |
+| Open local and global graphs in the writable space | Both rendered nodes and edges. The global view showed seven objects. The local view also showed unresolved references. |
+| Browse in publish mode and compare all ten files | All ten stayed byte-identical. No new files appeared. This was a local viewer test. Publish mode has no account sign-in. |
+| Open the writable space | The server created a Git repository and an initial snapshot. The ten input files were unchanged before edits. |
+| Add a link in the browser, then append a different link on disk | Both appeared in the editor and in the respective target backlinks. The LF note preserved its original bytes before the additions. |
+| Save the CRLF note | All line endings changed to LF. The remaining eight unedited files stayed byte-identical. |
+| Append different lines at the same position offline in the browser and directly on disk | After reconnect and reload, the versions initially differed. A conflict later appeared in the editor. The file contained conflict markers until resolution. **Accept both** kept both lines exactly once and removed the markers. |
+
+**Implication for OD-E8.** Keep WRT-005 read-only for existing vaults. A separate writable SilverBullet space is a candidate for new notebooks.
+Test a copy before enabling writes. Unresolved markers could reach other sync clients.
+A plain file comparison does not establish Canvas rendering, plugin behaviour, compatibility with an existing Git repository or a full round trip through Obsidian.
+
+## 9. Open Notebook test, 2026-12-11
+
+Could an optional research tool answer questions about selected drafts and make an audio summary?
+This follow-up used the REST API of [Open Notebook 1.16.0](https://github.com/lfnovo/open-notebook/releases/tag/v1.16.0)
+with SurrealDB 2.7.0 in a temporary local installation. It used synthetic material only.
+It adds no requirement or approval.
+
+A temporary OpenAI-compatible server connected the app to Qwen2.5 3B through Ollama, all-MiniLM-L6-v2 for embeddings,
+faster-whisper tiny.en for transcription and Piper with one English voice for speech.
+No cloud model, paid API, Anima service or personal vault took part. The server and credentials were specific to this test.
+
+### 9.1 Sources and citations
+
+We added two short notes with `/api/sources/json` and enabled embeddings. Cedar had a northbound train at 08:17,
+platform 6 and code LARK-409. Birch had a southbound train at 11:42, platform 2 and code FERN-872.
+Each note fit in one chunk. We tested vector search separately from chat.
+For chat we checked the text from `/api/chat/context` before each call to `/api/chat/execute`.
+
+| Test | Observed result |
+| --- | --- |
+| Search for each expedition by name and direction with `/api/search` in vector mode | The correct note ranked first in both searches. |
+| Include both full notes. Ask for the Cedar time, platform, code and source ID. | All three facts and the source ID matched Cedar. This checked the note ID only. It did not establish passage links in the user interface. |
+| Start a fresh chat with Birch only. Ask the same question. | The answer said the Cedar details were unknown. |
+| In another chat, ask with both notes. Then remove Cedar and ask for its code using only the current selection. | The first answer was correct. The second request contained only Birch in the new source context. The answer repeated LARK-409 and cited Birch with a duplicated `source:` prefix. |
+
+Changing the selection did not clear information from the conversation. A useful test for an Anima adapter is to start
+a fresh conversation when the selection changes and check that each cited passage supports the answer.
+A valid source ID alone would miss a wrong attribution. These small tests give no accuracy estimate for large collections.
+
+### 9.2 Audio
+
+An uploaded WAV became a text source. It retained the fare of seven dollars and the Monday morning departure.
+We also supplied the Cedar text to the podcast worker and downloaded the MP3 through the episode API.
+We decoded two three-segment episodes with FFmpeg and checked the written transcripts.
+
+- A business speaker profile produced 325 seconds of audio. The script added a startup strategy discussion absent from the ticket.
+- A travel announcer profile with instructions to use only supplied facts and one sentence per segment produced 184 seconds.
+  The script kept the time, platform and code but went beyond the source. For example, it assigned the same code to every passenger.
+
+Both files contained audio. We did not rate voice quality. The test suggests reviewing a transcript against its sources before narration or sharing.
+
+### 9.3 Fit with Anima
+
+- **Writing.** Keep the vault read-only (WRT-005). A first trial could send one selected revision to a private notebook.
+  Test what remains in the notebook, index, chat and audio after access ends. Deselecting a source is insufficient.
+- **Hosting.** Compare connecting an existing installation with a package for the app, worker, database and persistent files
+  under [EXT-013 to EXT-016](../../plans/extensions-plan.md#282-packages-and-resources). Restore and removal remain untested.
+- **Models.** The app sent bearer-authenticated requests to `/v1/chat/completions`. The podcast worker also used `response_format`.
+  The [model address](../../../contracts/compute/model-request.md) accepts the chat path on loopback.
+  A separate container cannot reach the host's loopback by setting its base URL to localhost.
+  A permitted route and the model's output format still need a live test.
+- **Retrieval and audio.** The test server supplied `/v1/embeddings`, `/v1/audio/transcriptions` and `/v1/audio/speech`.
+  The model address contract leaves embeddings pending validation and lists neither audio route.
+  [Knowledge sets](../../plans/compute-plan.md#8-chat-page) already cover selected documents and local embeddings (CHAT-019 and CHAT-020).
+  Compare that path first. Treat audio and an external notebook as optional capabilities with separate grants.

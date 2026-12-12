@@ -238,3 +238,14 @@
   outline: var(--border-focus) solid var(--focus-ring);
   outline-offset: var(--border-focus);
 }
+
+/* At the smallest widths the protocol name alone leaves room for five complete readings. */
+@media (width < 23rem) {
+  .phone-devices .go {
+    inline-size: calc(var(--space-12) + var(--space-2));
+  }
+
+  .phone-devices .go .icon {
+    display: none;
+  }
+}

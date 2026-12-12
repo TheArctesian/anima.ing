@@ -53,7 +53,7 @@
   <StatusEdge status={device.status} />
   <header>
     <span class="identity">
-      <OsIcon os={device.os} distribution={device.distribution} />
+      <OsIcon {device} os={device.os} distribution={device.distribution} />
       <h2>
         <a
           href="{resolve('/devices')}/{encodeURIComponent(device.id)}"
