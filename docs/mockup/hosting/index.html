@@ -1109,13 +1109,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           <li class="fitrow"><b class="mono">nas</b><span class="sec">Fits in the system memory; this machine has no usable GPU, so it runs slower.</span><span class="tag">CPU only</span></li>
           <li class="fitrow"><b class="mono">pi</b><span class="sec">Needs 1.9 GB more than the 4.3 GB that this machine gives to models.</span><span class="tag down">Too large</span></li>
         </ul>
+        <section aria-label="Files for qwen3:8b-q4_k_m" style="padding: var(--space-3) var(--space-4)">
+          <div class="pane-head" style="padding: 0"><b>Variant files</b></div>
+          <dl style="display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0">
+            <dt class="sec">Address</dt><dd class="mono" style="margin: 0">qwen3:8b-q4_k_m</dd>
+            <dt class="sec">Source repository</dt><dd style="margin: 0">unsloth/Qwen3-8B-GGUF</dd>
+            <dt class="sec">Revision</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</dd>
+          </dl>
+          <p>qwen3-8b-q4_k_m.gguf <span class="sec">4.4 GiB</span></p>
+          <p class="sec" style="overflow-wrap: anywhere">SHA-256 <code>2222222222222222222222222222222222222222222222222222222222222222</code></p>
+        </section>
         <p class="note" style="padding: var(--space-3) var(--space-4)">An estimate from the size, the layers and the memory that each machine reports, with the memory share of its policy. The machine checks again when it loads the model.</p>
       </section>
     </div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 9, dark, 1280 px: Hosting, Models, the Library below Models (task L1-20 of compute-plan.md, FIT-001 to FIT-005, SEL-005), drawn from the model pages of Unsloth Studio and LM Studio. The list on the left has each model of the library with the mark of its publisher (its brand mark in its own colours, UI-014; the first letter in the accent colour for a publisher with no mark, as Nomic here), its name, its publisher, its parameters and its context, its capability tags (LIBM-008), and the best fit of its variants on any machine; Fits a machine leaves out each model that fits no machine. The pane on the right is the selected model: its facts, its tags and its variants, each with its format, quantisation, size and its best fit; the selected variant has one row for each machine that sent its hardware values, with the fit and the reason in words (modelFits). The fit words: Fits on the GPU, Partly on the GPU (part in the system memory, slower), CPU only, Fits at a smaller context, Too large, Fit not known (the files give no layer shape). Context changes the context of the estimate. Pull takes the selected variant to the machine with the best fit; the dialog of Frame 8 changes the machine. Add from Hugging Face is anima model add. The names, machines and numbers are examples.</figcaption>
+<figcaption>Frame 9, dark, 1280 px: Hosting, Models, the Library below Models (task L1-20 of compute-plan.md, FIT-001 to FIT-005, SEL-005), drawn from the model pages of Unsloth Studio and LM Studio. The list on the left has each model of the library with the mark of its publisher (its brand mark in its own colours, UI-014; the first letter in the accent colour for a publisher with no mark, as Nomic here), its name, its publisher, its parameters and its context, its capability tags (LIBM-008), and the best fit of its variants on any machine; Fits a machine leaves out each model that fits no machine. The pane on the right is the selected model: its facts, its tags and its variants, each with its format, quantisation, size and its best fit; the selected variant has one row for each machine that sent its hardware values, with the fit and the reason in words (modelFits). The fit words: Fits on the GPU, Partly on the GPU (part in the system memory, slower), CPU only, Fits at a smaller context, Too large, Fit not known (the files give no layer shape). Context changes the context of the estimate. Variant files show the selected address, source repository, pinned revision and each file’s size and SHA-256 from the hub. Opening a model focuses its detail. On a narrow window the detail sits below the list. Pull takes the selected variant to the machine with the best fit; the dialog of Frame 8 changes the machine. Add from Hugging Face is anima model add. The names, machines and numbers are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 1120px;">
@@ -1440,46 +1450,49 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </aside>
 <main class="page">
-  <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add by repository name</button></div></header>
+  <header class="head"><h1 class="display">Hosting</h1></header>
   <div class="body">
     <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6); flex: 1; min-height: 0"><nav class="subnav" aria-label="Hosting sections"><a href="#">Applications</a><a href="#" style="padding-left: var(--space-6)">Catalogue</a><a href="#">Models</a><a href="#" style="padding-left: var(--space-6)">Library</a><a href="#" class="on" aria-current="page" style="padding-left: var(--space-6)">Hugging Face</a><a href="#">Storage</a><a href="#">Routes</a><a href="#">Machines</a></nav>
     <div class="split" style="grid-template-columns: 360px minmax(0, 1fr)">
       <section class="pane" aria-label="Models on Hugging Face">
-        <div class="pane-head"><label class="field" style="flex: 1"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input value="qwen" aria-label="Search Hugging Face"></label></div>
-        <div class="pane-tools"><div class="seg sm" role="group" aria-label="Look at"><button class="on" type="button">Approved<span class="n">2</span></button><button type="button">Community</button></div><span class="grow"></span><label class="sec">Sort <select aria-label="Sort"><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label></div>
-        <div class="entrygroup">Featured by Anima<span class="n">3</span></div>
+        <div class="pane-head"><label class="field" style="flex: 1"><input value="qwen" aria-label="Search Hugging Face"></label><button class="btn primary" type="button">Search</button></div>
+        <div class="pane-tools"><label>Search scope <select><option>Approved publishers</option><option>Community</option></select></label></div>
+        <div class="pane-tools"><label>Sort <select><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label><label>Limit <input type="number" min="1" max="50" value="30" style="width: 4rem"></label></div>
+        <details style="padding: var(--space-2) var(--space-4)" open>
+          <summary>Featured by Anima <span class="n">3</span></summary>
+          <ul>
+            <li><button class="btn sm mono" type="button">unsloth/Qwen3.8-27B-GGUF</button></li>
+            <li><button class="btn sm mono" type="button">unsloth/gemma-4-12b-it-GGUF</button></li>
+            <li><button class="btn sm mono" type="button">mlx-community/Qwen3.8-27B-4bit</button></li>
+          </ul>
+        </details>
+        <div class="entrygroup">Results<span class="n">3</span></div>
         <ul>
-          <li class="lib on"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.8-27B-GGUF</b><span class="tag up">In the library</span><span class="sec" style="grid-column: 2 / -1">unsloth · 9.0M downloads · 6.1K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Chat</span></span></li>
-          <li class="lib"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/gemma-4-12b-it-GGUF</b><span class="tag">Not added</span><span class="sec" style="grid-column: 2 / -1">unsloth · 2.1M downloads · 1.2K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Vision</span></span></li>
-          <li class="lib"><span class="mark" aria-hidden="true">M</span><b class="mono">mlx-community/Qwen3.8-27B-4bit</b><span class="tag">Not added</span><span class="sec" style="grid-column: 2 / -1">mlx-community · 410K downloads · 300 likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">MLX</span><span class="tag">Chat</span></span></li>
-        </ul>
-        <div class="entrygroup">Results<span class="n">30</span></div>
-        <ul>
-          <li class="lib"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.8-Flash-Next-GGUF</b><span class="tag">Not added</span><span class="sec" style="grid-column: 2 / -1">unsloth · 6.6M downloads · 1.8K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Vision</span></span></li>
-          <li class="lib"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.6-35B-A3B-MTP-GGUF</b><span class="tag">Not added</span><span class="sec" style="grid-column: 2 / -1">unsloth · 3.4M downloads · 1.1K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Vision</span></span></li>
+          <li class="lib on"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.8-27B-GGUF</b><span class="tag up">Approved</span><span class="sec" style="grid-column: 2 / -1">9.0M downloads · 6.1K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Featured</span><span class="tag">In library</span></span></li>
+          <li class="lib"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.8-Flash-Next-GGUF</b><span class="tag up">Approved</span><span class="sec" style="grid-column: 2 / -1">unsloth · 6.6M downloads · 1.8K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Vision</span></span></li>
+          <li class="lib"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.6-35B-A3B-MTP-GGUF</b><span class="tag up">Approved</span><span class="sec" style="grid-column: 2 / -1">unsloth · 3.4M downloads · 1.1K likes</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">GGUF</span><span class="tag">Vision</span></span></li>
         </ul>
         <p class="note" style="padding: var(--space-3) var(--space-4)">Read from Hugging Face 2 minutes ago.</p>
       </section>
-      <section class="pane" aria-label="unsloth/Qwen3.8-27B-GGUF" style="overflow: auto">
-        <div class="modelhead"><span class="mark" aria-hidden="true">U</span><b class="mono">unsloth/Qwen3.8-27B-GGUF</b><span class="tag up">Approved source</span><span class="sec" style="grid-column: 2 / -1">Base model Qwen/Qwen3.8-27B · apache-2.0 · added 2026-08-13</span></div>
-        <div class="pane-tools"><span class="chips"><span class="tag">GGUF</span><span class="tag">Chat</span></span><span class="grow"></span><button class="btn" type="button">Open in the library</button></div>
+      <div style="display: grid; gap: var(--space-4)"><section class="pane" aria-label="unsloth/Qwen3.8-27B-GGUF" style="overflow: auto">
+        <div class="modelhead"><b class="mono">unsloth/Qwen3.8-27B-GGUF</b><span class="tag up">Approved publisher</span></div>
+        <div class="pane-tools" style="flex-wrap: wrap"><span>Formats · GGUF</span><span>Activity · 9.0M downloads · 6.1K likes</span><span>Base model · Qwen/Qwen3.8-27B</span><span>Licence · apache-2.0</span><span>Task · text-generation</span><span>Repository created · 2026-08-13</span></div>
         <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Variants</b><span class="grow"></span><span class="sec">Best fit on any machine</span></div>
         <ul>
           <li class="variant"><span><b class="mono">27b-q8_0</b> <span class="sec">GGUF · Q8_0 · 28.6 GiB</span></span><span class="tag down">Too large</span></li>
           <li class="variant on"><span><b class="mono">27b-q4_k_m</b> <span class="sec">GGUF · Q4_K_M · 16.4 GiB</span></span><span class="tag up">Fits on the GPU</span></li>
         </ul>
         <div class="pane-tools"><span class="sec">27b-q4_k_m to pop-os, the best fit</span><span class="grow"></span><button class="btn primary" type="button">Pull</button></div>
-        <p class="note" style="padding: var(--space-3) var(--space-4)">A result that is not in the library has Add to library in place of the variants: the hub reads its files, then the variants and their fit show here. A result of an organisation that is not trusted asks first:</p>
-        <p class="note" role="alert" style="padding: 0 var(--space-4); color: var(--status-warning-text)">someone is not a trusted organisation. No one checked its files, and a model file can harm the machine that loads it. Add it only if you trust someone.</p>
-        <div style="display: flex; gap: var(--space-2); padding: var(--space-2) var(--space-4)"><button class="btn sm danger" type="button">Add anyway</button><button class="btn sm" type="button">Cancel</button></div>
-        <div class="pane-head" style="min-height: var(--space-8)"><b style="color: var(--text)">Community search</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="true">On</button></div>
-        <p class="note" style="padding: var(--space-3) var(--space-4)">Searches each owner on Hugging Face, not only the trusted organisations. Your search words go to Hugging Face. On by default; only a person can change it.</p>
       </section>
+      <section class="pane" aria-labelledby="sample-community-policy">
+        <div class="pane-head" style="min-height: var(--space-8)"><b id="sample-community-policy" style="color: var(--text)">Community search policy</b><span class="grow"></span><button class="btn" type="button" role="switch" aria-checked="true" aria-labelledby="sample-community-policy">On</button></div>
+        <p class="note" style="padding: var(--space-3) var(--space-4)">Allow searches across public owners on this hub. Only a signed-in operator can change this setting. Search words are sent to Hugging Face.</p>
+      </section></div>
     </div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 16, dark, 1280 px: Hosting, Models, Hugging Face below the Library (task L1-NEW-browse of compute-plan.md, Section 4.1.1; LIBM-004). The search of Hugging Face that the hub makes: the approved organisations by default, unsloth first; Community is on by default (task L1-NEW-open, Section 4.1.2), and the setting says that the search words go to Hugging Face. Sort by Downloads, Likes, Trending or Newest. Featured by Anima is the short fixed list of the hub. A result in the library shows its variants with the fit badge of each (modelFits) and Pull to the machine of the best fit; a result not in the library has Add to library (addLibraryModel); for an organisation that is not trusted, Add to library first shows a warning with Add anyway and Cancel (confirmUntrusted). Each text of a result is from Hugging Face and shows as text only.</figcaption>
+<figcaption>Frame 16, dark, 1280 px. Hosting, Models, Hugging Face (H94, LIBM-004). Search submits the scope, sort and result limit together. Featured by Anima lists the hub’s curated names separately from the ordered results. Results and selected repository show publisher approval, independent of curation and library membership. The community search policy is separate from the search scope. The selected repository reuses the Library for its library model’s variants and fit. The results in the frame are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 960px; padding: var(--space-6)">

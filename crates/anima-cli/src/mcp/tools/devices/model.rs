@@ -23,7 +23,6 @@ mod search;
 mod validation;
 
 use memory::{fit, fit_definition, keep, keep_definition};
-use search::{search, search_definition};
 use validation::{combinations, combinations_definition, validate, validate_definition};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,6 +40,8 @@ pub enum ModelTool {
     Validate,
     Combinations,
     Search,
+    Featured,
+    SearchSettings,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -92,7 +93,7 @@ const VARIANT_KEYS: [&str; 6] = [
 ];
 
 impl ModelTool {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 15] = [
         Self::List,
         Self::Show,
         Self::Copies,
@@ -106,6 +107,8 @@ impl ModelTool {
         Self::Validate,
         Self::Combinations,
         Self::Search,
+        Self::Featured,
+        Self::SearchSettings,
     ];
 
     #[must_use]
@@ -116,9 +119,10 @@ impl ModelTool {
                 Access::Read,
                 Effect::Reads,
                 "The models of the library in name order: name, family, parameter count, \
-                 context length, capability tags, licence, aliases, and each variant by its \
-                 address name:tag with its format, quantisation and size. A tag says what \
-                 a model can do, not that a device runs it.",
+                 context length, capability tags, licence, publisher, source repositories and \
+                 aliases. Each variant has an address name:tag, format, quantisation, repository \
+                 and size. Pass the concrete address for a pull. Use anima_model_show with \
+                 detail to read each file's size and hash.",
             )
             .returns(&[("models", "array", "The models of the library.")]),
             Self::Show => Definition::new::<ShowInput>(
@@ -165,7 +169,7 @@ impl ModelTool {
             Self::Combinations => combinations_definition(),
             Self::Found | Self::Find | Self::Use => self.found_definition(),
             Self::Fit => fit_definition(),
-            Self::Search => search_definition(),
+            Self::Search | Self::Featured | Self::SearchSettings => search::definition(self),
         }
     }
 
@@ -224,7 +228,9 @@ impl ModelTool {
             Self::Keep => keep(hub, arguments).await,
             Self::Validate => validate(hub, arguments).await,
             Self::Combinations => combinations(hub, arguments).await,
-            Self::Search => search(hub, arguments).await,
+            Self::Search | Self::Featured | Self::SearchSettings => {
+                search::call(self, hub, arguments).await
+            }
         }
     }
 }

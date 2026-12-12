@@ -10,7 +10,7 @@
    * publisher, the name, the parameters and the context, the capability tags (LIBM-008), and the best fit of any variant
    * on any machine (FIT-005). Frame 9 of the hosting mockup.
    */
-  const { store }: { store: LibraryStore } = $props();
+  const { store, onopen }: { store: LibraryStore; onopen: (name: string) => void } = $props();
   const fitting = $derived(store.models.filter((model) => store.fitsOf(model.name).some(runs)).length);
   let filter = $state<'all' | 'fits'>('all');
 </script>
@@ -28,7 +28,7 @@
   <ul>
     {#each store.shown as model (model.name)}
       <li>
-        <button type="button" class:on={model.name === store.selected} aria-current={model.name === store.selected || undefined} onclick={() => { store.select(model.name); }}>
+        <button type="button" class:on={model.name === store.selected} aria-current={model.name === store.selected || undefined} onclick={() => { onopen(model.name); }}>
           <span class="mark" aria-hidden="true"><PublisherMark {model} /></span>
           <span class="name">{model.name}</span>
           <FitBadge fit={store.best(model.name)} />
