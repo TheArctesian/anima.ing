@@ -41,6 +41,7 @@ pub(in crate::runtime) async fn publish(
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut last = None;
     let mut previous_policy = None;
+    let mut recovery = transcript::Recovery::default();
     loop {
         ticks.tick().await;
         let Ok(settings) = UsageSettings::read(&home) else {
@@ -87,7 +88,15 @@ pub(in crate::runtime) async fn publish(
             last = Some(snapshot);
         }
         if let Some(snapshot) = &last {
-            transcript::publish(&home, &target, &snapshot.rows, (&settings, &permitted)).await;
+            let scan = recovery.scan(&user, &threads);
+            transcript::publish(
+                &home,
+                &target,
+                &snapshot.rows,
+                (&settings, &permitted),
+                scan,
+            )
+            .await;
         }
     }
 }
