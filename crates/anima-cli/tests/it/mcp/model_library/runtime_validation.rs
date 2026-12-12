@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::fake_hub::data;
+use crate::kit::fake_hub::{FakeHub, data};
 use crate::mcp::session::{Desk, LOGIN_TOKEN, assert_protocol_only, hub};
 
 use super::anima;
@@ -23,8 +23,7 @@ fn reason(id: &str, machine: &str, state: &str, cause: &str) -> Value {
     json!({ "id": id, "place": { "id": machine }, "state": state, "reason": cause })
 }
 
-#[tokio::test]
-async fn h99_validation_and_detailed_combinations_follow_the_exact_copy() {
+async fn validation_fixture() -> (FakeHub, Value) {
     let hub = hub().await;
     let copy = json!({ "id": COPY, "address": "qwen3:8b", "state": "VALIDATING",
         "place": { "id": MACHINE, "kind": "MACHINE", "name": "pve-01" } });
@@ -48,6 +47,12 @@ async fn h99_validation_and_detailed_combinations_follow_the_exact_copy() {
         ] })),
     );
 
+    (hub, copy)
+}
+
+#[tokio::test]
+async fn h99_validation_and_detailed_combinations_follow_the_exact_copy() {
+    let (hub, copy) = validation_fixture().await;
     let asked = anima(&hub, &["model", "validate", COPY, "--json"]).await;
     assert_eq!(asked.code, 0, "{asked:?}");
     assert_eq!(asked.json(), copy);
