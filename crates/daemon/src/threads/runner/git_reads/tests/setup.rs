@@ -61,7 +61,7 @@ pub(super) async fn make_runner(home: &Path, dir: PathBuf, link: HolderLink) -> 
         git,
         git_reads: git_reads::Reads::default(),
         remote: crate::threads::runner::remote_code::Remote::default(),
-        tree_mcp: None,
+        tree: crate::threads::runner::tree_tools::Tree::default(),
     }
 }
 

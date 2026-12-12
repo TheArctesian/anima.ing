@@ -318,6 +318,15 @@ pub enum Action {
         #[serde(flatten)]
         action: crate::git::GitAction,
     },
+    /// The letters between the threads of the tree of `thread`, oldest first (THR-072, THR-201).
+    Letters {
+        thread: Uuid,
+    },
+    /// The person lets the tree of `thread` go on after its limit of letters or turns held it
+    /// (THR-110): its held letters are queued again.
+    ReleaseTree {
+        thread: Uuid,
+    },
     /// The version of the daemon of the runner (HMD-055). A runner from before this call closes
     /// the connection at it, which says that it is older.
     Version,

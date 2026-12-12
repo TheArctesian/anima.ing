@@ -19,7 +19,14 @@ use crate::{
 };
 
 use super::{
-    super::{Runner, codex::Codex, log::Kind, login, start::NewThread, thread::Thread},
+    super::{
+        Runner,
+        codex::Codex,
+        log::Kind,
+        login,
+        start::{NewThread, TreeStart},
+        thread::Thread,
+    },
     Event,
 };
 
@@ -151,7 +158,7 @@ impl Runner {
             managed_id: None,
             side_chat: None,
             side_chat_capable: false,
-            parent: None,
+            tree: TreeStart::default(),
             program: parameters.program,
             provider_address: None,
             folder: parameters.folder.clone(),

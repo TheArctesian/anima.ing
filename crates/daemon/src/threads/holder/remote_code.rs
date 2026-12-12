@@ -232,6 +232,7 @@ fn prepare(
         model: None,
         effort: None,
         session: parameters.session_start(order.request.runner)?,
+        mcp_config: None,
     }
     .invocation()
     .ok()?;

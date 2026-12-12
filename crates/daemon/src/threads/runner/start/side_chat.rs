@@ -11,7 +11,7 @@ use super::super::codex::ForkSource;
 use super::super::log::Kind;
 use super::super::socket::Caller;
 use super::super::thread::Thread;
-use super::NewThread;
+use super::{NewThread, TreeStart};
 use crate::threads::wire;
 
 const FORK_DEADLINE: Duration = Duration::from_secs(30);
@@ -107,7 +107,7 @@ fn side_chat(parent: &Thread, turn: String) -> Result<NewThread, Refusal> {
             source: source.clone(),
         }),
         side_chat_capable: true,
-        parent: None,
+        tree: TreeStart::default(),
         program: Program::Codex,
         provider_address: None,
         folder: parent.row.folder.clone(),

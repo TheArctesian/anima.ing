@@ -248,10 +248,12 @@ const fn kind(action: &Action) -> usize {
         Action::Profiles => 44,
         Action::AddProfile { .. } => 45,
         Action::DefaultProfile { .. } => 46,
+        Action::Letters { .. } => 47,
+        Action::ReleaseTree { .. } => 48,
     }
 }
 
-const KINDS: usize = 47;
+const KINDS: usize = 49;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -286,6 +288,14 @@ fn th109_each_call_reads_back_from_its_frame() {
             Action::WorkspacePullRequest(crate::git::workspace::PullRequest {
                 thread: Uuid::nil(),
             }),
+        ])
+        .chain([
+            Action::Letters {
+                thread: Uuid::nil(),
+            },
+            Action::ReleaseTree {
+                thread: Uuid::nil(),
+            },
         ])
         .chain([Action::LocalTerminal {
             terminal: super::terminal::Action::Open {

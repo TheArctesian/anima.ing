@@ -169,6 +169,10 @@ impl Runner {
                     .await
             }
             Action::Stop { thread } => self.stop(thread, back).await,
+            tree @ (Action::Letters { .. } | Action::ReleaseTree { .. }) => {
+                back.answer(self.tree_call(&tree));
+                Ok(())
+            }
             Action::SideChat {
                 parent,
                 source_turn,

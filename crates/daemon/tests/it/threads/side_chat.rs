@@ -12,6 +12,7 @@ use super::runner::{CLAUDE, Client, Kit, change};
 
 mod refusals;
 mod scope;
+mod tree_messages;
 mod tree_tools;
 mod usage;
 

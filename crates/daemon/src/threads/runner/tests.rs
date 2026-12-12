@@ -2,43 +2,12 @@
 
 use std::path::PathBuf;
 
-use agent_threads::control::{Change, Refusal, RunState, ThreadRow};
+use agent_threads::control::{Change, Refusal, RunState};
 use agent_threads::drive::{Answer, Mode, Program};
 use uuid::Uuid;
 
 use super::codex::Codex;
 use super::thread::{Step, Thread};
-
-fn row(program: Program) -> ThreadRow {
-    ThreadRow {
-        preview_files: false,
-        provider_address: None,
-        lineage: None,
-        parent: None,
-        tree_held: None,
-        side_chat_capable: false,
-        local_terminal_capable: false,
-        id: Uuid::nil(),
-        program,
-        folder: PathBuf::from("/w"),
-        mode: Mode::FullAccess,
-        model: None,
-        state: RunState::Starting,
-        session: None,
-        title: String::new(),
-        started: chrono::DateTime::UNIX_EPOCH,
-        ended: None,
-        open: Vec::new(),
-        queued: Vec::new(),
-        queue_paused: false,
-        last_turn: None,
-        effort: None,
-        speed: None,
-        workspace: None,
-        usage: None,
-        profile: None,
-    }
-}
 
 fn claude() -> Thread {
     Thread::new(row(Program::ClaudeCode), None, None)
@@ -93,6 +62,8 @@ const CLAUDE_ASK: &str = r#"{"type":"control_request","request_id":"r-1","reques
 const CLAUDE_DELTA: &str = r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"hi"}}}"#;
 
 mod accounts;
+mod rows;
+use rows::row;
 mod commands;
 mod grok;
 mod kept;

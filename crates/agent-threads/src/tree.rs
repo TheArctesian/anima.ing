@@ -13,7 +13,7 @@ mod reach;
 mod shape;
 mod tools;
 
-pub use envelope::{Envelope, Fence, LetterKind, MOST_TEXT};
+pub use envelope::{Envelope, Fence, LetterKind, MOST_TEXT, clean};
 pub use frame::{
     FrameError, MOST_CALL_BYTES, MOST_REPLY_BYTES, TOKEN_BYTES, Token, call_frame, length,
     read_call,

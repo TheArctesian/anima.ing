@@ -44,8 +44,7 @@ pub(in crate::threads::runner) struct NewThread {
     pub managed_id: Option<Uuid>,
     pub side_chat: Option<SideChatStart>,
     pub side_chat_capable: bool,
-    /// The thread whose agent starts this one with the tools of its tree (THR-066, THR-069).
-    pub parent: Option<Uuid>,
+    pub tree: TreeStart,
     pub program: Program,
     pub provider_address: Option<agent_threads::control::ProviderAddress>,
     pub folder: PathBuf,
@@ -66,6 +65,16 @@ pub(in crate::threads::runner) struct NewThread {
     pub profile: Option<String>,
 }
 
+/// The place of a new thread in a tree of threads (THR-066, THR-069).
+#[derive(Clone, Debug, Default)]
+pub(in crate::threads::runner) struct TreeStart {
+    /// The thread whose agent starts this one with the tools of its tree.
+    pub parent: Option<Uuid>,
+    /// The file of the MCP server of the tree of a Claude Code thread; the runner sets it just
+    /// before the start.
+    pub mcp_config: Option<PathBuf>,
+}
+
 /// The worktree of a new thread.
 #[derive(Clone, Debug)]
 pub(in crate::threads::runner) struct NewWorktree {
@@ -74,6 +83,19 @@ pub(in crate::threads::runner) struct NewWorktree {
 }
 
 impl NewThread {
+    /// The start of its program, by the closed list of flags (THR-040).
+    fn launch(&self, id: Uuid, path: &Path, model: Option<Model>) -> Launch {
+        Launch {
+            program: self.program,
+            path: path.to_owned(),
+            mode: self.mode,
+            model,
+            effort: self.effort,
+            session: SessionStart::New(id),
+            mcp_config: self.tree.mcp_config.clone(),
+        }
+    }
+
     /// The new thread of a start call; `None` for a different call, and for a start that asks
     /// Codex to plan first, which Codex cannot do (TH105).
     pub(in crate::threads::runner) fn of(action: agent_threads::control::Action) -> Option<Self> {
@@ -111,7 +133,7 @@ impl NewThread {
             } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
                 managed_id,
                 side_chat: None,
-                parent: None,
+                tree: TreeStart::default(),
                 side_chat_capable: managed_id.is_none()
                     && program == Program::Codex
                     && provider_address.is_none(),
@@ -151,14 +173,7 @@ impl Runner {
             .map(Model::new)
             .transpose()
             .map_err(|_| Refusal::BadValue)?;
-        let launch = Launch {
-            program: new.program,
-            path: path.to_owned(),
-            mode: new.mode,
-            model: model.clone(),
-            effort: new.effort,
-            session: SessionStart::New(id),
-        };
+        let launch = new.launch(id, path, model.clone());
         let invocation = launch.invocation().map_err(|_| Refusal::BadValue)?;
         let named = new.profile.as_deref();
         let profile = self.profiles.chosen(new.program, named)?.cloned();
@@ -171,7 +186,7 @@ impl Runner {
             provider_address: new.provider_address,
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
-            parent: new.parent,
+            parent: new.tree.parent,
             tree_held: None,
             side_chat_capable: new.side_chat_capable,
             local_terminal_capable: new.managed_id.is_none()

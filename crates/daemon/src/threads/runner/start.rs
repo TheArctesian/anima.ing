@@ -22,8 +22,8 @@ mod side_chat;
 pub(super) use side_chat::SideChatStart;
 mod worktree;
 pub(super) use crate::threads::notice::chosen_folder;
-pub(super) use new_thread::NewThread;
 use new_thread::thread_for_start;
+pub(super) use new_thread::{NewThread, NewWorktree, TreeStart};
 pub(super) use worktree::WorktreeMade;
 
 /// The starts whose copy is being asked for its version (TH97).
@@ -246,7 +246,7 @@ impl Runner {
 
     async fn start_in(&mut self, asking: Asking) -> Result<(), Refusal> {
         let Asking {
-            new,
+            mut new,
             back,
             path,
             copies,
@@ -258,7 +258,9 @@ impl Runner {
         if self.threads.contains_key(&id) {
             return Err(Refusal::BadValue);
         }
-        let (row, action) = self.prepared(&new, id, &path)?;
+        new.tree.mcp_config = self.claude_tree_config(id, &new);
+        let prepared = self.prepared(&new, id, &path);
+        let (row, action) = prepared.inspect_err(|_| self.revoke_tree_mcp(id))?;
         let daemon = self.dir.parent().unwrap_or(&self.dir);
         let mut notice = crate::threads::notice::before_start(&row.folder, daemon);
         let named = new.program_path.is_some();

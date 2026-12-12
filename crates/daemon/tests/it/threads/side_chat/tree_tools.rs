@@ -152,7 +152,7 @@ async fn assert_excluded_routes(calls: &mut super::Client, folder: &Path, one: U
     );
 }
 
-fn credential(request: &Value) -> PathBuf {
+pub(super) fn credential(request: &Value) -> PathBuf {
     let servers = request["params"]["config"]["mcp_servers"]
         .as_object()
         .expect("MCP servers");
@@ -193,11 +193,17 @@ fn assert_refused(path: &Path) {
 }
 
 fn probe(path: &Path, arguments: &Value) -> Vec<Value> {
+    tool(path, NAME, arguments)
+}
+
+/// One call of the tool `name` through the real stdio adapter: the replies to `initialize`,
+/// `tools/list` and `tools/call`.
+pub(super) fn tool(path: &Path, name: &str, arguments: &Value) -> Vec<Value> {
     let requests = [
         json!({"id": 1, "jsonrpc": "2.0", "method": "initialize", "params": {"protocolVersion": "2025-06-18"}}),
         json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
         json!({"id": 2, "jsonrpc": "2.0", "method": "tools/list"}),
-        json!({"id": 3, "jsonrpc": "2.0", "method": "tools/call", "params": {"name": NAME, "arguments": arguments}}),
+        json!({"id": 3, "jsonrpc": "2.0", "method": "tools/call", "params": {"name": name, "arguments": arguments}}),
     ];
     let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_anima-daemon"))
         .arg("local-thread-mcp")
@@ -222,6 +228,6 @@ fn probe(path: &Path, arguments: &Value) -> Vec<Value> {
     assert_eq!(replies.len(), 3);
     assert_eq!(replies[0]["result"]["protocolVersion"], "2025-06-18");
     assert_eq!(replies[1]["result"]["tools"][0]["name"], NAME);
-    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 1);
+    assert_eq!(replies[1]["result"]["tools"].as_array().unwrap().len(), 5);
     replies
 }

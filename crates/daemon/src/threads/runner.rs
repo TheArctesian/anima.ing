@@ -159,7 +159,7 @@ pub struct Runner {
     /// The Git engine of the threads (TH116).
     git: git::Gits,
     git_reads: git_reads::Reads,
-    tree_mcp: Option<thread_mcp::Broker>,
+    tree: tree_tools::Tree,
     remote: remote_code::Remote,
 }
 
@@ -235,7 +235,7 @@ pub async fn run(
         rights,
         git: gits,
         git_reads: git_reads::Reads::default(),
-        tree_mcp: None,
+        tree: tree_tools::Tree::restored(saved.mail),
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);

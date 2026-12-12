@@ -95,6 +95,12 @@ pub struct Mailbox {
 }
 
 impl Mailbox {
+    /// Whether no letter is kept.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.letters.is_empty()
+    }
+
     /// Keeps a new letter; the oldest settled letter goes when the mailbox is full.
     ///
     /// # Errors
