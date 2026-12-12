@@ -9,6 +9,7 @@ use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub}
 
 const LIST: &str = "anima_container_list";
 const CLOSED: &[&str] = &[
+    "anima_application_history",
     "anima_container_log",
     "anima_container_logs",
     "anima_container_detail",
