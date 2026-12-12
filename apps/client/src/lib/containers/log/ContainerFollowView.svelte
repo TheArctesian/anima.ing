@@ -69,19 +69,25 @@
     reading = run;
     const result = await calls.page(selected.followId, after);
     if (reading === run) reading = null;
-    if (run !== generation) return;
-    if (document.hidden) return;
+    if (run !== generation || document.hidden) return;
     if (!result.ok) {
-      if (Date.now() - lastRead < 16_000 && result.error.code === 'unreachable') {
-        phase = 'reconnecting';
-        schedule(run);
-      } else {
-        finish('The follow could not reconnect.');
-      }
+      reconnect(run, result.error.code);
       return;
     }
-    const read = result.value;
-    if (read === null || !current(read.receipt) || read.receipt.followId !== selected.followId) {
+    receive(run, selected.followId, result.value);
+  }
+
+  function reconnect(run: number, reason: string): void {
+    if (Date.now() - lastRead >= 16_000 || reason !== 'unreachable') {
+      finish('The follow could not reconnect.');
+      return;
+    }
+    phase = 'reconnecting';
+    schedule(run);
+  }
+
+  function receive(run: number, followId: string, read: FollowPage | null): void {
+    if (read === null || !current(read.receipt) || read.receipt.followId !== followId) {
       finish('The follow is unavailable.');
       return;
     }
@@ -94,11 +100,15 @@
     if (read.gap !== null) {
       notice = read.gap.reason === 'RETENTION' ? 'Some earlier lines have expired.' : 'The source reported a gap.';
     }
-    const fresh = read.entries.filter((entry) => Number.isSafeInteger(Number(entry.sequence)) && Number(entry.sequence) > lastSequence);
-    if (fresh.length > 0) lastSequence = Number(fresh[fresh.length - 1]?.sequence ?? lastSequence);
-    entries = bounded([...entries, ...fresh]);
+    append(read.entries);
     phase = read.receipt.state === 'FOLLOWING' ? 'following' : 'pending';
     schedule(run);
+  }
+
+  function append(lines: FollowPage['entries']): void {
+    const fresh = lines.filter((entry) => Number.isSafeInteger(Number(entry.sequence)) && Number(entry.sequence) > lastSequence);
+    if (fresh.length > 0) lastSequence = Number(fresh[fresh.length - 1]?.sequence ?? lastSequence);
+    entries = bounded([...entries, ...fresh]);
   }
 
   function bounded(lines: FollowPage['entries']): FollowPage['entries'] {
