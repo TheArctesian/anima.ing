@@ -81,19 +81,20 @@ for (const mode of MODES.filter((each) => !each.dyslexic && (each.width === 1280
         expect(await guidance.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
       }
       await page.mouse.move(5, HEIGHT - 5);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/domain-ingress-review.png` });
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}/domain-ingress-review.png` });
       await page.getByRole('button', { name: 'Confirm manual ingress' }).click();
       await expect(page.getByText('Manual guidance selected')).toBeVisible();
       await expect(page.getByText('Unknown', { exact: true })).toHaveCount(3);
       await expect(page.getByText('Configure an eligible public Hub address before adding a record.', { exact: false })).toBeVisible();
       await page.mouse.move(5, HEIGHT - 5);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/domain-ingress-selected.png` });
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}/domain-ingress-selected.png` });
       drift();
       await page.reload();
       await expect(page.getByText('Previous DNS guidance')).toBeVisible();
       await expect(page.getByText('Review new guidance before adding a record.', { exact: false })).toBeVisible();
       await expect(page.getByText('Configure an eligible public Hub address before adding a record.', { exact: false })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Confirm manual ingress' })).toHaveCount(0);
+      await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}/domain-ingress-previous.png` });
       await page.getByRole('link', { name: 'Back to ingress' }).click();
       await expect(page.getByText('Previous DNS guidance')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Review replacement guidance' })).toBeVisible();
