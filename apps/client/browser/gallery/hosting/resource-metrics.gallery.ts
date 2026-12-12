@@ -15,9 +15,12 @@ const GPU = { index: 0, name: 'RTX 4090', vendor: 'NVIDIA', hasVram: true };
 function deviceMetrics(range: string) {
   const last = Date.now();
   const minute = range === 'WEEK' ? 60 : range === 'DAY' ? 10 : 1;
-  const points = (values: readonly number[]) => values.map((value, index) => ({
-    at: new Date(last - minute * (values.length - 1 - index) * 60_000).toISOString(), value, min: value, max: value,
-  }));
+  const buckets = range === 'WEEK' ? 168 : range === 'DAY' ? 144 : 60;
+  const points = (values: readonly number[]) => Array.from({ length: buckets }, (_, index) => {
+    if (index >= 14 && index <= 17) return [];
+    const value = values.at((index - buckets) % values.length) ?? 0;
+    return [{ at: new Date(last - minute * (buckets - 1 - index) * 60_000).toISOString(), value, min: value, max: value }];
+  }).flat();
   return { id: MACHINE, metricsSource: 'DAEMON', readings: null, storage: { drives: [] }, gpus: [GPU], batteries: [], metrics: [
     { kind: 'CPU_PERCENT', label: '', gpuIndex: null, points: points([16, 23, 28, 19, 42, 37, 28, 49, 37, 23]) },
     { kind: 'MEMORY_PERCENT', label: '', gpuIndex: null, points: points([32, 34, 33, 36, 41, 41, 41, 46, 44, 39]) },
@@ -39,6 +42,11 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includ
       }, storedSettings(chosen));
       await installDesktopShell(page.context(), EVERY_STATE);
       const hub = await installSyntheticHub(page.context());
+      await onOperations(page, ['HostingMachines'], (route) => route.fulfill({ json: {
+        data: { devices: { edges: [{ node: {
+          id: MACHINE, name: 'gpu-box', status: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: null, ssh: { enabled: true },
+        } }], pageInfo: { hasNextPage: false, endCursor: null } } },
+      } }));
       const ranges: string[] = [];
       await onOperations(page, ['DeviceMetrics'], (route) => {
         const { variables } = route.request().postDataJSON() as { variables: { id: string; range: string } };

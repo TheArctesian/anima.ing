@@ -21,7 +21,7 @@
 </script>
 
 {#snippet charts(tiles: readonly HourTile[], label: string)}
-  <ul class="tiles" aria-label={label}>
+  <ul class="tiles" class:history={store.metricsRange !== 'HOUR'} aria-label={label}>
     {#each tiles as tile (tile.chart.key)}
       <li class="tile">
         <span class="title">{tile.title}</span>
@@ -117,6 +117,10 @@
     padding: 0;
     list-style: none;
     --chart-plot-height: var(--space-12);
+  }
+
+  .tiles.history {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 4)), 1fr));
   }
 
   .tile {
