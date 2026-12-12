@@ -1605,5 +1605,35 @@ application_apply output: Error response from daemon: pull access denied for wik
 </div>
 <figcaption>Frame 24, dark, 1280 px. The separate browser reviews the exact H65 request. It shows the catalogue entry, target machine, revision and expiry before accepting a fresh code. A queued receipt shows the job and its observed state. The approval controls are available on a self-hosted hub with an eligible browser session.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 660px;">
+<main class="page">
+  <div class="body" style="padding-top: var(--space-8)">
+    <section class="pane" aria-label="Catalogue install" style="padding: var(--space-5); max-width: 42rem;">
+      <h2 class="title">Catalogue install</h2>
+      <p class="note">The operator approved this install.</p>
+      <section class="pane" aria-label="Install progress" style="padding: var(--space-4); background: var(--surface-base); margin-block: var(--space-4);">
+        <h3>Install progress</h3>
+        <dl>
+          <dt>Operation ID</dt><dd><code>0190a000-0000-7000-8002-000000000013</code></dd>
+          <dt>Queue receipt</dt><dd>Accepted</dd>
+          <dt>Apply state</dt><dd>Completed</dd>
+          <dt>Observed health</dt><dd>Unhealthy</dd>
+        </dl>
+      </section>
+      <dl>
+        <dt>Catalogue entry</dt><dd>Vaultwarden · 1.34.3<br><code>vaultwarden</code></dd>
+        <dt>Machine</dt><dd>atlas<br><code>0190a000-0000-7000-8002-000000000012</code></dd>
+        <dt>Machine policy</dt><dd>This recipe publishes a network port and needs the machine's Open to the network setting.</dd>
+        <dt>Recipe revision</dt><dd><code>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</code></dd>
+        <dt>Request</dt><dd><code>0190a000-0000-7000-8002-000000000011</code></dd>
+        <dt>Expires</dt><dd>Dec 11, 2026, 7:00 AM</dd>
+      </dl>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 25, dark, 1280 px (H76). The approved request opens with the current install progress. The accepted queue receipt, apply state and observed health are separate. The operator can retry an unavailable read with the same ID. The review details are below the result.</figcaption>
+</figure>
 </body>
 </html>
