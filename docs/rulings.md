@@ -8904,3 +8904,14 @@ zone. A signed-in operator confirms the exact proposal in a same-origin
 browser without a fresh TOTP. The Hub derives record guidance from its routing
 configuration. This step makes zero outbound connections and leaves DNS
 verification, public route consent and serving on their approved paths.
+
+
+## R-NEW-h75overridecontract — Catalogue port and environment overrides
+
+On 2026-12-11 (America/Los_Angeles), the operator chose “Approve the reviewed
+port and environment contract for disposable implementation” under CON-001.
+The [H75 contract](../contracts/catalogue-overrides.md) covers recipe-approved
+loopback TCP ports, typed environment values, a bounded machine admission
+check and an exact worker recheck. Fresh-volume choices remain unavailable
+until the worker can prove ownership of the exact volume through attachment.
+Each actual recipe and machine profile needs independent enablement evidence.

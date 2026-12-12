@@ -1072,6 +1072,15 @@ byte of the stream, no value of the environment and no text of an error of the e
 The holder never holds it, no read of a screen applies to it (THR-160), and no kept scroll-back applies to it. No
 setting of the machine for logs applies to it.
 
+#### 6.4.15 Catalogue override admission and apply
+
+The [Catalogue overrides amendment](catalogue-overrides.md#admission-approval-and-worker-recheck)
+defines the version 1 `application_admission` and `catalogue_override_apply` work
+types for the disposable implementation approved in
+[R-NEW-h75overridecontract](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides).
+This amendment supplies the placement, authenticated claim/report, supported
+machine profile, one-use file custody, audit and refusal rules for those types.
+
 ### 6.5 Agent threads (TH30)
 
 **Accepted by R-460, 2026-11-25.** This section specifies the exceptions and additions to Sections 2 to 7 and 11 for `agent_thread`. It applies before W7 only to devices the operator owns alone (R-186). K8 Sections 2, 4.1 and 4.2 govern device authentication and publication observations. The accepted K1 additions are [the TH30 schema amendment](agent-threads.graphql). The [TH30 owner](../docs/proposals/agent-threads.md#642-th30-accepted-contract-and-acceptance-cases) keeps the acceptance cases.
