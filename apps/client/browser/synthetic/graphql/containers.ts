@@ -72,8 +72,8 @@ const STORAGE: Row = {
     { id: `sha256:${identifier(92)}`, repository: null, tag: null, size: '13.6MB', sharedSize: '0B', uniqueSize: '13.6MB', created: '2026-10-01 09:00:00 +0000 UTC', containerCount: 0, containers: [] },
   ],
   volumes: [
-    { name: 'tracks-data', driver: 'local', size: '232.9MB', containerCount: 1, containers: ['tracks-app-1'] },
-    { name: 'old-data', driver: 'local', size: '1.2GB', containerCount: 0, containers: [] },
+    { name: 'tracks-data', driver: 'local', size: '232.9MB', containerCount: 1, containers: ['tracks-app-1'], observedConsumers: [{ containerId: identifier(1), name: 'tracks-app-1' }] },
+    { name: 'old-data', driver: 'local', size: '1.2GB', containerCount: 0, containers: [], observedConsumers: [] },
   ],
   usage: [
     { type: 'Images', totalCount: 3, activeCount: 2, size: '921.6MB', reclaimable: '13.6MB (1%)' },
@@ -96,8 +96,12 @@ export function containerFields(state: HubState): Record<string, unknown> {
       return detailOf(found);
     },
     containerStorage: ({ deviceId }: { deviceId: string }): Row => {
-      containersOf(state, deviceId);
-      return STORAGE;
+      const found = containersOf(state, deviceId);
+      if (found[0]?.name !== 'ollama') return STORAGE;
+      return { ...STORAGE, volumes: [
+        { name: 'ollama-data', driver: 'local', size: '232.9MB', containerCount: 2, containers: ['ollama'], observedConsumers: [{ containerId: identifier(5), name: 'ollama' }] },
+        { name: 'old-data', driver: 'local', size: '1.2GB', containerCount: 0, containers: [], observedConsumers: [] },
+      ] };
     },
     containerNetworks: ({ deviceId }: { deviceId: string }): readonly Row[] => [
       { id: identifier(80), name: 'tracks_default', driver: 'bridge', scope: 'local', internal: false, containers: containersOf(state, deviceId).filter((each) => each.composeProject !== null).map((each) => each.name) },

@@ -1,0 +1,6 @@
+query HostingRouteRequestStatus($id: ID!) {
+  hostingRouteRequest(id: $id) {
+    id revision expiresAt state blocker reviewPath name applicationId deviceId deviceName
+    publishedPort access sameSiteAsHub routeId waitsFor
+  }
+}

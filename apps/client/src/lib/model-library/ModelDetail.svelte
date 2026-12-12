@@ -78,7 +78,7 @@
     <h2 tabindex="-1">{model.name}{#if model.aliases.length > 0}<span class="alias">Alias {model.aliases.join(', ')}</span>{/if}</h2>
     <div class="pull">
       <FormButton tone="primary" size="sm" icon="carbon:download" disabled={target === null} {busy} onclick={() => void pull()}>
-        {target === null ? 'Fits no machine' : `Pull to ${target.place.name}`}
+        {target === null ? (store.deviceId === undefined ? 'Fits no machine' : 'Pull unavailable') : `Pull to ${target.place.name}`}
       </FormButton>
     </div>
     <p class="facts">{facts()}</p>
@@ -89,7 +89,7 @@
   {#if store.refusal !== ''}<p class="refusal" role="alert">{store.refusal}</p>{/if}
   {#if store.pulled !== ''}<p class="pulled" role="status">Pulling {store.pulled}. Models shows its progress.</p>{/if}
 
-  <div class="title"><h3>Variants</h3><span class="aside">Best fit on any machine</span></div>
+  <div class="title"><h3>Variants</h3><span class="aside">{store.deviceId === undefined ? 'Best fit on any machine' : 'Fit on this machine'}</span></div>
   <div class="variants" bind:this={choices} role="radiogroup" aria-label="Variants of {model.name}">
     {#each model.variants as each, index (each.address)}
       <button type="button" role="radio" aria-checked={each.address === store.variant}
@@ -103,12 +103,12 @@
   </div>
 
   <div class="title">
-    <h3>{variant?.tag ?? ''} on the machines</h3>
+    <h3>{variant?.tag ?? ''} {store.deviceId === undefined ? 'on the machines' : 'on this machine'}</h3>
     <span class="aside">Context</span>
     <Segmented label="Context" size="sm" options={CONTEXT_OPTIONS} value={context} onchange={(value) => void store.setContext(contextOf(value))} />
   </div>
   {#if store.machines.length === 0}
-    <p class="aside empty">No machine sent its hardware values. Start the daemon on a machine and it reports them.</p>
+    <p class="aside empty">{store.deviceId === undefined ? 'No machine sent its hardware values. Start the daemon on a machine and it reports them.' : 'The Hub has no hardware estimate for this machine.'}</p>
   {:else}
     <ul class="machines">
       {#each store.machines as fit (fit.place.id)}

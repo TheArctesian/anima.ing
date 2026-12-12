@@ -7,7 +7,12 @@ export { fit, LLAMA, QWEN } from '../fixtures/library';
 /** Fake library calls that record the contexts and the pulls. */
 export function fakeLibrary() {
   const calls = {
+    endpoints: {
+      machines: () => Promise.resolve({ ok: true as const, value: [] }),
+      read: () => Promise.resolve({ ok: false as const, error: { code: 'NOT_FOUND' as const, message: 'No matching machine.' } }),
+    },
     contexts: [] as (number | null)[],
+    devices: [] as (string | undefined)[],
     pulls: [] as [string, string][],
     reads: [] as string[],
     comparisons: [] as FitRequest[],
@@ -17,8 +22,9 @@ export function fakeLibrary() {
       calls.reads.push(name);
       return Promise.resolve({ ok: true, value: MANIFESTS[name] ?? null });
     },
-    fits: (model: string, context: number | null): Promise<HubResult<readonly ModelFit[]>> => {
+    fits: (model: string, context: number | null, deviceId?: string): Promise<HubResult<readonly ModelFit[]>> => {
       calls.contexts.push(context);
+      calls.devices.push(deviceId);
       return Promise.resolve({ ok: true, value: FITS[model] ?? [] });
     },
     fitMachines: (): Promise<HubResult<readonly FitMachine[]>> => Promise.resolve({

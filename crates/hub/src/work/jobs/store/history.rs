@@ -1,6 +1,9 @@
 //! The work of one application, newest first (HOST-036; R-691): its applies and its
 //! removals, each with the person who queued it, from the audit entry of the queue (LOG-006).
 
+pub(in crate::work::jobs) mod binding;
+pub(in crate::work::jobs) mod summary;
+
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
 use uuid::Uuid;

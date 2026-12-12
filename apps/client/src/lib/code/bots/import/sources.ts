@@ -45,16 +45,26 @@ export interface ChosenFile {
 
 export type FilePick = { readonly ok: true; readonly paths: readonly string[] } | { readonly ok: false; readonly words: string };
 
-/** A folder that never holds a definition, and a file that can hold a secret: none of them leaves this computer. */
+/**
+ * A folder that never holds a definition, and a file that can hold a secret: none of them leaves this computer. The
+ * rule of a secret is the rule of the hub and of the `anima` command (`may_hold_a_secret`): `.env*`, `auth*.json`, a
+ * name with `token` or `credential`, `*.pem`, `*.key`, and each file under `credentials/`, `sessions/` or `vault/`.
+ * Hermes keeps its keys in `auth.json` beside `SOUL.md` (TH224, finding 3).
+ */
 const NEVER = /(^|\/)(\.git|node_modules)\//;
-const SECRET = /(^|\/)(\.env[^/]*|[^/]*\.(pem|key))$/i;
+const SECRET_FOLDER = /(^|\/)(credentials|sessions|vault)\//i;
+const SECRET = /(^|\/)(\.env[^/]*|auth[^/]*\.json|[^/]*(token|credential)[^/]*|[^/]*\.(pem|key))$/i;
+
+function mayHoldASecret(path: string): boolean {
+  return SECRET_FOLDER.test(path) || SECRET.test(path);
+}
 
 /**
  * The files of a chosen folder that go to the hub: those whose names end as the source's definitions do, never a file
  * that can hold a secret, and within the limits of K1. A file over 256 KiB is not a definition, so it stays here.
  */
 export function pickFiles(files: readonly ChosenFile[], info: SourceApp): FilePick {
-  const kept = files.filter((file) => !NEVER.test(file.path) && !SECRET.test(file.path) && info.ends.some((end) => file.path.toLowerCase().endsWith(end)) && file.size <= MOST_FILE_BYTES);
+  const kept = files.filter((file) => !NEVER.test(file.path) && !mayHoldASecret(file.path) && info.ends.some((end) => file.path.toLowerCase().endsWith(end)) && file.size <= MOST_FILE_BYTES);
   if (kept.length === 0) return { ok: false, words: `No ${info.ends.join(' or ')} file of ${info.name} is in what you chose.` };
   if (kept.length > MOST_FILES) return { ok: false, words: `${String(kept.length)} files: choose a folder with at most ${String(MOST_FILES)}.` };
   const bytes = kept.reduce((sum, file) => sum + file.size, 0);

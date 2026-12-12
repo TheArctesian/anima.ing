@@ -1,0 +1,7 @@
+query HostingStatus($id: ID!) {
+  hostingRequest(id: $id) {
+    id action revision expiresAt state blocker reviewPath deviceId entryId recipeRevision
+    deviceName entryName entryVersion needsOpenToNetwork
+    jobId applicationId jobState
+  }
+}

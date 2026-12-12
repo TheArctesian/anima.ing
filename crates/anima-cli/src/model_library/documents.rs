@@ -25,6 +25,15 @@ pub struct ModelShow;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/model_library/endpoint.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ModelEndpoint;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/model_library/add.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"

@@ -6,6 +6,7 @@ use std::{collections::BTreeMap, net::IpAddr, ops::RangeInclusive, path::PathBuf
 mod certificates;
 
 use super::{Error, paths::optional_socket};
+use crate::fleet::targets::public_unicast;
 
 pub use self::certificates::Certificates;
 
@@ -18,6 +19,10 @@ const PROXY_UID: &str = "ANIMA_ROUTES_PROXY_UID";
 const COOKIE_DOMAINS: &str = "ANIMA_ROUTES_COOKIE_DOMAINS";
 /// The public address of a hub that a person hosts: a name proves itself by resolving to it.
 const PUBLIC_ADDRESS: &str = "ANIMA_ROUTES_PUBLIC_ADDRESS";
+/// The explicit operator-approved public proof namespace and external resolver for H111.
+const CHECK_NAMESPACE: &str = "ANIMA_ROUTES_CHECK_PUBLIC_NAMESPACE";
+const CHECK_RESOLVER: &str = "ANIMA_ROUTES_CHECK_PUBLIC_RESOLVER";
+
 /// The public streams at one time on one link.
 const STREAMS_PER_LINK: &str = "ANIMA_ROUTES_STREAMS_PER_LINK";
 const STREAMS_DEFAULT: usize = 32;
@@ -40,6 +45,29 @@ pub struct Routes {
     pub stream_ports: Option<RangeInclusive<u16>>,
     /// The ACME directory and the DNS zone of the certificates; `None`: not configured.
     pub certificates: Option<Certificates>,
+    pub(crate) check_dns: Option<RouteCheckDns>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct RouteCheckDns {
+    pub(crate) namespace: String,
+    pub(crate) resolver: IpAddr,
+}
+
+fn check_dns(env: &BTreeMap<String, String>) -> Option<RouteCheckDns> {
+    let namespace = env
+        .get(CHECK_NAMESPACE)?
+        .trim()
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    let resolver: IpAddr = env.get(CHECK_RESOLVER)?.trim().parse().ok()?;
+    if namespace.is_empty() || resolver != resolver.to_canonical() || !public_unicast(resolver) {
+        return None;
+    }
+    Some(RouteCheckDns {
+        namespace,
+        resolver,
+    })
 }
 
 /// # Errors
@@ -80,6 +108,7 @@ pub(super) fn from_env(env: &BTreeMap<String, String>) -> Result<Routes, Error> 
     Ok(Routes {
         stream_ports: stream_ports(env)?,
         certificates: certificates::from_env(env)?,
+        check_dns: check_dns(env),
         socket,
         proxy_uid,
         cookie_domains,

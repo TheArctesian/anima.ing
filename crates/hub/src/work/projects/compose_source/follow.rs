@@ -156,7 +156,7 @@ impl Following {
         source: &Source,
         target: &forge::Target,
         head: &str,
-    ) -> Result<(Verdict, Option<String>), Unread> {
+    ) -> Result<(Verdict, Option<reading::FetchedCompose>), Unread> {
         let s = &self.scheduling;
         let ancestry = reading::ancestry(s, target, (&source.commit, head)).await?;
         let text = match ancestry {
@@ -164,13 +164,13 @@ impl Following {
             _ => Some(reading::file_at(s, target, (&source.path, head)).await?),
         };
         let rules_pass = match &text {
-            Some(text) => self.passes(source, text).await,
+            Some(fetched) => self.passes(source, &fetched.text).await,
             None => false,
         };
         let found = {
-            let referenced = text
-                .as_deref()
-                .map_or_else(BTreeSet::new, compose_rules::referenced);
+            let referenced = text.as_ref().map_or_else(BTreeSet::new, |fetched| {
+                compose_rules::referenced(&fetched.text)
+            });
             let newer = Newer {
                 ancestry,
                 applied: &source.variables,

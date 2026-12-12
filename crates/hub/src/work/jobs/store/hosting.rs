@@ -2,7 +2,7 @@
 
 pub(in crate::work::jobs) mod adopted;
 
-use daemon_core::wire::{Claim, WorkType};
+use daemon_core::wire::{ADMISSION_QUEUE_SECONDS, Claim, WorkType};
 
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{PgConnection, PgPool};
@@ -16,6 +16,10 @@ use crate::{
 };
 
 pub(in crate::work::jobs) const WAIT: TimeDelta = TimeDelta::minutes(10);
+
+fn admission_wait() -> TimeDelta {
+    TimeDelta::seconds(i64::try_from(ADMISSION_QUEUE_SECONDS).expect("small K10 interval"))
+}
 
 pub(in crate::work::jobs) async fn duplicate(
     conn: &mut PgConnection,
@@ -60,16 +64,36 @@ pub(in crate::work::jobs) async fn key_has_room(
 pub(in crate::work::jobs) async fn next(
     conn: &mut PgConnection,
     device: DeviceId,
-    (claim, allow_mutation, now): (&Claim, bool, DateTime<Utc>),
+    (claim, allow_mutation, allow_override, now): (&Claim, bool, bool, DateTime<Utc>),
 ) -> Result<Option<Job>, Error> {
     let sql = format!(
         "{SELECT_JOB}queued WHERE kind = 'host' AND state = 'queued' AND machine_id = $1
          AND created_at > $2
          AND ($3 OR (work_type = 'container_action' AND parameters->>'action' = 'stop'))
          AND work_type = ANY($4)
-         AND (work_type NOT IN ('application_apply', 'application_back', 'application_remove') OR NOT EXISTS (
+         AND ($6 OR work_type NOT IN ('application_admission', 'catalogue_override_apply'))
+         AND (work_type <> 'application_admission' OR (created_at > $5 AND EXISTS (
+            SELECT 1 FROM hosting.catalogue_override_checks c
+            WHERE c.job_id = queued.id AND c.device_id = queued.machine_id AND c.enqueued_until > $7
+         )))
+         AND (work_type <> 'catalogue_override_apply' OR EXISTS (
+            SELECT 1 FROM hosting.catalogue_override_requests r
+            JOIN hosting.catalogue_override_checks c ON c.request_id = r.id
+            WHERE r.queued_job_id = queued.id AND r.approved_until > $7
+              AND c.valid_until > $7 AND c.consumed_at IS NOT NULL
+         ))
+         AND (work_type NOT IN ('application_apply', 'application_remove', 'catalogue_override_apply') OR EXISTS (
+            SELECT 1 FROM jobs.application_machines binding
+              LEFT JOIN jobs.application_history_work work ON work.job_id = queued.id
+            WHERE binding.device_id = queued.machine_id
+              AND binding.application_id::text = queued.parameters->>'application'
+              AND (binding.history_generation = work.generation
+                   OR (queued.work_type <> 'catalogue_override_apply'
+                       AND work.job_id IS NULL AND binding.history_legacy))
+         ))
+         AND (work_type NOT IN ('application_apply', 'application_back', 'application_remove', 'catalogue_override_apply') OR NOT EXISTS (
             SELECT 1 FROM jobs.jobs active WHERE active.machine_id = $1
-               AND active.work_type IN ('application_apply', 'application_back', 'application_remove')
+               AND active.work_type IN ('application_apply', 'application_back', 'application_remove', 'catalogue_override_apply')
                AND active.parameters->>'application' = queued.parameters->>'application'
                AND active.state IN ('claimed', 'preparing', 'running', 'finishing')
          ))
@@ -88,6 +112,9 @@ pub(in crate::work::jobs) async fn next(
         .bind(now - WAIT)
         .bind(allow_mutation)
         .bind(&types)
+        .bind(now - admission_wait())
+        .bind(allow_override)
+        .bind(now)
         .fetch_optional(conn)
         .await?;
     row.map(Job::try_from).transpose()
@@ -98,11 +125,20 @@ pub(in crate::work::jobs) async fn unclaimed_expired(
     now: DateTime<Utc>,
 ) -> Result<Vec<Job>, Error> {
     let sql = format!(
-        "{SELECT_JOB}WHERE kind = 'host' AND state = 'queued' AND created_at <= $1
+        "{SELECT_JOB}queued WHERE kind = 'host' AND state = 'queued'
+         AND (created_at <= $1 OR (work_type = 'application_admission' AND created_at <= $2)
+           OR (work_type = 'catalogue_override_apply' AND NOT EXISTS (
+             SELECT 1 FROM hosting.catalogue_override_requests r
+             JOIN hosting.catalogue_override_checks c ON c.request_id = r.id
+             WHERE r.queued_job_id = queued.id AND r.approved_until > $3
+               AND c.valid_until > $3 AND c.consumed_at IS NOT NULL
+           )))
          ORDER BY created_at, id LIMIT 50 FOR UPDATE SKIP LOCKED"
     );
     let rows: Vec<JobRow> = sqlx::query_as(&sql)
         .bind(now - WAIT)
+        .bind(now - admission_wait())
+        .bind(now)
         .fetch_all(conn)
         .await?;
     rows.into_iter().map(Job::try_from).collect()
@@ -149,12 +185,12 @@ pub(in crate::work::jobs) async fn installed_applications(
     let applications: Vec<Uuid> = sqlx::query_scalar(
         "SELECT app.application_id FROM jobs.application_machines app
          WHERE app.device_id = $1 AND app.application_id = ANY($2)
-           AND EXISTS (
+           AND (app.history_installed OR (app.history_legacy AND EXISTS (
                SELECT 1 FROM jobs.jobs applied WHERE applied.machine_id = app.device_id
                  AND applied.kind = 'host' AND applied.work_type = 'application_apply'
                  AND applied.state = 'done'
                  AND applied.parameters->>'application' = app.application_id::text
-           )",
+           )))",
     )
     .bind(device)
     .bind(candidates)

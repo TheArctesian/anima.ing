@@ -3,7 +3,10 @@
 //! its SHA-256 and the first 12 characters. Each change has its audit entry and event (INT-003,
 //! LOG-005, LOG-015, D-23, P3-004).
 
+mod configuration;
+pub(crate) mod device_threshold;
 mod graphql;
+mod history;
 mod permission;
 mod rules;
 #[cfg(test)]
@@ -27,6 +30,7 @@ use crate::{
     fleet::events::{self, Trail},
     ids::{ApiKeyId, OperatorId},
 };
+use history::ApplicationHistoryScope;
 
 /// An API key as the operator sees it (K1 `ApiKey`); never its hash or its secret.
 pub struct ApiKey {
@@ -108,13 +112,19 @@ async fn list(db: impl PgExecutor<'_>, operator: OperatorId) -> Result<Vec<ApiKe
     rows.into_iter().map(ApiKey::from_row).collect()
 }
 
+struct InstallationScopes<'a> {
+    history: &'a [ApplicationHistoryScope],
+    configuration: &'a [ApplicationHistoryScope],
+    issuer_until: Option<DateTime<Utc>>,
+}
+
 /// Checks `wanted` at the trail's time and stores it as a key of the trail's operator whose
 /// secret is made of `bytes`, with its audit entry and event. The caller commits.
 async fn create(
     conn: &mut PgConnection,
     trail: Trail<'_>,
-    wanted: &Wanted,
-    bytes: [u8; TOKEN_BYTES],
+    (wanted, bytes): (&Wanted, [u8; TOKEN_BYTES]),
+    (scopes, clock): (InstallationScopes<'_>, &dyn crate::clock::Clock),
 ) -> Result<Created, Error> {
     let draft = rules::draft(wanted, bytes, trail.now).map_err(Error::Invalid)?;
     let new_key = NewKey {
@@ -134,7 +144,30 @@ async fn create(
             .await
             .map_err(write_error)?,
     )?;
-    trail.write(conn, trail::created(&key)).await?;
+    configuration::lock_pairs(conn, (scopes.history, scopes.configuration)).await?;
+    history::issue(
+        conn,
+        (key.id, trail.operator(), key.expires_at),
+        scopes.history,
+        clock,
+    )
+    .await?;
+    let config_until = scopes
+        .issuer_until
+        .map_or(key.expires_at, |at| at.min(key.expires_at));
+    configuration::issue(
+        conn,
+        (key.id, trail.operator(), config_until),
+        scopes.configuration,
+        clock,
+    )
+    .await?;
+    trail
+        .write(
+            conn,
+            trail::created(&key, (scopes.history, scopes.configuration)),
+        )
+        .await?;
     Ok(Created {
         key,
         secret: draft.token.key_secret(),

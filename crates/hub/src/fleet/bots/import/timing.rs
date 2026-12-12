@@ -18,6 +18,11 @@ const WEEK: [Weekday; 7] = [
 /// The most characters of a schedule that `left_out` shows.
 const SHOWN_MAX: usize = 64;
 
+/// The longest run of letters and digits in a schedule that `left_out` shows: the longest word of
+/// a cron line or an RRULE (`BYMONTHDAY`) is shorter. A longer run can be a key or a token that a
+/// source wrote where its schedule goes (TH224, finding 5).
+const SHOWN_RUN: usize = 12;
+
 /// The IANA name of `zone`, or `None` when it is not one.
 pub(super) fn zone(zone: &str) -> Option<String> {
     zone.parse::<Tz>().ok().map(|tz| tz.name().to_owned())
@@ -29,7 +34,10 @@ pub(super) fn left_out(text: &str) -> String {
     let plain = text.chars().count() <= SHOWN_MAX
         && text
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || " */,-:=;".contains(c));
+            .all(|c| c.is_ascii_alphanumeric() || " */,-:=;".contains(c))
+        && text
+            .split(|c: char| !c.is_ascii_alphanumeric())
+            .all(|run| run.len() <= SHOWN_RUN);
     if plain {
         format!("schedule {}", text.trim())
     } else {

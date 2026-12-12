@@ -27,7 +27,11 @@ fn model(work_type: WorkType, parameters: Value) -> NewJob {
 
 /// The claim of a Linux machine that takes model items and holds `holds`.
 pub(super) fn model_claim(holds: &Value) -> Value {
-    let mut claim = claim_of(PVE_01, holds);
+    model_claim_for(PVE_01, holds)
+}
+
+pub(super) fn model_claim_for(device: &str, holds: &Value) -> Value {
+    let mut claim = claim_of(device, holds);
     claim["kinds"] = json!(["container", "model"]);
     let mut types = vec![json!("build"), json!("runner")];
     types.extend(MODEL_TYPES.iter().map(|each| json!(each)));
@@ -38,12 +42,16 @@ pub(super) fn model_claim(holds: &Value) -> Value {
 /// A machine with room for each model item of these tests: the hub gives ordinary model work only
 /// within the shares of the device policy of the hardware that the machine reported (R-474).
 pub(super) async fn hardware(work: &Work) {
+    hardware_on(work, PVE_01).await;
+}
+
+pub(super) async fn hardware_on(work: &Work, device: &str) {
     sqlx::query(
         "INSERT INTO metrics.hardware (device_id, system_memory_bytes, free_disk_bytes, cpu_features,
             backend_names, backend_reasons, power_source, found_at)
          VALUES ($1::uuid, $2, $2, '{}', '{}', '{}', 'mains', $3)",
     )
-    .bind(PVE_01)
+    .bind(device)
     .bind(1_i64 << 40)
     .bind(work.now())
     .execute(&work.pool)

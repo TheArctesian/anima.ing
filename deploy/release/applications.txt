@@ -54,7 +54,6 @@ cli out crates/anima-device-avc/
 cli out crates/anima-gateway/
 cli out crates/anima-local-hub/
 cli out crates/catalogue/
-cli out crates/compose-rules/
 cli out crates/oci-artifact/
 cli out crates/daemon/
 cli out crates/anima-jobs/
@@ -109,7 +108,6 @@ ios out crates/anima-device-avc/
 ios out crates/anima-gateway/
 ios out crates/anima-local-hub/
 ios out crates/catalogue/
-ios out crates/compose-rules/
 ios out crates/oci-artifact/
 ios out crates/daemon/
 ios out crates/anima-jobs/

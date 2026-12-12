@@ -7,6 +7,8 @@
   import MachinePage from '$lib/hosting/machines/MachinePage.svelte';
   import { MachinePageStore } from '$lib/hosting/machines/page.svelte';
   import { computePolicyApi } from '$lib/hosting/policy/api';
+  import { machineToolProbe } from '$lib/hosting/readiness/api';
+  import { thresholdApi } from '$lib/hosting/thresholds/api';
   import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
   import { metricsApi } from '$lib/metrics/api';
@@ -17,7 +19,7 @@
   const store = $derived(
     new MachinePageStore(
       page.params['machine'] ?? '',
-      { hosting: hostingApi(hub), metrics: metricsApi(hub), copies: copiesApi(hub), routes: routesApi(hub), catalogue: catalogueApi(hub) },
+      { hosting: hostingApi(hub), metrics: metricsApi(hub), copies: copiesApi(hub), routes: routesApi(hub), catalogue: catalogueApi(hub), tools: machineToolProbe(hub) },
       hubIsHosted(hub.address.origin),
     ),
   );
@@ -38,4 +40,4 @@
   });
 </script>
 
-<MachinePage {store} adder={addApi(hub)} policy={computePolicyApi(hub)} />
+<MachinePage {store} adder={addApi(hub)} policy={computePolicyApi(hub)} thresholds={thresholdApi(hub)} />

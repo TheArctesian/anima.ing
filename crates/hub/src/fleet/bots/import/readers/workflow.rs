@@ -164,6 +164,7 @@ fn mentions_env(root: &Node) -> bool {
 
 /// `secrets.X` for each secret that the text names, once each, never a value.
 fn secret_names(text: &str) -> Vec<String> {
+    let mut seen = std::collections::BTreeSet::new();
     let mut found = Vec::new();
     for (start, _) in text.match_indices("secrets.") {
         let name: String = text[start + "secrets.".len()..]
@@ -171,7 +172,7 @@ fn secret_names(text: &str) -> Vec<String> {
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
             .collect();
         let shown = format!("secrets.{}", names::field(&name));
-        if !name.is_empty() && !found.contains(&shown) {
+        if !name.is_empty() && seen.insert(shown.clone()) {
             found.push(shown);
         }
     }

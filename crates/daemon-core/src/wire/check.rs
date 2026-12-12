@@ -11,8 +11,9 @@ use uuid::Uuid;
 
 use super::batteries::batteries_fit;
 use super::{
-    Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate, GpuVendor,
-    KeyVersion, RefusalCode, SessionReferences, SignIns, ThreadSummaries, versions_fit,
+    Batch, BatchBattery, BatchDrive, BatchGpu, BatchPoint, BatchSeries, BatchUpdate,
+    ContainerUsageBatch, GpuVendor, KeyVersion, RefusalCode, SessionReferences, SignIns,
+    ThreadSummaries, versions_fit,
 };
 use crate::agent_usage::AgentUsage;
 use crate::hardware::Hardware;
@@ -46,6 +47,7 @@ pub struct Accepted {
     pub distribution: Option<String>,
     /// The hardware values, when the batch has them, with the backends this hub knows (CAP-032).
     pub hardware: Option<Hardware>,
+    pub containers: Option<ContainerUsageBatch>,
     pub daemon_version: Option<String>,
     /// The agent usage, when the batch has it, with the session days of known sources only
     /// (R-135).
@@ -67,7 +69,7 @@ impl Batch {
     /// # Errors
     /// The first refusal of K8 Section 6 it meets, in this order: `WrongDevice` when the batch
     /// names another device; `Malformed` when it breaks a rule of Section 4; `OutOfRange` when a
-    /// point is more than 1 hour before `now` or more than 60 seconds after it (exactly 1 hour
+    /// point or container sample is more than 1 hour before `now` or more than 60 seconds after it (exactly 1 hour
     /// and exactly 60 seconds are taken). A series of a kind this hub does not know is held to
     /// the counts and to "no two equal" only; its column is ignored.
     pub fn check(self, device: Uuid, now: DateTime<Utc>) -> Result<Accepted, RefusalCode> {
@@ -81,7 +83,11 @@ impl Batch {
             && gpus_fit(self.gpus.as_deref())
             && drives_fit(self.drives.as_deref())
             && batteries_fit(self.batteries.as_deref())
-            && self.reports_fit();
+            && self.reports_fit()
+            && self
+                .containers
+                .as_ref()
+                .is_none_or(ContainerUsageBatch::fits);
         if !shaped {
             return Err(RefusalCode::Malformed);
         }
@@ -97,7 +103,11 @@ impl Batch {
             Some(sent) => Some(sent.accepted().ok_or(RefusalCode::Malformed)?),
             None => None,
         };
-        if !inventory_only && !in_range(&self.points, now) {
+        let containers_in_range = self
+            .containers
+            .as_ref()
+            .is_none_or(|sample| in_time(sample.at, now));
+        if (!inventory_only && !in_range(&self.points, now)) || !containers_in_range {
             return Err(RefusalCode::OutOfRange);
         }
         let points = self
@@ -112,6 +122,7 @@ impl Batch {
             batteries: self.batteries,
             inventory,
             hardware,
+            containers: self.containers,
             daemon_version: self.daemon_version,
             distribution: self.distribution,
             agent_usage,
@@ -267,6 +278,10 @@ fn in_range(points: &[BatchPoint], now: DateTime<Utc>) -> bool {
     let oldest_fits = points.first().is_some_and(|point| now - point.at <= OLDEST);
     let newest_fits = points.last().is_some_and(|point| point.at - now <= AHEAD);
     oldest_fits && newest_fits
+}
+
+fn in_time(at: DateTime<Utc>, now: DateTime<Utc>) -> bool {
+    now - at <= OLDEST && at - now <= AHEAD
 }
 
 /// The point the hub stores: the known columns that have a mean.

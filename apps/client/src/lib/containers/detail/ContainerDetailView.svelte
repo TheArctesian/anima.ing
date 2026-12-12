@@ -6,7 +6,7 @@
    * HOST-017: the details of one container, read-only. Every text is the device's own and is drawn as text. The hub
    * gives the names of the environment variables and never a value.
    */
-  const { detail }: { detail: ContainerDetail } = $props();
+  const { detail, readAt }: { detail: ContainerDetail; readAt: number | null } = $props();
 
   const health = $derived(healthRows(detail));
 </script>
@@ -16,7 +16,7 @@
   <section aria-label="Container">
     <h4>Container</h4>
     <dl>
-      {#each summaryRows(detail) as row (row.label)}
+      {#each summaryRows(detail, readAt) as row (row.label)}
         <dt>{row.label}</dt>
         <dd class:mono={row.mono}>{row.value}</dd>
       {/each}
@@ -84,7 +84,7 @@
 <style>
   .detail {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: var(--space-4);
     padding: var(--space-3);
     border: var(--border-thin) solid var(--border-subtle);

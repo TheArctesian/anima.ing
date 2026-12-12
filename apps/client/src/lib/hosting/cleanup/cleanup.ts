@@ -5,22 +5,27 @@ import type { PruneStatus } from './api';
 export interface Choice {
   member: DockerPruneMember;
   label: string;
-  line: string;
-  /** The `type` of the usage row of Docker that says what this choice can free. */
+  /** The Docker usage category for the engine-wide estimate. */
   usage: string | null;
 }
 
 /** K10 Section 6.4.10. There is no volume: a volume goes only with its application. */
 export const CHOICES: readonly Choice[] = [
-  { member: 'CONTAINERS', label: 'Stopped containers', line: 'The stopped containers of the applications that Anima installed.', usage: 'Containers' },
-  { member: 'NETWORKS', label: 'Unused networks', line: 'The networks of an application that no container uses.', usage: null },
-  { member: 'IMAGES', label: 'Unused images', line: 'The images pulled for an application that no container uses.', usage: 'Images' },
+  { member: 'CONTAINERS', label: 'Stopped containers', usage: 'Containers' },
+  { member: 'NETWORKS', label: 'Unused networks', usage: null },
+  { member: 'IMAGES', label: 'Unused images', usage: 'Images' },
 ];
 
-/** What Docker says a choice can free, or null when it gives no figure. Anima may free less: it keeps what is protected. */
+/** The engine-wide value, as Docker reports it. */
 export function freeable(storage: ContainerStorage | null, choice: Choice): string | null {
   if (storage === null || choice.usage === null) return null;
-  return storage.usage.find((row) => row.type === choice.usage)?.reclaimable ?? null;
+  const reported = storage.usage.find((row) => row.type === choice.usage)?.reclaimable;
+  const present = reported?.trim();
+  return present === undefined || present === '' || present.toUpperCase() === 'N/A' ? null : reported ?? null;
+}
+
+export function sameClasses(expected: readonly DockerPruneMember[], observed: readonly DockerPruneMember[]): boolean {
+  return expected.length === observed.length && expected.every((member) => observed.includes(member));
 }
 
 export function ended(prune: PruneStatus): boolean {
@@ -30,7 +35,7 @@ export function ended(prune: PruneStatus): boolean {
 export function pruneMessage(prune: PruneStatus): string {
   switch (prune.state) {
     case 'queued': return 'Queued for the machine.';
-    case 'done': return 'Cleaned up.';
+    case 'done': return 'Cleanup finished.';
     case 'stopped': return 'The clean-up stopped.';
     case 'failed':
       if (prune.reason === 'busy') return 'The machine is busy with a container change. Try again when it is ready.';

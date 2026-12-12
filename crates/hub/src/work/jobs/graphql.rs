@@ -1,5 +1,8 @@
 mod application_work;
 mod change;
+mod configuration;
+mod follow;
+mod history_summary;
 mod view;
 
 use async_graphql::{Context, ID, Object, Result};
@@ -20,14 +23,24 @@ use crate::{
 
 pub use change::Mutation;
 pub(crate) use view::WorkJob;
+pub(crate) use view::WorkJobState;
 
-use view::{WorkJobDetail, WorkJobPage, WorkJobState};
+use view::{WorkJobDetail, WorkJobPage};
 
 #[derive(Default)]
 pub struct Query;
 
 #[Object(name = "JobsQuery")]
 impl Query {
+    #[graphql(guard = "Authenticated")]
+    async fn container_follow_status(
+        &self,
+        ctx: &Context<'_>,
+        request_id: ID,
+    ) -> Result<Option<follow::ContainerFollowReceipt>> {
+        follow::status(ctx, request_id).await
+    }
+
     #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
@@ -92,6 +105,34 @@ impl Query {
             .await
             .map_err(internal)?;
         application_work::page(rows, limit)
+    }
+
+    /// The bounded history of a currently granted application and machine pair (H82).
+    #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K1 declares the exact pair and independent page arguments"
+    )]
+    async fn application_history_summary(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        device_id: ID,
+        #[graphql(default_with = "Some(20)")] first: Option<i32>,
+        after: Option<String>,
+    ) -> Result<Option<history_summary::ApplicationHistorySummaryConnection>> {
+        history_summary::read(ctx, (application_id, device_id), (first, after)).await
+    }
+
+    /// The recorded declaration of one exact installed application and device (H89).
+    #[graphql(guard = "Authenticated")]
+    async fn managed_application_config(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        device_id: ID,
+    ) -> Result<Option<configuration::ManagedApplicationConfig>> {
+        configuration::read(ctx, (application_id, device_id)).await
     }
 
     #[graphql(guard = "Authenticated")]

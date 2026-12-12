@@ -43,8 +43,8 @@ pub struct SearchArgs {
     /// The order, largest or newest first.
     #[arg(long, value_enum, default_value_t)]
     sort: Sort,
-    /// Look at each owner of Hugging Face, not only the approved organisations (the hub
-    /// setting must be on: anima model community on).
+    /// Search all public owners when the hub's community setting is on.
+    /// This filter never changes the setting; read it with anima model community.
     #[arg(long)]
     community: bool,
     /// At most this many repositories, 1 to 50.
@@ -129,17 +129,35 @@ impl SearchArgs {
 #[derive(Debug, clap::Args)]
 pub struct FeaturedArgs {}
 
+/// Reads the curated repository names without fetching from the provider.
+///
+/// # Errors
+/// The hub's refusal.
+pub async fn featured(hub: &Hub) -> Result<Vec<String>, HubError> {
+    Ok(hub
+        .run::<ModelFeatured>(model_featured::Variables)
+        .await?
+        .featured_model_repositories)
+}
+
+/// Reads whether a search may use the community scope.
+///
+/// # Errors
+/// The hub's refusal.
+pub async fn community_enabled(hub: &Hub) -> Result<bool, HubError> {
+    Ok(hub
+        .run::<ModelCommunity>(model_community::Variables)
+        .await?
+        .model_hub_community_search)
+}
+
 impl FeaturedArgs {
     /// Prints the featured list of Anima.
     ///
     /// # Errors
     /// The hub's refusal; a missing token.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let featured = invocation
-            .hub()?
-            .run::<ModelFeatured>(model_featured::Variables)
-            .await?
-            .featured_model_repositories;
+        let featured = featured(&invocation.hub()?).await?;
         invocation.output.data(&featured, |featured| {
             let mut table = Table::new(vec!["REPOSITORY"]);
             for each in featured {
@@ -158,7 +176,7 @@ pub enum Switch {
 
 #[derive(Debug, clap::Args)]
 pub struct CommunityArgs {
-    /// Turn the community search on or off; none shows the setting.
+    /// Read the global setting, or sign in as an operator to turn it on or off.
     state: Option<Switch>,
 }
 
@@ -170,11 +188,7 @@ impl CommunityArgs {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         let on = match self.state {
-            None => {
-                hub.run::<ModelCommunity>(model_community::Variables)
-                    .await?
-                    .model_hub_community_search
-            }
+            None => community_enabled(&hub).await?,
             Some(state) => {
                 hub.run::<ModelSetCommunity>(model_set_community::Variables {
                     on: matches!(state, Switch::On),

@@ -26,7 +26,7 @@ export class VolumeStore {
   constructor(private readonly calls: Pick<HostingCalls, 'machines' | 'containers' | 'storage'>) {}
 
   /** Reads the machines, then the volumes and the containers of each at the same time. An answer to an earlier read is dropped. */
-  async load(): Promise<void> {
+  async load(readContainers: HostingCalls['containers'] = (id) => this.calls.containers(id)): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
     const machines = await this.calls.machines();
@@ -41,13 +41,13 @@ export class VolumeStore {
     this.readAt = Date.now();
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
     this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', volumes: [], images: [], usage: [], containers: [] }));
-    await Promise.all(machines.value.map((machine) => this.#read(machine.id, generation)));
+    await Promise.all(machines.value.map((machine) => this.#read(machine.id, generation, readContainers)));
   }
 
-  async #read(id: string, generation: number): Promise<void> {
-    const [storage, containers] = await Promise.all([this.calls.storage(id), this.calls.containers(id)]);
+  async #read(id: string, generation: number, readContainers: HostingCalls['containers']): Promise<void> {
+    const [storage, containers] = await Promise.all([this.calls.storage(id), readContainers(id)]);
     if (generation !== this.#generation) return;
-    // Without the containers a volume names the containers that use it, not their application.
+    // Container names may supply display labels for the overview. Volume details read stable identities separately.
     const change: Partial<VolumePlace> = storage.ok
       ? { status: 'ready', volumes: storage.value.volumes, images: storage.value.images, usage: storage.value.usage, containers: containers.ok ? containers.value : [] }
       : { status: 'failed', problem: storage.error.message };

@@ -84,3 +84,33 @@ it('a project that the machine reports not adopted has no action', () => {
   expect(document.querySelectorAll('button')).toHaveLength(0);
   expect(document.body.textContent).toContain('Anima never changes its file.');
 });
+
+it('H90 keeps the Stop receipt through refused and mismatched reads and retries the same action without queuing', async () => {
+  const hosting = fakeHosting();
+  const receipt = { id: 'stop-1', deviceId: 'm-pop', project: 'immich', action: 'STOP' as const, pull: false, state: 'finishing', reason: null, health: null };
+  const queue = vi.spyOn(hosting.adopted, 'queue').mockResolvedValue({ ok: true, value: receipt });
+  const read = vi.spyOn(hosting.adopted, 'status')
+    .mockResolvedValueOnce({ ok: false, error: { code: 'UNAVAILABLE', message: 'The Hub did not answer.' } })
+    .mockResolvedValueOnce({ ok: true, value: { ...receipt, deviceId: 'm-nas', state: 'done' } })
+    .mockResolvedValueOnce({ ok: true, value: { ...receipt, project: 'elsewhere', state: 'done' } })
+    .mockResolvedValueOnce({ ok: true, value: { ...receipt, state: 'done', health: 'not_waited' } });
+  show(hosting, 'adopted');
+  button('Stop').click();
+  await settle();
+  expect(document.querySelector('[role="status"]')?.textContent).toBe('Confirming that the stack stopped.');
+  button('Read status').click();
+  await settle();
+  expect(document.querySelector('[role="alert"]')?.textContent).toContain('Read the same receipt again.');
+  for (let check = 0; check < 2; check += 1) {
+    button('Read status again').click();
+    await settle();
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe('The Hub returned a different action receipt.');
+    expect(document.querySelector('[role="status"]')?.textContent).toBe('Confirming that the stack stopped.');
+  }
+  button('Read status again').click();
+  await settle();
+  expect(queue).toHaveBeenCalledTimes(1);
+  expect(read.mock.calls).toEqual([['stop-1'], ['stop-1'], ['stop-1'], ['stop-1']]);
+  expect(document.querySelector('[role="status"]')?.textContent).toContain('Stopped.');
+  expect(document.activeElement).toBe(document.querySelector('[role="status"]'));
+});

@@ -84,6 +84,7 @@ export interface ApiKey {
   scope: (typeof TOKEN_SCOPES)[number];
   madeFor: (typeof MADE_FOR)[number];
   prefix: string;
+  applicationHistory: readonly { applicationId: string; deviceId: string; expiresAt: string }[];
   expiresAt: string;
   createdAt: string;
   lastUsedAt: string | null;

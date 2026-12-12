@@ -87,7 +87,7 @@
             {@const reason = reasonOf(device, deviceBeats, Date.now())}
             <th scope="row" class="c-name">
               <div class="device-label">
-                <OsIcon os={device.os} distribution={device.distribution} />
+                <OsIcon {device} os={device.os} distribution={device.distribution} />
                 <div class="identity">
                   <a href="{resolve('/devices')}/{encodeURIComponent(device.id)}" title={device.name} tabindex="0" data-device-id={device.id} {@attach press()} {@attach sharedItem(`device-name:${device.id}`)}>{device.name}</a>
                   <div class="addresses">

@@ -132,6 +132,7 @@ fn pull_011_a_pull_that_succeeds_takes_the_state_that_the_machine_reports() {
         health: None,
         removed: None,
         data_not_restored: None,
+        admission: None,
         model: Some(ModelOutcome::Copy(CopyOutcome {
             copy: Uuid::now_v7(),
             copy_state: "validated".to_owned(),

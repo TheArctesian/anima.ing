@@ -1,0 +1,14 @@
+query HostingRepositoryChoices($after: String) {
+  projects(first: 100, after: $after) {
+    edges { node { repositories { id fullName access gone leftOut } } }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+
+query HostingRepositoryBranches($repository: ID!, $after: String) {
+  branches(repository: $repository, first: 100, after: $after, fresh: true) {
+    edges { node { name sha } }
+    pageInfo { hasNextPage endCursor }
+    read { at stale }
+  }
+}

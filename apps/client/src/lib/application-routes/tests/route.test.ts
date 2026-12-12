@@ -1,13 +1,16 @@
 import { expect, it } from 'vitest';
-import { dnsRecords, makePublicRefusal, removalBody, routeChecks } from '../checks';
+import { dnsRecords, makePublicRefusal, removalBody, removalDetails, routeChecks } from '../checks';
 import { bytes, certificateStatus, count, filterCounts, filtered, isNotLinux, proofStatus, serving, summary, target, traffic } from '../route';
 import { DEVICE_NAMES, NOT_LINUX_ERROR, NOW, ROUTES, route } from './routes.fixture';
 
 it('H21: the proof says what the name waits for on a hosted hub and on a hub that a person hosts', () => {
   expect(proofStatus(route({ proof: 'WAITING' })).label).toBe('Waits for TXT record');
   expect(proofStatus(route({ proof: 'WAITING', proofRecordName: null })).label).toBe('Waits for the name');
-  expect(proofStatus(route({ proof: 'LOST', failedReads: 3 }))).toEqual({ label: 'Name lost', tone: 'down', detail: 'TXT record not found, 3 reads.' });
+  expect(proofStatus(route({ proof: 'LOST', failedReads: 3 }))).toEqual({ label: 'Name lost', tone: 'down', detail: 'Previously verified proof was lost. 3 unsuccessful checks reported.' });
   expect(proofStatus(route({})).tone).toBe('up');
+
+  expect(proofStatus(route({ proof: 'WAITING', checkedAt: null })).detail).toBe('No DNS proof check recorded.');
+  expect(proofStatus(route({ proof: 'WAITING', failedReads: 1 })).detail).toBe('The last check did not verify DNS proof. The Hub cannot identify the cause.');
 });
 
 it('H21: a certificate that ends in fewer than 30 days needs the operator; a stream has none', () => {
@@ -92,9 +95,21 @@ it('R-366: only the refusal of a hub that is not on Linux is that refusal', () =
 
 it('H21: the dialog of Remove names the reach that ends, public or private, and a redirect', () => {
   expect(removalBody(route({ name: 'vault.example.com', access: 'PUBLIC' }), { head: 'On atlas', detail: 'port 80' }))
-    .toContain('vault.example.com stops reaching atlas, port 80, for the internet.');
+    .toContain('vault.example.com loses its route to atlas, port 80, for the internet.');
   expect(removalBody(route({ name: 'nas.example.com', access: 'PRIVATE' }), { head: 'On nas', detail: 'port 5000' }))
     .toContain('for the devices of your Anima network.');
-  expect(removalBody(route({ name: 'code.example.com', kind: 'REDIRECT', access: 'PUBLIC' }), { head: 'Redirect to', detail: 'git.example.com' }))
-    .toMatch(/^code\.example\.com stops redirecting to git\.example\.com, for the internet\./);
+  expect(removalBody(route({ name: 'code.example.com', kind: 'REDIRECT', access: 'PUBLIC', redirectTo: 'https://git.example.com/hidden?token=fake' }), { head: 'Redirect to', detail: 'git.example.com' }))
+    .toMatch(/^code\.example\.com loses its redirect to git\.example\.com, for the internet\./);
+});
+
+
+it('H113: review names only the relevant known inbound redirects', () => {
+  const selected = route({});
+  const inbound = route({ id: 'inbound', name: 'from.example.com', kind: 'REDIRECT', redirectTo: 'https://vault.example.com/path?demo=private' });
+  const elsewhere = route({ id: 'other', name: 'other.example.com', kind: 'REDIRECT', redirectTo: 'https://vault.example.com:8443/' });
+  const lines = removalDetails(selected, [selected, inbound, elsewhere], 'atlas').join(' ');
+  expect(lines).toContain('from.example.com');
+  expect(lines).not.toContain('other.example.com');
+  expect(lines).not.toContain('demo=private');
+  expect(lines).toContain('certificate, key and traffic history');
 });

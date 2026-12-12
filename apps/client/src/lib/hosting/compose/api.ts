@@ -10,6 +10,7 @@ import type {
   HostingComposeFromRunQuery,
 } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
+import { historyApi } from '$lib/projects/history/api';
 
 const QUEUE = graphql(`
   mutation HostingQueueApply($input: ApplicationApplyInput!) {
@@ -42,9 +43,10 @@ const FROM_REPOSITORY = graphql(`
   }
 `);
 const REPOSITORIES = graphql(`
-  query HostingSourceRepositories {
-    projects(first: 100) {
+  query HostingSourceRepositories($after: String) {
+    projects(first: 100, after: $after) {
       edges { node { repositories { id fullName access gone leftOut } } }
+      pageInfo { hasNextPage endCursor }
     }
   }
 `);
@@ -68,6 +70,10 @@ export type ApplyTarget = HostingApplyTargetsQuery['applicationApplyTargets'][nu
 export type ComposeCheck = HostingCheckComposeQuery['composeFileCheck'];
 type ListedRepository = HostingSourceRepositoriesQuery['projects']['edges'][number]['node']['repositories'][number];
 export type SourceRepository = Pick<ListedRepository, 'id' | 'fullName'>;
+export interface RepositoryChoices {
+  readonly choices: readonly SourceRepository[];
+  readonly next: string | null;
+}
 export type ComposeFromRun = HostingComposeFromRunQuery['composeFromDockerRun'];
 
 export interface ApplyCalls {
@@ -79,7 +85,8 @@ export interface ApplyCalls {
   applies(deviceId: string): Promise<HubResult<readonly ApplyStatus[]>>;
   /** HSE-025: the step lines of one apply (K10 Section 7); empty for an unknown apply. */
   log(id: string): Promise<HubResult<string>>;
-  repositories(): Promise<HubResult<readonly SourceRepository[]>>;
+  repositories(after?: string): Promise<HubResult<RepositoryChoices>>;
+  sourceBranches?: ReturnType<typeof historyApi>['branches'];
   queueFromRepository(input: ApplicationSourceInput): Promise<HubResult<ApplyStatus>>;
   fromRun(command: string): Promise<HubResult<ComposeFromRun>>;
   /** The way back to the kept images after an update (HOST-032); absent in a fixture hides it. */
@@ -113,10 +120,13 @@ export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
       const result = await hub.request(CHECK, { file });
       return result.ok ? { ok: true, value: result.value.composeFileCheck } : result;
     },
-    repositories: async () => {
-      const result = await hub.request(REPOSITORIES, {});
-      return result.ok ? { ok: true, value: readable(result.value) } : result;
+    repositories: async (after) => {
+      const result = await hub.request(REPOSITORIES, { after });
+      if (!result.ok) return result;
+      const { pageInfo } = result.value.projects;
+      return { ok: true, value: { choices: readable(result.value), next: pageInfo.hasNextPage ? pageInfo.endCursor : null } };
     },
+    sourceBranches: historyApi(hub).branches,
     queueFromRepository: async (input) => {
       const result = await hub.request(FROM_REPOSITORY, { input });
       return result.ok ? { ok: true, value: result.value.queueApplicationApplyFromRepository } : result;

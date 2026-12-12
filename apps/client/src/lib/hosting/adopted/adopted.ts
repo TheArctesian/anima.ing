@@ -58,6 +58,12 @@ export function adoptedInput(deviceId: string, project: string, choice: AdoptedC
   }
 }
 
+/** A receipt follows the original target and action even when the next read fails. */
+export function isForAction(receipt: AdoptedStatus, action: AdoptedApplyInput): boolean {
+  return receipt.deviceId === action.deviceId && receipt.project === action.project
+    && receipt.action === action.action && receipt.pull === (action.pull ?? false);
+}
+
 export function ended(status: AdoptedStatus): boolean {
   return ['done', 'failed', 'stopped', 'refused'].includes(status.state);
 }
@@ -68,7 +74,9 @@ export function adoptedMessage(status: AdoptedStatus): string {
     case 'claimed':
     case 'preparing': return 'The machine checks the project.';
     case 'running': return status.pull ? 'Getting the newest images and starting the stack.' : 'The machine runs Compose.';
-    case 'finishing': return 'Waiting for the stack to be healthy.';
+    case 'finishing': return status.action === 'STOP'
+      ? 'Confirming that the stack stopped.'
+      : 'Waiting for the stack to be healthy.';
     case 'stopped': return 'The action stopped. Check the project before you try again.';
     case 'done': return `${DONE[status.pull ? 'update' : status.action]} ${healthMessage(status.health)}`;
     default: return refusalMessage(status.reason);

@@ -62,8 +62,46 @@ export function makePublicRefusal(route: Pick<ApplicationRoute, 'machineConsent'
   return 'The hub has no step that makes a route public yet.';
 }
 
-export function removalBody(route: Pick<ApplicationRoute, 'name' | 'access' | 'kind'>, to: { readonly head: string; readonly detail: string }): string {
+export function removalBody(route: ApplicationRoute, to: { readonly head: string; readonly detail: string }): string {
   const reach = route.access === 'PUBLIC' ? 'the internet' : 'the devices of your Anima network';
-  const ends = route.kind === 'REDIRECT' ? `${route.name} stops redirecting to ${to.detail}` : `${route.name} stops reaching ${to.head.replace(/^On /, '')}, ${to.detail}`;
-  return `${ends}, for ${reach}. The hub forgets the name, its certificate and its key. You cannot undo this. Delete the DNS records of the name yourself.`;
+  const ends = route.kind === 'REDIRECT'
+    ? `${route.name} loses its redirect to ${redirectDestination(route.redirectTo)?.host ?? 'its destination'}`
+    : `${route.name} loses its route to ${to.head.replace(/^On /, '')}, ${to.detail}`;
+  return `${ends}, for ${reach}. You cannot undo this.`;
+}
+
+function redirectDestination(value: string | null): URL | undefined {
+  if (value === null) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Uses only links in the current route inventory. A redirect itself only serves this Hub's HTTPS listener. */
+export function removalLinks(route: ApplicationRoute, routes: readonly ApplicationRoute[]): readonly string[] {
+  if (isStream(route.kind)) return [];
+  return routes.flatMap((each) => {
+    if (each.kind !== 'REDIRECT' || each.id === route.id) return [];
+    const destination = redirectDestination(each.redirectTo);
+    return destination?.hostname === route.name && destination.port === '' ? [each.name] : [];
+  }).toSorted();
+}
+
+export function removalDetails(route: ApplicationRoute, routes: readonly ApplicationRoute[], device: string): readonly string[] {
+  const lines = [
+    `Application ${route.applicationId} stays on ${device} with its data. DNS and tunnel configuration stay in place.`,
+    route.certificateNotAfter === null
+      ? 'This route’s traffic history goes with the route.'
+      : 'The Hub also removes this route’s stored certificate, key and traffic history.',
+  ];
+  const inbound = removalLinks(route, routes);
+  if (inbound.length > 0) {
+    const listed = inbound.slice(0, 3).join(', ');
+    const more = inbound.length > 3 ? ` and ${String(inbound.length - 3)} more` : '';
+    lines.push(`Redirects in this inventory that point here: ${listed}${more}. Those redirects stay registered.`);
+  }
+  return lines;
 }

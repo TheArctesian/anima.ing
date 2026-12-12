@@ -18,13 +18,13 @@ use crate::{
         events, link, maintenance, metrics, notifications, os_updates, retention, sessions, trust,
         vpn, web_interfaces,
     },
-    work::{catalogue, containers, jobs, projects, routes},
+    work::{catalogue, containers, domains, hosting, jobs, projects, routes},
 };
 
 #[derive(MergedObject, Default)]
 pub struct Query(
     OsUpdatesToBuildsQuery,
-    CatalogueToCredentialsQuery,
+    CatalogueToDomainsQuery,
     DevicesToProjectsQuery,
     JobsToVpnQuery,
     FilesToSealedRecordsQuery,
@@ -46,7 +46,7 @@ struct OsUpdatesToBuildsQuery(
 );
 
 #[derive(MergedObject, Default)]
-struct CatalogueToCredentialsQuery(
+struct CatalogueToDomainsQuery(
     catalogue::graphql::Query,
     compute::library::graphql::Query,
     compute::model_search::graphql::Query,
@@ -58,6 +58,8 @@ struct CatalogueToCredentialsQuery(
     compute::model_address::operator::Query,
     containers::graphql::Query,
     credentials::graphql::Query,
+    domains::graphql::Query,
+    domains::graphql::ingress::Query,
 );
 
 #[derive(MergedObject, Default)]
@@ -70,6 +72,7 @@ struct DevicesToProjectsQuery(
     links::graphql::Query,
     maintenance::graphql::Query,
     metrics::graphql::Query,
+    super::threshold_fixture::DeviceThresholdQueries,
     notifications::graphql::Query,
     places::graphql::Query,
     projects::graphql::Query,
@@ -77,6 +80,11 @@ struct DevicesToProjectsQuery(
 
 #[derive(MergedObject, Default)]
 struct JobsToVpnQuery(
+    hosting::graphql::Query,
+    hosting::catalogue_overrides::Query,
+    hosting::graphql::RouteRequestQuery,
+    hosting::graphql::RouteRemovalQuery,
+    hosting::graphql::route_check::Query,
     jobs::graphql::Query,
     routes::graphql::Query,
     retention::graphql::Query,
@@ -140,6 +148,8 @@ struct BuildsToComputeMutation(
 struct ContainersToLinksMutation(
     containers::graphql::Mutation,
     credentials::graphql::Mutation,
+    domains::graphql::Mutation,
+    domains::graphql::ingress::Mutation,
     devices::graphql::Mutation,
     devices::graphql::screen_sharing::ScreenSharingMutation,
     DeviceRemoval,
@@ -152,8 +162,14 @@ struct ContainersToLinksMutation(
 
 #[derive(MergedObject, Default)]
 struct MaintenanceToSessionsMutation(
+    hosting::graphql::Mutation,
+    hosting::catalogue_overrides::Mutation,
+    hosting::graphql::RouteRequestMutation,
+    hosting::graphql::RouteRemovalMutation,
+    hosting::graphql::route_check::Mutation,
     maintenance::graphql::Mutation,
     metrics::graphql::device_keys::DaemonCredentialMutation,
+    super::threshold_fixture::DeviceThresholdMutations,
     TokenRevocation,
     notifications::graphql::Mutation,
     places::graphql::Mutation,

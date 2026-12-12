@@ -28,6 +28,7 @@ export const HOSTING_SECTIONS: readonly HostingSection[] = [
 
 export function sectionOf(pathname: string): HostingSection {
   const path = pathname.replace(/\/+$/, '') || '/';
+  if (path.startsWith('/hosting/route-removals/')) return section('/hosting/routes');
   const [applications] = HOSTING_SECTIONS;
   return HOSTING_SECTIONS.find((section) => section.path !== '/hosting' && (path === section.path || path.startsWith(`${section.path}/`))) ?? (applications as HostingSection);
 }

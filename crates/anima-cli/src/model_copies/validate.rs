@@ -35,7 +35,7 @@ impl ValidateArgs {
         })?;
         invocation
             .output
-            .note("Follow it with anima model combinations.");
+            .note("Follow runtime validation with anima model combinations --detail.");
         Ok(())
     }
 }

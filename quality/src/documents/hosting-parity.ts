@@ -15,6 +15,18 @@ const RUNTIME_CASES = new Map([
       uiCase: "H72: class and exact tag filters narrow the list and featured links open only available recipes",
     },
   }],
+  ["H73", {
+    cliFile: "crates/anima-cli/tests/it/catalogue/plan.rs",
+    uiFile: "apps/client/src/lib/catalogue/plan/plan.svelte.test.ts",
+    evidence: {
+      hub: "Query.containers",
+      cli: "catalogue plan",
+      mcp: "anima_catalogue_plan",
+      ui: "Catalogue Target plan",
+      cliCase: "h73_catalogue_plan_reads_only_the_selected_machine_and_matches_cli_and_mcp",
+      uiCase: "H73: the selected recipe and machine read observed ports separately from Install",
+    },
+  }],
   ["H78", {
     cliFile: "crates/anima-cli/tests/it/containers/hosting.rs",
     uiFile: "apps/client/src/lib/hosting/contracts/inventory.svelte.test.ts",

@@ -5,8 +5,10 @@
   import Modal from '$lib/forms/modal/Modal.svelte';
   import type { ApplicationRow } from '../list';
   import type { HostingStore } from '../store.svelte';
-  import type { RemovalStatus } from './api';
-  import { confirmed, ended, losses, projectVolumes, removalMessage } from './removal';
+  import type { RemovalStatus, RemovalSubmission, RemovalTarget } from './api';
+  import type { RemovalPlan } from './plan';
+  import RemovalImpact from './RemovalImpact.svelte';
+  import { confirmed, ended, removalMessage, storageMessage, uncertainRemoval } from './removal';
 
   /** HSE-026 (task H59): Remove of an application says what goes and what stays; Anima removes only what it installed. */
   const { store, machineId, machineName, row }: { store: HostingStore; machineId: string; machineName: string; row: ApplicationRow } = $props();
@@ -17,107 +19,155 @@
   let volumes = $state(false);
   let images = $state(false);
   let typed = $state('');
-  let named = $state.raw<readonly string[] | null>(null);
-  let status = $state.raw<RemovalStatus | null>(null);
+  let plan = $state.raw<RemovalPlan | null>(null);
+  let planning = $state(false);
+  let planProblem = $state('');
   let problem = $state('');
-  let sending = $state(false);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let open = false;
+  let reading = $state(false);
+  let cycle = 0;
 
   const applicationId = $derived(row.managedApplicationId);
-  const lines = $derived(losses(row.containers.map((container) => container.name), named, { volumes, images }));
-  const ready = $derived(confirmed(typed, row.name) && !sending);
+  const submissions = $derived(store.removal.submissions);
+  const attempt = $derived(applicationId === null ? undefined : submissions.get(applicationId));
+  const status = $derived(attempt?.kind === 'known' ? attempt.receipt : null);
+  const sending = $derived(attempt?.kind === 'sending');
+  const ready = $derived(confirmed(typed, row.name) && attempt === undefined);
 
-  onDestroy(() => {
-    open = false;
-    clearTimeout(timer);
+  onDestroy(() => { cycle += 1; });
+
+  $effect(() => {
+    if (opener === null || status === null || ended(status) || problem !== '' || reading) return;
+    const id = status.id;
+    const timer = setTimeout(() => void read(id), 2500);
+    return () => clearTimeout(timer);
   });
 
   async function show(target: HTMLElement): Promise<void> {
     opener = target;
     back = target;
-    open = true;
+    cycle += 1;
     volumes = false;
     images = false;
     typed = '';
-    status = null;
     problem = '';
-    named = null;
-    if (applicationId === null) return;
-    const storage = await store.storage(machineId);
-    if (open && storage.ok) named = projectVolumes(row.name, storage.value.volumes);
+    reading = false;
+    if (attempt === undefined) await readPlan();
+  }
+
+  async function readPlan(): Promise<void> {
+    const id = applicationId;
+    if (id === null || planning) return;
+    const current = cycle;
+    plan = null;
+    planProblem = '';
+    planning = true;
+    const result = await store.removal.review(machineId, id);
+    if (current !== cycle) return;
+    planning = false;
+    if (result.ok) plan = result.value;
+    else planProblem = 'The Hub could not read the removal impact for this selection.';
   }
 
   function close(): void {
     if (sending) return;
-    open = false;
-    clearTimeout(timer);
+    cycle += 1;
+    planning = false;
     opener = null;
+    const saved = attempt;
+    if (saved?.kind === 'known' && ended(saved.receipt)) {
+      submissions.delete(saved.target.applicationId);
+      if (saved.receipt.state === 'done') void store.refreshMachine(machineId);
+    }
+  }
+
+  function exact(next: RemovalStatus, target: RemovalTarget): boolean {
+    return next.id.trim() !== ''
+      && next.applicationId === target.applicationId && next.deviceId === target.deviceId
+      && next.volumes === target.volumes && next.images === target.images;
   }
 
   async function remove(): Promise<void> {
-    if (applicationId === null || !ready || status !== null) return;
-    sending = true;
+    const id = applicationId;
+    if (id === null || !ready || submissions.has(id)) return;
+    const input = { applicationId: id, volumes, images };
+    const target = { ...input, deviceId: machineId };
+    const sent: RemovalSubmission = { kind: 'sending', target };
+    const current = cycle;
     problem = '';
-    const answer = await store.removal.queue({ applicationId, volumes, images });
-    sending = false;
-    if (!open) return;
+    submissions.set(id, sent);
+    const answer = await store.removal.queue(input);
+    if (submissions.get(id) !== sent) return;
     if (!answer.ok) {
-      problem = answer.error.message;
-      return;
+      if (uncertainRemoval(answer.error.code)) {
+        submissions.set(id, { kind: 'unverified', target, notice: 'The Hub did not confirm the request. Check application History before submitting another removal.' });
+      } else {
+        submissions.delete(id);
+        if (current === cycle) problem = answer.error.message;
+      }
+    } else if (exact(answer.value, target)) {
+      submissions.set(id, { kind: 'known', target, receipt: answer.value });
+    } else {
+      submissions.set(id, { kind: 'unverified', target, notice: 'The returned receipt did not match this removal request. Check application History.' });
     }
-    follow(answer.value);
-  }
-
-  function follow(next: RemovalStatus): void {
-    status = next;
-    if (next.state === 'done') void store.refreshMachine(machineId);
-    if (!ended(next)) timer = setTimeout(() => void read(next.id), 2500);
   }
 
   async function read(id: string): Promise<void> {
+    const current = cycle;
+    const saved = attempt;
+    if (reading || saved?.kind !== 'known' || saved.receipt.id !== id) return;
+    reading = true;
     const answer = await store.removal.status(id);
-    if (!open) return;
-    if (!answer.ok || answer.value === null) {
-      problem = 'The result of the removal is not available. Check it again.';
-      return;
+    if (submissions.get(saved.target.applicationId) === saved && answer.ok && answer.value !== null
+      && answer.value.id === id && exact(answer.value, saved.target)) {
+      if (current === cycle) problem = '';
+      submissions.set(saved.target.applicationId, { ...saved, receipt: answer.value });
+    } else if (current === cycle) {
+      problem = 'The latest state of this receipt is unavailable. Check it again.';
     }
-    problem = '';
-    follow(answer.value);
+    if (current === cycle) reading = false;
   }
 </script>
 
 <FormButton size="sm" tone="ghost" aria-label="Remove {row.name}" onclick={(event) => void show(event.currentTarget)}>Remove</FormButton>
 
 {#if opener !== null}
-  <Modal open title="Remove {row.name} from {machineName}" preset="sm" onClose={close} returnTo={() => back}>
+  <Modal open solid title="Remove {row.name}" preset="sm" onClose={close} returnTo={() => back}>
     {#if applicationId === null}
       <p>Anima did not install {row.name}, so Anima cannot remove it. Nothing is removed from here.</p>
       <dl>
         <dt>To remove it</dt>
-        <dd>On {machineName}, stop and remove it with the program that started it, for example <code>docker compose down</code>{#if row.folder !== null} in <code>{row.folder}</code>{:else} in its folder{/if}. Its volumes stay unless you name them.</dd>
+        <dd>On {machineName}, stop and remove it with the program that started it, for example <code>docker compose down</code> in its project folder. Its volumes stay unless you name them.</dd>
       </dl>
+    {:else if attempt?.kind === 'unverified'}
+      <p role="alert">{attempt.notice}</p>
     {:else if status === null}
-      <p>Anima installed {row.name}. Its containers and networks are removed from {machineName}. You cannot undo this.</p>
-      <dl>
-        {#each lines as line (line.text)}<dt>{line.label}</dt><dd class:gone={line.gone}>{line.text}</dd>{/each}
-      </dl>
-      <label class="option"><input type="checkbox" bind:checked={volumes} /> <span>Also delete its volumes and their data<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
-      <label class="option"><input type="checkbox" bind:checked={images} /> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
+      <p>Observed on <strong>{machineName}</strong>.</p>
+      <RemovalImpact {plan} loading={planning} />
+      {#if planProblem !== ''}<p class="error" role="alert">{planProblem}</p>{/if}
+      {#if !planning && (planProblem !== '' || plan?.routeRead !== 'observed')}
+        <FormButton size="sm" tone="ghost" onclick={() => void readPlan()}>Read impact again</FormButton>
+      {/if}
+      <h3>Operator submission</h3>
+      <p>The Hub resolves the current machine when submission starts.</p>
+      <label class="option"><input type="checkbox" bind:checked={volumes} disabled={sending} /> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
+      <label class="option"><input type="checkbox" bind:checked={images} disabled={sending} /> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
       <label class="name">Type {row.name} to remove it
-        <Input bind:value={typed} autocomplete="off" spellcheck={false} />
+        <Input bind:value={typed} autocomplete="off" spellcheck={false} disabled={sending} />
       </label>
     {:else}
+      {@const storage = storageMessage(status)}
       <p role="status">{removalMessage(status)}</p>
+      {#if storage !== null}<p class="note">{storage}</p>{/if}
       <p class="note">Removal ID <code>{status.id}</code></p>
+      {#if status.deviceId !== machineId}<p class="note">Receipt machine <code>{status.deviceId}</code></p>{/if}
     {/if}
     {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
     {#snippet footer()}
-      <FormButton data-autofocus aria-disabled={sending} onclick={close}>{applicationId === null || status !== null ? 'Close' : 'Cancel'}</FormButton>
-      {#if applicationId !== null && status === null}
+      <FormButton data-autofocus aria-disabled={sending} onclick={close}>{applicationId === null || attempt?.kind === 'unverified' || status !== null ? 'Close' : 'Cancel'}</FormButton>
+      {#if applicationId !== null && attempt?.kind !== 'unverified' && status === null}
         <FormButton tone="danger" busy={sending} aria-disabled={!ready} onclick={() => void remove()}>Remove {row.name}</FormButton>
       {:else if status !== null && problem !== ''}
-        <FormButton onclick={() => void read(status?.id ?? '')}>Check again</FormButton>
+        <FormButton busy={reading} pendingLabel="Reading receipt" onclick={() => void read(status?.id ?? '')}>Check again</FormButton>
       {/if}
     {/snippet}
   </Modal>
@@ -128,6 +178,8 @@
     margin: 0 0 var(--space-3);
     line-height: var(--leading-normal);
   }
+
+  h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
 
   dl {
     display: grid;
@@ -144,10 +196,6 @@
   dd {
     margin: 0;
     color: var(--text-secondary);
-  }
-
-  dd.gone {
-    color: var(--status-down);
   }
 
   .option {

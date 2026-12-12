@@ -2,13 +2,15 @@
 //! container's log or details: a log, a command or a label can hold a secret (MCP-004, HOST-017).
 
 mod actions;
+mod prune_plan;
+mod volume;
 
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use crate::containers::list::fetch;
+use crate::containers::list::{fetch, usage};
 use crate::containers::{networks, storage, updates};
 use crate::hub::Hub;
 use crate::mcp::arguments::{json, object, parse};
@@ -24,10 +26,22 @@ pub struct ContainerListInput {
     device: String,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ContainerInventoryInput {
+    /// The device's id or exact name.
+    device: String,
+    /// Return identity and the latest CPU and memory observation only.
+    #[serde(default)]
+    usage: bool,
+}
+
 /// The definition of a container tool.
 pub fn definition_of(tool: DeviceTool) -> Definition {
     match tool {
         DeviceTool::ContainerStorage => storage_definition(),
+        DeviceTool::ContainerVolume => volume::definition(),
+        DeviceTool::ContainerPrunePlan => prune_plan::definition(),
         DeviceTool::ContainerNetworks => networks_definition(),
         DeviceTool::ContainerUpdates => updates_definition(),
         DeviceTool::ContainerAction => actions::queue_definition(),
@@ -47,6 +61,8 @@ pub async fn call(
 ) -> Result<Value, ToolError> {
     match tool {
         DeviceTool::ContainerStorage => storage(hub, arguments).await,
+        DeviceTool::ContainerVolume => volume::call(hub, arguments).await,
+        DeviceTool::ContainerPrunePlan => prune_plan::call(hub, arguments).await,
         DeviceTool::ContainerNetworks => networks(hub, arguments).await,
         DeviceTool::ContainerUpdates => updates(hub, arguments).await,
         DeviceTool::ContainerAction => actions::queue(hub, arguments).await,
@@ -56,7 +72,7 @@ pub async fn call(
 }
 
 fn definition() -> Definition {
-    Definition::new::<ContainerListInput>(
+    Definition::new::<ContainerInventoryInput>(
         "anima_container_list",
         Access::Read,
         Effect::Reads,
@@ -77,18 +93,27 @@ fn definition() -> Definition {
              composeProject, composeService, \
              composeProjectState (RUNNING, UNHEALTHY, PARTLY_RUNNING, FAILING, PAUSED, STOPPED \
              or UNKNOWN; null with no project), composeWorkingDir and composeFiles (where \
-             Compose found the project: paths on the device, read only).",
+             Compose found the project: paths on the device, read only). With usage=true, the \
+             entries instead contain id, name and usage (cpuPercent, memoryBytes, memoryLimitBytes, \
+             at). A null usage means there is no current observation. Null CPU or limit means that \
+             value was unavailable in the current observation.",
         ),
         ("count", "integer", "How many containers are listed."),
     ])
 }
 
 async fn list(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
-    let input: ContainerListInput = parse(arguments)?;
-    let found = fetch(hub, &input.device).await?;
+    let input: ContainerInventoryInput = parse(arguments)?;
+    let (rows, count) = if input.usage {
+        let found = usage::fetch(hub, &input.device).await?;
+        (json(&found), found.len())
+    } else {
+        let found = fetch(hub, &input.device).await?;
+        (json(&found), found.len())
+    };
     Ok(Value::Object(object([
-        ("containers", json(&found)),
-        ("count", json!(found.len())),
+        ("containers", rows),
+        ("count", json!(count)),
     ])))
 }
 

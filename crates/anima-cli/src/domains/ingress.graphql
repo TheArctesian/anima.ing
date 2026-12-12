@@ -1,0 +1,35 @@
+# H116. The browser approves the exact mode and digest.
+fragment DomainIngressProposal on HostingIngressProposal {
+  id
+  connectionId
+  zone
+  mode
+  state
+  record { kind value }
+  digest
+  expectedRevision
+  revision
+  reviewPath
+  expiresAt
+  selectedAt
+  configurationMatches
+  guidanceState
+}
+
+mutation DomainIngressPrepare($input: HostingDomainIngressInput!) {
+  prepareHostingDomainIngress(input: $input) { ...DomainIngressProposal }
+}
+
+query DomainIngressInspect($connection: ID!, $request: ID) {
+  hostingDomainIngress(connectionId: $connection, requestId: $request) {
+    connectionId
+    zone
+    modes { mode available reason }
+    current { ...DomainIngressProposal }
+    proposal { ...DomainIngressProposal }
+    dnsProof
+    originReachability
+    certificate
+    serving
+  }
+}

@@ -1,0 +1,3 @@
+query HostingMachineIdentity($id: ID!) {
+  device(id: $id) { id name status }
+}

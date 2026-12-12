@@ -16,9 +16,10 @@ describe('clean-up text', () => {
   });
 
   it('reads what Docker says it can free', () => {
-    const storage = { usage: [{ type: 'Images', totalCount: 3, activeCount: 1, size: '2GB', reclaimable: '1.2GB' }] } as never;
+    const storage = { usage: [{ type: 'Images', totalCount: 3, activeCount: 1, size: '2GB', reclaimable: '1.2GB' }, { type: 'Containers', totalCount: 3, activeCount: 3, size: '1MB', reclaimable: 'N/A' }] } as never;
     expect(freeable(storage, choice('IMAGES'))).toBe('1.2GB');
     expect(freeable(storage, choice('NETWORKS'))).toBeNull();
+    expect(freeable(storage, choice('CONTAINERS'))).toBeNull();
     expect(freeable(null, choice('IMAGES'))).toBeNull();
   });
 

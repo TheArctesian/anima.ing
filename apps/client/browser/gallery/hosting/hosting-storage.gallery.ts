@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
+import type { Row } from '../../synthetic/fixtures';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../shots';
 import { installDesktopShell } from '../threads/desktop-shell';
@@ -20,7 +21,14 @@ for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)
         for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
       }, storedSettings(mode));
       await installDesktopShell(page.context(), EVERY_STATE);
-      const hub = await installSyntheticHub(page.context(), {});
+      const hub = await installSyntheticHub(page.context(), {
+        fixtures: (loaded) => ({
+          ...loaded,
+          devices: loaded.devices.map((device) => device.name === 'gpu-box'
+            ? { ...device, ssh: { ...device.ssh as Row, credentialStored: true } }
+            : device),
+        }),
+      });
       await hub.signIn();
       await page.goto(`${HUB_ORIGIN}/hosting/storage`);
       const group = page.locator('tr.group').filter({ has: page.getByRole('link', { name: 'gpu-box', exact: true }) });

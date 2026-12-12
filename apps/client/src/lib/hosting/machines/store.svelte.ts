@@ -1,6 +1,8 @@
 import type { CopyCalls } from '$lib/model-copies/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { HostingCalls, Machine } from '../api';
+import type { ApplyTarget } from '../compose/api';
+import { setupProblem } from '../readiness/observations';
 import type { ReadStatus } from '../store.svelte';
 import { KeptSort } from '../toolbar/sort.svelte';
 import { MACHINE_SORTS, type MachineShow } from './shown';
@@ -19,6 +21,7 @@ export class MachineStore {
   tallies = $state.raw<Readonly<Record<string, Tallies>>>({});
   /** When the machines last loaded, in milliseconds since the epoch: the time against which the age of each reading is said. */
   readAt = $state<number | null>(null);
+  targets = $state.raw<HubResult<readonly ApplyTarget[]> | null>(null);
   search = $state('');
   show = $state<MachineShow>('all');
   /** HSE-021: kept on this computer; a read leaves it as it is. */
@@ -27,7 +30,7 @@ export class MachineStore {
   #generation = 0;
 
   constructor(
-    private readonly calls: Pick<HostingCalls, 'machines' | 'containers' | 'storage'>,
+    private readonly calls: Pick<HostingCalls, 'machines' | 'containers' | 'storage' | 'apply'>,
     private readonly copies: Pick<CopyCalls, 'list'>,
     private readonly clock: () => number = Date.now,
   ) {}
@@ -36,7 +39,7 @@ export class MachineStore {
   async load(): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
-    const result = await this.calls.machines();
+    const result = await this.calls.machines(true);
     if (generation !== this.#generation) return;
     if (!result.ok) {
       this.problem = result.error.message;
@@ -47,8 +50,14 @@ export class MachineStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();
+    this.targets = null;
     this.tallies = Object.fromEntries(this.machines.map((machine) => [machine.id, { applications: READING, models: READING, volumes: READING }]));
-    await Promise.all([this.#readModels(generation), ...this.machines.map((machine) => this.#readMachine(machine, generation))]);
+    await Promise.all([this.#readTargets(generation), this.#readModels(generation), ...this.machines.map((machine) => this.#readMachine(machine, generation))]);
+  }
+
+  async #readTargets(generation: number): Promise<void> {
+    const result = await this.calls.apply.targets();
+    if (generation === this.#generation) this.targets = result;
   }
 
   async #readModels(generation: number): Promise<void> {
@@ -60,6 +69,12 @@ export class MachineStore {
 
   /** The containers and the volumes of one machine, through SSH; a machine that is down is not asked. */
   async #readMachine(machine: Machine, generation: number): Promise<void> {
+    const reason = setupProblem(machine.setup);
+    if (reason !== null) {
+      const blocked = { kind: 'unknown' as const, reason };
+      this.#set(machine.id, { applications: blocked, volumes: blocked });
+      return;
+    }
     if (machine.state === 'DOWN') {
       this.#set(machine.id, { applications: OFFLINE, volumes: OFFLINE });
       return;

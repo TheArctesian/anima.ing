@@ -1,0 +1,3 @@
+query CataloguePlanInventory($deviceId: ID!) {
+  containers(deviceId: $deviceId) { name ports }
+}

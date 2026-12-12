@@ -27,6 +27,7 @@ use crate::{fleet::events::ActorKind, ids::TokenId};
 pub(super) struct Grant {
     pub token: Uuid,
     pub kind: TokenKind,
+    pub linked_command_line: bool,
     pub scope: Scope,
     pub expires_at: Option<DateTime<Utc>>,
     pub made_for: Option<MadeFor>,
@@ -42,6 +43,7 @@ impl Grant {
         Self {
             token: Uuid::nil(),
             kind,
+            linked_command_line: false,
             scope,
             expires_at: Some(expires_at),
             made_for: None,
@@ -145,6 +147,11 @@ impl Identity {
         self.grant.kind
     }
 
+    /// Whether Access found a sign-in parent link for this command-line credential.
+    pub(crate) const fn linked_command_line(&self) -> bool {
+        self.grant.linked_command_line
+    }
+
     /// When the token stops working. A long-lived connection must stop serving at this time.
     #[must_use]
     pub const fn expires_at(&self) -> Option<DateTime<Utc>> {
@@ -153,6 +160,11 @@ impl Identity {
 
     pub(super) const fn token(&self) -> Uuid {
         self.grant.token
+    }
+
+    /// Internal ID of this credential, for a Hosting request bound to its requester.
+    pub(crate) fn hosting_requester(&self) -> TokenId {
+        TokenId::from(self.grant.token)
     }
 
     /// The token of an API key identity, which names the key, so a caller can pace one key's
@@ -331,6 +343,8 @@ pub(super) async fn resolve(
     let grant = Grant {
         token: row.id,
         kind,
+
+        linked_command_line: kind == TokenKind::CommandLine && row.has_parent,
         scope,
         expires_at: row.expires_at,
         made_for,

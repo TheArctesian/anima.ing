@@ -2,6 +2,70 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Query.catalogueOverrideReview",
+        "the separate self-hosted browser sees exact reviewed settings and private collision reasons; the originating CLI reads its scoped receipt (H75)",
+    ),
+    (
+        "Mutation.checkCatalogueOverrideAdmission",
+        "a separate authorized self-hosted browser explicitly requests the bounded admission check for the reviewed revision (H75)",
+    ),
+    (
+        "Mutation.approveCatalogueOverride",
+        "execution requires the separate self-hosted browser, a fresh action-bound factor and the current exact admission observation (H75)",
+    ),
+    (
+        "Query.deviceThresholdReview",
+        "the independently signed-in Browser reviews the exact disposable threshold proposal (H125)",
+    ),
+    (
+        "Mutation.approveDeviceThresholdChange",
+        "only the same-origin Browser can confirm the exact device threshold review intent (H125)",
+    ),
+    (
+        "Query.hostingRouteReview",
+        "the separate browser owner reviews exact private route preparation while the originating CLI reads scoped status (H109)",
+    ),
+    (
+        "Mutation.approveHostingRouteRequest",
+        "exact private route registration requires browser approval with a fresh factor (H109)",
+    ),
+    (
+        "Query.hostingRouteRemovalCapability",
+        "optional eligibility probe; CLI and MCP prepare the exact removal request or read its retained receipt and blocker (H113)",
+    ),
+    (
+        "Query.hostingRouteRemovalReview",
+        "the separate operator browser reviews the exact route removal while the originating CLI reads its scoped receipt (H113)",
+    ),
+    (
+        "Mutation.approveHostingRouteRemoval",
+        "route removal handoff execution requires the separate self-hosted browser and a fresh factor (H113)",
+    ),
+    (
+        "Query.hostingRouteCheckReview",
+        "the separate operator browser reviews the exact route and policy (H111)",
+    ),
+    (
+        "Mutation.approveHostingRouteCheck",
+        "the separate self-hosted browser operator approves one bounded observation with a fresh factor (H111)",
+    ),
+    (
+        "Query.hostingReview",
+        "the separate operator browser sees the proposal, while command-line requesters read their scoped status (H65)",
+    ),
+    (
+        "Mutation.approveHostingRequest",
+        "the separate self-hosted browser operator supplies a fresh action-bound factor (H65)",
+    ),
+    (
+        "Mutation.selectHostingDomainIngress",
+        "the signed-in Hub browser operator confirms the exact manual ingress guidance (H116)",
+    ),
+    (
+        "Mutation.selectHostingDomainZone",
+        "the signed-in Hub browser operator confirms the exact manual zone; the CLI and MCP prepare or read it (H115)",
+    ),
+    (
         "Mutation.setBotAskers",
         "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot askers` says so (R-771)",
     ),
@@ -87,10 +151,5 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "Query.vaultKeyOffer",
         "client work: a client adds a client by QR code; no command takes part in a key offer \
          (K-E5 Section 3, a trust decision)",
-    ),
-    (
-        "Query.applicationWork",
-        "client work: the history of an application names the person who queued each item, so \
-         only a login or browser token reads it, and task H20 names no command (R-691)",
     ),
 ];

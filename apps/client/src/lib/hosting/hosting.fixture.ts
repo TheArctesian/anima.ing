@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { container, fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
 import type { Container, ContainerStorage, ContainerVolume, ImageUpdate } from '$lib/containers/api';
 import type { HubResult } from '$lib/hub/hub';
@@ -46,7 +47,7 @@ const apply: HostingCalls['apply'] = {
   targets: () => Promise.resolve(ok(MACHINES.map(({ id, name }) => ({ id, name })))),
   queue: (input) => Promise.resolve(ok({ id: 'apply-1', deviceId: input.deviceId, applicationId: 'app-1', state: 'queued', reason: null, health: null })),
   status: () => Promise.resolve(ok({ id: 'apply-1', deviceId: 'm-pop', applicationId: 'app-1', state: 'done', reason: null, health: 'healthy' })),
-  repositories: () => Promise.resolve(ok([{ id: 'repo-1', fullName: 'acme/tracks' }])),
+  repositories: () => Promise.resolve(ok({ choices: [{ id: 'repo-1', fullName: 'acme/tracks' }], next: null })),
   queueFromRepository: (input) => Promise.resolve(ok({ id: 'apply-2', deviceId: input.deviceId, applicationId: 'app-2', state: 'queued', reason: null, health: null })),
   check: () => Promise.resolve(ok({ syntaxValid: true, problems: [], cut: false })),
   fromRun: () => Promise.resolve(ok({ composeFile: 'services:\n  web:\n    image: example/web:1\n', refusal: null, refusedAt: null, notes: [], notConverted: [] })),
@@ -55,6 +56,12 @@ const apply: HostingCalls['apply'] = {
 };
 
 const removal: HostingCalls['removal'] = {
+  submissions: new SvelteMap(),
+  review: () => Promise.resolve(ok({
+    containers: [{ id: 'a'.repeat(64), name: 'immich-server', observedImage: 'ghcr.io/anima-fixture/immich:1' }],
+    routeReferences: [{ id: 'route-1', name: 'photos.example.test' }],
+    routeRead: 'observed',
+  })),
   queue: (input) => Promise.resolve(ok({ id: 'removal-1', applicationId: input.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, volumes: input.volumes ?? false, images: input.images ?? false, removed: null })),
   status: () => Promise.resolve(ok({ id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: false, images: false, removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: null, images: null } })),
 };
@@ -94,7 +101,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
   const fake: FakeHosting = {
     actions,
     apply,
-    removal,
+    removal: { ...removal, submissions: new SvelteMap() },
     history,
     adopted,
     containersAsked: [],

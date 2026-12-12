@@ -2,24 +2,28 @@
   import type { HubRepository } from './api';
   import { shortCount, type HubStore } from './store.svelte';
 
-  /** One group of the results of Hugging Face (Frame 16 of the hosting mockup). Each text is data, shown as text only. */
-  const { store, title, repositories }: { store: HubStore; title: string; repositories: readonly HubRepository[] } = $props();
+  const { store, repositories, onselect }: {
+    store: HubStore;
+    repositories: readonly HubRepository[];
+    onselect: (name: string, control: HTMLButtonElement) => void;
+  } = $props();
 </script>
 
 {#if repositories.length > 0}
-  <h3 class="group">{title}<span class="n">{repositories.length}</span></h3>
+  <h3 class="group">Results <span class="n">{repositories.length}</span></h3>
   <ul>
     {#each repositories as each (each.repository)}
       {@const inLibrary = store.modelOf(each.repository) !== null}
       <li>
-        <button type="button" class:on={each.repository === store.selected} aria-current={each.repository === store.selected || undefined} onclick={() => { store.selected = each.repository; }}>
+        <button type="button" class:on={each.repository === store.selected} aria-current={each.repository === store.selected || undefined} onclick={(event) => onselect(each.repository, event.currentTarget)}>
           <span class="mark" aria-hidden="true">{each.organisation.slice(0, 1).toUpperCase()}</span>
           <span class="name">{each.repository}</span>
-          <span class={['tag', inLibrary && 'up']}>{inLibrary ? 'In the library' : each.approved ? 'Not added' : 'Not approved'}</span>
-          <span class="facts">{each.organisation} · {shortCount(each.downloads)} downloads · {shortCount(each.likes)} likes</span>
+          <span class={['tag', each.approved ? 'up' : 'warning']}>{each.approved ? 'Approved' : 'Unapproved'}</span>
+          <span class="facts">{shortCount(each.downloads)} downloads · {shortCount(each.likes)} likes</span>
           <span class="chips">
             {#each each.formats as format (format)}<span class="chip">{format}</span>{/each}
-            {#if each.task !== null && each.task !== undefined}<span class="chip">{each.task}</span>{/if}
+            {#if each.featured}<span class="chip">Featured</span>{/if}
+            {#if inLibrary}<span class="chip">In library</span>{/if}
           </span>
         </button>
       </li>
@@ -90,11 +94,9 @@
   }
 
   .name {
-    overflow: hidden;
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-weight: var(--weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .tag {
@@ -108,6 +110,11 @@
   .tag.up {
     background: var(--status-up-tint);
     color: var(--status-up-text);
+  }
+
+  .tag.warning {
+    background: var(--status-warning-tint);
+    color: var(--status-warning-text);
   }
 
   .facts,

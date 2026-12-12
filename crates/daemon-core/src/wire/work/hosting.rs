@@ -1,5 +1,13 @@
 //! Container work on one machine, outside the daemon's job isolation.
 
+mod overrides;
+pub use overrides::{
+    ADMISSION_HUB_SECONDS, ADMISSION_LOCAL_SECONDS, ADMISSION_PARAMETER_BYTES,
+    ADMISSION_QUEUE_SECONDS, ADMISSION_REPORT_SECONDS, ADMISSION_WORK_SECONDS, AdmissionPort,
+    ApplicationAdmission, ApplicationAdmissionPassed, CatalogueOverrideApply, OFFER_AGE_SECONDS,
+    OVERRIDE_APPLY_SECONDS,
+};
+
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -162,6 +170,12 @@ pub enum ApplicationHealth {
 /// A host item has no repository member, even when serialized by the same work route as jobs.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct HostWork {
+    /// H89. Only for an exact Apply/Back offered to a capable, current signer.
+    #[serde(
+        rename = "applicationConfigurationV1",
+        skip_serializing_if = "std::ops::Not::not"
+    )]
+    pub application_configuration_v1: bool,
     pub id: Uuid,
     #[serde(rename = "type")]
     pub work_type: WorkType,

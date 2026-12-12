@@ -9,12 +9,17 @@ use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub}
 
 const LIST: &str = "anima_container_list";
 const CLOSED: &[&str] = &[
+    "anima_application_history",
     "anima_container_log",
     "anima_container_logs",
+    "anima_container_log_page",
+    "anima_container_follow",
+    "anima_container_follow_status",
+    "anima_container_follow_stop",
     "anima_container_detail",
-    "anima_container_inspect",
+    "anima_container_inspect_full",
     "anima_container_prune",
-    "anima_route_add",
+    "anima_route_approve",
 ];
 
 fn fixture() -> Value {

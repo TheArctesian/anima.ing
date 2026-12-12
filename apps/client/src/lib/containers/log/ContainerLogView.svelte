@@ -28,13 +28,13 @@
 </script>
 
 {#if log.cut}
-  <p class="cut" role="status">The log passed 4 MiB: the newest lines are missing. Choose fewer lines.</p>
+  <p class="cut" role="status">The log reached the 4 MiB limit. Some of the newest lines are missing. Choose fewer lines.</p>
 {/if}
 {#if log.lines.length === 0}
-  <p class="none">The container wrote no line.</p>
+  <p class="none">{log.cut ? 'This snapshot contains no complete lines.' : 'The container returned no lines.'}</p>
 {:else}
   <div class="tools">
-    <div class="search"><Input type="search" icon="carbon:search" aria-label="Search the log" placeholder="Search" bind:value={search} /></div>
+    <div class="search"><Input type="search" icon="carbon:search" aria-label="Search the log" placeholder="Search this snapshot" bind:value={search} /></div>
     <Segmented label="Level" size="sm" options={levelOptions} bind:value={level} />
     <label class="switch"><Switch label="Wrap lines" bind:checked={wrap} /><span aria-hidden="true">Wrap</span></label>
     <label class="switch"><Switch label="Show timestamps" bind:checked={timestamps} /><span aria-hidden="true">Timestamps</span></label>

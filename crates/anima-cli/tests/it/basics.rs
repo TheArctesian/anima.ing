@@ -1,5 +1,6 @@
 mod api;
 mod auth;
+mod billing;
 mod completion;
 mod contexts;
 mod failures;

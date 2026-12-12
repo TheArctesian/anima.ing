@@ -5,6 +5,7 @@ use super::documents::{
     model_set_approval, model_source_add, model_sources,
 };
 use crate::failure::Failure;
+use crate::hub::{Hub, HubError};
 use crate::invocation::Invocation;
 use crate::output::Table;
 use crate::output::text::enum_name;
@@ -38,6 +39,21 @@ impl From<Mode> for model_set_approval::ModelPublisherApproval {
     }
 }
 
+pub(crate) async fn approved(hub: &Hub) -> Result<Vec<String>, HubError> {
+    Ok(hub
+        .run::<ModelSources>(model_sources::Variables)
+        .await?
+        .approved_model_sources)
+}
+
+pub(crate) async fn publisher_mode(hub: &Hub) -> Result<String, HubError> {
+    Ok(enum_name(
+        &hub.run::<ModelApproval>(model_approval::Variables)
+            .await?
+            .model_publisher_approval,
+    ))
+}
+
 fn table(sources: &Vec<String>) -> Table {
     let mut table = Table::new(vec!["ORGANISATION"]);
     for source in sources {
@@ -55,11 +71,7 @@ impl SourceCommand {
         let hub = invocation.hub()?;
         if let Self::Mode { mode } = self {
             let shown = match mode {
-                None => enum_name(
-                    &hub.run::<ModelApproval>(model_approval::Variables)
-                        .await?
-                        .model_publisher_approval,
-                ),
+                None => publisher_mode(&hub).await?,
                 Some(mode) => enum_name(
                     &hub.run::<ModelSetApproval>(model_set_approval::Variables {
                         mode: mode.into(),
@@ -75,11 +87,7 @@ impl SourceCommand {
             });
         }
         let sources = match self {
-            Self::List => {
-                hub.run::<ModelSources>(model_sources::Variables)
-                    .await?
-                    .approved_model_sources
-            }
+            Self::List => approved(&hub).await?,
             Self::Add { organisation } => {
                 hub.run::<ModelSourceAdd>(model_source_add::Variables { organisation })
                     .await?

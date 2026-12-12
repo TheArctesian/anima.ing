@@ -53,7 +53,7 @@ async fn with_store(pool: &PgPool) -> (Daemons, tempfile::TempDir) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_a_managed_code_poll_needs_the_signature_of_the_key_of_its_device(pool: PgPool) {
@@ -85,7 +85,7 @@ async fn w7_a_managed_code_poll_needs_the_signature_of_the_key_of_its_device(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_a_device_with_no_confirmed_key_gets_no_command_and_no_checkpoint(pool: PgPool) {
@@ -110,7 +110,7 @@ async fn w7_a_device_with_no_confirmed_key_gets_no_command_and_no_checkpoint(poo
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_the_get_of_a_checkpoint_signs_its_method_and_an_empty_body(pool: PgPool) {

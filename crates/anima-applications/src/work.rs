@@ -9,6 +9,8 @@ pub mod container;
 pub mod prune;
 pub mod removal;
 
+pub mod catalogue_override;
+
 use crate::{
     Inventory, Pair, PairDecision, PairFile, PairRecord, Paths, Plan, Records, Refusal, Request,
     Settings, Work, pair,

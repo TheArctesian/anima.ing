@@ -75,7 +75,7 @@ async fn applied_without_wait(
         .await
         .unwrap();
     writer.write_all(&bytes).await.unwrap();
-    super::super::result_of(&mut reader, lease, action).await
+    super::super::result_of(&mut reader, lease, (action, false)).await
 }
 
 async fn running_hub(

@@ -1,0 +1,6 @@
+query ApplicationHistorySummary($applicationId: ID!, $deviceId: ID!, $first: Int!, $after: String) {
+  applicationHistorySummary(applicationId: $applicationId, deviceId: $deviceId, first: $first, after: $after) {
+    nodes { id kind state reason queuedAt endedAt }
+    pageInfo { hasNextPage endCursor }
+  }
+}

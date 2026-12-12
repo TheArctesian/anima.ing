@@ -1,4 +1,9 @@
 //! Model library selection from the real CLI and MCP entry points (H93).
+mod discovered;
+mod discovery;
+mod endpoint;
+mod sources;
+
 use serde_json::{Value, json};
 
 use crate::kit::{
@@ -11,6 +16,8 @@ const ADDRESS: &str = "qwen3:8b-q4_k_m";
 const REPOSITORY: &str = "unsloth/Qwen3-8B-GGUF";
 const BYTES: f64 = 4_700_000_000.0;
 const HASH: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+mod runtime_validation;
 
 fn listed() -> Value {
     json!({
@@ -239,3 +246,5 @@ async fn h96_model_fit_uses_the_named_hub_and_the_numeric_estimate_context() {
     assert_eq!(seen[0].operation, "ModelFits");
     assert_eq!(seen[0].variables["filter"]["contextTokens"], 40960);
 }
+
+mod copy_lifecycle;

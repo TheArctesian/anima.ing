@@ -114,7 +114,9 @@ async fn start(flags: StartFlags, invocation: &Invocation) -> Result<(), Failure
     if shortening.store().is_some() {
         remove_old_of_each_hub(invocation.config_dir()?, std::time::SystemTime::now());
     }
-    let server = Server::new(hub, token, rows, &flags.held).with_shortening(shortening);
+    let server = Server::new(hub, token, rows, &flags.held)
+        .with_shortening(shortening)
+        .with_account(crate::billing::account_of(invocation));
     invocation.output.note(&format!(
         "anima mcp: {} tools for {origin} on standard input and output. {picture}",
         server.tool_count(),

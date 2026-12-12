@@ -18,7 +18,7 @@ const INSPECT_FIELDS: &str = concat!(
     r#""project":{{json (index .Config.Labels "com.docker.compose.project")}},"#,
     r#""folder":{{json (index .Config.Labels "com.docker.compose.project.working_dir")}},"#,
     r#""service":{{json (index .Config.Labels "com.docker.compose.service")}},"#,
-    r#""health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}"#,
+    r#""health":{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}"#,
 );
 const CUTOVER_FIELDS: &str = concat!(
     r#","final_form":{{json (index .Config.Labels "com.docker.compose.project.config_files")}},"#,
@@ -238,3 +238,6 @@ pub(in crate::control) fn service_hashes(
 const fn invalid() -> Fault {
     Fault::Process(io::ErrorKind::InvalidData)
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests;

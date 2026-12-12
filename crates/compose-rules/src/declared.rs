@@ -2,7 +2,10 @@
 
 use crate::{
     Node, Refusal, Rule, Settings,
-    forms::{bytes, is_image, is_line, is_name, is_processors, is_target, seconds, truth, whole},
+    forms::{
+        bytes, is_image, is_line, is_name, is_processors, is_target, restart_policy, seconds,
+        truth, whole,
+    },
     mounts,
     project::Names,
 };
@@ -37,14 +40,6 @@ impl Declared<'_> {
             Some(_) if self.texts(key).iter().all(|text| rule(text)) => Ok(()),
             Some(_) => Err(self.refusal(kind)),
         }
-    }
-}
-
-fn is_restart(text: &str) -> bool {
-    match text.split_once(':') {
-        Some(("on-failure", count)) => whole(count).is_some(),
-        Some(_) => false,
-        None => matches!(text, "no" | "always" | "unless-stopped" | "on-failure"),
     }
 }
 
@@ -168,7 +163,7 @@ fn plain_values(service: &Declared<'_>) -> Result<(), Refusal> {
         service.each(key, kind, is_line)?;
     }
     service.each("hostname", kind, is_name)?;
-    service.each("restart", kind, is_restart)?;
+    service.each("restart", kind, |text| restart_policy(text).is_some())?;
     service.each("read_only", kind, |text| truth(text).is_some())?;
     service.each("init", kind, |text| truth(text).is_some())?;
     service.each("expose", kind, |text| {

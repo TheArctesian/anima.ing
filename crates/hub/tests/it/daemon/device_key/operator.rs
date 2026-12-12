@@ -39,7 +39,7 @@ async fn audited(pool: &PgPool) -> Vec<(String, Value)> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_the_operator_confirms_the_waiting_key_by_its_identifier(pool: PgPool) {
@@ -76,7 +76,7 @@ async fn w7_the_operator_confirms_the_waiting_key_by_its_identifier(pool: PgPool
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_a_rotation_is_asked_in_each_push_until_a_renewal_brings_a_new_key(pool: PgPool) {
@@ -109,7 +109,7 @@ async fn w7_a_rotation_is_asked_in_each_push_until_a_renewal_brings_a_new_key(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_removed_keys_leave_nothing_to_rotate_and_are_audited_once(pool: PgPool) {

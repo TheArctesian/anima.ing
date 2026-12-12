@@ -1,11 +1,16 @@
 //! The bodies of the work route (K10); no job holds a command, an argument, a path, an address, an image name or an environment variable.
 //! No body holds a secret but the answer to a secret request, which this file does not type.
 
+mod follow;
 mod hosting;
+pub use follow::{ContainerFollow, report as container_follow};
 pub use hosting::{
-    AdoptedApply, AdoptedVerb, ApplicationApply, ApplicationBack, ApplicationHealth,
-    ApplicationRemove, COMPOSE_FILE, ContainerAction, ContainerVerb, DockerPrune, ENVIRONMENT_FILE,
-    Freed, HostWork, PruneMember, Removed,
+    ADMISSION_HUB_SECONDS, ADMISSION_LOCAL_SECONDS, ADMISSION_PARAMETER_BYTES,
+    ADMISSION_QUEUE_SECONDS, ADMISSION_REPORT_SECONDS, ADMISSION_WORK_SECONDS, AdmissionPort,
+    AdoptedApply, AdoptedVerb, ApplicationAdmission, ApplicationAdmissionPassed, ApplicationApply,
+    ApplicationBack, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, CatalogueOverrideApply,
+    ContainerAction, ContainerVerb, DockerPrune, ENVIRONMENT_FILE, Freed, HostWork,
+    OFFER_AGE_SECONDS, OVERRIDE_APPLY_SECONDS, PruneMember, Removed,
 };
 
 use chrono::{DateTime, Utc};
@@ -32,7 +37,13 @@ pub enum WorkType {
     Build,
     Runner,
     ContainerAction,
+    /// K10 Section 6.4.11. Raw lines use the private signed follow report.
+    ContainerFollow,
     ApplicationApply,
+    /// H75, K10 Section 6.4.15.
+    ApplicationAdmission,
+    /// H75, K10 Section 6.4.15.
+    CatalogueOverrideApply,
     /// K10 Section 6.4.9.
     ApplicationBack,
     /// K10 Section 6.4.8.
@@ -83,7 +94,10 @@ impl WorkType {
             Self::Build => "build",
             Self::Runner => "runner",
             Self::ContainerAction => "container_action",
+            Self::ContainerFollow => "container_follow",
             Self::ApplicationApply => "application_apply",
+            Self::ApplicationAdmission => "application_admission",
+            Self::CatalogueOverrideApply => "catalogue_override_apply",
             Self::ApplicationBack => "application_back",
             Self::ApplicationRemove => "application_remove",
             Self::DockerPrune => "docker_prune",
@@ -110,7 +124,10 @@ impl WorkType {
             Self::Build,
             Self::Runner,
             Self::ContainerAction,
+            Self::ContainerFollow,
             Self::ApplicationApply,
+            Self::ApplicationAdmission,
+            Self::CatalogueOverrideApply,
             Self::ApplicationBack,
             Self::ApplicationRemove,
             Self::DockerPrune,
@@ -119,6 +136,14 @@ impl WorkType {
         .into_iter()
         .chain(MODEL_TYPES)
         .find(|kind| kind.as_str() == text)
+    }
+
+    #[must_use]
+    pub const fn is_catalogue_override(self) -> bool {
+        matches!(
+            self,
+            Self::ApplicationAdmission | Self::CatalogueOverrideApply
+        )
     }
 
     #[must_use]
@@ -276,6 +301,9 @@ pub struct WorkResult {
         skip_serializing_if = "Option::is_none"
     )]
     pub data_not_restored: Option<bool>,
+    /// The exact paired passing H75 probe. Keep this proof in protected custody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub admission: Option<ApplicationAdmissionPassed>,
 }
 
 /// `POST /work/v1/report` (K10 Section 7).

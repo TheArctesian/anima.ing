@@ -1,14 +1,151 @@
 //! Which handler answers a message of the owner socket: a probe, the adopted list, or one type
 //! that changes an application.
-use std::{os::unix::net::UnixStream, time::Instant};
+use std::{
+    os::unix::net::UnixStream,
+    time::{Duration, Instant},
+};
 
-use anima_applications_wire::Reply;
+use anima_applications_wire::{Command, Message, Reply};
 
-use crate::{Refusal, Work, execution::hosting, request};
+use crate::{
+    Refusal, Work,
+    execution::{Fault, hosting},
+    request,
+    startup::{self, Ready},
+};
 
-use super::{HostingControl, adopted, apply, back, refused, removal};
+use super::{
+    HostingControl, Pair, adopted, apply, back, failed, public, refused, removal, start_failed,
+    wire,
+};
+
+#[cfg(target_os = "linux")]
+use super::follow;
+
+pub(super) fn probe_follow(ready: &Ready) -> Reply {
+    #[cfg(target_os = "linux")]
+    if follow::available(ready) {
+        return Reply::FollowAvailable;
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = ready;
+    refused(Refusal::TypeUnknown)
+}
+
+pub(super) fn follow_log(
+    (ready, work, deadline): (&Ready, &Work, Instant),
+    stream: &mut UnixStream,
+    authorized: &impl Fn() -> bool,
+) -> Reply {
+    #[cfg(target_os = "linux")]
+    if let Work::Follow { container, tail } = work {
+        return follow::run(ready, (container, *tail, deadline), stream, authorized);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (ready, work, stream, deadline, authorized);
+    refused(Refusal::TypeUnknown)
+}
+
+#[derive(Clone, Copy)]
+enum Destination {
+    Ordinary,
+    Configuration,
+    Follow,
+}
+
+fn read_item(command: Command) -> Result<Option<(request::Request, Destination)>, Refusal> {
+    let (json, destination) = match command {
+        Command::Item { json } => (json, Destination::Ordinary),
+        Command::ItemWithConfigurationV1 { json } => (json, Destination::Configuration),
+        Command::Follow { json } => (json, Destination::Follow),
+        _ => return Ok(None),
+    };
+    let item = request::read(&json)?;
+    let supported = match destination {
+        Destination::Ordinary => !matches!(item.work, Work::Follow { .. }),
+        Destination::Configuration => matches!(item.work, Work::Apply(_) | Work::Back { .. }),
+        Destination::Follow => matches!(item.work, Work::Follow { .. }),
+    };
+    if !supported {
+        return Err(Refusal::TypeUnknown);
+    }
+    Ok(Some((item, destination)))
+}
 
 impl HostingControl<'_> {
+    pub(super) fn handle(&self, stream: &mut UnixStream, message: Message) -> Reply {
+        let start = Instant::now();
+        if !self.enabled() {
+            return refused(Refusal::ApplicationsOff);
+        }
+        let Some(pair) = Pair::of(&message.origin, &message.device) else {
+            return refused(Refusal::MemberUnknown);
+        };
+        let apply_probe = matches!(message.command, Command::ProbeApply);
+        let configuration_probe = matches!(message.command, Command::ProbeConfigurationV1);
+        let follow_probe = matches!(message.command, Command::ProbeFollow);
+        let public_ask = matches!(message.command, Command::PublicPorts);
+        let list = matches!(message.command, Command::Adopted);
+        let item = match read_item(message.command) {
+            Ok(item) => item,
+            Err(cause) => return refused(cause),
+        };
+        let Some(managed) = self.ready.settings().managed.as_ref() else {
+            return refused(Refusal::ApplicationsOff);
+        };
+        if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
+            return refused(cause);
+        }
+        if configuration_probe {
+            return Reply::ConfigurationV1Available;
+        }
+        if follow_probe {
+            return probe_follow(self.ready);
+        }
+        if public_ask {
+            return self.public_ports();
+        }
+        item.map_or_else(
+            || self.probe(list, apply_probe),
+            |(item, destination)| {
+                let authorized =
+                    || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
+                self.run_item((&item, destination, start), stream, &authorized)
+            },
+        )
+    }
+
+    fn public_ports(&self) -> Reply {
+        let entries = startup::public_ports_now(self.settings).unwrap_or_default();
+        Reply::PublicPorts {
+            ports: public::reported(self.ready.paths(), &entries),
+        }
+    }
+
+    fn run_item(
+        &self,
+        (item, destination, start): (&request::Request, Destination, Instant),
+        stream: &mut UnixStream,
+        authorized: &impl Fn() -> bool,
+    ) -> Reply {
+        let deadline = start + Duration::from_secs(item.seconds);
+        if matches!(destination, Destination::Follow) {
+            return follow_log((self.ready, &item.work, deadline), stream, authorized);
+        }
+        let configuration = matches!(destination, Destination::Configuration);
+        if let Some(reply) = self.application((item, deadline, configuration), stream, authorized) {
+            return reply;
+        }
+        self.run(item, start, |deadline| {
+            wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
+            wire::await_start(stream, deadline).map_err(|error| start_failed(error.kind()))?;
+            if !authorized() {
+                return Err(failed(Fault::CommandFailed));
+            }
+            Ok(())
+        })
+    }
+
     /// The answer to a probe or to the request for the adopted list: the list, paired, or whether
     /// an apply can start now.
     pub(super) fn probe(&self, list: bool, apply: bool) -> Reply {
@@ -26,7 +163,7 @@ impl HostingControl<'_> {
     /// The types that change one application that Anima installed, each on its own socket.
     pub(super) fn application(
         &self,
-        (item, deadline): (&request::Request, Instant),
+        (item, deadline, configuration): (&request::Request, Instant, bool),
         stream: &mut UnixStream,
         authorized: &impl Fn() -> bool,
     ) -> Option<Reply> {
@@ -41,11 +178,21 @@ impl HostingControl<'_> {
                     "application_apply item={} application={} received",
                     item.id, version.application
                 );
-                let reply = apply::run((self.ready, version), stream, deadline, authorized);
+                let reply = apply::run(
+                    (self.ready, version),
+                    stream,
+                    (deadline, configuration),
+                    authorized,
+                );
                 ("application_apply", reply)
             }
             Work::Back { application } => {
-                let reply = back::run((self.ready, application), stream, deadline, authorized);
+                let reply = back::run(
+                    (self.ready, application),
+                    stream,
+                    (deadline, configuration),
+                    authorized,
+                );
                 ("application_back", reply)
             }
             Work::Remove(removal) => {
@@ -56,5 +203,52 @@ impl HostingControl<'_> {
         };
         eprintln!("{name} item={} result={reply:?}", item.id);
         Some(reply)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn item(work_type: &str, parameters: &serde_json::Value) -> String {
+        serde_json::json!({
+            "id": "019acb59-4070-7924-b258-9cc9c7c364f0",
+            "type": work_type, "kind": "host", "attempt": 1,
+            "lease": {"until": "2026-12-12T07:30:00Z"},
+            "limits": {"seconds":15,"idleSeconds":0,"memoryBytes":0,"diskBytes":0,"orphanSeconds":0},
+            "project": null, "secrets": [], "parameters": parameters
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn each_private_socket_command_refuses_the_other_work_type() {
+        let follow = item(
+            "container_follow",
+            &serde_json::json!({"container": "a".repeat(64), "tail": 0}),
+        );
+        let back = item(
+            "application_back",
+            &serde_json::json!({"application":"019acb59-4070-7924-b258-9cc9c7c364f0"}),
+        );
+        assert!(matches!(
+            read_item(Command::Follow {
+                json: follow.clone()
+            }),
+            Ok(Some((_, Destination::Follow)))
+        ));
+        assert!(matches!(
+            read_item(Command::ItemWithConfigurationV1 { json: back.clone() }),
+            Ok(Some((_, Destination::Configuration)))
+        ));
+        for blocked in [
+            Command::Item {
+                json: follow.clone(),
+            },
+            Command::ItemWithConfigurationV1 { json: follow },
+            Command::Follow { json: back },
+        ] {
+            assert!(matches!(read_item(blocked), Err(Refusal::TypeUnknown)));
+        }
     }
 }

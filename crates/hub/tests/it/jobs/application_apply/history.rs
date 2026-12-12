@@ -172,3 +172,50 @@ async fn outbox(pool: &PgPool) -> Vec<(String, Value)> {
     .await
     .unwrap()
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h82_safe_history_projection_preserves_the_existing_token_boundary(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let issued = work
+        .daemons
+        .operate(
+            "mutation { issueCommandLineToken(computer: \"history-fixture\") { token } }",
+            json!({}),
+        )
+        .await;
+    let linked = issued["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .expect("the linked CommandLine fixture");
+    let key = work
+        .daemons
+        .operate(
+            "mutation($input:ApiKeyInput!) { createApiKey(input:$input) { secret } }",
+            json!({"input":{"name":"history-agent","scope":"WRITE","madeFor":"AGENT",
+            "expiresAt":work.now() + chrono::TimeDelta::days(14)}}),
+        )
+        .await;
+    let agent = key["data"]["createApiKey"]["secret"]
+        .as_str()
+        .expect("the ordinary API key fixture");
+    let safe = "query($id: ID!) { applicationWork(applicationId: $id, first: 1) {
+        nodes { id kind state reason queuedAt endedAt } pageInfo { hasNextPage endCursor }
+    }}";
+    let variables = json!({"id":uuid::Uuid::nil()});
+    let observed = work
+        .daemons
+        .graphql(Some(linked), safe, variables.clone())
+        .await;
+    assert_eq!(
+        observed["data"]["applicationWork"]["nodes"],
+        json!([]),
+        "{observed}"
+    );
+    let denied = work.daemons.graphql(Some(agent), safe, variables).await;
+    assert_eq!(
+        denied["errors"][0]["extensions"]["code"], "FORBIDDEN",
+        "{denied}"
+    );
+}

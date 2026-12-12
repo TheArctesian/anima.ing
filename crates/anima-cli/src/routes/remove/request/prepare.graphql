@@ -1,0 +1,5 @@
+mutation PrepareHostingRouteRemoval($input: HostingRouteRemovalInput!) {
+  prepareHostingRouteRemoval(input: $input) {
+    id revision expiresAt reviewPath state blocker receipt { routeId removedAt }
+  }
+}

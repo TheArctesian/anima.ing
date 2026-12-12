@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { addApi } from '$lib/application-routes/adding/api';
   import { routesApi } from '$lib/application-routes/api';
@@ -17,4 +18,9 @@
   });
 </script>
 
+<a href={resolve('/hosting/routes/domain')}>Connect a domain</a>
 <RoutesSection store={routes} adder={addApi(hub)} />
+
+<style>
+  a { color: var(--accent); text-underline-offset: 0.15em; }
+</style>

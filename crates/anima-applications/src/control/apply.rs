@@ -20,6 +20,7 @@ use crate::{
     Apply, Inventory, PairFile, Records, Refusal,
     execution::{Executor, Fault, files::Store, hosting, process::TAIL_BYTES},
     forms::project_of,
+    plan::Folders,
     settings::Machine,
     startup::Ready,
     work::{
@@ -33,27 +34,13 @@ use super::{failed, refused, start_failed, wire};
 pub(super) fn run(
     (ready, apply): (&Ready, &Apply),
     stream: &mut UnixStream,
-    deadline: Instant,
+    (deadline, configuration): (Instant, bool),
     authorized: impl Fn() -> bool,
 ) -> Reply {
-    if !hosting::available(ready.paths()) {
-        return refused(Refusal::Busy);
-    }
-    let mut executor = match ready.executor() {
-        Ok(executor) => executor,
-        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return refused(Refusal::Busy),
-        Err(fault) => return failed(fault),
+    let (mut executor, folders) = match open_application(ready, &apply.application, deadline) {
+        Ok(open) => open,
+        Err(reply) => return reply,
     };
-    let folders = ready.paths().application(&apply.application);
-    if crate::migration::check_start(
-        executor.store(),
-        (&folders, &ready.paths().socket),
-        deadline,
-    )
-    .is_err()
-    {
-        return refused(Refusal::MigrationHeld);
-    }
     let project = project_of(&apply.application);
     let inputs = match Inputs::read(ready, &executor, (apply, &project), deadline) {
         Ok(inputs) => inputs,
@@ -83,6 +70,9 @@ pub(super) fn run(
         inputs,
         (deadline, permitted),
     );
+    let recorded = (configuration && result.is_ok())
+        .then(|| super::configuration::recorded(executor.store(), &folders, &project))
+        .flatten();
     let tail = executor.tail().take();
     drop(executor);
     let services = match result {
@@ -94,15 +84,42 @@ pub(super) fn run(
         (ready, &apply.application),
         stream,
         (&services, &project),
-        (deadline, authorized),
+        (deadline, authorized, configuration, recorded),
     )
+}
+
+pub(super) fn open_application<'a>(
+    ready: &'a Ready,
+    application: &str,
+    deadline: Instant,
+) -> Result<(Executor<'a>, Folders), Reply> {
+    let paths = ready.paths();
+    if !hosting::available(paths) {
+        return Err(refused(Refusal::Busy));
+    }
+    let executor = match ready.executor() {
+        Ok(executor) => executor,
+        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return Err(refused(Refusal::Busy)),
+        Err(fault) => return Err(failed(fault)),
+    };
+    let folders = paths.application(application);
+    if crate::migration::check_start(executor.store(), (&folders, &paths.socket), deadline).is_err()
+    {
+        return Err(refused(Refusal::MigrationHeld));
+    }
+    Ok((executor, folders))
 }
 
 fn applied(
     (ready, application): (&Ready, &str),
     stream: &mut UnixStream,
     (services, project): (&[String], &str),
-    (deadline, authorized): (Instant, impl Fn() -> bool),
+    (deadline, authorized, configuration, recorded): (
+        Instant,
+        impl Fn() -> bool,
+        bool,
+        Option<anima_applications_wire::configuration::Projection>,
+    ),
 ) -> Reply {
     let folder = ready.paths().application(application).files();
     let health = health::waited(
@@ -111,7 +128,14 @@ fn applied(
         deadline,
         authorized,
     );
-    Reply::Applied { health }
+    if configuration {
+        Reply::AppliedWithConfigurationV1 {
+            health,
+            configuration: recorded,
+        }
+    } else {
+        Reply::Applied { health }
+    }
 }
 
 /// Remove the images that the apply left unused; a fault leaves them for the next apply.

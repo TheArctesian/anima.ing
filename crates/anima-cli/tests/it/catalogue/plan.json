@@ -1,0 +1,31 @@
+{
+  "recipe": {
+    "id": "relay",
+    "name": "Relay",
+    "hostingRevision": "revision-synthetic-relay",
+    "digests": ["sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"],
+    "environmentVariables": ["TZ"],
+    "composeFile": "services:\n  relay:\n    image: example.invalid/relay\n    ports:\n      - target: 80\n        published: 8081\n      - target: 53\n        published: 5353\n        protocol: udp\n    volumes:\n      - type: volume\n        source: data\n        target: /data\n      - type: bind\n        source: /synthetic-bind-canary\n        target: /example\nvolumes:\n  data:\n",
+    "install": {"refusal": "GENERATED_NEEDS_DIGEST", "reason": "Choose an image digest.", "needsOpenToNetwork": true}
+  },
+  "machine": {
+    "id": "cafecafe-0000-4000-8000-000000000001",
+    "name": "Atlas",
+    "status": "DOWN",
+    "metricsStale": true,
+    "work": null,
+    "ssh": {"enabled": true, "credentialStored": true, "hostKey": {"algorithm": "ssh-ed25519"}}
+  },
+  "refused": {
+    "id": "cafecafe-0000-4000-8000-000000000002",
+    "name": "Birch",
+    "status": "UP",
+    "metricsStale": false,
+    "work": null,
+    "ssh": {"enabled": true, "credentialStored": true, "hostKey": {"algorithm": "ssh-ed25519"}}
+  },
+  "containers": [
+    {"name": "reader", "ports": ["[::]:8080-8082->80-82/tcp", "0.0.0.0:8080-8082->80-82/tcp", "53/udp"]},
+    {"name": "dns", "ports": ["0.0.0.0:5353->53/tcp"]}
+  ]
+}

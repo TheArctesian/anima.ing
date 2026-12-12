@@ -86,7 +86,7 @@ it('OD-HOST-47: a hosted hub offers no stream and says why', async () => {
   expect(text()).toContain('Needs a hub that you host');
 });
 
-it('H40: a public TCP stream sends its port of the hub and its protocol', async () => {
+it('H110: a public TCP stream reviews exact ports and protocol before one add', async () => {
   await openForm(false);
   radio('TCP stream')?.click();
   flushSync();
@@ -95,10 +95,21 @@ it('H40: a public TCP stream sends its port of the hub and its protocol', async 
   type('Port of the hub', '9993');
   radio('Public')?.click();
   flushSync();
-  await submit();
+  button('Review route')?.click();
+  await settle();
   expect(text()).toContain('A public stream needs a protocol.');
   type('Protocol', 'imaps');
+  button('Review route')?.click();
+  await settle();
+  const review = document.querySelector('[aria-labelledby="route-review"]');
+  expect(review?.textContent).toContain('Review TCP stream');
+  expect(review?.textContent).toContain('Public · internet');
+  expect(review?.textContent).toContain('Hub listen port9993');
+  expect(review?.textContent).toContain('Application port993');
+  expect(review?.textContent).toContain('Protocolimaps');
+  expect(adder.sent).toEqual([]);
   await submit();
+  expect(adder.sent).toHaveLength(1);
   expect(adder.sent[0]).toMatchObject({ kind: 'TCP_STREAM', access: 'PUBLIC', port: 993, listenPort: 9993, protocol: 'imaps' });
 });
 
@@ -110,15 +121,27 @@ it('H40: a UDP stream lists only the UDP ports', async () => {
   expect(choice('nas · TCP port 3000')).toBeUndefined();
 });
 
-it('H40: a redirect sends its address and no port', async () => {
+it('H110: editing a reviewed HTTPS destination submits only the revised redirect', async () => {
   await openForm(true);
   radio('Redirect')?.click();
   flushSync();
   choice('nas')?.click();
   type('Name', 'old.example.com');
-  type('Redirect to', 'https://new.example.com');
+  type('Redirect to', 'https://new.example.com/Old');
+  button('Review route')?.click();
+  await settle();
+  expect(text()).toContain('Review redirect');
+  expect(text()).toContain('https://new.example.com/Old');
+  expect(text()).toContain('app-wiki');
+  expect(adder.sent).toEqual([]);
+  button('Back to edit')?.click();
+  await settle();
+  type('Redirect to', 'https://new.example.com/Guide');
+  button('Review route')?.click();
+  await settle();
+  expect(text()).not.toContain('https://new.example.com/Old');
   await submit();
-  expect(adder.sent[0]).toMatchObject({ kind: 'REDIRECT', port: null, redirectTo: 'https://new.example.com' });
+  expect(adder.sent).toEqual([{ name: 'old.example.com', applicationId: 'app-wiki', deviceId: 'device-nas', kind: 'REDIRECT', access: 'PRIVATE', port: null, listenPort: null, protocol: null, redirectTo: 'https://new.example.com/Guide' }]);
 });
 
 it('SF-232: a refusal of the hub stays on the form in its words', async () => {

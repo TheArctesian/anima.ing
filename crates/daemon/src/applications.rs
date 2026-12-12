@@ -2,11 +2,13 @@
 mod adopted;
 mod apply;
 mod causes;
+mod follow;
 mod frames;
 mod pairing;
 mod public;
 
 pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, reason as apply_failure};
+pub(crate) use follow::PreparedFollow;
 pub(crate) use frames::read;
 use frames::{frame, read_within, send};
 use std::{path::Path, time::Duration};
@@ -115,14 +117,41 @@ impl Client {
     }
 
     async fn offer(&self, item: &Value) -> Result<(UnixStream, Reply), Error> {
+        self.offer_configuration(item, false)
+            .await
+            .map(|(stream, reply, _)| (stream, reply))
+    }
+
+    async fn offer_configuration(
+        &self,
+        item: &Value,
+        permitted: bool,
+    ) -> Result<(UnixStream, Reply, bool), Error> {
         if !self.current().await {
             return Err(Error::Connection);
         }
-        let json = serde_json::to_string(item).map_err(|_| Error::Protocol)?;
+        let mut item = item.clone();
+        let offered = item
+            .as_object_mut()
+            .and_then(|job| job.remove("applicationConfigurationV1"))
+            .is_some_and(|flag| flag == true);
+        let configured = permitted
+            && offered
+            && matches!(
+                self.exchange(Command::ProbeConfigurationV1, CONNECT).await,
+                Ok((_, Reply::ConfigurationV1Available))
+            );
+        let json = serde_json::to_string(&item).map_err(|_| Error::Protocol)?;
         if json.len() > anima_applications_wire::MAX_ITEM_BYTES {
             return Err(Error::Protocol);
         }
-        self.exchange(Command::Item { json }, PREPARATION).await
+        let command = if configured {
+            Command::ItemWithConfigurationV1 { json }
+        } else {
+            Command::Item { json }
+        };
+        let (stream, reply) = self.exchange(command, PREPARATION).await?;
+        Ok((stream, reply, configured))
     }
 
     async fn exchange(
@@ -199,6 +228,7 @@ pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
         item["type"].as_str(),
         Some(
             "container_action"
+                | "container_follow"
                 | "application_apply"
                 | "application_back"
                 | "application_remove"

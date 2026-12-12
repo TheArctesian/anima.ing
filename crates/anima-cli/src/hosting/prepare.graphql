@@ -1,0 +1,7 @@
+mutation HostingPrepare($input: HostingRequestInput!) {
+  prepareHostingRequest(input: $input) {
+    id action revision expiresAt state blocker reviewPath deviceId entryId recipeRevision
+    deviceName entryName entryVersion needsOpenToNetwork
+    jobId applicationId jobState
+  }
+}

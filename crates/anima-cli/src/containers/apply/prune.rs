@@ -1,6 +1,8 @@
 //! Clean up a machine: its stopped containers, unused networks and unused images (task H11;
 //! HOST-023; K10 Section 6.4.10). Only a login queues it, and the command asks first (OD-HOST-69).
 //! There is no volume choice: a volume goes only with its application.
+pub mod plan;
+
 use crate::{devices::get::resolve, failure::Failure, invocation::Invocation, output::Table};
 
 use super::super::documents::{

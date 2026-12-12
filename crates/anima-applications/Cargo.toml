@@ -26,6 +26,10 @@ sha2.workspace = true
 thiserror.workspace = true
 zeroize.workspace = true
 
+[features]
+# The production memory profile and activation require separate review.
+disposable-follow = []
+
 [target.'cfg(target_os = "linux")'.dependencies]
 anima-os-maintenance = { path = "../anima-os-maintenance" }
 

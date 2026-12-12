@@ -1,3 +1,4 @@
+mod catalogue_custody;
 mod going_back;
 mod lifecycle;
 mod placement;

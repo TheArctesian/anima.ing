@@ -52,14 +52,17 @@ pub(in crate::runtime::source_work::hosting) async fn run(
     (held, item): (Held, &Value),
 ) {
     let started_at = Instant::now();
-    let end = match Work::read(item) {
+    let mut end = match Work::read(item) {
         Some(work) => back(&state, (client, authority), (held, item), work)
             .await
             .unwrap_or_else(|end| end),
         None => End::Refused("member_unknown"),
     };
+    let configuration = end.configuration();
     if let Some(report) = end.report(held, started_at.elapsed().as_secs()) {
-        write(&state, |journal| journal.result(report));
+        write(&state, |journal| {
+            journal.result_with_configuration(report, configuration)
+        });
     } else {
         write(&state, |journal| journal.settle(held, Utc::now()));
     }

@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 
 use super::{Outcome, not_of_this_source, other_keys};
 use crate::fleet::bots::import::model::{Found, Skip, SourceFile};
-use crate::fleet::bots::import::{names, timing};
+use crate::fleet::bots::import::{MOST_DRAFTS, names, timing};
 use crate::fleet::bots::model::{EventKind, Program};
 
 const PACKAGE: &str = "dev.orca.bot-sharing/bot.json";
@@ -43,10 +43,13 @@ fn text<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     object.get(key).and_then(Value::as_str)
 }
 
+/// The objects of the list `key`, at most [`MOST_DRAFTS`] of them: each gives a draft, or a part
+/// of one, with the soul in it (TH224, finding 1).
 fn list<'a>(object: &'a Map<String, Value>, key: &str) -> Vec<&'a Map<String, Value>> {
     let items = object.get(key).and_then(Value::as_array);
     (items.into_iter().flatten())
         .filter_map(Value::as_object)
+        .take(MOST_DRAFTS)
         .collect()
 }
 

@@ -4,6 +4,7 @@
 mod device_removal;
 mod loaders;
 mod roots;
+mod threshold_fixture;
 mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
@@ -14,6 +15,8 @@ use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
 pub use roots::{Mutation, Query};
+#[cfg(any(test, feature = "test-support"))]
+pub use threshold_fixture::{FixtureThresholdError, evaluate_threshold_fixture};
 pub use token_revocation::TokenRevocation;
 
 use loaders::{with_devices_loaders, with_field_loaders};
@@ -116,6 +119,20 @@ pub struct Dependencies {
 /// API-007).
 #[must_use]
 pub fn build_schema(dependencies: Dependencies) -> HubSchema {
+    schema_builder(dependencies).finish()
+}
+
+/// Install a disposable DNS observation at the H111 boundary.
+#[cfg(feature = "test-support")]
+#[must_use]
+pub fn build_schema_with_route_check_dns(
+    dependencies: Dependencies,
+    dns: crate::work::hosting::graphql::route_check::TestDns,
+) -> HubSchema {
+    schema_builder(dependencies).data(dns).finish()
+}
+
+fn schema_builder(dependencies: Dependencies) -> Builder {
     let Dependencies {
         config,
         clock,
@@ -167,7 +184,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         .data(vpn_broker)
         .data(sources)
         .data(projects::KeyChanges::default());
-    with_shared_records(builder, files, reminders).finish()
+    with_shared_records(builder, files, reminders)
 }
 
 /// The engine's routes beside `/graphql`, logged by their templates only, so that an owner,
@@ -251,6 +268,10 @@ pub fn harden<Q, M, S>(
     production: bool,
 ) -> SchemaBuilder<Q, M, S> {
     let builder = builder
+        .data(threshold_fixture::issuer())
+        .data(threshold_fixture::ProjectionBudget::new())
+        .data(threshold_fixture::ReviewTime::new())
+        .extension(threshold_fixture::Limits)
         .limit_depth(MAX_DEPTH)
         .limit_complexity(MAX_COMPLEXITY)
         .extension(RequestSpan)

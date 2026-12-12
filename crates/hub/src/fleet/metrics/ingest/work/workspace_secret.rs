@@ -149,7 +149,7 @@ async fn settle(
     Ok(expires)
 }
 
-async fn enrolled_until(
+pub(super) async fn enrolled_until(
     tx: &mut PgConnection,
     device: DeviceId,
     token: &DaemonToken,

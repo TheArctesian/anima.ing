@@ -3,8 +3,13 @@ mod adopted;
 pub mod applications;
 mod apply;
 mod back;
+mod configuration;
 mod container;
 mod dispatch;
+#[cfg(target_os = "linux")]
+mod docker_peer;
+#[cfg(target_os = "linux")]
+mod follow;
 mod pairing;
 pub(crate) mod public;
 mod removal;
@@ -31,7 +36,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anima_applications_wire::{Command, Message, Reply};
+use anima_applications_wire::Reply;
 
 use crate::{
     Pair, Plan, Refusal, Work,
@@ -42,6 +47,7 @@ use crate::{
 };
 
 use self::pairing::Pairing;
+use self::wire::start_failed;
 
 const CONNECTIONS: usize = 8;
 
@@ -67,6 +73,8 @@ struct HostingControl<'a> {
 /// Startup authority checks fail, or the private state or listener cannot be opened.
 pub fn serve(files: &Files<'_>, socket_directory: &Path) -> Result<(), Error> {
     let ready = startup::check(files)?;
+    #[cfg(target_os = "linux")]
+    follow::no_core_dump().map_err(|error| Error::Listener(error.kind()))?;
     startup::socket_directory(socket_directory)?;
     let state = Path::new(&ready.paths().root).join("control");
     Store::open(Path::new(&ready.paths().root))?
@@ -84,7 +92,7 @@ pub fn serve(files: &Files<'_>, socket_directory: &Path) -> Result<(), Error> {
             let Some(stream) = accept(&listener, ready.accepted_daemon())? else {
                 continue;
             };
-            let Some(slot) = Slot::claim(&active) else {
+            let Some(slot) = Slot::claim(&active, CONNECTIONS) else {
                 continue;
             };
             let service = &service;
@@ -112,58 +120,6 @@ impl HostingControl<'_> {
             Err(_) => refused(Refusal::MemberUnknown),
         };
         let _ = wire::send(&mut stream, &reply);
-    }
-
-    fn handle(&self, stream: &mut UnixStream, message: Message) -> Reply {
-        let start = Instant::now();
-        if !self.enabled() {
-            return refused(Refusal::ApplicationsOff);
-        }
-        let Some(pair) = Pair::of(&message.origin, &message.device) else {
-            return refused(Refusal::MemberUnknown);
-        };
-        let apply_probe = matches!(message.command, Command::ProbeApply);
-        let public_ask = matches!(message.command, Command::PublicPorts);
-        let list = matches!(message.command, Command::Adopted);
-        let item = match message.command {
-            Command::Probe | Command::ProbeApply | Command::PublicPorts | Command::Adopted => None,
-            Command::Item { json } => match request::read(&json) {
-                Ok(item) => Some(item),
-                Err(cause) => return refused(cause),
-            },
-        };
-        let Some(managed) = self.ready.settings().managed.as_ref() else {
-            return refused(Refusal::ApplicationsOff);
-        };
-        if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
-            return refused(cause);
-        }
-        if public_ask {
-            let entries = startup::public_ports_now(self.settings).unwrap_or_default();
-            return Reply::PublicPorts {
-                ports: public::reported(self.ready.paths(), &entries),
-            };
-        }
-        item.map_or_else(
-            || self.probe(list, apply_probe),
-            |item| {
-                let authorized =
-                    || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
-                let deadline = start + Duration::from_secs(item.seconds);
-                if let Some(reply) = self.application((&item, deadline), stream, &authorized) {
-                    return reply;
-                }
-                self.run(&item, start, |deadline| {
-                    wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
-                    wire::await_start(stream, deadline)
-                        .map_err(|error| start_failed(error.kind()))?;
-                    if !authorized() {
-                        return Err(failed(Fault::CommandFailed));
-                    }
-                    Ok(())
-                })
-            },
-        )
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {
@@ -269,14 +225,6 @@ fn refused(cause: Refusal) -> Reply {
     }
 }
 
-fn start_failed(kind: io::ErrorKind) -> Reply {
-    if matches!(kind, io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) {
-        failed(Fault::LimitSeconds)
-    } else {
-        failed(Fault::CommandFailed)
-    }
-}
-
 fn failed(fault: Fault) -> Reply {
     let cause = match fault {
         Fault::LimitSeconds => "limit_seconds",
@@ -293,10 +241,10 @@ fn failed(fault: Fault) -> Reply {
 struct Slot<'a>(&'a AtomicUsize);
 
 impl<'a> Slot<'a> {
-    fn claim(active: &'a AtomicUsize) -> Option<Self> {
+    fn claim(active: &'a AtomicUsize, maximum: usize) -> Option<Self> {
         active
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
-                (used < CONNECTIONS).then_some(used + 1)
+                (used < maximum).then_some(used + 1)
             })
             .ok()
             .map(|_| Self(active))

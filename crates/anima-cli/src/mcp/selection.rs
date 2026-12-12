@@ -53,8 +53,12 @@ fn state(entry: &Entry, token: Option<TokenKind>, saved: &Permissions, flags: &F
         .toolsets
         .as_ref()
         .is_some_and(|sets| !sets.contains(&entry.set));
-    let barred =
-        token == Some(TokenKind::ApiKey) && !entry.definition.access.open_to_key(&flags.held);
+    let access = entry.definition.access;
+    let barred = match token {
+        Some(TokenKind::ApiKey) => !access.open_to_key(&flags.held),
+        Some(_) => access.requires_key(),
+        None => false,
+    };
     if outside || barred || (flags.read_only && kind == Kind::Change) {
         State::Off
     } else if raised {
@@ -138,14 +142,44 @@ mod tests {
         let rows = run(TokenKind::Login, &Permissions::default(), &Flags::default());
         for row in &rows {
             let expected = match row.entry.kind() {
-                Kind::Read => State::Allow,
-                Kind::Change => State::Off,
+                Kind::Read if !row.entry.definition.access.requires_key() => State::Allow,
+                Kind::Read | Kind::Change => State::Off,
             };
             assert_eq!(row.state, expected, "{}", row.entry.name);
         }
         let text = statement(&rows);
         assert!(text.contains("Change tools allowed: none."), "{text}");
         assert!(text.contains("checks (change tools)"), "{text}");
+    }
+
+    #[test]
+    fn h82_only_an_opted_in_api_key_can_list_scoped_history() {
+        const HISTORY: &str = "anima_application_history";
+        let mut saved = Permissions::default();
+        saved.choose(HISTORY, State::Allow);
+        let basic = Flags::default();
+        let scoped = Flags {
+            held: vec![KeyPermission::ApplicationHistory],
+            read_only: true,
+            ..Flags::default()
+        };
+        assert_eq!(
+            state_of(&run(TokenKind::Login, &saved, &scoped), HISTORY),
+            State::Off
+        );
+        assert_eq!(
+            state_of(&run(TokenKind::ApiKey, &saved, &basic), HISTORY),
+            State::Off
+        );
+        assert_eq!(
+            state_of(&run(TokenKind::ApiKey, &saved, &scoped), HISTORY),
+            State::Allow
+        );
+        saved.choose(HISTORY, State::Off);
+        assert_eq!(
+            state_of(&run(TokenKind::ApiKey, &saved, &scoped), HISTORY),
+            State::Off
+        );
     }
 
     #[test]
@@ -268,6 +302,7 @@ mod tests {
             "{text}"
         );
         assert!(text.contains("events (all)"), "{text}");
-        assert!(text.contains("devices (change tools)"), "{text}");
+        assert!(text.contains("anima_device_create"), "{text}");
+        assert!(text.contains("anima_application_history"), "{text}");
     }
 }

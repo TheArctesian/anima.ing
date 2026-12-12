@@ -43,6 +43,27 @@ pub fn whole(text: &str) -> Option<u64> {
     text.parse().ok()
 }
 
+/// The restart policy declared for a managed service.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RestartPolicy {
+    No,
+    Always,
+    UnlessStopped,
+    OnFailure(Option<u64>),
+}
+
+/// The finite Compose restart grammar. An explicit zero and an omitted retry limit are distinct.
+#[must_use]
+pub fn restart_policy(text: &str) -> Option<RestartPolicy> {
+    Some(match text {
+        "no" => RestartPolicy::No,
+        "always" => RestartPolicy::Always,
+        "unless-stopped" => RestartPolicy::UnlessStopped,
+        "on-failure" => RestartPolicy::OnFailure(None),
+        other => RestartPolicy::OnFailure(Some(whole(other.strip_prefix("on-failure:")?)?)),
+    })
+}
+
 /// A truth value as YAML writes it.
 #[must_use]
 pub fn truth(text: &str) -> Option<bool> {
