@@ -152,7 +152,7 @@ impl HostingControl<'_> {
             return refused(cause);
         }
         if follow_probe {
-            return self.probe_follow();
+            return dispatch::probe_follow(self.ready);
         }
         if public_ask {
             return self.public_ports();
@@ -164,7 +164,11 @@ impl HostingControl<'_> {
                     || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
                 let deadline = start + Duration::from_secs(item.seconds);
                 if follow_item {
-                    return self.follow_log((&item.work, deadline), stream, &authorized);
+                    return dispatch::follow_log(
+                        (self.ready, &item.work, deadline),
+                        stream,
+                        &authorized,
+                    );
                 }
                 if let Some(reply) = self.application((&item, deadline), stream, &authorized) {
                     return reply;

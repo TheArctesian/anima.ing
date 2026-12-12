@@ -4,37 +4,38 @@ use std::{os::unix::net::UnixStream, time::Instant};
 
 use anima_applications_wire::Reply;
 
-use crate::{Refusal, Work, execution::hosting, request};
+use crate::{Refusal, Work, execution::hosting, request, startup::Ready};
 
 use super::{HostingControl, adopted, apply, back, refused, removal};
 
 #[cfg(target_os = "linux")]
 use super::follow;
 
+pub(super) fn probe_follow(ready: &Ready) -> Reply {
+    #[cfg(target_os = "linux")]
+    if follow::available(ready) {
+        return Reply::FollowAvailable;
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = ready;
+    refused(Refusal::TypeUnknown)
+}
+
+pub(super) fn follow_log(
+    (ready, work, deadline): (&Ready, &Work, Instant),
+    stream: &mut UnixStream,
+    authorized: &impl Fn() -> bool,
+) -> Reply {
+    #[cfg(target_os = "linux")]
+    if let Work::Follow { container, tail } = work {
+        return follow::run(ready, (container, *tail, deadline), stream, authorized);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (ready, work, stream, deadline, authorized);
+    refused(Refusal::TypeUnknown)
+}
+
 impl HostingControl<'_> {
-    pub(super) fn probe_follow(&self) -> Reply {
-        #[cfg(target_os = "linux")]
-        if follow::available(self.ready) {
-            return Reply::FollowAvailable;
-        }
-        refused(Refusal::TypeUnknown)
-    }
-
-    pub(super) fn follow_log(
-        &self,
-        (work, deadline): (&Work, Instant),
-        stream: &mut UnixStream,
-        authorized: &impl Fn() -> bool,
-    ) -> Reply {
-        #[cfg(target_os = "linux")]
-        if let Work::Follow { container, tail } = work {
-            return follow::run(self.ready, (container, *tail, deadline), stream, authorized);
-        }
-        #[cfg(not(target_os = "linux"))]
-        let _ = (work, stream, deadline, authorized);
-        refused(Refusal::TypeUnknown)
-    }
-
     /// The answer to a probe or to the request for the adopted list: the list, paired, or whether
     /// an apply can start now.
     pub(super) fn probe(&self, list: bool, apply: bool) -> Reply {
