@@ -100,11 +100,16 @@ for (const mode of modes) {
     const atlas = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) });
     const atlasReadiness = atlas.getByText('Docker readable');
     await expect(atlas.locator('time')).toHaveAttribute('datetime', scenario.receivedAt);
-    for (const visible of [atlasReadiness, atlas.locator('time')]) {
-      expect(await visible.evaluate((node) => {
+    const visibleCells = [atlasReadiness, atlas.locator('time')];
+    if (mode.width >= 1280) {
+      visibleCells.push(page.getByRole('columnheader', { name: 'Volumes', exact: true }), atlas.getByRole('cell').nth(5));
+    }
+    for (const visible of visibleCells) {
+      const clipped = await visible.evaluate((node) => {
         const tablePanel = node.closest('.fleet');
-        return tablePanel !== null && node.getBoundingClientRect().right <= tablePanel.getBoundingClientRect().right;
-      })).toBe(true);
+        return tablePanel === null ? Infinity : node.getBoundingClientRect().right - tablePanel.getBoundingClientRect().right;
+      });
+      expect(clipped, `Fleet item ${await visible.innerText()} overflows by ${clipped} px`).toBeLessThanOrEqual(0);
     }
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fleet.png` });
 

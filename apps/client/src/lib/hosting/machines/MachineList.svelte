@@ -188,6 +188,17 @@
     background: var(--status-warning);
   }
 
+  @media (min-width: 48rem) and (max-width: 85rem) {
+    th,
+    td {
+      padding-inline: var(--space-1);
+    }
+
+    .connectivity { min-inline-size: 6.5rem; }
+    .readiness-column { min-inline-size: 7.25rem; }
+    .load { min-inline-size: 12rem; }
+  }
+
   /* HSE-012: on a phone the note is above Refresh, and a row keeps its name, status and meters. */
   @media (max-width: 767.98px) {
     .count {
