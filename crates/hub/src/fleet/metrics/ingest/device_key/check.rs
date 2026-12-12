@@ -21,29 +21,12 @@ pub(in crate::fleet::metrics::ingest) enum Signed {
     NoKey,
 }
 
-/// The signature of a request of `device` to the route `path`, whose token was checked: a
-/// device with a `confirmed` key must sign with it, else the request is refused. It takes a
-/// database turn of its own, so the caller must hold none.
+/// The confirmed key that signed this exact request. A device without a confirmed key gets
+/// `None`. Takes its own database turn, so the caller must hold none.
 ///
 /// # Errors
-/// `SIGNATURE_REFUSED` for a device with a `confirmed` key and no valid signature; `Failed`
+/// `SIGNATURE_REFUSED` for a device with a confirmed key and no valid signature; `Failed`
 /// when the database cannot answer.
-pub(in crate::fleet::metrics::ingest) async fn signed(
-    state: &DaemonState,
-    request: (&HeaderMap, Subject<'_>),
-    (device, path): (DeviceId, &str),
-    now: DateTime<Utc>,
-) -> Result<Signed, Stop> {
-    Ok(
-        match verified(state, request, (device, ("POST", path)), now).await? {
-            Some(_) => Signed::Confirmed,
-            None => Signed::NoKey,
-        },
-    )
-}
-
-/// The identifier of the `confirmed` key that signed the request; `None` when the device has
-/// no `confirmed` key.
 pub(in crate::fleet::metrics::ingest) async fn verified(
     state: &DaemonState,
     (headers, subject): (&HeaderMap, Subject<'_>),
@@ -87,12 +70,12 @@ pub(in crate::fleet::metrics::ingest) async fn verified(
     Ok(Some(key.id()))
 }
 
-/// As [`signed`], for a route that a device with no `confirmed` key may not use (K10 Section
+/// As [`verified`], for a route that a device with no `confirmed` key may not use (K10 Section
 /// 15.8): such a device is refused `SIGNATURE_REFUSED` too. The answer is the identifier of the
 /// key that signed, for a write that must find it still `confirmed`.
 ///
 /// # Errors
-/// As [`signed`], and `SIGNATURE_REFUSED` for a device with no `confirmed` key.
+/// As [`verified`], and `SIGNATURE_REFUSED` for a device with no `confirmed` key.
 pub(in crate::fleet::metrics::ingest) async fn required(
     state: &DaemonState,
     request: (&HeaderMap, Subject<'_>),

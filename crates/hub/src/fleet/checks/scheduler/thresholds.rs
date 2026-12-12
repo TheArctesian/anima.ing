@@ -1,6 +1,7 @@
 //! Dedicated fixture-only device threshold rules. Generic checks have no route to this state.
 
 mod decision;
+pub(crate) mod projection;
 mod store;
 
 use chrono::{DateTime, Utc};

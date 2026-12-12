@@ -6,5 +6,5 @@ mod check;
 mod route;
 pub(in crate::fleet::metrics) mod store;
 
-pub(super) use check::{Signed, required, required_as, signed, verified};
+pub(super) use check::{Signed, required, required_as, verified};
 pub(super) use route::routes;

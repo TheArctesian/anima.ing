@@ -161,9 +161,11 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "prepareCatalogueOverride",
   "catalogueOverrideRequest",
   "managedApplicationConfig",
+  "deviceThresholdAlerts",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
+  "deviceThresholdAlerts",
   "applicationHistorySummary",
   "managedApplicationConfig",
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",

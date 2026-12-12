@@ -12,6 +12,7 @@ use uuid::Uuid;
 
 use super::{Daemons, PVE_01, cpu_batch, pushing_now};
 
+mod authority_read;
 mod decisions;
 mod identity;
 mod retention;

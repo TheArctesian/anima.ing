@@ -48,6 +48,9 @@ pub(crate) async fn hardware_for(
     store::hardware_for(conn, device).await
 }
 
+pub(crate) use store::threshold::{
+    FixtureProfile, lock_fixture_profile, source_uses_fixture_profile,
+};
 pub use store::threshold::{
     ThresholdMetric, ThresholdWindow, seal_threshold_window, threshold_fixture_decision_is_current,
     threshold_fixture_scope_retired,

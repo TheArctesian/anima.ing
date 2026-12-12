@@ -72,6 +72,7 @@ struct DevicesToProjectsQuery(
     links::graphql::Query,
     maintenance::graphql::Query,
     metrics::graphql::Query,
+    super::threshold_fixture::Query,
     notifications::graphql::Query,
     places::graphql::Query,
     projects::graphql::Query,

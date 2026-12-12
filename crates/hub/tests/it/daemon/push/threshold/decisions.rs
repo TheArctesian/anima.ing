@@ -149,7 +149,7 @@ async fn k8_threshold_decision_retires_replaced_sources_without_a_recovery(pool:
     );
 }
 
-async fn feed(
+pub(super) async fn feed(
     daemons: &Daemons,
     token: &str,
     start: DateTime<Utc>,
@@ -165,7 +165,7 @@ async fn feed(
     }
 }
 
-async fn configured_rule(pool: &PgPool, generation: Uuid) -> (Uuid, [Uuid; 3]) {
+pub(super) async fn configured_rule(pool: &PgPool, generation: Uuid) -> (Uuid, [Uuid; 3]) {
     let rule = Uuid::new_v4();
     let destinations = [Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4()];
     for (index, dest) in destinations.iter().enumerate() {

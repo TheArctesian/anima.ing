@@ -109,6 +109,8 @@ enum KeyPermission {
   "Prepare and follow this key's own Catalogue override requests (H75)."
   CATALOGUE_OVERRIDE_REQUEST
   APPLICATION_CONFIGURATION
+  "Read the thresholds of exactly one opted-in disposable device (H125)."
+  DEVICE_THRESHOLD_REQUEST
 }
 
 input ApplicationHistoryScopeInput {
@@ -322,8 +324,52 @@ input ApiKeyInput {
   "Exact verified applications and machines for an opted-in agent key (H82)."
   applicationHistory: [ApplicationHistoryScopeInput!]
   applicationConfiguration: [ApplicationConfigurationScopeInput!]
+  deviceThresholdScope: DeviceThresholdScopeInput
   "Required; at most one year from now (D-23)."
   expiresAt: DateTime!
+}
+
+input DeviceThresholdScopeInput {
+  deviceId: ID!
+  expiresAt: DateTime!
+}
+
+enum DeviceThresholdMetric {
+  CPU
+  MEMORY
+}
+
+enum DeviceThresholdEvidenceState {
+  UNKNOWN
+  STALE
+  ABOVE
+  BELOW
+  MIXED
+}
+
+type DeviceThresholdEvidence {
+  state: DeviceThresholdEvidenceState!
+  windowEnd: DateTime
+  observedAt: DateTime
+  expectedSlots: Int!
+  observedSlots: Int!
+  minuteMeansPercent: [Float]!
+}
+
+type DeviceThresholdIncident {
+  id: ID!
+  openedWindowEnd: DateTime!
+}
+
+type DeviceThresholdAlert {
+  id: ID!
+  revision: ID!
+  metric: DeviceThresholdMetric!
+  thresholdBasisPoints: Int!
+  evidence: DeviceThresholdEvidence!
+  incident: DeviceThresholdIncident
+  muteUntil: DateTime
+  deliveryMuted: Boolean!
 }
 
 # ---------------------------------------------------------------- devices (WP-06)
@@ -6070,6 +6116,8 @@ type Query {
   sites: [Site!]!
   device(id: ID!): Device
   devices(filter: DeviceFilter, sort: DeviceSort = NAME, first: Int = 50, after: String): DeviceConnection!
+  "R-NEW-hostingthresholds. At most two current rule summaries for one exact disposable device. An opted-in Agent WRITE key also needs its active immutable device grant."
+  deviceThresholdAlerts(deviceId: ID!): [DeviceThresholdAlert!]!
   tags: [String!]!
 
   check(id: ID!): Check

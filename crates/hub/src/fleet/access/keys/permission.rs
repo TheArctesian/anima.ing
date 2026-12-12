@@ -31,6 +31,8 @@ pub enum Permission {
     CatalogueOverrideRequest,
     /// Read the recorded configuration of exact granted installations (H89).
     ApplicationConfiguration,
+    /// Read and prepare threshold alerts for the key's one exact disposable device (H125).
+    DeviceThresholdRequest,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -92,6 +94,7 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         "managedApplicationConfig",
         Permission::ApplicationConfiguration,
     ),
+    ("deviceThresholdAlerts", Permission::DeviceThresholdRequest),
 ];
 
 impl Permission {
@@ -107,6 +110,7 @@ impl Permission {
             Self::ApplicationHistory => "APPLICATION_HISTORY",
             Self::CatalogueOverrideRequest => "CATALOGUE_OVERRIDE_REQUEST",
             Self::ApplicationConfiguration => "APPLICATION_CONFIGURATION",
+            Self::DeviceThresholdRequest => "DEVICE_THRESHOLD_REQUEST",
         }
     }
 
@@ -122,6 +126,7 @@ impl Permission {
             "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
             "CATALOGUE_OVERRIDE_REQUEST" => Some(Self::CatalogueOverrideRequest),
             "APPLICATION_CONFIGURATION" => Some(Self::ApplicationConfiguration),
+            "DEVICE_THRESHOLD_REQUEST" => Some(Self::DeviceThresholdRequest),
             _ => None,
         }
     }

@@ -4,7 +4,6 @@
 mod device_removal;
 mod loaders;
 mod roots;
-#[cfg(any(test, feature = "test-support"))]
 mod threshold_fixture;
 mod token_revocation;
 
