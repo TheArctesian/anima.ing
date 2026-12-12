@@ -25,6 +25,6 @@ async fn threshold_operation_size_caps_the_actual_encoded_response() {
     assert_eq!(refused.errors.len(), 1);
     assert!(refused.errors[0].message.contains("response limit"));
     let ordinary = schema.execute("{ ordinary }").await;
-    assert!(ordinary.errors.is_empty());
+    assert_eq!(ordinary.errors, [] as [async_graphql::ServerError; 0]);
     assert!(serde_json::to_vec(&ordinary).unwrap().len() > MAX_RESPONSE_BYTES);
 }
