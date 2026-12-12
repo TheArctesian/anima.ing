@@ -50,7 +50,7 @@ fn r820_reads_working_set_and_cpu_only_from_the_same_live_group() {
     let mut sampler = Sampler::default();
     let start = Instant::now();
     values(&group, 4_000_000, 50, "max\n");
-    let first = sampler.read(root, 10, at(), start).unwrap();
+    let first = sampler.read(root, 10, (at(), start)).unwrap();
     assert_eq!(first.at.timestamp() % 10, 0);
     assert_eq!(first.items[0].memory_bytes, 40);
     assert_eq!(first.items[0].memory_limit_bytes, None);
@@ -58,7 +58,7 @@ fn r820_reads_working_set_and_cpu_only_from_the_same_live_group() {
 
     values(&group, 6_000_000, 70, "1024\n");
     let second = sampler
-        .read(root, 10, at(), start + Duration::from_secs(2))
+        .read(root, 10, (at(), start + Duration::from_secs(2)))
         .unwrap();
     assert_eq!(
         second.items[0].cpu_percent,
@@ -69,13 +69,13 @@ fn r820_reads_working_set_and_cpu_only_from_the_same_live_group() {
     fs::rename(&group, group.with_extension("retired")).unwrap();
     values(&group, 200_000_000, 70, "9007199254740992\n");
     let restarted = sampler
-        .read(root, 10, at(), start + Duration::from_secs(4))
+        .read(root, 10, (at(), start + Duration::from_secs(4)))
         .unwrap();
     assert_eq!(restarted.items[0].cpu_percent, None);
     assert_eq!(restarted.items[0].memory_limit_bytes, None);
     values(&group, 20, 70, "1024\n");
     let reset = sampler
-        .read(root, 10, at(), start + Duration::from_secs(6))
+        .read(root, 10, (at(), start + Duration::from_secs(6)))
         .unwrap();
     assert_eq!(reset.items[0].cpu_percent, None);
 }
@@ -109,7 +109,7 @@ fn r820_only_the_local_supported_user_and_real_nonlinked_group_files_are_measure
     )
     .unwrap();
     let mut sampler = Sampler::default();
-    let sample = sampler.read(root, 10, at(), Instant::now()).unwrap();
+    let sample = sampler.read(root, 10, (at(), Instant::now())).unwrap();
     assert_eq!(
         sample
             .items
@@ -127,11 +127,14 @@ fn r820_only_the_local_supported_user_and_real_nonlinked_group_files_are_measure
     )
     .unwrap();
     assert_eq!(
-        sampler.read(root, 10, at(), Instant::now()).unwrap().items,
+        sampler
+            .read(root, 10, (at(), Instant::now()))
+            .unwrap()
+            .items,
         []
     );
     fs::remove_dir(current.join("app.slice/docker.service")).unwrap();
-    assert!(sampler.read(root, 10, at(), Instant::now()).is_none());
+    assert!(sampler.read(root, 10, (at(), Instant::now())).is_none());
 }
 
 #[test]
@@ -145,7 +148,7 @@ fn r820_retains_only_the_256_highest_working_sets_and_skips_oversized_files() {
     let highest = load(root, &format!("{:064x}", 259_u64));
     write(&highest, "cpu.stat", &" ".repeat(65_537));
     let sample = Sampler::default()
-        .read(root, 10, at(), Instant::now())
+        .read(root, 10, (at(), Instant::now()))
         .unwrap();
     assert_eq!(sample.items.len(), 256);
     assert_eq!(sample.items[0].memory_bytes, 268);
