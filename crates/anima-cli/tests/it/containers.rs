@@ -8,6 +8,7 @@ mod details;
 mod hosting;
 mod lifecycle;
 mod network_inventory;
+mod routes;
 mod source;
 
 use serde_json::{Value, json};

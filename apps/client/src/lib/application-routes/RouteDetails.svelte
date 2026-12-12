@@ -5,7 +5,7 @@
   import type { ApplicationRoute } from './api';
   import { makePublicRefusal, removalBody, routeChecks } from './checks';
   import DnsRecords from './DnsRecords.svelte';
-  import { bytes, count, deviceName, kindAndAccess, serving, target } from './route';
+  import { bytes, count, deviceName, kindAndAccess, serving, shownTime, target } from './route';
   import StatusWord from './StatusWord.svelte';
   import type { RoutesStore } from './store.svelte';
 
@@ -25,7 +25,7 @@
     <span aria-hidden="true">/</span>
     <h3 class="mono">{route.name}</h3>
   </nav>
-  <StatusWord tone={servingNow.tone} label={servingNow.label} />
+  <StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} />
   <span class="grow"></span>
   <FormButton busy={store.checking.has(route.id)} onclick={() => void store.check(route.id)}>Check now</FormButton>
 </div>
@@ -34,11 +34,28 @@
 {#if store.sameSiteAsHub.has(route.id)}<Notice tone="warning" title="This name shares a domain with the hub" line="The cookie attribute SameSite does not stop a request from a page of this application to the hub. Prefer a domain of its own." />{/if}
 {#if route.proof !== 'PROVEN'}<DnsRecords {route} />{/if}
 
-<section class="card rows" aria-label="Route">
-  <div class="row"><div>Kind and access<p>{route.access === 'PUBLIC' ? 'Public: anyone on the internet.' : 'Private: only your devices on the network of Anima.'}</p></div><span>{kindAndAccess(route)}</span></div>
-  <div class="row"><div>Target<p>Fixed when the route was added. To change it, remove the route and add a new one.</p></div><span>{to.head}, <span class="mono">{to.detail}</span></span></div>
-  {#if route.protocol !== null}<div class="row"><div>Protocol<p>The protocol of the stream, from the list of the hub.</p></div><span class="mono">{route.protocol}</span></div>{/if}
-</section>
+<div class="evidence">
+  <section class="card rows" aria-label="Route">
+    <div class="row"><span>Kind and access</span><span>{kindAndAccess(route)}</span></div>
+    <div class="row"><span>Target</span><span>{to.head}, <span class="mono">{to.detail}</span></span></div>
+    {#if route.protocol !== null}<div class="row"><span>Protocol</span><span class="mono">{route.protocol}</span></div>{/if}
+    <dl class="identity" aria-label="Target identifiers">
+      <div><dt>Route ID</dt><dd class="mono">{route.id}</dd></div>
+      <div><dt>Application ID</dt><dd class="mono">{route.applicationId}</dd></div>
+      <div><dt>Device ID</dt><dd class="mono">{route.deviceId}</dd></div>
+    </dl>
+  </section>
+
+  <ul class="card checks" aria-label="Checks">
+    {#each routeChecks(route, device, now()) as check (check.title)}
+      <li><div>{check.title}<p>{check.detail}</p></div><StatusWord tone={check.tone} label={check.label} /></li>
+    {/each}
+    <li><span>Last DNS check</span>
+      {#if route.checkedAt === null}<span>Not checked</span>
+      {:else}<time datetime={route.checkedAt} title={route.checkedAt}>{shownTime(route.checkedAt)}</time>{/if}
+    </li>
+  </ul>
+</div>
 
 {#if route.access === 'PRIVATE'}
   <section class="card" aria-label="Make public">
@@ -50,17 +67,11 @@
   </section>
 {/if}
 
-<ul class="card checks" aria-label="Checks">
-  {#each routeChecks(route, device, now()) as check (check.title)}
-    <li><div>{check.title}<p>{check.detail}</p></div><StatusWord tone={check.tone} label={check.label} /></li>
-  {/each}
-</ul>
-
 <section class="card stats" aria-label="Traffic">
-  <div><span class="label">Requests</span><b>{count(route.requests)}</b></div>
-  <div><span class="label">In</span><b>{bytes(route.bytesIn)}</b></div>
-  <div><span class="label">Out</span><b>{bytes(route.bytesOut)}</b></div>
-  <div><span class="label">Refused</span><b>{count(route.refused)}</b></div>
+  <div><span class="label">Requests</span><b title={String(route.requests)}>{count(route.requests)}</b></div>
+  <div><span class="label">Bytes received</span><b title="{String(route.bytesIn)} bytes">{bytes(route.bytesIn)}</b></div>
+  <div><span class="label">Bytes sent</span><b title="{String(route.bytesOut)} bytes">{bytes(route.bytesOut)}</b></div>
+  <div><span class="label">Refused</span><b title={String(route.refused)}>{count(route.refused)}</b></div>
 </section>
 
 <section class="card" aria-label="Remove">
@@ -128,6 +139,13 @@
     background: var(--surface-raised);
   }
 
+  .evidence {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    align-items: start;
+  }
+
   .rows,
   .checks {
     display: flex;
@@ -161,8 +179,25 @@
     margin-block-start: var(--space-3);
   }
 
+  .identity {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding-block: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    font-size: var(--text-xs);
+  }
+
+  .identity dt { color: var(--text-secondary); }
+  .identity dd { margin: 0; }
+
   .mono {
     font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 1000px) {
+    .evidence { grid-template-columns: minmax(0, 1fr); }
   }
 
   .stats {
@@ -191,5 +226,12 @@
     font-size: var(--text-xl);
     font-variant-numeric: tabular-nums;
     font-weight: 400;
+  }
+
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats div + div { border-inline-start: 0; }
+    .stats div:nth-child(even) { border-inline-start: var(--border-thin) solid var(--border-subtle); }
+    .stats div:nth-child(n+3) { border-block-start: var(--border-thin) solid var(--border-subtle); }
   }
 </style>
