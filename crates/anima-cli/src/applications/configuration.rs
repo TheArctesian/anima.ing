@@ -1,5 +1,7 @@
 //! Record-only settings of an exact installation (H89).
 
+pub(crate) mod diff;
+
 use serde::Serialize;
 use uuid::Uuid;
 

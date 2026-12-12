@@ -69,14 +69,18 @@ impl Definition {
         self
     }
 
-    /// The same definition with one top-level field that can also be null.
+    /// Add a nullable top-level field, preserving the other declared properties.
     #[must_use]
     pub fn returns_nullable(mut self, name: &str, kind: &str, meaning: &str) -> Self {
-        self.output = Arc::new(output(std::iter::once((
-            name,
-            json!([kind, "null"]),
-            meaning,
-        ))));
+        let mut schema = output(std::iter::once((name, json!([kind, "null"]), meaning)));
+        if let (Some(Value::Object(fields)), Some(Value::Object(previous))) =
+            (schema.get_mut("properties"), self.output.get("properties"))
+        {
+            for (key, field) in previous {
+                fields.entry(key.clone()).or_insert_with(|| field.clone());
+            }
+        }
+        self.output = Arc::new(schema);
         self
     }
 
@@ -143,6 +147,7 @@ mod tests {
             "One device.",
         )
         .returns(&[("device", "object", "The device.")])
+        .returns_nullable("before", "object", "Optional earlier observation.")
         .tool();
         let shown = serde_json::to_value(&tool).unwrap_or_default();
         assert_eq!(shown["inputSchema"]["type"], "object");
@@ -154,6 +159,10 @@ mod tests {
         assert_eq!(
             shown["outputSchema"]["properties"]["device"]["type"],
             "object"
+        );
+        assert_eq!(
+            shown["outputSchema"]["properties"]["before"]["type"],
+            json!(["object", "null"])
         );
         let hints = &shown["annotations"];
         assert_eq!(hints["readOnlyHint"], true);
