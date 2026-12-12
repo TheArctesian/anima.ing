@@ -64,6 +64,19 @@ pub(super) async fn one(db: &PgPool, application: Uuid) -> Result<Option<Source>
     Ok(row.map(Source::from))
 }
 
+/// The current visibility target, without private Compose or environment data.
+pub(super) async fn exact_source(
+    conn: &mut PgConnection,
+    app: Uuid,
+    device: DeviceId,
+) -> Result<Option<(RepositoryId, String)>, sqlx::Error> {
+    sqlx::query_as("SELECT repository_id, path FROM projects.application_sources WHERE application_id = $1 AND device_id = $2")
+        .bind(app)
+        .bind(device)
+        .fetch_optional(conn)
+        .await
+}
+
 /// At most `most` sources that follow a branch, the longest unchecked first.
 pub(super) async fn followed(db: &PgPool, most: i64) -> Result<Vec<Source>, sqlx::Error> {
     let rows: Vec<Row> = sqlx::query_as(&format!(

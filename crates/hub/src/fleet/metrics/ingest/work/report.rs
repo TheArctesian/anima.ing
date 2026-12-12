@@ -1,4 +1,6 @@
 //! Signed reports and private dispatch before ordinary work handling.
+mod source;
+
 use std::net::IpAddr;
 
 use axum::{
@@ -26,6 +28,7 @@ use super::{
 };
 
 struct SignedReport<'a> {
+    raw: &'a [u8],
     stripped: &'a serde_json::Value,
     digest: &'a [u8; 32],
     signer: Option<&'a KeyId>,
@@ -74,6 +77,7 @@ pub(super) async fn reported(
         state,
         &holder,
         SignedReport {
+            raw: &asked.raw,
             stripped: &asked.body,
             digest: &asked.body_digest,
             signer: asked.signer.as_ref(),
@@ -109,6 +113,7 @@ async fn ordinary(
     state: &DaemonState,
     holder: &remote_threads::Holder,
     SignedReport {
+        raw,
         stripped,
         digest,
         signer,
@@ -143,6 +148,8 @@ async fn ordinary(
     )
     .await
     .map_err(|error| failed(error.into()))?;
+    let source_confirmation =
+        source::confirmed(state, &mut tx, holder, (signer, raw, &report)).await?;
     let answer = jobs::report_in(
         &mut tx,
         &state.bus,
@@ -153,6 +160,7 @@ async fn ordinary(
             jobs::ReportEvidence {
                 digest: Some(digest),
                 configuration,
+                source_confirmation,
             },
         ),
         (client, state.clock.now()),

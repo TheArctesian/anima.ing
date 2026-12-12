@@ -1017,3 +1017,23 @@ process-bound authenticator and its expiry. Access rechecks the exact current
 operator session and its existing linked parent in the same transaction. Jobs
 owns the bounded volatile ring and its safe receipt. The [H92 operator follow
 contract](hosting-container-follow.md) defines both paths.
+
+### H87 applied repository source
+
+Under R-NEW-h87appliedsource, Projects can queue a repository Apply with an
+optional immutable typed association between the exact fetched bytes and the
+repository UUID, full case-sensitive path and Git SHA. The provider response
+must identify the same full path. Jobs records the association with the job
+and its installed-generation stamp in one transaction. Projects keeps its
+ordinary saved source separately. The K1 read uses one read-only PostgreSQL
+snapshot for the current exact saved source and the Jobs read of its matching
+installed settlement. Jobs returns only the SHA and settlement time to K1.
+
+The existing W7 report verifies the original bytes. Metrics confirms the
+current signer and bearer under the holder lock and passes only the scoped
+acceptance deadline through the existing Jobs report interface. Jobs publishes
+only for a verified Done repository Apply of the latest exact claim. Explicit
+enrollment replacement or revoke retires H87 evidence in the same transaction
+as existing H89 cleanup. Other version-changing claims invalidate the former
+record before dispatch. An exact old replay cannot publish it. The proof
+expires at the accepted bearer deadline. This change is disposable only.

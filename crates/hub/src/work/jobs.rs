@@ -8,6 +8,7 @@ mod claiming;
 mod device_work;
 mod enqueue;
 mod follow;
+pub(in crate::work) mod repository_source;
 pub(crate) use follow::{
     Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowRegistry,
 };
@@ -34,11 +35,11 @@ use uuid::Uuid;
 
 use enqueue::queued;
 
+pub(in crate::work) use application_apply::enqueue_repository_apply;
 pub(in crate::work) use application_apply::lock_application_binding;
 pub(crate) use application_apply::prepare_application_apply;
 pub use application_apply::{
     ApplicationFiles, ReleasedApplicationFile, application_bound, enqueue_application_apply,
-    enqueue_followed_apply,
 };
 pub(crate) use application_apply::{catalogue_file_requires_enrollment, take_application_file};
 pub use artifacts::{ArtifactAccess, ArtifactGuard, artifact_access};
@@ -60,6 +61,7 @@ pub use placement::{Unfit, Verdict};
 pub use reasons::Decision;
 pub(crate) use reporting::{ConfigurationReport, ReportEvidence, report_in};
 pub use reporting::{end_lost, report};
+pub(crate) use repository_source::{ENABLED as APPLIED_SOURCE_DISPOSABLE, SourceConfirmation};
 pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
 use crate::{
@@ -75,7 +77,8 @@ pub(crate) async fn invalidate_application_configuration(
     conn: &mut PgConnection,
     device: DeviceId,
 ) -> Result<(), sqlx::Error> {
-    store::configuration::invalidate(conn, device).await
+    store::configuration::invalidate(conn, device).await?;
+    repository_source::invalidate(conn, device).await
 }
 
 /// Read-only projection of a source build, scoped to the source recipe.

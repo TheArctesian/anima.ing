@@ -236,6 +236,7 @@ pub(super) async fn claim_next(
     let job = lifecycle::claimed(&chosen, machine.device, now);
     store::save(conn, &job).await?;
     super::trail::host_started(conn, &job, (machine.device, client, now)).await?;
+    super::repository_source::claimed(conn, &job, machine.device).await?;
     let configuration =
         store::configuration::at_claim(conn, &job, (machine.device, configuration)).await?;
     Ok(Some(Claimed::Host(Box::new(wire_item(

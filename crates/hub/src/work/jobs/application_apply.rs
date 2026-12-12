@@ -18,7 +18,10 @@ use crate::{
     ids::{DeviceId, JobId},
 };
 
-use super::{Asker, Error, Job, NewJob, Queue, State, Target, ended, store, trail};
+use super::{
+    Asker, Error, Job, NewJob, Queue, State, Target, ended, repository_source::RepositoryApply,
+    store, trail,
+};
 use store::application_files;
 
 pub(super) mod failed;
@@ -51,6 +54,31 @@ pub async fn enqueue_application_apply(
     files: ApplicationFiles,
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<Job, Error> {
+    operator(&asker)?;
+    enqueue(
+        (queue, vault),
+        (application, device, pull, keep),
+        (files, None),
+        (asker, now),
+    )
+    .await
+}
+
+/// Queue bytes selected and fetched by Projects. An absent asker denotes the existing AUTO poller.
+pub(in crate::work) async fn enqueue_repository_apply(
+    queue: (Queue<'_>, &Vault),
+    target: (Uuid, DeviceId, bool, bool),
+    files: (ApplicationFiles, Option<RepositoryApply<'_>>),
+    (asker, now): (Option<Asker>, DateTime<Utc>),
+) -> Result<Job, Error> {
+    if let Some(asker) = &asker {
+        operator(asker)?;
+    }
+    let asker = asker.unwrap_or_else(|| (Operator::hub(), trail::HUB_ADDRESS));
+    enqueue(queue, target, files, (asker, now)).await
+}
+
+fn operator(asker: &Asker) -> Result<(), Error> {
     let actor = &asker.0.actor;
     if actor.kind() != ActorKind::User
         || !matches!(actor.token(), Some(TokenKind::Login | TokenKind::Browser))
@@ -59,35 +87,7 @@ pub async fn enqueue_application_apply(
             "a Compose file requires an operator session",
         ));
     }
-    enqueue(
-        (queue, vault),
-        (application, device, pull, keep),
-        files,
-        (asker, now),
-    )
-    .await
-}
-
-/// Queue the files of an application whose source an operator set to follow a branch by
-/// itself (task H23, R-214): the hub is the asker, from its own address. Only the poller of
-/// the application sources calls it, for the exact commit it read and checked.
-///
-/// # Errors
-/// As [`enqueue_application_apply`], less the check of the operator session.
-pub async fn enqueue_followed_apply(
-    (queue, vault): (Queue<'_>, &Vault),
-    (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
-    files: ApplicationFiles,
-    now: DateTime<Utc>,
-) -> Result<Job, Error> {
-    let asker = (Operator::hub(), trail::HUB_ADDRESS);
-    enqueue(
-        (queue, vault),
-        (application, device, pull, keep),
-        files,
-        (asker, now),
-    )
-    .await
+    Ok(())
 }
 
 /// Whether `application` is bound to `device`: `false` once a removal of it ended well.
@@ -118,13 +118,15 @@ pub(in crate::work) async fn lock_application_binding(
 async fn enqueue(
     (queue, vault): (Queue<'_>, &Vault),
     (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
-    files: ApplicationFiles,
+    (files, source): (ApplicationFiles, Option<RepositoryApply<'_>>),
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<Job, Error> {
     let prepared =
         prepare_application_apply(vault, (application, device, pull, keep), files, now).await?;
     let mut tx = queue.db.begin().await?;
-    let outcome = prepared.enqueue_in(&mut tx, asker, now).await;
+    let outcome = prepared
+        .enqueue_with_source(&mut tx, (asker, source), now)
+        .await;
     ended(tx, outcome).await
 }
 

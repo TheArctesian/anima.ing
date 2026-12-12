@@ -14,7 +14,9 @@ use super::{
     Error, Queue, Reporting, application_apply, catalogue_overrides, ended,
     lifecycle::{self, Refusal},
     model::{Fault, Job, State},
-    placement, results, store, trail,
+    placement,
+    repository_source::{self, SourceConfirmation},
+    results, store, trail,
 };
 use crate::{
     fleet::events::{Bus, ClientAddr},
@@ -54,6 +56,7 @@ pub(crate) struct ConfigurationReport<'a> {
 pub(crate) struct ReportEvidence<'a> {
     pub digest: Option<&'a [u8; 32]>,
     pub configuration: Option<ConfigurationReport<'a>>,
+    pub source_confirmation: Option<SourceConfirmation<'a>>,
 }
 
 /// Records the report in the caller's transaction, which can also hold daemon authentication locks.
@@ -162,6 +165,12 @@ async fn save_report(
         store::configuration::settle(conn, &next, (device, configuration), now).await?;
     }
     record_end(conn, bus, (device, job, &next, report.state), (client, now)).await?;
+    if next.state == State::Done
+        && next.stop.is_none()
+        && let Some(proof) = evidence.source_confirmation
+    {
+        repository_source::settle(conn, &next, device, proof).await?;
+    }
     Ok(Reporting::Reported(Reported {
         lease: Lease {
             until: next.lease_ends_at.unwrap_or(now),

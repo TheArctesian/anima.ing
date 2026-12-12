@@ -9096,3 +9096,7 @@ On 2026-12-11 the operator asked to put the [research council recommendations](r
 [Extensions](plans/extensions-plan.md#420-apps-and-optional-modules) groups related workflows under one app and keeps independent switches.
 Section 5.6 records all twelve workflows in review order. Start with Trips, Belongings and Gatherings.
 This records planning direction only. Existing contracts, deployment approvals and the base workflows keep their current status.
+
+## R-NEW-h87appliedsource — Applied repository source for one installation
+
+The operator approved exact K1, K2 and K3 changes for disposable H87 implementation in the coordinating session on 2026-12-12 (America/Los_Angeles). The Hub may return only the Git SHA and settlement time for the exact device and installation when the current saved repository UUID and canonical full path match the verified repository Apply. It uses the existing read visibility of `applicationSource`. The result describes a signed machine settlement of the Hub-selected inputs. It is unavailable after an unproven version change, removal, enrollment replacement or revoke. This ruling adds no worker wire changes, repository mutation, provider traffic for the read or production activation.

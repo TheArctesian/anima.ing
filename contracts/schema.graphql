@@ -1451,6 +1451,11 @@ input ApplicationApplyInput {
   keepPrevious: Boolean! = true
 }
 
+type AppliedSource {
+  commit: String!
+  settledAt: DateTime!
+}
+
 """
 What the hub does when the followed branch of an application source moves (task H23, R-760): PINNED, the
 application stays at its commit; REVIEW, a newer commit waits as pending until the operator applies it; AUTO, a newer
@@ -6230,6 +6235,8 @@ type Query {
   applicationApply(id: ID!): ApplicationApplyRequest
   "Null when the application was not applied from a repository. Names only: open to a read key (task H23)."
   applicationSource(applicationId: ID!): ApplicationSource
+  "Last settled repository Apply for the exact device and current saved repository and path."
+  applicationAppliedSource(applicationId: ID!, deviceId: ID!): AppliedSource
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first (HSE-025, R-825). At most 50."
   applicationApplies(deviceId: ID!): [ApplicationApplyRequest!]!
