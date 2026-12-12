@@ -1,5 +1,6 @@
 //! The compose commands and MCP tools against the scripted hub (HOST-022, CMD-030, MCP-004).
 
+use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as GraphqlValue};
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
@@ -268,11 +269,29 @@ fn assert_reads(hub: &FakeHub, operation: &str, variables: &Value) {
             .collect::<Vec<_>>(),
         [operation, "Me", "KeyPermissions", operation]
     );
+    let (name, argument) = match operation {
+        "ComposeFileCheckRun" => ("composeFileCheck", "file"),
+        "ComposeFromDockerRunRead" => ("composeFromDockerRun", "command"),
+        _ => panic!("unknown diagnostics operation"),
+    };
     for read in [&reads[0], &reads[3]] {
         assert_eq!(&read.variables, variables);
-        assert!(
-            read.query.starts_with("query "),
-            "diagnostics use a read document"
+        let document = graphql_parser::parse_query::<String>(&read.query).expect("a GraphQL query");
+        let [Definition::Operation(OperationDefinition::Query(query))] =
+            document.definitions.as_slice()
+        else {
+            panic!("one read operation");
+        };
+        let [Selection::Field(root)] = query.selection_set.items.as_slice() else {
+            panic!("one diagnostics root");
+        };
+        assert_eq!(root.name, name);
+        assert_eq!(
+            root.arguments,
+            [(
+                argument.to_owned(),
+                GraphqlValue::Variable(argument.to_owned())
+            )]
         );
     }
 }
