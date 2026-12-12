@@ -69,17 +69,7 @@ pub(super) async fn approve(
         return Err(expired());
     }
 
-    let verified = fresh_hosting_totp(
-        &mut tx,
-        (
-            schema_dependency::<Vault>(ctx)?,
-            schema_dependency::<Bus>(ctx)?,
-        ),
-        reviewer,
-        (std::str::from_utf8(code.expose()).map_err(internal)?, now),
-    )
-    .await
-    .map_err(internal)?;
+    let verified = verify_factor(ctx, &mut tx, reviewer, (&code, now)).await?;
     if verified != Recheck::Passed {
         tx.commit().await.map_err(internal)?;
         return Err(browser::factor_refusal(verified));
@@ -100,6 +90,25 @@ pub(super) async fn approve(
     }
     tx.commit().await.map_err(internal)?;
     Ok(request_view(&saved, clock.now(), true))
+}
+
+async fn verify_factor(
+    ctx: &Context<'_>,
+    conn: &mut PgConnection,
+    reviewer: &Identity,
+    (code, now): (&Secret, DateTime<Utc>),
+) -> Result<Recheck> {
+    fresh_hosting_totp(
+        conn,
+        (
+            schema_dependency::<Vault>(ctx)?,
+            schema_dependency::<Bus>(ctx)?,
+        ),
+        reviewer,
+        (std::str::from_utf8(code.expose()).map_err(internal)?, now),
+    )
+    .await
+    .map_err(internal)
 }
 
 async fn lock(
