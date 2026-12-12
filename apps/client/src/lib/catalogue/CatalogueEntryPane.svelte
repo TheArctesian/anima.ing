@@ -5,7 +5,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import type { CatalogueEntry } from './api';
   import type { Fit } from './runs';
-  import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
+  import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, machineTest, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
 
   /**
@@ -36,13 +36,17 @@
 
 <section class="pane" aria-label="About {entry.name}">
   <header class="bar">
-    <BrandMark mark={entryMark(entry)} />
-    <h3>{entry.name}</h3>
-    <span class="mark">{TIER_LABELS[entry.tier]}</span>
-    {#if entry.class === 'SHELL'}<span class="mark">Shell</span>{/if}
-    {#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}
-    <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installOn === null ? 'Install' : `Install on ${installOn.name}`}</FormButton>
-    <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
+    <div class="identity">
+      <BrandMark mark={entryMark(entry)} />
+      <h3>{entry.name}</h3>
+      <span class="mark">{TIER_LABELS[entry.tier]}</span>
+      {#if entry.class === 'SHELL'}<span class="mark">Shell</span>{/if}
+      {#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}
+    </div>
+    <div class="actions">
+      <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installOn === null ? 'Install' : `Install on ${installOn.name}`}</FormButton>
+      <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
+    </div>
   </header>
   <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
   {#if unreviewed(entry)}
@@ -55,7 +59,7 @@
   <dl class="facts">
     <dt>Tier</dt><dd>{tierFact(entry)}</dd>
     {#if reviewFact(entry) !== null}<dt>Reviewed</dt><dd>{reviewFact(entry)}</dd>{/if}
-    {#if entry.class === 'SHELL'}<dt>Class</dt><dd>Shell. {SHELL_REASON}</dd>{/if}
+    <dt>Class</dt><dd>{enumWords(entry.class)}{#if entry.class === 'SHELL'}. {SHELL_REASON}{/if}</dd>
     {#if entry.kind !== 'APPLICATION'}<dt>Kind</dt><dd>{enumWords(entry.kind)}</dd>{/if}
     <dt>Version</dt><dd class="mono">{entry.version}</dd>
     <dt>Author</dt><dd>{entry.author}</dd>
@@ -76,7 +80,14 @@
         </span>
       {:else}<span class="none">None</span>{/each}
     </dd>
+    <dt>Machine test</dt><dd>{machineTest(entry)}</dd>
     <dt>Images pinned</dt><dd>{entry.pinned}</dd>
+    <dt>Image digests</dt>
+    <dd>
+      {#each entry.digests as digest (digest)}
+        <code class="digest">{digest}</code>
+      {:else}<span class="none">None listed</span>{/each}
+    </dd>
     <dt>Marks</dt><dd>{markWords(entry)}</dd>
     <dt>Variables</dt><dd class="mono">{entry.environmentVariables.join(', ')}</dd>
     <dt>Documentation</dt>
@@ -96,6 +107,11 @@
 </section>
 
 <style>
+  .digest {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
   /* The description is one raised card beside the list, as the log of a container is under its table (R-224). */
   .pane {
     display: flex;
@@ -109,14 +125,34 @@
     background: var(--surface-raised);
   }
 
-  .bar {
+  .bar,
+  .identity,
+  .actions {
     display: flex;
     align-items: center;
     gap: var(--space-3);
   }
 
+  .bar,
+  .identity {
+    flex-wrap: wrap;
+  }
+
+  .identity {
+    flex: 1 0 max-content;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .actions :global(button.primary) {
+    block-size: auto;
+    min-block-size: var(--control-sm);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   h3 {
-    flex: 1;
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--text);
     font-size: var(--text-sm);

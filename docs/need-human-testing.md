@@ -11469,3 +11469,43 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-393 — Compare a model variant on one machine in Anima Nightly
+
+Status: Open. Requirement: H96, FIT-004 and FIT-005.
+
+Use Anima Nightly with a test Hub that has a model with two recorded variants, a machine with reported hardware and a
+registered machine without a hardware report. The steps use reads.
+
+1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
+2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
+   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
+   with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
+3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
+   display clears the previous decision and both command surfaces return an empty fit array.
+4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
+   new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
+
+## HT-394 — Review and follow one image rollback (H91)
+
+Status: Open. Related: H91 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly, a disposable Hub and a designated test application whose
+operator has approved an image-only rollback. Keep a test volume with data
+written by the newer version.
+
+1. Open the exact update receipt in Deploy Compose. Open the rollback review
+   and cancel it. Check the target and confirm that no rollback job appeared.
+2. Review and queue one rollback under the existing H19 authority. Check that
+   the current data risk is visible. Record the returned receipt ID. Simulate
+   one temporary read failure and select Read rollback status again.
+3. Compare that same ID, the application and device, final operation state
+   and reported health with `application rollback-status` and
+   `anima_application_back_status`. Confirm there was one job and the data
+   written by the newer version remains in the test volume.
+
+## HT-395 — Review and follow one Compose upload (H85)
+
+Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly pointed at a test Hub. Open Deploy Compose from Hosting and select a test machine. Paste a disposable Compose draft and attach a synthetic environment file. Check that Review deployment shows the exact machine and application IDs, image and previous-version choices, and attachment presence. Edit the draft and review it again. With test deployment permission, queue once and confirm the same receipt through a temporary read failure. Verify that retry reads the existing apply and the result reports health separately.

@@ -51,7 +51,7 @@
         {@const reason = device.status === 'UP' ? null : reasonOf(device, beats.get(device.id), Date.now())}
         <div class="dev" role="listitem" data-edge={device.status === 'UP' ? undefined : device.status.toLowerCase()}>
           <a class="what" href="{resolve('/devices')}/{encodeURIComponent(device.id)}" tabindex="0" data-device-id={device.id} {@attach press()}>
-            <OsIcon os={device.os} distribution={device.distribution} />
+            <OsIcon {device} os={device.os} distribution={device.distribution} />
             <div class="identity">
               <span class="name" {@attach sharedItem(`device-name:${device.id}`)}>{device.name}</span>
               <span class="line">

@@ -2,11 +2,13 @@ import { expect, it } from 'vitest';
 import type { Hub, HubResult, Variables } from '$lib/hub/hub';
 import { hostingApi } from './api';
 
-const node = (id: string, enabled: boolean) => ({ node: { id, name: id, status: 'UP', ssh: { enabled } } });
+const node = (id: string, enabled: boolean, metricsStale = false) => ({
+  node: { id, name: id, status: 'UP', metricsSource: 'DAEMON', metricsStale, readings: null, ssh: { enabled } },
+});
 
 const PAGES: Readonly<Record<string, unknown>> = {
   '': { devices: { pageInfo: { hasNextPage: true, endCursor: 'c1' }, edges: [node('atlas', true), node('phone', false)] } },
-  c1: { devices: { pageInfo: { hasNextPage: false, endCursor: null }, edges: [node('nas', true)] } },
+  c1: { devices: { pageInfo: { hasNextPage: false, endCursor: null }, edges: [node('nas', true, true)] } },
 };
 
 function pagedHub(asked: (string | null)[]): Pick<Hub, 'request'> {
@@ -18,10 +20,13 @@ function pagedHub(asked: (string | null)[]): Pick<Hub, 'request'> {
   return { request: request as Hub['request'] };
 }
 
-it('HSE-002: the machines are the devices with SSH on, read over all the pages of the hub', async () => {
+it('H66: reads the SSH-enabled cohort across pages and keeps stale metrics independent of Up', async () => {
   const asked: (string | null)[] = [];
   const result = await hostingApi(pagedHub(asked)).machines();
-  expect(result).toEqual({ ok: true, value: [{ id: 'atlas', name: 'atlas', state: 'UP' }, { id: 'nas', name: 'nas', state: 'UP' }] });
+  expect(result).toEqual({ ok: true, value: [
+    { id: 'atlas', name: 'atlas', state: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: null },
+    { id: 'nas', name: 'nas', state: 'UP', metricsSource: 'DAEMON', metricsStale: true, readings: null },
+  ] });
   expect(asked).toEqual([null, 'c1']);
 });
 

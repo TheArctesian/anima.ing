@@ -8833,3 +8833,115 @@ It decides:
 The coordinating session's narrow reading, which this record keeps: only an API key is limited. A login, browser or command-line token reads each path as before, as `codeFile` lets it. An Anima bot file has no fixed place in a repository, so an API key reads none from a repository; it can still send the file as `files`.
 
 It does not decide: a limit for `files`, which each token may still send; the state of agent-threads.md, which stays Direction decided.
+
+## R-831 — Scoped Hosting handoff contract
+## R-838 — Scoped Hosting handoff contract
+
+The operator chose “Approve the reviewed handoff contract” on a question card in the
+coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
+[the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+An opted-in agent may prepare a typed request and read its own scoped result.
+Self-hosted execution requires the separate signed-in browser, an exact revision, a
+fresh one-use TOTP code and an atomic action receipt. Review each real executor and
+result before enabling it. Hosted execution awaits approved action-bound approval.
+
+## R-830 — Manual verification and Cloudflare provider scope
+## R-837 — Manual verification and Cloudflare provider scope
+
+The operator chose “Approve manual first and require scope evidence” on a question card
+in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
+part of [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+Build manual verification first. Enable read-only provider enrollment only after the
+security review accepts evidence of scope limited to the selected zone. An opted-in
+agent can prepare and read its own request. The operator enrolls the credential.
+Live provider changes and public route consent each require their separate approval.
+
+## R-832 — Manual Hosting ingress guidance
+
+The operator chose “Approve manual guidance and the scoped permission
+extension” in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves H116 in [the Hosting requests contract](../contracts/hosting-requests.md)
+under CON-001 after independent review. A key with the explicit domain-request
+permission can prepare and inspect guidance for its own confirmed manual
+zone. A signed-in operator confirms the exact proposal in a same-origin
+browser without a fresh TOTP. The Hub derives record guidance from its routing
+configuration. This step makes zero outbound connections and leaves DNS
+verification, public route consent and serving on their approved paths.
+
+## R-840 — Extension apps and bundles
+
+On 2026-12-11 the operator requested a planning update to [Extensions](plans/extensions-plan.md).
+Retire standalone XP-11. Keep Agent usage and use Code for session history.
+Carry forward selected Auracle and HQ workflows. Include native apps, connections to independently hosted services and bundles such as the Arr stack.
+Plan for private apps through Anima commands. Reuse Hosting, Models and Code on eligible owned or rented resources.
+The request covers planning and research. It approves no contract change, public package distribution, rental or deployment.
+
+## R-833 — Bound the first catalogue overrides (H75)
+
+The operator approved this direction on 2026-12-11 (America/Los_Angeles), in the Hosting
+orchestration session. This is a decision for K10 and security review under OD-HOST-73 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+The first release can offer a loopback host TCP port, recipe-declared choices that create
+fresh application-owned volumes, and reviewed Boolean, integer and choice environment
+settings. Defaults apply wherever the operator leaves an option alone. Existing-volume
+selection and external secret references require separate ownership and credential contracts.
+On supported Linux system Docker, a signed-in operator can explicitly request a bounded
+read of current port, project and volume availability. Successful evidence applies to one
+exact plan for a short time. The read reserves nothing and starts no install. The worker
+rechecks availability before it applies the approved plan.
+
+## R-834 — Scope agent application history to exact bindings (H82)
+
+The operator approved this direction for contract and security review on 2026-12-11
+(America/Los_Angeles), in the Hosting orchestration session, for H82 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+An operator can grant one explicitly opted-in agent key read-only history for up to eight
+exact, currently managed application and machine pairs. Each grant expires. The hub rechecks
+the binding on every read. Output is limited to job state, timestamps and fixed reason codes.
+Actor names, logs and raw details stay with the operator. The requester can still follow its
+own approved job through the existing H65 receipt.
+
+## R-836 — Use operator handoff for a route DNS proof check (H111)
+
+The operator approved this direction for contract and security review on 2026-12-11
+(America/Los_Angeles), in the Hosting orchestration session, for H111 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+An opted-in agent can prepare a DNS proof check for one exact existing route and read its
+scoped result. Preparation makes no network call. The check requires a separately signed-in
+self-hosted operator to approve that exact route with a fresh one-use code. The check can
+update proof and may change serving when the route already meets its other requirements.
+Live checks and DNS writes require separate authorization.
+
+## R-835 — Bind the serving connection to the managed listener (H112)
+
+The operator decided the first-release scope for contract and security review on 2026-12-11
+(America/Los_Angeles), in the Hosting orchestration session, for H112 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+Serving requires a connection bound to the exact managed application deployment, container,
+machine and published port. Where a path can only check a port before dialing, the route
+remains pending until security review accepts an identity guarantee. Public consent retains
+the existing machine, application and port scope from R-828 for review. Private serving
+still requires trusted listener proof. Serving remains gated on contract and security review.
+## R-839 — Exact route removal handoff
+
+The operator chose “Approve the exact H113 contract and implementation” on a
+question card in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves [the exact H113 contract](../contracts/hosting-route-removal.md)
+under CON-001. An opted-in requester can prepare the four exact route identifiers
+and resume its scoped receipt. A separately signed-in self-hosted operator
+confirms the exact revision using a fresh one-use TOTP. Check the current
+requester, browser and original route before committing the route-owned local
+deletion, audit and replayable receipt together. Use disposable verification.
+The existing R-384 direct flow is separate. Hosted approval and discovery
+of inbound redirects require their own review.
+
+## R-841 — Optional modules in Extensions
+
+On 2026-12-11 the operator asked to put the [research council recommendations](research/extensions/self-hosting.md#research-council) in the plan.
+[Extensions](plans/extensions-plan.md#420-apps-and-optional-modules) groups related workflows under one app and keeps independent switches.
+Section 5.6 records all twelve workflows in review order. Start with Trips, Belongings and Gatherings.
+This records planning direction only. Existing contracts, deployment approvals and the base workflows keep their current status.

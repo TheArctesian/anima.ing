@@ -153,11 +153,19 @@
     line-height: var(--leading-tight);
   }
 
+  .meters.phone {
+    container-type: inline-size;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
   .phone .meter {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--border-focus);
   }
 
   .phone .name {
@@ -169,12 +177,34 @@
   }
 
   .phone .value {
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: var(--text-xs);
     white-space: nowrap;
   }
 
+  /* Stack the icon and value together when one line cannot fit the widest percentage. */
+  @container (width < 11rem) {
+    .phone .meter {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+    }
+  }
+
+  @container (width < 14.5rem) {
+    .phone:has(.meter:nth-child(4)) .meter {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+    }
+  }
+
+  @container (width < 19rem) {
+    .phone:has(.meter:nth-child(5)) .meter {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+    }
+  }
+
   .phone .track {
+    inline-size: 100%;
     grid-column: 1 / -1;
   }
 

@@ -52,9 +52,10 @@ impl RouteTool {
                 "anima_route_list",
                 Access::Read,
                 Effect::Reads,
-                "The routes of applications that the hub serves, of one application or of each: \
+                "List observed routes for one application or for the hub: \
                  web names, redirects and streams of TCP or UDP, public or private, with the \
-                 state of the proof of each name, what it waits for and its counts. A route is \
+                 state of the proof of each name, what it waits for and its counts. A pending \
+                 route is not serving. A route is \
                  added with `anima route add` or in the client, and removed with `anima route \
                  remove`; no API key changes one. Next: anima_route_get.",
             )
@@ -66,9 +67,9 @@ impl RouteTool {
                 "anima_route_get",
                 Access::Read,
                 Effect::Reads,
-                "One public name of an application with its state: the TXT record of its \
-                 proof, the end of its certificate and its counts. It holds no certificate \
-                 and no key.",
+                "One exact route with its access, target, DNS proof, serving blocker and \
+                 counters. A certificate expiry is present only when the hub observed it. \
+                 This result contains neither certificate material nor a key.",
             )
             .returns(&[("route", "object", ROUTE)]),
         }
