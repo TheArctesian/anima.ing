@@ -14,6 +14,7 @@ pub mod projects;
 pub mod storage;
 pub(crate) mod summary;
 pub mod updates;
+pub mod volume;
 
 use crate::failure::Failure;
 use crate::invocation::Invocation;
@@ -35,6 +36,8 @@ pub enum ContainerCommand {
     Images(storage::StorageArgs),
     /// List the volumes of a device, with the size of each and the space a clean-up can free.
     Volumes(storage::StorageArgs),
+    /// Show one exact volume and the consumer identities from the same storage read.
+    Volume(volume::VolumeArgs),
     /// Show Docker's disk usage, estimated reclaimable space, images and volumes for a device.
     Storage(storage::StorageArgs),
     /// List the networks of Docker on a device, with the containers on each.
@@ -70,6 +73,7 @@ impl ContainerCommand {
             Self::Apply(command) => command.run(invocation).await,
             Self::Images(args) => args.images(invocation).await,
             Self::Volumes(args) => args.volumes(invocation).await,
+            Self::Volume(args) => args.run(invocation).await,
             Self::Storage(args) => args.report(invocation).await,
             Self::Networks(args) => args.run(invocation).await,
             Self::Projects(args) => args.run(invocation).await,
