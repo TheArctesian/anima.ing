@@ -11510,7 +11510,7 @@ The fixture supplies estimates and scripted status replies. It makes no Docker c
 3. Make the fixture return one status failure. Check the existing receipt ID and the
    last observation, retry the read, and confirm the fixture saw only one submission.
    Check the reported terminal counts and the selected classes.
-## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
+## HT-393 — Compare a model variant on one machine in Anima Nightly
 
 Status: Open. Requirement: H96, FIT-004 and FIT-005.
 
@@ -11577,7 +11577,7 @@ the saved observation.
 3. Read the panel again, then close the row and open another managed
    application. Confirm that each panel shows its own saved record.
 
-## HT-NEW-h91rollbackreceipt — Review and follow one image rollback (H91)
+## HT-394 — Review and follow one image rollback (H91)
 
 Status: Open. Related: H91 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11595,7 +11595,7 @@ written by the newer version.
    `anima_application_back_status`. Confirm there was one job and the data
    written by the newer version remains in the test volume.
 
-## HT-NEW-h85directreview — Review and follow one Compose upload (H85)
+## HT-395 — Review and follow one Compose upload (H85)
 
 Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11814,21 +11814,6 @@ and Deploy Compose and compare the chosen device. With a disposable recorded
 apply, check that a receipt on the other device cannot expose the earlier-images
 action. Check that the action for an exact receipt on this machine names its
 own application. Stop before queuing either an apply or a rollback.
-## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
-
-Status: Open. Requirement: H96, FIT-004 and FIT-005.
-
-Use Anima Nightly with a test Hub that has a model with two recorded variants, a machine with reported hardware and a
-registered machine without a hardware report. The steps use reads.
-
-1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
-2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
-   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
-   with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
-3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
-   display clears the previous decision and both command surfaces return an empty fit array.
-4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
-   new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
 ### HT-NEW-h98discoveredmodels: Scan a machine and use one discovered model in place
 
 State: Open.
