@@ -6,7 +6,12 @@ use graphql_client::GraphQLQuery;
 use serde::Serialize;
 use uuid::Uuid;
 
-use crate::{failure::Failure, hub::Hub, invocation::Invocation, output::Table};
+use crate::{
+    failure::Failure,
+    hub::{Hub, scalars::DateTime},
+    invocation::Invocation,
+    output::Table,
+};
 
 #[derive(GraphQLQuery)]
 #[graphql(
@@ -72,7 +77,10 @@ pub(crate) async fn choices(hub: &Hub, after: Option<String>) -> Result<Choices,
     {
         if !repository.gone
             && !repository.left_out
-            && repository.access == hosting_repository_choices::RepositoryAccess::READY
+            && matches!(
+                repository.access,
+                hosting_repository_choices::RepositoryAccess::READY
+            )
         {
             unique.entry(repository.id).or_insert(repository.full_name);
         }
@@ -128,8 +136,8 @@ impl Repositories {
             let page = branches(&hub, id, self.after).await?;
             return invocation.output.data(&page, |page| {
                 let mut table = Table::record();
-                table.pair("Repository ID", &page.repository_id);
-                table.pair("Observed", &page.read.at);
+                table.pair("Repository ID", page.repository_id.as_str());
+                table.pair("Observed", page.read.at.as_str());
                 if page.read.stale {
                     table.pair(
                         "Freshness",
@@ -137,10 +145,10 @@ impl Repositories {
                     );
                 }
                 for branch in &page.branches {
-                    table.pair(&branch.name, &branch.sha);
+                    table.pair(&branch.name, branch.sha.as_str());
                 }
                 if let Some(cursor) = &page.next_cursor {
-                    table.pair("Next cursor", cursor);
+                    table.pair("Next cursor", cursor.as_str());
                 }
                 table
             });
@@ -149,10 +157,10 @@ impl Repositories {
         invocation.output.data(&page, |page| {
             let mut table = Table::record();
             for repository in &page.repositories {
-                table.pair(&repository.full_name, &repository.id);
+                table.pair(&repository.full_name, repository.id.as_str());
             }
             if let Some(cursor) = &page.next_cursor {
-                table.pair("Next cursor", cursor);
+                table.pair("Next cursor", cursor.as_str());
             }
             table
         })
