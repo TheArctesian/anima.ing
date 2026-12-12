@@ -185,12 +185,12 @@ pub(in crate::work::jobs) async fn installed_applications(
     let applications: Vec<Uuid> = sqlx::query_scalar(
         "SELECT app.application_id FROM jobs.application_machines app
          WHERE app.device_id = $1 AND app.application_id = ANY($2)
-           AND EXISTS (
+           AND (app.history_installed OR (app.history_legacy AND EXISTS (
                SELECT 1 FROM jobs.jobs applied WHERE applied.machine_id = app.device_id
                  AND applied.kind = 'host' AND applied.work_type = 'application_apply'
                  AND applied.state = 'done'
                  AND applied.parameters->>'application' = app.application_id::text
-           )",
+           )))",
     )
     .bind(device)
     .bind(candidates)
