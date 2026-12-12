@@ -98,6 +98,20 @@ enum KeyPermission {
   DEVICE_LEASE
   "Prepare and follow this key's own Hosting requests (H65)."
   HOSTING_REQUEST
+  "Read scoped history for verified application installations (H82)."
+  APPLICATION_HISTORY
+}
+
+input ApplicationHistoryScopeInput {
+  applicationId: ID!
+  deviceId: ID!
+  expiresAt: DateTime!
+}
+
+type ApplicationHistoryScope {
+  applicationId: ID!
+  deviceId: ID!
+  expiresAt: DateTime!
 }
 
 type ApiKey {
@@ -114,6 +128,8 @@ type ApiKey {
   expiresAt: DateTime!
   createdAt: DateTime!
   lastUsedAt: DateTime
+  "Original application and device scopes granted to this key (H82)."
+  applicationHistory: [ApplicationHistoryScope!]!
 }
 
 type ApiKeyCreated {
@@ -135,6 +151,8 @@ input ApiKeyInput {
   madeFor: MadeFor!
   "None when left out. VALIDATION on `permissions` when the scope is READ (R-335)."
   permissions: [KeyPermission!]! = []
+  "Exact verified applications and machines for an opted-in agent key (H82)."
+  applicationHistory: [ApplicationHistoryScopeInput!]
   "Required; at most one year from now (D-23)."
   expiresAt: DateTime!
 }
@@ -1412,6 +1430,20 @@ type ApplicationWorkItem {
 
 type ApplicationWorkConnection {
   nodes: [ApplicationWorkItem!]!
+  pageInfo: PageInfo!
+}
+
+type ApplicationHistorySummaryItem {
+  id: ID!
+  kind: ApplicationWorkKind!
+  state: WorkJobState!
+  reason: String
+  queuedAt: DateTime!
+  endedAt: DateTime
+}
+
+type ApplicationHistorySummaryConnection {
+  nodes: [ApplicationHistorySummaryItem!]!
   pageInfo: PageInfo!
 }
 
@@ -5554,6 +5586,8 @@ type Query {
   dockerPrune(id: ID!): DockerPruneRequest
   "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
+  "The bounded history of a currently granted application and machine pair (H82)."
+  applicationHistorySummary(applicationId: ID!, deviceId: ID!, first: Int = 20, after: String): ApplicationHistorySummaryConnection
   "The status of one adopted_apply. Null for an unknown ID."
   adoptedApply(id: ID!): AdoptedApplyRequest
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."

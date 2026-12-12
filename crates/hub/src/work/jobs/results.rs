@@ -106,6 +106,11 @@ const HOST_CAUSES: &[&str] = &[
     "no_container",
 ];
 
+/// A reason safe for the scoped application history projection.
+pub(super) fn public_host_cause(cause: &str) -> bool {
+    CAUSES.contains(&cause) || HOST_CAUSES.contains(&cause)
+}
+
 pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Option<WorkResult> {
     let wanted = match state {
         WorkState::Done => "succeeded",
@@ -129,7 +134,7 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
         return None;
     }
     let cause = result.cause.as_deref().map(|cause| {
-        if CAUSES.contains(&cause) || HOST_CAUSES.contains(&cause) {
+        if public_host_cause(cause) {
             cause.to_owned()
         } else {
             "unknown".to_owned()

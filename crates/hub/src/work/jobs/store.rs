@@ -236,12 +236,15 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
     .await?;
     if job.asked.work_type == WorkType::ApplicationApply && job.state.is_final() {
         application_files::clear(conn, job.id).await?;
+        if job.state == State::Done {
+            history::binding::installed(conn, job).await?;
+        }
     }
     if job.asked.work_type == WorkType::ApplicationRemove
         && job.state == State::Done
         && let (Some(application), Some(device)) = (removed_application(job), job.asked.machine)
     {
-        application_files::unbind(conn, application, device).await?;
+        history::binding::unbind(conn, job, (application, device)).await?;
     }
     Ok(())
 }

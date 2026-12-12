@@ -206,6 +206,8 @@ export type AgentUsageState =
   | 'TURNED_OFF';
 
 export type ApiKeyInput = {
+  /** Exact verified applications and machines for an opted-in agent key (H82). */
+  applicationHistory?: Array<ApplicationHistoryScopeInput> | null | undefined;
   /** Required; at most one year from now (D-23). */
   expiresAt: string;
   /** Required; it cannot change later (operator, 2026-11-13, LOG-012 to LOG-020; ruling number to be assigned) (LOG-015). */
@@ -235,6 +237,12 @@ export type ApplicationFollow =
   | 'AUTO'
   | 'PINNED'
   | 'REVIEW';
+
+export type ApplicationHistoryScopeInput = {
+  applicationId: string;
+  deviceId: string;
+  expiresAt: string;
+};
 
 export type ApplicationRemoveInput = {
   applicationId: string;
@@ -1133,6 +1141,8 @@ export type IssueCloseReason =
 
 /** A permission that an API key may hold beyond its scope (R-335). Only a login or browser token grants one, only to a key with the scope WRITE, and only when the key is made. */
 export type KeyPermission =
+  /** Read scoped history for verified application installations (H82). */
+  | 'APPLICATION_HISTORY'
   /** May hold a test device lease (R-724). Grant with a login or browser token. */
   | 'DEVICE_LEASE'
   /** May call setDevicePolicy (CAP-010). */

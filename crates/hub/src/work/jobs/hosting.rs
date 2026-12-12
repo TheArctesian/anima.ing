@@ -93,6 +93,7 @@ pub async fn enqueue_application_remove(
         let job = queued(removal_job(device, parameters), now);
         admit(&mut tx, &job, &asker.0, now).await?;
         store::insert(&mut tx, &job, None).await?;
+        store::history::binding::stamp(&mut tx, &job, (removal.application, device)).await?;
         trail::queued(&mut tx, &job, asker, now).await?;
         Ok(job)
     }

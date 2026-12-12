@@ -19,15 +19,18 @@ pub enum Permission {
     DeviceLease,
     /// Prepare and follow this key's own Hosting requests (H65).
     HostingRequest,
+    /// Read scoped history for verified application installations (H82).
+    ApplicationHistory,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
 /// is refused them as it is refused the roots of `API_KEY_REFUSED_ROOTS` (D-23).
-const GATED_ROOTS: [(&str, Permission); 4] = [
+const GATED_ROOTS: [(&str, Permission); 5] = [
     ("setDevicePolicy", Permission::DevicePolicy),
     ("hostingCapabilities", Permission::HostingRequest),
     ("prepareHostingRequest", Permission::HostingRequest),
     ("hostingRequest", Permission::HostingRequest),
+    ("applicationHistorySummary", Permission::ApplicationHistory),
 ];
 
 impl Permission {
@@ -37,6 +40,7 @@ impl Permission {
             Self::DevicePolicy => "DEVICE_POLICY",
             Self::DeviceLease => "DEVICE_LEASE",
             Self::HostingRequest => "HOSTING_REQUEST",
+            Self::ApplicationHistory => "APPLICATION_HISTORY",
         }
     }
 
@@ -46,6 +50,7 @@ impl Permission {
             "DEVICE_POLICY" => Some(Self::DevicePolicy),
             "DEVICE_LEASE" => Some(Self::DeviceLease),
             "HOSTING_REQUEST" => Some(Self::HostingRequest),
+            "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
             _ => None,
         }
     }

@@ -131,9 +131,11 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "hostingCapabilities",
   "prepareHostingRequest",
   "hostingRequest",
+  "applicationHistorySummary",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
+  "applicationHistorySummary",
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",

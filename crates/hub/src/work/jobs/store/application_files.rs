@@ -10,8 +10,8 @@ pub(in crate::work::jobs) async fn bind(
     device: DeviceId,
 ) -> Result<bool, Error> {
     sqlx::query(
-        "INSERT INTO jobs.application_machines (application_id, device_id)
-         VALUES ($1, $2) ON CONFLICT (application_id) DO NOTHING",
+        "INSERT INTO jobs.application_machines (application_id, device_id, history_known)
+         VALUES ($1, $2, true) ON CONFLICT (application_id) DO NOTHING",
     )
     .bind(application)
     .bind(device)
@@ -83,22 +83,6 @@ pub(in crate::work::jobs) async fn machine_of(
     .bind(application)
     .fetch_optional(conn)
     .await?)
-}
-
-/// After a removal that ended well, the application can be installed on any machine again.
-pub(super) async fn unbind(
-    conn: &mut PgConnection,
-    application: Uuid,
-    device: DeviceId,
-) -> Result<(), Error> {
-    sqlx::query(
-        "DELETE FROM jobs.application_machines WHERE application_id = $1 AND device_id = $2",
-    )
-    .bind(application)
-    .bind(device)
-    .execute(conn)
-    .await?;
-    Ok(())
 }
 
 /// What a queued apply publishes (HOST-008): its services and its ports past the machine.
