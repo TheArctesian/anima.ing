@@ -16,8 +16,10 @@
   <h3>Variant files</h3>
   <dl>
     <dt>Address</dt><dd><code>{variant.address}</code></dd>
-    <dt>Source repository</dt><dd>{variant.sourceRepository}</dd>
-    {#if selected !== undefined}<dt>Revision</dt><dd><code>{selected.revision}</code></dd>{/if}
+    {#if selected !== undefined}
+      <dt>Source repository</dt><dd>{selected.sourceRepository}</dd>
+      <dt>Revision</dt><dd><code>{selected.revision}</code></dd>
+    {/if}
   </dl>
   {#if manifest.status === 'loading' || manifest.status === 'idle'}
     <LoadingState label="Reading variant files" />

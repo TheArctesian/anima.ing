@@ -12,7 +12,6 @@ const variant = (tag: string, sizeBytes: number, format: 'GGUF' | 'MLX' = 'GGUF'
   tag,
   format,
   quantisation: tag.split('-').pop() ?? '',
-  sourceRepository: QWEN_SOURCE,
   sizeBytes,
 });
 
@@ -24,7 +23,6 @@ export const QWEN: LibraryModel = {
   capabilities: ['CHAT', 'TOOLS', 'IMAGE_UNDERSTANDING'],
   licence: 'Apache-2.0',
   publisher: 'Qwen',
-  sourceRepositories: [QWEN_SOURCE],
   aliases: ['coder'],
   variants: [variant('8b-q8_0', 8.1e9), variant('8b-q4_k_m', 4.7e9), variant('8b-4bit', 4.3e9, 'MLX')],
 };
@@ -37,15 +35,15 @@ export const LLAMA: LibraryModel = {
   capabilities: ['CHAT'],
   licence: null,
   publisher: 'Meta',
-  sourceRepositories: [LLAMA_SOURCE],
   aliases: [],
-  variants: [{ address: 'llama3.3:70b-q4_k_m', tag: '70b-q4_k_m', format: 'GGUF', quantisation: 'Q4_K_M', sourceRepository: LLAMA_SOURCE, sizeBytes: 42e9 }],
+  variants: [{ address: 'llama3.3:70b-q4_k_m', tag: '70b-q4_k_m', format: 'GGUF', quantisation: 'Q4_K_M', sizeBytes: 42e9 }],
 };
 
-const manifest = (model: LibraryModel): ModelManifest => ({
+const manifest = (model: LibraryModel, sourceRepository: string): ModelManifest => ({
   name: model.name,
   variants: model.variants.map((entry, index) => ({
     address: entry.address,
+    sourceRepository,
     revision: 'a'.repeat(40),
     files: [{
       path: `${entry.tag}.${entry.format.toLowerCase()}`,
@@ -56,7 +54,7 @@ const manifest = (model: LibraryModel): ModelManifest => ({
 });
 
 export const LIBRARY = [LLAMA, QWEN] as const;
-export const MANIFESTS = { [LLAMA.name]: manifest(LLAMA), [QWEN.name]: manifest(QWEN) };
+export const MANIFESTS = { [LLAMA.name]: manifest(LLAMA, LLAMA_SOURCE), [QWEN.name]: manifest(QWEN, QWEN_SOURCE) };
 
 type Shape = Pick<ModelFit, 'state'> & Partial<ModelFit>;
 

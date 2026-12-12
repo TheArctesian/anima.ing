@@ -14,14 +14,12 @@ const LIBRARY = graphql(`
       capabilities
       licence
       publisher
-      sourceRepositories
       aliases
       variants {
         address
         tag
         format
         quantisation
-        sourceRepository
         sizeBytes
       }
     }
@@ -35,6 +33,7 @@ const MODEL = graphql(`
       name
       variants {
         address
+        sourceRepository
         revision
         files { path sizeBytes sha256 }
       }
