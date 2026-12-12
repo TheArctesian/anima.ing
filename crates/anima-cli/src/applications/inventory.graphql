@@ -1,0 +1,11 @@
+query ApplicationInventory($deviceId: ID!) {
+  containers(deviceId: $deviceId) {
+    id
+    name
+    state
+    health
+    managedApplicationId
+    composeProject
+    composeProjectState
+  }
+}

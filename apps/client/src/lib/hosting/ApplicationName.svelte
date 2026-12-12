@@ -1,15 +1,16 @@
 <script lang="ts">
   import BrandMark from '$lib/brands/BrandMark.svelte';
+  import InventorySummaryLink from '$lib/containers/summary/InventorySummaryLink.svelte';
   import type { ApplicationRow } from './list';
 
   /**
    * The first cell of a row of Applications (HSE-002): the mark of its program (HSE-020), its name, which opens an
    * application of several containers, Not managed, and what it is.
    */
-  const { row, open, ontoggle }: { row: ApplicationRow; open: boolean; ontoggle: () => void } = $props();
-  const opens = $derived(row.containers.length > 1 || row.what === 'Compose project');
+  const { row, machineId, open, ontoggle }: { row: ApplicationRow; machineId: string; open: boolean; ontoggle: () => void } = $props();
+  const opens = $derived(row.grouped);
   const containers = $derived(`${String(row.containers.length)} container${row.containers.length === 1 ? '' : 's'}`);
-  const what = $derived(row.what === 'Compose project' ? `Compose project · ${containers}` : row.what);
+  const what = $derived(row.grouped ? `${row.what} · ${containers}` : row.what);
 </script>
 
 <span class="who">
@@ -17,7 +18,9 @@
   <span>
     {#if opens}
       <button type="button" class="open" aria-expanded={open} onclick={ontoggle}><span aria-hidden="true">{open ? '▾' : '▸'}</span> {row.name}</button>
-    {:else}<span class="lone">{row.name}</span>{/if}
+    {:else if row.containers[0] !== undefined}
+      <span class="lone"><InventorySummaryLink machine={machineId} container={row.containers[0].id} name={row.name} title={row.selectionId} /></span>
+    {:else}<span class="lone" title={row.selectionId}>{row.name}</span>{/if}
     <span class="mark">{row.managedApplicationId === null ? 'Not managed' : 'Managed'}</span> <span class="sub">{what}</span>
   </span>
 </span>

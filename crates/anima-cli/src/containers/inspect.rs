@@ -2,11 +2,12 @@
 //! never a value, refuses an API key (D-23), and no MCP tool returns them (MCP-004).
 
 use super::documents::{ContainerInspect, container_inspect};
-use super::logs::identifier;
+use super::{logs::identifier, summary};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::text::enum_name;
 use crate::output::{Cell, Table};
+use serde_json::json;
 
 type Detail = container_inspect::ContainerInspectContainerDetail;
 
@@ -16,6 +17,9 @@ pub struct InspectArgs {
     device: String,
     /// The container: its exact name, or 12 to 64 digits of its identifier.
     container: String,
+    /// Return basic inventory. Pass the exact device ID and full container ID.
+    #[arg(long)]
+    summary: bool,
 }
 
 impl InspectArgs {
@@ -26,6 +30,14 @@ impl InspectArgs {
     /// key, or when the device cannot be read.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
+        if self.summary {
+            let observed = summary::read(&hub, &self.device, &self.container).await?;
+            return invocation
+                .output
+                .data(&json!({ "summary": observed }), |_| {
+                    summary::table(observed.as_ref())
+                });
+        }
         let container_id = identifier(&hub, &self.device, &self.container).await?;
         let variables = container_inspect::Variables {
             device_id: crate::devices::get::resolve(&hub, &self.device).await?,

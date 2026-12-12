@@ -11469,3 +11469,19 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-NEW-h79inventorysummary — Container inventory from Anima Nightly (H79)
+
+Status: Open. Related: H79 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+Use Anima Nightly with the H79 client and an isolated matching test Hub. Use a disposable
+container that is already present in Docker inventory. Give it a known image and published port.
+
+1. In Hosting open Applications and select the exact container name. Expected: the normal sidebar
+   stays available and the summary shows the observed state, health, creation time and reported port.
+2. Open Container references and compare the full container ID and device ID to the ordinary
+   inventory. Compare the summary with `containers inspect --summary` and `anima_container_inspect`.
+3. Use Back to machine. Expected: the existing Details action is still in its usual row location.
+   For a fixture key, verify a full-detail request still receives the existing refusal.
+
+Result: Open.

@@ -12,7 +12,7 @@ const CLOSED: &[&str] = &[
     "anima_container_log",
     "anima_container_logs",
     "anima_container_detail",
-    "anima_container_inspect",
+    "anima_container_inspect_full",
     "anima_container_prune",
     "anima_route_add",
 ];
