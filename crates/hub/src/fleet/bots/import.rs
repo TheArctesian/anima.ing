@@ -32,8 +32,14 @@ pub const MOST_FILES: usize = 200;
 pub const MOST_FILE_BYTES: usize = 256 * 1024;
 /// The most bytes of all the files of one import.
 pub const MOST_BYTES: usize = 900 * 1024;
-/// The most drafts of one import: a profile can hold many jobs.
-const MOST_DRAFTS: usize = 200;
+/// The most drafts of one import: a profile can hold many jobs. A reader takes at most this many
+/// jobs or schedules of one file, so a list of many empty jobs cannot copy the soul of a profile
+/// into each one before the limit holds (TH224, finding 1).
+pub(super) const MOST_DRAFTS: usize = 200;
+
+/// The most names of fields that stay behind for one draft; past it, one entry says that more
+/// stay behind (TH224, finding 4).
+const MOST_LEFT_OUT: usize = 100;
 
 /// Why the files of an import are refused before any is read. Fixed words: never a path or a
 /// byte of a file.
@@ -93,6 +99,23 @@ pub fn preview(source: Source, files: Vec<SourceFile>) -> Preview {
     Preview { drafts, skipped }
 }
 
+/// Each name once, in the order of the source, at most [`MOST_LEFT_OUT`] of them and then "more
+/// fields". A set keeps the time linear for a file of many thousand keys.
+fn distinct_names(names: Vec<String>) -> Vec<String> {
+    let mut seen = BTreeSet::new();
+    let mut kept = Vec::new();
+    for name in names {
+        if kept.len() == MOST_LEFT_OUT {
+            kept.push("more fields".to_owned());
+            break;
+        }
+        if seen.insert(name.clone()) {
+            kept.push(name);
+        }
+    }
+    kept
+}
+
 /// A draft from what a reader found: control characters removed, the length checked, and a
 /// valid name that no other draft of this import has.
 fn finish(found: Found, taken: &mut BTreeSet<String>, made: usize) -> Result<Draft, Skip> {
@@ -113,12 +136,7 @@ fn finish(found: Found, taken: &mut BTreeSet<String>, made: usize) -> Result<Dra
         return Err(Skip::new(&found.origin, "no instructions"));
     }
     let name = names::unique(&names::bot_name(&found.name), taken);
-    let mut left_out = Vec::new();
-    for field in found.left_out {
-        if !left_out.contains(&field) {
-            left_out.push(field);
-        }
-    }
+    let left_out = distinct_names(found.left_out);
     let events: BTreeSet<_> = found.events.into_iter().collect();
     Ok(Draft {
         origin: found.origin,
