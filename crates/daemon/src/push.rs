@@ -201,7 +201,7 @@ impl Pusher {
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
-            Event::Containers(sample) => self.containers = Some(sample),
+            Event::Containers(sample) => self.replace_containers(sample),
             Event::Distribution(id) => self.announced.distribution = Some(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]

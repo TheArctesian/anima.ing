@@ -24,11 +24,14 @@ async fn r820_retries_only_the_latest_container_sample_until_accepted_or_malform
     feed(&mut rig, 1, 3);
     rig.pusher.accept(sample(20, 20));
     rig.pusher.accept(sample(30, 30));
+    rig.pusher.accept(sample(30, 31));
+    rig.pusher.accept(sample(20, 21));
     rig.pusher.push_due(at(40)).await;
     rig.pusher.push_due(at(60)).await;
     feed(&mut rig, 7, 1);
     rig.pusher.push_due(at(80)).await;
     feed(&mut rig, 9, 1);
+    rig.pusher.accept(sample(200, 200));
     rig.pusher.accept(sample(90, 90));
     rig.pusher.push_due(at(100)).await;
     feed(&mut rig, 11, 1);
