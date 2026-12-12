@@ -1,3 +1,4 @@
+import { readDeviceNames } from '$lib/devices/address/api';
 import { graphql } from '$lib/hub/generated';
 import type { HostingLibraryQuery, HostingLibraryModelQuery, HostingModelFitsQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -70,6 +71,15 @@ export type LibraryModel = HostingLibraryQuery['libraryModels'][number];
 export type LibraryVariant = LibraryModel['variants'][number];
 export type ModelManifest = NonNullable<HostingLibraryModelQuery['libraryModel']>;
 export type ModelFit = HostingModelFitsQuery['modelFits'][number];
+export interface FitMachine {
+  readonly id: string;
+  readonly name: string;
+}
+export interface FitRequest {
+  readonly address: string;
+  readonly deviceId: string;
+  readonly contextTokens: number;
+}
 
 /** What the Library of Hosting asks of the hub; its store and tests take this. */
 export interface LibraryCalls {
@@ -80,6 +90,10 @@ export interface LibraryCalls {
   model(name: string): Promise<HubResult<ModelManifest | null>>;
   /** The fit of each variant of `model` on each machine, at `context` tokens or the default. */
   fits(model: string, context: number | null): Promise<HubResult<readonly ModelFit[]>>;
+  /** All registered machines eligible as estimate targets, including those without recent hardware data. */
+  fitMachines(): Promise<HubResult<readonly FitMachine[]>>;
+  /** Read the fit of one concrete variant on a selected machine. */
+  compareFit(request: FitRequest): Promise<HubResult<ModelFit | null>>;
   /** Asks one machine to download one variant name:tag (PULL-001). */
   pull(deviceId: string, address: string): Promise<HubResult<unknown>>;
 }
@@ -100,6 +114,17 @@ export function libraryApi(hub: Pick<Hub, 'request'>): LibraryCalls {
     fits: async (model, context) => {
       const result = await hub.request(FITS, { model, filter: { contextTokens: context } });
       return result.ok ? { ok: true, value: result.value.modelFits } : result;
+    },
+    fitMachines: () => readDeviceNames(hub),
+    compareFit: async ({ address, deviceId, contextTokens }) => {
+      const result = await hub.request(FITS, { model: address, filter: { deviceId, contextTokens } });
+      if (!result.ok) return result;
+      const [fit, ...other] = result.value.modelFits;
+      if (fit === undefined) return { ok: true, value: null };
+      if (other.length > 0 || fit.address !== address || fit.place.id !== deviceId) {
+        return { ok: false, error: { code: 'malformed', message: 'The hub returned a different variant or machine.' } };
+      }
+      return { ok: true, value: fit };
     },
     pull: async (deviceId, address) => copies.pull(deviceId, address),
   };

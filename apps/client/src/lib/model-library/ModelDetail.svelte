@@ -5,6 +5,7 @@
   import { formatBytes } from '$lib/metrics/units';
   import type { LibraryModel } from './api';
   import FitBadge from './FitBadge.svelte';
+  import CompareFit from './CompareFit.svelte';
   import { capabilityWords, shortParameters, shortTokens } from './fit';
   import PublisherMark from './PublisherMark.svelte';
   import type { Context, LibraryStore } from './store.svelte';
@@ -115,7 +116,10 @@
       {/each}
     </ul>
   {/if}
-  {#if variant !== undefined}<VariantFiles {store} {variant} />{/if}
+  {#if variant !== undefined}
+    <CompareFit {store} address={variant.address} />
+    <VariantFiles {store} {variant} />
+  {/if}
   <p class="aside note">An estimate from the size, the layers and the memory that each machine reports, with the memory share of its policy. The machine checks again when it loads the model.</p>
 </section>
 

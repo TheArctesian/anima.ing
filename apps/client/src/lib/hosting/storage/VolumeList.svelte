@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import HostingToolbar from '../toolbar/HostingToolbar.svelte';
+  import DockerUsage from './DockerUsage.svelte';
   import type { VolumeStore } from './store.svelte';
   import { volumeGroups, volumePills } from './volumes';
 
@@ -8,7 +10,7 @@
    * HSE-015, stage 1: the volumes of all machines in one list, one group for each machine as in Applications (HSE-002),
    * read only. A volume that no container uses is marked. Stage 2 adds the actions of a volume.
    */
-  const { store }: { store: VolumeStore } = $props();
+  const { store, machineDetail = false }: { store: VolumeStore; machineDetail?: boolean } = $props();
 
   const groups = $derived(volumeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, sort: store.sort.value }));
 </script>
@@ -18,7 +20,6 @@
 {:else}
   <HostingToolbar find="Find a volume" bind:search={store.search} pills={volumePills(store.places)} bind:pill={store.show} machines={store.places} bind:machine={store.machine}
     sorts={store.sort.choices} bind:sort={store.sort.value} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
-  <p class="note">The volumes that Docker keeps on each machine. Anima changes none of them yet, so each row is read only.</p>
   <table>
     <caption>The volumes of each machine</caption>
     <thead>
@@ -28,12 +29,17 @@
       <tbody>
         <tr class="group">
           <th scope="rowgroup" colspan="3">
-            <span class="name">{group.name}</span>
+            {#if machineDetail}
+              <span class="name">{group.name}</span>
+            {:else}
+              <a class="name" href={resolve('/hosting/machines/[machine]', { machine: group.id })}>{group.name}</a>
+            {/if}
             {#if group.empty}· No volumes{/if}
             <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
             {#if group.status === 'ready' && !group.empty}<span class="summary">{group.summary}</span>{/if}
             {#if group.status === 'loading'}<span class="summary">Reading…</span>{/if}
             {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
+            {#if group.status === 'ready'}<DockerUsage usage={group.usage} images={group.images} expanded={machineDetail} />{/if}
           </th>
         </tr>
         {#each group.rows as row (row.key)}
@@ -49,12 +55,6 @@
 {/if}
 
 <style>
-  .note {
-    margin: var(--space-2) 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
   table {
     inline-size: 100%;
     table-layout: fixed;

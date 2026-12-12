@@ -112,3 +112,132 @@ async fn h93_library_detail_agrees_on_the_pinned_variant_files() {
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
 }
+
+const TARGET: &str = "0190a000-0000-7000-8002-000000000002";
+const FIT_CONTEXT: &str = "40960";
+
+fn estimate(state: &str, placement: Option<&str>, reason: &str) -> Value {
+    let measured = placement.is_some();
+    json!({
+        "variant": "8b-q4_k_m", "address": ADDRESS,
+        "place": { "kind": "MACHINE", "id": TARGET, "name": "pop-os" },
+        "state": state, "placement": placement, "backend": placement.map(|kind| {
+            if kind == "CPU" { "cpu" } else { "cuda" }
+        }),
+        "contextTokens": measured.then_some(32768),
+        "largestContext": (state == "REDUCED_CONTEXT").then_some(12288), "sizeBytes": BYTES,
+        "neededBytes": measured.then_some(5_200_000_000.0),
+        "usableBytes": measured.then_some(6_000_000_000.0),
+        "reason": reason
+    })
+}
+
+async fn compare_fit(expected: &Value) {
+    let hub = hub().await;
+    hub.answer("ModelFits", data(json!({ "modelFits": expected })));
+    let command = anima(
+        &hub,
+        &[
+            "model",
+            "fit",
+            ADDRESS,
+            "--device",
+            TARGET,
+            "--context-tokens",
+            FIT_CONTEXT,
+            "--json",
+        ],
+    )
+    .await;
+    assert_eq!(command.code, 0, "{command:?}");
+    assert_eq!(&command.json(), expected);
+    let (mut session, _) = Desk::new().start(&hub, API_KEY, &[]).await;
+    let result = session
+        .call(
+            "anima_model_fit",
+            json!({ "model": ADDRESS, "device": TARGET, "context": 40960 }),
+        )
+        .await;
+    assert_eq!(result["isError"], false, "{result}");
+    assert_eq!(&result["structuredContent"]["fits"], expected);
+    let sent = hub.seen();
+    assert!(sent.iter().all(|entry| {
+        matches!(
+            entry.operation.as_str(),
+            "Me" | "KeyPermissions" | "ModelFits"
+        )
+    }));
+    let fits: Vec<_> = sent
+        .iter()
+        .filter(|entry| entry.operation == "ModelFits")
+        .collect();
+    assert_eq!(fits.len(), 2);
+    for read in fits {
+        assert_eq!(
+            read.variables,
+            json!({
+                "model": ADDRESS, "filter": { "deviceId": TARGET, "contextTokens": 40960 }
+            })
+        );
+    }
+    let (printed, stderr) = session.finish().await;
+    assert_protocol_only(&printed, &stderr, API_KEY);
+}
+
+#[tokio::test]
+async fn h96_selected_model_fit_preserves_the_hub_evaluation_across_cli_and_mcp() {
+    for (state, placement, reason) in [
+        (
+            "FITS",
+            Some("PARTIAL"),
+            "Fits with part of the model in the system memory.",
+        ),
+        ("FITS", Some("CPU"), "Fits in system memory on the CPU."),
+        (
+            "TOO_LARGE",
+            Some("CPU"),
+            "Needs more memory than the policy allows.",
+        ),
+        (
+            "UNKNOWN",
+            None,
+            "The model files do not give the layer shape.",
+        ),
+    ] {
+        compare_fit(&json!([estimate(state, placement, reason)])).await;
+    }
+    compare_fit(&json!([])).await;
+}
+
+#[tokio::test]
+async fn h96_model_fit_uses_the_named_hub_and_the_numeric_estimate_context() {
+    let current = FakeHub::start().await;
+    let named = FakeHub::start().await;
+    named.answer("ModelFits", data(json!({ "modelFits": [] })));
+    let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
+    for (name, hub) in [("current", &current), ("named", &named)] {
+        let result = anima.run(&["context", "add", name, &hub.origin]).await;
+        assert_eq!(result.code, 0, "{result:?}");
+    }
+    let result = anima
+        .run(&[
+            "model",
+            "fit",
+            ADDRESS,
+            "--device",
+            TARGET,
+            "--context",
+            "named",
+            "--context-tokens",
+            FIT_CONTEXT,
+            "--json",
+        ])
+        .await;
+    assert_eq!(result.code, 0, "{result:?}");
+    assert_eq!(result.json(), json!([]));
+    assert!(current.seen().is_empty());
+    let seen = named.seen();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].operation, "ModelFits");
+    assert_eq!(seen[0].variables["filter"]["contextTokens"], 40960);
+}
