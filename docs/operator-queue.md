@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (367)
+## 4. Checks that only the operator can do (368)
 
 | Check | What |
 | --- | --- |
@@ -559,6 +559,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-394 | Review and follow one image rollback (H91) |
 | HT-395 | Review and follow one Compose upload (H85) |
 | HT-NEW-threadtree | A real Claude Code and Codex thread starts, messages, reads and stops a child (TH80, TH82) |
+| HT-NEW-threadlimits | A real tree waits at its limit, and each turn of a child reports to its parent (TH83, TH84) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

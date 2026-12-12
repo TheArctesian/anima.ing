@@ -11537,9 +11537,11 @@ signed in, and a test Git repository.
    different agent and not trusted, the sender, the receiver, the turn, the kind, and the text
    inside `<anima-letter-...>` fences. `anima agents tree letters <child>` lists the letter as
    delivered, once.
-3. Ask the child (in its own thread): "Send a report to your parent: done." Then ask the parent:
-   "Read the state and the last report of your child." Expected: the parent gets the state and
-   the report in its envelope, and no entries of the transcript of the child.
+3. Let the child end its turn. Then ask the parent: "Read the state and the last report of your
+   child." Expected: the parent gets the state and the report in its envelope, and no entries of
+   the transcript of the child. (TH84: the report goes by itself at the end of each turn of the
+   child; a report that the child sends with the tool is refused. HT-NEW-threadlimits checks the
+   form of the report.)
 4. Ask the parent: "Start a child in Full access in the folder /tmp." Expected: the start is
    refused, and the parent thread shows a notice that Anima refused a call of a tool of its tree.
    Repeat with a parent in the mode Ask and a child in Full access: refused in the same way.
@@ -11553,3 +11555,50 @@ signed in, and a test Git repository.
 8. Ask the parent to send more than 20 messages to the child in a few minutes. Expected: the
    root of the tree shows that it needs you, `anima agents tree show` says why, and the held
    letters wait. `anima agents tree release <root>` lets them go.
+
+## HT-NEW-threadlimits — A real tree waits at its limit, and each turn of a child reports to its parent (TH83, TH84)
+
+Status: Open. Requirement: THR-068, THR-071, THR-110, THR-114, THR-200 to THR-202 of
+[the agent threads proposal](proposals/agent-threads.md), R-NEW-threadtree, R-290.
+
+Built: a start of a child that would pass the guidance of THR-114 (depth 3, 5 children of one
+thread, 10 threads at one time; then 5, 10, 15 and each step two times more) waits in the runner
+record and holds the tree in "Needs you" with the limit and the warning. Only the person answers:
+`anima agents tree raise <thread>` or `anima agents tree keep <thread>`, or the soft-limit dialog
+of Code. Each completed turn of a child posts one report to its parent, known by the child and the
+turn, with a line of the runner before the fence: "done (checked)", "done (claimed)" with the
+checks that did not pass, or "not done". The checks of done of a brief (`done` of
+`anima_thread_start`) are a file that holds a text, a branch that is merged, a commit after a base,
+and the approval of the person (`anima agents tree approve <child>`). A check of the checks of a
+pull request says "not checked" on this computer. The code is in
+crates/daemon/src/threads/runner/tree_tools (limits.rs, reports.rs, checks.rs) and
+crates/agent-threads/src/tree (done.rs, report.rs). The tests use a synthetic Codex with the real
+holder and stdio adapter. They do not run a real Claude Code or Codex, a real model, or the dialog
+in a window of the operating system.
+
+Use the computer and the test Git repository of HT-NEW-threadtree.
+
+1. Start a Claude Code thread in Full access from Code. Ask it: "Start 6 Codex children, each in
+   the folder of this thread, with the brief: say hello." Expected: five children start. The
+   sixth does not: the parent gets an answer that it waits for the person, the root shows that it
+   needs you, and Code opens the dialog Soft limit with the words "an agent asked for more than 5
+   children of one thread." and the warning about cyberpsychosis.
+2. Select Raise the limit. Expected: the sixth child starts, the parent gets the notice "The person
+   raised the limit; the child that waited starts.", and `anima agents tree show` no longer shows the hold. In a
+   terminal, `anima agents tree raise <root>` with nothing waiting prints the limits 10, 20, 30
+   after a second yes.
+3. Ask the parent to start one more child past the new limit, then run
+   `anima agents tree keep <root>`. Expected: no child starts, the parent gets the notice "The
+   person kept the limit: the child that waited was not started.", and the hold goes away.
+4. Ask the parent of step 1: "Start a Codex child in a new worktree with the brief: write
+   proof.txt with the word hello; done when proof.txt holds hello and a person approved." with
+   `done` checks file_holds and person_approved. Let the child end its turn. Expected:
+   `anima agents tree letters <root>` lists one report of turn 1 from the child, and its column
+   CHECKED says "done (claimed): a person approved: failed, ..." when the child said that it is
+   done, or "not done" when it did not.
+5. Run `anima agents tree approve <child>`, then send the child "check again" from Code. Expected:
+   the report of turn 2 says "done (checked): proof.txt holds the given text; a person approved",
+   and the parent sees that line before the fence of the letter, outside the text of the child.
+6. Stop the parent, send the child one more prompt, quit the runner and start it again. Expected:
+   `anima agents tree letters <root>` shows the reports of turns 1, 2 and 3 once each, never a
+   number again; the report of turn 3 waits until you start the parent.
