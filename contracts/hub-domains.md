@@ -281,6 +281,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `sources` (R-261; K-E1 Section 7b, adds) | `access` | `operator_only` on `connectDawarich`, which joins `API_KEY_REFUSED_ROOTS` (it takes a secret) |
 | `containers` (R-149; R-150 adds) | `access` | the `Authenticated` guard on `containers`, `containerLog`, `containerDetail`, `containerStorage`, `containerNetworks`, `containerImageUpdates`, `composeFileCheck` and `composeFromDockerRun`; `containerLog` and `containerDetail` join `API_KEY_REFUSED_ROOTS` (a log, a command or a label can hold a secret) |
 | `containers` (AnimaOS Hosting, adds) | `events`, `jobs` | operator context for queueing, readback of container actions and Compose applies, and matching Docker inventory to completed applies |
+| `containers` (H10, HOST-018, R-NEW-h10containerusageadapter) | `metrics` | `metrics::current_container_usage` only. Read the selected device after the existing authorized Docker inventory succeeds, only when `Container.use` is selected and inventory contains rows. Match exact full container IDs. |
 | `projects` (AnimaOS source builds, adds) | `jobs` | queue and read a source build for the selected project repository and commit |
 | `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry`, `hardwareProfiles` (R-786) and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
 
@@ -602,6 +603,10 @@ pub async fn daemon_versions(db: &Db, devices: &[DeviceId]) -> Result<HashMap<De
 pub async fn daemon_needs(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, DaemonNeed>, Error>;
 /// (MET-032) The batteries each device's daemon last listed, by name; no entry when it has none.
 pub async fn batteries(db: &Db, devices: &[DeviceId]) -> Result<HashMap<DeviceId, Vec<Battery>>, Error>;
+/// (H10, HOST-018, R-NEW-h10containerusageadapter) The latest authorized device observation.
+/// Called only by the containers GraphQL adapter under the existing inventory guard.
+/// Current means Hub receipt in [now - 90 seconds, now]; the batch retains daemon sample time.
+pub(crate) async fn current_container_usage(db: &Db, device: DeviceId, now: DateTime<Utc>) -> Result<Option<daemon_core::wire::ContainerUsageBatch>, Error>;
 ```
 
 ## agent_threads (TH21)

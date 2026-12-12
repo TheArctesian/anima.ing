@@ -578,6 +578,12 @@ The model key (L1-9, [model-request Section 3.1](../../contracts/compute/model-r
 `anima_container_list` (read, tool set `devices`) gives the Docker containers of one device
 (HOST-001, R-149). No tool returns the log of a container: a log can hold a secret (MCP-004), so
 `containerLog` is closed to every API key and only `anima containers logs` reads it.
+`anima containers list --usage` and `anima_container_list` with `usage: true` give the latest
+CPU and memory observation and sample time for each row of the exact device inventory (HOST-018,
+R-820). This view returns only container ID, name and the typed observation. A null observation
+means there is no current sample for that row. A present observation can omit CPU or the memory
+limit. The ordinary inventory response stays the same.
+
 `anima containers volume <device> <volume> --json` and `anima_container_volume` (H105, read,
 `devices`) agree on the exact reported volume and its consumer IDs. The nullable `volume`
 contains Docker's reported fields plus `useState` and `consumerEvidence`. The count and
