@@ -229,7 +229,7 @@ async fn wait_for_enrolment_check(pool: &PgPool, lock_pid: i32) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn w7_a_live_offer_gives_no_repository_token_without_a_confirmed_device_key(pool: PgPool) {

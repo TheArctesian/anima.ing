@@ -14,7 +14,7 @@ use crate::daemon::harness::{DOCKER_HOST, PERMITTED};
 use fixture::RequestRow;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h75_only_the_current_signed_probe_receipt_replays(pool: PgPool) {
@@ -40,7 +40,7 @@ async fn h75_only_the_current_signed_probe_receipt_replays(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h75_sealed_file_survives_daemon_expiry_during_signed_body(pool: PgPool) {

@@ -36,7 +36,7 @@ fn code(reply: &Value) -> &Value {
     &reply["errors"][0]["extensions"]["code"]
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_commit_of_the_default_branch_of_a_public_repository_is_queued_once(pool: PgPool) {
     let kit = kit(&pool).await;
     let account = kit.connect().await;
@@ -102,7 +102,7 @@ async fn a_commit_of_the_default_branch_of_a_public_repository_is_queued_once(po
     assert_eq!(other["data"]["jobs"]["nodes"], json!([]));
 }
 
-#[sqlx::test(migrations = "./migrations")]
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn a_project_holds_at_most_four_open_desktop_builds(pool: PgPool) {
     let kit = kit(&pool).await;
     let account = kit.connect().await;
