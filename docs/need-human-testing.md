@@ -622,6 +622,7 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 ### HT-170-code-handoff: shared Code threads on a phone (TH50, TH51)
 
 - State: Open.
+- On an opted-in test computer, disconnect the hub before starting an Anima thread in a permitted folder. Complete one turn, restart the runner and reconnect. Check on the phone and with `anima code hub-thread` that the prompt and reply appear once. Restart again and check that the next live prompt follows without duplicates. Repeat with an excluded folder and with sharing off. Neither test may send content.
 - On iOS and Android, sign in as the operator and open the shared Anima-started desk thread in Code. Check that it shows the computer, project, agent and state. Open it and check that recent prompts and replies display in order.
 - Background the app or interrupt its connection. On its computer, send another prompt to that same thread and reach an approval request. Return to the same thread on the phone. Check that the new reply appears once and the request shows what it asks. Answer on the computer and check that the request clears on the phone.
 - Start a fresh thread through Anima at the desk on a computer with transcript sharing off. Open it on the phone. Check that its summary appears and the phone has no shared messages.
