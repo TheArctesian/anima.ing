@@ -43,6 +43,8 @@ pub enum Access {
     Permitted(KeyPermission),
     /// Reads allowed only for a signed-in operator or a key holding this permission.
     PermittedRead(KeyPermission),
+    /// Reads offered only to an API key holding this permission.
+    KeyRead(KeyPermission),
 }
 
 /// K1 `KeyPermission`: what an API key may hold beyond its scope (R-335).
@@ -54,6 +56,8 @@ pub enum KeyPermission {
     DeviceLease,
     /// Preparing and reading scoped Hosting requests (H65).
     HostingRequest,
+    /// Scoped work history for verified managed application bindings (H82).
+    ApplicationHistory,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).
@@ -68,7 +72,7 @@ impl Access {
     #[must_use]
     pub const fn kind(self) -> Kind {
         match self {
-            Self::Read | Self::PermittedRead(_) => Kind::Read,
+            Self::Read | Self::PermittedRead(_) | Self::KeyRead(_) => Kind::Read,
             Self::Write | Self::Login | Self::Permitted(_) => Kind::Change,
         }
     }
@@ -79,7 +83,7 @@ impl Access {
     pub const fn needs_sign_in(self) -> bool {
         matches!(
             self,
-            Self::Login | Self::Permitted(_) | Self::PermittedRead(_)
+            Self::Login | Self::Permitted(_) | Self::PermittedRead(_) | Self::KeyRead(_)
         )
     }
 
@@ -89,8 +93,15 @@ impl Access {
         match self {
             Self::Read | Self::Write => true,
             Self::Login => false,
-            Self::Permitted(needed) | Self::PermittedRead(needed) => held.contains(&needed),
+            Self::Permitted(needed) | Self::PermittedRead(needed) | Self::KeyRead(needed) => {
+                held.contains(&needed)
+            }
         }
+    }
+
+    #[must_use]
+    pub const fn requires_key(self) -> bool {
+        matches!(self, Self::KeyRead(_))
     }
 }
 
