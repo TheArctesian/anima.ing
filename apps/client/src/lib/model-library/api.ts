@@ -2,6 +2,7 @@ import { graphql } from '$lib/hub/generated';
 import type { HostingLibraryQuery, HostingLibraryModelQuery, HostingModelFitsQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 import { copiesApi } from '$lib/model-copies/api';
+import { endpointApi, type EndpointCalls } from './endpoint/api';
 
 // The models of the library with what a person compares them by (SEL-005, LIBM-008).
 const LIBRARY = graphql(`
@@ -72,6 +73,7 @@ export type ModelFit = HostingModelFitsQuery['modelFits'][number];
 
 /** What the Library of Hosting asks of the hub; its store and tests take this. */
 export interface LibraryCalls {
+  readonly endpoints: EndpointCalls;
   /** The models of the library, in name order. */
   models(): Promise<HubResult<readonly LibraryModel[]>>;
   /** The file manifests of the selected model, if the hub still lists it. */
@@ -86,6 +88,7 @@ export interface LibraryCalls {
 export function libraryApi(hub: Pick<Hub, 'request'>): LibraryCalls {
   const copies = copiesApi(hub);
   return {
+    endpoints: endpointApi(hub),
     models: async () => {
       const result = await hub.request(LIBRARY, {});
       return result.ok ? { ok: true, value: result.value.libraryModels } : result;

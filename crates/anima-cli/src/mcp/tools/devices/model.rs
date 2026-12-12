@@ -18,6 +18,7 @@ use crate::model_copies::documents::{ModelCopyRemove, ModelPull, model_copy_remo
 use crate::model_copies::found;
 use crate::model_library::documents::{ModelList, ModelShow, model_list, model_show};
 
+mod endpoint;
 mod memory;
 mod search;
 mod validation;
@@ -30,6 +31,7 @@ use validation::{combinations, combinations_definition, validate, validate_defin
 pub enum ModelTool {
     List,
     Show,
+    Endpoint,
     Copies,
     Pull,
     Remove,
@@ -92,9 +94,10 @@ const VARIANT_KEYS: [&str; 6] = [
 ];
 
 impl ModelTool {
-    pub const ALL: [Self; 13] = [
+    pub const ALL: [Self; 14] = [
         Self::List,
         Self::Show,
+        Self::Endpoint,
         Self::Copies,
         Self::Pull,
         Self::Remove,
@@ -132,6 +135,7 @@ impl ModelTool {
                  such model.",
             )
             .returns(&[("model", "object", "The model; null when unknown.")]),
+            Self::Endpoint => endpoint::definition(),
             Self::Copies => Definition::new::<ListInput>(
                 "anima_model_copies",
                 Access::Read,
@@ -216,6 +220,7 @@ impl ModelTool {
             Self::List => list(hub, arguments).await,
             Self::Show => show(hub, arguments).await,
             Self::Copies => copies(hub, arguments).await,
+            Self::Endpoint => endpoint::call(hub, arguments).await,
             Self::Pull => pull(hub, arguments).await,
             Self::Remove => remove(hub, arguments).await,
             Self::Found => found(hub, arguments).await,

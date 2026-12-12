@@ -4,6 +4,7 @@
   import LoadingState from '$lib/states/LoadingState.svelte';
   import type { LibraryVariant } from './api';
   import type { LibraryStore } from './store.svelte';
+  import VariantEndpoint from './VariantEndpoint.svelte';
 
   const { store, variant }: { store: LibraryStore; variant: LibraryVariant } = $props();
   const manifest = $derived(store.manifest);
@@ -41,6 +42,9 @@
     </ul>
   {/if}
 </section>
+{#key variant.address}
+  <VariantEndpoint calls={store.endpoints} address={variant.address} />
+{/key}
 
 <style>
   .files {

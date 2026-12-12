@@ -5,6 +5,7 @@
 pub mod add;
 pub mod alias;
 pub mod documents;
+pub mod endpoint;
 pub mod held_key;
 pub mod key;
 pub mod list;
@@ -20,6 +21,8 @@ pub enum ModelCommand {
     List(list::ListArgs),
     /// Show one model by its name, alias or name:tag, with its files and SHA-256 values.
     Show(show::ShowArgs),
+    /// Read model-address catalogue evidence for an exact machine and model.
+    Endpoint(endpoint::EndpointArgs),
     /// Read a Hugging Face repository of an approved organisation into the library.
     Add(add::AddArgs),
     /// Search Hugging Face: the approved organisations, or with --community each owner.
@@ -74,6 +77,7 @@ impl ModelCommand {
         match self {
             Self::List(args) => args.run(invocation).await,
             Self::Show(args) => args.run(invocation).await,
+            Self::Endpoint(args) => args.run(invocation).await,
             Self::Add(args) => args.run(invocation).await,
             Self::Alias(args) => args.run(invocation).await,
             Self::Search(args) => args.run(invocation).await,
@@ -105,6 +109,7 @@ impl ModelCommand {
             Self::Address(_) => unreachable!("run gives the model address commands"),
             Self::List(_)
             | Self::Show(_)
+            | Self::Endpoint(_)
             | Self::Add(_)
             | Self::Alias(_)
             | Self::Key(_)

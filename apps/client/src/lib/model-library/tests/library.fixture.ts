@@ -7,6 +7,10 @@ export { fit, LLAMA, QWEN } from '../fixtures/library';
 /** Fake library calls that record the contexts and the pulls. */
 export function fakeLibrary() {
   const calls = {
+    endpoints: {
+      machines: () => Promise.resolve({ ok: true as const, value: [] }),
+      read: () => Promise.resolve({ ok: false as const, error: { code: 'NOT_FOUND' as const, message: 'No matching machine.' } }),
+    },
     contexts: [] as (number | null)[],
     pulls: [] as [string, string][],
     reads: [] as string[],

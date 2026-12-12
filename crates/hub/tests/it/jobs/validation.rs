@@ -2,6 +2,8 @@
 //! and 11; CMP-006, RTC-007, PULL-011): `validateModelCopy` puts a `model_measure` for the server that holds the
 //! copy ready, the state of the copy follows its job, and `modelCombinations` lists the runtime that validated it.
 
+mod endpoint;
+
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
