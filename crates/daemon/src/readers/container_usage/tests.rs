@@ -126,12 +126,9 @@ fn r820_only_the_local_supported_user_and_real_nonlinked_group_files_are_measure
         group.join("memory.current"),
     )
     .unwrap();
-    assert!(
-        sampler
-            .read(root, 10, at(), Instant::now())
-            .unwrap()
-            .items
-            .is_empty()
+    assert_eq!(
+        sampler.read(root, 10, at(), Instant::now()).unwrap().items,
+        []
     );
     fs::remove_dir(current.join("app.slice/docker.service")).unwrap();
     assert!(sampler.read(root, 10, at(), Instant::now()).is_none());
