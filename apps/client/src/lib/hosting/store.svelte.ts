@@ -197,12 +197,13 @@ export class HostingStore {
     if (generation !== this.#generation) return null;
     this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
     if (result.ok) await this.#readInstalls(id, generation);
+    if (generation !== this.#generation) return null;
     const pane = this.pane;
     if (pane !== null && pane.machineId === id && (!result.ok || !result.value.some((container) => container.id === pane.containerId))) {
       pane.store.close();
       this.pane = null;
     }
-    return generation === this.#generation ? result : null;
+    return result;
   }
 
   #change(id: string, change: Partial<Place>): void {
