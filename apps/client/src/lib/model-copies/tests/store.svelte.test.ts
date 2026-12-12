@@ -124,17 +124,25 @@ it('PULL-012: the refusal of Use stays on the page until the next action', async
   expect(store.refusal).toBe('');
 });
 
-it('FIT-023: Pin keeps the idle seconds of the load, and the row says it is asked until the machine reports the pin', async () => {
-  const { calls, store } = make();
+it('H100 retains the exact request even when the existing load matches its pin and reports a different idle timeout', async () => {
+  const calls = fakeCopies();
+  const store = new CopiesStore(calls);
   await store.load();
-  await store.keep('c-pop-gemma', true, 900);
-  expect(calls.keeps).toEqual([['c-pop-gemma', true, 900]]);
-  expect(store.asked).toEqual({ 'c-pop-gemma': true });
+  await store.keep('c-pop-gemma', false, 86400);
   await store.load();
-  expect(store.asked).toEqual({ 'c-pop-gemma': true });
-  calls.copies = calls.copies.map((each) => (each.id === 'c-pop-gemma' ? { ...each, load: { state: 'READY', idleSeconds: 900, pinned: true } } : each));
-  await store.load();
-  expect(store.asked).toEqual({});
+  expect(calls.keeps).toEqual([['c-pop-gemma', false, 86400]]);
+  expect(calls.keepJobs).toEqual(['job-keep-c-pop-gemma']);
+  expect(store.keepRequests.get('c-pop-gemma')).toMatchObject({ deviceId: 'm-pop', pinned: false, idleSeconds: 86400, status: null });
+  calls.keepJobResult = { id: 'job-keep-c-pop-gemma', kind: 'model', type: 'model_keep', deviceId: 'm-nas', reason: null, state: 'DONE', endedAt: '2026-12-11T18:30:00Z' };
+  await store.readKeepJob('c-pop-gemma');
+  expect(store.keepRequests.get('c-pop-gemma')?.status).toBeNull();
+  calls.keepJobResult = { ...calls.keepJobResult, deviceId: 'm-pop', state: 'FAILED', reason: 'limit_disk' };
+  await store.readKeepJob('c-pop-gemma');
+  expect(store.keepRequests.get('c-pop-gemma')?.status).toMatchObject({ state: 'FAILED', reason: 'limit_disk' });
+  calls.keepJobError = { code: 'FORBIDDEN', message: 'Read denied.' };
+  await store.readKeepJob('c-pop-gemma');
+  expect(store.keepRequests.get('c-pop-gemma')).toMatchObject({ job: 'job-keep-c-pop-gemma', status: null, error: 'Read denied.' });
+  expect(store.copies.find((item) => item.id === 'c-pop-gemma')?.load).toMatchObject({ pinned: false, idleSeconds: 900 });
 });
 
 it('FIT-023: a Pin that the hub refuses changes no row and gives the words of the hub', async () => {
@@ -142,7 +150,7 @@ it('FIT-023: a Pin that the hub refuses changes no row and gives the words of th
   await store.load();
   calls.keepFails = { code: 'VALIDATION', message: 'The machine does not have this copy now.', fields: [] };
   await store.keep('c-pop-gemma', true, 900);
-  expect([store.asked, store.keepRefusal]).toEqual([{}, 'The machine does not have this copy now.']);
+  expect([store.keepRequests.size, store.keepRefusal]).toEqual([0, 'The machine does not have this copy now.']);
 });
 
 it('H97: a confirmed removal reports the exact target only after a successful read sees it gone', async () => {

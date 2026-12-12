@@ -22,12 +22,7 @@ export interface CopyRow {
   readonly removing: boolean;
   /** "In memory · pinned" while a server of the machine holds the copy (FIT-022, FIT-023); empty when none does. */
   readonly load: string;
-  /** The copy is pinned, or a pin is asked for and the machine has not reported it yet. */
-  readonly pinned: boolean;
-  /** The idle seconds of the load, which a pin keeps; null when no server holds the copy. */
-  readonly idleSeconds: number | null;
-  /** The machine has all of the files of the copy: it can pin it (K11 Section 11.1). */
-  readonly keepable: boolean;
+
 }
 
 /** The copies of one machine (HSE-013 as HSE-002): its header, then its rows. */
@@ -126,19 +121,21 @@ function idleWords(seconds: number): string {
   return `${String(Math.round(seconds / 3600))} h`;
 }
 
-/** The load of a copy in words, with a pin or an unpin that the machine has not reported yet (`asked`). */
-function loadOf(copy: ModelCopy, asked: boolean | undefined): Pick<CopyRow, 'load' | 'pinned' | 'idleSeconds'> {
-  const load = copy.load;
-  const reported = load?.pinned ?? false;
-  const pinned = asked ?? reported;
-  const parts = load === null ? [] : [LOADS[load.state]];
-  if (asked !== undefined && asked !== reported) parts.push(asked ? 'pin asked' : 'unpin asked');
-  else if (load !== null) parts.push(load.pinned ? 'pinned' : `unloads after ${idleWords(load.idleSeconds)} with no use`);
-  const words = parts.join(' · ');
-  return { load: words.charAt(0).toUpperCase() + words.slice(1), pinned, idleSeconds: load?.idleSeconds ?? null };
+export function loadStateWord(load: CopyLoad): string {
+  return LOADS[load.state];
 }
 
-function row(copy: ModelCopy, asked: Readonly<Record<string, boolean>>): CopyRow {
+/** The last reported load of a copy, independently of any requested memory policy. */
+export function loadWords(load: CopyLoad | null): string {
+  if (load === null) return '';
+  return `${loadStateWord(load)} · ${load.pinned ? 'pinned' : `unloads after ${idleWords(load.idleSeconds)} with no use`}`;
+}
+
+export function canKeep(copy: ModelCopy): boolean {
+  return copy.state === 'DOWNLOADED' || copy.state === 'VALIDATED';
+}
+
+function row(copy: ModelCopy): CopyRow {
   const { word, tone } = STATES[copy.state];
   return {
     id: copy.id,
@@ -149,16 +146,15 @@ function row(copy: ModelCopy, asked: Readonly<Record<string, boolean>>): CopyRow
     ...progressOf(copy),
     reason: reasonWords(copy.reason),
     removing: copy.state === 'REMOVING',
-    ...loadOf(copy, asked[copy.id]),
-    keepable: copy.state === 'DOWNLOADED' || copy.state === 'VALIDATED',
+    load: loadWords(copy.load),
   };
 }
 
 /**
  * HSE-013: the copies in one group for each machine, the machines by name, the copies by address; `machine` narrows to
- * one. `asked` holds the pins and unpins that the machines have not reported yet, by copy.
+ * one.
  */
-export function machineGroups(copies: readonly ModelCopy[], machine: string, asked: Readonly<Record<string, boolean>> = {}, sort: CopySort = 'name'): readonly MachineGroup[] {
+export function machineGroups(copies: readonly ModelCopy[], machine: string, sort: CopySort = 'name'): readonly MachineGroup[] {
   const byPlace = new Map<string, { name: string; copies: ModelCopy[] }>();
   for (const copy of copies) {
     if (machine !== '' && copy.place.id !== machine) continue;
@@ -170,7 +166,7 @@ export function machineGroups(copies: readonly ModelCopy[], machine: string, ask
     .map(([id, group]) => {
       const sorted = sort === 'size' ? byGreatest(group.copies, (copy) => copy.sizeBytes, (copy) => copy.address) : group.copies.toSorted((a, b) => a.address.localeCompare(b.address));
       const bytes = sorted.reduce((sum, copy) => sum + copy.sizeBytes, 0);
-      return { id, name: group.name, summary: `${plural(sorted.length, 'model')} · ${formatBytes(bytes)}`, rows: sorted.map((copy) => row(copy, asked)) };
+      return { id, name: group.name, summary: `${plural(sorted.length, 'model')} · ${formatBytes(bytes)}`, rows: sorted.map(row) };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }

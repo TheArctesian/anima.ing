@@ -1,5 +1,5 @@
 import type { HubError, HubResult } from '$lib/hub/hub';
-import type { CopyCalls, FoundModel, ModelCopy, ModelScan, PullChoices, RuntimeCombination } from '../api';
+import type { CopyCalls, FoundModel, KeepJob, ModelCopy, ModelScan, PullChoices, RuntimeCombination } from '../api';
 import { copy, COPIES, GIB } from '../fixtures/copies';
 
 export { copy, COPIES } from '../fixtures/copies';
@@ -50,6 +50,9 @@ export interface FakeCopies extends CopyCalls {
   readonly validations: string[];
   combinations: RuntimeCombination[];
   /** The answer of the next Pin or Unpin; the default is a job. */
+  keepJobResult: KeepJob | null;
+  keepJobError: HubError | null;
+  readonly keepJobs: string[];
   keepFails: HubError | null;
   listAsked: number;
   /** The answer of the next pull and removal; the default is a new copy and REMOVING. */
@@ -71,6 +74,9 @@ export function fakeCopies(): FakeCopies {
     validations: [],
     combinations: [],
     keepFails: null,
+    keepJobResult: null,
+    keepJobError: null,
+    keepJobs: [],
     listAsked: 0,
     pullFails: null,
     removeAnswer: null,
@@ -109,6 +115,10 @@ export function fakeCopies(): FakeCopies {
     keep: (id, pinned, idleSeconds) => {
       fake.keeps.push([id, pinned, idleSeconds]);
       return fake.keepFails === null ? ok(`job-keep-${id}`) : refused(fake.keepFails);
+    },
+    keepJob: (id) => {
+      fake.keepJobs.push(id);
+      return fake.keepJobError === null ? ok(fake.keepJobResult) : refused(fake.keepJobError);
     },
     remove: (id) => {
       fake.removals.push(id);
