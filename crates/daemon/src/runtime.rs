@@ -172,9 +172,7 @@ pub async fn run(
     };
     sampling.abort();
     #[cfg(target_os = "linux")]
-    if let Some(containers) = containers {
-        containers.abort();
-    }
+    containers.iter().for_each(tokio::task::JoinHandle::abort);
     // Aborting drops a probe that is running, and its child with it (`kill_on_drop`).
     probing.abort();
     // A read on a blocking thread ignores an abort; the flag ends it between two lines.
