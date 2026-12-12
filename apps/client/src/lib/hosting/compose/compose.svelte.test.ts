@@ -256,6 +256,7 @@ it('H86 reads an exact branch and freezes only the selected commit for the exist
   await Promise.resolve();
   flushSync();
   expect(document.body.textContent).toContain('earlier observation');
+  expect(document.querySelector('time')?.dateTime).toBe(read.at);
   expect(document.body.textContent).not.toContain('Use this commit');
   button('Read branch commit').click();
   await Promise.resolve();

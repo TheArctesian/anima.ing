@@ -136,6 +136,9 @@
           <p>Compose path <code>{activePreview.path}</code>.</p>
           <FormButton size="sm" onclick={pinPreview}>Use this commit</FormButton>
         {/if}
+        {#if activePreview.checkedAt !== null}
+          <p class="note">Branch observed <time datetime={activePreview.checkedAt}>{new Date(activePreview.checkedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>.</p>
+        {/if}
       {/if}
     </div>
   {/if}
