@@ -11513,3 +11513,20 @@ the actual machine and Nightly shell.
    Leave actual DNS, proof and certificates untouched.
 4. Prepare another test request. Change only the test application's published
    port before reviewing it. Confirm that approval refuses the changed target.
+
+## HT-NEW-h111routeproof — Compare one route proof and next blocker (H111)
+
+Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly and a disposable Hub with a designated pending route.
+
+1. Open the route in Hosting. Compare its exact ID, unchecked proof and
+   reported serving blocker with `route show --diagnose` and
+   `anima_route_get` with `diagnose: true`.
+2. Have the signed-in operator choose Check now for this test route after
+   confirming the test hostname and its DNS settings. Check that the route
+   reports the new check time and a supported outcome. Compare the three
+   read surfaces again. For a check without proof, the copy leaves the cause unknown.
+3. Verify a read key can inspect the saved observation and still receives
+   a refusal for the direct check mutation. Confirm that the agent read
+   leaves the existing check timestamp unchanged.
