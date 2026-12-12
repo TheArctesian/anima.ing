@@ -17,11 +17,21 @@ pub enum Permission {
     DevicePolicy,
     /// May hold a test device lease (R-724). Grant with a login or browser token.
     DeviceLease,
+    /// Prepare and read a scoped Hosting domain connection request (H115).
+    HostingDomainRequest,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
 /// is refused them as it is refused the roots of `API_KEY_REFUSED_ROOTS` (D-23).
-const GATED_ROOTS: [(&str, Permission); 1] = [("setDevicePolicy", Permission::DevicePolicy)];
+const GATED_ROOTS: &[(&str, Permission)] = &[
+    ("setDevicePolicy", Permission::DevicePolicy),
+    (
+        "prepareHostingDomainConnection",
+        Permission::HostingDomainRequest,
+    ),
+    ("hostingDomainZones", Permission::HostingDomainRequest),
+    ("hostingDomainStatus", Permission::HostingDomainRequest),
+];
 
 impl Permission {
     /// The text stored in `api_tokens.permissions` and written in the audit entry: the K1 name.
@@ -29,6 +39,7 @@ impl Permission {
         match self {
             Self::DevicePolicy => "DEVICE_POLICY",
             Self::DeviceLease => "DEVICE_LEASE",
+            Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
         }
     }
 
@@ -37,6 +48,7 @@ impl Permission {
         match text {
             "DEVICE_POLICY" => Some(Self::DevicePolicy),
             "DEVICE_LEASE" => Some(Self::DeviceLease),
+            "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
             _ => None,
         }
     }

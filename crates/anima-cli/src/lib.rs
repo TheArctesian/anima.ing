@@ -16,6 +16,7 @@ pub mod containers;
 pub mod contexts;
 pub mod daemons;
 pub mod devices;
+pub mod domains;
 pub mod environment;
 pub mod events;
 pub mod extensions;

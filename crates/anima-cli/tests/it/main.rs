@@ -5,6 +5,7 @@ mod basics;
 mod catalogue;
 mod containers;
 mod coverage;
+mod domains;
 mod end_to_end;
 mod fleet;
 mod hub_records;

@@ -155,6 +155,11 @@ impl Identity {
         self.grant.token
     }
 
+    /// Internal ID of this credential, for a Hosting request bound to its requester.
+    pub(crate) fn hosting_requester(&self) -> TokenId {
+        TokenId::from(self.grant.token)
+    }
+
     /// The token of an API key identity, which names the key, so a caller can pace one key's
     /// work (K-E1 Section 13.1); `None` for any other token.
     #[must_use]

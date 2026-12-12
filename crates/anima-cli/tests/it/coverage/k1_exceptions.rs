@@ -2,6 +2,10 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Mutation.selectHostingDomainZone",
+        "the signed-in Hub browser operator confirms the exact manual zone; the CLI and MCP prepare or read it (H115)",
+    ),
+    (
         "Mutation.setBotAskers",
         "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot askers` says so (R-771)",
     ),
