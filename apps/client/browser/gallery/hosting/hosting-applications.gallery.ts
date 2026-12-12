@@ -241,6 +241,18 @@ for (const mode of cases) {
     await expect(detail.getByRole('alert')).toHaveText('The result of the action is unavailable. Read the same receipt again.');
     await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
+    const image = page.getByText('example.invalid/mosaic:1', { exact: true }).last();
+    await expect.poll(() => image.evaluate((label) => {
+      const cell = label.closest('th')?.getBoundingClientRect();
+      const badge = label.parentElement?.querySelector('.mark');
+      if (!cell || !badge) return false;
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const badgeText = document.createRange();
+      badgeText.selectNodeContents(badge);
+      return [...text.getClientRects()].every((part) => part.right <= cell.right)
+        && badgeText.getClientRects().length === 1;
+    })).toBe(true);
     mkdirSync(ADOPTED_FOLDER, { recursive: true });
     await detail.evaluate((panel) => { panel.scrollIntoView({ block: 'center' }); });
     await page.screenshot({ animations: 'disabled', path: `${ADOPTED_FOLDER}${mode.folder}-retry.png` });

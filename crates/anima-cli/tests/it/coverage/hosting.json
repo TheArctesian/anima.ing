@@ -65,7 +65,6 @@
   ],
   "pending": [
     {"task": "H77", "hub": ["Query.applicationApplies"], "cli": ["containers applies", "containers apply-log"], "mcp": ["anima_application_applies"]},
-    {"task": "H90", "hub": ["Mutation.queueAdoptedApply", "Query.adoptedApply"], "cli": ["containers adopted", "containers adopted-status"], "mcp": ["anima_adopted_apply_status"]},
     {"task": "H91", "hub": ["Mutation.queueApplicationBack", "Query.applicationBack"], "cli": ["containers back", "containers back-status", "application rollback", "application rollback-status"], "mcp": ["anima_application_back", "anima_application_back_status"]}
   ],
   "sharedExclusions": {
