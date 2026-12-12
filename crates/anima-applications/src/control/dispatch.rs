@@ -18,11 +18,11 @@ use super::{
     wire,
 };
 
-fn read_item(command: &Command, configuration: bool) -> Result<Option<request::Request>, Refusal> {
+fn read_item(command: Command, configuration: bool) -> Result<Option<request::Request>, Refusal> {
     let (Command::Item { json } | Command::ItemWithConfigurationV1 { json }) = command else {
         return Ok(None);
     };
-    let item = request::read(json)?;
+    let item = request::read(&json)?;
     if configuration && !matches!(item.work, Work::Apply(_) | Work::Back { .. }) {
         return Err(Refusal::TypeUnknown);
     }
@@ -43,7 +43,7 @@ impl HostingControl<'_> {
         let configuration = matches!(message.command, Command::ItemWithConfigurationV1 { .. });
         let public_ask = matches!(message.command, Command::PublicPorts);
         let list = matches!(message.command, Command::Adopted);
-        let item = match read_item(&message.command, configuration) {
+        let item = match read_item(message.command, configuration) {
             Ok(item) => item,
             Err(cause) => return refused(cause),
         };
