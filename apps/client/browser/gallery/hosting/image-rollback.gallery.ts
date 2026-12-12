@@ -73,6 +73,8 @@ for (const mode of MODES) {
     await expect(panel.getByRole('heading', { name: 'Roll back images for this application?' })).toBeFocused();
     await expect(panel).toContainText('may be incompatible');
     expect(requests).toEqual([]);
+    await expect(editor).toHaveCSS('opacity', '1');
+    await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-review.png` });
     await panel.getByRole('button', { name: 'Queue image rollback' }).click();
