@@ -249,15 +249,28 @@ impl ModelTool {
             Self::Found => found(hub, arguments).await,
             Self::Find => find(hub, arguments).await,
             Self::Use => use_found(hub, arguments).await,
-            Self::Fit => fit(hub, arguments).await,
-            Self::Keep => keep(hub, arguments).await,
-            Self::Validate => validate(hub, arguments).await,
-            Self::Combinations => combinations(hub, arguments).await,
+            Self::Fit | Self::Keep | Self::Validate | Self::Combinations => {
+                self.call_runtime(hub, arguments).await
+            }
             Self::Search | Self::Featured | Self::SearchSettings => {
                 search::call(self, hub, arguments).await
             }
             Self::Add => sources::add(hub, arguments).await,
             Self::Sources => sources::sources(hub, arguments).await,
+        }
+    }
+
+    async fn call_runtime(
+        self,
+        hub: &Hub,
+        arguments: Option<JsonObject>,
+    ) -> Result<Value, ToolError> {
+        match self {
+            Self::Fit => fit(hub, arguments).await,
+            Self::Keep => keep(hub, arguments).await,
+            Self::Validate => validate(hub, arguments).await,
+            Self::Combinations => combinations(hub, arguments).await,
+            _ => unreachable!("only the model runtime and fit tools"),
         }
     }
 }

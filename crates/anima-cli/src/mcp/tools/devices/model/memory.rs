@@ -31,7 +31,7 @@ pub(super) struct KeepInput {
     device: String,
     /// The variant, name:tag, such as qwen3:8b-q4_k_m.
     model: String,
-    /// Exact copy ID from anima_model_copies when this machine has multiple copies at the address.
+    /// Exact copy ID from `anima_model_copies` when this machine has multiple copies at the address.
     copy_id: Option<String>,
     /// Ask the machine to persist or remove the pin on this exact copy.
     pinned: bool,

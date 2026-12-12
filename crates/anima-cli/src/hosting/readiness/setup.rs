@@ -72,39 +72,8 @@ pub(crate) async fn guide(hub: &Hub, device: &str) -> Result<Guide, Failure> {
 }
 
 fn steps(machine: &Readiness) -> Vec<Step> {
-    let ssh = || format!("/devices/{}?tab=settings&section=ssh", machine.device_id);
-    let connection_check = || format!("/devices/{}?tab=settings&section=test", machine.device_id);
     let daemon = || format!("/devices/{}?tab=settings#daemon", machine.device_id);
-    let mut steps = Vec::new();
-    if !machine.ssh.enabled {
-        steps.push(Step {
-            issue: Issue::SshDisabled,
-            owner: Owner::HubOperator,
-            action: "Review whether to enable SSH for this device.",
-            path: Some(ssh()),
-        });
-    } else if !machine.ssh.credential_stored {
-        steps.push(Step {
-            issue: Issue::SshCredentialMissing,
-            owner: Owner::HubOperator,
-            action: "Enter the credential in this device's SSH settings.",
-            path: Some(ssh()),
-        });
-    } else if !machine.ssh.accepted_host_key {
-        steps.push(Step {
-            issue: Issue::SshHostKeyUnaccepted,
-            owner: Owner::HubOperator,
-            action: "Verify the device's host key before accepting it in SSH settings.",
-            path: Some(ssh()),
-        });
-    } else if matches!(machine.docker, Observation::Unavailable { .. }) {
-        steps.push(Step {
-            issue: Issue::DockerUnavailable,
-            owner: Owner::HubOperator,
-            action: "Check the device connection first, then ask its owner to verify Docker access.",
-            path: Some(connection_check()),
-        });
-    }
+    let mut steps: Vec<_> = connection_step(machine).into_iter().collect();
 
     if matches!(
         machine.compose_advertisement,
@@ -136,6 +105,42 @@ fn steps(machine: &Readiness) -> Vec<Step> {
         }
     }
     steps
+}
+
+fn connection_step(machine: &Readiness) -> Option<Step> {
+    let ssh = || format!("/devices/{}?tab=settings&section=ssh", machine.device_id);
+    let connection_check = || format!("/devices/{}?tab=settings&section=test", machine.device_id);
+    if !machine.ssh.enabled {
+        Some(Step {
+            issue: Issue::SshDisabled,
+            owner: Owner::HubOperator,
+            action: "Review whether to enable SSH for this device.",
+            path: Some(ssh()),
+        })
+    } else if !machine.ssh.credential_stored {
+        Some(Step {
+            issue: Issue::SshCredentialMissing,
+            owner: Owner::HubOperator,
+            action: "Enter the credential in this device's SSH settings.",
+            path: Some(ssh()),
+        })
+    } else if !machine.ssh.accepted_host_key {
+        Some(Step {
+            issue: Issue::SshHostKeyUnaccepted,
+            owner: Owner::HubOperator,
+            action: "Verify the device's host key before accepting it in SSH settings.",
+            path: Some(ssh()),
+        })
+    } else if matches!(machine.docker, Observation::Unavailable { .. }) {
+        Some(Step {
+            issue: Issue::DockerUnavailable,
+            owner: Owner::HubOperator,
+            action: "Check the device connection first, then ask its owner to verify Docker access.",
+            path: Some(connection_check()),
+        })
+    } else {
+        None
+    }
 }
 
 fn table(guide: &Guide) -> Table {
