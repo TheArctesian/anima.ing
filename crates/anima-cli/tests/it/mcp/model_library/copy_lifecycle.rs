@@ -67,7 +67,7 @@ async fn h97_cli_confirms_removal_and_targets_only_the_chosen_copy() {
     let refused = anima(&hub, &["model", "remove", MACHINE, ADDRESS, "--no-input"]).await;
     assert_eq!(refused.code, 2, "{refused:?}");
     assert!(refused.stderr.contains("--yes"), "{refused:?}");
-    assert!(removes(&hub).is_empty());
+    assert_eq!(removes(&hub), Vec::<Value>::new());
 
     let accepted = anima(&hub, &["model", "remove", MACHINE, ADDRESS, "--yes"]).await;
     assert_eq!(accepted.code, 0, "{accepted:?}");
@@ -105,7 +105,7 @@ async fn h97_mcp_requires_the_exact_machine_copy_id_and_lists_observed_progress(
         )
         .await;
     assert_eq!(wrong["isError"], true, "{wrong}");
-    assert!(removes(&hub).is_empty());
+    assert_eq!(removes(&hub), Vec::<Value>::new());
 
     let result = session
         .call(
