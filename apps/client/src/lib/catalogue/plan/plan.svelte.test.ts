@@ -13,7 +13,7 @@ import { ENTRIES } from '../fixtures/entries';
 import type { CatalogueMachine } from '../runs';
 import { CatalogueStore } from '../store.svelte';
 
-const entry = { ...ENTRIES[0], ...fixture.recipe };
+const entry = { ...ENTRIES[3], ...fixture.recipe };
 const machines: readonly CatalogueMachine[] = [fixture.machine, fixture.refused].map((machine) => ({
   id: machine.id, name: machine.name, state: machine.status, status: 'ready', problem: '', containers: [],
 }));

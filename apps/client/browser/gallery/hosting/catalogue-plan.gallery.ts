@@ -16,7 +16,7 @@ const modes: readonly Mode[] = [
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
-const entry = { ...ENTRIES[0], ...fixture.recipe, description: 'A relay with a dedicated data volume and published service ports.', kind: 'APPLICATION' };
+const entry = { ...ENTRIES[3], ...fixture.recipe, description: 'A relay with a dedicated data volume and published service ports.', kind: 'APPLICATION' };
 const machines = [fixture.machine, fixture.refused].map((node) => ({ node: { ...node, metricsSource: 'DAEMON', readings: null } }));
 const targets = [{ id: fixture.machine.id, name: fixture.machine.name }];
 const refused = { data: null, errors: [{ message: 'Synthetic inventory refusal.', extensions: { code: 'FORBIDDEN' } }] };
