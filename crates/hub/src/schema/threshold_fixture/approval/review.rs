@@ -10,7 +10,6 @@ use super::{
 };
 use crate::{
     api_errors::{internal, invalid, pool, schema_dependency},
-    config::Config,
     fleet::{
         access::{Authenticated, Identity},
         checks::thresholds::proposal::{Change, Criteria, DeviceThresholdMetric},
@@ -93,7 +92,7 @@ pub(super) fn binding<'a>(
     scope: &review_authority::Session,
     snapshot_digest: &'a [u8; 32],
 ) -> Result<intent::ReviewBinding<'a>> {
-    let origin = &schema_dependency::<Config>(ctx)?.public_origin;
+    let origin = &review_authority::config(ctx)?.public_origin;
     Ok(intent::ReviewBinding {
         origin,
         operator: reviewer.operator().ok_or_else(authority::unavailable)?.id,

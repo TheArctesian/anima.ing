@@ -1,5 +1,7 @@
 //! Prove the two independent principals and exact current disposable profile under lock.
 
+use std::sync::Arc;
+
 use async_graphql::{Context, Result};
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;
@@ -25,12 +27,12 @@ pub(super) struct Session {
     pub(super) request: Request,
 }
 
+pub(super) fn config<'a>(ctx: &Context<'a>) -> Result<&'a Config> {
+    Ok(schema_dependency::<Arc<Config>>(ctx)?.as_ref())
+}
+
 pub(super) fn reviewer<'a>(ctx: &Context<'a>) -> Result<&'a Identity> {
-    if !cfg!(any(test, feature = "test-support"))
-        || schema_dependency::<Config>(ctx)?
-            .hosted_cloud_key_file
-            .is_some()
-    {
+    if !cfg!(any(test, feature = "test-support")) || config(ctx)?.hosted_cloud_key_file.is_some() {
         return Err(authority::unavailable());
     }
     ctx.data_opt::<Identity>()
