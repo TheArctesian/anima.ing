@@ -12,7 +12,6 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use sqlx::PgConnection;
-use uuid::Uuid;
 
 use crate::{
     api_errors::{ErrorCode, coded, internal, pool, schema_dependency},
