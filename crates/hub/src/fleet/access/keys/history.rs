@@ -113,7 +113,7 @@ pub(super) async fn lock_issuer(
     .fetch_optional(conn)
     .await
     .map_err(Error::Database)?;
-    if !active.is_some_and(|deadline| deadline.is_none_or(|at| at > clock.now())) {
+    if active.is_none_or(|deadline| deadline.is_some_and(|at| at <= clock.now())) {
         return Err(invalid("Sign in again to grant application history."));
     }
     Ok(())

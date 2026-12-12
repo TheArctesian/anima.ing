@@ -115,8 +115,7 @@ async fn list(db: impl PgExecutor<'_>, operator: OperatorId) -> Result<Vec<ApiKe
 async fn create(
     conn: &mut PgConnection,
     trail: Trail<'_>,
-    wanted: &Wanted,
-    bytes: [u8; TOKEN_BYTES],
+    (wanted, bytes): (&Wanted, [u8; TOKEN_BYTES]),
     (scopes, clock): (&[ApplicationHistoryScope], &dyn crate::clock::Clock),
 ) -> Result<Created, Error> {
     let draft = rules::draft(wanted, bytes, trail.now).map_err(Error::Invalid)?;

@@ -49,7 +49,7 @@ pub(crate) async fn read(
     })
 }
 
-pub(super) fn print(output: &Output, result: &Summary) -> Result<(), Failure> {
+pub(super) fn print(output: Output, result: &Summary) -> Result<(), Failure> {
     output.data(result, table)?;
     if let Some(page) = &result.history
         && page.page_info.has_next_page
