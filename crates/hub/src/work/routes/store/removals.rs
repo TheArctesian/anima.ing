@@ -26,21 +26,19 @@ pub(in crate::work) async fn removal_snapshot(
 pub(in crate::work) async fn lock_removal(
     conn: &mut PgConnection,
     id: RouteId,
-) -> Result<Option<String>, Error> {
-    let name = sqlx::query_scalar(
-        "select d.name from routes.route r join devices.devices d on d.id = r.device_id
-         where r.id = $1 for update of r",
-    )
-    .bind(id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    if name.is_some() {
-        let _: Option<RouteId> = sqlx::query_scalar(
-            "select route_id from routes.certificate where route_id = $1 for share",
-        )
-        .bind(id)
-        .fetch_optional(conn)
-        .await?;
+) -> Result<bool, Error> {
+    let route: Option<RouteId> =
+        sqlx::query_scalar("select id from routes.route where id = $1 for update")
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    if route.is_none() {
+        return Ok(false);
     }
-    Ok(name)
+    let _: Option<RouteId> =
+        sqlx::query_scalar("select route_id from routes.certificate where route_id = $1 for share")
+            .bind(id)
+            .fetch_optional(conn)
+            .await?;
+    Ok(true)
 }

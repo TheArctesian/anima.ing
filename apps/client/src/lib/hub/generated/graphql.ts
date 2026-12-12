@@ -1154,6 +1154,8 @@ export type KeyPermission =
   | 'DEVICE_POLICY'
   /** Prepare and follow this key's own Hosting requests (H65). */
   | 'HOSTING_REQUEST'
+  /** Prepare and follow this key's own route removal requests (H113). */
+  | 'HOSTING_ROUTE_REMOVAL_REQUEST'
   /** Prepare and follow this key's own private pending-route requests (H109). */
   | 'HOSTING_ROUTE_REQUEST';
 

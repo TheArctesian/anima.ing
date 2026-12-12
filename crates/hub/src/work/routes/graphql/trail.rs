@@ -11,7 +11,6 @@ use crate::{
         devices::Device,
         events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
     },
-    ids::DeviceId,
     work::routes::{Route, proof::Proof},
 };
 
@@ -29,26 +28,21 @@ fn fields(route: &Route) -> Value {
     })
 }
 
-fn entry(
-    (device, name): (DeviceId, &str),
-    action: AuditAction,
-    message: String,
-    change: Value,
-) -> TrailEntry {
+fn entry(device: &Device, action: AuditAction, message: String, change: Value) -> TrailEntry {
     TrailEntry {
         source: Source::Device,
         severity: Severity::Info,
-        device: Some((device, name.to_owned())),
+        device: Some((device.id, device.name.clone())),
         message,
         action,
-        target: AuditTarget::Device(device),
+        target: AuditTarget::Device(device.id),
         change,
     }
 }
 
 pub(in crate::work) fn added(route: &Route, device: &Device) -> TrailEntry {
     entry(
-        (device.id, device.name.as_str()),
+        device,
         AuditAction::Create,
         format!("Public name {} added; it waits for its proof.", route.name),
         fields(route),
@@ -65,7 +59,7 @@ pub(super) fn checked(route: &Route, device: &Device) -> TrailEntry {
     change["proof"] = json!(state);
     change["failedReads"] = json!(route.failed_reads);
     entry(
-        (device.id, device.name.as_str()),
+        device,
         AuditAction::Update,
         format!("Public name {} checked: {state}.", route.name),
         change,
@@ -75,7 +69,7 @@ pub(super) fn checked(route: &Route, device: &Device) -> TrailEntry {
 /// The removal names what it took away: the same fields as the addition (LOG-005).
 pub(super) fn removed(route: &Route, device: &Device) -> TrailEntry {
     entry(
-        (device.id, device.name.as_str()),
+        device,
         AuditAction::Delete,
         format!("Name {} ({}) removed.", route.name, route.access.as_str()),
         fields(route),
@@ -83,11 +77,11 @@ pub(super) fn removed(route: &Route, device: &Device) -> TrailEntry {
 }
 
 /// H113 adds the exact review reference and retains only the redirect hostname in this audit.
-pub(in crate::work) fn reviewed_removed(
+pub(in crate::work) fn reviewed_removal_change(
     route: &Route,
-    (device_name, redirect_host): (&str, Option<&str>),
+    redirect_host: Option<&str>,
     (request, revision): (Uuid, i32),
-) -> TrailEntry {
+) -> Value {
     let mut change = fields(route);
     if let Some(fields) = change.as_object_mut() {
         fields.remove("redirectTo");
@@ -97,10 +91,5 @@ pub(in crate::work) fn reviewed_removed(
     }
     change["hostingRequestId"] = json!(request);
     change["revision"] = json!(revision);
-    entry(
-        (route.device, device_name),
-        AuditAction::Delete,
-        format!("Name {} ({}) removed.", route.name, route.access.as_str()),
-        change,
-    )
+    change
 }
