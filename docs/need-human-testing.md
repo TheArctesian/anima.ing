@@ -9036,26 +9036,30 @@ the last apply that the hub queued, not one that the machine confirmed.
    the machine keeps its version.
 ## HT-309 — Search Hugging Face from Hosting > Models
 
-Status: Open. Requirement: LIBM-004, R-746 (task L1-NEW-browse of compute-plan.md, Section 4.1.1).
+Status: Open. Requirement: H94, LIBM-004, R-746 (task L1-NEW-browse of compute-plan.md, Section 4.1.1).
 
-Built: the hub search `modelHubSearch` (`crates/hub/src/fleet/compute/model_search/`), `anima model search`,
-`featured` and `community`, the MCP tool `anima_model_search`, and the page Hosting > Models > Hugging Face
-(`apps/client/src/lib/model-hub`). The tests use recorded answers of Hugging Face. They do not make a real
-connection to huggingface.co and do not check the page in a real window.
+Built: the Hub’s Hugging Face browse contract, `anima model search`, `featured` and `community`, and the read tools
+`anima_model_search`, `anima_model_featured` and `anima_model_search_settings`. The synthetic WebKit gallery exercises
+Hosting > Models > Hugging Face with recorded inputs. Nightly on a permitted test Hub remains open.
 
-1. On a hub with network, open Hosting > Models > Hugging Face.
-   Expected: Featured by Anima and Results show repositories of `unsloth` and `mlx-community` only, with the most
-   downloads first, and a line "Read from Hugging Face at" a time.
-2. Type `qwen` in the search field, then choose Sort > Likes.
-   Expected: the list changes to repositories with `qwen` in their name, with the most likes first.
-3. Select a result that says Not added and press Add to library.
-   Expected: the right side shows the variants of the model, the fit badge of each, and Pull to a machine.
-4. Press Pull. Expected: Hosting > Models shows the copy that downloads.
-5. Look at Look at. Expected: only Approved. Turn on Community search.
-   Expected: Community appears; choose it and search `llama`. Results of other owners say Not approved and have no
-   Add to library.
-6. Run `anima model community on` with an API key. Expected: the hub refuses it (FORBIDDEN).
-7. Turn Community search off. Expected: the search goes back to Approved.
+1. Open Hosting > Models > Hugging Face. Check that Results starts in the Approved publishers scope, with sort
+   Downloads and a limit of 30. Verify the approved reads and the Hub read time.
+2. Expand Featured by Anima. Compare its names and order with `anima model featured --json` and
+   `anima_model_featured`. Choose a featured repository and verify that approval is reported from its result.
+3. Search for `qwen` with Sort > Likes and Limit > 5. Compare the order and the publisher approval with the CLI and
+   MCP tool using the same filters.
+4. Read Community search policy in the display, `anima model community --json` and
+   `anima_model_search_settings`. On a test Hub where it is enabled, choose the Community search scope and check
+   the Unapproved publisher label on a matching result. Check that the global setting is still enabled. Use a test
+   Hub where it is disabled to check that the Community scope disappears.
+5. On a narrow window, open a result with Enter. Expected: focus reaches the selected repository; Back to results
+   returns focus to its row.
+
+On an authorized test Hub for the existing write paths, confirm that a signed-in operator can add an approved
+result and see its variants and fit. An unapproved result requires its own confirmation before the Hub reads its
+files. An API key attempting `anima model community on` receives `FORBIDDEN`. When the operator disables community
+search, a selected Community scope returns to Approved publishers. Pull remains a separate machine action.
+
 ## HT-311 — Running now at the foot of the bar
 
 Status: Open. Requirements: PRO-026 and PRO-052 (task W6 of projects-and-builds-plan.md).
