@@ -1,0 +1,6 @@
+query ApplicationAppliedSourceRead($applicationId: ID!, $deviceId: ID!) {
+  applicationAppliedSource(applicationId: $applicationId, deviceId: $deviceId) {
+    commit
+    settledAt
+  }
+}

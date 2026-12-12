@@ -19,6 +19,8 @@ use super::super::documents::{
 };
 use super::{Apply, LARGEST_ENVIRONMENT, record, text};
 
+mod applied;
+
 const AUTO_WARNING: &str = "AUTO applies each new commit of the branch without a person. Anyone who can push to the branch controls what this machine runs. A force-push, a refused rule or a new variable still waits for you.";
 
 /// How an application follows the branch it was installed from.
@@ -62,6 +64,9 @@ impl From<Follow> for set_application_follow::ApplicationFollow {
 pub struct Show {
     /// The application ID.
     application: String,
+    /// Read the applied commit for this exact machine ID.
+    #[arg(long, value_name = "UUID")]
+    device: Option<String>,
 }
 
 #[derive(Debug, clap::Args)]
@@ -166,6 +171,9 @@ impl Show {
     /// # Errors
     /// No source for that application, or a refusal from the hub.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        if let Some(device) = self.device {
+            return applied::show(invocation, (self.application, device)).await;
+        }
         let source = read(&invocation.hub()?, self.application)
             .await?
             .ok_or_else(|| Failure::NotFound {
