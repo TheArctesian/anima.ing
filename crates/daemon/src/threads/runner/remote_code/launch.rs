@@ -151,6 +151,7 @@ impl Runner {
             managed_id: None,
             side_chat: None,
             side_chat_capable: false,
+            parent: None,
             program: parameters.program,
             provider_address: None,
             folder: parameters.folder.clone(),

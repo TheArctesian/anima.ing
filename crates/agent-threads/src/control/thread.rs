@@ -54,6 +54,14 @@ pub struct ThreadRow {
     pub id: Uuid,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lineage: Option<Lineage>,
+    /// The thread whose agent started this one with the tools of its tree (THR-066, THR-072);
+    /// absent for a root and in records from before TH80.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<Uuid>,
+    /// Why the agents of the tree of this root wait for the person (THR-110): set on the root
+    /// only, and cleared only by the person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree_held: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub side_chat_capable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

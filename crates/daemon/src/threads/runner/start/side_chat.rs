@@ -107,6 +107,7 @@ fn side_chat(parent: &Thread, turn: String) -> Result<NewThread, Refusal> {
             source: source.clone(),
         }),
         side_chat_capable: true,
+        parent: None,
         program: Program::Codex,
         provider_address: None,
         folder: parent.row.folder.clone(),

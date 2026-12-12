@@ -44,6 +44,8 @@ pub(in crate::threads::runner) struct NewThread {
     pub managed_id: Option<Uuid>,
     pub side_chat: Option<SideChatStart>,
     pub side_chat_capable: bool,
+    /// The thread whose agent starts this one with the tools of its tree (THR-066, THR-069).
+    pub parent: Option<Uuid>,
     pub program: Program,
     pub provider_address: Option<agent_threads::control::ProviderAddress>,
     pub folder: PathBuf,
@@ -109,6 +111,7 @@ impl NewThread {
             } if !(program == Program::Codex && mode == Mode::Plan) => Some(Self {
                 managed_id,
                 side_chat: None,
+                parent: None,
                 side_chat_capable: managed_id.is_none()
                     && program == Program::Codex
                     && provider_address.is_none(),
@@ -168,6 +171,8 @@ impl Runner {
             provider_address: new.provider_address,
             preview_files: false,
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
+            parent: new.parent,
+            tree_held: None,
             side_chat_capable: new.side_chat_capable,
             local_terminal_capable: new.managed_id.is_none()
                 && new.side_chat.is_none()

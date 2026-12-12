@@ -43,6 +43,8 @@ impl ToolKind {
             | "list_agents" => Self::Agent,
             "TodoWrite" | "ExitPlanMode" | "update_plan" => Self::Plan,
             "AskUserQuestion" | "request_user_input" | "request_user_input_async" => Self::Question,
+            // The tools of a tree of threads, by any name of their server (THR-069).
+            tree if tree.contains(crate::tree::TOOL_PREFIX) => Self::Agent,
             _ => Self::Other,
         }
     }
