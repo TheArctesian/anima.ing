@@ -40,8 +40,7 @@ pub(in crate::work) async fn enqueue_probe(
     }
     let job = queued(
         wanted(
-            device,
-            WorkType::ApplicationAdmission,
+            (device, WorkType::ApplicationAdmission),
             parameters,
             Vec::new(),
             ADMISSION_WORK_SECONDS,
@@ -56,8 +55,7 @@ pub(in crate::work) async fn enqueue_apply(
     conn: &mut PgConnection,
     vault: &Vault,
     (device, mut parameters): (DeviceId, CatalogueOverrideApply),
-    files: ApplicationFiles,
-    now: DateTime<Utc>,
+    (files, now): (ApplicationFiles, DateTime<Utc>),
 ) -> Result<Job, Error> {
     let (files, published) = application_apply::checked(files).await?;
     parameters.file_sha256 = application_apply::hash(&files.compose);
@@ -74,8 +72,7 @@ pub(in crate::work) async fn enqueue_apply(
     let encoded = serde_json::to_value(&parameters).map_err(|_| Error::Unreadable)?;
     let job = queued(
         wanted(
-            device,
-            WorkType::CatalogueOverrideApply,
+            (device, WorkType::CatalogueOverrideApply),
             encoded,
             secrets,
             OVERRIDE_APPLY_SECONDS,
@@ -97,8 +94,7 @@ pub(in crate::work) async fn enqueue_apply(
 }
 
 fn wanted(
-    device: DeviceId,
-    kind: WorkType,
+    (device, kind): (DeviceId, WorkType),
     parameters: serde_json::Value,
     secrets: Vec<String>,
     seconds: u64,

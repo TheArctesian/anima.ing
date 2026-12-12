@@ -163,11 +163,13 @@ impl Mutation {
             ));
         }
         let request = store::prepare(
-            db,
+            (
+                db,
+                schema_dependency::<std::sync::Arc<dyn crate::clock::Clock>>(ctx)?.as_ref(),
+            ),
             &requester,
             (idempotency_key, digest),
             planned,
-            schema_dependency::<std::sync::Arc<dyn crate::clock::Clock>>(ctx)?.as_ref(),
         )
         .await
         .map_err(prepare_error)?;
@@ -184,8 +186,7 @@ async fn present(
         pool(ctx)?,
         request,
         now(ctx)?,
-        browser::self_hosted(ctx)?,
-        reviewer,
+        (browser::self_hosted(ctx)?, reviewer),
     )
     .await
 }
@@ -199,7 +200,7 @@ fn principal(ctx: &Context<'_>, root: &str) -> Result<Principal> {
                 .contains(&Permission::CatalogueOverrideRequest),
             TokenKind::Login | TokenKind::CommandLine => true,
             TokenKind::Browser => identity.is_person_in_browser(),
-            _ => false,
+            TokenKind::Builder => false,
         };
     let operator = identity.operator().filter(|_| authority).ok_or_else(|| {
         coded(

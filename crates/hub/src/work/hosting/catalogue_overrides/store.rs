@@ -1,6 +1,6 @@
 use crate::work::catalogue::overrides::CatalogueOverridePlan;
 use chrono::{DateTime, TimeDelta, Utc};
-use sqlx::{FromRow, PgPool, types::Json};
+use sqlx::{FromRow, PgConnection, PgPool, types::Json};
 use uuid::Uuid;
 
 use super::plan::{Intent, Planned};
@@ -63,11 +63,10 @@ pub(super) async fn by_key<'e>(
 }
 
 pub(super) async fn prepare(
-    db: &PgPool,
+    (db, clock): (&PgPool, &dyn crate::clock::Clock),
     principal: &Principal,
     (key, digest): (Uuid, [u8; 32]),
     planned: Planned,
-    clock: &dyn crate::clock::Clock,
 ) -> Result<Request, PrepareError> {
     let mut tx = db.begin().await?;
     let Some(expires) = lock_requester(&mut tx, principal.operator, principal.requester).await?
@@ -118,7 +117,21 @@ pub(super) async fn prepare(
     if expires.is_some_and(|deadline| deadline <= created_at) {
         return Err(PrepareError::Requester);
     }
-    let request = sqlx::query_as(
+    let request = insert(&mut tx, principal, (key, &digest), (planned, created_at)).await?;
+    if expires.is_some_and(|deadline| deadline <= clock.now()) {
+        return Err(PrepareError::Requester);
+    }
+    tx.commit().await?;
+    Ok(request)
+}
+
+async fn insert(
+    conn: &mut PgConnection,
+    principal: &Principal,
+    (key, digest): (Uuid, &[u8; 32]),
+    (planned, created_at): (Planned, DateTime<Utc>),
+) -> Result<Request, sqlx::Error> {
+    sqlx::query_as(
         "insert into hosting.catalogue_override_requests
             (id, operator_id, requester_id, idempotency_key, proposal_digest, application_id,
              device_id, revision, intent, projection, created_at, expires_at)
@@ -136,13 +149,8 @@ pub(super) async fn prepare(
     .bind(Json(planned.projection))
     .bind(created_at)
     .bind(created_at + LIFETIME)
-    .fetch_one(&mut *tx)
-    .await?;
-    if expires.is_some_and(|deadline| deadline <= clock.now()) {
-        return Err(PrepareError::Requester);
-    }
-    tx.commit().await?;
-    Ok(request)
+    .fetch_one(conn)
+    .await
 }
 
 pub(super) async fn read(

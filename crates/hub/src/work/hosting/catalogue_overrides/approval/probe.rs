@@ -1,4 +1,5 @@
 use async_graphql::{Context, Result};
+use chrono::{DateTime, Utc};
 use daemon_core::wire::{AdmissionPort, ApplicationAdmission};
 
 use super::{CatalogueOverrideReviewInput, Review, audit, present, unavailable};
@@ -13,8 +14,8 @@ use crate::{
     },
 };
 
-pub(in crate::work::hosting::catalogue_overrides) async fn probe<'a>(
-    ctx: &Context<'a>,
+pub(in crate::work::hosting::catalogue_overrides) async fn probe(
+    ctx: &Context<'_>,
     input: CatalogueOverrideReviewInput,
 ) -> Result<CatalogueOverrideRequest> {
     let db = pool(ctx)?;
@@ -60,6 +61,20 @@ pub(in crate::work::hosting::catalogue_overrides) async fn probe<'a>(
         }
         checks::Enqueue::Next(sequence) => sequence,
     };
+    enqueue(ctx, &mut review, (compiled, sequence), now).await?;
+    if review.clock.now() >= review.deadline {
+        return Err(unavailable());
+    }
+    review.tx.commit().await.map_err(internal)?;
+    present(db, review.request, review.clock.now()).await
+}
+
+async fn enqueue(
+    ctx: &Context<'_>,
+    review: &mut Review<'_>,
+    (compiled, sequence): (::catalogue::overrides::Compiled, i16),
+    now: DateTime<Utc>,
+) -> Result<()> {
     let parameters = ApplicationAdmission {
         version: 1,
         request_id: review.request.id,
@@ -94,15 +109,9 @@ pub(in crate::work::hosting::catalogue_overrides) async fn probe<'a>(
     .map_err(internal)?;
     audit(
         ctx,
-        &mut review.tx,
-        review.reviewer,
+        (&mut review.tx, review.reviewer),
         (&review.request, job.id),
         ("checking", now),
     )
-    .await?;
-    if review.clock.now() >= review.deadline {
-        return Err(unavailable());
-    }
-    review.tx.commit().await.map_err(internal)?;
-    present(db, review.request, review.clock.now()).await
+    .await
 }

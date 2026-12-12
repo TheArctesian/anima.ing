@@ -77,7 +77,7 @@ pub(crate) async fn report_in(
     } else if let Some(answer) = final_replay(&job, device, report) {
         return Ok(Reporting::Reported(answer));
     }
-    let mut next = match lifecycle::reported(&job, device, report, now) {
+    let next = match lifecycle::reported(&job, device, report, now) {
         Ok(next) => next,
         Err(Refusal::NotHolder) => return Ok(Reporting::NotHolder),
         Err(Refusal::Malformed) => return Ok(Reporting::Malformed),
@@ -88,8 +88,29 @@ pub(crate) async fn report_in(
     {
         return Ok(Reporting::Malformed);
     }
+    save_report(
+        conn,
+        bus,
+        (device, &job, next, report, report_digest),
+        (client, now),
+    )
+    .await
+}
+
+async fn save_report(
+    conn: &mut PgConnection,
+    bus: &Bus,
+    (device, job, mut next, report, report_digest): (
+        DeviceId,
+        &Job,
+        Job,
+        &WorkReport,
+        Option<&[u8; 32]>,
+    ),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<Reporting, Error> {
     if let Some(part) = &report.log
-        && lifecycle::log_fits(&job, part.from, part.text.len())
+        && lifecycle::log_fits(job, part.from, part.text.len())
     {
         store::append_log(conn, job.id, part.from, &trail::clean_log(&part.text)).await?;
         next.log_end = job.log_end + part.text.len() as u64;
@@ -97,13 +118,13 @@ pub(crate) async fn report_in(
     if job.asked.work_type == WorkType::CatalogueOverrideApply
         && !next.state.is_final()
         && next.stop.is_none()
-        && !catalogue_overrides::still_authorized(conn, &job, now).await?
+        && !catalogue_overrides::still_authorized(conn, job, now).await?
     {
         next.stop = Some(StopReason::Superseded);
     }
-    if is_override
+    if job.asked.work_type.is_catalogue_override()
         && let Some(digest) = report_digest
-        && !catalogue_overrides::record(conn, (device, &job), (&mut next, report, digest), now)
+        && !catalogue_overrides::record(conn, (device, job), (&mut next, report, digest), now)
             .await?
     {
         return Ok(Reporting::Malformed);

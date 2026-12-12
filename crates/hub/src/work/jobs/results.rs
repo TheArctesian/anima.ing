@@ -154,16 +154,6 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
     if result.admission.is_some() != admits_proof {
         return None;
     }
-    let cause = result.cause.as_deref().map(|cause| {
-        if CAUSES.contains(&cause)
-            || HOST_CAUSES.contains(&cause)
-            || (kind.is_catalogue_override() && OVERRIDE_CAUSES.contains(&cause))
-        {
-            cause.to_owned()
-        } else {
-            "unknown".to_owned()
-        }
-    });
     let apply = matches!(
         kind,
         WorkType::ApplicationApply
@@ -188,13 +178,26 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
         None
     };
     Some(WorkResult {
-        cause,
+        cause: host_cause(result, kind),
         health,
         model: None,
         removed,
         data_not_restored,
         admission: result.admission.clone(),
         ..result.clone()
+    })
+}
+
+fn host_cause(result: &WorkResult, kind: WorkType) -> Option<String> {
+    result.cause.as_deref().map(|cause| {
+        if CAUSES.contains(&cause)
+            || HOST_CAUSES.contains(&cause)
+            || (kind.is_catalogue_override() && OVERRIDE_CAUSES.contains(&cause))
+        {
+            cause.to_owned()
+        } else {
+            "unknown".to_owned()
+        }
     })
 }
 

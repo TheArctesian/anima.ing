@@ -94,8 +94,7 @@ pub(super) async fn from_request(
     db: &PgPool,
     row: Request,
     now: DateTime<Utc>,
-    local: bool,
-    reviewer: bool,
+    (local, reviewer): (bool, bool),
 ) -> Result<CatalogueOverrideRequest> {
     let probe = checks::latest(db, row.id).await.map_err(internal)?;
     let job = match row.queued_job_id {

@@ -131,8 +131,8 @@ impl<'a> Review<'a> {
     }
 }
 
-pub(super) async fn approve<'a>(
-    ctx: &Context<'a>,
+pub(super) async fn approve(
+    ctx: &Context<'_>,
     input: CatalogueOverrideApprovalInput,
 ) -> Result<CatalogueOverrideRequest> {
     let db = pool(ctx)?;
@@ -172,6 +172,27 @@ pub(super) async fn approve<'a>(
         review.tx.commit().await.map_err(internal)?;
         return Err(browser::factor_refusal(verified));
     }
+    let receipt = enqueue(
+        ctx,
+        &mut review,
+        (recipe, compiled, check),
+        (now, approved_until),
+    )
+    .await?;
+    if review.clock.now() >= deadline {
+        return Err(needs_admission());
+    }
+    review.tx.commit().await.map_err(internal)?;
+    present(db, receipt, review.clock.now()).await
+}
+
+async fn enqueue(
+    ctx: &Context<'_>,
+    review: &mut Review<'_>,
+    (recipe, compiled, check): (&Listed, Compiled, checks::Check),
+    (now, approved_until): (DateTime<Utc>, DateTime<Utc>),
+) -> Result<Request> {
+    let vault = schema_dependency::<Vault>(ctx)?;
     let apply = apply_parameters(
         &review.request,
         check.admission_id.ok_or_else(needs_admission)?,
@@ -186,8 +207,7 @@ pub(super) async fn approve<'a>(
         &mut review.tx,
         vault,
         (review.request.intent.device_id, apply),
-        files,
-        now,
+        (files, now),
     )
     .await
     .map_err(internal)?;
@@ -201,17 +221,12 @@ pub(super) async fn approve<'a>(
     .map_err(internal)?;
     audit(
         ctx,
-        &mut review.tx,
-        review.reviewer,
+        (&mut review.tx, review.reviewer),
         (&receipt, job.id),
         ("queued", now),
     )
     .await?;
-    if review.clock.now() >= deadline {
-        return Err(needs_admission());
-    }
-    review.tx.commit().await.map_err(internal)?;
-    present(db, receipt, review.clock.now()).await
+    Ok(receipt)
 }
 
 fn apply_parameters(request: &Request, admission_id: Uuid) -> CatalogueOverrideApply {
@@ -231,8 +246,7 @@ fn apply_parameters(request: &Request, admission_id: Uuid) -> CatalogueOverrideA
 
 async fn audit(
     ctx: &Context<'_>,
-    conn: &mut PgConnection,
-    reviewer: &Identity,
+    (conn, reviewer): (&mut PgConnection, &Identity),
     (request, job): (&Request, JobId),
     (outcome, now): (&str, DateTime<Utc>),
 ) -> Result<()> {
@@ -262,7 +276,7 @@ async fn present(
     request: Request,
     now: DateTime<Utc>,
 ) -> Result<CatalogueOverrideRequest> {
-    view::from_request(db, request, now, true, true).await
+    view::from_request(db, request, now, (true, true)).await
 }
 
 fn unavailable() -> async_graphql::Error {
