@@ -51,15 +51,20 @@ export function target(route: ApplicationRoute, names: ReadonlyMap<string, strin
 }
 
 /** The proof of the name: a TXT record on a hosted hub, the name on the address of the hub on a hub that a person hosts. */
-export function proofStatus(route: Pick<ApplicationRoute, 'proof' | 'proofRecordName' | 'failedReads'>): Status {
-  const record = route.proofRecordName === null ? 'The name' : 'TXT record';
+export function proofStatus(route: Pick<ApplicationRoute, 'proof' | 'proofRecordName' | 'failedReads' | 'checkedAt'>): Status {
   switch (route.proof) {
     case 'PROVEN':
       return { label: 'Proven', tone: 'up', detail: `${String(route.failedReads)} failed reads.` };
     case 'WAITING':
-      return { label: route.proofRecordName === null ? 'Waits for the name' : 'Waits for TXT record', tone: 'unknown', detail: `${record} not found yet.` };
+      return {
+        label: route.proofRecordName === null ? 'Waits for the name' : 'Waits for TXT record',
+        tone: 'unknown',
+        detail: route.checkedAt === null
+          ? 'No DNS proof check recorded.'
+          : 'The last check did not verify DNS proof. The Hub cannot identify the cause.',
+      };
     case 'LOST':
-      return { label: 'Name lost', tone: 'down', detail: `${record} not found, ${String(route.failedReads)} reads.` };
+      return { label: 'Name lost', tone: 'down', detail: `Previously verified proof was lost after ${String(route.failedReads)} unsuccessful checks.` };
   }
 }
 
@@ -102,7 +107,7 @@ export function needsYou(route: ApplicationRoute, now: Date): boolean {
   return route.proof !== 'PROVEN' || tone === 'degraded' || tone === 'down';
 }
 
-export function serving(route: Pick<ApplicationRoute, 'waitsFor' | 'access' | 'proof' | 'proofRecordName' | 'failedReads'>): Status {
+export function serving(route: Pick<ApplicationRoute, 'waitsFor' | 'access' | 'proof' | 'proofRecordName' | 'failedReads' | 'checkedAt'>): Status {
   switch (route.waitsFor) {
     case null:
       return { label: route.access === 'PUBLIC' ? 'Serving, public' : 'Serving, private', tone: 'up', detail: '' };

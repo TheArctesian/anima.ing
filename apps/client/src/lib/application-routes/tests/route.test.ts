@@ -6,8 +6,11 @@ import { DEVICE_NAMES, NOT_LINUX_ERROR, NOW, ROUTES, route } from './routes.fixt
 it('H21: the proof says what the name waits for on a hosted hub and on a hub that a person hosts', () => {
   expect(proofStatus(route({ proof: 'WAITING' })).label).toBe('Waits for TXT record');
   expect(proofStatus(route({ proof: 'WAITING', proofRecordName: null })).label).toBe('Waits for the name');
-  expect(proofStatus(route({ proof: 'LOST', failedReads: 3 }))).toEqual({ label: 'Name lost', tone: 'down', detail: 'TXT record not found, 3 reads.' });
+  expect(proofStatus(route({ proof: 'LOST', failedReads: 3 }))).toEqual({ label: 'Name lost', tone: 'down', detail: 'Previously verified proof was lost after 3 unsuccessful checks.' });
   expect(proofStatus(route({})).tone).toBe('up');
+
+  expect(proofStatus(route({ proof: 'WAITING', checkedAt: null })).detail).toBe('No DNS proof check recorded.');
+  expect(proofStatus(route({ proof: 'WAITING', failedReads: 1 })).detail).toBe('The last check did not verify DNS proof. The Hub cannot identify the cause.');
 });
 
 it('H21: a certificate that ends in fewer than 30 days needs the operator; a stream has none', () => {

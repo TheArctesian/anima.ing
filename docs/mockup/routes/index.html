@@ -625,7 +625,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           </div>
         </section>
         <ul class="card checks" aria-label="Checks">
-          <li><div>The name is proven<p>TXT record not found yet. Added 13:58, checked 14:02.</p></div><span class="st unk">Waits</span></li>
+          <li><div>DNS proof<p>The last check did not verify DNS proof. The Hub cannot identify the cause.</p></div><span class="st unk">Waits</span></li>
           <li><div>Certificate<p>Asked from Let's Encrypt after the proof.</p></div><span class="st unk">Waits</span></li>
         </ul>
       </div>
@@ -633,7 +633,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 2c, dark: the route just after Add route. addApplicationRoute gives the TXT record of the proof (a token of 256 bits bound to the hub and the name); the CNAME points the name at the front door (Section 12.4). Each with Copy.</figcaption>
+<figcaption>Frame 2c, dark: the route just after Add route. addApplicationRoute gives the TXT record of the proof (a token of 256 bits bound to the hub and the name); the CNAME points the name at the front door (Section 12.4). Each with Copy. The check row distinguishes a route without a recorded check from one the Hub checked without verifying proof.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 1280px; height: 860px;">
@@ -666,7 +666,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           </div>
         </section>
         <ul class="card checks" aria-label="Checks">
-          <li><div>The name points at this hub<p>photos.example.com has no A record yet. Checked 14:02.</p></div><span class="st unk">Waits</span></li>
+          <li><div>DNS proof<p>The last check did not verify DNS proof. The Hub cannot identify the cause.</p></div><span class="st unk">Waits</span></li>
           <li><div>Certificate<p>Asked from Let's Encrypt after the name points at this hub.</p></div><span class="st unk">Waits</span></li>
         </ul>
         <section class="card" aria-label="Route">
