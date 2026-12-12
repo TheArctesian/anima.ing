@@ -59,6 +59,16 @@ for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)
       await expect(page.getByRole('textbox', { name: 'DNS zone' })).toHaveAttribute('readonly', '');
       await page.mouse.move(5, HEIGHT - 5);
       await page.screenshot({ path: `${FOLDER}${mode.folder}/domain-review.png` });
+      if (mode.theme === 'dark') {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const form = page.getByRole('region', { name: 'Domain connection review' });
+        await expect(form.getByRole('button', { name: 'Confirm manual zone' })).toBeVisible();
+        const width = await form.evaluate((element) => element.getBoundingClientRect().right);
+        expect(width).toBeLessThanOrEqual(390);
+        mkdirSync(`${FOLDER}dark-390`, { recursive: true });
+        await page.screenshot({ path: `${FOLDER}dark-390/domain-review.png` });
+        await page.setViewportSize({ width: mode.width, height: HEIGHT });
+      }
       await page.getByRole('button', { name: 'Confirm manual zone' }).click();
       await expect(page.getByRole('region', { name: 'Domain connection review' }).getByRole('status')).toContainText('Waiting for DNS proof');
       await page.mouse.move(5, HEIGHT - 5);

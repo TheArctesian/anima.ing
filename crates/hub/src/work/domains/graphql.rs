@@ -168,11 +168,11 @@ impl Mutation {
         }
         let id = id.parse().map_err(|_| to_graphql(Error::Missing))?;
         let zone = normalize(&zone)?;
-        let now = now(ctx)?;
-        let row = store::select(pool(ctx)?, who, id, zone.as_str(), now)
+        let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?;
+        let row = store::select(pool(ctx)?, who, id, zone.as_str(), clock.as_ref())
             .await
             .map_err(to_graphql)?;
-        Ok(HostingDomainConnection::new(row, now))
+        Ok(HostingDomainConnection::new(row, clock.now()))
     }
 }
 
@@ -207,6 +207,7 @@ fn to_graphql(error: Error) -> async_graphql::Error {
     match error {
         Error::Missing => coded(error.to_string(), ErrorCode::NotFound),
         Error::RequesterUnavailable => coded(error.to_string(), ErrorCode::Forbidden),
+        Error::ReviewerUnavailable => coded(error.to_string(), ErrorCode::Unauthenticated),
         Error::Expired | Error::DifferentZone | Error::Quota => {
             coded(error.to_string(), ErrorCode::Conflict)
         }

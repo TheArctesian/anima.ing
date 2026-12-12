@@ -1,8 +1,11 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
 
-use crate::ids::{OperatorId, TokenId};
+use crate::{
+    clock::Clock,
+    ids::{OperatorId, TokenId},
+};
 
 #[derive(Clone, Copy)]
 pub(super) struct Principal {
@@ -21,6 +24,40 @@ pub(super) struct Request {
     pub selected_at: Option<DateTime<Utc>>,
 }
 
+#[derive(FromRow)]
+struct Token {
+    id: TokenId,
+    kind: String,
+    scope: String,
+    expires_at: Option<DateTime<Utc>>,
+    idle_seconds: Option<i32>,
+    last_used_at: Option<DateTime<Utc>>,
+    permissions: Vec<String>,
+}
+
+impl Token {
+    fn active_at(&self, now: DateTime<Utc>) -> bool {
+        self.scope == "write"
+            && self.expires_at.is_none_or(|expiry| expiry > now)
+            && self.idle_seconds.is_none_or(|seconds| {
+                self.last_used_at
+                    .is_some_and(|last| now - last < TimeDelta::seconds(i64::from(seconds)))
+            })
+    }
+
+    fn can_request(&self, now: DateTime<Utc>) -> bool {
+        self.active_at(now)
+            && match self.kind.as_str() {
+                "login" | "browser" | "command_line" => true,
+                "api_key" => self
+                    .permissions
+                    .iter()
+                    .any(|permission| permission == "HOSTING_DOMAIN_REQUEST"),
+                _ => false,
+            }
+    }
+}
+
 #[derive(Debug, thiserror::Error)]
 pub(super) enum Error {
     #[error(transparent)]
@@ -31,6 +68,8 @@ pub(super) enum Error {
     Expired,
     #[error("The requester is no longer authorized.")]
     RequesterUnavailable,
+    #[error("The reviewing browser session is no longer signed in.")]
+    ReviewerUnavailable,
     #[error("The selected zone differs from the request. Prepare a new request to use it.")]
     DifferentZone,
     #[error("Too many pending domain connection requests.")]
@@ -119,9 +158,30 @@ pub(super) async fn select(
     who: Principal,
     id: Uuid,
     zone: &str,
-    now: DateTime<Utc>,
+    clock: &dyn Clock,
 ) -> Result<Request, Error> {
     let mut tx = db.begin().await?;
+    let requester = sqlx::query_scalar::<_, Option<TokenId>>(
+        "select case when zone is null then requester_id end from hosting_domains.requests
+         where operator_id = $1 and id = $2",
+    )
+    .bind(who.operator)
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or(Error::Missing)?;
+    // Token deletion clears the draft's foreign key, so both operations lock tokens before
+    // the request. Sorting also orders the locks when a browser reviews its own request.
+    let tokens = sqlx::query_as::<_, Token>(
+        "select id, kind, scope, expires_at, idle_seconds, last_used_at, permissions
+         from access.api_tokens where operator_id = $1 and (id = $2 or id = $3)
+         order by id for share",
+    )
+    .bind(who.operator)
+    .bind(who.requester)
+    .bind(requester)
+    .fetch_all(&mut *tx)
+    .await?;
     let row = sqlx::query_as::<_, Request>(
         "select id, requester_id, proposed_zone, zone, expires_at, selected_at from hosting_domains.requests
          where operator_id = $1 and id = $2 for update",
@@ -131,6 +191,13 @@ pub(super) async fn select(
     .fetch_optional(&mut *tx)
     .await?
     .ok_or(Error::Missing)?;
+    let now = clock.now();
+    if !tokens
+        .iter()
+        .any(|token| token.id == who.requester && token.kind == "browser" && token.active_at(now))
+    {
+        return Err(Error::ReviewerUnavailable);
+    }
     if let Some(previous) = row.zone.as_deref() {
         if previous != zone {
             return Err(Error::DifferentZone);
@@ -148,20 +215,10 @@ pub(super) async fn select(
     {
         return Err(Error::DifferentZone);
     }
-    let requester = row.requester_id.ok_or(Error::RequesterUnavailable)?;
-    let active = sqlx::query_scalar::<_, Uuid>(
-        "select id from access.api_tokens
-         where operator_id = $1 and id = $2 and scope = 'write'
-           and (expires_at is null or expires_at > $3)
-           and (idle_seconds is null or last_used_at + make_interval(secs => idle_seconds) > $3)
-           and (kind <> 'api_key' or 'HOSTING_DOMAIN_REQUEST' = any(permissions))",
-    )
-    .bind(who.operator)
-    .bind(requester)
-    .bind(now)
-    .fetch_optional(&mut *tx)
-    .await?;
-    if active.is_none() {
+    if !tokens
+        .iter()
+        .any(|token| Some(token.id) == row.requester_id && token.can_request(now))
+    {
         return Err(Error::RequesterUnavailable);
     }
     let row = sqlx::query_as(
