@@ -124,7 +124,7 @@ mod tests {
         assert_eq!(accepted.tools.len(), 1);
         assert_eq!(accepted.tools[0].name, ToolName::Proot);
         assert_eq!(accepted.tools[0].version(), Some("5.1.107.95"));
-        assert!(accepted.build_targets.is_empty());
+        assert_eq!(accepted.build_targets, Vec::<String>::new());
         wire.tools[0].name = "docker".into();
         assert!(wire.accepted().is_none());
     }

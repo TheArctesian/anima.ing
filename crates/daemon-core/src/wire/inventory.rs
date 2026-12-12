@@ -67,20 +67,21 @@ impl From<&Tool> for BatchTool {
 }
 
 impl BatchInventory {
+    fn android_fields_valid(&self) -> bool {
+        self.remote_access.is_none()
+            && self.remote_vnc_user.is_none()
+            && self.mobile_tools.is_none()
+            && self.build_targets.is_empty()
+            && self.tools.iter().all(|tool| {
+                tool.name == ToolName::Proot.as_str() && self.architecture == Architecture::Aarch64
+            })
+    }
+
     /// The inventory the hub stores, without the tools whose name it does not know; `None` when
     /// the member breaks K8 Section 4.
     #[must_use]
     pub fn accepted(self) -> Option<Inventory> {
-        if self.os == Os::Android
-            && (self.remote_access.is_some()
-                || self.remote_vnc_user.is_some()
-                || self.mobile_tools.is_some()
-                || self.tools.iter().any(|tool| {
-                    tool.name != ToolName::Proot.as_str()
-                        || self.architecture != Architecture::Aarch64
-                })
-                || !self.build_targets.is_empty())
-        {
+        if self.os == Os::Android && !self.android_fields_valid() {
             return None;
         }
         let names: BTreeSet<&str> = self.tools.iter().map(|tool| tool.name.as_str()).collect();

@@ -25,8 +25,10 @@
    */
   const { store, cleanUp }: { store: MachineStore; cleanUp?: CleanUpCalls } = $props();
   let cleaning = $state<{ id: string; name: string } | null>(null);
-  const needsAttention = (machine: Machine) => machine.state !== 'UP' || (machine.androidNode ? !!machine.metricsStale : setupProblem(machine.setup) !== null
-    || store.tallies[machine.id]?.applications.kind === 'unknown');
+  const needsAttention = (machine: Machine) => machine.androidNode
+    ? machine.state !== 'UP' || !!machine.metricsStale
+    : machine.state !== 'UP' || setupProblem(machine.setup) !== null
+    || store.tallies[machine.id]?.applications.kind === 'unknown';
   const shown = $derived(shownMachines(store.machines, { search: store.search, show: store.show, sort: store.sort.value }, needsAttention));
   const slots = $derived(meterSlots(store.machines.map((machine) => machine.readings)));
   const COUNTS = [
