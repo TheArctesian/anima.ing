@@ -1,9 +1,10 @@
 //! H81. Follow the action receipt, then independently observe the selected container.
 
+use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as GraphqlValue};
 use serde_json::{Value, json};
 
 use super::{APP, DEVICE, containers, structured};
-use crate::kit::fake_hub::{FakeHub, data};
+use crate::kit::fake_hub::{FakeHub, Seen, data};
 use crate::kit::{Anima, Outcome};
 use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
 
@@ -42,6 +43,53 @@ fn output(result: &Outcome) -> Value {
     serde_json::from_str(&result.stdout).expect("one JSON result")
 }
 
+fn assert_selection(request: &Seen, root_name: &str, variable: &str, required: &[&str]) {
+    let document =
+        graphql_parser::parse_query::<String>(&request.query).expect("a GraphQL document");
+    let [Definition::Operation(operation)] = document.definitions.as_slice() else {
+        panic!("expected one operation in {}", request.operation);
+    };
+    let fields = match operation {
+        OperationDefinition::Mutation(mutation) if root_name == "queueContainerAction" => {
+            &mutation.selection_set.items
+        }
+        OperationDefinition::Query(query) if root_name != "queueContainerAction" => {
+            &query.selection_set.items
+        }
+        _ => panic!("unexpected operation kind for {}", request.operation),
+    };
+    let [Selection::Field(root)] = fields.as_slice() else {
+        panic!("expected one root")
+    };
+    assert_eq!(root.name, root_name);
+    assert_eq!(
+        root.arguments,
+        [(
+            variable.to_owned(),
+            GraphqlValue::Variable(variable.to_owned())
+        )]
+    );
+    let selected: Vec<&str> = root
+        .selection_set
+        .items
+        .iter()
+        .map(|item| {
+            let Selection::Field(field) = item else {
+                panic!("expected a field selection")
+            };
+            field.name.as_str()
+        })
+        .collect();
+    if root_name == "containers" {
+        assert!(
+            required.iter().all(|field| selected.contains(field)),
+            "{selected:?}"
+        );
+    } else {
+        assert_eq!(selected, required);
+    }
+}
+
 fn assert_action_trace(hub: &FakeHub, startup: &[&str]) {
     let seen = hub.seen();
     let (setup, flow) = seen.split_at(startup.len());
@@ -57,15 +105,24 @@ fn assert_action_trace(hub: &FakeHub, startup: &[&str]) {
     };
     assert_eq!(resolve.operation, "ContainerList");
     assert_eq!(resolve.variables, json!({"deviceId": DEVICE}));
+    assert_selection(resolve, "containers", "deviceId", &["id", "name"]);
     assert_eq!(queued.operation, "QueueContainerAction");
     assert_eq!(
         queued.variables,
         json!({"input": {"deviceId": DEVICE, "containerId": APP, "action": "RESTART"}})
     );
+    assert_selection(
+        queued,
+        "queueContainerAction",
+        "input",
+        &["id", "state", "reason"],
+    );
     assert_eq!(checked.operation, "ContainerActionStatus");
     assert_eq!(checked.variables, json!({"id": ACTION_ID}));
+    assert_selection(checked, "containerAction", "id", &["id", "state", "reason"]);
     assert_eq!(health.operation, "ContainerList");
     assert_eq!(health.variables, json!({"deviceId": DEVICE}));
+    assert_selection(health, "containers", "deviceId", &["id", "health"]);
 }
 
 #[tokio::test]
