@@ -164,11 +164,11 @@ async fn h88_unread_routes_stay_unknown_and_unmatched_application_reads_no_route
 async fn h107_removal_status_distinguishes_unavailable_from_a_reported_zero() {
     const RECEIPT: &str = "0190a000-0000-7000-8500-000000000107";
     for count in [None, Some(0)] {
-        let observed = count.map(|count| json!({"count":count,"bytes":0}));
+        let observed = count.map(|count| json!({"count":count,"bytes":0.0}));
         let receipt = json!({
             "id": RECEIPT, "applicationId": APP, "deviceId": DEVICE, "state":"done",
             "reason":null, "volumes":true, "images":false,
-            "removed": {"containers":{"count":1,"bytes":0},"networks":{"count":1,"bytes":0},
+            "removed": {"containers":{"count":1,"bytes":0.0},"networks":{"count":1,"bytes":0.0},
                         "volumes":observed,"images":null}
         });
         let hub = hub().await;
