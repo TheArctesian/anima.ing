@@ -410,7 +410,7 @@ that owns the area.
 | SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
 | SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
 | SF-NEW-importfanout | A list of many empty jobs or schedules copied the soul of a profile into each one before the limit of drafts held. High | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
-| SF-NEW-importkeyread | An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it. Medium | Bots, the import (task TH222; TH224) | Open: the operator decides (OD-THR161 of agent-threads.md) |
+| SF-NEW-importkeyread | An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it. Medium | Bots, the import (task TH222; TH224) | Open (built in commit 6e3f44c38, R-NEW-importfolders) |
 | SF-NEW-importclientsecret | The client sent files whose names may hold a secret to the hub in an import. Medium | Bots, the import in the client (task TH223; TH224) | Open (built in commit 976cb01ad) |
 | SF-NEW-importleftoutcost | The names that stay behind were deduplicated in quadratic time with no limit. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
 | SF-NEW-importleftoutvalue | "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
@@ -7262,7 +7262,7 @@ reviewer on 2026-12-10.
 
 ## The security read of the import of bots (task TH224, 2026-12-11)
 
-A separate reviewer agent read the import of bots of TH222 and the import side of TH225 at commit 0181eeb82 of `dev`, and proved each finding with a test or a probe. The record of the read, with the threat model and the two findings of severity Info, is [th224-security-read.md](research/bots/th224-security-read.md). The corrections are commit 976cb01ad on the branch `bots/th224-import-security-read`. Each entry is Open; only the operator closes one.
+A separate reviewer agent read the import of bots of TH222 and the import side of TH225 at commit 0181eeb82 of `dev`, and proved each finding with a test or a probe. The record of the read, with the threat model and the two findings of severity Info, is [th224-security-read.md](research/bots/th224-security-read.md). The corrections are commits 976cb01ad and 6e3f44c38 (R-NEW-importfolders) on the branch `bots/th224-import-security-read`. Each entry is Open; only the operator closes one.
 
 ### SF-NEW-importfanout: A list of many empty jobs or schedules copied the soul of a profile into each one before the limit of drafts held. High
 
@@ -7288,9 +7288,9 @@ Where: `crates/hub/src/fleet/bots/graphql/import.rs`, `crates/hub/src/fleet/bots
 
 Effect, and who can cause it: the holder of an API key of read scope, also an AI agent through MCP (which cuts the instructions to 500 characters). Effect: it reads each Markdown file of each repository that the GitHub App of the hub reads, also a private one. A probe test with a read key got FORBIDDEN from `codeFile` and the whole text of the same file from `botImportPreview`.
 
-Mitigation now: none in the code. The one file of a link is any path; a folder read takes only the files of the source.
+Correction: R-NEW-importfolders (OD-THR161, option "Agent folders only"). With `repositoryId` or `link`, an API key reads only the agent folder of the source and a file of the source directly in it, or a folder or a fixed file of a profile or a package, and no Anima bot file; else FORBIDDEN, before the repository is looked up or anything is fetched (`Source::key_may_read`). A login, browser or command-line token reads each path, as `codeFile` lets it. Tests: `r_importfolders_an_api_key_reads_only_the_agent_folder_of_its_source` (`tests/it/bots/import.rs`) and `r_importfolders_an_api_key_reads_only_the_folder_or_the_files_of_its_source` (`import/tests/link.rs`).
 
-State: Open. The operator decides (OD-THR161 of [agent-threads.md](proposals/agent-threads.md)): refuse `repositoryId` and `link` to an API key as `codeFile` does, or accept the read with R-800.
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 6e3f44c38.
 
 ### SF-NEW-importclientsecret: The client sent files whose names may hold a secret to the hub in an import. Medium
 

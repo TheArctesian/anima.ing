@@ -5,7 +5,7 @@
 | Document | TH224 record: the separate security read of the import of bots from other apps (THR-292, task TH222, R-800) and of the import side of the triggers Issue opened and PR opened (THR-294, task TH225, R-804), its findings and their corrections |
 | Date | 2026-12-11 |
 | Code read | Commit 0181eeb82 of `dev` (TH222 and TH225 merged) |
-| Corrections | Branch `bots/th224-import-security-read`, commit 976cb01ad |
+| Corrections | Branch `bots/th224-import-security-read`, commits 976cb01ad and 6e3f44c38 (finding 2, R-NEW-importfolders) |
 | Kind | Record. It adds no requirement (PLN-010). It is the security read of task TH224 of [agent-threads.md](../../proposals/agent-threads.md), Section 6.17. Its findings are entries of [security-findings.md](../../security-findings.md). The human checks of TH224 (HT-373 to HT-376) stay with the operator. |
 
 How to read this record. A separate reviewer agent read the code that the import uses, wrote a proof for each finding (a test that failed on the code that it read, or a probe that it ran and then removed), and built the corrections that are narrow. A finding that needs a decision of the operator is not corrected here.
@@ -36,7 +36,7 @@ What must never happen:
 | # | Severity | Finding | Entry | State |
 |---|---|---|---|---|
 | 1 | High | A list of many empty jobs or schedules copies the soul into each one before the limit of drafts holds: about 22 GB for one request | SF-NEW-importfanout | Built: commit 976cb01ad |
-| 2 | Medium | An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it | SF-NEW-importkeyread | Open: the operator decides (OD-THR161) |
+| 2 | Medium | An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it | SF-NEW-importkeyread | Built: commit 6e3f44c38 (R-NEW-importfolders, OD-THR161 option C) |
 | 3 | Medium | The client sends files that may hold a secret (`auth.json`, `credentials/`, `sessions/`, a name with `token`) to the hub | SF-NEW-importclientsecret | Built: commit 976cb01ad |
 | 4 | Low | The names that stay behind are deduplicated in quadratic time and have no limit | SF-NEW-importleftoutcost | Built: commit 976cb01ad |
 | 5 | Low | "Stays behind" can show a value: a key in the form of a UUID, and a token where a schedule goes | SF-NEW-importleftoutvalue | Built: commit 976cb01ad |
@@ -62,7 +62,11 @@ Proof: a probe test (removed) made an API key of read scope, scripted a private 
 
 The MCP tool cuts the instructions to 500 characters, but an API key can send the query itself. Also `.toml` (three string keys), a workflow (its prompt) and an Anima file come across, but not other files.
 
-Why it is not corrected here: K1 and THR-292 say "any token of read scope", and the MCP tool reads a repository or a link by design (R-800). The narrow correction, to refuse `repositoryId` and `link` to an API key as `codeFile` does, removes the MCP tool for a key. That is a decision of the operator: OD-THR161 of [agent-threads.md](../../proposals/agent-threads.md).
+Decision: the read left it open, because K1 and THR-292 said "any token of read scope". The operator chose option C of OD-THR161, "Agent folders only" (R-NEW-importfolders, 2026-12-11).
+
+Correction (commit 6e3f44c38): with `repositoryId` or `link`, an API key reads only the agent folder of the named source (`.claude/agents`, `.codex/agents`, `.github/workflows`, `.grok/agents`, `.github/agents`, `.opencode/agents`, at the root or under a folder) and a file of the source directly in it; for Hermes, OpenClaw and Orca, a folder (the hub reads only their fixed files there) or one of the fixed files; and no Anima bot file, which has no fixed place. Else FORBIDDEN with a fixed sentence, before the repository is looked up or anything is fetched (`Source::key_may_read` in `import/model.rs`, called in `graphql/import.rs`). A login, browser or command-line token reads each path as before, as `codeFile` lets it: the narrow reading of the decision. K1, its copy in `crates/anima-cli/schema.graphql`, the generated client types and the description of the MCP tool say so. Tests: `r_importfolders_an_api_key_reads_only_the_agent_folder_of_its_source` (a read key gets FORBIDDEN and no text for `docs/runbook.md` with five sources and for a repository read of ANIMA, the fake GitHub hears no request for the file, a link inside `.claude/agents` works, and a login token still reads `docs/runbook.md`) and `r_importfolders_an_api_key_reads_only_the_folder_or_the_files_of_its_source` (the rule of each source).
+
+What stays: an agent folder of any branch can hold any text that an account with push access puts there, and a key reads it as instructions.
 
 ### 2.3 Finding 3: the client sends files of secrets (Medium)
 
@@ -111,6 +115,6 @@ The readers name each other key of the top level and of a job, but not the other
 
 ## 3. Risks that stay
 
-- Finding 2, until the operator decides OD-THR161.
+- After R-NEW-importfolders, an API key reads any text that is put in an agent folder of a branch: the folder is the bound, not the content.
 - The instructions of an imported bot are text of another person. The person reviews them before the bot is made, and a trigger waits for the terms; nothing in the hub checks what the instructions ask the agent to do.
 - A literal secret written in a prompt or an instruction (not in `${{ secrets.X }}`) comes across: the hub cannot tell it from text.
