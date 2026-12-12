@@ -1,6 +1,7 @@
 //! The K8 bodies between `anima-daemon` and the hub (MET-012, MET-013, MET-014, MET-017); unknown members are ignored (K8 Section 1).
 
 mod agent_usage;
+mod android;
 mod batch;
 mod batteries;
 mod bodies;

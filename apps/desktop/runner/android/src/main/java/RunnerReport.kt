@@ -44,6 +44,10 @@ internal object RunnerReport {
             put("availableSystemMemoryBytes", memory.availMem)
             put("javaHeapHeadroomBytes", runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory()))
             put("availableStorageBytes", StatFs(activity.filesDir.absolutePath).availableBytes)
+            val battery = activity.getSystemService(BatteryManager::class.java)
+            val percent = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            if (percent != null && percent in 0..100) put("batteryPercent", percent)
+            LinuxJobs.version(activity)?.let { put("prootVersion", it) }
             put("charging", charging(activity))
             put("thermal", thermal(power))
             put("lowPowerMode", power.isPowerSaveMode)

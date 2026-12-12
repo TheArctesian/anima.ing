@@ -333,8 +333,8 @@ Request:
   last handed one over even if nothing changed; and with each next batch until one is accepted, except after
   `MALFORMED`: then it waits for the next change or the next 24-hour announcement, so an inventory the hub
   refused once is sent again within a day (CAP-027). Absent means "unchanged", so
-  a daemon older than the inventory keeps working. `architecture` is `aarch64` or `x86_64`; `os` is `macos` or
-  `linux`; `osVersion` (macOS: `sw_vers -productVersion`; Linux: `VERSION_ID` of `/etc/os-release`, or the
+  a daemon older than the inventory keeps working. `architecture` is `aarch64` or `x86_64`; `os` is `macos`, `linux`, `windows` or `android`. Android uses the release from Build.VERSION.RELEASE for
+  `osVersion` and reports no desktop tools or build targets. An ARM64 Android node may report the bundled `proot` version. This inventory entry does not grant Docker, Compose or build access and does not indicate a running service. On other systems, `osVersion` (macOS: `sw_vers -productVersion`; Linux: `VERSION_ID` of `/etc/os-release`, or the
   kernel release when there is none) is 1 to 64 bytes of `[0-9A-Za-z.+_-]`. `tools` holds at most 64 tools with
   unique names, each a `name` of 1 to 64 bytes of `[0-9a-z_.-]` and either a `version` of 1 to 64 bytes of
   `[0-9A-Za-z.+_-]` or a `state` that says why the tool, found, is not usable, never both (CAP-024). The

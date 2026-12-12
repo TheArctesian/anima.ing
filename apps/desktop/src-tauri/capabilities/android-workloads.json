@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "android-workloads",
+  "description": "Control the bundled workloads on this Android device.",
+  "platforms": ["android"],
+  "webviews": ["main"],
+  "permissions": ["allow-android-workload"]
+}

@@ -452,6 +452,7 @@ enum OperatingSystem {
   WINDOWS
   "An iPad; the Anima app on it enrolls it with this value (M3-9 of mobile-plan.md, MOB-044)."
   IPADOS
+  ANDROID
   OTHER
 }
 
@@ -1300,7 +1301,7 @@ type DeviceCapabilities {
   device: Device!
   "aarch64 or x86_64."
   architecture: String!
-  "macos or linux."
+  "macos, linux, windows or android."
   os: String!
   "For example 27.0 (macOS) or 24.04 (the Linux distribution; the kernel release when it has none). 1 to 64 bytes of [0-9A-Za-z.+_-]."
   osVersion: String!

@@ -1,0 +1,172 @@
+package ing.anima.runner
+
+import android.app.*
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.LocalServerSocket
+import android.net.LocalSocket
+import android.net.LocalSocketAddress
+import android.os.*
+import android.system.Os
+import android.system.OsConstants
+import android.system.StructPollfd
+import androidx.core.app.NotificationCompat
+import app.tauri.plugin.JSObject
+import java.io.File
+import java.util.concurrent.Executors
+
+internal data class Run(val state: String, val name: String = "", val completed: Int = 0) {
+    fun json(context: Context) = JSObject().also {
+        it.put("linuxAvailable", LinuxJobs.available(context))
+        it.put("state", state)
+        it.put("name", name)
+        it.put("completed", completed)
+    }
+}
+
+class WorkloadService : Service() {
+    companion object {
+        private val lifecycle = Any()
+        private const val CHANNEL = "anima.workloads"
+        private const val STOP = "ing.anima.runner.STOP"
+        @Volatile internal var current = Run("stopped")
+            private set
+
+        internal fun command(context: Context, args: WorkloadArgs): Run {
+            val intent = Intent(context, WorkloadService::class.java)
+            when (args.action) {
+                "status" -> return current
+                "stop" -> {
+                    context.stopService(intent)
+                    return Run("stopped")
+                }
+                "store", "sha256", "linux" -> {
+                    check(args.action != "linux" || LinuxJobs.available(context))
+                    check(current.state in setOf("stopped", "failed"))
+                    val start = intent.putExtra("name", args.action).putExtra("socket", args.socket)
+                        .putExtra("device", args.device).putExtra("expires", args.expires)
+                    if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(start)
+                    else context.startService(start)
+                    return Run("starting", args.action)
+                }
+                else -> error("Unknown workload")
+            }
+        }
+    }
+
+    private val worker = Executors.newSingleThreadExecutor()
+    @Volatile private var stopping = false
+    private var started = false
+
+    override fun onBind(intent: Intent?) = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null || intent.action == STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (started) return START_NOT_STICKY
+        started = true
+        val name = intent.getStringExtra("name") ?: error("Missing workload")
+        current = Run("starting", name)
+        startForeground(47102, notification(name))
+        worker.execute {
+            try {
+                synchronized(lifecycle) { if (!stopping) serve(intent, name) }
+            } catch (_: Exception) {
+                publish(Run("failed", name))
+            } finally {
+                if (!stopping) stopSelf()
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    @Synchronized private fun publish(run: Run) {
+        if (!stopping) current = run
+    }
+
+    @Synchronized override fun onDestroy() {
+        stopping = true
+        worker.shutdown()
+        if (current.state != "failed") current = Run("stopped")
+        super.onDestroy()
+    }
+
+    private fun notification(name: String): Notification {
+        if (Build.VERSION.SDK_INT >= 26) {
+            getSystemService(NotificationManager::class.java)!!.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Server workloads", NotificationManager.IMPORTANCE_LOW)
+            )
+        }
+        val stop = PendingIntent.getService(this, 0, Intent(this, WorkloadService::class.java)
+            .setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
+        return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("Anima server").setContentText(when (name) {
+                "store" -> "SQLite store"
+                "linux" -> "Alpine Linux jobs"
+                else -> "SHA-256 checksums"
+            })
+            .setOngoing(true).addAction(0, "Stop", stop).build()
+    }
+
+    private fun serve(intent: Intent, name: String) {
+        val path = File(requireNotNull(intent.getStringExtra("socket")))
+        val id = java.util.UUID.fromString(intent.getStringExtra("device"))
+        val expires = intent.getLongExtra("expires", 0)
+        require(path.name.startsWith("work-") && path.parentFile!!.canonicalPath.startsWith(dataDir.canonicalPath + "/"))
+        val file = File(noBackupFilesDir, "node-$id.db")
+        path.delete()
+        try {
+            LocalSocket().use { socket ->
+                socket.bind(LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM))
+                val listener = LocalServerSocket(socket.fileDescriptor)
+                Workloads(this, name, file).use { workload ->
+                    runLoop(listener, workload, name, expires)
+                }
+            }
+        } finally {
+            path.delete()
+        }
+    }
+
+    private fun runLoop(listener: LocalServerSocket, workload: Workloads, name: String, expires: Long) {
+        val poll = StructPollfd().apply {
+            fd = listener.fileDescriptor
+            events = OsConstants.POLLIN.toShort()
+        }
+        var completed = 0
+        while (!stopping && System.currentTimeMillis() < expires) {
+            val paused = constrained()
+            publish(Run(if (paused) "paused" else "running", name, completed))
+            if (Os.poll(arrayOf(poll), 1000) == 0 || stopping) continue
+            listener.accept().use { client ->
+                try {
+                    val status = workload.handle(client) {
+                        stopping || System.currentTimeMillis() >= expires || paused || constrained()
+                    }
+                    if (status in 200..299) completed++
+                } catch (_: java.io.IOException) {
+                    // A peer may disconnect before completing its request.
+                } catch (_: IllegalArgumentException) {
+                    // Ignore malformed frames without stopping a healthy service.
+                }
+            }
+        }
+    }
+
+    private fun constrained(): Boolean {
+        val power = getSystemService(PowerManager::class.java)!!
+        val battery = getSystemService(BatteryManager::class.java)!!
+        val memory = ActivityManager.MemoryInfo()
+        getSystemService(ActivityManager::class.java)!!.getMemoryInfo(memory)
+        val plugged = if (power.isPowerSaveMode) {
+            registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                ?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0
+        } else 0
+        return memory.lowMemory || (power.isPowerSaveMode && plugged == 0) ||
+            battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) in 0..15 ||
+            (Build.VERSION.SDK_INT >= 29 && power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE)
+    }
+}

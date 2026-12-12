@@ -265,3 +265,27 @@ async fn h69_cli_and_mcp_point_to_the_same_owner_and_machine_without_writes() {
     session.finish().await;
     assert_reads(&agents, cedar, true);
 }
+
+#[tokio::test]
+async fn m6_android_runtime_is_visible_without_docker_admission() {
+    let mut fixture = fixture();
+    fixture["machines"][3]["tools"] = json!([{
+        "name": "proot", "usable": true, "version": "5.1.107.95", "reason": null
+    }]);
+    let phone = &fixture["machines"][3];
+    let terminal = FakeHub::start().await;
+    seed(&terminal, &fixture, phone, false);
+    let answer = cli(&terminal, phone).await;
+    assert_eq!(answer["daemonTools"]["value"]["tools"], phone["tools"]);
+    assert_eq!(answer["docker"], phone["docker"]);
+    assert_reads(&terminal, phone, false);
+
+    let service = hub().await;
+    seed(&service, &fixture, phone, false);
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&service, API_KEY, &[]).await;
+    let called = session
+        .call(TOOL, json!({"device": device_id(phone)}))
+        .await;
+    assert_eq!(called["structuredContent"]["readiness"], answer);
+}

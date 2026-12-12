@@ -12,7 +12,7 @@ mod haptics;
 mod metrics;
 pub(crate) mod phone_name;
 mod preview;
-mod runner;
+pub(crate) mod runner;
 pub(crate) mod tokens;
 
 #[tauri::mobile_entry_point]
@@ -53,6 +53,8 @@ pub fn run() {
             cloud::cloud_hub_usage,
             phone_browser::system_browser_open,
             runner::runner_capabilities_read,
+            #[cfg(target_os = "android")]
+            runner::android_workload,
             #[cfg(target_os = "ios")]
             haptics::haptic_play,
             preview::mobile_preview_open,

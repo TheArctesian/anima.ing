@@ -2,6 +2,12 @@
 
 mod readings;
 
+// K8 inventory replaces the entire tool list. Only announce it on the first accepted
+// push for this enrollment and then daily. Power and thermal readings remain live.
+#[cfg(target_os = "android")]
+static ANNOUNCED: std::sync::Mutex<Option<(Uuid, std::time::Instant)>> =
+    std::sync::Mutex::new(None);
+
 use std::time::Duration;
 
 use daemon_core::wire::{EnrolRequest, Enrolled, EnrolmentCode};
@@ -70,6 +76,12 @@ pub async fn mobile_metrics_enrol(
     if enrolled.device != device {
         return Err("hub enrolled a different device");
     }
+    #[cfg(target_os = "android")]
+    if let Ok(mut last) = ANNOUNCED.lock() {
+        *last = None;
+    }
+    #[cfg(target_os = "android")]
+    super::runner::stop(webview.app_handle()).await;
     let stored = Zeroizing::new(
         serde_json::to_string(&enrolled).map_err(|_| "could not encode reporting credential")?,
     );
@@ -92,13 +104,69 @@ async fn send(webview: &Webview, origin: &str) -> Option<()> {
     let now = chrono::Utc::now();
     let path = webview.path().app_local_data_dir().ok()?;
     let sample = readings::batch(enrolled.device, now, &path)?;
-    post(&account, origin, "push")?
+    #[cfg(target_os = "android")]
+    let sample = {
+        let mut sample = sample;
+        let runner = webview.state::<tauri_plugin_runner::Runner<tauri::Wry>>();
+        if let Ok(Ok(report)) = tokio::time::timeout(Duration::from_secs(3), runner.read()).await {
+            sample.report_android(std::env::consts::ARCH, report);
+        }
+        if let Ok(last) = ANNOUNCED.lock()
+            && last.is_some_and(|(id, at)| {
+                id == enrolled.device && at.elapsed() < Duration::from_hours(24)
+            })
+        {
+            sample.inventory = None;
+        }
+        sample
+    };
+    let response = post(&account, origin, "push")?
         .bearer_auth(enrolled.token.expose())
         .json(&sample)
         .send()
         .await
-        .ok()?
-        .error_for_status()
         .ok()?;
+    #[cfg(target_os = "android")]
+    if matches!(response.status().as_u16(), 401 | 403) {
+        super::runner::stop(webview.app_handle()).await;
+    }
+    if !response.status().is_success() {
+        return None;
+    }
+    #[cfg(target_os = "android")]
+    if sample.inventory.is_some()
+        && let Ok(mut last) = ANNOUNCED.lock()
+    {
+        *last = Some((sample.device, std::time::Instant::now()));
+    }
     Some(())
+}
+
+/// A start requires a fresh acknowledgement from this device's hub. Neither
+/// the socket path nor the identity is supplied by the webview.
+#[cfg(target_os = "android")]
+pub(super) async fn workload_start(
+    webview: &Webview,
+    origin: &str,
+    action: &str,
+) -> Option<serde_json::Value> {
+    let account = tokens::reporting_link(webview, origin).await?;
+    let enrolled = credential(webview, &account).await?;
+    if enrolled.expires_at <= chrono::Utc::now() {
+        return None;
+    }
+    send(webview, origin).await?;
+    if tokens::reporting_link(webview, origin).await? != account
+        || credential(webview, &account).await?.device != enrolled.device
+    {
+        return None;
+    }
+    let socket = crate::phone_link::metrics_socket(origin, &account)?;
+    let name = socket.file_name()?.to_str()?.strip_prefix("metrics-")?;
+    Some(serde_json::json!({
+        "action":action,
+        "socket":socket.with_file_name(format!("work-{name}")),
+        "device":enrolled.device,
+        "expires":enrolled.expires_at.timestamp_millis()
+    }))
 }

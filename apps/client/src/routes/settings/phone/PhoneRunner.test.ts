@@ -34,6 +34,8 @@ it.each([
     await vi.waitFor(() => expect(target.textContent).toContain('128 MiB'));
     expect(shell.invoke).toHaveBeenCalledWith('runner_capabilities_read');
     expect(target.textContent).toContain(label);
+    expect(target.textContent?.includes('Android server node')).toBe(platform === 'android');
+    expect(target.textContent?.includes('47101')).toBe(platform === 'android');
     expect(target.textContent).toContain('Last checked');
     expect(target.querySelector('time')?.dateTime).toBe(report.observedAt);
     expect(target.querySelector('[role="status"]')?.textContent).toBe('Capability report ready.');

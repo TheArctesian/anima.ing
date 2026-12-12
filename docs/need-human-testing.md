@@ -3251,6 +3251,22 @@ Result: Open.
 3. Put Anima in the background on Android for 45 seconds. Confirm that the hub marks the values stale and does not turn the device Down. Return to Anima and confirm that the readings get a newer timestamp.
 4. In Android Settings, choose Sign out. Confirm that Anima returns to Welcome. Select Sign in again and check that it asks for a new approval.
 
+For M6-2, also check these items on the updated hub and Android app.
+
+1. Enroll a phone and a tablet. Each must keep its kind and show Android. An older entry with Other must change in place on the next report. A system that the owner selected must stay unchanged.
+2. Run `anima capability list`. Check the architecture, Android release, memory, storage, power and thermal report. Confirm that no desktop build targets appear.
+3. With the app open, make a TCP check to the linked device on port 47101. Expect it to connect. A check to port 22 must be refused. Disconnect the link and confirm that the private service is no longer reachable.
+
+For M6-3, use Settings → Runner capabilities on an enrolled Android phone. From the paired hub, send one HTTP request per stream to private port 47102. No LAN port is opened.
+
+1. Start SQLite store. PUT a value at `/v1/store/sample`, read it with GET, stop from Settings and confirm that new connections fail. Restart and read the same value. DELETE it and expect 404 on the next GET. Keys accept 1 to 64 ASCII letters, digits, underscores or hyphens. The store allows 256 keys per enrolled device and 64 KiB per value.
+2. Stop the store and start SHA-256 checksums. POST `abc` to `/v1/sha256` and compare the hex digest with a local checksum. Use Content-Length for request bodies. Expect 413 above 64 KiB and 404 for a store request.
+3. Lock the screen and repeat. Check that battery saver when unplugged, battery at or below 15%, low memory or moderate thermal pressure pauses requests with 503. Check recovery and the notification Stop action when notifications are allowed. Signing out, leaving the link and credential expiry should stop the service. It does not restart automatically after reboot.
+
+For M6-4, repeat with the [ARM64 PRoot build](../apps/desktop/runner/android/PROOT.md). On Hosting → Machines, confirm the phone shows Android, the latest PRoot inventory and resource charts without Docker install actions. Confirm a standard build reports no PRoot after its next inventory. Start Alpine Linux jobs and use the paired hub to POST three newline-terminated lines to `/v1/linux/lines` and `/v1/linux/sort`. Expect a count of 3 and the lines in order. Decompress the result of `/v1/linux/gzip` and compare it with the input. Stop and confirm port 47102 closes. A stock build must hide this control. The Samsung test exercised the Go handler, Android service and Alpine jobs locally without an enrolled hub.
+
+On 2026-12-12 the isolated service passed the store, checksum and expiry tests on a USB-powered Samsung SM-S9160 running Android 13. A two-minute run completed 120 write/read pairs with the display dozing. A separate on-device test sent HTTP through the Go service to the Kotlin store. It read back a 64 KiB value, deleted it, checked 404 and rejected 65,537 bytes with 413. The paired-link test used a stand-in worker. The full enrolled flow above remains open.
+
 On 2026-11-20 the Samsung tablet was enrolled from the app. The hosted hub showed the tablet with source Daemon and new memory and storage readings. New readings reached the hub again after bringing the app back to the foreground. The background stale state still needs an independent client check.
 
 On iPhone and iPad, use Devices → Enroll this device on a linked hub, including when

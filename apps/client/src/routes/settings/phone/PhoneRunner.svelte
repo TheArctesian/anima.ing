@@ -49,6 +49,12 @@
   <SettingRow label="Power">{report.charging}</SettingRow>
   <SettingRow label="Thermal state">{report.thermal}</SettingRow>
   {#if report.platform === 'android'}
+    <SettingRow label="Android server node" stacked>
+      <div>Android {report.osVersion} · {report.activeCPUCount} active CPU cores</div>
+      {#snippet hint()}
+        <p class="hint">After enrollment, Anima reports system capacity, battery and thermal state while open. The paired hub can check port 47101 over the private link. Android may suspend the app in the background.</p>
+      {/snippet}
+    </SettingRow>
     <SettingRow label="Available system memory">{formatRunnerBytes(report.availableSystemMemoryBytes)}</SettingRow>
   {:else}
     <SettingRow label="Available app memory">{formatRunnerBytes(report.availableProcessBytes)}</SettingRow>

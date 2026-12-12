@@ -24,6 +24,7 @@ const MACHINES = graphql(`
           id
           name
           status
+          os
           metricsSource
           metricsStale
           readings {
@@ -49,6 +50,8 @@ const MACHINES = graphql(`
 export interface Machine {
   readonly id: string;
   readonly name: string;
+  /** Enrolled Android with no separately configured SSH host. */
+  readonly androidNode?: boolean;
   /** The status of the device in the hub: Up, Down, Degraded, Maintenance or Unknown. */
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
   /** HSE-017: where its metrics come from and the last of them, as the Devices list shows them; absent for the machine of a device page. */
@@ -82,6 +85,10 @@ export interface HostingCalls {
   storage(machineId: string): Promise<HubResult<ContainerStorage>>;
 }
 
+function isAndroidNode(node: HostingMachinesQuery['devices']['edges'][number]['node']): boolean {
+  return node.os === 'ANDROID' && node.metricsSource === 'DAEMON' && !node.ssh.enabled;
+}
+
 /** The calls of the section Applications: the device list of the hub, then the container calls of each machine (task H42). */
 export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
   return {
@@ -103,6 +110,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
           id: node.id,
           name: node.name,
           state: node.status,
+          ...(isAndroidNode(node) ? { androidNode: true } : {}),
           metricsSource: node.metricsSource,
           metricsStale: node.metricsStale,
           readings: node.readings,

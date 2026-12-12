@@ -1,0 +1,137 @@
+package ing.anima.runner
+
+import android.net.LocalSocket
+import android.net.LocalSocketAddress
+import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.util.UUID
+import org.junit.After
+import org.junit.Test
+
+class WorkloadTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val path = File(context.filesDir, "work-test.sock")
+    private val id = UUID.randomUUID().toString()
+
+    private fun command(action: String, ttl: Long = 180000) {
+        val args = WorkloadArgs().apply {
+            this.action = action
+            socket = path.absolutePath
+            device = id
+            expires = System.currentTimeMillis() + ttl
+        }
+        WorkloadService.command(context, args)
+    }
+
+    private fun await(state: String) {
+        val end = SystemClock.elapsedRealtime() + 6000
+        do {
+            val run = WorkloadService.current
+            if (run.state == state && path.exists() == (state != "stopped")) return
+            Thread.sleep(50)
+        } while (SystemClock.elapsedRealtime() < end)
+        error("Expected $state, got ${WorkloadService.current}")
+    }
+
+    private fun request(op: Char, key: String, value: ByteArray = byteArrayOf(), expected: Int = 204): ByteArray {
+        LocalSocket().use { socket ->
+            socket.connect(LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM))
+            socket.soTimeout = 5000
+            DataOutputStream(socket.outputStream).apply {
+                writeByte(op.code)
+                writeByte(key.length)
+                writeInt(value.size)
+                write(key.toByteArray())
+                write(value)
+                flush()
+            }
+            val input = DataInputStream(socket.inputStream)
+            val status = input.readUnsignedShort()
+            check(status == expected) { "Expected $expected, got $status" }
+            return ByteArray(input.readInt()).also(input::readFully)
+        }
+    }
+
+    @After fun stop() {
+        command("stop")
+        await("stopped")
+        File(context.noBackupFilesDir, "node-$id.db").delete()
+    }
+
+    @Test fun storeSurvivesRestartAndEnforcesCapacity() {
+        command("store")
+        await("running")
+        val value = ByteArray(65536) { it.toByte() }
+        request('P', "blob", value)
+        request('H', "", expected = 404)
+        command("stop")
+        await("stopped")
+        command("store")
+        await("running")
+        check(request('G', "blob", expected = 200).contentEquals(value))
+        repeat(255) { request('P', "key$it") }
+        request('P', "overflow", expected = 507)
+        request('P', "blob", "new".toByteArray())
+        request('D', "blob")
+        request('G', "blob", expected = 404)
+        request('P', "overflow")
+    }
+
+    @Test fun alpineJobs() {
+        val mode = InstrumentationRegistry.getArguments().getString("linux")
+        if (mode == "disabled" || (mode != "required" && !LinuxJobs.available(context))) {
+            check(LinuxJobs.version(context) == null)
+            check(runCatching { command("linux") }.exceptionOrNull() is IllegalStateException)
+            check(!path.exists())
+            return
+        }
+        check(LinuxJobs.version(context) == "5.1.107.95") { "Missing PRoot or loader" }
+        command("linux")
+        await("running")
+        val text = "z\na\nb\n".toByteArray()
+        check(request('L', "", text, 200).decodeToString().trim() == "3")
+        check(request('S', "", text, 200).decodeToString() == "a\nb\nz\n")
+        val blob = ByteArray(65536) { it.toByte() }
+        val gzip = request('Z', "", blob, 200)
+        java.util.zip.GZIPInputStream(gzip.inputStream()).use {
+            check(it.readBytes().contentEquals(blob))
+        }
+        request('Z', "", kotlin.random.Random(22).nextBytes(65536), 413)
+        request('S', "args", text, 404)
+        request('H', "", text, 404)
+        request('X', "", text, 404)
+        check(!File(context.cacheDir, "linux-jobs/stdin").exists())
+        check(!File(context.cacheDir, "linux-jobs/stdout").exists())
+        command("stop")
+        await("stopped")
+        check(!File(context.cacheDir, "linux-jobs").exists())
+        command("linux")
+        await("running")
+        check(request('L', "", byteArrayOf(), 200).decodeToString().trim() == "0")
+    }
+
+    @Test fun backgroundStore() {
+        val seconds = InstrumentationRegistry.getArguments().getString("duration")?.toInt() ?: 5
+        require(seconds in 1..120)
+        command("store")
+        await("running")
+        repeat(seconds) { index ->
+            val payload = "sample-$index".toByteArray()
+            request('P', "live", payload)
+            Thread.sleep(1000)
+            check(request('G', "live", expected = 200).contentEquals(payload))
+        }
+    }
+
+    @Test fun checksumAndExpiry() {
+        command("sha256", 2500)
+        await("running")
+        val result = request('H', "", "abc".toByteArray(), 200)
+        check(result.decodeToString() == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        request('G', "blob", expected = 404)
+        await("stopped")
+    }
+}

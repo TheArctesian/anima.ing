@@ -242,7 +242,7 @@ fn tool_report(row: HostingReadinessToolsCapabilities) -> ToolReport {
     let tools = row
         .tools
         .into_iter()
-        .filter(|tool| matches!(tool.name.as_str(), "docker" | "podman"))
+        .filter(|tool| matches!(tool.name.as_str(), "docker" | "podman" | "proot"))
         .map(|tool| Tool {
             name: tool.name,
             usable: tool.usable,

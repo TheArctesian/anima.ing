@@ -25,8 +25,8 @@
    */
   const { store, cleanUp }: { store: MachineStore; cleanUp?: CleanUpCalls } = $props();
   let cleaning = $state<{ id: string; name: string } | null>(null);
-  const needsAttention = (machine: Machine) => machine.state !== 'UP' || setupProblem(machine.setup) !== null
-    || store.tallies[machine.id]?.applications.kind === 'unknown';
+  const needsAttention = (machine: Machine) => machine.state !== 'UP' || (machine.androidNode ? !!machine.metricsStale : setupProblem(machine.setup) !== null
+    || store.tallies[machine.id]?.applications.kind === 'unknown');
   const shown = $derived(shownMachines(store.machines, { search: store.search, show: store.show, sort: store.sort.value }, needsAttention));
   const slots = $derived(meterSlots(store.machines.map((machine) => machine.readings)));
   const COUNTS = [
@@ -69,15 +69,23 @@
                 <span class="latest"><MachineReport {machine} readAt={store.readAt} labelled /></span>
               </td>
               <td class="readiness-column">
-                <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
-                <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
+                {#if machine.androidNode}
+                  <span class="readiness">Android · On-device workloads</span>
+                {:else}
+                  <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
+                  <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
+                {/if}
               </td>
               <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
               {#each COUNTS as [key, word] (key)}
                 {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
-                <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
+                {#if machine.androidNode}
+                  <td class="count quiet" aria-label={`${word} not managed on Android`}>—</td>
+                {:else}
+                  <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
+                {/if}
               {/each}
-              {#if cleanUp}<td>{#if setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
+              {#if cleanUp}<td>{#if !machine.androidNode && setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
             </tr>
           {/each}
         </tbody>

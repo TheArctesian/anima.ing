@@ -8,3 +8,31 @@ pub async fn runner_capabilities_read<R: tauri::Runtime>(
 ) -> Result<serde_json::Value, &'static str> {
     app.state::<tauri_plugin_runner::Runner<R>>().read().await
 }
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn android_workload(
+    webview: tauri::Webview,
+    origin: String,
+    action: String,
+) -> Result<serde_json::Value, &'static str> {
+    let args = match action.as_str() {
+        "status" | "stop" => serde_json::json!({"action": action}),
+        "store" | "sha256" | "linux" => super::metrics::workload_start(&webview, &origin, &action)
+            .await
+            .ok_or("Connect to the enrolled hub before starting a workload.")?,
+        _ => return Err("Unsupported Android workload"),
+    };
+    webview
+        .state::<tauri_plugin_runner::Runner<tauri::Wry>>()
+        .workload(args)
+        .await
+}
+
+#[cfg(target_os = "android")]
+pub(crate) async fn stop<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    let _ = app
+        .state::<tauri_plugin_runner::Runner<R>>()
+        .workload(serde_json::json!({"action":"stop"}))
+        .await;
+}

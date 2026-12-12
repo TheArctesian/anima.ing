@@ -12,7 +12,7 @@ import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixt
 import { fakeHosting, type FakeHosting } from '../hosting.fixture';
 import type { ComputePolicyCalls } from '../policy/api';
 import MachinePage from './MachinePage.svelte';
-import { MachinePageStore, NOT_A_MACHINE } from './page.svelte';
+import { MachinePageStore, NOT_A_MACHINE, type MachinePageCalls } from './page.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -65,7 +65,7 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-async function open(id = 'm-pop'): Promise<MachinePageStore> {
+async function open(id = 'm-pop', tools?: MachinePageCalls['tools']): Promise<MachinePageStore> {
   const metrics = {
     series: (deviceId: string, range: MetricRange) => {
       asked.push(deviceId);
@@ -74,7 +74,7 @@ async function open(id = 'm-pop'): Promise<MachinePageStore> {
     },
   };
   const routes = fakeRoutes([route({ id: 'r-photos', name: 'photos.example.com', deviceId: 'm-pop' }), route({ id: 'r-wiki', name: 'wiki.example.com', deviceId: 'm-nas' })]);
-  const store = new MachinePageStore(id, { hosting, metrics, copies, routes, catalogue: fakeCatalogue() }, false, () => NOW);
+  const store = new MachinePageStore(id, { hosting, metrics, copies, routes, ...(tools ? { tools } : {}), catalogue: fakeCatalogue() }, false, () => NOW);
   const policy: ComputePolicyCalls = {
     show: () => Promise.resolve({ ok: true, value: null }),
     set: () => Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'No policy.' } }),
@@ -276,4 +276,21 @@ it('H70 distinguishes unreadable storage from an observed empty machine workload
   expect(workloads?.querySelector('a[href="#machine-applications"] strong')?.textContent).toBe('0');
   expect(workloads?.querySelector('a[href="#machine-volumes"] strong')?.textContent).toBe('Unavailable');
   expect(section('volumes')?.textContent).toContain('Volume inventory refused.');
+});
+
+it.each([true, false])('M6-4: Android reports PRoot from inventory only (%s) and skips Docker', async (available) => {
+  hosting.machines = () => Promise.resolve({ ok: true, value: [{ id: 'phone', name: 'Galaxy', state: 'UP',
+    androidNode: true, metricsSource: 'DAEMON', setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
+  const store = await open('phone', (id) => Promise.resolve({ ok: true, value: {
+    device: { id }, foundAt: at(2),
+    tools: available ? [{ name: 'proot', usable: true, version: '5.1.107.95', reason: null }] : [],
+  } }));
+  await store.readDocker();
+  const body = document.body.textContent;
+  expect(body).toContain(available ? 'PRoot 5.1.107.95 reported' : 'PRoot not reported');
+  expect(body).not.toContain('Install here');
+  expect(body).not.toContain('Open SSH settings');
+  expect(asked).toEqual(['phone']);
+  expect(hosting.containersAsked).toEqual([]);
+  expect(hosting.storageAsked).toEqual([]);
 });

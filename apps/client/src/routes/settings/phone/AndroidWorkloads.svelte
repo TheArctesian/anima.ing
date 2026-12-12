@@ -1,0 +1,83 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { androidWorkload, type Action, type Run } from '$lib/desktop/runner/workload';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import SettingRow from '$lib/settings/SettingRow.svelte';
+
+  let { origin }: { origin: string } = $props();
+  const apps = {
+    store: { title: 'SQLite store', detail: 'Use GET, PUT or DELETE at /v1/store/{key} for up to 256 keys. Each value can hold 64 KiB. Stopping keeps the data on this device.' },
+    sha256: { title: 'SHA-256 checksums', detail: 'POST up to 64 KiB to /v1/sha256. The service keeps no input data.' },
+    linux: { title: 'Alpine Linux jobs', detail: 'POST data to /v1/linux/gzip, /v1/linux/lines or /v1/linux/sort. Each PRoot job accepts and returns up to 64 KiB.' },
+  } as const;
+  let run = $state<Run>();
+  let pending = $state<Action>();
+  let error = $state('');
+  let revision = 0;
+  const active = $derived(run?.name && run.state !== 'failed' && run.state !== 'stopped' ? run.name : undefined);
+
+  async function command(action: Action) {
+    if (pending || (action === 'status' && document.hidden)) return;
+    const request = ++revision;
+    if (action !== 'status') {
+      pending = action;
+      error = '';
+    }
+    try {
+      const update = await androidWorkload(origin, action);
+      if (request !== revision) return;
+      run = update;
+      if (error === 'Could not read the workload status.') error = '';
+      if (update.state === 'failed') error = 'The workload stopped unexpectedly. Check available storage and try again.';
+    } catch {
+      if (request === revision) {
+        error = action === 'status' ? 'Could not read the workload status.' : action === 'stop'
+          ? 'Could not stop the workload. Try Stop in the Android notification.'
+          : 'Could not start. Check that this device is enrolled and connected to its hub.';
+      }
+    } finally {
+      if (request === revision) pending = undefined;
+    }
+  }
+
+  onMount(() => {
+    const refresh = () => { void command('status'); };
+    refresh();
+    const timer = window.setInterval(refresh, 3000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      revision += 1;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  });
+</script>
+
+<SettingRow label="Server workloads" stacked>
+  {#snippet hint()}
+    <p class="hint">Run one service on this device. Only the paired hub can reach it on port 47102. Android shows a notification while it runs.</p>
+  {/snippet}
+  <span role="status">
+    {#if active && run}
+      {apps[active].title} · {run.state} · {run.completed} completed
+    {:else if run}
+      Stopped
+    {:else}
+      Checking availability…
+    {/if}
+  </span>
+  {#snippet message()}
+    {#if run?.state === 'paused'}<p class="hint">Paused for power, memory or temperature. Work resumes when conditions improve.</p>{/if}
+    {#if error}<p role="alert">{error}</p>{/if}
+  {/snippet}
+</SettingRow>
+{#each Object.entries(apps).filter(([key]) => key !== 'linux' || run?.linuxAvailable) as [name, app] (name)}
+  <SettingRow label={app.title} stacked>
+    {#snippet hint()}<p class="hint">{app.detail}</p>{/snippet}
+    {#if name === active}
+      <FormButton busy={pending === 'stop'} onclick={() => command('stop')}>Stop</FormButton>
+    {:else}
+      <FormButton busy={pending === name} disabled={!run || !!active || !!pending} onclick={() => command(name as keyof typeof apps)}>Start {app.title}</FormButton>
+    {/if}
+  </SettingRow>
+{/each}

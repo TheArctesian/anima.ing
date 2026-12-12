@@ -100,13 +100,17 @@ export class MachinePageStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();
+    if (machine.androidNode) {
+      await Promise.all([this.readMetrics(this.metricsRange), this.#readTools(generation)]);
+      return;
+    }
     await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation),
       this.models.load(), this.routes.load(), this.readDocker()]);
   }
 
   async readDocker(): Promise<void> {
     const machine = this.machine;
-    if (machine === null || setupProblem(machine.setup) !== null) return;
+    if (machine === null || machine.androidNode || setupProblem(machine.setup) !== null) return;
     // Both panels consume one observation from this refresh of the exact machine.
     const observed = this.calls.hosting.containers(machine.id, this.applications.usageVisible);
     await Promise.all([this.applications.load(() => observed), this.volumes.load(() => observed)]);

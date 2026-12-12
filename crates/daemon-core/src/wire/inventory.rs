@@ -71,6 +71,18 @@ impl BatchInventory {
     /// the member breaks K8 Section 4.
     #[must_use]
     pub fn accepted(self) -> Option<Inventory> {
+        if self.os == Os::Android
+            && (self.remote_access.is_some()
+                || self.remote_vnc_user.is_some()
+                || self.mobile_tools.is_some()
+                || self.tools.iter().any(|tool| {
+                    tool.name != ToolName::Proot.as_str()
+                        || self.architecture != Architecture::Aarch64
+                })
+                || !self.build_targets.is_empty())
+        {
+            return None;
+        }
         let names: BTreeSet<&str> = self.tools.iter().map(|tool| tool.name.as_str()).collect();
         let targets: BTreeSet<&str> = self.build_targets.iter().map(String::as_str).collect();
         let fits = self
@@ -99,6 +111,9 @@ impl BatchInventory {
             .tools
             .into_iter()
             .filter_map(|tool| {
+                if self.os != Os::Android && tool.name == ToolName::Proot.as_str() {
+                    return None;
+                }
                 let verdict = match (tool.version, tool.state) {
                     (Some(version), _) => Verdict::Usable(version),
                     (None, state) => Verdict::NotUsable(state.unwrap_or(Reason::Failed)),

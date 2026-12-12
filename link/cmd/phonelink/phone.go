@@ -102,9 +102,13 @@ func start(state, listen string) (started, error) {
 	}
 	key := device.Key.Public()
 	socket := metricsSocket(dir, key.Fingerprint())
-	link, err := devicelink.Start(devicelink.Config{Identity: device, Listen: listen, DaemonSocket: socket, Save: func(renewed identity.Device) error {
+	config := devicelink.Config{Identity: device, Listen: listen, DaemonSocket: socket, Save: func(renewed identity.Device) error {
 		return renewed.Save(dir)
-	}})
+	}}
+	if runtime.GOOS == "android" {
+		devicelink.EnableAndroidNode(&config)
+	}
+	link, err := devicelink.Start(config)
 	if err != nil {
 		_ = dir.Close()
 		return started{}, err
