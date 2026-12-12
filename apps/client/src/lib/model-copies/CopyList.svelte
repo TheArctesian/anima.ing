@@ -38,6 +38,7 @@
     {#snippet action()}<PullCopy {store} />{/snippet}
   </HostingToolbar>
   {#if store.keepRefusal !== ''}<p class="failure" role="alert">{store.keepRefusal}</p>{/if}
+  {#if store.removalNotice !== ''}<p class="notice" role="status">{store.removalNotice}</p>{/if}
   {#if store.status === 'ready' && store.copies.length === 0}
     <p class="empty">No machine has a model. Pull one: the machine downloads it from its source and checks each file.</p>
   {:else if store.status === 'ready' && groups.length === 0}
@@ -211,7 +212,8 @@
     color: var(--status-down);
   }
 
-  .failure {
+  .failure,
+  .notice {
     margin: var(--space-3) 0 0;
     font-size: var(--text-sm);
   }

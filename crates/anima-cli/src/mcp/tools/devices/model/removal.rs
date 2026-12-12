@@ -21,7 +21,7 @@ struct RemoveInput {
     device: String,
     /// The copy's concrete variant address, name:tag.
     model: String,
-    /// The copy ID from anima_model_copies, after the operator confirms the removal.
+    /// The copy ID from `anima_model_copies`, after the operator confirms the removal.
     confirm: String,
 }
 
@@ -30,7 +30,13 @@ pub(super) fn remove_definition() -> Definition {
         "anima_model_remove",
         Access::Write,
         Effect::Removes,
-        "Removes one copy of a variant name:tag from one machine. Read anima_model_copies          for the copy ID and ask the operator to confirm that copy. Pass the confirmed ID          in confirm. The machine cancels an active pull or removes the copy’s files. Returns          the copy in REMOVING or null when gone. The library entry and other machines’          copies remain available.",
+        concat!(
+            "Removes one copy of a variant name:tag from one machine. Read anima_model_copies ",
+            "for the copy ID and ask the operator to confirm that copy. Pass the confirmed ID ",
+            "in confirm. The machine cancels an active pull or removes the copy's files. Returns ",
+            "the copy in REMOVING or null when gone. The library entry and other machines' ",
+            "copies remain available.",
+        ),
     )
     .returns(&[("copy", "object", "The copy left; null when it is gone.")])
 }

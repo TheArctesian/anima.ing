@@ -26,6 +26,8 @@ export class CopiesStore {
   asked = $state.raw<Readonly<Record<string, boolean>>>({});
   /** Why the last Pin or Unpin did not complete; the next one clears it. */
   keepRefusal = $state('');
+  /** The last copy that the mutation or a fresh list confirmed was gone. */
+  removalNotice = $state('');
   /** The identifier of one machine, or empty for all. */
   machine = $state('');
   search = $state('');
@@ -40,6 +42,7 @@ export class CopiesStore {
   choices = $state.raw<PullChoices>({ machines: [], variants: [] });
 
   #generation = 0;
+  readonly #pendingRemovals = new Map<string, { readonly address: string; readonly machine: string }>();
 
   constructor(private readonly calls: CopyCalls) {}
 
@@ -60,6 +63,7 @@ export class CopiesStore {
       return;
     }
     this.copies = result.value;
+    this.#finishRemovals(result.value);
     this.asked = unreported(this.asked, result.value);
     this.found = found.value;
     this.problem = '';
@@ -97,13 +101,28 @@ export class CopiesStore {
   /** PULL-009: a copy that went at once leaves the list; else its row says Removing until the machine deleted it. */
   async remove(id: string): Promise<HubResult<ModelCopy | null>> {
     this.refusal = '';
+    this.removalNotice = '';
+    const previous = this.copies.find((copy) => copy.id === id);
     const result = withReasons(await this.calls.remove(id));
     if (result.ok || result.error.code === 'NOT_FOUND') {
       this.#generation += 1;
       const left = result.ok ? result.value : null;
       this.copies = left === null ? this.copies.filter((copy) => copy.id !== id) : this.copies.map((copy) => (copy.id === id ? left : copy));
     }
+    if (result.ok && previous !== undefined) {
+      this.#pendingRemovals.set(id, { address: previous.address, machine: previous.place.name });
+      this.#finishRemovals(this.copies);
+    }
     return result;
+  }
+
+  #finishRemovals(copies: readonly ModelCopy[]): void {
+    for (const [id, previous] of this.#pendingRemovals) {
+      const observed = copies.find((copy) => copy.id === id);
+      if (observed?.state === 'REMOVING') continue;
+      this.#pendingRemovals.delete(id);
+      if (observed === undefined) this.removalNotice = `Removed ${previous.address} from ${previous.machine}.`;
+    }
   }
 
   /**

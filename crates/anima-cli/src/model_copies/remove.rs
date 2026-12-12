@@ -35,8 +35,8 @@ impl RemoveArgs {
                 hint: Some(Hint::run("anima model copies".to_owned())),
             })?;
         invocation.prompter.confirm(&format!(
-            "Remove {} from {}?",
-            copy.address, copy.place.name
+            "Remove {} from {} (machine {}, copy {})?",
+            copy.address, copy.place.name, copy.place.id, copy.id
         ))?;
         let left = hub
             .run::<ModelCopyRemove>(model_copy_remove::Variables {

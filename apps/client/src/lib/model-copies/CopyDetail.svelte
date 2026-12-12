@@ -5,7 +5,7 @@
   import { reasonWords, stateWord } from './rows';
 
   const { copy, id }: { copy: ModelCopy; id: string } = $props();
-  const verified = $derived(copy.state === 'DOWNLOADED' || copy.state === 'VALIDATING' || copy.state === 'VALIDATED');
+  const filesPresent = $derived(copy.state === 'DOWNLOADED' || copy.state === 'VALIDATING' || copy.state === 'VALIDATED');
   const source = $derived(copy.origin === 'PULLED' ? copy.repository : keptBy(copy.repository));
   const reason = $derived(reasonWords(copy.reason));
   const transferred = $derived.by(() => {
@@ -14,7 +14,7 @@
     const bytes = formatBytes(progress.bytes);
     return progress.totalBytes > 0 ? `${bytes} of ${formatBytes(progress.totalBytes)}` : bytes;
   });
-  const identityCheck = $derived(copy.origin === 'PULLED' ? 'Checksums verified' : 'Local file identity recorded');
+  const fileStage = $derived(copy.origin === 'PULLED' ? 'Download reported complete' : 'Local file identity recorded');
 </script>
 
 <section {id} aria-labelledby="{id}-title">
@@ -26,9 +26,10 @@
     <div><dt>Copy ID</dt><dd><code>{copy.id}</code></dd></div>
     <div><dt>Source</dt><dd>{source}</dd></div>
     <div><dt>Files</dt><dd>{copy.fileCount} · {formatBytes(copy.sizeBytes)}</dd></div>
-    {#if verified}<div><dt>File integrity</dt><dd>{identityCheck}</dd></div>{/if}
+    {#if filesPresent}<div><dt>File stage</dt><dd>{fileStage}</dd></div>{/if}
     {#if transferred !== null}<div><dt>Transferred</dt><dd>{transferred}</dd></div>{/if}
   </dl>
+  {#if copy.origin === 'PULLED'}<p class="check">The pull checks file sizes and the library’s pinned SHA-256 values.</p>{/if}
   {#if reason !== ''}<p class="reason"><span>Reported issue</span> {reason}</p>{/if}
 </section>
 
@@ -70,6 +71,7 @@
 
   dt,
   header span,
+  .check,
   .reason span {
     color: var(--text-secondary);
   }
