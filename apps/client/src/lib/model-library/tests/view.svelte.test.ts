@@ -60,3 +60,42 @@ it('H93: switching variants changes the displayed pinned manifest and the concre
   document.querySelector<HTMLButtonElement>('.head button')?.click();
   await vi.waitFor(() => expect(calls.pulls).toEqual([['m-pop-os', 'qwen3:8b-q8_0']]));
 });
+
+it('H96: compares one selected variant and machine at a custom context without changing pull settings', async () => {
+  const calls = fakeLibrary();
+  const store = new LibraryStore(calls);
+  app = mount(LibraryView, { target: document.body, props: { store } });
+  await store.load();
+  store.select('qwen3');
+  flushSync();
+
+  const disclosure = [...document.querySelectorAll('details')]
+    .find((section) => section.querySelector('summary')?.textContent === 'Compare fit on a machine');
+  if (disclosure === undefined) throw new Error('Fit comparison');
+  disclosure.open = true;
+  disclosure.dispatchEvent(new Event('toggle'));
+
+  await vi.waitFor(() => expect(disclosure.querySelector('select')).not.toBeNull());
+  const machine = disclosure.querySelector('select');
+  const context = disclosure.querySelector<HTMLInputElement>('input[type="number"]');
+  const form = disclosure.querySelector('form');
+  if (machine === null || context === null || form === null) throw new Error('Fit input controls');
+
+  machine.value = 'm-pop-os';
+  machine.dispatchEvent(new Event('change', { bubbles: true }));
+  context.value = '16384';
+  context.dispatchEvent(new Event('input', { bubbles: true }));
+  form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+
+  await vi.waitFor(() => expect(disclosure.textContent).toContain('Fits on the GPU'));
+  expect(calls.comparisons).toEqual([{ address: 'qwen3:8b-q4_k_m', deviceId: 'm-pop-os', contextTokens: 16384 }]);
+  expect(calls.pulls).toEqual([]);
+  expect(store.context).toBeNull();
+
+  machine.value = 'm-no-reading';
+  machine.dispatchEvent(new Event('change', { bubbles: true }));
+  form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+  await vi.waitFor(() => expect(disclosure.textContent).toContain('The hub has no hardware estimate for this machine.'));
+  expect(calls.comparisons.at(-1)?.deviceId).toBe('m-no-reading');
+  expect(disclosure.textContent).not.toContain('Fits on the GPU');
+});

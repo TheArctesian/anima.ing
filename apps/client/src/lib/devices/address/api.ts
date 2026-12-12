@@ -31,7 +31,7 @@ const HOSTS_INCOMPLETE: HubError = {
   message: 'The hub did not list every device.',
 };
 
-export async function readHosts(hub: Hub): Promise<HubResult<readonly DeviceHost[]>> {
+export async function readHosts(hub: Pick<Hub, 'request'>): Promise<HubResult<readonly DeviceHost[]>> {
   const hosts: DeviceHost[] = [];
   let after: string | null = null;
   for (let page = 0; page < MAX_HOST_PAGES; page += 1) {

@@ -1,6 +1,6 @@
 import type { HubResult } from '$lib/hub/hub';
 import { withReasons } from '$lib/model-copies/refusal';
-import type { LibraryCalls, LibraryModel, ModelFit, ModelManifest } from './api';
+import type { FitMachine, FitRequest, LibraryCalls, LibraryModel, ModelFit, ModelManifest } from './api';
 import { bestFit, runs, variantFits } from './fit';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -125,6 +125,14 @@ export class LibraryStore {
   get target(): ModelFit | null {
     const best = bestFit(this.machines);
     return best !== null && runs(best) ? best : null;
+  }
+
+  fitMachines(): Promise<HubResult<readonly FitMachine[]>> {
+    return this.calls.fitMachines();
+  }
+
+  compareFit(request: FitRequest): Promise<HubResult<ModelFit | null>> {
+    return this.calls.compareFit(request);
   }
 
   /** PULL-001: asks the machine for the variant; the hub's refusal is the answer. */

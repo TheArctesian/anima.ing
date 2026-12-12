@@ -1,5 +1,5 @@
 import type { HubError, HubResult } from '$lib/hub/hub';
-import type { LibraryCalls, LibraryModel, ModelFit, ModelManifest } from '../api';
+import type { FitMachine, FitRequest, LibraryCalls, LibraryModel, ModelFit, ModelManifest } from '../api';
 import { FITS, LIBRARY, MANIFESTS } from '../fixtures/library';
 
 export { fit, LLAMA, QWEN } from '../fixtures/library';
@@ -10,6 +10,7 @@ export function fakeLibrary() {
     contexts: [] as (number | null)[],
     pulls: [] as [string, string][],
     reads: [] as string[],
+    comparisons: [] as FitRequest[],
     pullFails: null as HubError | null,
     models: (): Promise<HubResult<readonly LibraryModel[]>> => Promise.resolve({ ok: true, value: LIBRARY }),
     model: (name: string): Promise<HubResult<ModelManifest | null>> => {
@@ -19,6 +20,15 @@ export function fakeLibrary() {
     fits: (model: string, context: number | null): Promise<HubResult<readonly ModelFit[]>> => {
       calls.contexts.push(context);
       return Promise.resolve({ ok: true, value: FITS[model] ?? [] });
+    },
+    fitMachines: (): Promise<HubResult<readonly FitMachine[]>> => Promise.resolve({
+      ok: true,
+      value: [{ id: 'm-pop-os', name: 'pop-os' }, { id: 'm-no-reading', name: 'No hardware' }],
+    }),
+    compareFit: (request: FitRequest): Promise<HubResult<ModelFit | null>> => {
+      calls.comparisons.push(request);
+      const value = FITS['qwen3']?.find((fit) => fit.address === request.address && fit.place.id === request.deviceId) ?? null;
+      return Promise.resolve({ ok: true, value });
     },
     pull: (deviceId: string, address: string): Promise<HubResult<unknown>> => {
       calls.pulls.push([deviceId, address]);
