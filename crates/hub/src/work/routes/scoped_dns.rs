@@ -5,7 +5,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 
 use hickory_resolver::proto::{
     op::{Message, MessageType, OpCode, Query, ResponseCode},
-    rr::{DNSClass, Name, RData, RecordType},
+    rr::{DNSClass, Name, RData, Record, RecordType},
 };
 use tokio::{
     io::{AsyncReadExt as _, AsyncWriteExt as _},
@@ -38,7 +38,8 @@ impl Check {
         name: &RouteName,
     ) -> Option<Self> {
         let supplied = config.routes.check_dns.as_ref()?;
-        if settings.names.hub.is_empty()
+        if !cfg!(unix)
+            || settings.names.hub.is_empty()
             || !public_unicast(supplied.resolver)
             || supplied.resolver != supplied.resolver.to_canonical()
         {
@@ -70,20 +71,35 @@ impl Check {
     }
 
     /// The caller places one shared wall-clock deadline around the entire observation.
-    pub(in crate::work) async fn read(&self, token: &str) -> Read {
-        match self.observe(token).await {
+    pub(in crate::work) async fn read(
+        &self,
+        token: &str,
+        active: &(impl Fn() -> bool + Sync),
+    ) -> Read {
+        match self.observe(token, active).await {
             Ok(true) => Read::Holds,
             Ok(false) => Read::DoesNotHold,
             Err(LookupFailed) => Read::Failed,
         }
     }
 
-    async fn observe(&self, token: &str) -> Result<bool, LookupFailed> {
+    async fn observe(
+        &self,
+        token: &str,
+        active: &(impl Fn() -> bool + Sync),
+    ) -> Result<bool, LookupFailed> {
         let endpoint = SocketAddr::new(self.resolver, DNS_PORT);
         let mut budget = Budget::default();
         match &self.rule {
             ProofRule::Token { hub } => {
-                let answer = ask(endpoint, &self.question, RecordType::TXT, &mut budget).await?;
+                let answer = ask(
+                    endpoint,
+                    &self.question,
+                    RecordType::TXT,
+                    &mut budget,
+                    active,
+                )
+                .await?;
                 let expected = record_value(hub, token);
                 Ok(answer.answers.iter().any(|record| {
                     let RData::TXT(value) = &record.data else {
@@ -98,8 +114,16 @@ impl Check {
                 }))
             }
             ProofRule::Address(expected) => {
-                let ipv4 = ask(endpoint, &self.question, RecordType::A, &mut budget).await?;
-                let ipv6 = ask(endpoint, &self.question, RecordType::AAAA, &mut budget).await?;
+                let ipv4 =
+                    ask(endpoint, &self.question, RecordType::A, &mut budget, active).await?;
+                let ipv6 = ask(
+                    endpoint,
+                    &self.question,
+                    RecordType::AAAA,
+                    &mut budget,
+                    active,
+                )
+                .await?;
                 if [ipv4.metadata.response_code, ipv6.metadata.response_code]
                     .contains(&ResponseCode::NXDomain)
                 {
@@ -143,8 +167,24 @@ fn internal_name(name: &str) -> bool {
 
 #[derive(Default)]
 struct Budget {
-    bytes: usize,
+    wire_bytes: usize,
+    decoded_bytes: usize,
     answers: usize,
+}
+
+impl Budget {
+    fn retain(&mut self, wire_len: usize, answer: &Message) -> Result<(), LookupFailed> {
+        self.wire_bytes += wire_len;
+        self.answers += answer.answers.len();
+        self.decoded_bytes += answer.answers.iter().map(decoded_len).sum::<usize>();
+        if self.wire_bytes > MAX_BYTES
+            || self.answers > MAX_ANSWERS
+            || self.decoded_bytes > MAX_BYTES
+        {
+            return Err(LookupFailed);
+        }
+        Ok(())
+    }
 }
 
 async fn ask(
@@ -152,6 +192,7 @@ async fn ask(
     name: &Name,
     kind: RecordType,
     budget: &mut Budget,
+    active: &(impl Fn() -> bool + Sync),
 ) -> Result<Message, LookupFailed> {
     let mut bytes = [0; 2];
     getrandom::fill(&mut bytes).map_err(|_| LookupFailed)?;
@@ -160,29 +201,55 @@ async fn ask(
     packet.metadata.recursion_desired = true;
     packet.add_query(query.clone());
     let request = packet.to_vec().map_err(|_| LookupFailed)?;
-    let mut reply = udp(endpoint, &request).await?;
+    let mut reply = udp(endpoint, &request, active).await?;
     let mut answer = parse(&reply, &packet, &query)?;
     if answer.metadata.truncation {
-        reply = tcp(endpoint, &request).await?;
+        reply = tcp(endpoint, &request, active).await?;
         answer = parse(&reply, &packet, &query)?;
     }
-    budget.bytes += reply.len();
-    budget.answers += answer.answers.len();
-    if budget.bytes > MAX_BYTES
-        || budget.answers > MAX_ANSWERS
-        || answer.metadata.truncation
+    validate_answer(&answer, name, kind)?;
+    budget.retain(reply.len(), &answer)?;
+    Ok(answer)
+}
+
+fn validate_answer(answer: &Message, owner: &Name, kind: RecordType) -> Result<(), LookupFailed> {
+    if answer.metadata.truncation
         || !matches!(
             answer.metadata.response_code,
             ResponseCode::NoError | ResponseCode::NXDomain
         )
         || (answer.metadata.response_code == ResponseCode::NXDomain && !answer.answers.is_empty())
         || answer.answers.iter().any(|record| {
-            &record.name != name || record.dns_class != DNSClass::IN || record.record_type() != kind
+            &record.name != owner
+                || record.dns_class != DNSClass::IN
+                || record.record_type() != kind
         })
     {
         return Err(LookupFailed);
     }
-    Ok(answer)
+    // An empty recursive reply establishes a negative answer only when an applicable
+    // authority supplies the SOA. A referral or missing authority leaves this family unknown.
+    if answer.answers.is_empty()
+        && !answer.authorities.iter().any(|record| {
+            record.dns_class == DNSClass::IN
+                && record.record_type() == RecordType::SOA
+                && record.name.zone_of(owner)
+        })
+    {
+        return Err(LookupFailed);
+    }
+    Ok(())
+}
+
+fn decoded_len(record: &Record) -> usize {
+    let rdata = match &record.data {
+        RData::A(_) => 4,
+        RData::AAAA(_) => 16,
+        RData::TXT(text) => text.txt_data.iter().map(|part| 1 + part.len()).sum(),
+        _ => 0,
+    };
+    // Owner labels (uncompressed), root terminator, type, class, TTL and RDATA length.
+    record.name.len() + 1 + 10 + rdata
 }
 
 fn parse(reply: &[u8], packet: &Message, query: &Query) -> Result<Message, LookupFailed> {
@@ -198,7 +265,11 @@ fn parse(reply: &[u8], packet: &Message, query: &Query) -> Result<Message, Looku
     Ok(answer)
 }
 
-async fn udp(endpoint: SocketAddr, request: &[u8]) -> Result<Vec<u8>, LookupFailed> {
+async fn udp(
+    endpoint: SocketAddr,
+    request: &[u8],
+    active: &(impl Fn() -> bool + Sync),
+) -> Result<Vec<u8>, LookupFailed> {
     let any = if endpoint.is_ipv4() {
         IpAddr::V4(Ipv4Addr::UNSPECIFIED)
     } else {
@@ -206,6 +277,9 @@ async fn udp(endpoint: SocketAddr, request: &[u8]) -> Result<Vec<u8>, LookupFail
     };
     let socket = UdpSocket::bind((any, 0)).await.map_err(|_| LookupFailed)?;
     socket.connect(endpoint).await.map_err(|_| LookupFailed)?;
+    if !active() {
+        return Err(LookupFailed);
+    }
     let sent = socket.send(request).await.map_err(|_| LookupFailed)?;
     if sent != request.len() {
         return Err(LookupFailed);
@@ -219,13 +293,25 @@ async fn udp(endpoint: SocketAddr, request: &[u8]) -> Result<Vec<u8>, LookupFail
     Ok(buffer)
 }
 
-async fn tcp(endpoint: SocketAddr, request: &[u8]) -> Result<Vec<u8>, LookupFailed> {
+async fn tcp(
+    endpoint: SocketAddr,
+    request: &[u8],
+    active: &(impl Fn() -> bool + Sync),
+) -> Result<Vec<u8>, LookupFailed> {
+    if !active() {
+        return Err(LookupFailed);
+    }
     let mut stream = TcpStream::connect(endpoint)
         .await
         .map_err(|_| LookupFailed)?;
+    if !active() {
+        return Err(LookupFailed);
+    }
     let length = u16::try_from(request.len()).map_err(|_| LookupFailed)?;
-    stream.write_u16(length).await.map_err(|_| LookupFailed)?;
-    stream.write_all(request).await.map_err(|_| LookupFailed)?;
+    let mut frame = Vec::with_capacity(request.len() + 2);
+    frame.extend_from_slice(&length.to_be_bytes());
+    frame.extend_from_slice(request);
+    stream.write_all(&frame).await.map_err(|_| LookupFailed)?;
     let length = usize::from(stream.read_u16().await.map_err(|_| LookupFailed)?);
     if length > MAX_BYTES {
         return Err(LookupFailed);

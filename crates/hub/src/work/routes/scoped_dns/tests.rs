@@ -1,11 +1,17 @@
-use std::net::Ipv4Addr;
+use std::{
+    net::Ipv4Addr,
+    sync::atomic::{AtomicBool, Ordering},
+};
 
-use hickory_resolver::proto::rr::{Record, rdata::A};
+use hickory_resolver::proto::rr::{
+    Record,
+    rdata::{A, SOA, TXT},
+};
 use tokio::net::TcpListener;
 
 use super::{
     Budget, Message, MessageType, Name, OpCode, Query, RData, RecordType, ask, internal_name,
-    parse, within,
+    parse, validate_answer, within,
 };
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
@@ -81,7 +87,7 @@ async fn h111_asks_one_absolute_question_and_falls_back_only_to_the_same_endpoin
         connection.write_all(&encoded).await.unwrap();
     };
     let mut budget = Budget::default();
-    let observe = ask(endpoint, &name, RecordType::A, &mut budget);
+    let observe = ask(endpoint, &name, RecordType::A, &mut budget, &|| true);
     let (answer, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
         tokio::join!(observe, exchange)
     })
@@ -89,5 +95,73 @@ async fn h111_asks_one_absolute_question_and_falls_back_only_to_the_same_endpoin
     .unwrap();
     assert_eq!(answer.unwrap().answers.len(), 1);
     assert_eq!(budget.answers, 1);
-    assert!(udp.try_recv(&mut [0; 512]).is_err());
+    assert!(udp.try_recv_from(&mut [0; 512]).is_err());
+}
+
+#[test]
+fn h111_a_negative_family_requires_an_applicable_soa() {
+    let name = Name::from_ascii("photos.apps.example.net.").unwrap();
+    let packet = Message::new(16, MessageType::Query, OpCode::Query);
+    let mut empty = reply(&packet);
+    assert!(validate_answer(&empty, &name, RecordType::AAAA).is_err());
+    let zone = Name::from_ascii("apps.example.net.").unwrap();
+    let other = Name::from_ascii("other.example.net.").unwrap();
+    let soa = RData::SOA(SOA::new(zone.clone(), zone.clone(), 1, 300, 300, 3000, 60));
+    empty.add_authority(Record::from_rdata(other, 60, soa.clone()));
+    assert!(validate_answer(&empty, &name, RecordType::AAAA).is_err());
+    empty.add_authority(Record::from_rdata(zone, 60, soa));
+    assert!(validate_answer(&empty, &name, RecordType::AAAA).is_ok());
+}
+
+#[test]
+fn h111_a_small_wire_reply_can_still_exceed_the_decoded_answer_budget() {
+    let label = "a".repeat(60);
+    let name = Name::from_ascii(format!("{label}.{label}.{label}.apps.example.net.")).unwrap();
+    let request = Message::new(16, MessageType::Query, OpCode::Query);
+    let mut answer = reply(&request);
+    for _ in 0..64 {
+        answer.add_answer(Record::from_rdata(
+            name.clone(),
+            60,
+            RData::TXT(TXT::new(vec!["x".repeat(120)])),
+        ));
+    }
+    let wire = answer.to_vec().unwrap();
+    let rebuilt = Message::from_vec(&wire).unwrap();
+    assert!(wire.len() < super::MAX_BYTES);
+    assert_eq!(rebuilt.answers.len(), 64);
+    assert!(Budget::default().retain(wire.len(), &rebuilt).is_err());
+}
+
+#[tokio::test]
+async fn h111_a_closed_authorization_window_stops_tcp_fallback() {
+    let tcp = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+    let endpoint = tcp.local_addr().unwrap();
+    let udp = tokio::net::UdpSocket::bind(endpoint).await.unwrap();
+    let name = Name::from_ascii("photos.apps.example.net.").unwrap();
+    let open = AtomicBool::new(true);
+    let responder = async {
+        let mut bytes = [0; 512];
+        let (length, peer) = udp.recv_from(&mut bytes).await.unwrap();
+        let mut truncated = reply(&Message::from_vec(&bytes[..length]).unwrap());
+        truncated.metadata.truncation = true;
+        open.store(false, Ordering::SeqCst);
+        udp.send_to(&truncated.to_vec().unwrap(), peer)
+            .await
+            .unwrap();
+    };
+    let mut budget = Budget::default();
+    let active = || open.load(Ordering::SeqCst);
+    let observe = ask(endpoint, &name, RecordType::A, &mut budget, &active);
+    let (answer, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        tokio::join!(observe, responder)
+    })
+    .await
+    .unwrap();
+    assert!(answer.is_err());
+    assert!(
+        tokio::time::timeout(std::time::Duration::from_millis(25), tcp.accept())
+            .await
+            .is_err()
+    );
 }

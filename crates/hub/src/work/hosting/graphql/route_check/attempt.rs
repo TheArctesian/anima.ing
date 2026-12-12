@@ -44,6 +44,7 @@ pub(super) async fn approve(
     input: HostingRouteCheckApprovalInput,
 ) -> Result<HostingRouteCheckRequest> {
     let identity = reviewer(ctx, "approveHostingRouteCheck")?;
+    routes::routing_here(cfg!(unix)).map_err(routes::graphql::to_graphql)?;
     if !browser::self_hosted(ctx)? {
         return Err(coded(
             "Hosted approval is unavailable.",
@@ -126,7 +127,9 @@ pub(super) async fn approve(
     if budget.is_zero() {
         return current(ctx, identity, id).await;
     }
-    let observation = tokio::time::timeout(budget, observe(ctx, &dns, &locked.route))
+    let clock = clock(ctx)?;
+    let active = || clock.now() < deadline && Instant::now() < wall_deadline;
+    let observation = tokio::time::timeout(budget, observe(ctx, &dns, &locked.route, &active))
         .await
         .unwrap_or(Read::Failed);
     match tokio::time::timeout_at(
@@ -140,12 +143,20 @@ pub(super) async fn approve(
     }
 }
 
-async fn observe(_ctx: &Context<'_>, dns: &Check, route: &Route) -> Read {
+async fn observe(
+    _ctx: &Context<'_>,
+    dns: &Check,
+    route: &Route,
+    active: &(impl Fn() -> bool + Sync),
+) -> Read {
+    if !active() {
+        return Read::Failed;
+    }
     #[cfg(feature = "test-support")]
     if let Some(stub) = _ctx.data_opt::<super::TestDns>() {
         return (stub.0)(route.name.as_str().into()).await;
     }
-    dns.read(&route.token).await
+    dns.read(&route.token, active).await
 }
 
 async fn lock(
