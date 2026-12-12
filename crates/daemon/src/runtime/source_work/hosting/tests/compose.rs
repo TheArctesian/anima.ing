@@ -75,12 +75,14 @@ async fn a_complete_apply_reaches_the_owner_and_reports_the_health_phase() {
 #[tokio::test]
 #[ignore = "requires a root-owned disposable Linux container with no applications socket"]
 async fn apply_remains_available_when_the_owner_does_not_support_configuration() {
-    let (events, applications, _) = exchange(ApplyFixture::OlderConfigurationOwner).await;
+    let (events, applications, probe_closed) =
+        exchange(ApplyFixture::OlderConfigurationOwner).await;
     assert_eq!(applications, 1);
+    assert!(probe_closed);
     let end = events.last().unwrap();
     assert_eq!(end["state"], "done");
     assert_eq!(end["result"]["health"], "healthy");
-    assert!(end["result"].get("applicationConfigurationV1").is_none());
+    assert!(end.get("applicationConfiguration").is_none());
 }
 
 #[tokio::test]
@@ -191,7 +193,8 @@ async fn one(
         Command::ProbeApply => write_reply(&mut stream, &Reply::ApplyAvailable).await,
         Command::ProbeConfigurationV1 => {
             assert!(fixture == ApplyFixture::OlderConfigurationOwner);
-            // An older owner's frame decoder does not recognize the new probe.
+            // An older owner closes the probe connection without a recognized reply.
+            closed.store(true, Ordering::SeqCst);
         }
         Command::ItemWithConfigurationV1 { .. } => {
             panic!("an older owner received a new work command")
