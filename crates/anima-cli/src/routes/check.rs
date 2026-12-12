@@ -10,12 +10,21 @@ pub struct CheckArgs {
     /// Include the observed DNS state and the Hub's first serving blocker in JSON.
     #[arg(long)]
     diagnose: bool,
+    /// Prepare a request for a separate operator review. Performs no DNS lookup.
+    #[arg(long, conflicts_with = "diagnose")]
+    prepare: bool,
 }
 
 impl CheckArgs {
     /// # Errors
     /// The hub's refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        if self.prepare {
+            let request = super::check_request::prepare(&invocation.hub()?, self.id).await?;
+            return invocation
+                .output
+                .data(&request, super::check_request::table);
+        }
         let route = invocation
             .hub()?
             .run::<RouteCheck>(route_check::Variables { id: self.id })
