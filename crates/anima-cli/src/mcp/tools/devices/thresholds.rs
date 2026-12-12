@@ -59,6 +59,7 @@ pub enum ThresholdTool {
 impl ThresholdTool {
     pub const ALL: [Self; 3] = [Self::List, Self::Prepare, Self::Status];
 
+    #[must_use]
     pub fn definition(self) -> Definition {
         match self {
             Self::List => Definition::new::<ExactDevice>(
@@ -92,6 +93,8 @@ impl ThresholdTool {
         }
     }
 
+    /// # Errors
+    /// Returns an argument error or a refused, unavailable, or unmatched Hub result.
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
             Self::List => {

@@ -3,7 +3,7 @@ import type { DeviceThresholdAlert, DeviceThresholdReceipt } from './api';
 const percent = new Intl.NumberFormat(undefined, {
   style: 'percent', minimumFractionDigits: 0, maximumFractionDigits: 2,
 });
-const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' });
 
 type Evidence = DeviceThresholdAlert['evidence']['state'];
 type Operation = DeviceThresholdReceipt['operation'];

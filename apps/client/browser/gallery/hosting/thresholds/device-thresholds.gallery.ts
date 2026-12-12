@@ -86,6 +86,15 @@ test('H125 reads exact machine threshold evidence after opening the panel', asyn
           ssh: { enabled: true, credentialStored: true, hostKey: { __typename: 'HostKey', algorithm: 'ssh-ed25519' } },
         } }], pageInfo: { hasNextPage: false, endCursor: null } } } } });
         break;
+      case 'Containers':
+        await route.fulfill({ json: { data: { containers: [] } } });
+        break;
+      case 'ContainerStorage':
+        await route.fulfill({ json: { data: { containerStorage: { images: [], volumes: [], usage: [] } } } });
+        break;
+      case 'HostingMachineTools':
+        await route.fulfill({ json: { data: { capabilities: [] } } });
+        break;
       case 'HostingApplyTargets':
         await route.fulfill({ json: { data: { applicationApplyTargets: [MACHINE] } } });
         break;
@@ -147,6 +156,9 @@ test('H125 re-reads the original approved receipt after a lost Browser reply', a
   await page.getByRole('button', { name: 'Read again' }).click();
   await expect(page.getByRole('heading', { name: 'Update threshold rule' })).toBeVisible();
   await expect(page.getByText('75%', { exact: true })).toBeVisible();
+  await expect(page.locator('dt').filter({ hasText: /threshold/u })).toHaveText(['Current threshold', 'Proposed threshold']);
+  await expect(page.getByText(MACHINE.id, { exact: true })).toBeVisible();
+  await expect(page.getByText(REQUEST, { exact: true })).toBeVisible();
   await expect(page.getByText(INTENT)).toHaveCount(0);
   await screenshot(page, `${phone.folder}-review`);
   await page.getByRole('button', { name: 'Confirm threshold change' }).click();

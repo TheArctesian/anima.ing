@@ -119,11 +119,11 @@
       {#if review.metric}
         <div><dt>Metric</dt><dd>{review.metric === 'CPU' ? 'CPU' : 'Memory'}</dd></div>
       {/if}
-      {#if review.proposedThresholdBasisPoints !== null}
-        <div><dt>Proposed threshold</dt><dd>{formatBasisPoints(review.proposedThresholdBasisPoints)}</dd></div>
-      {/if}
       {#if review.previousThresholdBasisPoints !== null}
         <div><dt>Current threshold</dt><dd>{formatBasisPoints(review.previousThresholdBasisPoints)}</dd></div>
+      {/if}
+      {#if review.proposedThresholdBasisPoints !== null}
+        <div><dt>Proposed threshold</dt><dd>{formatBasisPoints(review.proposedThresholdBasisPoints)}</dd></div>
       {/if}
       {#if review.request.ruleId}
         <div><dt>Rule</dt><dd class="identifier">{review.request.ruleId}</dd></div>
@@ -169,7 +169,7 @@
 <style>
   .review {
     max-inline-size: 48rem;
-    padding: clamp(var(--space-4), 3vw, var(--space-7));
+    padding: clamp(var(--space-4), 3vw, var(--space-6));
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);
   }
