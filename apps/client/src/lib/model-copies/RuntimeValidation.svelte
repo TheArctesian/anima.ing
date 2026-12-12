@@ -1,6 +1,7 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { ModelCopy, RuntimeCombination } from './api';
+  import { reasonWords } from './rows';
   import type { CopiesStore } from './store.svelte';
 
   const { copy, store }: { copy: ModelCopy; store: CopiesStore } = $props();
@@ -48,7 +49,11 @@
     <div><h4 id={title}>Runtime validation</h4><p role="status">{status}</p></div>
     <FormButton size="sm" busy={asking || inProgress} disabled={!ready} onclick={() => void validate()}>Validate runtime</FormButton>
   </header>
-  <p class="hint">The machine sends a fixed request to this copy’s runtime.</p>
+  {#if copy.state === 'DOWNLOADED' && copy.reason !== null && copy.reason !== 'runtime_changed'}
+    <p class="failure">{reasonWords(copy.reason)}</p>
+  {:else}
+    <p class="hint">The machine sends a fixed request to this copy’s runtime.</p>
+  {/if}
   {#if refusal !== ''}<p class="failure" role="alert">{refusal}</p>{/if}
   {#if readProblem !== ''}
     <p class="failure" role="alert">{readProblem} <FormButton size="sm" onclick={() => void read(copy.id, copy.place.id, copy.state, copy.reason)}>Read again</FormButton></p>
