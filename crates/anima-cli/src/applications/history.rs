@@ -3,6 +3,8 @@
 use serde::Serialize;
 use uuid::Uuid;
 
+pub(crate) mod scoped;
+
 use super::documents::{ApplicationHistory, application_history};
 use crate::{
     failure::Failure,
@@ -17,6 +19,9 @@ use crate::{
 pub struct Args {
     /// Managed application UUID from application list/show or a job receipt.
     application: Uuid,
+    /// Read scoped history on this exact machine with an opted-in agent key.
+    #[arg(long)]
+    device: Option<Uuid>,
     /// Work items per page, newest first.
     #[arg(long, default_value_t = 20, value_parser = clap::value_parser!(u16).range(1..=100))]
     limit: u16,
@@ -35,6 +40,11 @@ struct History {
 
 impl Args {
     pub(super) async fn run(self, hub: &Hub, output: &Output) -> Result<(), Failure> {
+        if let Some(device) = self.device {
+            let result =
+                scoped::read(hub, (self.application, device), (self.limit, self.after)).await?;
+            return scoped::print(output, &result);
+        }
         let application_id = self.application.to_string();
         let variables = application_history::Variables {
             application_id: application_id.clone(),

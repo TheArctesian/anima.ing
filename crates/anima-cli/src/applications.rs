@@ -1,7 +1,7 @@
 //! Read application inventory and operator-scoped work history (H78, H82, CMD-030).
 
 mod documents;
-mod history;
+pub(crate) mod history;
 pub(crate) mod reading;
 pub(crate) mod rows;
 

@@ -1,7 +1,8 @@
 //! `anima key create`: the one place an API key's secret is shown (INT-003).
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use serde_json::json;
+use uuid::Uuid;
 
 use super::documents::{KeyCreate, key_create};
 use super::expiry;
@@ -23,9 +24,12 @@ pub struct CreateArgs {
     #[arg(long = "for", value_enum)]
     made_for: MadeForArg,
     /// Optional write-key permission. Repeat for more than one. Grant device-lease and
-    /// hosting-request from a login or browser session.
+    /// Hosting and application-history permissions require a login or browser session.
     #[arg(long = "permission", value_enum)]
     permissions: Vec<PermissionArg>,
+    /// One application UUID, machine UUID and expiry, joined by slashes. Repeat up to eight times.
+    #[arg(long, value_name = "APP/DEVICE/RFC3339", value_parser = history_scope)]
+    history_scope: Vec<HistoryScope>,
     /// When the key stops working: a number of days (90d) or a time (2027-01-31T00:00:00Z),
     /// at most a year from now.
     #[arg(long)]
@@ -44,6 +48,34 @@ enum PermissionArg {
     DevicePolicy,
     DeviceLease,
     HostingRequest,
+    ApplicationHistory,
+}
+
+#[derive(Clone, Debug)]
+struct HistoryScope {
+    application_id: Uuid,
+    device_id: Uuid,
+    expires_at: DateTime<Utc>,
+}
+
+fn history_scope(value: &str) -> Result<HistoryScope, &'static str> {
+    let mut fields = value.split('/');
+    let (Some(application), Some(device), Some(expiry), None) =
+        (fields.next(), fields.next(), fields.next(), fields.next())
+    else {
+        return Err(
+            "enter an application UUID, machine UUID and RFC3339 expiry separated by slashes",
+        );
+    };
+    Ok(HistoryScope {
+        application_id: application
+            .parse()
+            .map_err(|_| "enter an application UUID")?,
+        device_id: device.parse().map_err(|_| "enter a machine UUID")?,
+        expires_at: DateTime::parse_from_rfc3339(expiry)
+            .map_err(|_| "enter an RFC3339 expiry")?
+            .to_utc(),
+    })
 }
 
 /// K1 `MadeFor` (LOG-015).
@@ -72,6 +104,16 @@ impl CreateArgs {
             scope: self.scope.k1(),
             made_for: self.made_for.k1(),
             permissions: self.permissions.iter().map(|p| p.k1()).collect(),
+            application_history: (!self.history_scope.is_empty()).then(|| {
+                self.history_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationHistoryScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
             expires_at,
         };
         let created = hub
@@ -123,6 +165,7 @@ impl PermissionArg {
             Self::DevicePolicy => key_create::KeyPermission::DEVICE_POLICY,
             Self::DeviceLease => key_create::KeyPermission::DEVICE_LEASE,
             Self::HostingRequest => key_create::KeyPermission::HOSTING_REQUEST,
+            Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
         }
     }
 }
