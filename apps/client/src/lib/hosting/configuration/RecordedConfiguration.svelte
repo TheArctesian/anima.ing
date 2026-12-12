@@ -31,7 +31,9 @@
       case 'ALWAYS': return 'Always';
       case 'NO': return 'Never';
       case 'UNLESS_STOPPED': return 'Unless stopped';
-      case 'ON_FAILURE': return policy.failureLimit === null ? 'On failure' : `On failure (${policy.failureLimit} retries)`;
+      case 'ON_FAILURE':
+        if (policy.failureLimit === '0') return 'On failure (no retry limit)';
+        return policy.failureLimit === null ? 'On failure' : `On failure (${policy.failureLimit} retries)`;
     }
   }
 </script>

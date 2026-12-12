@@ -22,6 +22,7 @@ function record() {
     ...TARGET, state: 'RECORDED', recorded: {
       version: VERSION, recordedAt: '2026-12-11T18:00:00Z', services: [
         { service: 'api', restartPolicy: { mode: 'UNLESS_STOPPED', failureLimit: null } },
+        { service: 'jobs', restartPolicy: { mode: 'ON_FAILURE', failureLimit: '0' } },
         { service: 'migrations', restartPolicy: null },
         { service: 'worker', restartPolicy: { mode: 'ON_FAILURE', failureLimit: '3' } },
       ],
@@ -95,6 +96,8 @@ for (const mode of MODES) {
     await panel.getByRole('button', { name: 'Read configuration', exact: true }).click();
     await expect(panel).toContainText(VERSION);
     await expect(panel).toContainText('On failure (3 retries)');
+    await expect(panel).toContainText('On failure (no retry limit)');
+    await expect(panel).not.toContainText('0 retries');
     await expect(panel).toContainText('No declaration');
     await expect(panel.locator('time')).toHaveAttribute('datetime', '2026-12-11T18:00:00Z');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
