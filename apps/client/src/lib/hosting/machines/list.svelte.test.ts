@@ -48,13 +48,18 @@ it('HSE-017: each machine has the meters of the Devices list, its numbers of app
   expect(meters).toEqual(['12', '40', '91']);
   // immich is one application of two containers, and watchtower one alone; two copies of models; three volumes.
   expect(words(2).slice(3)).toEqual(['2', '2', '3', '30 s ago']);
-  expect(words(1).slice(3)).toEqual(['1', '1', '1', '30 s ago']);
-  expect([...document.querySelectorAll('thead th')].map((head) => head.textContent.trim())).toEqual(['Machine', 'Status', 'Load', 'Applications', 'Models', 'Volumes', 'Last read']);
+  expect(words(1).slice(3, 6)).toEqual(['1', '1', '1']);
+  expect(cells(1)[6]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
+  expect(words(1)[6]).toContain('Stale metrics');
+  expect([...document.querySelectorAll('thead th')].map((head) => head.textContent.trim())).toEqual(['Machine', 'Status', 'Load', 'Applications', 'Models', 'Volumes', 'Latest reading']);
 });
 
 it('HSE-017: a machine that is down is not asked through SSH; its numbers say Not read and why, and its models are still counted', async () => {
   await open();
-  expect(words(0).slice(2)).toEqual(['Waiting for metrics', 'Not read', '0', 'Not read', 'No reading']);
+  expect(words(0).slice(2, 6)).toEqual(['Waiting for metrics', 'Not read', '0', 'Not read']);
+  expect(words(0)[6]).toContain('No recent reading');
+  expect(words(0)[6]).toContain('Stale metrics');
+  expect(cells(0)[6]?.querySelector('time')).toBeNull();
   expect(cells(0)[3]?.getAttribute('title')).toBe('The machine is offline, so the hub cannot read it.');
   expect(calls.containersAsked).not.toContain('m-mini');
 });
@@ -69,7 +74,7 @@ it('HSE-017: a machine whose Docker does not answer gives the words of the hub o
 it('HSE-016: a hub with no machine that can host says how to add one', async () => {
   calls.machines = () => Promise.resolve({ ok: true, value: [] });
   await open();
-  expect(document.body.textContent).toContain('No machine can host yet');
+  expect(document.body.textContent).toContain('No devices with SSH enabled');
   expect(document.querySelector('table')).toBeNull();
 });
 

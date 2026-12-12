@@ -13,8 +13,8 @@
   import { MACHINE_TONES } from '../list';
   import VolumeList from '../storage/VolumeList.svelte';
   import HourTiles from './HourTiles.svelte';
+  import MachineReport from './MachineReport.svelte';
   import type { MachinePageStore } from './page.svelte';
-  import { readText } from './tallies';
 
   /**
    * HSE-018: the Hosting page of one machine: its name, state and device page; Install here and Pull a model here; the
@@ -40,11 +40,12 @@
   <header class="head">
     <h2>{machine.name}</h2>
     <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
-    <span class="quiet">{readText(machine.readings, store.readAt)}</span>
+    <MachineReport {machine} readAt={store.readAt} labelled />
     <a href={resolve('/devices/[id]', { id: machine.id })}>Device page</a>
-    <span class="grow"></span>
-    <PullCopy store={store.models} chosen={machine.id} label="Pull a model here" />
-    <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
+    <div class="actions">
+      <PullCopy store={store.models} chosen={machine.id} label="Pull a model here" />
+      <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
+    </div>
   </header>
   <HourTiles {store} />
   {#each SECTIONS as title (title)}
@@ -86,13 +87,17 @@
     font-weight: var(--weight-medium);
   }
 
-  .grow {
-    flex: 1;
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-inline-start: auto;
   }
 
-  .quiet {
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+  @media (max-width: 767.98px) {
+    .actions {
+      margin-inline-start: 0;
+    }
   }
 
   a {
