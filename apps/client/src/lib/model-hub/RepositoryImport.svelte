@@ -51,10 +51,10 @@
   }
 
   async function save(): Promise<void> {
-    if (sending || review === null || policy === null) return;
+    if (sending || review === null || policy?.ok !== true) return;
     sending = true;
     problem = '';
-    const result = await store.add(review.repository, policy.ok && !approved, review.name);
+    const result = await store.add(review.repository, !approved, review.name);
     sending = false;
     if (result === null) {
       problem = store.refusal;
@@ -107,7 +107,7 @@
       <FormButton type="submit" form={formId} tone="primary">Review repository</FormButton>
     {:else}
       <FormButton disabled={sending} onclick={() => { problem = ''; review = null; }}>Back</FormButton>
-      <FormButton tone={policy?.ok === true && !approved ? 'danger' : 'primary'} busy={sending} disabled={policy === null} onclick={() => void save()}>
+      <FormButton tone={policy?.ok === true && !approved ? 'danger' : 'primary'} busy={sending} disabled={policy?.ok !== true} onclick={() => void save()}>
         {policy?.ok === true && !approved ? 'Add unapproved repository' : 'Add to library'}
       </FormButton>
     {/if}

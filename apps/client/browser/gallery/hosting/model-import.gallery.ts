@@ -20,7 +20,7 @@ interface Import {
   readonly name: string;
 }
 
-async function attach(page: Page, imports: Import[]): Promise<void> {
+async function attach(page: Page, imports: Import[], refusePolicyOnce: boolean): Promise<void> {
   const hub = await installSyntheticHub(page.context());
   await onOperations(page, ['HostingLibrary'], (route) => route.fulfill({ json: { data: { libraryModels: [] } } }));
   await onOperations(page, ['HostingModelHubSettings'], (route) => route.fulfill({
@@ -29,9 +29,14 @@ async function attach(page: Page, imports: Import[]): Promise<void> {
   await onOperations(page, ['HostingModelHubSearch'], (route) => route.fulfill({
     json: { data: { modelHubSearch: { repositories: [], readAt: '2026-12-11T10:00:00Z', organisationsLeftOut: 0 } } },
   }));
-  await onOperations(page, ['HostingModelSourcePolicy'], (route) => route.fulfill({
-    json: { data: { approvedModelSources: ['Arbor'], modelPublisherApproval: 'BASE_MODEL' } },
-  }));
+  let policyReads = 0;
+  await onOperations(page, ['HostingModelSourcePolicy'], (route) => {
+    policyReads += 1;
+    const json = refusePolicyOnce && policyReads === 1
+      ? { data: null, errors: [{ message: 'Source policy unavailable.', extensions: { code: 'UNAVAILABLE' } }] }
+      : { data: { approvedModelSources: ['Arbor'], modelPublisherApproval: 'BASE_MODEL' } };
+    return route.fulfill({ json });
+  });
   await onOperations(page, ['HostingAddLibraryModel'], (route) => {
     const { variables } = route.request().postDataJSON() as { variables: Import };
     imports.push(variables);
@@ -53,12 +58,12 @@ for (const mode of modes) {
     }, storedSettings(mode));
     await installDesktopShell(page.context(), EVERY_STATE);
     const imports: Import[] = [];
-    await attach(page, imports);
+    const untrusted = mode.width === 390;
+    await attach(page, imports, untrusted);
     await page.goto(`${HUB_ORIGIN}/hosting/hugging-face`);
     const open = page.getByRole('button', { name: 'Add repository', exact: true });
     await open.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Add a repository' });
-    const untrusted = mode.width === 390;
     const repository = untrusted ? 'Elsewhere/Fern-GGUF' : 'Arbor/Fern-GGUF';
     await dialog.getByRole('textbox', { name: 'Hugging Face repository', exact: true }).fill(repository);
     await dialog.getByRole('textbox', { name: 'Library name (optional)', exact: true }).fill('fern');
@@ -66,8 +71,14 @@ for (const mode of modes) {
     await expect(dialog.getByRole('heading', { name: repository })).toBeFocused();
     expect(imports).toEqual([]);
     await expect(dialog.getByText('Existing variants', { exact: false })).toBeVisible();
-    if (untrusted) await expect(dialog.getByText('Unapproved source.', { exact: true })).toBeVisible();
-    else await expect(dialog.getByText('Approved source', { exact: true })).toBeVisible();
+    if (untrusted) {
+      await expect(dialog.getByRole('alert')).toHaveText('Source policy unavailable.');
+      await expect(dialog.getByRole('button', { name: 'Add to library' })).toBeDisabled();
+      expect(imports).toEqual([]);
+      await dialog.getByRole('button', { name: 'Read source policy again' }).click();
+      await expect(dialog.getByText('Unapproved source.', { exact: true })).toBeVisible();
+      expect(imports).toEqual([]);
+    } else await expect(dialog.getByText('Approved source', { exact: true })).toBeVisible();
     expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
