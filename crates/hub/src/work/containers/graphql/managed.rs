@@ -1,4 +1,4 @@
-//! Correlate Docker inventory with completed applies for the same device.
+//! Correlate Docker inventory with installed bindings or legacy completed applies on the same device.
 #[cfg(test)]
 mod tests;
 

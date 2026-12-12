@@ -5,9 +5,11 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::{
     agent_usage::AgentUsage,
+    device_key::KeyId,
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
+    wire::ContainerUsageBatch,
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -18,8 +20,10 @@ use sqlx::{PgConnection, PgPool};
 use super::{
     samples::Rows,
     sign_ins::{AfterCommit, SignInCopies},
+    threshold,
 };
 use crate::{
+    clock::Clock,
     fleet::{
         agent_threads, agent_usage,
         devices::{self, Distribution, MetricsSource},
@@ -54,6 +58,7 @@ pub(super) struct Push<'a> {
     pub(super) distribution: Option<&'a Distribution>,
     /// `None`: the hardware values are unchanged; `Some`: they replace the stored ones (CAP-032).
     pub(super) hardware: Option<&'a Hardware>,
+    pub(super) containers: Option<&'a ContainerUsageBatch>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
     pub(super) daemon_version: Option<&'a str>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
@@ -67,6 +72,7 @@ pub(super) struct Push<'a> {
     /// The owner of the copies of sign-ins; a router without it (a test of metrics alone) keeps
     /// no sign-in state and names no receipt, so the daemon sends the states again.
     pub(super) copies: Option<&'a dyn SignInCopies>,
+    pub(super) threshold_verification: Option<(&'a KeyId, &'a dyn Clock)>,
 }
 
 /// What a stored batch's optional members got, for the answer (K8 Sections 4.1 and 13.1).
@@ -125,8 +131,7 @@ pub(super) async fn write(
         )
         .await?;
     }
-    metrics_store::add_series(&mut tx, push.device, &rows.series, now).await?;
-    let kept = metrics_store::add_points(&mut tx, push.device, &rows.values).await?;
+    let kept = write_points(&mut tx, &push, rows, now).await?;
     if taken.was_stale {
         events::record(&mut tx, bus, now, fresh_again(push.device, push.name)).await?;
     }
@@ -136,6 +141,18 @@ pub(super) async fn write(
     let receipts = record_agents(&mut tx, bus, &push, now).await?;
     tx.commit().await?;
     Ok(Written::Kept(kept, receipts))
+}
+
+async fn write_points(
+    conn: &mut PgConnection,
+    push: &Push<'_>,
+    rows: &Rows,
+    now: DateTime<Utc>,
+) -> Result<i64, Error> {
+    metrics_store::add_series(conn, push.device, &rows.series, now).await?;
+    let kept = metrics_store::add_points(conn, push.device, &rows.values).await?;
+    threshold::observe(conn, push, rows).await?;
+    Ok(kept)
 }
 
 async fn write_announcements(
@@ -159,6 +176,9 @@ async fn write_announcements(
         metrics_store::write_batteries(&mut *tx, push.device, batteries, now).await?;
     }
     let changed = write_machine(tx, push, now).await?;
+    if let Some(sample) = push.containers {
+        metrics_store::container_usage::write(tx, push.device, sample, now).await?;
+    }
     if let Some(usage) = push.agent_usage {
         agent_usage::record(&mut *tx, push.device, usage, now).await?;
     }

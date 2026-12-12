@@ -12,7 +12,7 @@ const WAIT_LIMIT: Duration = Duration::from_secs(40);
 const RETRY_INTERVAL: Duration = Duration::from_millis(50);
 const ERROR_SHARING_VIOLATION: i32 = 32;
 
-pub(super) async fn acquire(dir: &Path) -> Result<File, Failure> {
+pub(crate) async fn acquire(dir: &Path) -> Result<File, Failure> {
     let path = dir.join("auth.lock");
     match private_file::write_new(dir, "auth.lock", b"") {
         Ok(()) => {}

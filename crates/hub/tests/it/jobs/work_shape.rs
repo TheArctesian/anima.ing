@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 /// Each known work type, in the order of [`position`].
-const EACH: [WorkType; 20] = [
+const EACH: [WorkType; 22] = [
     WorkType::Build,
     WorkType::Runner,
     WorkType::ContainerAction,
@@ -31,6 +31,8 @@ const EACH: [WorkType; 20] = [
     WorkType::ModelMeasure,
     WorkType::ModelKeep,
     WorkType::ModelDrain,
+    WorkType::ApplicationAdmission,
+    WorkType::CatalogueOverrideApply,
 ];
 
 /// The place of a type in [`EACH`]. No arm is a wildcard, so a new type stops the build here.
@@ -56,7 +58,10 @@ fn position(work_type: WorkType) -> Option<usize> {
         WorkType::ModelMeasure => 17,
         WorkType::ModelKeep => 18,
         WorkType::ModelDrain => 19,
-        WorkType::Unknown => return None,
+        WorkType::ApplicationAdmission => 20,
+        WorkType::CatalogueOverrideApply => 21,
+        // The follow protocol has no generic job row.
+        WorkType::Unknown | WorkType::ContainerFollow => return None,
     })
 }
 
@@ -91,6 +96,8 @@ fn shape(work_type: WorkType) -> Shape {
             host(&[], 600)
         }
         WorkType::AdoptedApply => host(&[], 1800),
+        WorkType::ApplicationAdmission => host(&[], 8),
+        WorkType::CatalogueOverrideApply => host(&["compose_file", "environment_file"], 1800),
         _ => Shape {
             kind: "model",
             forge: None,

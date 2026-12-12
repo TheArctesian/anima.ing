@@ -52,6 +52,7 @@ fn th119_unknown_client_requests_fail_closed_and_bad_frames_never_execute() {
         model: None,
         effort: None,
         session: SessionStart::New(uuid::Uuid::nil()),
+        mcp_config: None,
     };
     assert!(launch(Mode::Plan).invocation().is_err());
     assert!(launch(Mode::AcceptEdits).invocation().is_err());

@@ -72,6 +72,7 @@ struct DevicesToProjectsQuery(
     links::graphql::Query,
     maintenance::graphql::Query,
     metrics::graphql::Query,
+    super::threshold_fixture::DeviceThresholdQueries,
     notifications::graphql::Query,
     places::graphql::Query,
     projects::graphql::Query,
@@ -80,6 +81,7 @@ struct DevicesToProjectsQuery(
 #[derive(MergedObject, Default)]
 struct JobsToVpnQuery(
     hosting::graphql::Query,
+    hosting::catalogue_overrides::Query,
     hosting::graphql::RouteRequestQuery,
     hosting::graphql::RouteRemovalQuery,
     hosting::graphql::route_check::Query,
@@ -161,11 +163,13 @@ struct ContainersToLinksMutation(
 #[derive(MergedObject, Default)]
 struct MaintenanceToSessionsMutation(
     hosting::graphql::Mutation,
+    hosting::catalogue_overrides::Mutation,
     hosting::graphql::RouteRequestMutation,
     hosting::graphql::RouteRemovalMutation,
     hosting::graphql::route_check::Mutation,
     maintenance::graphql::Mutation,
     metrics::graphql::device_keys::DaemonCredentialMutation,
+    super::threshold_fixture::DeviceThresholdMutations,
     TokenRevocation,
     notifications::graphql::Mutation,
     places::graphql::Mutation,

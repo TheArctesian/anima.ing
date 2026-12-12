@@ -19,11 +19,16 @@ export class ContainersStore {
   detailStatus = $state<ReadStatus>('idle');
   detailProblem = $state('');
   detail = $state.raw<ContainerDetail | null>(null);
+  detailReadAt = $state<number | null>(null);
 
   #detailGeneration = 0;
   #logGeneration = 0;
 
-  constructor(private readonly calls: Pick<ContainerCalls, 'log' | 'detail'>) {}
+  constructor(private readonly calls: Pick<ContainerCalls, 'log' | 'detail' | 'follow'>) {}
+
+  get liveFollow(): ContainerCalls['follow'] {
+    return this.calls.follow;
+  }
 
   async select(id: string): Promise<void> {
     this.selected = id;
@@ -37,6 +42,7 @@ export class ContainersStore {
     this.shown = 'detail';
     this.#discardLog();
     this.detail = null;
+    this.detailReadAt = null;
     await this.readDetail();
   }
 
@@ -53,6 +59,7 @@ export class ContainersStore {
       return;
     }
     this.detail = result.value;
+    this.detailReadAt = Date.now();
     this.detailProblem = '';
     this.detailStatus = 'ready';
   }
@@ -88,6 +95,7 @@ export class ContainersStore {
     this.#discardLog();
     this.#detailGeneration += 1;
     this.detail = null;
+    this.detailReadAt = null;
     this.detailStatus = 'idle';
     this.detailProblem = '';
     this.selected = null;

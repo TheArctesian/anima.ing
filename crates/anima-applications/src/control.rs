@@ -6,6 +6,10 @@ mod back;
 mod configuration;
 mod container;
 mod dispatch;
+#[cfg(target_os = "linux")]
+mod docker_peer;
+#[cfg(target_os = "linux")]
+mod follow;
 mod pairing;
 pub(crate) mod public;
 mod removal;
@@ -43,6 +47,7 @@ use crate::{
 };
 
 use self::pairing::Pairing;
+use self::wire::start_failed;
 
 const CONNECTIONS: usize = 8;
 
@@ -68,6 +73,8 @@ struct HostingControl<'a> {
 /// Startup authority checks fail, or the private state or listener cannot be opened.
 pub fn serve(files: &Files<'_>, socket_directory: &Path) -> Result<(), Error> {
     let ready = startup::check(files)?;
+    #[cfg(target_os = "linux")]
+    follow::no_core_dump().map_err(|error| Error::Listener(error.kind()))?;
     startup::socket_directory(socket_directory)?;
     let state = Path::new(&ready.paths().root).join("control");
     Store::open(Path::new(&ready.paths().root))?
@@ -85,7 +92,7 @@ pub fn serve(files: &Files<'_>, socket_directory: &Path) -> Result<(), Error> {
             let Some(stream) = accept(&listener, ready.accepted_daemon())? else {
                 continue;
             };
-            let Some(slot) = Slot::claim(&active) else {
+            let Some(slot) = Slot::claim(&active, CONNECTIONS) else {
                 continue;
             };
             let service = &service;
@@ -218,14 +225,6 @@ fn refused(cause: Refusal) -> Reply {
     }
 }
 
-fn start_failed(kind: io::ErrorKind) -> Reply {
-    if matches!(kind, io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) {
-        failed(Fault::LimitSeconds)
-    } else {
-        failed(Fault::CommandFailed)
-    }
-}
-
 fn failed(fault: Fault) -> Reply {
     let cause = match fault {
         Fault::LimitSeconds => "limit_seconds",
@@ -242,10 +241,10 @@ fn failed(fault: Fault) -> Reply {
 struct Slot<'a>(&'a AtomicUsize);
 
 impl<'a> Slot<'a> {
-    fn claim(active: &'a AtomicUsize) -> Option<Self> {
+    fn claim(active: &'a AtomicUsize, maximum: usize) -> Option<Self> {
         active
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
-                (used < CONNECTIONS).then_some(used + 1)
+                (used < maximum).then_some(used + 1)
             })
             .ok()
             .map(|_| Self(active))

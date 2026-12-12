@@ -164,6 +164,10 @@ pub struct Launch {
     pub effort: Option<Effort>,
     /// Claude Code only; a Codex thread is named on the pipe.
     pub session: SessionStart,
+    /// Claude Code only: the file of the one MCP server of the tree of this thread (THR-069),
+    /// written by the runner in its private folder. A Codex thread gets its server on
+    /// `thread/start`.
+    pub mcp_config: Option<PathBuf>,
 }
 
 /// A program and its arguments, for a start with no shell.
@@ -174,8 +178,9 @@ pub struct Invocation {
 }
 
 impl Launch {
-    /// The command line. Claude Code gets only the flags of the closed list of the TH18 record;
-    /// never `--settings`, `--setting-sources`, `--allowedTools`, `--add-dir` or an MCP flag.
+    /// The command line. Claude Code gets only the flags of the closed list of the TH18 record,
+    /// and `--mcp-config` with the file of the tree server of the runner (THR-069); never
+    /// `--settings`, `--setting-sources`, `--allowedTools`, `--add-dir` or a different MCP flag.
     /// Codex gets `app-server` and nothing else: its mode goes on `thread/start`.
     ///
     /// # Errors
@@ -224,6 +229,12 @@ impl Launch {
         }
         if let Some(effort) = self.effort {
             args.extend(["--effort".to_owned(), effort.as_str().to_owned()]);
+        }
+        if let Some(config) = &self.mcp_config {
+            args.extend([
+                "--mcp-config".to_owned(),
+                config.to_string_lossy().into_owned(),
+            ]);
         }
         match self.session {
             SessionStart::New(id) => args.extend(["--session-id".to_owned(), id.to_string()]),

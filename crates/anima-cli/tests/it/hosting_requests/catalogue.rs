@@ -2,7 +2,7 @@
 
 use serde_json::json;
 
-use super::{DEVICE, REQUEST, reply_with_receipt, request};
+use super::{APPLICATION, DEVICE, REQUEST, reply_with_receipt, request};
 use crate::kit::{Anima, fake_hub::FakeHub};
 use crate::mcp::session::{API_KEY, Desk, hub, hub_holding};
 
@@ -60,7 +60,7 @@ async fn h74_cli_and_tool_prepare_only_the_exact_default_recipe_and_follow_it() 
     assert_eq!(followed["structuredContent"]["request"]["jobState"], "DONE");
     assert_eq!(
         followed["structuredContent"]["request"]["applicationId"],
-        "0190a000-0000-7000-8002-000000000023"
+        APPLICATION
     );
     session.finish().await;
 

@@ -28,7 +28,8 @@ use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::hardware::Hardware;
 use daemon_core::points::{BATCH_POINTS, Backlog, Point};
 use daemon_core::wire::{
-    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, RefusalCode,
+    Announcements, BatchBattery, BatchDrive, BatchGpu, BatchInventory, ContainerUsageBatch,
+    RefusalCode,
 };
 use uuid::Uuid;
 
@@ -60,6 +61,8 @@ pub enum Event {
     Inventory(BatchInventory),
     /// The hardware values read with the inventory; sent in the next batch (CAP-032).
     Hardware(Hardware),
+    /// The newest Docker cgroup observation (R-820).
+    Containers(ContainerUsageBatch),
     Distribution(String),
     /// The daemon's agent usage state and the session days that changed (AIS-019).
     AgentUsage(UsageReport),
@@ -88,6 +91,7 @@ pub struct Pusher {
     backlog: Backlog,
     /// The GPUs, drives, batteries and inventory waiting to ride along with the next batch.
     announced: Announcements,
+    containers: Option<ContainerUsageBatch>,
     inventory_deferred: bool,
     /// The agent usage waiting for the hub, a part of it in each batch.
     usage: UsageBacklog,
@@ -129,6 +133,7 @@ impl Pusher {
             store,
             backlog: Backlog::new(),
             announced: Announcements::default(),
+            containers: None,
             inventory_deferred: false,
             usage: UsageBacklog::default(),
             #[cfg(unix)]
@@ -196,6 +201,7 @@ impl Pusher {
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),
             Event::Hardware(hardware) => self.announced.hardware = Some(hardware),
+            Event::Containers(sample) => self.replace_containers(sample),
             Event::Distribution(id) => self.announced.distribution = Some(id),
             Event::AgentUsage(report) => self.usage.take(report),
             #[cfg(unix)]
@@ -253,6 +259,7 @@ impl Pusher {
             };
             let mut batch = self.batch(count);
             let deferred_inventory = inventory::defer(&mut batch);
+            self.include_containers(&mut batch, now);
             self.inventory_deferred = deferred_inventory;
             let answer = if inventory::fits(&batch) {
                 self.hub.push(&self.credential.token, &batch).await
@@ -263,6 +270,9 @@ impl Pusher {
                 Action::Remove => {
                     self.backlog.remove_through(receipt);
                     self.clear_announcements(deferred_inventory);
+                    if batch.containers.is_some() {
+                        self.containers = None;
+                    }
                     self.usage.done();
                     self.limit = pacing::grown(count);
                     self.recovered();
@@ -278,6 +288,9 @@ impl Pusher {
                     // the next discovery; the hub keeps the GPUs it has (K8 Section 4). Any
                     // MALFORMED clears the lists, so a correct one in a batch refused for its
                     // points also waits for the next discovery or change.
+                    if batch.containers.is_some() || code == RefusalCode::Malformed {
+                        self.containers = None;
+                    }
                     if code == RefusalCode::Malformed {
                         self.clear_announcements(deferred_inventory);
                         self.usage.done();

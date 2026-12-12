@@ -38,7 +38,7 @@ async fn met_013_a_token_at_its_expiry_renews_nothing(pool: PgPool) {
 /// A person removes the key after the hub checked the signature of a renewal and before its
 /// write: the write finds the key gone and keeps no renewed token (K10 Section 15.7).
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
 async fn w7_a_renewal_signed_by_a_key_removed_meanwhile_keeps_nothing(pool: PgPool) {

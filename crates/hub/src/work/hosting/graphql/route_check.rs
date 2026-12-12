@@ -61,7 +61,7 @@ impl Query {
         read(ctx, &id, (who.operator, Reader::Requester(who.credential))).await
     }
 
-    /// Review this operator's request through a separate same-origin browser session.
+    /// Review this operator's request through a separate same-origin browser session, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn hosting_route_check_review(
         &self,
@@ -88,7 +88,7 @@ impl Mutation {
         prepare(ctx, route_id.parse().map_err(|_| unavailable())?).await
     }
 
-    /// Approve one bounded check or return the existing result.
+    /// Approve one bounded check or return the existing result through a separate same-origin browser session, never an API key.
     #[graphql(guard = "Authenticated")]
     async fn approve_hosting_route_check(
         &self,

@@ -37,7 +37,7 @@ async fn stored(pool: &PgPool) -> Option<Value> {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn only_a_person_queues_an_adopted_project_and_readers_see_its_state(pool: PgPool) {
@@ -118,7 +118,7 @@ async fn only_a_person_queues_an_adopted_project_and_readers_see_its_state(pool:
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn a_claim_keeps_a_sound_adopted_list_and_refuses_one_that_breaks_a_rule(pool: PgPool) {

@@ -160,7 +160,7 @@ pub(super) async fn page(
 }
 
 pub(super) async fn detail(conn: &mut PgConnection, id: JobId) -> Result<Option<WorkJobDetail>> {
-    let Some(row) = store::job_locked(conn, id).await.map_err(internal)? else {
+    let Some(row) = store::admin::public_job(conn, id).await.map_err(internal)? else {
         return Ok(None);
     };
     let log = store::log_of(conn, id).await.map_err(internal)?;

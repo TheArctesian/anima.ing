@@ -24,6 +24,7 @@ pub mod startup;
 #[cfg(test)]
 mod tests;
 mod tool;
+pub mod tree;
 
 pub use tool::ToolKind;
 

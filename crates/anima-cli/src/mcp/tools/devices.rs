@@ -13,6 +13,7 @@ mod metrics;
 pub mod model;
 mod os_update;
 mod read;
+pub mod thresholds;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
@@ -67,6 +68,8 @@ pub enum DeviceTool {
     CatalogueInstall,
     CatalogueProfiles,
     CataloguePlan,
+    CatalogueApply,
+    CatalogueOverrideStatus,
     Create,
     SiteCreate,
     Wake,
@@ -78,7 +81,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 48] = [
+    pub const ALL: [Self; 50] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -118,6 +121,8 @@ impl DeviceTool {
         Self::CatalogueInstall,
         Self::CatalogueProfiles,
         Self::CataloguePlan,
+        Self::CatalogueApply,
+        Self::CatalogueOverrideStatus,
         Self::Create,
         Self::SiteCreate,
         Self::Wake,
@@ -170,7 +175,9 @@ impl DeviceTool {
             | Self::CatalogueShow
             | Self::CatalogueInstall
             | Self::CatalogueProfiles
-            | Self::CataloguePlan => catalogue_entries::definition_of(self),
+            | Self::CataloguePlan
+            | Self::CatalogueApply
+            | Self::CatalogueOverrideStatus => catalogue_entries::definition_of(self),
             Self::FleetOverview | Self::Search | Self::Get => read::definition(self),
             other => change::definition(other),
         }
@@ -234,7 +241,9 @@ impl DeviceTool {
             | Self::CatalogueShow
             | Self::CatalogueInstall
             | Self::CatalogueProfiles
-            | Self::CataloguePlan => catalogue_entries::call(self, hub, arguments).await,
+            | Self::CataloguePlan
+            | Self::CatalogueApply
+            | Self::CatalogueOverrideStatus => catalogue_entries::call(self, hub, arguments).await,
             other => change::call(other, hub, arguments).await,
         }
     }

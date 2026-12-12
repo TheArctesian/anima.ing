@@ -8785,6 +8785,32 @@ item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`), as writ
 that builds them, as R-684 did, because K1 has no `@pending` mark (P3-002).
 
 It does not decide: the screens of H10 and H57. It starts no code.
+
+## R-844 — Keep only the latest container observation per device (task H10)
+
+Operator, 2026-12-11, approval relayed by the Hosting redesign orchestrator (R-820, HOST-018, CON-001).
+K2 adds `metrics.container_usage` in migration 0725 with one bounded observation per device. Only the normal
+authenticated K8 push can replace it. The Hub rechecks the token and daemon metrics source under the existing
+device lock and writes the validated observation with the other accepted batch data in the same transaction.
+The initial write and every replacement use the Hub receipt time. A replacement requires a strictly newer sample
+time. Omission, an equal or older sample, a refused push, and a failed transaction leave both times unchanged.
+A newer empty sample replaces the previous set. Device deletion cascades to the sample.
+
+For the existing authenticated K1 container inventory, the Hub joins the current observation to rows already
+returned for that device by exact full container ID. The Hub receipt time makes it current through 90 seconds
+after receipt. The Hub treats a saved receipt time in its apparent future as unavailable. An expired or missing
+observation and an inventory row without a matching reading each give null for `Container.use`. The published `at` remains the daemon's sample time. This change adds no
+history, K1 root, log access, provider operation, or K10 permission.
+
+## R-843 — Let the container GraphQL adapter read one device's current observation
+
+Operator, 2026-12-11, approval relayed by the Hosting redesign orchestrator (H10, HOST-018, CON-001).
+K3 allows the `containers` GraphQL adapter to call only `metrics::current_container_usage(db, device, now)`
+after the existing authorized Docker inventory succeeds, when it returned rows and the client selects
+`Container.use`. Join the result to the existing rows by exact full container ID. Metrics owns its store
+and enforces the existing Hub receipt-time freshness bound. The listed K3 edge is for this interface only.
+It adds no K1 root, new credential scope, history, or log-follow access.
+
 ## R-829 — Paid hubs start as containers, and Cloudflare sends the automated emails (OD-OFR37, OD-OFR47)
 
 Operator, 2026-12-11, first-hand in a side chat of the operator's session "Paid plan launch setup"; each question was
@@ -8831,9 +8857,9 @@ the send.
    records the design decision. The current access rules apply until the reviewed contract
    is implemented.
 
-## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
+## R-863 — Scoped Hosting handoff contract
 
-## R-NEW-hostingprivateroute — Review a pending private web route
+## R-865 — Review a pending private web route
 
 The operator chose “Approve the reviewed private pending-route handoff” on
 2026-12-11 (America/Los_Angeles). This approves the exact private route
@@ -8846,7 +8872,7 @@ certificate work and serving are separate. Public submission still requires
 the reviewed H112 binding and consent path. See the
 [web-route request contract](../contracts/hosting-route-requests.md).
 
-## R-NEW-hostingwildcardpreview — Manual wildcard preview for review (H117)
+## R-870 — Manual wildcard preview for review (H117)
 
 On 2026-12-11 the operator approved the H117 manual wildcard preview for contract and
 security review under OD-HOST-72 and R-815, then approved revision 1 of its exact read-only
@@ -8856,10 +8882,71 @@ Unobserved DNS data stays unknown. Provider discovery, provider access, DNS oper
 approvals that can execute an action remain outside this decision. Preserve the existing
 public route, consent and live DNS authorization rules.
 
+## R-842 — An API key reads only the agent folder of the source in an import (OD-THR161)
+
+The operator, 2026-12-11, first-hand, on a question card of the coordinating session. They chose the option "Agent folders only" (C) of OD-THR161 of [agent-threads.md](proposals/agent-threads.md). The security read of TH224 ([th224-security-read.md](research/bots/th224-security-read.md), finding 2, SF-505) had proved that an API key of read scope reads the whole text of any Markdown file of a repository of the hub through `botImportPreview`, which `codeFile` refuses to it.
+
+It decides:
+
+1. With `repositoryId` or `link`, an API key reads only the agent folder of the named source (`.claude/agents`, `.codex/agents`, `.github/workflows`, `.grok/agents`, `.github/agents`, `.opencode/agents`, at the root or under a folder) and a file of the source directly in it; for Hermes, OpenClaw and Orca, a folder (of which the hub reads only the fixed files) or one of the fixed files (`SOUL.md`, `IDENTITY.md`, `cron/jobs.json`, `dev.orca.bot-sharing/bot.json`).
+2. A link or a repository read outside that place is refused with FORBIDDEN and a fixed sentence, before the hub looks up the repository or fetches anything.
+3. The change of K1 in the descriptions of `botImportPreview` and `BotImportInput` in [schema.graphql](../contracts/schema.graphql) is approved under CON-001.
+
+The coordinating session's narrow reading, which this record keeps: only an API key is limited. A login, browser or command-line token reads each path as before, as `codeFile` lets it. An Anima bot file has no fixed place in a repository, so an API key reads none from a repository; it can still send the file as `files`.
+
+It does not decide: a limit for `files`, which each token may still send; the state of agent-threads.md, which stays Direction decided.
+
+## R-845 — The command line signs in to the account to read the figures of the plan (HM-T68)
+
+Operator, 2026-12-11, relayed by the operator's session "Paid plan launch setup" from its chat, not first-hand in the
+session that records it. The session that builds HM-T68 of [hosted-mode.md](proposals/hosted-mode.md) wrote the question
+with a recommendation, and the relay quoted the answer word for word.
+
+The question: the owner of a hosted hub must see the plan, its price, the use of the month so far, and how and when the
+account is billed, in three places of the hub: Settings, the command line and a read-only MCP tool. R-304 tells the hub
+nothing about the plan, the hours or the money, and the command line keeps no token of the account:
+`anima auth login --hosted` (HM-T40, R-381) ends with a token of the hub only. Thus the command line and the MCP server
+had no way to the figures. Three options were shown: (A) the command line signs in to the Anima.ing account itself,
+with the one-time code of WorkOS that the application uses (HMD-032), keeps the refresh token in its key store, and reads
+the route of the site `POST <cloud>/v1/hub/usage` that the application already reads, recommended; (B) the hub reads the
+figures of its account from the pool and gives them in GraphQL, which changes R-304 and needs a new route of the pool and
+a key of the hub; (C) the command line and the MCP tool give no figures and send the person to Settings and to the page
+of the account. The operator answered "B for the site, A for the CLI". The relaying session gives the meaning: A for the
+command line and for the MCP server, and R-304 stays. The words "B for the site" do not choose an option of this
+question, and this ruling does not record what they answer.
+
+Thus: the command line signs in to the Anima.ing account with the device authorization flow of WorkOS and the client ID
+only, as the application does (HMD-032). It keeps the refresh token of the account in its key store, apart from the
+token of each hub (CMD-012), and no secret is typed into the terminal (R-381). The command and the MCP tool read the
+figures from the route of the site, in the one answer form of [account-usage.md](../contracts/account-usage.md); the MCP
+tool uses the sign-in of the command line and starts none. Settings on a hosted hub reads the same answer as the card
+"Plan and usage" of HM-T39: through the path of the gateway in a browser and through the route of the site in the
+application. No figure passes through the hub, and no route of the site or of the pool is added for the figures. Task
+HM-T68 builds it. Not decided: where the price of the plan comes from (HM-D43).
+
+## R-846 — The pool gives the price of the plan of each hub in its answer of use (HM-D43)
+
+Operator, 2026-12-11, relayed by the operator's session "Paid plan launch setup" from its chat, not first-hand in the
+session that records it. The session that builds HM-T68 of [hosted-mode.md](proposals/hosted-mode.md) wrote the question
+with a recommendation, and the relay quoted the answer word for word.
+
+The question: where do Settings, `anima billing` and the MCP tool of HM-T68 get the price of the plan? The answer of the
+pool ([account-usage.md](../contracts/account-usage.md)) gave the amount of the month so far, not the price of a month
+of the plan, and this repository may not hold a price (R-434). Three options were shown: (A) the pool adds the price of a
+month of the plan of each hub to its answer, from the list of prices that it bills with, and the site passes it on,
+recommended; (B) the site adds the price to its route from the copy of its checkout, which a browser does not read,
+because the browser reads the answer of the pool through the gateway; (C) the hub shows no price and sends the person to
+the page of the account. The operator answered "A, from the pool".
+
+Thus: the answer of use of the pool gives, for each hub, the price of a month of its plan, from the same list of prices
+that makes the invoice. The site passes it on unchanged, so a browser and the application read the same price. The price
+stays out of this repository: the hub shows the figure that the answer gives. The change is in the private pool service;
+it is merged and deployed only at the operator's word. HM-D43 is decided.
 ## R-831 — Scoped Hosting handoff contract
+## R-838 — Scoped Hosting handoff contract
 
 
-## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
+## R-863 — Scoped Hosting handoff contract
 
 The operator chose “Approve the reviewed handoff contract” on a question card in the
 coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
@@ -8869,9 +8956,8 @@ Self-hosted execution requires the separate signed-in browser, an exact revision
 fresh one-use TOTP code and an atomic action receipt. Review each real executor and
 result before enabling it. Hosted execution awaits approved action-bound approval.
 
-## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
 ## R-830 — Manual verification and Cloudflare provider scope
-## R-NEW-hostingapplyrecovery — Recover a managed install by its scoped operation
+## R-860 — Recover a managed install by its scoped operation
 
 The operator chose “Approve scoped recovery, including same-operator Login
 metadata” on 2026-12-11 (America/Los_Angeles). This approves the H77 read in
@@ -8883,7 +8969,8 @@ direct applies from the stable audit owner ID. The bounded read provides
 operation metadata and no actor names, files, logs or action authority.
 The existing H65 retention rule still applies.
 
-## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
+## R-862 — Manual verification and Cloudflare provider scope
+## R-837 — Manual verification and Cloudflare provider scope
 
 The operator chose “Approve manual first and require scope evidence” on a question card
 in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
@@ -8904,7 +8991,7 @@ zone. A signed-in operator confirms the exact proposal in a same-origin
 browser without a fresh TOTP. The Hub derives record guidance from its routing
 configuration. This step makes zero outbound connections and leaves DNS
 verification, public route consent and serving on their approved paths.
-## R-NEW-hostingvolumeids — Docker volume consumer identifiers from the storage read
+## R-869 — Docker volume consumer identifiers from the storage read
 
 Hosting coordinating session, 2026-12-11. The programme approved this read projection
 after independent contract review for H105 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
@@ -8921,7 +9008,7 @@ CON-001, CMD-030, H104, H79.
    Docker reported unused during the read. The storage read is sequential and confers no deletion authority.
 4. The ordinary projection exposes no path, mount destination or configuration. Existing
    operator-authorized container Details is the separate source for protected mounts.
-## R-NEW-hostinghistoryscope — Scoped agent application history
+## R-864 — Scoped agent application history
 
 First-hand in the Hosting orchestration session on 2026-12-11 (America/Los_Angeles),
 the operator chose “Approve the scoped history contract on existing opted-in keys”.
@@ -8932,19 +9019,7 @@ pairs bound to their current verified installation. Reinstall invalidates all
 earlier grants for that binding. Earlier unstamped work stays in operator history.
 The new read returns bounded job summaries with fixed reasons and opaque IDs.
 A history-only credential requires a separate review.
-## R-NEW-hostingrouteremoval — Exact route removal handoff
-
-The operator chose “Approve the exact H113 contract and implementation” on a
-question card in the coordinating session on 2026-12-11 (America/Los_Angeles).
-This approves [the exact H113 contract](../contracts/hosting-route-removal.md)
-under CON-001. An opted-in requester can prepare the four exact route identifiers
-and resume its scoped receipt. A separately signed-in self-hosted operator
-confirms the exact revision using a fresh one-use TOTP. Check the current
-requester, browser and original route before committing the route-owned local
-deletion, audit and replayable receipt together. Use disposable verification.
-The existing R-384 direct flow is separate. Hosted approval and discovery
-of inbound redirects require their own review.
-## R-NEW-hostingroutecheck — Approve one scoped route DNS check
+## R-866 — Approve one scoped route DNS check
 
 On 2026-12-11 (America/Los_Angeles), the operator chose “Approve the reviewed
 H111 contract and disposable tests” in the coordinating session. This
@@ -8957,8 +9032,165 @@ all proof writers share the version fence. The existing
 The separate current self-hosted browser operator approves with fresh TOTP.
 Live DNS checks require separate authorization.
 
-## R-NEW-hostingconfiguration — Recorded application configuration
+## R-858 — Operator container log follow
+
+On 2026-12-11 (America/Los_Angeles), the operator approved the exact [H92
+container follow contract](../contracts/hosting-container-follow.md) and
+separately approved its narrow Metrics-owned K3 enrollment check for disposable
+implementation. The existing protected-target exclusion and operator authority
+apply. Raw text stays in bounded memory. CLI and the graphical operator use the
+same private Hub page. MCP receives no follow controls, raw content, cursor or
+derived log summary. Production activation is separate.
+
+## R-856 — Catalogue port and environment overrides
+
+On 2026-12-11 (America/Los_Angeles), the operator chose “Approve the reviewed
+port and environment contract for disposable implementation” under CON-001.
+The [H75 contract](../contracts/catalogue-overrides.md) covers recipe-approved
+loopback TCP ports, typed environment values, a bounded machine admission
+check and an exact worker recheck. Fresh-volume choices remain unavailable
+until the worker can prove ownership of the exact volume through attachment.
+Each actual recipe and machine profile needs independent enablement evidence.
+
+## R-849 — Measure named volumes after an authorized removal
+
+The operator chose “Approve the reviewed exact H107 contract and disposable
+implementation” in the coordinating session on 2026-12-11 (America/Los_Angeles).
+The question specified one directly listening, protected rootful Linux Docker
+engine, one verified Unix connection across the snapshots, and one post-removal
+read for the exact prior names. It specified an unavailable count with the
+completed removal result preserved on socket-activated or ambiguous engines.
+This approves the H107 measurement in [K10 Section 7](../contracts/work-route.md#7-report-log-and-stop)
+under CON-001, with disposable tests. The existing removal request, machine
+approval, actions and receipt shape remain the authority.
+## R-861 — Recorded application configuration
 
 The operator approved the exact H89 read and its disposable implementation on 2026-12-11, including the additive K10 offer, local message and private report, the W7 same-confirmed-key recheck and the narrow K3 Metrics-to-Jobs report interface. [Recorded application configuration](../contracts/hosting-application-configuration.md) defines these additions and the K1 and K2 bindings. The read returns only the recorded restart declaration of each service for one exact installed application and machine. The signed-in operator or an explicitly granted agent can read it. The grant is independent of scoped History. H89 in this ruling adds no settings writer, draft sharing, Docker command or new W7 authority. Disposable verification is approved. Production activation is a separate decision.
 
 Preserve the same-enrollment fence through the existing Metrics enrollment replacement and revoke transactions. They retire the exact device’s H89 work stamps, current configurations and grants together with the credential change, using the Jobs-private invalidation. This adds no Metrics storage, no Jobs-to-Metrics read and no change to ordinary token renewal.
+
+
+## R-868 — Exact-device threshold alerts in a disposable Hub
+
+Operator, 2026-12-11, first-hand in the coordinating session. The question was:
+“H125 · May we implement and test the reviewed contract in a disposable Hub? It would use one device’s verified CPU or memory summaries, require three complete minutes for an alert or recovery, and keep incomplete evidence from closing an incident. An opted-in agent could read or prepare one exact change. A separately signed-in browser operator would confirm it with a single-use review intent. The tests would use synthetic destinations and send no notifications.” The operator answered “Approve the exact H125 disposable implementation.”
+
+It decides: H125 may implement and test [the exact-device threshold contract](../contracts/device-threshold-alerts.md) in a disposable Hub. It uses confirmed K8 summary slots, exact device/source binding and sealed evidence. The earlier approved “Send one current notice after fresh confirmation” applies to the exact active incident after its mute expires. The separate opt-in agent can read or prepare an exact proposal. Only an independently signed-in Browser operator may authorize its effect. Normal Check and Maintenance operations receive no threshold authority.
+
+Production source-profile attestation, additional source modes, fresh-factor policy, enabling the capability on a real Hub and external delivery require separate review and approval.
+The operator chose “Approve manual guidance and the scoped permission
+extension” in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves H116 in [the Hosting requests contract](../contracts/hosting-requests.md)
+under CON-001 after independent review. A key with the explicit domain-request
+permission can prepare and inspect guidance for its own confirmed manual
+zone. A signed-in operator confirms the exact proposal in a same-origin
+browser without a fresh TOTP. The Hub derives record guidance from its routing
+configuration. This step makes zero outbound connections and leaves DNS
+verification, public route consent and serving on their approved paths.
+
+## R-840 — Extension apps and bundles
+
+On 2026-12-11 the operator requested a planning update to [Extensions](plans/extensions-plan.md).
+Retire standalone XP-11. Keep Agent usage and use Code for session history.
+Carry forward selected Auracle and HQ workflows. Include native apps, connections to independently hosted services and bundles such as the Arr stack.
+Plan for private apps through Anima commands. Reuse Hosting, Models and Code on eligible owned or rented resources.
+The request covers planning and research. It approves no contract change, public package distribution, rental or deployment.
+
+## R-833 — Bound the first catalogue overrides (H75)
+
+The operator approved this direction on 2026-12-11 (America/Los_Angeles), in the Hosting
+orchestration session. This is a decision for K10 and security review under OD-HOST-73 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+The first release can offer a loopback host TCP port, recipe-declared choices that create
+fresh application-owned volumes, and reviewed Boolean, integer and choice environment
+settings. Defaults apply wherever the operator leaves an option alone. Existing-volume
+selection and external secret references require separate ownership and credential contracts.
+On supported Linux system Docker, a signed-in operator can explicitly request a bounded
+read of current port, project and volume availability. Successful evidence applies to one
+exact plan for a short time. The read reserves nothing and starts no install. The worker
+rechecks availability before it applies the approved plan.
+
+## R-834 — Scope agent application history to exact bindings (H82)
+
+The operator approved this direction for contract and security review on 2026-12-11
+(America/Los_Angeles), in the Hosting orchestration session, for H82 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+An operator can grant one explicitly opted-in agent key read-only history for up to eight
+exact, currently managed application and machine pairs. Each grant expires. The hub rechecks
+the binding on every read. Output is limited to job state, timestamps and fixed reason codes.
+Actor names, logs and raw details stay with the operator. The requester can still follow its
+own approved job through the existing H65 receipt.
+
+## R-836 — Use operator handoff for a route DNS proof check (H111)
+
+The operator approved this direction for contract and security review on 2026-12-11
+(America/Los_Angeles), in the Hosting orchestration session, for H111 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+An opted-in agent can prepare a DNS proof check for one exact existing route and read its
+scoped result. Preparation makes no network call. The check requires a separately signed-in
+self-hosted operator to approve that exact route with a fresh one-use code. The check can
+update proof and may change serving when the route already meets its other requirements.
+Live checks and DNS writes require separate authorization.
+
+## R-835 — Bind the serving connection to the managed listener (H112)
+
+The operator decided the first-release scope for contract and security review on 2026-12-11
+(America/Los_Angeles), in the Hosting orchestration session, for H112 of
+[the Hosting plan](plans/hosted-applications-plan.md).
+
+Serving requires a connection bound to the exact managed application deployment, container,
+machine and published port. Where a path can only check a port before dialing, the route
+remains pending until security review accepts an identity guarantee. Public consent retains
+the existing machine, application and port scope from R-828 for review. Private serving
+still requires trusted listener proof. Serving remains gated on contract and security review.
+## R-839 — Exact route removal handoff
+
+The operator chose “Approve the exact H113 contract and implementation” on a
+question card in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves [the exact H113 contract](../contracts/hosting-route-removal.md)
+under CON-001. An opted-in requester can prepare the four exact route identifiers
+and resume its scoped receipt. A separately signed-in self-hosted operator
+confirms the exact revision using a fresh one-use TOTP. Check the current
+requester, browser and original route before committing the route-owned local
+deletion, audit and replayable receipt together. Use disposable verification.
+The existing R-384 direct flow is separate. Hosted approval and discovery
+of inbound redirects require their own review.
+
+## R-841 — Optional modules in Extensions
+
+On 2026-12-11 the operator asked to put the [research council recommendations](research/extensions/self-hosting.md#research-council) in the plan.
+[Extensions](plans/extensions-plan.md#420-apps-and-optional-modules) groups related workflows under one app and keeps independent switches.
+Section 5.6 records all twelve workflows in review order. Start with Trips, Belongings and Gatherings.
+This records planning direction only. Existing contracts, deployment approvals and the base workflows keep their current status.
+
+## R-873 — Build the tree of threads and the messages between threads (TH80, TH82 to TH84)
+
+The operator approved TH80, TH82, TH83 and TH84 of
+[the agent threads proposal](proposals/agent-threads.md) for building on 2026-12-11
+(America/Los_Angeles), first-hand, on a question card in the session that coordinates the Code
+work. They chose "Approve TH80, TH82-TH84 (Recommended)".
+
+On a second question card in the same session they approved THR-200 (the envelope of a message
+between threads) and THR-202 (a "done" that the runner checks). They chose "Both (Recommended)".
+
+Each task of stage 7 gets a separate security read before it merges into `dev` (TH82S of the
+proposal). OD-THR8 and OD-THR25 stay as R-290 decided them. A tree that spans machines through
+the hub is a change of a contract and is not part of this approval.
+
+## R-874 — Accept that a credential of a tree works from each process of the user (OD-THR162)
+
+The operator decided OD-THR162 of [the agent threads proposal](proposals/agent-threads.md) on
+2026-12-12 (America/Los_Angeles), first-hand, on a question card in the session that coordinates the
+Code work. The card said that each program of the same user can read the credential file of a
+different thread and use the tools of that thread, and that a check of the caller would take about a
+day. They chose "Accept the risk".
+
+The broker of the tree keeps the check of the user ID only. SF-525 is accepted
+under R-292: an agent of the same user is trusted as the user. TH82 may merge into `dev` with it.
+
+## R-857 — Applied repository source for one installation
+
+The operator approved exact K1, K2 and K3 changes for disposable H87 implementation in the coordinating session on 2026-12-12 (America/Los_Angeles). The Hub may return only the Git SHA and settlement time for the exact device and installation when the current saved repository UUID and canonical full path match the verified repository Apply. It uses the existing read visibility of `applicationSource`. The result describes a signed machine settlement of the Hub-selected inputs. It is unavailable after an unproven version change, removal, enrollment replacement or revoke. This ruling adds no worker wire changes, repository mutation, provider traffic for the read or production activation.

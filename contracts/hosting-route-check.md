@@ -1,7 +1,7 @@
 # Hosting route ownership check (H111)
 
 The operator approved this addition to K1 under CON-001 through
-[R-NEW-hostingroutecheck](../docs/rulings.md#r-new-hostingroutecheck--approve-one-scoped-route-dns-check).
+[R-866](../docs/rulings.md#r-new-hostingroutecheck--approve-one-scoped-route-dns-check).
 The SDL in this section specifies the new roots for the Hub implementation.
 
 ```graphql

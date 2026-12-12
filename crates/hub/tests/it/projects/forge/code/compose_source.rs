@@ -1,6 +1,8 @@
 //! HOST-039, R-760: the Compose file of an application from a project repository,
 //! applied by the commit that was read, with its follow mode and who may change it.
 
+mod applied;
+
 use chrono::TimeDelta;
 use serde_json::{Value, json};
 use sqlx::PgPool;

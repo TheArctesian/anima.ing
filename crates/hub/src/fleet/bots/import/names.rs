@@ -10,6 +10,10 @@ use crate::fleet::bots::definition::NAME_MAX;
 const FIELD_MAX: usize = 40;
 /// A run of this many letters and digits with no separator looks like a value, not a name.
 const VALUE_RUN: usize = 20;
+
+/// More digits than this in one name look like a value too: a UUID or a key in parts with
+/// separators, pasted as a key (TH224, finding 5).
+const VALUE_DIGITS: usize = 8;
 /// The most characters of a path of a file.
 const PATH_MAX: usize = 1024;
 
@@ -67,8 +71,8 @@ pub(super) fn may_hold_a_secret(path: &str) -> bool {
 }
 
 /// The name of a field as `left_out` may show it: letters, digits, `_`, `-` and `.`, a letter
-/// first, at most 40 characters, and no long run that looks like a value. A field name that a
-/// source wrote can itself be a secret pasted as a key: such a name is never shown.
+/// first, at most 40 characters, no long run and not many digits, which look like a value. A field
+/// name that a source wrote can itself be a secret pasted as a key: such a name is never shown.
 pub(super) fn field(name: &str) -> String {
     let fits = name.chars().count() <= FIELD_MAX
         && name.chars().next().is_some_and(|c| c.is_ascii_alphabetic())
@@ -77,7 +81,8 @@ pub(super) fn field(name: &str) -> String {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
         && name
             .split(['_', '-', '.'])
-            .all(|run| run.chars().count() < VALUE_RUN);
+            .all(|run| run.chars().count() < VALUE_RUN)
+        && name.chars().filter(char::is_ascii_digit).count() <= VALUE_DIGITS;
     if fits {
         name.to_owned()
     } else {

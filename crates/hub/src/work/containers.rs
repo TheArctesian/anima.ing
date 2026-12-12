@@ -26,6 +26,8 @@ pub use self::model::{
     Tail, UpdateState,
 };
 pub use self::storage::{DiskUsage, Image, Network, Storage, Volume};
+#[cfg(test)]
+pub(in crate::work) use self::tests::listed_container;
 pub use self::updates::ImageUpdate;
 use crate::{
     fleet::{

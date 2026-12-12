@@ -26,6 +26,7 @@ pub enum ToolSet {
     Records,
     Agents,
     Bots,
+    Billing,
 }
 
 /// What a tool needs from the token.
@@ -64,8 +65,11 @@ pub enum KeyPermission {
     HostingRouteRemovalRequest,
     /// Scoped work history for verified managed application bindings (H82).
     ApplicationHistory,
+    /// Prepare and follow an exact Catalogue override (H75).
+    CatalogueOverrideRequest,
     /// Recorded declarations for exact managed installations (H89).
     ApplicationConfiguration,
+    DeviceThresholdRequest,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).
@@ -124,7 +128,7 @@ impl Kind {
 }
 
 impl ToolSet {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::Devices,
         Self::Checks,
         Self::Maintenance,
@@ -145,6 +149,7 @@ impl ToolSet {
         Self::Records,
         Self::Agents,
         Self::Bots,
+        Self::Billing,
     ];
 
     /// The set's name as `--toolsets` takes it.
@@ -171,6 +176,7 @@ impl ToolSet {
             Self::Records => "records",
             Self::Agents => "agents",
             Self::Bots => "bots",
+            Self::Billing => "billing",
         }
     }
 

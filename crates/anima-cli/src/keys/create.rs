@@ -55,6 +55,7 @@ enum PermissionArg {
     HostingDomainRequest,
     HostingRouteRemovalRequest,
     ApplicationHistory,
+    CatalogueOverrideRequest,
     ApplicationConfiguration,
 }
 
@@ -166,6 +167,7 @@ impl CreateArgs {
                     })
                     .collect()
             }),
+            device_threshold_scope: None,
             expires_at,
         }
     }
@@ -192,6 +194,7 @@ impl PermissionArg {
                 key_create::KeyPermission::HOSTING_ROUTE_REMOVAL_REQUEST
             }
             Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
+            Self::CatalogueOverrideRequest => key_create::KeyPermission::CATALOGUE_OVERRIDE_REQUEST,
             Self::ApplicationConfiguration => key_create::KeyPermission::APPLICATION_CONFIGURATION,
         }
     }

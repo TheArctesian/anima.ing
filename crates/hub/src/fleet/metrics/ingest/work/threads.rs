@@ -50,13 +50,26 @@ impl ThreadOffer {
     }
 }
 
+pub(super) struct ClaimDispatch {
+    pub(super) client: ClientAddr,
+    pub(super) private_output: bool,
+    pub(super) policy: Option<jobs::ModelPolicy>,
+    pub(super) negotiation: Negotiation,
+}
+
+pub(super) struct Negotiation {
+    pub(super) signer: Option<daemon_core::device_key::KeyId>,
+    pub(super) configuration: bool,
+    pub(super) follow: Option<(jobs::FollowRegistry, bool)>,
+}
+
 pub(super) async fn claim(
     state: &DaemonState,
     holder: Holder,
-    item: (Value, &str, Option<&daemon_core::device_key::KeyId>),
-    request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
+    request: (Value, &str),
+    dispatch: ClaimDispatch,
 ) -> Response {
-    issue(state, holder, item, request)
+    issue(state, holder, request, dispatch)
         .await
         .unwrap_or_else(|error| remote_threads::response(&error))
 }
@@ -64,8 +77,13 @@ pub(super) async fn claim(
 async fn issue(
     state: &DaemonState,
     holder: Holder,
-    (body, name, configuration): (Value, &str, Option<&daemon_core::device_key::KeyId>),
-    (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
+    (body, name): (Value, &str),
+    ClaimDispatch {
+        client,
+        private_output,
+        policy,
+        negotiation,
+    }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
     let offer: ThreadOffer = parse(body)?;
@@ -76,14 +94,13 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
+    let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
-    if !allows_build_claims(&mut base, private_output) {
+    if !restrict_source_image(&mut base, private_output) {
         return Ok(super::busy());
     }
     let candidate = offer_thread(&mut tx, &holder, (&base, &offer), at).await?;
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
-    let configuration_v1 =
-        super::configuration::capable(&mut tx, holder.device, configuration).await?;
     let regular = if offer.runner_only(&base) {
         Claimed::Nothing
     } else {
@@ -98,6 +115,8 @@ async fn issue(
                     thread_at,
                     threads_on: offer.threads == Some(Switch::On),
                     model_policy: policy,
+                    follow,
+                    confirmed_device: true,
                     configuration_v1,
                 },
             ),
@@ -120,20 +139,47 @@ async fn issue(
     Ok(answer)
 }
 
-fn allows_build_claims(claim: &mut Claim, private_output: bool) -> bool {
-    if private_output
-        || !claim
+impl Negotiation {
+    async fn confirm(
+        self,
+        conn: &mut sqlx::PgConnection,
+        device: crate::ids::DeviceId,
+    ) -> Result<
+        (
+            bool,
+            Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+        ),
+        sqlx::Error,
+    > {
+        if !(self.configuration || self.follow.is_some()) {
+            return Ok((false, None));
+        }
+        let Some(signer) = self.signer else {
+            return Ok((false, None));
+        };
+        if !super::configuration::capable(conn, device, Some(&signer)).await? {
+            return Ok((false, None));
+        }
+        let follow = self
+            .follow
+            .map(|(registry, enabled)| (registry, signer, enabled));
+        Ok((self.configuration, follow))
+    }
+}
+
+fn restrict_source_image(base: &mut Claim, private_output: bool) -> bool {
+    if !private_output
+        && base
             .build_recipes
             .as_ref()
             .is_some_and(|recipes| recipes.supports("source_image_v1"))
     {
-        return true;
+        if base.applications.is_off() {
+            return false;
+        }
+        base.build_recipes = None;
+        base.free.slots = 0;
     }
-    if claim.applications.is_off() {
-        return false;
-    }
-    claim.build_recipes = None;
-    claim.free.slots = 0;
     true
 }
 

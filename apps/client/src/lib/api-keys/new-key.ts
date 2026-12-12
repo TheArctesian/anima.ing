@@ -50,6 +50,7 @@ export interface NewKeyForm {
   applicationConfiguration?: boolean;
   configurationGrants?: ApplicationHistoryGrantDraft[];
   grants?: ApplicationHistoryGrantDraft[];
+  catalogueOverrideRequest?: boolean;
   madeFor: ApiKeyInput['madeFor'] | null;
   expiry: ExpiryChoice;
   date: string;
@@ -126,6 +127,7 @@ function keyPermissions(form: NewKeyForm): NonNullable<ApiKeyInput['permissions'
     if (form.hostingRequest === true) permissions.push('HOSTING_REQUEST');
     if (form.hostingRouteRequest === true) permissions.push('HOSTING_ROUTE_REQUEST');
     if (form.hostingRouteRemovalRequest === true) permissions.push('HOSTING_ROUTE_REMOVAL_REQUEST');
+    if (form.catalogueOverrideRequest === true) permissions.push('CATALOGUE_OVERRIDE_REQUEST');
   }
   return permissions;
 }

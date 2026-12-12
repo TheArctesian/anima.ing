@@ -1,4 +1,5 @@
 pub(super) mod catalogue_entries;
+mod catalogue_overrides;
 pub(super) mod configuration;
 pub(super) mod history;
 pub(super) mod inventory;

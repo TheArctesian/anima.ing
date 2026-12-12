@@ -818,10 +818,10 @@ The item:
 
 - It sends the lines of the log of one container that Section 6.4.3 lets it reach. `tail` is 0 to
   1,000.
-- The lines are the log of the item, with the rules of Section 7. The hub keeps them only
-  while the item runs.
-- No setting of the machine is for logs: a person who controls the hub, and a program of the user
-  of the daemon, can read the logs of the containers that Section 6.4.3 permits.
+- Only the signed private report described in the [H92 amendment](hosting-container-follow.md)
+  carries the raw lines. The hub keeps them in memory only during the exact active follow.
+- The operator uses a current Login, Browser or linked CommandLine credential for the exact
+  follow. Section 6.4.3 still governs local target eligibility.
 
 #### 6.4.12 Which actor may ask for each type
 
@@ -835,7 +835,7 @@ The hub applies this table (R-234). The machine cannot see the actor. The hub ma
 | `application_remove` | Yes; with `volumes` true only with the setting at the machine | No |
 | `adopted_apply` | Yes | No. A key or a tool starts, stops and restarts one container with `container_action` |
 | `docker_prune` | Yes | No |
-| `container_follow` | Yes | No. No MCP tool returns a log (MCP-004) |
+| `container_follow` | Yes, including an exact linked operator CommandLine under the H92 amendment | No. No MCP tool returns a log (MCP-004) |
 
 The hub refuses, with the error code `FORBIDDEN`, an item with `data` true from an API key or an MCP
 tool. It refuses, with `INVALID` on the field `confirmName`, a request of a login or a browser session
@@ -1071,6 +1071,15 @@ byte of the stream, no value of the environment and no text of an error of the e
 **What it is not.** A container terminal is not a work item and not a log of Section 7. The hub keeps no byte of it.
 The holder never holds it, no read of a screen applies to it (THR-160), and no kept scroll-back applies to it. No
 setting of the machine for logs applies to it.
+
+#### 6.4.15 Catalogue override admission and apply
+
+The [Catalogue overrides amendment](catalogue-overrides.md#admission-approval-and-worker-recheck)
+defines the version 1 `application_admission` and `catalogue_override_apply` work
+types for the disposable implementation approved in
+[R-856](../docs/rulings.md#r-new-h75overridecontract--catalogue-port-and-environment-overrides).
+This amendment supplies the placement, authenticated claim/report, supported
+machine profile, one-use file custody, audit and refusal rules for those types.
 
 ### 6.5 Agent threads (TH30)
 
@@ -1384,6 +1393,24 @@ ends the item `failed` with the cause `orphan`, which an apply that failed shows
   ```json
   { "outcome": "succeeded", "cause": null, "seconds": 3, "cleanup": { "isolation": "none", "checkout": "none", "secrets": "none", "keychain": "none" }, "removed": { "containers": { "count": 2, "bytes": 0 }, "images": { "count": 1, "bytes": 470400000 } } }
   ```
+
+  Under R-849, a measurement-capable applications program
+  reports a volume count only after an authorized removal with `volumes` true,
+  and only on a reviewed, directly listening rootful Linux system Docker
+  engine. Keep one verified Unix connection for a complete bounded snapshot
+  of the project's exact named volumes, and one post-removal read restricted
+  to those prior names. Both reads and the existing removal use the same
+  protected socket and exact engine worker lifetime. A name present after
+  removal counts as present regardless of its labels. Count only prior names
+  absent from the complete post-removal result. Zero is a measured count,
+  and bytes remain zero without an engine measurement. Unsupported engines,
+  socket activation, lost connection or worker identity, incomplete data,
+  ambiguity or exhausted time leave `removed.volumes` absent while preserving
+  the completed removal and its other results. There is no retry on a new
+  connection. The Hub discards a volume result when the original item did
+  not authorize volume removal. Existing workers' counts remain reported
+  counts without provenance. This is an observation of Docker names at
+  read time; bind contents and physical erasure are outside its scope.
 
   `container_action` and `container_follow` add no member.
 - `limits` of a container item has the five members of Section 4, so that a daemon that knows

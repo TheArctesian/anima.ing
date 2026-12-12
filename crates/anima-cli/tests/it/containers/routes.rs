@@ -203,25 +203,34 @@ async fn h110_diagnosis_describes_redirect_and_stream_without_more_hub_authority
     let hub = hub().await;
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let mut requested = Vec::new();
-    for (route, phrase) in [
+    let cases = [
         (&case["routes"][1], "fixed destination"),
         (&case["routes"][2], "forwards TCP"),
-    ] {
+    ];
+    // The last scripted reply stays available for subsequent reads of the operation.
+    for (route, _) in cases {
+        for _ in 0..2 {
+            hub.answer("RouteShow", data(json!({ "applicationRoute": route })));
+        }
+    }
+    let mut requested = Vec::new();
+    for (route, phrase) in cases {
         let id = route["id"].as_str().expect("route id");
         requested.push(id);
-        hub.answer("RouteShow", data(json!({ "applicationRoute": route })));
         let cli = run(&hub, &["show", id, "--diagnose", "--json"]).await;
         assert_eq!(cli.code, 0, "{cli:?}");
+        let diagnosis = cli.json();
+        assert_eq!(diagnosis["route"]["id"], id, "{diagnosis}");
         assert!(
-            cli.json()["diagnosis"]["transportNote"]
+            diagnosis["diagnosis"]["transportNote"]
                 .as_str()
-                .is_some_and(|note| note.contains(phrase))
+                .is_some_and(|note| note.contains(phrase)),
+            "{id} must explain {phrase}: {diagnosis}"
         );
         let mcp = session
             .call(GET, json!({ "id": id, "diagnose": true }))
             .await;
-        assert_eq!(*structured(&mcp), cli.json());
+        assert_eq!(*structured(&mcp), diagnosis);
     }
     session.finish().await;
     let reads: Vec<_> = hub

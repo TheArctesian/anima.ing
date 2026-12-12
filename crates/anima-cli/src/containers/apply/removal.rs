@@ -101,6 +101,9 @@ fn record(value: &serde_json::Value) -> Table {
         }
     }
     if value["state"] == "done" && value["volumes"] == true {
+        if value["removed"]["volumes"]["count"].is_null() {
+            table.pair("Reported volume count", "Unavailable".to_owned());
+        }
         table.pair(
             "Storage evidence",
             "Check the machine to confirm which named volumes and bind data remain.".to_owned(),

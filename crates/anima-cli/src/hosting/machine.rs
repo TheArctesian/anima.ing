@@ -142,27 +142,17 @@ fn reported(text: String) -> Option<String> {
 }
 
 pub(crate) async fn read(hub: &Hub, target: &str) -> Result<Machine, Failure> {
-    let id = resolve(hub, target).await?;
-    let id = uuid::Uuid::parse_str(&id).map_or(id, |id| id.to_string());
-    let device = hub
-        .run::<HostingMachineIdentity>(hosting_machine_identity::Variables { id: id.clone() })
-        .await?
-        .device
-        .filter(|device| device.id == id)
-        .ok_or_else(|| Failure::NotFound {
-            message: "No machine matches this target.".into(),
-            hint: None,
-        })?;
+    let device = selected_device(hub, target).await?;
+    let id = device.id.as_str();
     let (applications, models, storage, routes) = tokio::join!(
-        reading::for_machine(hub, &id, &device.name),
+        reading::for_machine(hub, id, &device.name),
         hub.run::<HostingMachineModels>(hosting_machine_models::Variables {}),
         hub.run::<HostingMachineStorage>(hosting_machine_storage::Variables {
-            device_id: id.clone()
+            device_id: id.to_owned()
         }),
         hub.run::<HostingMachineRoutes>(hosting_machine_routes::Variables {}),
     );
     Ok(Machine {
-        device,
         applications: applications
             .map(|rows| Rows::new(rows.into_iter().map(ApplicationRow::from).collect()))
             .into(),
@@ -202,7 +192,21 @@ pub(crate) async fn read(hub: &Hub, target: &str) -> Result<Machine, Failure> {
                 )
             })
             .into(),
+        device,
     })
+}
+
+async fn selected_device(hub: &Hub, target: &str) -> Result<Device, Failure> {
+    let id = resolve(hub, target).await?;
+    let id = uuid::Uuid::parse_str(&id).map_or(id, |id| id.to_string());
+    hub.run::<HostingMachineIdentity>(hosting_machine_identity::Variables { id: id.clone() })
+        .await?
+        .device
+        .filter(|device| device.id == id)
+        .ok_or_else(|| Failure::NotFound {
+            message: "No machine matches this target.".into(),
+            hint: None,
+        })
 }
 
 fn table(machine: &Machine) -> Table {
@@ -214,22 +218,19 @@ fn table(machine: &Machine) -> Table {
     table.pair("Status", enum_name(&machine.device.status));
     add(
         &mut table,
-        "Applications",
-        &machine.applications,
+        ("Applications", &machine.applications),
         |rows| rows,
         |row| (&row.selection_id, &row.name),
     );
     add(
         &mut table,
-        "Models",
-        &machine.models,
+        ("Models", &machine.models),
         |rows| rows,
         |row| (&row.id, &row.address),
     );
     add(
         &mut table,
-        "Volumes",
-        &machine.storage,
+        ("Volumes", &machine.storage),
         |storage| &storage.volumes,
         |row| (&row.name, &row.size),
     );
@@ -244,8 +245,7 @@ fn table(machine: &Machine) -> Table {
     }
     add(
         &mut table,
-        "Routes",
-        &machine.routes,
+        ("Routes", &machine.routes),
         |rows| rows,
         |row| (&row.id, &row.name),
     );
@@ -254,8 +254,7 @@ fn table(machine: &Machine) -> Table {
 
 fn add<T, R>(
     table: &mut Table,
-    section: &str,
-    observed: &Observation<T>,
+    (section, observed): (&str, &Observation<T>),
     rows: impl FnOnce(&T) -> &Rows<R>,
     display: impl Fn(&R) -> (&str, &str),
 ) {

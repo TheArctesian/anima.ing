@@ -1,6 +1,8 @@
 //! The work routes of model work (K10 Section 2); the daemon asks, the hub never opens a connection.
 
-use daemon_core::wire::{Claim, DaemonToken, Reported};
+#[cfg(target_os = "linux")]
+use daemon_core::wire::container_follow::Accepted;
+use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -16,6 +18,8 @@ struct ClaimEnvelope<'a> {
         skip_serializing_if = "std::ops::Not::not"
     )]
     configuration_v1: bool,
+    #[serde(rename = "containerFollowV1", skip_serializing_if = "Option::is_none")]
+    follow: Option<bool>,
 }
 
 impl HubClient {
@@ -37,6 +41,10 @@ impl HubClient {
             body: json(&ClaimEnvelope {
                 claim,
                 configuration_v1,
+                follow: claim
+                    .types
+                    .contains(&WorkType::ContainerFollow)
+                    .then_some(true),
             }),
             response_limit: super::body::LIMIT,
             ok: &[204, 200],
@@ -52,6 +60,22 @@ impl HubClient {
     }
 
     pub async fn report_work(&self, token: &DaemonToken, report: &Value) -> Answer<Reported> {
+        let call = Call {
+            route: "work/v1/report",
+            bearer: Some(token),
+            body: json(report),
+            response_limit: super::body::LIMIT,
+            ok: &[200],
+        };
+        self.post(call, |_, body| read_json(body)).await
+    }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) async fn report_follow(
+        &self,
+        token: &DaemonToken,
+        report: &Value,
+    ) -> Answer<Accepted> {
         let call = Call {
             route: "work/v1/report",
             bearer: Some(token),
@@ -92,11 +116,13 @@ mod tests {
         let disabled = json(&ClaimEnvelope {
             claim: &claim,
             configuration_v1: false,
+            follow: None,
         });
         assert_eq!(*disabled, *legacy);
         let enabled = json(&ClaimEnvelope {
             claim: &claim,
             configuration_v1: true,
+            follow: None,
         });
         let mut advertised: Value = serde_json::from_slice(&enabled).expect("claim JSON");
         assert_eq!(

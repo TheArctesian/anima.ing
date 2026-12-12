@@ -1,6 +1,8 @@
 //! `anima containers apply` from a repository, its source, follow and apply-pending, and
 //! `anima_application_source` (HOST-039, R-760, CMD-030).
 
+mod applied;
+
 use serde_json::{Value, json};
 
 use crate::kit::Anima;

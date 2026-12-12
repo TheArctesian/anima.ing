@@ -27,8 +27,12 @@ pub enum Permission {
     HostingRouteRemovalRequest,
     /// Read scoped history for verified application installations (H82).
     ApplicationHistory,
+    /// Prepare and follow this key's own Catalogue override requests (H75).
+    CatalogueOverrideRequest,
     /// Read the recorded configuration of exact granted installations (H89).
     ApplicationConfiguration,
+    /// Read and prepare threshold alerts for the key's one exact disposable device (H125).
+    DeviceThresholdRequest,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -75,8 +79,26 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
     ("hostingApplyRecovery", Permission::HostingRequest),
     ("applicationHistorySummary", Permission::ApplicationHistory),
     (
+        "catalogueOverridePlan",
+        Permission::CatalogueOverrideRequest,
+    ),
+    (
+        "prepareCatalogueOverride",
+        Permission::CatalogueOverrideRequest,
+    ),
+    (
+        "catalogueOverrideRequest",
+        Permission::CatalogueOverrideRequest,
+    ),
+    (
         "managedApplicationConfig",
         Permission::ApplicationConfiguration,
+    ),
+    ("deviceThresholdAlerts", Permission::DeviceThresholdRequest),
+    ("deviceThresholdChange", Permission::DeviceThresholdRequest),
+    (
+        "prepareDeviceThresholdChange",
+        Permission::DeviceThresholdRequest,
     ),
 ];
 
@@ -91,7 +113,9 @@ impl Permission {
             Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
             Self::HostingRouteRemovalRequest => "HOSTING_ROUTE_REMOVAL_REQUEST",
             Self::ApplicationHistory => "APPLICATION_HISTORY",
+            Self::CatalogueOverrideRequest => "CATALOGUE_OVERRIDE_REQUEST",
             Self::ApplicationConfiguration => "APPLICATION_CONFIGURATION",
+            Self::DeviceThresholdRequest => "DEVICE_THRESHOLD_REQUEST",
         }
     }
 
@@ -105,7 +129,9 @@ impl Permission {
             "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
             "HOSTING_ROUTE_REMOVAL_REQUEST" => Some(Self::HostingRouteRemovalRequest),
             "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
+            "CATALOGUE_OVERRIDE_REQUEST" => Some(Self::CatalogueOverrideRequest),
             "APPLICATION_CONFIGURATION" => Some(Self::ApplicationConfiguration),
+            "DEVICE_THRESHOLD_REQUEST" => Some(Self::DeviceThresholdRequest),
             _ => None,
         }
     }

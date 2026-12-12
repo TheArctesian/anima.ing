@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use agent_threads::{
     control::{Action, Call, Change, Reply, RunState},
-    drive::Program,
+    drive::{DriveEvent, Program},
 };
 use tokio::sync::mpsc;
 use tokio::time::Interval;
@@ -23,6 +23,7 @@ enum Ready {
     Completed(completed::Completed),
     Worktree(Box<start::WorktreeMade>),
     TreeMcp(thread_mcp::Request),
+    Checked(super::tree_tools::Checked),
     Look,
     Remote(Box<super::remote_code::Event>),
 }
@@ -49,7 +50,8 @@ impl Sources {
                     None => runner.reconnect().await,
                 },
                 Some(call) = self.incoming.recv() => return Ready::Call(call),
-                Some(request) = next_tree_request(runner.tree_mcp.as_mut()) => return Ready::TreeMcp(request),
+                Some(request) = next_tree_request(runner.tree.broker.as_mut()) => return Ready::TreeMcp(request),
+                Some(checked) = runner.tree.checks_done.recv() => return Ready::Checked(checked),
                 Some((id, answers)) = self.asked.recv() => return Ready::Answers(id, answers),
                 result = completed::next(&mut self.listed, &mut self.accounted, &mut runner.project_creations, &mut self.git_reads) => return Ready::Completed(result),
                 Some(worktree) = self.made.recv() => return Ready::Worktree(Box::new(worktree)),
@@ -78,10 +80,22 @@ impl Runner {
         };
         // A row that changed can change the rights of the launcher: a mode, a stop.
         let row = matches!(change, agent_threads::control::Change::State { .. });
-        let reply = Reply::Update(Box::new(thread.note(change)));
+        let turn_ended = matches!(
+            change,
+            Change::Said {
+                event: DriveEvent::TurnEnded { .. }
+            }
+        );
+        let update = thread.note(change);
+        super::record::transcript::capture(&self.dir, &thread.row, &update);
+        let reply = Reply::Update(Box::new(update));
         self.rights_if(row);
         self.watchers
             .retain(|watcher| socket::tell(watcher, &reply));
+        if turn_ended {
+            // The count of the turns and the report of a child (THR-068, TH84).
+            self.turn_ended_in_tree(id, chrono::Utc::now());
+        }
     }
 
     pub(super) async fn apply_own_step(
@@ -108,6 +122,7 @@ impl Runner {
     async fn look_around(&mut self) {
         self.end_the_silent().await;
         self.attached.expire(std::time::Instant::now());
+        super::record::transcript::prune(&self.dir, &mut self.threads);
         self.replace_older_holder().await;
         self.git_touch();
     }
@@ -118,9 +133,9 @@ impl Runner {
         stop: impl Future<Output = ()>,
     ) -> Result<(), RunnerError> {
         let listener = socket::bind(&self.dir)?;
-        self.tree_mcp = self.open_tree_mcp(owner.is_none());
+        self.tree.broker = self.open_tree_mcp(owner.is_none());
         self.serve(listener, owner, stop).await;
-        self.tree_mcp = None;
+        self.tree.broker = None;
         self.project_creations.shutdown().await;
         if let Err(error) = std::fs::remove_file(self.dir.join(agent_threads::control::SOCKET)) {
             tracing::warn!(%error, "the socket of the runner was not removed");
@@ -167,10 +182,15 @@ impl Runner {
                 Ready::Answers(id, answers) => self.asked(id, answers).await,
                 Ready::Completed(result) => self.completed(result),
                 Ready::Worktree(worktree) => self.worktree_made(*worktree).await,
-                Ready::TreeMcp(request) => self.answer_tree_mcp(request),
+                Ready::TreeMcp(request) => self.answer_tree_mcp(request).await,
+                Ready::Checked(checked) => self.report_checked(checked),
                 Ready::Look => self.look_around().await,
                 Ready::Remote(event) => self.remote_event(*event).await,
             }
+            // A report is checked, and a letter goes when its thread is ready, after whatever
+            // changed (THR-068, THR-201).
+            self.check_due_reports();
+            self.deliver_letters().await;
         }
         accepting.abort_all();
     }

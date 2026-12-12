@@ -6,19 +6,19 @@ use chrono::{DateTime, Utc};
 use daemon_core::wire::{DaemonToken, REPOSITORY_TOKEN, RefusalCode, SecretRequest};
 
 use super::super::{
+    Error,
     admission::{Admitted, Stop, admit},
     credential, device_key,
     routes::DaemonState,
     turns::Turn,
 };
-use super::{Asked, SECRET, SECRET_LIMIT, Signed, asked, failed, secret_response};
+use super::{
+    Asked, SECRET, SECRET_LIMIT, Signed, asked, failed, secret_response, workspace_secret,
+};
 use crate::{
     fleet::events::ClientAddr,
     ids::DeviceId,
-    work::{
-        checkout,
-        jobs::{self, Queue},
-    },
+    work::{checkout, jobs},
 };
 
 pub(super) async fn serve(
@@ -60,18 +60,38 @@ async fn application_file(
     asked: &Asked<SecretRequest>,
 ) -> Result<Response, Stop> {
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-    let queue = Queue {
-        db: &state.db,
-        bus: &state.bus,
+    let mut tx = state.db.begin().await.map_err(database)?;
+    // Lock the current K8 source/token before the private job and its one-use files.
+    let enrollment = if jobs::catalogue_file_requires_enrollment(&mut tx, asked.device, &asked.body)
+        .await
+        .map_err(failed)?
+    {
+        let end = workspace_secret::enrolled_until(
+            &mut tx,
+            asked.device,
+            &asked.token,
+            state.clock.now(),
+        )
+        .await?
+        .ok_or(Stop::Refused(RefusalCode::TokenRefused, Some(asked.device)))?;
+        Some(end)
+    } else {
+        None
     };
     let file = jobs::take_application_file(
-        (queue, &state.vault, state.clock.as_ref()),
-        (asked.device, client),
+        &mut tx,
+        (&state.vault, state.clock.as_ref()),
+        (asked.device, client, enrollment),
         &asked.body,
     )
     .await
     .map_err(failed)?
     .ok_or_else(|| refused(asked.device))?;
+    if state.clock.now() >= file.expires_at {
+        tx.rollback().await.map_err(database)?;
+        return Err(refused(asked.device));
+    }
+    tx.commit().await.map_err(database)?;
     Ok(secret_response::answer(&file.value, file.expires_at))
 }
 
@@ -141,4 +161,8 @@ async fn still_keyed(state: &DaemonState, device: DeviceId) -> Result<(), Stop> 
 
 pub(super) fn refused(device: DeviceId) -> Stop {
     Stop::Refused(RefusalCode::SecretRefused, Some(device))
+}
+
+fn database(error: sqlx::Error) -> Stop {
+    Stop::Failed(Error::Database(error))
 }

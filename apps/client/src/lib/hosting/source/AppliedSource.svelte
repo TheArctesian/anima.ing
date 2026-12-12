@@ -1,0 +1,71 @@
+<script lang="ts">
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import type { AppliedRepositorySource, ReadApplied } from './api';
+
+  let { read, applicationId, deviceId }: { read: ReadApplied; applicationId: string; deviceId: string } = $props();
+  let revision = 0;
+  let refresh = $state(0);
+  let loading = $state(true);
+  let failed = $state(false);
+  let proof = $state.raw<AppliedRepositorySource | null>(null);
+
+  async function observe(app: string, device: string, from: ReadApplied, request: number): Promise<void> {
+    loading = true;
+    failed = false;
+    proof = null;
+    const result = await from(app, device);
+    if (revision !== request || applicationId !== app || deviceId !== device) return;
+    loading = false;
+    failed = !result.ok;
+    if (result.ok) proof = result.value;
+  }
+
+  $effect(() => {
+    void refresh;
+    void observe(applicationId, deviceId, read, ++revision);
+    return () => { revision += 1; };
+  });
+</script>
+
+<section aria-label="Applied repository evidence">
+  <dl>
+    <div>
+      <dt>Applied repository commit</dt>
+      <dd>
+        {#if loading}<span role="status">Reading…</span>
+        {:else if failed}<span role="status">The Hub could not read the applied commit.</span>
+        {:else if proof === null}Unavailable
+        {:else}<code>{proof.commit}</code>{/if}
+      </dd>
+    </div>
+    {#if proof !== null}
+      <div><dt>Settled at</dt><dd><time datetime={proof.settledAt}>{new Date(proof.settledAt).toLocaleString()}</time></dd></div>
+    {/if}
+  </dl>
+  {#if failed}<FormButton size="sm" tone="ghost" onclick={() => { refresh += 1; }}>Read applied commit again</FormButton>{/if}
+</section>
+
+<style>
+  section {
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    padding-block-start: var(--space-2);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3)), 1fr));
+    gap: var(--space-2) var(--space-4);
+  }
+
+  dl, dd { margin: 0; }
+
+  dt {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+</style>

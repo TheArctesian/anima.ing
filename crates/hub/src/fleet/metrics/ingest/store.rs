@@ -304,3 +304,5 @@ pub(super) async fn without_fresh_daemon(
     .fetch_all(db)
     .await
 }
+
+pub(in crate::fleet::metrics) mod follow;

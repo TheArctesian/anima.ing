@@ -12,16 +12,18 @@ import { EVERY_STATE } from '../../threads/scenario';
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h87/', import.meta.url));
 const QUEUED = 'a12d533d5369ed019a41d76ccf0a003f231a4c14';
 const PENDING = 'b34e733d5369ed019a41d76ccf0a003f231a4c16';
+const APPLIED = '8bcc6f2eec84f4e9864cb3cb2ba57ecd23ee4817';
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
-async function injectSource(page: Page): Promise<{ observed: unknown[]; mutations: string[] }> {
+async function injectSource(page: Page): Promise<{ observed: unknown[]; applied: unknown[]; mutations: string[] }> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
 
   const observed: unknown[] = [];
+  const applied: unknown[] = [];
   const mutations: string[] = [];
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
     const request = route.request().postDataJSON() as { query: string; variables: { applicationId?: string } };
@@ -56,11 +58,17 @@ async function injectSource(page: Page): Promise<{ observed: unknown[]; mutation
           pending: PENDING, held: 'NEW_VARIABLE', checkedAt: '2026-12-11T18:00:00Z', problem: 'The repository could not be read.',
         } } } });
         break;
+      case 'HostingAppliedRepositorySource':
+        applied.push(request.variables);
+        await route.fulfill({ json: { data: { applicationAppliedSource: applied.length === 1
+          ? { commit: APPLIED, settledAt: '2026-12-11T17:40:00Z' }
+          : null } } });
+        break;
       default:
         await route.fallback();
     }
   });
-  return { observed, mutations };
+  return { observed, applied, mutations };
 }
 
 for (const mode of MODES) {
@@ -72,12 +80,13 @@ for (const mode of MODES) {
       for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
     }, storedSettings(mode));
     await installDesktopShell(page.context(), EVERY_STATE);
-    const { observed, mutations } = await injectSource(page);
+    const { observed, applied, mutations } = await injectSource(page);
 
     await page.goto(`${HUB_ORIGIN}/hosting`);
     const menu = page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: 'mosaic', exact: true });
     await expect(menu).toBeVisible();
     expect(observed).toEqual([]);
+    expect(applied).toEqual([]);
     await menu.click();
     const panel = page.getByRole('region', { name: 'Repository source' });
     await expect(panel).toContainText('Last queued commit');
@@ -87,11 +96,26 @@ for (const mode of MODES) {
     await expect(panel).toContainText(PENDING);
     await expect(panel).toContainText('The repository could not be read.');
     expect(observed).toEqual([{ applicationId: inventory.managed }]);
+    const evidence = page.getByRole('region', { name: 'Applied repository evidence' });
+    await expect(evidence).toContainText(APPLIED);
+    await expect(evidence).toContainText('Settled at');
+    const target = { applicationId: inventory.managed, deviceId: inventory.readable.id };
+    expect(applied).toEqual([target]);
     expect(mutations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.evaluate(() => document.fonts.ready);
-    await panel.evaluate((region) => { region.scrollIntoView({ block: 'center' }); });
+    await evidence.evaluate((region) => { region.scrollIntoView({ block: 'center' }); });
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}-source.png` });
+    await menu.click();
+    await menu.click();
+    await expect(evidence).toContainText('Unavailable');
+    await expect(evidence.locator('time')).toHaveCount(0);
+    expect(applied).toEqual([target, target]);
+    expect(mutations).toEqual([]);
+    if (mode.width === 390) {
+      await evidence.evaluate((region) => { region.scrollIntoView({ block: 'center' }); });
+      await page.screenshot({ path: `${FOLDER}${mode.folder}-unavailable.png` });
+    }
   });
 }

@@ -15,9 +15,17 @@ const DEVICE = inventory.readable.id;
 const RECEIPT = '0190a000-0000-7000-8500-000000000088';
 const ROUTE = '0190a000-0000-7000-8500-000000000089';
 const CANARY = '/srv/private-impact-canary';
-const modes: readonly Mode[] = [
-  { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
-  { width: 430, theme: 'light', dyslexic: false, folder: 'phone-light' },
+const phone: Mode = { width: 430, theme: 'light', dyslexic: false, folder: 'phone-light' };
+const modes: readonly { mode: Mode; volumes: boolean; count: number | null; receipt: string }[] = [
+  {
+    mode: { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+    volumes: false, count: null, receipt: 'retain-data option for managed volumes',
+  },
+  { mode: phone, volumes: true, count: 1, receipt: 'reported a volume count of 1' },
+  {
+    mode: { ...phone, folder: 'phone-light-unavailable' },
+    volumes: true, count: null, receipt: 'The machine returned no volume count.',
+  },
 ];
 
 function containers() {
@@ -31,7 +39,7 @@ function containers() {
   }));
 }
 
-async function prepare(page: Page, mode: Mode, volumes: boolean): Promise<string[]> {
+async function prepare(page: Page, mode: Mode, volumes: boolean, count: number | null): Promise<string[]> {
   await page.context().addInitScript((settings) => {
     for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
   }, storedSettings(mode));
@@ -61,12 +69,12 @@ async function prepare(page: Page, mode: Mode, volumes: boolean): Promise<string
     ] } } });
   });
   await onOperations(page, ['ContainerStorageRead'], () => { throw new Error('The plan must not infer ownership from Docker consumer names.'); });
-  await prepareReceipt(page, calls, volumes);
+  await prepareReceipt(page, calls, volumes, count);
   await hub.signIn();
   return calls;
 }
 
-async function prepareReceipt(page: Page, calls: string[], volumes: boolean): Promise<void> {
+async function prepareReceipt(page: Page, calls: string[], volumes: boolean, count: number | null): Promise<void> {
   const receipt = { id: RECEIPT, applicationId: APP, deviceId: DEVICE, reason: null, volumes, images: false };
   await onOperations(page, ['HostingQueueRemoval'], (route) => {
     const { variables } = route.request().postDataJSON() as { variables: unknown };
@@ -80,19 +88,18 @@ async function prepareReceipt(page: Page, calls: string[], volumes: boolean): Pr
     const retry = calls.includes('status');
     calls.push('status');
     return route.fulfill({ json: { data: { applicationRemove: retry
-      ? { ...receipt, state: 'done', removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: volumes ? { count: 1 } : null, images: null } }
+      ? { ...receipt, state: 'done', removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: count === null ? null : { count }, images: null } }
       : null,
     } } });
   });
 }
 
-for (const mode of modes) {
-  const volumes = mode.width === 430;
-  test(`H88 / H107 removal impact and receipt at ${mode.width}px (${mode.theme})`, async ({ page }) => {
+for (const { mode, volumes, count, receipt } of modes) {
+  test(`H88 / H107 removal impact and receipt at ${mode.width}px (${mode.folder})`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
-    const calls = await prepare(page, mode, volumes);
+    const calls = await prepare(page, mode, volumes, count);
     await page.goto(`${HUB_ORIGIN}/hosting`);
     const row = page.locator(`tr[data-selection-id="${APP}"]`);
     await row.getByRole('button', { name: 'Remove tracks' }).press('Enter');
@@ -121,7 +128,7 @@ for (const mode of modes) {
     await expect(dialog.getByRole('alert')).toContainText('The latest state of this receipt is unavailable.');
     await dialog.getByRole('button', { name: 'Check again' }).press('Enter');
     await expect(dialog.getByRole('status')).toContainText('Removed 2 containers, 1 network.');
-    await expect(dialog).toContainText(volumes ? 'reported a volume count of 1' : 'retain-data option for managed volumes');
+    await expect(dialog).toContainText(receipt);
     await expect(dialog).toContainText(RECEIPT);
     expect(calls).toEqual(['members', 'routes', 'queue', 'status', 'status']);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-receipt.png` });

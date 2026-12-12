@@ -40,6 +40,7 @@ pub(super) fn terminal(
             health: None,
             removed: None,
             data_not_restored: None,
+            admission: None,
             model: None,
             cleanup: Cleanup {
                 isolation: "none".to_owned(),

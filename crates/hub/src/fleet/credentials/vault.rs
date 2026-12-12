@@ -126,6 +126,17 @@ impl Vault {
         sign(&key, payload)
     }
 
+    /// Authenticate the exact disposable threshold review under its own purpose-derived key.
+    pub(crate) fn threshold_review_authenticator(&self, payload: &[u8]) -> ring::hmac::Tag {
+        let key = Zeroizing::new(
+            self.application_history_key(b"anima/hosting/device-threshold/review-key/v1"),
+        );
+        ring::hmac::sign(
+            &ring::hmac::Key::new(ring::hmac::HMAC_SHA256, &*key),
+            payload,
+        )
+    }
+
     fn cipher(&self) -> XChaCha20Poly1305 {
         XChaCha20Poly1305::new((&*self.key).into())
     }

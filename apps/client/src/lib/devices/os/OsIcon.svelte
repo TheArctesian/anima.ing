@@ -1,10 +1,11 @@
 <script lang="ts">
   import type { OperatingSystem } from '$lib/hub/generated/graphql';
   import Icon from '$lib/icons/Icon.svelte';
-  import { osIcon, osLabel } from './os';
+  import { deviceMark } from './os';
 
   interface Props {
     os: OperatingSystem;
+    device?: { kind: string; name: string };
     size?: 'sm' | 'md' | 'lg';
     /** True where the system's name is already written beside the logo, so a screen reader does not hear it twice. */
     decorative?: boolean;
@@ -12,9 +13,8 @@
     distribution?: string | null;
   }
 
-  const { os, size = 'md', decorative = false, distribution = null }: Props = $props();
-  const icon = $derived(osIcon(os, distribution));
-  const label = $derived(osLabel(os, distribution));
+  const { os, device, size = 'md', decorative = false, distribution = null }: Props = $props();
+  const { icon, label } = $derived(deviceMark(os, distribution, device));
 </script>
 
 <!-- The logo has the system's name as its accessible name and tooltip unless the name is written beside it (UI-015). -->

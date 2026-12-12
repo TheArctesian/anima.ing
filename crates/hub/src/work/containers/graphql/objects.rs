@@ -3,6 +3,7 @@
 use async_graphql::{ID, Object};
 use chrono::{DateTime, Utc};
 
+use super::super::model::ContainerUse;
 use crate::work::containers::{
     Container, ContainerDetail, ContainerLog, ContainerState, Health, HealthCheck, HealthRun,
     Label, LogLine, Mount, NetworkAddress, Process, ProjectState,
@@ -12,6 +13,11 @@ use crate::work::containers::{
 impl Container {
     async fn id(&self) -> &str {
         &self.id
+    }
+
+    #[graphql(name = "use")]
+    async fn current_usage(&self) -> Option<&ContainerUse> {
+        self.usage.as_ref()
     }
 
     /// The daemon recently advertised container actions on this device.

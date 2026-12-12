@@ -27,6 +27,11 @@ fn secrets_permitted(job: &NewJob) -> bool {
 }
 
 fn validate(job: &NewJob) -> Result<(), Error> {
+    if job.work_type.is_catalogue_override() {
+        return Err(Error::Invalid(
+            "a Catalogue override requires its reviewed request",
+        ));
+    }
     if job.work_type == WorkType::Unknown || job.kind == WorkKind::Unknown {
         return Err(Error::Invalid(
             "the type and the kind are of the fixed lists",
@@ -51,20 +56,7 @@ fn validate(job: &NewJob) -> Result<(), Error> {
             "a secret purpose is not one of the type of the job",
         ));
     }
-    let limits = job.limits;
-    let all = [
-        limits.seconds,
-        limits.idle_seconds,
-        limits.memory_bytes,
-        limits.disk_bytes,
-        limits.orphan_seconds,
-    ];
-    if all
-        .iter()
-        .any(|&limit| limit == 0 || i64::try_from(limit).is_err())
-    {
-        return Err(Error::Invalid("each limit is above 0"));
-    }
+    require_limits(job.limits)?;
     if job.kind == WorkKind::Model {
         return model_shape(job);
     }
@@ -84,6 +76,23 @@ fn validate(job: &NewJob) -> Result<(), Error> {
         return Err(Error::Invalid(
             "a job must have a repository and use job isolation",
         ));
+    }
+    Ok(())
+}
+
+fn require_limits(limits: daemon_core::wire::Limits) -> Result<(), Error> {
+    let all = [
+        limits.seconds,
+        limits.idle_seconds,
+        limits.memory_bytes,
+        limits.disk_bytes,
+        limits.orphan_seconds,
+    ];
+    if all
+        .iter()
+        .any(|&limit| limit == 0 || i64::try_from(limit).is_err())
+    {
+        return Err(Error::Invalid("each limit is above 0"));
     }
     Ok(())
 }

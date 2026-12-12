@@ -15,6 +15,7 @@ fn launch(program: Program, mode: Mode) -> Launch {
         model: Some(Model::new("sonnet").expect("a model")),
         effort: Some(Effort::Low),
         session: SessionStart::New(Uuid::nil()),
+        mcp_config: None,
     }
 }
 
@@ -98,4 +99,26 @@ fn a_codex_command_line_is_the_server_alone_and_a_path_must_be_absolute() {
     let mut relative = launch(Program::Codex, Mode::Ask);
     relative.path = PathBuf::from("codex");
     assert_eq!(relative.invocation(), Err(DriveError::RelativeProgram));
+}
+
+#[test]
+fn thr_069_a_claude_thread_gets_only_the_file_of_its_tree_server() {
+    let mut tree = launch(Program::ClaudeCode, Mode::Ask);
+    let file = std::env::temp_dir()
+        .join("tree-credentials")
+        .join("config-x.json");
+    tree.mcp_config = Some(file.clone());
+    let args = tree.invocation().expect("absolute").args;
+    let at = args
+        .iter()
+        .position(|arg| arg == "--mcp-config")
+        .expect("the tree server");
+    assert_eq!(args[at + 1], file.to_string_lossy());
+    assert_eq!(args.iter().filter(|arg| arg.contains("mcp")).count(), 1);
+    for refused in ["--strict-mcp-config", "--allowedTools", "--settings"] {
+        assert!(!args.iter().any(|arg| arg == refused));
+    }
+    let mut codex = launch(Program::Codex, Mode::Ask);
+    codex.mcp_config = Some(file);
+    assert_eq!(codex.invocation().expect("absolute").args, ["app-server"]);
 }

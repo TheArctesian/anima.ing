@@ -12,11 +12,16 @@ pub const MILLI: u64 = 1000;
 pub fn memory(max: &[u8], current: &[u8], stat: &[u8]) -> Option<Memory> {
     let total_bytes = first_number(max).filter(|total| *total > 0)?;
     let current = first_number(current)?;
-    let reclaimable = keyed(stat, "inactive_file").unwrap_or(0);
+    let reclaimable = inactive_file_bytes(stat).unwrap_or(0);
     Some(Memory {
         total_bytes,
         used_bytes: current.saturating_sub(reclaimable),
     })
+}
+
+#[must_use]
+pub fn inactive_file_bytes(stat: &[u8]) -> Option<u64> {
+    keyed(stat, "inactive_file")
 }
 
 #[must_use]

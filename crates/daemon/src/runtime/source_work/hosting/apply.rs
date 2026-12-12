@@ -10,8 +10,7 @@ use anima_applications_wire::configuration::Projection;
 use anima_applications_wire::{Health, Reply};
 use chrono::Utc;
 use daemon_core::wire::{
-    AdoptedVerb, ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkReport,
-    WorkState,
+    AdoptedVerb, ApplicationApply, COMPOSE_FILE, ENVIRONMENT_FILE, Held, StopReason, WorkState,
 };
 use serde_json::Value;
 use sha2::{Digest as _, Sha256};

@@ -4,7 +4,7 @@
 | --- | --- |
 | Document | Additive K1, K2, K3, K10 and W7 amendment under CON-001 |
 | Date | December 11, 2026 |
-| Status | Exact typed read, additive transport and disposable implementation approved in [R-NEW-hostingconfiguration](../docs/rulings.md#r-new-hostingconfiguration--recorded-application-configuration). Production activation is separate. |
+| Status | Exact typed read, additive transport and disposable implementation approved in [R-861](../docs/rulings.md#r-new-hostingconfiguration--recorded-application-configuration). Production activation is separate. |
 
 ## Scope
 

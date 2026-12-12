@@ -51,7 +51,7 @@ pub use model::{
     Missing, NewCheck, PushToken, Recorded, Sealer, SnmpSetup,
 };
 pub use push::{OwnCheck, OwnReport, own, push_router};
-pub use scheduler::{Probing, spawn_scheduler};
+pub use scheduler::{Probing, spawn_scheduler, thresholds};
 pub use uptime::UptimeWindow;
 
 /// DB-004.

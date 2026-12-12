@@ -2,6 +2,7 @@ import { graphql } from '$lib/hub/generated';
 import type { CatalogueEntriesQuery, CatalogueInstallEntryMutation } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 import type { ApplyStatus } from '$lib/hosting/compose/api';
+import { overrideApi } from './overrides/api';
 import { readPlan, type Plan } from './plan/api';
 
 const CATALOGUE_ENTRIES = graphql(`
@@ -74,6 +75,7 @@ export type CatalogueEntry = CatalogueEntriesQuery['catalogueEntries'][number];
 export type CatalogueInstall = CatalogueInstallEntryMutation['installCatalogueEntry'];
 
 export interface CatalogueCalls {
+  overrides?(id: string): Promise<boolean>;
   plan(entryId: string, deviceId: string): Promise<HubResult<Plan>>;
   entries(): Promise<HubResult<readonly CatalogueEntry[]>>;
   install(entryId: string, deviceId: string, digest: string | null): Promise<HubResult<CatalogueInstall>>;
@@ -82,6 +84,7 @@ export interface CatalogueCalls {
 
 export function catalogueApi(hub: Pick<Hub, 'request'>): CatalogueCalls {
   return {
+    overrides: overrideApi(hub).available,
     plan: (entryId, deviceId) => readPlan(hub, entryId, deviceId),
     entries: async () => {
       const result = await hub.request(CATALOGUE_ENTRIES, {});

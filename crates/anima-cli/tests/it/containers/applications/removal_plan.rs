@@ -163,3 +163,59 @@ async fn h88_unread_routes_stay_unknown_and_unmatched_application_reads_no_route
     assert_eq!(selected.json()["routeRead"], "unavailable");
     assert_eq!(selected.json()["routeReferences"], Value::Array(vec![]));
 }
+
+#[tokio::test]
+async fn h107_removal_status_distinguishes_unavailable_from_a_reported_zero() {
+    const RECEIPT: &str = "0190a000-0000-7000-8500-000000000107";
+    for count in [None, Some(0)] {
+        let observed = count.map(|count| json!({"count":count,"bytes":0.0}));
+        let receipt = json!({
+            "id": RECEIPT, "applicationId": APP, "deviceId": DEVICE, "state":"done",
+            "reason":null, "volumes":true, "images":false,
+            "removed": {"containers":{"count":1,"bytes":0.0},"networks":{"count":1,"bytes":0.0},
+                        "volumes":observed,"images":null}
+        });
+        let hub = hub().await;
+        hub.answer(
+            "ApplicationRemoveStatus",
+            data(json!({"applicationRemove":receipt})),
+        );
+        let args = ["containers", "remove-status", RECEIPT, "--hub", &hub.origin];
+        let human = Anima::new().with("ANIMA_TOKEN", API_KEY).run(&args).await;
+        assert_eq!(human.code, 0, "{human:?}");
+        let reported = human
+            .stdout
+            .lines()
+            .find(|line| line.contains("Reported volume count"));
+        let value = count.map_or_else(|| "Unavailable".to_owned(), |count| count.to_string());
+        assert!(
+            reported.is_some_and(|line| line.trim_end().ends_with(&value)),
+            "{human:?}"
+        );
+
+        let cli = Anima::new()
+            .with("ANIMA_TOKEN", API_KEY)
+            .run(&[args.as_slice(), &["--json"]].concat())
+            .await;
+        assert_eq!(cli.code, 0, "{cli:?}");
+        assert_eq!(cli.json(), receipt);
+        let (mut session, _) = Desk::new().start(&hub, API_KEY, &[]).await;
+        let mcp = session
+            .call("anima_application_remove_status", json!({"id":RECEIPT}))
+            .await;
+        assert_eq!(mcp["structuredContent"]["removal"], receipt, "{mcp}");
+        session.finish().await;
+        let reads: Vec<_> = hub
+            .seen()
+            .into_iter()
+            .filter(|call| !matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
+            .collect();
+        assert_eq!(reads.len(), 3);
+        assert!(
+            reads
+                .iter()
+                .all(|call| call.operation == "ApplicationRemoveStatus"
+                    && call.variables == json!({"id":RECEIPT}))
+        );
+    }
+}

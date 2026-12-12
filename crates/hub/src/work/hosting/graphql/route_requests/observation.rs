@@ -128,29 +128,14 @@ fn no_port() -> async_graphql::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::work::containers::Health;
+    use crate::work::containers::listed_container;
 
     fn container(application: ApplicationId, ports: &[&str]) -> Container {
-        Container {
-            id: "a".repeat(64),
-            actions_available: false,
-            managed_application_id: Some(application.into()),
-            name: "photos".to_owned(),
-            image: String::new(),
-            state: ContainerState::Running,
-            status: String::new(),
-            health: Health::None,
-            ports: ports.iter().map(ToString::to_string).collect(),
-            created_at: None,
-            compose_project: None,
-            compose_service: None,
-            compose_working_dir: None,
-            compose_files: vec![],
-            project_state: None,
-            compose_adopted: None,
-            adopted_working_dir: None,
-            adopted_files: vec![],
-        }
+        let mut row = listed_container();
+        row.id = "a".repeat(64);
+        row.managed_application_id = Some(application.into());
+        row.ports = ports.iter().map(ToString::to_string).collect();
+        row
     }
 
     #[test]

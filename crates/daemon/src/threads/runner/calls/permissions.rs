@@ -58,6 +58,10 @@ pub(super) const fn for_the_person(action: &Action) -> bool {
             | Action::Attach { .. }
             | Action::AttachMore { .. }
             | Action::Unattach { .. }
+            | Action::Letters { .. }
+            | Action::ReleaseTree { .. }
+            | Action::AnswerLimit { .. }
+            | Action::ApproveDone { .. }
     )
 }
 
@@ -86,6 +90,10 @@ pub(super) const fn thread_of(action: &Action) -> Option<Uuid> {
         | Action::Attach { thread, .. }
         | Action::AttachMore { thread, .. }
         | Action::Unattach { thread, .. }
+        | Action::Letters { thread }
+        | Action::ReleaseTree { thread }
+        | Action::AnswerLimit { thread, .. }
+        | Action::ApproveDone { thread }
         | Action::Git { thread, .. } => Some(*thread),
         Action::WorkspaceChanges(request) => Some(request.thread),
         Action::WorkspacePullRequest(request) => Some(request.thread),
@@ -155,6 +163,13 @@ mod tests {
                 folder: None,
             },
             Action::Compact { thread },
+            Action::Letters { thread },
+            Action::ReleaseTree { thread },
+            Action::AnswerLimit {
+                thread,
+                raise: true,
+            },
+            Action::ApproveDone { thread },
             Action::Set {
                 thread,
                 model: None,

@@ -129,7 +129,7 @@ pub(super) fn application(project: &str) -> Option<String> {
     is_uuid(&application).then_some(application)
 }
 
-const fn installed(application: String) -> Installed {
+pub(super) const fn installed(application: String) -> Installed {
     Installed {
         application,
         has_files: true,

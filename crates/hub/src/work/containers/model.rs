@@ -9,6 +9,7 @@ use std::fmt;
 
 use async_graphql::Enum;
 use chrono::{DateTime, Utc};
+use daemon_core::wire::ContainerCpu;
 
 use super::Error;
 use crate::fleet::ssh::HexDigits;
@@ -132,6 +133,7 @@ pub enum ProjectState {
 pub struct Container {
     pub id: String,
     pub actions_available: bool,
+    pub(super) usage: Option<ContainerUse>,
     pub managed_application_id: Option<uuid::Uuid>,
     /// The first name Docker shows.
     pub name: String,
@@ -158,6 +160,15 @@ pub struct Container {
     /// The folder and the files recorded at the adoption; empty when not adopted.
     pub adopted_working_dir: Option<String>,
     pub adopted_files: Vec<String>,
+}
+
+/// Current K8 usage, only for this device's matching container row (HOST-018).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct ContainerUse {
+    pub(super) at: DateTime<Utc>,
+    pub(super) cpu_percent: Option<ContainerCpu>,
+    pub(super) memory_bytes: u64,
+    pub(super) memory_limit_bytes: Option<u64>,
 }
 
 /// One line of a container's log: what the container wrote to either output stream.

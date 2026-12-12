@@ -190,6 +190,8 @@ pub(super) fn can_take(claim: &Claim) -> bool {
                     | WorkType::ApplicationRemove
                     | WorkType::DockerPrune
                     | WorkType::AdoptedApply
+                    | WorkType::ApplicationAdmission
+                    | WorkType::CatalogueOverrideApply
             )
         })
         && claim.kinds.contains(&WorkKind::Host)
@@ -215,13 +217,26 @@ pub(super) async fn claim_next(
 ) -> Result<Option<Claimed>, Error> {
     let allow_mutation = !occupied && !machine.off_by_operator;
     let Some(chosen) =
-        store::hosting::next(conn, machine.device, (claim, allow_mutation, now)).await?
+        store::hosting::next(conn, machine.device, (claim, allow_mutation, true, now)).await?
     else {
         return Ok(None);
+    };
+    let chosen = if chosen.asked.work_type.is_catalogue_override()
+        && !super::catalogue_overrides::fit_claim(conn, &chosen, now).await?
+    {
+        let ordinary =
+            store::hosting::next(conn, machine.device, (claim, allow_mutation, false, now)).await?;
+        let Some(ordinary) = ordinary else {
+            return Ok(None);
+        };
+        ordinary
+    } else {
+        chosen
     };
     let job = lifecycle::claimed(&chosen, machine.device, now);
     store::save(conn, &job).await?;
     super::trail::host_started(conn, &job, (machine.device, client, now)).await?;
+    super::repository_source::claimed(conn, &job, machine.device).await?;
     let configuration =
         store::configuration::at_claim(conn, &job, (machine.device, configuration)).await?;
     Ok(Some(Claimed::Host(Box::new(wire_item(

@@ -155,8 +155,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-316 | Clean up a machine from Hosting > Machines and with `anima containers prune`; volumes stay (task H11, HOST-023) | A hub and a desktop application of the branch `hosted/h11-editor-cleanup`, one machine with Docker, SSH and Manage applications on | Open |
 | HT-261 | The Catalogue says on which machine an entry can run and why not, and Install names the first that fits (task H56, HSE-023) | A hub and a desktop application of the branch `hosted/h56-catalogue-fit`, one machine with Docker and SSH on, one with SSH on and no Docker, and one that is offline | Open |
-| HT-NEW-h98discoveredmodels | Find models on one machine, read the scan result and use one GGUF in its source folder (H98) | Anima Nightly with H98, a disposable test Hub, an enrolled machine with two disposable model files in an allowed folder | Open |
-| HT-NEW-h99runtimevalidation | Validate one loaded copy with the fixed runtime request and read its combination (H99) | Anima Nightly with H99, a disposable test Hub, a ready copy on an enrolled runtime, and one unloaded copy | Open |
+| HT-424 | Find models on one machine, read the scan result and use one GGUF in its source folder (H98) | Anima Nightly with H98, a disposable test Hub, an enrolled machine with two disposable model files in an allowed folder | Open |
+| HT-425 | Validate one loaded copy with the fixed runtime request and read its combination (H99) | Anima Nightly with H99, a disposable test Hub, a ready copy on an enrolled runtime, and one unloaded copy | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
@@ -11481,7 +11481,7 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
 
-## HT-NEW-h90adoptedreceipt — Follow the same adopted Compose receipt in Anima Nightly (H90)
+## HT-422 — Follow the same adopted Compose receipt in Anima Nightly (H90)
 
 Status: Open. Related: H90 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11495,7 +11495,7 @@ fail in the test setup. Confirm the row retains the same request ID, device,
 project and observed progress. Read that receipt again and compare the
 terminal result through the CLI and MCP. Confirm Stop did not report running
 stack health and the status retry created no second action.
-## HT-NEW-h106cleanup — Cleanup preview and receipt in Anima Nightly (H106)
+## HT-400 — Cleanup preview and receipt in Anima Nightly (H106)
 
 Status: Open. Related: H106 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
 
@@ -11510,7 +11510,7 @@ The fixture supplies estimates and scripted status replies. It makes no Docker c
 3. Make the fixture return one status failure. Check the existing receipt ID and the
    last observation, retry the read, and confirm the fixture saw only one submission.
    Check the reported terminal counts and the selected classes.
-## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
+## HT-393 — Compare a model variant on one machine in Anima Nightly
 
 Status: Open. Requirement: H96, FIT-004 and FIT-005.
 
@@ -11525,7 +11525,7 @@ registered machine without a hardware report. The steps use reads.
    display clears the previous decision and both command surfaces return an empty fit array.
 4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
    new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
-## HT-NEW-h79inventorysummary — Container inventory from Anima Nightly (H79)
+## HT-418 — Container inventory from Anima Nightly (H79)
 
 Status: Open. Related: H79 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
 
@@ -11541,7 +11541,7 @@ container that is already present in Docker inventory. Give it a known image and
 
 Result: Open.
 
-## HT-NEW-h105volumeinventory — Volume details in Anima Nightly (H105)
+## HT-399 — Volume details in Anima Nightly (H105)
 
 Status: Open. Related: H105 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
 
@@ -11560,7 +11560,7 @@ consumer evidence.
    existing container Details action. Compare the ordinary CLI and MCP volume
    projection with the graphical volume page. Leave the fixture volumes in place.
 
-## HT-NEW-h87recordedsource — Compare saved repository source in Nightly (H87)
+## HT-421 — Compare saved repository source in Nightly (H87)
 
 Status: Open. Related: H87 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11577,7 +11577,7 @@ the saved observation.
 3. Read the panel again, then close the row and open another managed
    application. Confirm that each panel shows its own saved record.
 
-## HT-NEW-h91rollbackreceipt — Review and follow one image rollback (H91)
+## HT-394 — Review and follow one image rollback (H91)
 
 Status: Open. Related: H91 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11595,12 +11595,105 @@ written by the newer version.
    `anima_application_back_status`. Confirm there was one job and the data
    written by the newer version remains in the test volume.
 
-## HT-NEW-h85directreview — Review and follow one Compose upload (H85)
+## HT-395 — Review and follow one Compose upload (H85)
 
 Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly pointed at a test Hub. Open Deploy Compose from Hosting and select a test machine. Paste a disposable Compose draft and attach a synthetic environment file. Check that Review deployment shows the exact machine and application IDs, image and previous-version choices, and attachment presence. Edit the draft and review it again. With test deployment permission, queue once and confirm the same receipt through a temporary read failure. Verify that retry reads the existing apply and the result reports health separately.
-## HT-NEW-h86repositorypin — Select and pin a Compose repository commit (H86)
+
+## HT-427 — A real Claude Code and Codex thread starts, messages, reads and stops a child (TH80, TH82)
+
+Status: Open. Requirement: THR-066, THR-069 to THR-072, THR-110, THR-200 and THR-201 of
+[the agent threads proposal](proposals/agent-threads.md), R-873.
+
+Built: the runner of the daemon gives each local Claude Code thread (`--mcp-config`) and each
+Codex 0.174.0 thread (`mcp_servers` on `thread/start`) five tools of its own tree:
+`anima_thread_children`, `anima_thread_read`, `anima_thread_send`, `anima_thread_start` and
+`anima_thread_stop` (crates/daemon/src/threads/runner/tree_tools). The person sees the trees and
+the letters with `anima agents tree show`, `anima agents tree letters <thread>` and
+`anima agents tree release <thread>`, and in Code. The tests use a synthetic Codex and the real
+stdio adapter. They do not run a real Claude Code or Codex, a real model, or the approval of an
+MCP call in a mode other than Full access.
+
+Use a computer where the daemon of Anima runs for your login, with Claude Code and Codex 0.174.0
+signed in, and a test Git repository.
+
+1. Start a Claude Code thread in Full access in the test repository from Code. Ask it: "List
+   the tools of your tree, then start a Codex child in a new worktree with the brief: write
+   hello.txt with the word hello, and report when done." Expected: the agent names the five
+   tools; a child appears under the thread in the list of Code, with the path of the parent in
+   its head; `anima agents tree show` shows the child indented under the parent.
+2. Ask the parent: "Send the child the message: also write bye.txt." Expected: when the child
+   ends its turn, its next turn starts with the envelope: a line that says the text is from a
+   different agent and not trusted, the sender, the receiver, the turn, the kind, and the text
+   inside `<anima-letter-...>` fences. `anima agents tree letters <child>` lists the letter as
+   delivered, once.
+3. Let the child end its turn. Then ask the parent: "Read the state and the last report of your
+   child." Expected: the parent gets the state and the report in its envelope, and no entries of
+   the transcript of the child. (TH84: the report goes by itself at the end of each turn of the
+   child; a report that the child sends with the tool is refused. HT-426 checks the
+   form of the report.)
+4. Ask the parent: "Start a child in Full access in the folder /tmp." Expected: the start is
+   refused, and the parent thread shows a notice that Anima refused a call of a tool of its tree.
+   Repeat with a parent in the mode Ask and a child in Full access: refused in the same way.
+5. Start a second, separate thread. Ask the first parent: "Send a message to <ID of the second
+   thread>." Expected: the tool answers "That thread is not in your tree." and nothing reaches
+   the second thread.
+6. Ask the parent: "Stop your child." Expected: the child stops; its grandchildren, if any, keep
+   running; the parent cannot stop itself or the second thread.
+7. Repeat steps 1 to 3 with a Codex parent and a Claude Code child. In the mode Ask, check that
+   Claude Code and Codex ask you before each call of a tool of the tree.
+8. Ask the parent to send more than 20 messages to the child in a few minutes. Expected: the
+   root of the tree shows that it needs you, `anima agents tree show` says why, and the held
+   letters wait. `anima agents tree release <root>` lets them go.
+
+## HT-426 — A real tree waits at its limit, and each turn of a child reports to its parent (TH83, TH84)
+
+Status: Open. Requirement: THR-068, THR-071, THR-110, THR-114, THR-200 to THR-202 of
+[the agent threads proposal](proposals/agent-threads.md), R-873, R-290.
+
+Built: a start of a child that would pass the guidance of THR-114 (depth 3, 5 children of one
+thread, 10 threads at one time; then 5, 10, 15 and each step two times more) waits in the runner
+record and holds the tree in "Needs you" with the limit and the warning. Only the person answers:
+`anima agents tree raise <thread>` or `anima agents tree keep <thread>`, or the soft-limit dialog
+of Code. Each completed turn of a child posts one report to its parent, known by the child and the
+turn, with a line of the runner before the fence: "done (checked)", "done (claimed)" with the
+checks that did not pass, or "not done". The checks of done of a brief (`done` of
+`anima_thread_start`) are a file that holds a text, a branch that is merged, a commit after a base,
+and the approval of the person (`anima agents tree approve <child>`). A check of the checks of a
+pull request says "not checked" on this computer. The code is in
+crates/daemon/src/threads/runner/tree_tools (limits.rs, reports.rs, checks.rs) and
+crates/agent-threads/src/tree (done.rs, report.rs). The tests use a synthetic Codex with the real
+holder and stdio adapter. They do not run a real Claude Code or Codex, a real model, or the dialog
+in a window of the operating system.
+
+Use the computer and the test Git repository of HT-427.
+
+1. Start a Claude Code thread in Full access from Code. Ask it: "Start 6 Codex children, each in
+   the folder of this thread, with the brief: say hello." Expected: five children start. The
+   sixth does not: the parent gets an answer that it waits for the person, the root shows that it
+   needs you, and Code opens the dialog Soft limit with the words "an agent asked for more than 5
+   children of one thread." and the warning about cyberpsychosis.
+2. Select Raise the limit. Expected: the sixth child starts, the parent gets the notice "The person
+   raised the limit; the child that waited starts.", and `anima agents tree show` no longer shows the hold. In a
+   terminal, `anima agents tree raise <root>` with nothing waiting prints the limits 10, 20, 30
+   after a second yes.
+3. Ask the parent to start one more child past the new limit, then run
+   `anima agents tree keep <root>`. Expected: no child starts, the parent gets the notice "The
+   person kept the limit: the child that waited was not started.", and the hold goes away.
+4. Ask the parent of step 1: "Start a Codex child in a new worktree with the brief: write
+   proof.txt with the word hello; done when proof.txt holds hello and a person approved." with
+   `done` checks file_holds and person_approved. Let the child end its turn. Expected:
+   `anima agents tree letters <root>` lists one report of turn 1 from the child, and its column
+   CHECKED says "done (claimed): a person approved: failed, ..." when the child said that it is
+   done, or "not done" when it did not.
+5. Run `anima agents tree approve <child>`, then send the child "check again" from Code. Expected:
+   the report of turn 2 says "done (checked): proof.txt holds the given text; a person approved",
+   and the parent sees that line before the fence of the letter, outside the text of the child.
+6. Stop the parent, send the child one more prompt, quit the runner and start it again. Expected:
+   `anima agents tree letters <root>` shows the reports of turns 1, 2 and 3 once each, never a
+   number again; the report of turn 3 waits until you start the parent.
+## HT-420 — Select and pin a Compose repository commit (H86)
 
 Status: Open. Related: H86 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11618,7 +11711,7 @@ Use a designated test machine for a separately approved deployment.
    file was resolved by the full SHA and no environment data came from it.
 
 
-## HT-NEW-h107storageretention — Check removal storage on a disposable Linux machine (H107)
+## HT-401 — Check removal storage on a disposable Linux machine (H107)
 
 Status: Open. Related: H88, H105 and H107 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11649,7 +11742,7 @@ device and removal IDs on all surfaces.
    by the second container remains available, including its sentinel. Record the
    machine outcome and any difference between the reported count and observed storage.
    Confirm Docker cleanup offers no independent volume deletion.
-## HT-NEW-h80logsnapshot — Operator container log snapshot from Anima Nightly (H80)
+## HT-419 — Operator container log snapshot from Anima Nightly (H80)
 
 Status: Open. Related: H80 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
 
@@ -11665,7 +11758,7 @@ disposable container that emits synthetic log messages.
    then reopen Log. Confirm that the old response does not reappear.
 4. At a narrow window width, check that Search, Refresh and Download are reachable
    by keyboard and that long lines scroll inside the log when wrapping is off.
-## HT-NEW-h65separatebrowser — Resume a Hosting install in a separate browser (H65)
+## HT-413 — Resume a Hosting install in a separate browser (H65)
 
 Status: Open. Related: H65 of [the Hosting plan](plans/hosted-applications-plan.md)
 and [the Hosting requests contract](../contracts/hosting-requests.md).
@@ -11686,7 +11779,7 @@ tested catalogue recipe and only the network settings approved for that test.
    old request cannot queue work. Use an ordinary key and check that it cannot
    prepare a request or read the scoped receipt.
 
-## HT-NEW-h109privatependingroute — Review a pending private route from Hosting (H109)
+## HT-402 — Review a pending private route from Hosting (H109)
 
 Status: Open. Related: H109 of [the Hosting plan](plans/hosted-applications-plan.md)
 and [the private route request contract](../contracts/hosting-route-requests.md).
@@ -11709,7 +11802,7 @@ the actual machine and Nightly shell.
 4. Prepare another test request. Change only the test application's published
    port before reviewing it. Confirm that approval refuses the changed target.
 
-## HT-NEW-h111routeproof — Compare one route proof and next blocker (H111)
+## HT-404 — Compare one route proof and next blocker (H111)
 
 Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11725,7 +11818,7 @@ Use Anima Nightly and a disposable Hub with a designated pending route.
 3. Verify a read key can inspect the saved observation and still receives
    a refusal for the direct check mutation. Confirm that the agent read
    leaves the existing check timestamp unchanged.
-## HT-NEW-h115manualconnection — Manual domain selection from Anima Nightly (H115)
+## HT-407 — Manual domain selection from Anima Nightly (H115)
 
 Status: Open. Related: H115 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), OD-HOST-72,
 and [Hosting requests](../contracts/hosting-requests.md).
@@ -11747,7 +11840,7 @@ Use the reserved DNS name `example.test` and stop at the pending proof screen.
 
 Result: Open.
 
-## HT-NEW-h116manualingress — Manual domain ingress from Anima Nightly (H116)
+## HT-408 — Manual domain ingress from Anima Nightly (H116)
 
 Status: Open. Related: H116 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
 [Hosting requests](../contracts/hosting-requests.md).
@@ -11764,14 +11857,14 @@ Use the reserved zone `example.test` from the H115 check. Leave the test Hub's p
 
 Result: Open.
 
-## HT-NEW-h117manualpreview — Wildcard DNS preview from Anima Nightly (H117)
+## HT-409 — Wildcard DNS preview from Anima Nightly (H117)
 
 Status: Open. Related: H117 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
 [the approved preview contract](../contracts/hosting-requests.md#h117-manual-wildcard-preview-revision-1).
 
 Use an isolated H117 Hub with an explicit test public hostname in a different DNS namespace from
 `example.test` and Anima Nightly running the matching client. Use the manual ingress receipt from
-HT-NEW-h116manualingress. Leave the test Hub's public routing address unset.
+HT-408. Leave the test Hub's public routing address unset.
 
 1. From Hosting › Routes, open the selected zone, then Configure ingress and Preview wildcard DNS.
    Expected: the normal Nightly sidebar remains available and the exact selected zone is shown.
@@ -11781,7 +11874,7 @@ HT-NEW-h116manualingress. Leave the test Hub's public routing address unset.
    `anima domain plan` or `anima_domain_plan` for the same review. Return using Back to ingress.
 
 Result: Open.
-## HT-NEW-h69ownersetup — Follow Hosting readiness to the right machine owner (H69)
+## HT-414 — Follow Hosting readiness to the right machine owner (H69)
 
 Status: Open. Related: H69 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11796,7 +11889,7 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 3. For a machine with a work switch disabled locally, check that the owner
    step points to the machine. Refresh readiness after an owner-approved
    test change and compare the fresh observations across the three surfaces.
-## HT-NEW-h70machineworkloads — Trace one machine's workloads in Anima Nightly (H70)
+## HT-415 — Trace one machine's workloads in Anima Nightly (H70)
 
 Status: Open. Related: H70 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11814,22 +11907,7 @@ and Deploy Compose and compare the chosen device. With a disposable recorded
 apply, check that a receipt on the other device cannot expose the earlier-images
 action. Check that the action for an exact receipt on this machine names its
 own application. Stop before queuing either an apply or a rollback.
-## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
-
-Status: Open. Requirement: H96, FIT-004 and FIT-005.
-
-Use Anima Nightly with a test Hub that has a model with two recorded variants, a machine with reported hardware and a
-registered machine without a hardware report. The steps use reads.
-
-1. Open Hosting > Models > Library. Select one concrete variant and open Compare fit on a machine using the keyboard.
-2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
-   `anima model fit <model>:<tag> --device <machine> --context-tokens <tokens> --json` and the `anima_model_fit` read tool
-   with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
-3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
-   display clears the previous decision and both command surfaces return an empty fit array.
-4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
-   new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
-### HT-NEW-h98discoveredmodels: Scan a machine and use one discovered model in place
+### HT-424: Scan a machine and use one discovered model in place
 
 State: Open.
 
@@ -11839,14 +11917,14 @@ Use an enrolled machine on a disposable test Hub. Give it an allowed model folde
 2. Verify the safetensors row says GGUF required. Activate Use in place on the GGUF with the keyboard. Check that it moves to the machine’s copies and leaves the unrelated discovery available.
 3. Compare the source files’ contents and modification times with the starting values. Both files should remain where they were.
 
-### HT-NEW-h99runtimevalidation: Runtime validation of one copy
+### HT-425: Runtime validation of one copy
 
 State: Open.
 
 Use Anima Nightly with a disposable test Hub. Open Hosting > Models and select a downloaded copy with no observed load. Its runtime validation control should explain the need to load it first.
 
 Open a copy already reported ready on an enrolled runtime. Start Validate runtime. Confirm that the copy shows the fixed validation in progress and then the Hub’s result, runtime, version and backend. Match the copy ID and result with `anima model combinations --detail`. Check that the file stage stays independently visible.
-## HT-NEW-h95modelimport — Review an exact Hugging Face import in Anima Nightly (H95)
+## HT-423 — Review an exact Hugging Face import in Anima Nightly (H95)
 
 Status: Open. Related: H95 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11865,7 +11943,7 @@ publisher mode via `anima model source list`, `anima model source mode` and
 or modify publisher and community settings. Use the test Hub's library and
 job views to compare the approved result with the observed absence of a pull.
 
-## HT-NEW-h110reviewkinds — Review redirects and streams in Nightly (H110)
+## HT-403 — Review redirects and streams in Nightly (H110)
 
 Status: Open. Related: H110 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11881,13 +11959,13 @@ with recorded TCP and UDP ports. Stop at the review screen for each case.
 3. On an existing test route, compare the CLI and MCP exact-ID transport
    guidance and saved DNS state. The review and diagnosis do not change
    route inventory or run DNS checks.
-## HT-NEW-h113handoff — Review and verify a scoped route removal (H113)
+## HT-406 — Review and verify a scoped route removal (H113)
 
 Status: Open. Related: H113 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly and a signed-in browser on a test self-hosted Hub. Use a disposable existing route and separately delegated request key. Prepare the exact route in CLI or MCP. Open its review path with the operator session and verify the hostname, route ID, and stored application and machine IDs. Check that a fresh authenticator code is required and that the browser distinguishes a committed receipt from fresh confirmation that the original route ID is absent. Verify that the key can only track its own scoped receipt and that the managed application and peer route remain present.
 
-## HT-NEW-h111scopedroutecheck — Review one scoped DNS check in the browser (H111)
+## HT-405 — Review one scoped DNS check in the browser (H111)
 
 Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11904,12 +11982,12 @@ fixture resolver. Keep the feature disabled before running the enabled fixture.
    `route check-status` and `anima_route_check_status` from the original
    requester. Reload and confirm the same receipt. Open the route separately
    for current serving state.
-## HT-NEW-h77recoverinstall — Recover a Hosting operation after closing the client (H77)
+## HT-417 — Recover a Hosting operation after closing the client (H77)
 
 Status: Open. Related: H77 of [the Hosting plan](plans/hosted-applications-plan.md)
 and [managed apply recovery](../contracts/hosting-requests.md#h77-managed-apply-recovery).
 
-Use the approved disposable Hub and test machine of HT-NEW-h65separatebrowser.
+Use the approved disposable Hub and test machine of HT-413.
 Prepare and approve a test install, then close the clients without carrying
 the operation ID to the next session. Recover it through the scoped CLI or
 MCP view and inspect it through Recover installs in Anima Nightly. Compare the
@@ -11917,3 +11995,101 @@ operation ID, target, current state and observed health. Use the application,
 machine, state and source filters. Follow the recovered operation and confirm
 that each read preserves the original job count. Use a sibling key to verify
 that it cannot recover the first key's request.
+
+
+## HT-416 — Review typed Catalogue settings in Anima Nightly
+
+Status: Open. Related to H75 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the Catalogue overrides contract](../contracts/catalogue-overrides.md).
+
+Use the matching Anima Nightly client with a disposable Hub and the synthetic
+Relay recipe. The shipped recipe and real engine paths remain unavailable.
+
+1. Open Hosting › Catalogue, select the synthetic recipe and the intended
+   machine, then open Configure. Check the same sidebar and the exact target.
+2. Change the loopback port and a typed setting. Compare the default and
+   effective values, plan digest and recipe revision with the scoped CLI or
+   MCP plan for the same fixture. Prepare one inert request.
+3. Open the exact review in a separate signed-in browser session. Trigger one
+   disposable check and inspect its short validity window. Approve the fixture
+   with a fresh test code and compare the scoped receipt ID, job state and
+   observed health. Reopen the receipt and verify that the job count stays fixed.
+
+Result: Open.
+
+
+### HT-410 — Threshold observations and the separate operator review
+
+Use a matching Anima Nightly client and a disposable self-hosted Hub with one
+approved synthetic threshold profile and a synthetic destination. No live
+channel or target is needed.
+
+1. In Hosting › Machines, open the exact fixture machine. Check the usual
+   sidebar and the CPU and memory panel. Open the panel and compare the
+   complete and incomplete summaries, incident and mute with the scoped
+   CLI or MCP read for that machine.
+2. Prepare a change from the scoped CLI or MCP and open its exact Browser
+   review with a separate signed-in operator session. Check the device,
+   request, current and proposed values, and destination before confirming.
+3. Read the saved receipt again. Check that it keeps the same request and
+   rule revision and makes only one change. Open a different machine and
+   check that it keeps its ordinary Hosting page if thresholds are unavailable.
+## HT-396 — The plan, its price, the use and the invoice of a real account in Settings, the command line and MCP (HM-T68)
+
+Status: Open. Related: HM-T68 and HM-D43 of [hosted-mode.md](proposals/hosted-mode.md), R-845,
+R-846, R-304 and [contracts/account-usage.md](../contracts/account-usage.md).
+
+Built on the branch `hub/billing-usage-20261211`: the section "Plan and billing" of Settings on a hosted hub
+(`apps/client/src/lib/hosted/usage/PlanBillingRows.svelte`), the command `anima billing` with `login` and `logout`
+(`crates/anima-cli/src/billing.rs`, `crates/anima-cli/src/hub/cloud.rs`) and the MCP tool `anima_billing_plan`. The
+price is the figure of the pool (`month_price`), from the branch `billing/usage-plan-price` of `anima-cloud`. The
+tests used a sample answer of the site with a sample price. They did not prove: a real sign-in of WorkOS with a
+one-time code, the key store of a real computer, a real answer of the site and of the pool, the price that the
+invoice uses, and the look of the section in the Tauri window.
+
+Do these steps with an Anima.ing account that has one hosted hub on a charged plan, after the pool runs a build
+that holds `month_price`.
+
+1. Open the hosted hub in the application, then Settings, then "Plan and billing". Expected: the section is under
+   Account in the group Hub. It shows the name of the plan with its price ("a month, plus tax"), "This month so far"
+   with the hours awake and asleep and an amount, the words of the estimate, and "Billed once a month. The invoice
+   for" the month "comes at the start of" the next month. "Open account" opens the page of the account.
+2. Compare the price and the amount with the page of the account on the site and with the price list. Expected:
+   the same figures.
+3. Open a self-hosted hub, then Settings. Expected: no section "Plan and billing", and a search for "invoice" finds
+   nothing.
+4. In a terminal, run `anima billing` before a sign-in. Expected: it says to run `anima billing login`, and the exit
+   code is 4.
+5. Run `anima billing login`. Expected: a one-time code and the address of its page. Open the page, sign in with
+   the account and confirm the code. Expected: "Signed in to your Anima.ing account."
+6. Run `anima billing`, then `anima billing --json`. Expected: the same plan, price, hours, amount and billing
+   words as Settings in step 1.
+7. In an agent with `anima mcp`, ask for the plan. Expected: the tool `anima_billing_plan` gives the same facts as
+   step 6.
+8. Run `anima billing logout`, then `anima billing`. Expected: "Signed out of your Anima.ing account on this
+   computer.", then the words of step 4.
+
+Result: Open.
+
+### HT-411 — Rehearse the complete Hosting journey in Anima Nightly (H127)
+
+Status: Open. Related: H127 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+This check needs the reviewed H112 serving path and H121 provider recovery.
+Use a matching Anima Nightly client and a disposable Hub with two eligible
+test workers, test applications and a separately approved test zone.
+
+1. Prepare a tested Catalogue install in the CLI, approve its exact request
+   in a separate browser and recover the settled receipt in a fresh MCP
+   process. Rotate the clients for the other application. Match each request,
+   job, application, worker and health observation.
+2. Open Hosting in Anima Nightly. Inspect the exact applications, workers
+   and retained data through the existing sidebar.
+3. Rehearse the one-wildcard sequence. Check namespace conflicts and
+   withheld machine consent. After a separately authorized provider write
+   succeeds, restart the disposable Hub before it records completion and
+   check that recovery reconciles the exact write.
+4. Remove one exact route. Verify that the other route and both
+   applications retain their expected state and data.
+
+Result: Open.

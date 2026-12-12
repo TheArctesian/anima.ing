@@ -9,6 +9,7 @@ mod repair;
 mod schedule;
 #[cfg(test)]
 mod tests;
+pub mod thresholds;
 mod tick;
 
 use std::{sync::Arc, time::Duration};

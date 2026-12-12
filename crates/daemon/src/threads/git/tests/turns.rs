@@ -240,3 +240,63 @@ async fn desktop_commit_review_never_authorizes_a_partial_patch() {
         "new line\n".repeat(1_600)
     );
 }
+
+/// THR-202: the facts of Git that a check of "done" reads, of the repository of the person.
+#[tokio::test]
+async fn thr_202_a_fact_of_done_reads_the_branches_of_the_person_and_the_worktree() {
+    use crate::threads::git::status::Fact;
+    let bench = Bench::new().await;
+    let folder = bench.worktree().await;
+    let after = Fact::AfterBase { base: "main" };
+    assert_eq!(
+        bench.engine.fact(super::target(), after).await,
+        Ok(Some(false))
+    );
+    std::fs::write(folder.join("c.txt"), "c\n").expect("a file");
+    bench.git_in(&folder, &["add", "c.txt"]).await;
+    bench
+        .git_in(
+            &folder,
+            &[
+                "-c",
+                "user.name=Ada",
+                "-c",
+                "user.email=ada@example.invalid",
+                "commit",
+                "--quiet",
+                "--message=c",
+            ],
+        )
+        .await;
+    assert_eq!(
+        bench.engine.fact(super::target(), after).await,
+        Ok(Some(true))
+    );
+
+    bench.git_in(&bench.project, &["branch", "feature"]).await;
+    let merged = Fact::Merged {
+        branch: "feature",
+        into: "main",
+    };
+    assert_eq!(
+        bench.engine.fact(super::target(), merged).await,
+        Ok(Some(true))
+    );
+    std::fs::write(bench.project.join("d.txt"), "d\n").expect("a file");
+    bench
+        .git_in(&bench.project, &["switch", "--quiet", "feature"])
+        .await;
+    bench.git_in(&bench.project, &["add", "d.txt"]).await;
+    bench
+        .git_in(&bench.project, &["commit", "--quiet", "--message=d"])
+        .await;
+    assert_eq!(
+        bench.engine.fact(super::target(), merged).await,
+        Ok(Some(false))
+    );
+    let missing = Fact::Merged {
+        branch: "nowhere",
+        into: "main",
+    };
+    assert_eq!(bench.engine.fact(super::target(), missing).await, Ok(None));
+}

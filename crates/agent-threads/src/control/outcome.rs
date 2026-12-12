@@ -118,6 +118,12 @@ pub enum Outcome {
         #[serde(flatten)]
         result: crate::git::GitOutcome,
     },
+    /// The letters of a tree, oldest first; `held` names why the tree is held.
+    Letters {
+        letters: Vec<crate::tree::Letter>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        held: Option<String>,
+    },
     /// The version of the daemon of the runner, as its `--version` prints it after the name.
     Version {
         version: String,

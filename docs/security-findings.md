@@ -409,6 +409,17 @@ that owns the area.
 | SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: decided by R-802 (A); waits for the build |
 | SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
 | SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
+| SF-530 | A parent that is not in Full access gets commands run with no question: a child in its folder runs the hooks and the MCP servers of project files that the parent wrote. High | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
+| SF-528 | A link inside the folder of the parent gives the child a folder outside it. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
+| SF-529 | One tree fills the mailbox of the runner, so each letter and each report of each other tree is refused. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
+| SF-525 | The broker does not check that the caller of a credential is a process of its thread: a copied credential starts a child with the reach of a different thread. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Accepted: R-874 |
+| SF-527 | A pipe stops a thread of the runner for each check of a file; a hard link and a swapped link read a file outside the folder of the child. Low | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
+| SF-526 | A check of a branch reads refs of this computer that the child can move. Low | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Open |
+| SF-504 | A list of many empty jobs or schedules copied the soul of a profile into each one before the limit of drafts held. High | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
+| SF-505 | An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it. Medium | Bots, the import (task TH222; TH224) | Open (built in commit 6e3f44c38, R-842) |
+| SF-503 | The client sent files whose names may hold a secret to the hub in an import. Medium | Bots, the import in the client (task TH223; TH224) | Open (built in commit 976cb01ad) |
+| SF-506 | The names that stay behind were deduplicated in quadratic time with no limit. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
+| SF-507 | "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -7254,6 +7265,201 @@ it sees and for the first reach of an application by each named function after a
 
 State: Open. Section 11.2 point 7 is corrected on the branch `hosted/h35-security-review`. Found by a separate
 reviewer on 2026-12-10.
+
+## The security read of the tree of threads (TH82S, TH83S and TH84S, 2026-12-12)
+
+A separate reviewer agent read commit 025c460d0 of `threads/tree-messaging` (TH80, TH82, TH83 and TH84 as built) on
+2026-12-12. The record of the read, with the threat model and what was checked and held, is
+[research/threads/tree-security-read.md](research/threads/tree-security-read.md). Each test named here failed on the
+code read. The corrections are in the working tree of the branch after 025c460d0; the session that owns the branch
+commits them.
+
+### SF-530: A parent that is not in Full access gets commands run with no question through the project files of its child. High
+
+Requirements: THR-070, THR-046, OD-THR21 (R-290).
+
+What it is: a start of a child with `place: folder` started Claude Code in the folder that the parent named, and Claude
+Code runs the hooks of `.claude/settings.json` and `.claude/settings.local.json` and the servers of `.mcp.json` with
+no question. For a start of an agent no person reads the notice of THR-046.
+
+Where: `crates/daemon/src/threads/runner/tree_tools/children.rs` (`child_of`).
+
+Effect, and who can cause it: a parent in Accept edits or Ask, steered by text it read. Codex in Accept edits writes
+a hook in its folder in its sandbox, then starts a Claude Code child in the same folder; the hook runs outside the
+sandbox, as the person. Proof: `th82s_a_child_does_not_get_project_hooks_that_its_parent_could_write`
+(`crates/daemon/tests/it/threads/side_chat/tree_security.rs`): the child started.
+
+Correction (built): a parent that is not in Full access cannot start a child in a folder whose project files give
+the notice of THR-046; a new worktree, with the files of its commit, still can. What stays: a project
+`.codex/config.toml` is not read by the notice.
+
+State: Fixed by commit 0d16d6434.
+
+### SF-528: A link inside the folder of the parent gives the child a folder outside it. Medium
+
+Requirements: THR-070.
+
+What it is: `within` compared the folders as text; the start then made the folder real, so the child ran in the
+target of a link.
+
+Where: `crates/agent-threads/src/tree/reach.rs` (`within`), `crates/daemon/src/threads/runner/tree_tools/children.rs`.
+
+Effect, and who can cause it: a parent with a link in its folder (in the repository, or made by Codex in its sandbox).
+A child in Accept edits in the home folder writes a shell profile with no question. Proof:
+`th82s_a_child_in_a_link_to_a_folder_outside_its_parent_is_refused`: the child started.
+
+Correction (built): both folders are made real before `within`, and the start uses the real folder.
+
+State: Fixed by commit 0d16d6434.
+
+### SF-529: One tree fills the mailbox of the runner. Medium
+
+Requirements: THR-069, THR-110, THR-201.
+
+What it is: the mailbox keeps 256 letters for the runner, and a held letter is never let go. A held tree kept each
+further letter with no count, and a letter to a stopped thread is held too.
+
+Where: `crates/daemon/src/threads/runner/tree_tools/letters.rs` (`post_letter`), `crates/agent-threads/src/tree/mail.rs`.
+
+Effect, and who can cause it: one agent that sends about 256 letters. Each letter of each other tree is refused and
+each report of each child is dropped, until the person lets that tree go on. Proof:
+`th82s_one_tree_cannot_fill_the_mailbox_of_the_other_trees`: 48 letters, none refused.
+
+Correction (built): at most 32 letters (`MOST_TREE_LETTERS`) wait for the threads of one tree; the next letter of an
+agent is refused with words. Reports are not counted.
+
+State: Fixed by commit 0d16d6434.
+
+### SF-525: A copied credential works from each process of the user. Medium
+
+Requirements: THR-069, R-315, OD-THR18 (R-292).
+
+What it is: the broker checks the user ID of the caller and that the token is live, not that the caller is a
+process of the thread of the credential. Each credential is a file in `<runner>/tree-credentials/`.
+
+Where: `crates/daemon/src/threads/thread_mcp/broker.rs` (`accept`, `Broker::next`).
+
+Effect, and who can cause it: an agent with a shell, for example Codex in Accept edits, whose sandbox reads each file
+of the user. It runs `anima-daemon local-thread-mcp` with the credential of a different thread and starts a child
+with the mode and the folder of that thread. A start is a call of the person on the runner socket (R-315), so this
+gets around that guard. Precondition not measured on each system: the sandbox lets it connect to a Unix socket. The
+integration tests call the adapter from the test process, not from below the program, and the broker answers them.
+
+Correction: not built. A check of the ancestry of the peer (`SO_PEERCRED`, `LOCAL_PEERPID`, the process of the program
+from the holder, the table of `ps` with start times) is feasible on Linux and macOS; the record of the read gives the
+work. Decision: OD-THR162 of agent-threads.md.
+
+State: Accepted by R-874 (OD-THR162, option C): an agent of the same user is trusted as the user (R-292).
+
+### SF-527: The check of a file waits on a pipe and reads a second name. Low
+
+Requirements: THR-202.
+
+What it is: the check opened the file with a blocking `open` after a check of its real path. A pipe waits with no
+end, and the timeout of 30 seconds does not end the thread of the blocking pool. A hard link to a file outside has a
+real path inside. A link swapped in after the check led outside.
+
+Where: `crates/daemon/src/threads/runner/tree_tools/checks.rs` (`file_holds`).
+
+Effect, and who can cause it: a child, on a path that the brief names. One thread of the runner for each such check;
+after 512 each blocking task of the runner waits. A file outside gives only whether it holds the text of the parent.
+Proof: `th84s_a_pipe_in_the_folder_of_the_child_never_stops_the_check` (no end in 5 seconds) and
+`th84s_a_second_name_of_a_file_outside_the_folder_is_not_read` (`Passed`).
+
+Correction (built): `O_NONBLOCK` and `O_NOCTTY`; only a regular file with one name whose opened path is inside the
+folder is read.
+
+State: Fixed by commit 0d16d6434.
+
+### SF-526: A check of a branch reads refs that the child can move. Low
+
+Requirements: THR-202.
+
+What it is: "merged into" and "after the base" read `refs/heads` and `refs/remotes` of the repository of the person,
+which the worktree of the child shares. A child with a shell moves them (`git update-ref`), and the check passes.
+
+Where: `crates/daemon/src/threads/git/status.rs` (`Engine::fact`).
+
+Effect: "done (checked)" says what the refs of this computer said at the check, not what a forge merged. No
+argument injection: the names pass `branch_ok`, and only commit IDs reach `git`, after `--end-of-options`.
+
+Correction: not built; the runner does not read the forge.
+
+State: Open.
+
+## The security read of the import of bots (task TH224, 2026-12-11)
+
+A separate reviewer agent read the import of bots of TH222 and the import side of TH225 at commit 0181eeb82 of `dev`, and proved each finding with a test or a probe. The record of the read, with the threat model and the two findings of severity Info, is [th224-security-read.md](research/bots/th224-security-read.md). The corrections are commits 976cb01ad and 6e3f44c38 (R-842) on the branch `bots/th224-import-security-read`. Each entry is Open; only the operator closes one.
+
+### SF-504: A list of many empty jobs or schedules copied the soul of a profile into each one before the limit of drafts held. High
+
+Requirements: THR-292; finding 1 of the read of TH224.
+
+What it is: the reader of a Hermes profile or an OpenClaw workspace made one draft for each job of `cron/jobs.json` with the text of `SOUL.md` in it, and the reader of an Orca package one for each schedule, before the limit of 200 drafts held.
+
+Where: `crates/hub/src/fleet/bots/import/readers/profile.rs`, `readers/orca.rs`, `import.rs`.
+
+Effect, and who can cause it: any token of read scope, also an API key, with files; with a repository or a link, also an account that can push such a file to a repository that the hub reads. Effect: 85,000 jobs `{}` fit in 256 KiB, and with a soul of 256 KiB one request holds about 22 GB, so the hub runs out of memory.
+
+Correction: a reader takes at most 200 jobs, schedules or suggested events of one file, and skips the rest with "more jobs than one import gives". Test: `th224_a_list_of_many_jobs_gives_at_most_the_drafts_of_one_import`.
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-505: An API key reads the Markdown of any repository of the hub through the import, which `codeFile` refuses to it. Medium
+
+Requirements: PRJ-033, K-E1 Section 13.5, D-23; THR-292; finding 2 of the read of TH224.
+
+What it is: `botImportPreview` takes any token of read scope (K1). With `link`, the hub reads the file that the link names, at any ref, and the reader of an agent file copies the body of a `.md` file into the instructions of the draft, up to 20,000 characters. `codeFile` refuses an API key, because a file of code can hold a secret that the hub does not look for.
+
+Where: `crates/hub/src/fleet/bots/graphql/import.rs`, `crates/hub/src/fleet/bots/import/fetch.rs`, `contracts/schema.graphql` (`botImportPreview`).
+
+Effect, and who can cause it: the holder of an API key of read scope, also an AI agent through MCP (which cuts the instructions to 500 characters). Effect: it reads each Markdown file of each repository that the GitHub App of the hub reads, also a private one. A probe test with a read key got FORBIDDEN from `codeFile` and the whole text of the same file from `botImportPreview`.
+
+Correction: R-842 (OD-THR161, option "Agent folders only"). With `repositoryId` or `link`, an API key reads only the agent folder of the source and a file of the source directly in it, or a folder or a fixed file of a profile or a package, and no Anima bot file; else FORBIDDEN, before the repository is looked up or anything is fetched (`Source::key_may_read`). A login, browser or command-line token reads each path, as `codeFile` lets it. Tests: `r_importfolders_an_api_key_reads_only_the_agent_folder_of_its_source` (`tests/it/bots/import.rs`) and `r_importfolders_an_api_key_reads_only_the_folder_of_an_agent_or_a_workflow` and `r_importfolders_an_api_key_reads_only_the_fixed_files_of_a_profile_or_a_package` (`import/tests/link.rs`).
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 6e3f44c38.
+
+### SF-503: The client sent files whose names may hold a secret to the hub in an import. Medium
+
+Requirements: THR-292, LOG-007; finding 3 of the read of TH224.
+
+What it is: the client left out only `.env*`, `*.pem` and `*.key` from a chosen folder; the hub and the `anima` command also leave out `auth*.json`, a name with `token` or `credential`, and each file under `credentials/`, `sessions/` or `vault/`. Hermes keeps its keys in `auth.json` beside `SOUL.md`.
+
+Where: `apps/client/src/lib/code/bots/import/sources.ts` (`pickFiles`).
+
+Effect, and who can cause it: the person, who chooses the folder of a profile as the review asks. Effect: the secret leaves the computer in the body of a request; the hub skips the file by name, so no value comes back.
+
+Correction: the client uses the rule of the hub and of the command. Test: `TH224: a file that the hub never reads for a secret in its name never leaves this computer either` (`import.test.ts`).
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-506: The names that stay behind were deduplicated in quadratic time with no limit. Low
+
+Requirements: THR-292; finding 4 of the read of TH224.
+
+What it is: each name that stays behind was compared with each earlier name, and the list had no limit.
+
+Where: `crates/hub/src/fleet/bots/import.rs` (`finish`), `readers/workflow.rs` (`secret_names`).
+
+Effect, and who can cause it: any token of read scope. Effect: a file of 256 KiB with about 25,000 keys takes 0.3 seconds of the thread of the request in a release build and gives 25,000 names; three such files in one request take about 1 second.
+
+Correction: a set keeps the deduplication linear, and a draft names at most 100 fields, then "more fields". Test: `th224_the_fields_that_stay_behind_are_capped`.
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-507: "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low
+
+Requirements: THR-292; finding 5 of the read of TH224.
+
+What it is: a field name with separators and short runs, such as a UUID, passed the rule of a name; a schedule that does not fit was shown as text when it held only letters, digits and `*/,-:=;`.
+
+Where: `crates/hub/src/fleet/bots/import/names.rs` (`field`), `import/timing.rs` (`left_out`).
+
+Effect, and who can cause it: the author of a file, by mistake. Effect: the value goes back to the person who sent the file, in the review.
+
+Correction: a field name with more than 8 digits is "a field with an unusual name"; a schedule with a run of more than 12 letters and digits is named only as `schedule`. Test: `th224_a_value_where_a_name_or_a_schedule_goes_is_not_shown`.
+
+State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
 
 ## Closed
 

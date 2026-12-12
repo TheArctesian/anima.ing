@@ -133,6 +133,12 @@ fn scheduled(value: &Value) -> Option<Schedule> {
                 .collect();
             let words: Vec<&str> = (days?.iter()).map(|day| &day.as_str()[..3]).collect();
             let (hour, minute) = time.split_once(':')?;
+            let clock = |part: &str| {
+                (1..=2).contains(&part.len()) && part.bytes().all(|b| b.is_ascii_digit())
+            };
+            if !(clock(hour) && clock(minute)) {
+                return None;
+            }
             format!("{minute} {hour} * * {}", words.join(","))
         }
         (None, Some(hours)) => format!("every {}h", hours.as_u64()?),

@@ -1,4 +1,6 @@
 //! Inventory probing and telemetry sampling have independent clocks and task lifetimes.
+#[cfg(target_os = "linux")]
+pub(super) mod containers;
 use crate::{
     push::Event,
     readers::{self, Platform, Source, container::Container, gpu},

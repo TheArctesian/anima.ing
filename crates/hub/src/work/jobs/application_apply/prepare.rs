@@ -7,7 +7,11 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use super::{ApplicationFiles, application_files, checked, hash, seal, wanted, watch};
-use crate::work::jobs::{Asker, Error, Job, hosting, queued, store, trail};
+use crate::work::jobs::{
+    Asker, Error, Job, hosting, queued,
+    repository_source::{self, RepositoryApply},
+    store, trail,
+};
 use crate::{
     fleet::{credentials::Vault, events::ActorKind},
     ids::DeviceId,
@@ -56,6 +60,15 @@ impl PreparedApplicationApply {
         asker: Asker,
         now: DateTime<Utc>,
     ) -> Result<Job, Error> {
+        self.enqueue_with_source(conn, (asker, None), now).await
+    }
+
+    pub(super) async fn enqueue_with_source(
+        self,
+        conn: &mut PgConnection,
+        (asker, source): (Asker, Option<RepositoryApply<'_>>),
+        now: DateTime<Utc>,
+    ) -> Result<Job, Error> {
         let Self {
             job,
             application,
@@ -76,6 +89,11 @@ impl PreparedApplicationApply {
         store::insert(conn, &job, None).await?;
         store::history::binding::stamp(conn, &job, (application, device)).await?;
         store::configuration::stamp(conn, &job, (application, device)).await?;
+        if repository_source::ENABLED
+            && let Some(source) = source
+        {
+            repository_source::stamp(conn, job.id, device, source).await?;
+        }
         for (purpose, sealed) in sealed {
             application_files::insert(conn, job.id, purpose, &sealed).await?;
         }

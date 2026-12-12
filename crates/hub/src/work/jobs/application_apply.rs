@@ -18,7 +18,10 @@ use crate::{
     ids::{DeviceId, JobId},
 };
 
-use super::{Asker, Error, Job, NewJob, Queue, State, Target, ended, store, trail};
+use super::{
+    Asker, Error, Job, NewJob, Queue, State, Target, ended, repository_source::RepositoryApply,
+    store, trail,
+};
 use store::application_files;
 
 pub(super) mod failed;
@@ -51,6 +54,31 @@ pub async fn enqueue_application_apply(
     files: ApplicationFiles,
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<Job, Error> {
+    operator(&asker)?;
+    enqueue(
+        (queue, vault),
+        (application, device, pull, keep),
+        (files, None),
+        (asker, now),
+    )
+    .await
+}
+
+/// Queue bytes selected and fetched by Projects. An absent asker denotes the existing AUTO poller.
+pub(in crate::work) async fn enqueue_repository_apply(
+    queue: (Queue<'_>, &Vault),
+    target: (Uuid, DeviceId, bool, bool),
+    files: (ApplicationFiles, Option<RepositoryApply<'_>>),
+    (asker, now): (Option<Asker>, DateTime<Utc>),
+) -> Result<Job, Error> {
+    if let Some(asker) = &asker {
+        operator(asker)?;
+    }
+    let asker = asker.unwrap_or_else(|| (Operator::hub(), trail::HUB_ADDRESS));
+    enqueue(queue, target, files, (asker, now)).await
+}
+
+fn operator(asker: &Asker) -> Result<(), Error> {
     let actor = &asker.0.actor;
     if actor.kind() != ActorKind::User
         || !matches!(actor.token(), Some(TokenKind::Login | TokenKind::Browser))
@@ -59,35 +87,7 @@ pub async fn enqueue_application_apply(
             "a Compose file requires an operator session",
         ));
     }
-    enqueue(
-        (queue, vault),
-        (application, device, pull, keep),
-        files,
-        (asker, now),
-    )
-    .await
-}
-
-/// Queue the files of an application whose source an operator set to follow a branch by
-/// itself (task H23, R-214): the hub is the asker, from its own address. Only the poller of
-/// the application sources calls it, for the exact commit it read and checked.
-///
-/// # Errors
-/// As [`enqueue_application_apply`], less the check of the operator session.
-pub async fn enqueue_followed_apply(
-    (queue, vault): (Queue<'_>, &Vault),
-    (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
-    files: ApplicationFiles,
-    now: DateTime<Utc>,
-) -> Result<Job, Error> {
-    let asker = (Operator::hub(), trail::HUB_ADDRESS);
-    enqueue(
-        (queue, vault),
-        (application, device, pull, keep),
-        files,
-        (asker, now),
-    )
-    .await
+    Ok(())
 }
 
 /// Whether `application` is bound to `device`: `false` once a removal of it ended well.
@@ -118,17 +118,21 @@ pub(in crate::work) async fn lock_application_binding(
 async fn enqueue(
     (queue, vault): (Queue<'_>, &Vault),
     (application, device, pull, keep): (Uuid, DeviceId, bool, bool),
-    files: ApplicationFiles,
+    (files, source): (ApplicationFiles, Option<RepositoryApply<'_>>),
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<Job, Error> {
     let prepared =
         prepare_application_apply(vault, (application, device, pull, keep), files, now).await?;
     let mut tx = queue.db.begin().await?;
-    let outcome = prepared.enqueue_in(&mut tx, asker, now).await;
+    let outcome = prepared
+        .enqueue_with_source(&mut tx, (asker, source), now)
+        .await;
     ended(tx, outcome).await
 }
 
-async fn checked(files: ApplicationFiles) -> Result<(ApplicationFiles, Published), Error> {
+pub(in crate::work::jobs) async fn checked(
+    files: ApplicationFiles,
+) -> Result<(ApplicationFiles, Published), Error> {
     let compose_len = files.compose.expose().len();
     let environment_len = files
         .environment
@@ -162,7 +166,7 @@ fn utf8(value: &Secret) -> Result<&str, Error> {
         .map_err(|_| Error::Invalid("an application file must be UTF-8"))
 }
 
-fn hash(value: &Secret) -> String {
+pub(in crate::work::jobs) fn hash(value: &Secret) -> String {
     use std::fmt::Write as _;
     let mut text = String::with_capacity(64);
     for byte in Sha256::digest(value.expose()) {
@@ -196,7 +200,7 @@ fn wanted(device: DeviceId, parameters: &ApplicationApply) -> Result<NewJob, Err
     })
 }
 
-fn seal(
+pub(in crate::work::jobs) fn seal(
     vault: &Vault,
     job: JobId,
     device: DeviceId,
@@ -222,41 +226,45 @@ fn context(job: JobId, device: DeviceId, purpose: &str) -> Vec<u8> {
     format!("jobs.application_files:{job}:{device}:{purpose}").into_bytes()
 }
 
+/// Whether this exact job's file release must lock the device's current K8 credential.
+pub(crate) async fn catalogue_file_requires_enrollment(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    request: &SecretRequest,
+) -> Result<bool, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM jobs.jobs WHERE id = $1 AND machine_id = $2 AND device_id = $2
+                        AND work_type = 'catalogue_override_apply' AND attempt = $3
+                        AND state IN ('preparing', 'running') AND stop_reason IS NULL
+                        AND $4 = ANY(secrets))",
+    )
+    .bind(JobId::from(request.id))
+    .bind(device)
+    .bind(i64::from(request.attempt))
+    .bind(&request.purpose)
+    .fetch_one(conn)
+    .await?)
+}
+
 /// Consume one declared input of the authenticated daemon's current apply.
-///
-/// # Errors
-/// A database, audit or sealing failure prevents releasing the file.
-pub async fn take_application_file(
-    (queue, vault, clock): (Queue<'_>, &Vault, &dyn Clock),
-    (device, client): (DeviceId, ClientAddr),
+/// The caller commits only while the returned release deadline is still current.
+pub(crate) async fn take_application_file(
+    conn: &mut PgConnection,
+    (vault, clock): (&Vault, &dyn Clock),
+    (device, client, enrollment): (DeviceId, ClientAddr, Option<DateTime<Utc>>),
     request: &SecretRequest,
 ) -> Result<Option<ReleasedApplicationFile>, Error> {
     if !matches!(request.purpose.as_str(), COMPOSE_FILE | ENVIRONMENT_FILE) {
         return Ok(None);
     }
-    let mut tx = queue.db.begin().await?;
-    let outcome = take(&mut tx, (vault, clock), (device, client), request).await;
-    if let Ok(Some(file)) = &outcome
-        && clock.now() >= file.expires_at
-    {
-        tx.rollback().await?;
-        return Ok(None);
-    }
-    ended(tx, outcome).await
-}
-
-async fn take(
-    conn: &mut PgConnection,
-    (vault, clock): (&Vault, &dyn Clock),
-    (device, client): (DeviceId, ClientAddr),
-    request: &SecretRequest,
-) -> Result<Option<ReleasedApplicationFile>, Error> {
     let id = JobId::from(request.id);
     let Some(job) = store::job_locked(conn, id).await? else {
         return Ok(None);
     };
-    if job.asked.work_type != WorkType::ApplicationApply
-        || job.asked.machine != Some(device)
+    if !matches!(
+        job.asked.work_type,
+        WorkType::ApplicationApply | WorkType::CatalogueOverrideApply
+    ) || job.asked.machine != Some(device)
         || job.holder != Some(device)
         || job.attempt != request.attempt
         || job.stop.is_some()
@@ -265,14 +273,28 @@ async fn take(
     {
         return Ok(None);
     }
-    let parameters: ApplicationApply =
-        serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
-    if !application_files::bound(conn, parameters.application, device).await? {
-        return Ok(None);
-    }
-    let Some(expires_at) = expires(&job, clock.now()) else {
+    let now = clock.now();
+    let Some(lease) = expires(&job, now) else {
         return Ok(None);
     };
+    let (application, expires_at) = if job.asked.work_type == WorkType::CatalogueOverrideApply {
+        let Some(enrollment) = enrollment.filter(|end| now < *end) else {
+            return Ok(None);
+        };
+        let Some((application, deadline)) =
+            super::catalogue_overrides::locks_file(conn, &job, now).await?
+        else {
+            return Ok(None);
+        };
+        (application, deadline.min(lease).min(enrollment))
+    } else {
+        let parameters: ApplicationApply =
+            serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
+        (parameters.application, lease)
+    };
+    if !application_files::bound(conn, application, device).await? || clock.now() >= expires_at {
+        return Ok(None);
+    }
     let Some(sealed) = application_files::take(conn, id, &request.purpose).await? else {
         return Ok(None);
     };

@@ -5,7 +5,7 @@
 | Document | K1 and K10 Hosting additions under CON-001 |
 | Version | 1.1 |
 | Date | 2026-12-11 |
-| Status | Approved by the operator in R-831, R-830, R-832 and R-NEW-hostingwildcardpreview. Hosting action executors and Cloudflare credential scope evidence need the reviews below. |
+| Status | Approved by the operator in R-831, R-830, R-832 and R-870. Hosting action executors and Cloudflare credential scope evidence need the reviews below. |
 
 ## H65 operator handoff
 
@@ -53,7 +53,7 @@ and receipt. The separate browser review owns the restricted handoff.
 
 ## H77 managed apply recovery
 
-R-NEW-hostingapplyrecovery approves this additional K1 read. The existing
+R-860 approves this additional K1 read. The existing
 known-ID apply read and the H58 per-device feed keep their current contract.
 
 ```graphql
@@ -207,7 +207,7 @@ certificate.
 ## H117 manual wildcard preview, revision 1
 
 The operator approved revision 1 on 2026-12-11 under CON-001 and R-815.
-See R-NEW-hostingwildcardpreview. Only the read-only manual preview is approved.
+See R-870. Only the read-only manual preview is approved.
 
 Use H115/H116 authority. The connection owner must match the caller's operator ID.
 A write API key must have `HOSTING_DOMAIN_REQUEST` and be the exact requester

@@ -4,6 +4,7 @@ use graphql_parser::{parse_query, query};
 use serde_json::json;
 
 use super::{ADDRESS, API_KEY, Desk, anima, assert_protocol_only, data, hub};
+use crate::kit::fake_hub::FakeHub;
 
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
 const OTHER: &str = "0190a000-0000-7000-8002-000000000003";
@@ -61,6 +62,10 @@ async fn h102_cli_and_mcp_agree_on_exact_machine_alias_and_off_host_boundary() {
     assert!(!result.to_string().contains(SECRET_CANARY));
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
+    assert_endpoint_requests(&hub);
+}
+
+fn assert_endpoint_requests(hub: &FakeHub) {
     let sent: Vec<_> = hub
         .seen()
         .into_iter()

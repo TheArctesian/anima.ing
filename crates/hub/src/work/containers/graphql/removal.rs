@@ -82,7 +82,7 @@ impl TryFrom<Job> for ApplicationRemoveRequest {
             .map(|parts| RemovedParts {
                 containers: counted(parts.containers),
                 networks: counted(parts.networks),
-                volumes: parts.volumes.map(counted),
+                volumes: parts.volumes.filter(|_| parameters.volumes).map(counted),
                 images: parts.images.map(counted),
             });
         Ok(Self {

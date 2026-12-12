@@ -4,6 +4,7 @@
 pub mod documents;
 pub mod install;
 pub mod list;
+pub(crate) mod overrides;
 pub(crate) mod plan;
 pub mod profiles;
 pub mod show;
@@ -24,6 +25,10 @@ pub enum CatalogueCommand {
     Show(show::ShowArgs),
     /// Read an advisory Catalogue plan for one exact machine. Queues no work.
     Plan(plan::Args),
+    /// Prepare a typed override plan for exact operator review.
+    Apply(overrides::ApplyArgs),
+    /// Read this credential's exact override request and its scoped result.
+    OverrideStatus(overrides::StatusArgs),
     /// Install one entry on a device with operator authority, or prepare its default install for review.
     Install(install::InstallArgs),
     /// List the GPU hardware profiles of Anima OS: name, vendor, PCI vendor, the firmware
@@ -42,6 +47,8 @@ impl CatalogueCommand {
             Self::List(args) => args.run(invocation).await,
             Self::Show(args) => args.run(invocation).await,
             Self::Plan(args) => args.run(invocation).await,
+            Self::Apply(args) => args.run(invocation).await,
+            Self::OverrideStatus(args) => args.run(invocation).await,
             Self::Install(args) => args.run(invocation).await,
             Self::Profiles(args) => args.run(invocation).await,
         }

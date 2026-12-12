@@ -4,7 +4,7 @@
 | --- | --- |
 | Document | Additive K1 and Hub persistence amendment for H82 under CON-001 |
 | Date | December 11, 2026 |
-| Status | Exact scoped history contract and disposable implementation approved in [R-NEW-hostinghistoryscope](../docs/rulings.md#r-new-hostinghistoryscope--scoped-agent-application-history). |
+| Status | Exact scoped history contract and disposable implementation approved in [R-864](../docs/rulings.md#r-new-hostinghistoryscope--scoped-agent-application-history). |
 | Source reviewed | H82 `567353e58`, H65 `0804fedb7`, the H20 history store and managed apply/removal lifecycle |
 
 An operator may opt one credential into application history with one to eight exact currently managed application/device pairs, each with an expiry. The grant belongs to that credential and the current installation binding at issuance. It cannot follow a move, a reinstall on the same machine, a recycled name or a retained volume. Only the bounded summary below is available to the holder. H65 continues to show an authenticated requester its own separately authorized operation receipt.

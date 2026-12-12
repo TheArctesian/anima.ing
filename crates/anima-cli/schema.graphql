@@ -106,7 +106,11 @@ enum KeyPermission {
   HOSTING_ROUTE_REMOVAL_REQUEST
   "Read scoped history for verified application installations (H82)."
   APPLICATION_HISTORY
+  "Prepare and follow this key's own Catalogue override requests (H75)."
+  CATALOGUE_OVERRIDE_REQUEST
   APPLICATION_CONFIGURATION
+  "Read the thresholds of exactly one opted-in disposable device (H125)."
+  DEVICE_THRESHOLD_REQUEST
 }
 
 input ApplicationHistoryScopeInput {
@@ -320,9 +324,125 @@ input ApiKeyInput {
   "Exact verified applications and machines for an opted-in agent key (H82)."
   applicationHistory: [ApplicationHistoryScopeInput!]
   applicationConfiguration: [ApplicationConfigurationScopeInput!]
+  deviceThresholdScope: DeviceThresholdScopeInput
   "Required; at most one year from now (D-23)."
   expiresAt: DateTime!
 }
+
+input DeviceThresholdScopeInput {
+  deviceId: ID!
+  expiresAt: DateTime!
+}
+
+enum DeviceThresholdMetric {
+  CPU
+  MEMORY
+}
+
+enum DeviceThresholdEvidenceState {
+  UNKNOWN
+  STALE
+  ABOVE
+  BELOW
+  MIXED
+}
+
+type DeviceThresholdEvidence {
+  state: DeviceThresholdEvidenceState!
+  windowEnd: DateTime
+  observedAt: DateTime
+  expectedSlots: Int!
+  observedSlots: Int!
+  minuteMeansPercent: [Float]!
+}
+
+type DeviceThresholdIncident {
+  id: ID!
+  openedWindowEnd: DateTime!
+}
+
+type DeviceThresholdAlert {
+  id: ID!
+  revision: ID!
+  metric: DeviceThresholdMetric!
+  thresholdBasisPoints: Int!
+  evidence: DeviceThresholdEvidence!
+  incident: DeviceThresholdIncident
+  muteUntil: DateTime
+  deliveryMuted: Boolean!
+}
+
+enum DeviceThresholdOperation {
+  CREATE
+  UPDATE
+  MUTE
+  CLEAR_MUTE
+}
+
+enum DeviceThresholdRequestState {
+  PENDING
+  APPROVED
+  EXPIRED
+  INELIGIBLE
+}
+
+type DeviceThresholdRequest {
+  id: ID!
+  deviceId: ID!
+  ruleId: ID
+  ruleRevision: ID
+  revision: ID!
+  operation: DeviceThresholdOperation!
+  state: DeviceThresholdRequestState!
+  expiresAt: DateTime!
+}
+
+type DeviceThresholdReview {
+  request: DeviceThresholdRequest!
+  metric: DeviceThresholdMetric
+  previousThresholdBasisPoints: Int
+  proposedThresholdBasisPoints: Int
+  previousMuteUntil: DateTime
+  proposedMuteUntil: DateTime
+  destinationIds: [ID!]!
+  approvalIntent: String
+}
+
+input DeviceThresholdExactRuleInput {
+  ruleId: ID!
+  expectedRevision: ID!
+}
+
+input DeviceThresholdCreateInput {
+  metric: DeviceThresholdMetric!
+  thresholdBasisPoints: Int!
+  destinationIds: [ID!]!
+}
+
+input DeviceThresholdUpdateInput {
+  rule: DeviceThresholdExactRuleInput!
+  thresholdBasisPoints: Int!
+  destinationIds: [ID!]!
+}
+
+input DeviceThresholdMuteInput {
+  rule: DeviceThresholdExactRuleInput!
+  until: DateTime!
+}
+
+input DeviceThresholdChangeInput @oneOf {
+  create: DeviceThresholdCreateInput
+  update: DeviceThresholdUpdateInput
+  mute: DeviceThresholdMuteInput
+  clearMute: DeviceThresholdExactRuleInput
+}
+
+input DeviceThresholdProposalInput {
+  deviceId: ID!
+  requestId: ID!
+  change: DeviceThresholdChangeInput!
+}
+
 
 # ---------------------------------------------------------------- devices (WP-06)
 
@@ -1449,6 +1569,11 @@ input ApplicationApplyInput {
   keepPrevious: Boolean! = true
 }
 
+type AppliedSource {
+  commit: String!
+  settledAt: DateTime!
+}
+
 """
 What the hub does when the followed branch of an application source moves (task H23, R-760): PINNED, the
 application stays at its commit; REVIEW, a newer commit waits as pending until the operator applies it; AUTO, a newer
@@ -1680,6 +1805,7 @@ type ContainerActionRequest {
 type Container {
   "The full identifier of Docker: 64 hexadecimal characters."
   id: String!
+  use: ContainerUse
   "The daemon recently advertised container actions on this device."
   actionsAvailable: Boolean!
   "A completed apply on the device matches the project and its Docker-reported Compose paths."
@@ -1708,6 +1834,13 @@ type Container {
   composeAdoptedWorkingDir: String
   "The Compose files recorded at the adoption, paths on the device; empty when the project is not adopted. Text from the machine."
   composeAdoptedFiles: [String!]!
+}
+
+type ContainerUse {
+  cpuPercent: Float
+  memoryBytes: Float!
+  memoryLimitBytes: Float
+  at: DateTime!
 }
 
 "The health check that Docker runs in a container."
@@ -2408,9 +2541,244 @@ type CatalogueEntry {
   composeFile: String!
   "The names of the variables of the environment file of the entry, in its order. Never a value."
   environmentVariables: [String!]!
+  "Recipe-approved settings for separate Catalogue override review."
+  overrideSlots: [CatalogueOverrideSlot!]!
+}
+
+# Catalogue overrides (H75, catalogue-overrides.md).
+
+enum CatalogueOverrideKind {
+  PUBLISHED_PORT
+  ENVIRONMENT_BOOLEAN
+  ENVIRONMENT_INTEGER
+  ENVIRONMENT_CHOICE
+}
+
+type CatalogueOverrideChoice {
+  id: String!
+  label: String!
+}
+
+type CatalogueOverrideSlot {
+  id: String!
+  label: String!
+  kind: CatalogueOverrideKind!
+  default: CatalogueOverrideValue!
+  minimum: Int
+  maximum: Int
+  choices: [CatalogueOverrideChoice!]!
+}
+
+input CatalogueOverrideValueInput @oneOf {
+  publishedPort: Int
+  environmentBoolean: Boolean
+  environmentInteger: Int
+  environmentChoice: String
+}
+
+input CatalogueOverrideChangeInput {
+  slot: String!
+  value: CatalogueOverrideValueInput!
+}
+
+input CatalogueOverrideProposalInput {
+  entryId: String!
+  recipeRevision: String!
+  deviceId: ID!
+  changes: [CatalogueOverrideChangeInput!]!
+}
+
+enum CatalogueOverridePortProtocol {
+  TCP
+}
+
+enum CatalogueOverrideBindScope {
+  LOOPBACK_IPV4
+}
+
+type CatalogueOverridePortValue {
+  service: String!
+  publishedPort: Int!
+  containerPort: Int!
+  protocol: CatalogueOverridePortProtocol!
+  bindScope: CatalogueOverrideBindScope!
+}
+
+type CatalogueOverrideBooleanValue {
+  enabled: Boolean!
+}
+
+type CatalogueOverrideIntegerValue {
+  number: Int!
+}
+
+type CatalogueOverrideChoiceValue {
+  choice: String!
+}
+
+union CatalogueOverrideValue =
+    CatalogueOverridePortValue
+  | CatalogueOverrideBooleanValue
+  | CatalogueOverrideIntegerValue
+  | CatalogueOverrideChoiceValue
+
+type CatalogueOverrideChange {
+  slot: String!
+  label: String!
+  default: CatalogueOverrideValue!
+  effective: CatalogueOverrideValue!
+}
+
+type CatalogueOverridePlan {
+  digest: String!
+  entryId: String!
+  entryName: String!
+  entryVersion: String!
+  recipeRevision: String!
+  deviceId: ID!
+  deviceName: String!
+  imageDigests: [String!]!
+  effective: [CatalogueOverrideChange!]!
+  needsOpenToNetwork: Boolean!
+}
+
+enum CatalogueOverrideRequestState {
+  PENDING_REVIEW
+  EXPIRED
+  QUEUED
+}
+
+enum CatalogueOverrideAdmissionState {
+  NOT_CHECKED
+  CHECKING
+  CHECKED
+  REFUSED
+  UNAVAILABLE
+}
+
+enum CatalogueOverrideAdmissionReason {
+  UNSUPPORTED_MACHINE
+  STALE_REPORT
+  CHECK_EXPIRED
+  POLICY_CHANGED
+  MANAGEMENT_DISABLED
+  NETWORK_GRANT_REQUIRED
+  HOST_PORT_IN_USE
+  PROJECT_EXISTS
+  CAPACITY
+  INVENTORY_INCOMPLETE
+  PROBE_FAILED
+}
+
+type CatalogueOverrideAdmission {
+  state: CatalogueOverrideAdmissionState!
+  reason: CatalogueOverrideAdmissionReason
+  readAt: DateTime
+  expiresAt: DateTime
+}
+
+enum CatalogueOverrideOutcome {
+  CHECK_EXPIRED
+  POLICY_CHANGED
+  HOST_PORT_IN_USE
+  PROJECT_EXISTS
+  FILE_MISMATCH
+  ENGINE_START_REFUSED
+  APPLY_FAILED
+  OUTCOME_UNCONFIRMED
+}
+
+enum CatalogueOverrideHealth {
+  HEALTHY
+  UNHEALTHY
+  NO_CHECK
+  UNKNOWN
+}
+
+type CatalogueOverrideRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  state: CatalogueOverrideRequestState!
+  blocker: HostingReviewBlocker
+  reviewPath: String!
+  applicationId: ID!
+  plan: CatalogueOverridePlan!
+  admission: CatalogueOverrideAdmission!
+  jobId: ID
+  jobState: WorkJobState
+  outcome: CatalogueOverrideOutcome
+  health: CatalogueOverrideHealth
+}
+
+input CatalogueOverrideReviewInput {
+  id: ID!
+  revision: Int!
+}
+
+input CatalogueOverrideApprovalInput {
+  id: ID!
+  revision: Int!
+  planDigest: String!
+  totpCode: String!
+}
+
+input CatalogueOverridePreparationInput {
+  idempotencyKey: ID!
+  proposal: CatalogueOverrideProposalInput!
+  planDigest: String!
 }
 
 "One line of the log of a container: what it wrote to either output stream."
+enum ContainerFollowState {
+  PENDING
+  FOLLOWING
+  ENDED
+  UNAVAILABLE
+}
+
+enum ContainerFollowEnd {
+  STOPPED
+  EXPIRED
+  HOLDER_LOST
+  TARGET_LOST
+  SOURCE_RESET
+  UNAVAILABLE
+}
+
+enum ContainerFollowGapReason {
+  RETENTION
+  SOURCE_DROPPED
+  SOURCE_RESET
+}
+
+type ContainerFollowReceipt {
+  followId: ID!
+  deviceId: ID!
+  containerId: ID!
+  state: ContainerFollowState!
+  expiresAt: DateTime!
+  reason: ContainerFollowEnd
+}
+
+type ContainerFollowEntry {
+  sequence: String!
+  text: String!
+  cut: Boolean!
+}
+
+type ContainerFollowGap {
+  reason: ContainerFollowGapReason!
+  earliestSequence: String
+}
+
+type ContainerFollowPage {
+  receipt: ContainerFollowReceipt!
+  entries: [ContainerFollowEntry!]!
+  gap: ContainerFollowGap
+  nextCursor: String
+}
+
 type ContainerLogLine {
   "When Docker took the line; null when the line has no time."
   at: DateTime
@@ -5531,9 +5899,9 @@ input BotImportFile {
 input BotImportInput {
   source: BotImportSource!
   files: [BotImportFile!]! = []
-  "The hub reads .github/workflows/ (GITHUB_WORKFLOW) or the agent folder of the source at the default branch through its GitHub App."
+  "The hub reads .github/workflows/ (GITHUB_WORKFLOW) or the agent folder of the source at the default branch through its GitHub App. FORBIDDEN for an API key with ANIMA (R-842)."
   repositoryId: ID
-  "A file or folder of a repository that the GitHub App of the hub can read: https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>. Any other address is VALIDATION; the hub fetches no other host."
+  "A file or folder of a repository that the GitHub App of the hub can read: https://github.com/<owner>/<repo>/blob|tree/<ref>/<path>. Any other address is VALIDATION; the hub fetches no other host. For an API key, the path must be the agent folder of the source (.claude/agents, .codex/agents, .github/workflows, .grok/agents, .github/agents, .opencode/agents, at the root or under a folder) or a file of the source directly in it; for HERMES, OPENCLAW and ORCA a folder or one of their fixed files (SOUL.md, IDENTITY.md, cron/jobs.json, dev.orca.bot-sharing/bot.json); for ANIMA none. Else FORBIDDEN (R-842)."
   link: String
 }
 
@@ -5817,6 +6185,8 @@ type HostingRouteCheckRequest {
 }
 
 type Query {
+  """The exact operator's private follow receipt. Requires eligible operator credentials, never an API key or builder token."""
+  containerFollowStatus(requestId: ID!): ContainerFollowReceipt
   "Read a selected zone's manual ingress guidance and a scoped proposal."
   hostingDomainIngress(connectionId: ID!, requestId: ID): HostingDomainIngress
   hostingDomainWildcardPreview(connectionId: ID!, expectedIngressRevision: Int!): HostingDomainWildcardPreview
@@ -5852,7 +6222,7 @@ type Query {
   bot(id: ID!): Bot
   "What each trigger of one bot did, newest first (THR-277, THR-280). first is 1 to 100. NOT_FOUND for an unknown bot. Any token."
   botTriggers(bot: ID!, outcome: BotTriggerOutcome, first: Int! = 20, after: String): BotTriggerPage!
-  "NEW (R-800). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope. Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
+  "NEW (R-800). Reads the bot definitions of another app and gives drafts; it makes no bot and stores nothing (THR-292). Only an allowed field comes across; each other field is named in leftOut, never its value. Any token of read scope; with repositoryId or link, an API key reads only the folder or the fixed files of the source, else FORBIDDEN before anything is read (R-842). Command: `anima code bot import`. MCP: `anima_bot_import_preview`, only with repository or link, never with files (MCP-006)."
   botImportPreview(input: BotImportInput!): BotImportPreview!
   "NEW (R-800). One bot as an Anima bot file (format anima.bot/1, JSON): name, program, instructions, schedule and events. Never a sign-in, the askers, the place or the repository (THR-292). NOT_FOUND for an unknown bot. Any token. Command: `anima code bot export`."
   botExport(id: ID!): String!
@@ -5874,6 +6244,12 @@ type Query {
   sites: [Site!]!
   device(id: ID!): Device
   devices(filter: DeviceFilter, sort: DeviceSort = NAME, first: Int = 50, after: String): DeviceConnection!
+  "R-868. At most two current rule summaries for one exact disposable device. An opted-in Agent WRITE key also needs its active immutable device and profile grant. Select this as the sole operation root without fragments."
+  deviceThresholdAlerts(deviceId: ID!): [DeviceThresholdAlert!]!
+  "Only the still-authorized originating credential can read the exact request."
+  deviceThresholdChange(requestId: ID!): DeviceThresholdRequest!
+  "Review an exact disposable request from the independently signed-in same-origin Browser, never an API key."
+  deviceThresholdReview(requestId: ID!): DeviceThresholdReview!
   tags: [String!]!
 
   check(id: ID!): Check
@@ -5983,6 +6359,8 @@ type Query {
   applicationApply(id: ID!): ApplicationApplyRequest
   "Null when the application was not applied from a repository. Names only: open to a read key (task H23)."
   applicationSource(applicationId: ID!): ApplicationSource
+  "Last settled repository Apply for the exact device and current saved repository and path."
+  applicationAppliedSource(applicationId: ID!, deviceId: ID!): AppliedSource
   applicationApplyTargets: [ApplicationApplyTarget!]!
   "The managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first (HSE-025, R-825). At most 50."
   applicationApplies(deviceId: ID!): [ApplicationApplyRequest!]!
@@ -6023,6 +6401,12 @@ type Query {
   catalogueEntries: [CatalogueEntry!]!
   "The listed entry with this identifier; null when none is listed. Open to a read key."
   catalogueEntry(id: String!): CatalogueEntry
+  "Plan an exact reviewed Catalogue override without requesting machine work."
+  catalogueOverridePlan(input: CatalogueOverrideProposalInput!): CatalogueOverridePlan!
+  "Read the precise Catalogue override prepared by this credential."
+  catalogueOverrideRequest(id: ID!): CatalogueOverrideRequest
+  "Review one of this operator's Catalogue overrides in a signed-in browser, never an API key."
+  catalogueOverrideReview(id: ID!): CatalogueOverrideRequest
   "Each GPU hardware profile of Anima OS, in the order of os/profiles/default.nix (AOS-051). The hub reads the facts from its own program and reaches no machine and no network. Open to a read key."
   hardwareProfiles: [HardwareProfile!]!
 
@@ -6044,7 +6428,7 @@ type Query {
   hostingRouteReview(id: ID!): HostingRouteRequest
   """Read the exact route check prepared by the current credential."""
   hostingRouteCheckRequest(id: ID!): HostingRouteCheckRequest
-  """Review this operator's request through a separate same-origin browser session."""
+  """Review this operator's request through a separate same-origin browser session, never an API key."""
   hostingRouteCheckReview(id: ID!): HostingRouteCheckRequest
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
@@ -6137,6 +6521,12 @@ type Query {
 }
 
 type Mutation {
+  """Start a bounded operator-only follow. Requires eligible operator credentials, never an API key or builder token."""
+  startContainerFollow(deviceId: ID!, containerId: ID!, requestId: ID!, tail: Int!): ContainerFollowReceipt!
+  """Read the next bounded raw page through the fixed HTTP POST. Requires eligible operator credentials, never an API key or builder token."""
+  pageContainerFollow(followId: ID!, after: String): ContainerFollowPage
+  """Stop the exact operator's follow. Requires eligible operator credentials, never an API key or builder token."""
+  stopContainerFollow(followId: ID!): ContainerFollowReceipt
   "Prepare an exact manual ingress proposal from the Hub's configuration."
   prepareHostingDomainIngress(input: HostingDomainIngressInput!): HostingIngressProposal!
   "Record the exact manual ingress guidance approved by the Hub browser operator, never an API key."
@@ -6280,6 +6670,10 @@ type Mutation {
   signInBrowser(input: LoginInput!): BrowserSignIn!
   "Login or browser token only (D-23, R-100)."
   createApiKey(input: ApiKeyInput!): ApiKeyCreated!
+  "Record one inert disposable threshold proposal. This never changes a rule."
+  prepareDeviceThresholdChange(input: DeviceThresholdProposalInput!): DeviceThresholdRequest!
+  "Confirm one exact request from the independently signed-in same-origin Browser, never an API key."
+  approveDeviceThresholdChange(requestId: ID!, expectedRevision: ID!, approvalIntent: String!): DeviceThresholdRequest!
   "Login or browser token only (D-23, R-100)."
   revokeApiKey(id: ID!): ID!
   "Login or browser token only (INT-003, D-23, R-100). A new code makes the device's earlier unused codes useless."
@@ -6571,11 +6965,17 @@ type Mutation {
   prepareHostingRouteRemoval(input: HostingRouteRemovalInput!): HostingRouteRemovalRequest!
   "Approve the exact route removal with a fresh factor in a self-hosted browser, never an API key."
   approveHostingRouteRemoval(input: HostingRouteRemovalApproval!): HostingRouteRemovalRequest!
+  "Prepare one inert exact Catalogue override request for a separate browser review."
+  prepareCatalogueOverride(input: CatalogueOverridePreparationInput!): CatalogueOverrideRequest!
+  "Request one bounded machine admission check from the review browser, never an API key."
+  checkCatalogueOverrideAdmission(input: CatalogueOverrideReviewInput!): CatalogueOverrideRequest!
+  "Approve the exact checked plan with a fresh browser authenticator code, never an API key."
+  approveCatalogueOverride(input: CatalogueOverrideApprovalInput!): CatalogueOverrideRequest!
   "Approve the exact private route revision using a fresh authenticator code in a self-hosted browser, never an API key."
   approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
   """Prepare an exact request without resolving DNS or changing proof."""
   prepareHostingRouteCheck(routeId: ID!): HostingRouteCheckRequest!
-  """Approve one bounded check or return the existing result."""
+  """Approve one bounded check or return the existing result through a separate same-origin browser session, never an API key."""
   approveHostingRouteCheck(input: HostingRouteCheckApprovalInput!): HostingRouteCheckRequest!
 
   # The model library (compute plan L1-4; R-343)

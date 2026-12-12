@@ -37,13 +37,7 @@ impl Listed {
     /// and no other (SF-252).
     #[must_use]
     pub fn tested_with_its_images(&self) -> bool {
-        let MachineTest::Passed { digests, .. } = &self.entry.anima.last_test else {
-            return false;
-        };
-        let own = self.image_digests();
-        !own.is_empty()
-            && own.len() == digests.len()
-            && own.iter().zip(digests).all(|(a, b)| *a == b)
+        self.entry.tested_with_its_images()
     }
 
     /// The person who reviewed a generated entry, and the day (SF-255); `None`
@@ -59,9 +53,7 @@ impl Listed {
     /// The digest of each image, `sha256:` and 64 hexadecimal digits, in the order of the entry.
     #[must_use]
     pub fn image_digests(&self) -> Vec<&str> {
-        (self.entry.anima.images.iter())
-            .filter_map(|pinned| pinned.image.split_once('@').map(|(_, digest)| digest))
-            .collect()
+        self.entry.image_digests()
     }
 
     /// The ports on the network that the `network-port` marks name: the machine needs "Open to

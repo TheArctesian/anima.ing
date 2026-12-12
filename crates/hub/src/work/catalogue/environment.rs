@@ -5,8 +5,16 @@ use super::Listed;
 
 /// The Compose file and environment file of an install of this exact recipe.
 pub(crate) fn files_of(listed: &Listed) -> Result<(String, String), getrandom::Error> {
+    let environment = filled_environment(&listed.environment, &listed.entry.anima.generated)?;
+    Ok((listed.compose.clone(), environment))
+}
+
+pub(in crate::work) fn filled_environment(
+    example: &str,
+    generated: &[String],
+) -> Result<String, getrandom::Error> {
     let mut failed = None;
-    let environment = environment_file(&listed.environment, &listed.entry.anima.generated, || {
+    let environment = environment_file(example, generated, || {
         generated_value().unwrap_or_else(|error| {
             failed = Some(error);
             String::new()
@@ -15,7 +23,7 @@ pub(crate) fn files_of(listed: &Listed) -> Result<(String, String), getrandom::E
     if let Some(error) = failed {
         return Err(error);
     }
-    Ok((listed.compose.clone(), environment))
+    Ok(environment)
 }
 
 /// A new random value for a generated variable, in hexadecimal.

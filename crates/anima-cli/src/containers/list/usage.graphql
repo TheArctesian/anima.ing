@@ -1,0 +1,12 @@
+query ContainerUsageList($deviceId: ID!) {
+  containers(deviceId: $deviceId) {
+    id
+    name
+    usage: use {
+      cpuPercent
+      memoryBytes
+      memoryLimitBytes
+      at
+    }
+  }
+}

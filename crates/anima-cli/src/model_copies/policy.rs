@@ -1,4 +1,4 @@
-//! Last reported load and independent model_keep receipt, using read-only K1 fields (H100).
+//! Last reported load and independent `model_keep` receipt, using read-only K1 fields (H100).
 
 use serde::Serialize;
 

@@ -42,7 +42,7 @@ pub(super) async fn sign_in(
     wait(invocation, hub, code, start.interval).await
 }
 
-pub(super) fn show_code(
+pub(crate) fn show_code(
     invocation: &Invocation,
     web: bool,
     code: &str,

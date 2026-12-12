@@ -1,7 +1,10 @@
 use serde_json::{Value, json};
 
-use crate::kit::{Anima, fake_hub::data};
-use crate::mcp::session::{Desk, LOGIN_TOKEN, hub};
+use crate::kit::{
+    Anima,
+    fake_hub::{FakeHub, data},
+};
+use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, hub, hub_holding};
 
 use super::{DEVICE, structured};
 
@@ -77,6 +80,78 @@ async fn h77_cli_and_mcp_recover_the_same_operation_and_continuation() {
             .iter()
             .all(|call| !call.query.contains("log") && !call.query.contains("reason"))
     );
+}
+
+#[tokio::test]
+async fn h127_cli_and_mcp_keep_the_settled_handoff_identity_and_health() {
+    let hub = hub_holding(json!(["HOSTING_REQUEST"])).await;
+    let receipt = json!({
+        "operationId": "0190a000-0000-7000-8002-000000000005",
+        "requestId": "0190a000-0000-7000-8002-000000000006",
+        "applicationId": APPLICATION, "deviceId": DEVICE,
+        "queuedAt": "2026-12-11T18:00:00Z", "source": "HANDOFF",
+        "state": "DONE", "failure": null, "observedHealth": "HEALTHY"
+    });
+    hub.answer(
+        "HostingApplyRecovery",
+        data(json!({
+            "hostingApplyRecovery": {"rows": [receipt], "nextCursor": null}
+        })),
+    );
+    let command = Anima::new()
+        .with("ANIMA_TOKEN", API_KEY)
+        .run(&[
+            "containers",
+            "applies",
+            DEVICE,
+            "--recover",
+            "--application",
+            APPLICATION,
+            "--state",
+            "done",
+            "--source",
+            "handoff",
+            "--hub",
+            &hub.origin,
+            "--json",
+        ])
+        .await;
+    assert_eq!(command.code, 0, "{command:?}");
+    assert_eq!(command.json()["rows"][0], receipt);
+
+    let desk = Desk::new();
+    desk.save_permissions(&hub.origin, &json!({"read": "allow"}));
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
+    let response = session
+        .call(
+            TOOL,
+            json!({
+                "recover": true, "device": DEVICE, "application": APPLICATION,
+                "state": "done", "source": "handoff",
+            }),
+        )
+        .await;
+    assert_eq!(structured(&response), &command.json());
+    session.finish().await;
+    assert_scoped_handoff_reads(&hub);
+}
+
+fn assert_scoped_handoff_reads(hub: &FakeHub) {
+    let reads: Vec<_> = hub
+        .seen()
+        .into_iter()
+        .filter(|call| call.operation == "HostingApplyRecovery")
+        .collect();
+    assert_eq!(reads.len(), 2);
+    let bearer = format!("Bearer {API_KEY}");
+    for call in reads {
+        let input = &call.variables["input"];
+        assert_eq!(input["deviceId"], DEVICE);
+        assert_eq!(input["applicationId"], APPLICATION);
+        assert_eq!(input["state"], "DONE");
+        assert_eq!(input["source"], "HANDOFF");
+        assert_eq!(call.authorization.as_deref(), Some(bearer.as_str()));
+    }
 }
 
 #[tokio::test]

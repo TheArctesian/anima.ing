@@ -1,6 +1,7 @@
 //! H89 transports only fresh, scoped configuration from a negotiated signed settlement.
 
 mod fences;
+mod interoperability;
 
 use anima_hub::fleet::events::Actor;
 use chrono::TimeDelta;

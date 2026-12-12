@@ -5,7 +5,7 @@
 | Document | H109 K1 private pending-route handoff under CON-001 |
 | Version | 1.0 |
 | Date | 2026-12-11 |
-| Status | Approved by the operator in [R-NEW-hostingprivateroute](../docs/rulings.md#r-new-hostingprivateroute--review-a-pending-private-web-route). |
+| Status | Approved by the operator in [R-865](../docs/rulings.md#r-new-hostingprivateroute--review-a-pending-private-web-route). |
 
 ## Proposed operation and scoped receipt
 

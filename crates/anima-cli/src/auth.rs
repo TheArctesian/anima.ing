@@ -3,10 +3,10 @@
 
 pub mod adopt;
 mod adoption;
-mod device;
+pub(crate) mod device;
 pub mod documents;
 mod hosted;
-mod lock;
+pub(crate) mod lock;
 pub mod login;
 mod remote_link;
 mod sessions;

@@ -16,6 +16,8 @@
   import MachineWorkloads from './MachineWorkloads.svelte';
   import MachineReadiness from '../readiness/MachineReadiness.svelte';
   import VolumeList from '../storage/VolumeList.svelte';
+  import MachineThresholds from '../thresholds/MachineThresholds.svelte';
+  import type { thresholdApi } from '../thresholds/api';
   import HourTiles from './HourTiles.svelte';
   import MachineReport from './MachineReport.svelte';
   import type { MachinePageStore } from './page.svelte';
@@ -24,7 +26,12 @@
    * HSE-018: the Hosting page of one machine: its name, state and device page; Install here and Pull a model here; the
    * tiles of its last hour; then its applications, models, volumes and routes in the rows of their sections.
    */
-  const { store, adder, policy }: { store: MachinePageStore; adder: AddCalls; policy: ComputePolicyCalls } = $props();
+  const { store, adder, policy, thresholds }: {
+    store: MachinePageStore;
+    adder: AddCalls;
+    policy: ComputePolicyCalls;
+    thresholds?: ReturnType<typeof thresholdApi>;
+  } = $props();
   let picking = $state(false);
   let chosen = $state('');
   const sections = ['Applications', 'Models', 'Volumes', 'Routes'] as const;
@@ -54,6 +61,9 @@
   <MachineWorkloads {store} {sections} />
   <MachineReadiness {machine} {store} />
   <HourTiles {store} />
+  {#if thresholds}
+    {#key machine.id}<MachineThresholds deviceId={machine.id} calls={thresholds} />{/key}
+  {/if}
   {#key machine.id}<ComputePolicyPanel deviceId={machine.id} calls={policy} />{/key}
   {#each sections as title (title)}
     <section aria-labelledby="machine-{title.toLowerCase()}">
@@ -61,7 +71,7 @@
       {#if (title === 'Applications' || title === 'Volumes') && store.dockerSetupProblem !== null}
         <p class="section-note">{store.dockerSetupProblem}</p>
       {:else if title === 'Applications'}
-        <HostingList store={store.applications} showConnections showConfiguration oninstall={install} />
+        <HostingList canReadUsage store={store.applications} showConnections showConfiguration oninstall={install} onReadInventory={() => store.readDocker()} />
       {:else if title === 'Models'}
         <CopyList store={store.models} machineDetail />
       {:else if title === 'Volumes'}

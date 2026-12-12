@@ -3,6 +3,8 @@ use super::{
     idle_requester, json, operator_cookie, post, prepare_using, signed_in, start,
 };
 
+mod settlement;
+
 const RECOVER: &str = "query($input: HostingApplyRecoveryInput!) {
   hostingApplyRecovery(input: $input) {
     rows { operationId requestId applicationId deviceId queuedAt source state failure observedHealth }

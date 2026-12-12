@@ -63,7 +63,7 @@ fn refused() -> (StatusCode, Value) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_the_token_alone_or_with_another_devices_signature_gets_no_item_and_no_secret(
@@ -104,7 +104,7 @@ async fn w7_the_token_alone_or_with_another_devices_signature_gets_no_item_and_n
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_a_signed_request_sent_again_is_refused(pool: PgPool) {
@@ -130,7 +130,7 @@ async fn w7_a_signed_request_sent_again_is_refused(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn w7_a_daemon_with_no_confirmed_key_gets_no_item_and_no_secret(pool: PgPool) {

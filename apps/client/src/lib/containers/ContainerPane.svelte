@@ -4,6 +4,7 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ContainerDetailView from './detail/ContainerDetailView.svelte';
   import ContainerLogView from './log/ContainerLogView.svelte';
+  import ContainerFollowView from './log/ContainerFollowView.svelte';
   import { LINE_CHOICES, lineTime } from './rows';
   import type { ContainersStore } from './store.svelte';
 
@@ -12,6 +13,7 @@
    * It shows nothing while no container is selected.
    */
   const { store, name }: { store: ContainersStore; name: string } = $props();
+  let liveOpen = $state(false);
 
   const lineOptions = LINE_CHOICES.map((value) => ({ value, label: value }));
   const SHOWN = [
@@ -31,18 +33,27 @@
     <header class="bar">
       <div class="log-heading">
         <h3>Log of {name}</h3>
-        {#if store.logReadAt !== null}
+        {#if !liveOpen && store.logReadAt !== null}
           <p class="snapshot">Snapshot · up to {store.lines} lines · received <time datetime={store.logReadAt}>{lineTime(store.logReadAt)}</time></p>
         {/if}
       </div>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the log" onclick={() => { store.close(); }} />
       <div class="log-actions">
         <Segmented label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
-        <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
-        <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
+        {#if !liveOpen}
+          <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
+          <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
+        {/if}
       </div>
     </header>
-    {#if store.logStatus === 'failed'}
+    {#if store.liveFollow !== undefined && /^[a-f0-9]{64}$/.test(store.selected)}
+      {#key `${store.liveFollow.deviceId}:${store.selected}`}
+        <ContainerFollowView calls={store.liveFollow} container={store.selected} tail={Number(store.lines)} onactive={(active) => { liveOpen = active; }} />
+      {/key}
+    {/if}
+    {#if liveOpen}
+      <!-- The snapshot controls and live output are separate modes. -->
+    {:else if store.logStatus === 'failed'}
       <ErrorState message={store.logProblem} onRetry={() => void store.readLog()} />
     {:else if store.log !== null}
       {#if store.logStatus === 'loading'}
@@ -64,7 +75,7 @@
     {#if store.detailStatus === 'failed'}
       <ErrorState message={store.detailProblem} onRetry={() => void store.readDetail()} />
     {:else if store.detail !== null}
-      <ContainerDetailView detail={store.detail} />
+      <ContainerDetailView detail={store.detail} readAt={store.detailReadAt} />
     {:else}
       <p class="reading" role="status">Reading the details…</p>
     {/if}
@@ -108,6 +119,17 @@
     font-weight: var(--weight-medium);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .detail .bar {
+    flex-wrap: wrap;
+  }
+
+  .detail h3 {
+    flex: 1 1 12rem;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   /* The pane of the selected container is one raised card under the list, for its log and for its details (R-224). */

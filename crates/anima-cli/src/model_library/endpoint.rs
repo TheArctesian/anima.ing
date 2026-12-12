@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use super::documents::{ModelEndpoint, model_endpoint};
 use crate::{failure::Failure, hub::Hub, invocation::Invocation, output::Table};
+use model_endpoint::OperatingSystem::{IPADOS, LINUX, MACOS, WINDOWS};
 
 #[derive(Debug, clap::Args)]
 pub struct EndpointArgs {
@@ -105,7 +106,6 @@ pub(crate) async fn observe(
     if !exact && variants.is_empty() {
         return Err(absent("No matching canonical variant address."));
     }
-    use model_endpoint::OperatingSystem::{IPADOS, LINUX, MACOS, WINDOWS};
     let local_address = match device.os {
         MACOS | LINUX => LocalAddress::HostOnlyUnverified,
         WINDOWS | IPADOS => LocalAddress::UnsupportedPlatform,
