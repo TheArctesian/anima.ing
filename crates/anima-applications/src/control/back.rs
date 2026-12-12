@@ -1,12 +1,12 @@
 //! Run `application_back` on the authenticated owner socket (contract K10 Section 6.4.9): the
 //! check, the kept files, the start from the daemon, the plan, then the wait for health.
-use std::{io, os::unix::net::UnixStream, time::Instant};
+use std::{os::unix::net::UnixStream, time::Instant};
 
 use anima_applications_wire::Reply;
 
 use crate::{
     Inventory, PairFile, Records, Refusal,
-    execution::{Executor, Fault, hosting},
+    execution::{Executor, Fault},
     forms::project_of,
     settings::Machine,
     startup::Ready,
@@ -18,7 +18,7 @@ use crate::{
 };
 
 use super::{
-    apply::{health, observe, records},
+    apply::{health, observe, open_application, records},
     failed, refused, start_failed, wire,
 };
 
@@ -33,19 +33,10 @@ pub(super) fn run(
     authorized: impl Fn() -> bool,
 ) -> Reply {
     let paths = ready.paths();
-    if !hosting::available(paths) {
-        return refused(Refusal::Busy);
-    }
-    let mut executor = match ready.executor() {
-        Ok(executor) => executor,
-        Err(Fault::Storage(io::ErrorKind::WouldBlock)) => return refused(Refusal::Busy),
-        Err(fault) => return failed(fault),
+    let (mut executor, folders) = match open_application(ready, application, deadline) {
+        Ok(open) => open,
+        Err(reply) => return reply,
     };
-    let folders = paths.application(application);
-    if crate::migration::check_start(executor.store(), (&folders, &paths.socket), deadline).is_err()
-    {
-        return refused(Refusal::MigrationHeld);
-    }
     if let Err(reply) = planned(ready, &executor, application, deadline) {
         return reply;
     }

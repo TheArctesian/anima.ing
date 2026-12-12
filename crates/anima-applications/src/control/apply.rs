@@ -20,6 +20,7 @@ use crate::{
     Apply, Inventory, PairFile, Records, Refusal,
     execution::{Executor, Fault, files::Store, hosting, process::TAIL_BYTES},
     forms::project_of,
+    plan::Folders,
     settings::Machine,
     startup::Ready,
     work::{
@@ -36,24 +37,10 @@ pub(super) fn run(
     (deadline, configuration): (Instant, bool),
     authorized: impl Fn() -> bool,
 ) -> Reply {
-    if !hosting::available(ready.paths()) {
-        return refused(Refusal::Busy);
-    }
-    let mut executor = match ready.executor() {
-        Ok(executor) => executor,
-        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return refused(Refusal::Busy),
-        Err(fault) => return failed(fault),
+    let (mut executor, folders) = match open_application(ready, &apply.application, deadline) {
+        Ok(open) => open,
+        Err(reply) => return reply,
     };
-    let folders = ready.paths().application(&apply.application);
-    if crate::migration::check_start(
-        executor.store(),
-        (&folders, &ready.paths().socket),
-        deadline,
-    )
-    .is_err()
-    {
-        return refused(Refusal::MigrationHeld);
-    }
     let project = project_of(&apply.application);
     let inputs = match Inputs::read(ready, &executor, (apply, &project), deadline) {
         Ok(inputs) => inputs,
@@ -99,6 +86,28 @@ pub(super) fn run(
         (&services, &project),
         (deadline, authorized, configuration, recorded),
     )
+}
+
+pub(super) fn open_application<'a>(
+    ready: &'a Ready,
+    application: &str,
+    deadline: Instant,
+) -> Result<(Executor<'a>, Folders), Reply> {
+    let paths = ready.paths();
+    if !hosting::available(paths) {
+        return Err(refused(Refusal::Busy));
+    }
+    let executor = match ready.executor() {
+        Ok(executor) => executor,
+        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return Err(refused(Refusal::Busy)),
+        Err(fault) => return Err(failed(fault)),
+    };
+    let folders = paths.application(application);
+    if crate::migration::check_start(executor.store(), (&folders, &paths.socket), deadline).is_err()
+    {
+        return Err(refused(Refusal::MigrationHeld));
+    }
+    Ok((executor, folders))
 }
 
 fn applied(
