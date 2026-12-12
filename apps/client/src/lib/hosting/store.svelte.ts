@@ -69,6 +69,10 @@ export class HostingStore {
     return this.calls.source;
   }
 
+  get configuration(): HostingCalls['configuration'] {
+    return this.calls.configuration;
+  }
+
   get adopted(): HostingCalls['adopted'] {
     return this.calls.adopted;
   }

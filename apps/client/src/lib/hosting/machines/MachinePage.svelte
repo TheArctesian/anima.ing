@@ -61,7 +61,7 @@
       {#if (title === 'Applications' || title === 'Volumes') && store.dockerSetupProblem !== null}
         <p class="section-note">{store.dockerSetupProblem}</p>
       {:else if title === 'Applications'}
-        <HostingList store={store.applications} showConnections oninstall={install} />
+        <HostingList store={store.applications} showConnections showConfiguration oninstall={install} />
       {:else if title === 'Models'}
         <CopyList store={store.models} machineDetail />
       {:else if title === 'Volumes'}

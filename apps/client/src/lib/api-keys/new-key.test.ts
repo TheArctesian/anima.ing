@@ -109,6 +109,23 @@ it('H82: grants an exact pair only when an agent write key opts in', () => {
   expect(checkNewKey({ ...eligible, grants: [{ ...draft, expiry: '2027-11-15T12:00' }] }, NOW).ok).toBe(false);
 });
 
+it('H89: configuration and history grants use independent fields', () => {
+  const draft = {
+    applicationId: 'a2000000-0000-4000-8000-000000000001',
+    deviceId: 'a2000000-0000-4000-8000-000000000002',
+    expiry: '2026-11-15T12:00', rowId: 1,
+  };
+  const eligible = form({ scope: 'WRITE', madeFor: 'AGENT', applicationConfiguration: true, configurationGrants: [draft] });
+  const scoped = checkNewKey(eligible, NOW);
+  expect(scoped.ok && scoped.input.permissions).toEqual(['APPLICATION_CONFIGURATION']);
+  expect(scoped.ok && scoped.input.applicationConfiguration).toEqual([{
+    applicationId: draft.applicationId, deviceId: draft.deviceId, expiresAt: new Date(draft.expiry).toISOString(),
+  }]);
+  expect(scoped.ok && scoped.input.applicationHistory).toBeUndefined();
+  const user = checkNewKey({ ...eligible, madeFor: 'USER' }, NOW);
+  expect(user.ok && user.input.applicationConfiguration).toBeUndefined();
+});
+
 describe('the expiry bounds (D-23)', () => {
   it('D-23: a date whose day begins exactly now is refused; the latest allowed instant is sent and one millisecond more is not', () => {
     const midnight = new Date(2027, 5, 1);

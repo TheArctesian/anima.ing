@@ -47,6 +47,8 @@ export interface NewKeyForm {
   hostingRouteRequest?: boolean;
   hostingRouteRemovalRequest?: boolean;
   applicationHistory?: boolean;
+  applicationConfiguration?: boolean;
+  configurationGrants?: ApplicationHistoryGrantDraft[];
   grants?: ApplicationHistoryGrantDraft[];
   madeFor: ApiKeyInput['madeFor'] | null;
   expiry: ExpiryChoice;
@@ -65,7 +67,7 @@ export const DATE_PAST = 'Choose a date after today.';
 export const DATE_TOO_FAR = 'Choose a date at most one year away.';
 
 export interface NewKeyProblem {
-  readonly field: 'name' | 'madeFor' | 'expiry' | 'history';
+  readonly field: 'name' | 'madeFor' | 'expiry' | 'history' | 'configuration';
   readonly message: string;
 }
 
@@ -132,12 +134,26 @@ export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
   }
   const history = selectedHistory(form, now, expiresAt);
   if (typeof history === 'string') return { ok: false, problems: [{ field: 'history', message: history }] };
+  const configuration = form.scope === 'WRITE' && form.madeFor === 'AGENT' && form.applicationConfiguration === true
+    ? checkHistoryGrants(form.configurationGrants ?? [], now, expiresAt)
+    : null;
+  if (typeof configuration === 'string') return { ok: false, problems: [{ field: 'configuration', message: configuration }] };
+  if (configuration !== null) permissions.push('APPLICATION_CONFIGURATION');
   if (history !== null) permissions.push('APPLICATION_HISTORY');
   return { ok: true, input: {
     name, scope: form.scope, madeFor: form.madeFor, expiresAt: expiresAt.toISOString(),
     ...(permissions.length === 0 ? {} : { permissions }),
     ...(history === null ? {} : { applicationHistory: history }),
+    ...(configuration === null ? {} : { applicationConfiguration: configuration }),
   } };
+}
+
+export function grantFailure(input: ApiKeyInput, error: HubError): string | null {
+  if (error.code !== 'VALIDATION') return null;
+  if (input.applicationConfiguration !== undefined) return input.applicationHistory === undefined
+    ? 'The hub refused the configuration grant.'
+    : 'The hub refused an application grant.';
+  return input.applicationHistory === undefined ? null : 'The hub refused the history grant.';
 }
 
 /** The hub's own text is not shown: a fixed sentence never carries anything the operator did not type (LOG-007). */
