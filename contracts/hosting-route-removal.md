@@ -5,7 +5,7 @@
 | Document | H113 K1 private operator handoff under CON-001 |
 | Version | 1.0 |
 | Date | 2026-12-11 |
-| Status | Product direction approved. Exact K1 and implementation authorization pending. |
+| Status | Exact K1 and disposable implementation authorized under [R-NEW-hostingrouteremoval](../docs/rulings.md#r-new-hostingrouteremoval--exact-route-removal-handoff). |
 
 ## Existing authority and effects
 
