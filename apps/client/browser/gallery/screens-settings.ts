@@ -87,9 +87,11 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'settings-scoped-application-history',
     open: async (page) => {
-      await openSettings(page);
+      await page.goto(`${HUB_ORIGIN}/settings`);
+      await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'API keys', exact: true }).click();
       await page.getByRole('button', { name: 'Create API key' }).click();
       const dialog = await openedDialog(page, 'Create API key');
+      await dialog.getByLabel('Name', { exact: true }).fill('charts-history');
       await dialog.getByRole('radio', { name: /^Write/ }).check();
       await dialog.getByRole('radio', { name: 'An AI agent' }).check();
       await dialog.getByRole('checkbox', { name: 'Grant scoped history' }).check();
