@@ -12,15 +12,14 @@ use uuid::Uuid;
 use super::super::super::{decisions::feed, device};
 
 use super::{
-    APPROVE, Daemons, ORIGIN, PREPARE, PVE_01, REVIEW, agent_post, bind_profile, browser,
-    configured, counts, create, error, post, prepare_input, pushing_now, sign_in,
+    APPROVE, Daemons, PREPARE, PVE_01, REVIEW, agent_post, bind_profile, browser, configured,
+    counts, create, error, post, prepare_input, pushing_now, sign_in,
 };
 
 pub(super) async fn refuse_expired_consumed_replay(
     pool: &PgPool,
     hub: &Daemons,
-    web: &Router,
-    cookie: &str,
+    (web, cookie): (&Router, &str),
     replay: Value,
 ) {
     let request = replay["id"].as_str().unwrap().parse::<Uuid>().unwrap();
@@ -36,7 +35,7 @@ pub(super) async fn refuse_expired_consumed_replay(
             hub.clock.advance(TimeDelta::seconds(31));
             tx.commit().await.unwrap();
         },
-        post(web, APPROVE, replay, Some(cookie), ORIGIN)
+        post(web, APPROVE, replay, Some(cookie))
     );
     assert_eq!(error(&outcome.1).1, "NOT_FOUND", "{}", outcome.1);
     assert_eq!(counts(pool).await, (1, 1, 0));
@@ -66,15 +65,9 @@ async fn k8_threshold_approval_refuses_saved_intent_when_same_destination_is_reg
     let draft = agent_post(&web, agent, PREPARE, proposal).await;
     let request = &draft["data"]["prepareDeviceThresholdChange"];
     let cookie = sign_in(&web).await;
-    let first = post(
-        &web,
-        REVIEW,
-        json!({ "id": request["id"] }),
-        Some(&cookie),
-        ORIGIN,
-    )
-    .await
-    .1;
+    let first = post(&web, REVIEW, json!({ "id": request["id"] }), Some(&cookie))
+        .await
+        .1;
     let exact = &first["data"]["deviceThresholdReview"];
     assert_eq!(exact["destinationIds"], json!([destination]), "{first}");
     let payload = json!({ "id": request["id"], "revision": request["revision"],
@@ -91,27 +84,20 @@ async fn k8_threshold_approval_refuses_saved_intent_when_same_destination_is_reg
             .await;
             barrier.commit().await.unwrap();
         },
-        post(&web, APPROVE, payload, Some(&cookie), ORIGIN)
+        post(&web, APPROVE, payload, Some(&cookie))
     );
     assert_eq!(error(&result.1).1, "CONFLICT", "{}", result.1);
     assert_eq!(counts(&pool).await, (1, 0, 0));
 
-    let renewed = post(
-        &web,
-        REVIEW,
-        json!({ "id": request["id"] }),
-        Some(&cookie),
-        ORIGIN,
-    )
-    .await
-    .1;
+    let renewed = post(&web, REVIEW, json!({ "id": request["id"] }), Some(&cookie))
+        .await
+        .1;
     let approved = post(
         &web,
         APPROVE,
         json!({ "id": request["id"], "revision": request["revision"],
                  "intent": renewed["data"]["deviceThresholdReview"]["approvalIntent"] }),
         Some(&cookie),
-        ORIGIN,
     )
     .await
     .1;

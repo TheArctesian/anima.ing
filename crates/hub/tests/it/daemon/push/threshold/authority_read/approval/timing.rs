@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use super::super::super::decisions::configured_rule;
 use super::{
-    APPROVE, Daemons, ORIGIN, PREPARE, PVE_01, RECEIPT, REVIEW, agent_post, bind_profile, browser,
+    APPROVE, Daemons, PREPARE, PVE_01, RECEIPT, REVIEW, agent_post, bind_profile, browser,
     browser_with_hosting, configured, counts, error, post, prepare_input, pushing_now,
     races::until_waiting, sign_in,
 };
@@ -28,21 +28,21 @@ async fn k8_threshold_expired_browser_intent_stays_expired_across_rewind_and_res
     let payload = action(&same_boot, &cookie, request).await;
 
     let hosted = browser_with_hosting(&pool, &hub, true);
-    let denied = post(&hosted, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
+    let denied = post(&hosted, APPROVE, payload.clone(), Some(&cookie))
         .await
         .1;
     assert_eq!(error(&denied).1, "NOT_FOUND");
 
     hub.clock.advance(TimeDelta::seconds(-1));
     let restarted = browser(&pool, &hub);
-    let invalidated = post(&restarted, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
+    let invalidated = post(&restarted, APPROVE, payload.clone(), Some(&cookie))
         .await
         .1;
     assert_eq!(error(&invalidated).1, "CONFLICT");
     assert_restarted_pending(&restarted, (&agent, &cookie), (request, proposal)).await;
     hub.clock.advance(TimeDelta::seconds(1));
     hub.clock.advance(TimeDelta::seconds(121));
-    let expired = post(&same_boot, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
+    let expired = post(&same_boot, APPROVE, payload.clone(), Some(&cookie))
         .await
         .1;
     assert_eq!(error(&expired).1, "CONFLICT");
@@ -53,9 +53,7 @@ async fn k8_threshold_expired_browser_intent_stays_expired_across_rewind_and_res
         "PENDING"
     );
     hub.clock.advance(TimeDelta::seconds(-119));
-    let rewound = post(&same_boot, APPROVE, payload, Some(&cookie), ORIGIN)
-        .await
-        .1;
+    let rewound = post(&same_boot, APPROVE, payload, Some(&cookie)).await.1;
     assert_eq!(error(&rewound).1, "CONFLICT");
     assert_eq!(counts(&pool).await, (2, 0, 0));
 }
@@ -75,7 +73,6 @@ async fn assert_restarted_pending(
         REVIEW,
         json!({ "id": request["id"] }),
         Some(cookie),
-        ORIGIN,
     )
     .await
     .1;
@@ -129,7 +126,7 @@ async fn k8_threshold_mute_deadline_fences_final_receipt_write_and_inert_retry(p
             hub.clock.advance(TimeDelta::seconds(6));
             barrier.commit().await.unwrap();
         },
-        post(&web, APPROVE, payload, Some(&cookie), ORIGIN)
+        post(&web, APPROVE, payload, Some(&cookie))
     );
     assert_eq!(error(&denied.1).1, "CONFLICT");
     let state: (Uuid, Option<chrono::DateTime<chrono::Utc>>) =
@@ -166,15 +163,9 @@ async fn seed(pool: &PgPool) -> (Daemons, String, Uuid) {
 }
 
 async fn action(router: &Router, cookie: &str, request: &Value) -> Value {
-    let answer = post(
-        router,
-        REVIEW,
-        json!({ "id": request["id"] }),
-        Some(cookie),
-        ORIGIN,
-    )
-    .await
-    .1;
+    let answer = post(router, REVIEW, json!({ "id": request["id"] }), Some(cookie))
+        .await
+        .1;
     let intent = answer["data"]["deviceThresholdReview"]["approvalIntent"]
         .as_str()
         .unwrap_or_else(|| panic!("a Browser review intent is missing: {answer}"));
@@ -217,7 +208,7 @@ async fn k8_threshold_expired_pending_proposal_cannot_reopen_on_wall_rewind_or_e
     let expired = agent_post(&web, &agent, RECEIPT, id.clone()).await;
     assert_eq!(expired["data"]["deviceThresholdChange"]["state"], "EXPIRED");
     hub.clock.advance(TimeDelta::minutes(-2));
-    let rewound = post(&web, REVIEW, id, Some(&cookie), ORIGIN).await.1;
+    let rewound = post(&web, REVIEW, id, Some(&cookie)).await.1;
     assert_eq!(error(&rewound).1, "CONFLICT");
 
     hub.clock.advance(TimeDelta::minutes(3));
@@ -234,7 +225,7 @@ async fn k8_threshold_expired_pending_proposal_cannot_reopen_on_wall_rewind_or_e
     let id = json!({ "id": request_id });
     let elapsed = agent_post(&web, &agent, RECEIPT, id.clone()).await;
     assert_eq!(elapsed["data"]["deviceThresholdChange"]["state"], "EXPIRED");
-    let review = post(&web, REVIEW, id, Some(&cookie), ORIGIN).await.1;
+    let review = post(&web, REVIEW, id, Some(&cookie)).await.1;
     let reviewed = &review["data"]["deviceThresholdReview"];
     assert_eq!(reviewed["request"]["state"], "EXPIRED", "{review}");
     assert!(reviewed["approvalIntent"].is_null());

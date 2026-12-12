@@ -71,7 +71,7 @@ async fn k8_threshold_prepare_is_inert_and_one_browser_intent_commits_one_exact_
     let second = sign_in(&web).await;
     assert_ne!(first, second);
     let id = &request["id"];
-    let review = post(&web, REVIEW, json!({ "id": id }), Some(&first), ORIGIN)
+    let review = post(&web, REVIEW, json!({ "id": id }), Some(&first))
         .await
         .1;
     let exact = &review["data"]["deviceThresholdReview"];
@@ -81,16 +81,16 @@ async fn k8_threshold_prepare_is_inert_and_one_browser_intent_commits_one_exact_
 
     let agent_write = hub.graphql(Some(agent), APPROVE, payload.clone()).await;
     assert_eq!(error(&agent_write).1, "FORBIDDEN");
-    let cross_session = post(&web, APPROVE, payload.clone(), Some(&second), ORIGIN)
-        .await
-        .1;
+    let cross_session = post(&web, APPROVE, payload.clone(), Some(&second)).await.1;
     assert_eq!(error(&cross_session).1, "CONFLICT");
-    let wrong_origin = post(
+    let wrong_origin = post_with(
         &web,
         APPROVE,
         payload.clone(),
-        Some(&first),
-        "https://elsewhere.invalid",
+        (
+            Some((header::COOKIE, &first)),
+            Some("https://elsewhere.invalid"),
+        ),
     )
     .await
     .1;
@@ -98,21 +98,21 @@ async fn k8_threshold_prepare_is_inert_and_one_browser_intent_commits_one_exact_
     assert_eq!(self::counts(&pool).await, counts);
 
     let (left, right) = tokio::join!(
-        post(&web, APPROVE, payload.clone(), Some(&first), ORIGIN),
-        post(&web, APPROVE, payload.clone(), Some(&first), ORIGIN)
+        post(&web, APPROVE, payload.clone(), Some(&first)),
+        post(&web, APPROVE, payload.clone(), Some(&first))
     );
     assert_eq!(left.1, right.1);
     let approved = &left.1["data"]["approveDeviceThresholdChange"];
     assert_eq!(approved["state"], "APPROVED", "{}", left.1);
     assert_eq!(self::counts(&pool).await, (1, 1, 0));
     let restarted = browser(&pool, &hub);
-    let recovered = post(&restarted, APPROVE, payload.clone(), Some(&first), ORIGIN)
+    let recovered = post(&restarted, APPROVE, payload.clone(), Some(&first))
         .await
         .1;
     assert_eq!(&recovered["data"]["approveDeviceThresholdChange"], approved);
     let receipt = agent_post(&restarted, agent, RECEIPT, json!({ "id": id })).await;
     assert_eq!(&receipt["data"]["deviceThresholdChange"], approved);
-    races::refuse_expired_consumed_replay(&pool, &hub, &web, &first, payload).await;
+    races::refuse_expired_consumed_replay(&pool, &hub, (&web, &first), payload).await;
 }
 
 fn prepare_input(request: Uuid, threshold: i32) -> Value {
@@ -140,7 +140,7 @@ fn browser_with_hosting(pool: &PgPool, hub: &Daemons, hosted: bool) -> Router {
     let clock = hub.clock.clone();
     let mut parts = dependencies(pool, clock.clone(), Bus::new(16));
     let config = std::sync::Arc::make_mut(&mut parts.config);
-    config.public_origin = ORIGIN.to_owned();
+    ORIGIN.clone_into(&mut config.public_origin);
     if hosted {
         config.hosted_cloud_key_file = Some("disposable-fixture-uses-no-key-file".into());
     }
@@ -158,7 +158,6 @@ async fn sign_in(web: &Router) -> String {
         "mutation($input: LoginInput!) { signInBrowser(input: $input) { expiresAt } }",
         json!({ "input": { "username": USERNAME, "password": PASSWORD } }),
         None,
-        ORIGIN,
     )
     .await
     .0
@@ -170,10 +169,9 @@ async fn post(
     query: &str,
     variables: Value,
     cookie: Option<&str>,
-    origin: &str,
 ) -> (Option<String>, Value) {
     let headers = cookie.map(|cookie| (header::COOKIE, cookie));
-    post_with(web, query, variables, (headers, Some(origin))).await
+    post_with(web, query, variables, (headers, Some(ORIGIN))).await
 }
 
 async fn agent_post(web: &Router, key: &str, query: &str, variables: Value) -> Value {
