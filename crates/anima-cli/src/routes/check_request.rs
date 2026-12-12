@@ -22,7 +22,7 @@ struct PrepareHostingRouteCheck;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/routes/check_request.graphql",
+    query_path = "src/routes/check_status.graphql",
     response_derives = "Debug, Serialize"
 )]
 struct HostingRouteCheckStatus;

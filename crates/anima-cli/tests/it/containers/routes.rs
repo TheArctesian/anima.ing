@@ -1,5 +1,7 @@
 //! H108: route list and inspection carry the same proof and counters through CLI and MCP.
 
+mod check_request;
+
 use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as GraphqlValue};
 use serde_json::{Value, json};
 

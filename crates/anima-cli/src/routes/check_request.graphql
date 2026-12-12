@@ -2,10 +2,6 @@ mutation PrepareHostingRouteCheck($routeId: ID!) {
   prepareHostingRouteCheck(routeId: $routeId) { ...RouteCheckRequestFields }
 }
 
-query HostingRouteCheckStatus($id: ID!) {
-  hostingRouteCheckRequest(id: $id) { ...RouteCheckRequestFields }
-}
-
 fragment RouteCheckRequestFields on HostingRouteCheckRequest {
   id
   revision
