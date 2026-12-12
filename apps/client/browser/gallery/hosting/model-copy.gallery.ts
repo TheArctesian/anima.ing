@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { COPIES } from '../../../src/lib/model-copies/tests/copies.fixture';
+import { COPIES } from '../../../src/lib/model-copies/fixtures/copies';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../shots';
