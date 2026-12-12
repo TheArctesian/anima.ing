@@ -191,7 +191,7 @@ impl Mutation {
                 ));
             }
         }
-        let draft = draft(input.connection_id, input.expected_revision)?;
+        let draft = draft(&input.connection_id, input.expected_revision)?;
         let env = environment(ctx)?;
         let (zone, row) = store::prepare(pool(ctx)?, who, draft, env)
             .await
@@ -213,7 +213,7 @@ impl Mutation {
                 ErrorCode::Forbidden,
             ));
         }
-        let draft = draft(input.connection_id, input.expected_revision)?;
+        let draft = draft(&input.connection_id, input.expected_revision)?;
         let request = input
             .request_id
             .parse()
@@ -231,7 +231,7 @@ impl Mutation {
     }
 }
 
-fn draft(connection: ID, expected: Option<i32>) -> Result<Draft> {
+fn draft(connection: &ID, expected: Option<i32>) -> Result<Draft> {
     let connection = connection
         .parse::<Uuid>()
         .map_err(|_| to_graphql(Error::Missing))?;
