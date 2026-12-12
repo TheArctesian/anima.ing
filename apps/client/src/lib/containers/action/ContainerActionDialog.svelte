@@ -19,11 +19,11 @@
     deviceName: string;
     containerId: string;
     name: string;
-    opener: HTMLElement;
+    returnTo: () => HTMLElement | undefined;
     onClose: () => void;
     observe: () => Promise<HubResult<readonly Container[]> | null>;
   }
-  const { calls, deviceId, deviceName, containerId, name, opener, onClose, observe }: Props = $props();
+  const { calls, deviceId, deviceName, containerId, name, returnTo, onClose, observe }: Props = $props();
   let chosen = $state<Action | ''>('');
   let status = $state<ActionStatus | null>(null);
   let problem = $state('');
@@ -91,7 +91,7 @@
   }
 </script>
 
-<Modal open solid title="{name} on {deviceName}" preset="sm" onClose={() => { if (!sending) onClose(); }} returnTo={() => opener}>
+<Modal open solid title="{name} on {deviceName}" preset="sm" onClose={() => { if (!sending) onClose(); }} {returnTo}>
   <p class="fact"><span>Container ID</span><code>{containerId}</code></p>
   {#if status === null}
     <label class="choice">Action

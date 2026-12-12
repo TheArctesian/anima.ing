@@ -204,6 +204,9 @@ it('H81 retains the receipt through a refused health read and an absent exact co
   expect(dialog?.textContent).toContain('The device no longer lists this container ID.');
   expect(queue).toHaveBeenCalledTimes(1);
   expect(status).toHaveBeenCalledTimes(1);
+  actionButton('Close')?.click();
+  flushSync();
+  expect(document.activeElement).toBe(document.querySelector('table'));
 });
 
 it('H78 opens the managed selection without taking unrelated members of the same Compose project', async () => {

@@ -22,6 +22,7 @@
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
   const { store, oninstall }: { store: HostingStore; oninstall?: (machineId: string) => void } = $props();
 
+  let inventoryTable: HTMLTableElement | undefined = $state();
   let actionTarget = $state.raw<{
     machineId: string; machineName: string; containerId: string; name: string; opener: HTMLElement;
   } | null>(null);
@@ -71,7 +72,7 @@
     {/snippet}
   </HostingToolbar>
   {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
-  <table>
+  <table bind:this={inventoryTable} tabindex="-1">
     <caption>The applications and the containers of each machine</caption>
     <thead>
       <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
@@ -148,7 +149,7 @@
 {#if actionTarget !== null}
   {@const target = actionTarget}
   <ContainerActionDialog calls={store.actions} deviceId={target.machineId} deviceName={target.machineName}
-    containerId={target.containerId} name={target.name} opener={target.opener}
+    containerId={target.containerId} name={target.name} returnTo={() => target.opener.isConnected ? target.opener : inventoryTable}
     onClose={() => { actionTarget = null; }} observe={() => store.refreshMachine(target.machineId)} />
 {/if}
 
