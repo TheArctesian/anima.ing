@@ -8,6 +8,7 @@ mod details;
 mod hosting;
 mod source;
 mod summary;
+mod volume;
 
 use serde_json::{Value, json};
 

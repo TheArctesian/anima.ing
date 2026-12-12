@@ -40,6 +40,7 @@ pub enum DeviceTool {
     ContainerList,
     ContainerInspect,
     ContainerStorage,
+    ContainerVolume,
     ContainerNetworks,
     ContainerUpdates,
     ContainerAction,
@@ -71,7 +72,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 41] = [
+    pub const ALL: [Self; 42] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -84,6 +85,7 @@ impl DeviceTool {
         Self::ContainerList,
         Self::ContainerInspect,
         Self::ContainerStorage,
+        Self::ContainerVolume,
         Self::ContainerNetworks,
         Self::ContainerUpdates,
         Self::ContainerAction,
@@ -131,6 +133,7 @@ impl DeviceTool {
             Self::AgentSessions => agent_sessions::definition(),
             Self::ContainerList
             | Self::ContainerStorage
+            | Self::ContainerVolume
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
@@ -186,6 +189,7 @@ impl DeviceTool {
         match self {
             Self::ContainerList
             | Self::ContainerStorage
+            | Self::ContainerVolume
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
