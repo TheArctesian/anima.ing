@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: In progress
-evidence: R-705 (2026-12-04, first-hand) decides OD-E33 of the extensions plan: CMP-013 has one exception, the route of the model gateway for a cloud model. R-537 (2026-11-28, first-hand) decides OD-C31 (a): CHAT-008 to CHAT-045 and CH1 to CH20 are approved as the Chat mode of the Code page (R-538). R-205 (2026-11-18, first-hand) decides OD-C21: tools are in stage 1. R-197 (2026-11-18, first-hand) decides OD-C12 to OD-C20; Section 8.1 follows the four "no" answers (cloud models, a title tool, side by side in stage 1, tools with a grant). R-196 (2026-11-18) gives the direction of a full chat page. R-165 (operator, 2026-11-18, through the orchestrating session: "go with A") approves Level 1 of version 0.3: Sections 1 to 9, 11 and 12, the tasks L1-1 to L1-21 and the optional member of K8 of task L1-1, and decides OD-C6 to OD-C11 as each row recommended. R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165: the tasks of Section 12.4 can start, in their order and with the needs of each row. Version 0.4 (2026-11-18) writes these answers into version 0.3 and changes nothing else. No task of Level 1 is started. Built before: the tool inventory (CAP-020 to CAP-031): the daemon, the hub, `anima capability list` and the MCP tool (commits 1cb43b06 to a0cf53e5); its live checks HT-002 to HT-006 are open; its client section is not started (Section 11.1, CUI-010 to CUI-019). Decided on 2026-12-04: OD-C1 (R-717: the hub is the source of the hardware values). Decided earlier: OD-AI1 of [ai-direction.md](../proposals/ai-direction.md). OD-C5 is decided (R-131). Level 2 (Section 10, C4 to C6) is parked and not approved. The record of the comparison of version 0.2 with its sources is [plan-reconcile-2026-11-18.md](../research/compute/plan-reconcile-2026-11-18.md).
+evidence: Version 0.8 (2026-12-11) links the proposed Extensions handoff (R-840). Existing approvals stay in force. R-705 (2026-12-04, first-hand) decides OD-E33 of the extensions plan: CMP-013 has one exception, the route of the model gateway for a cloud model. R-537 (2026-11-28, first-hand) decides OD-C31 (a): CHAT-008 to CHAT-045 and CH1 to CH20 are approved as the Chat mode of the Code page (R-538). R-205 (2026-11-18, first-hand) decides OD-C21: tools are in stage 1. R-197 (2026-11-18, first-hand) decides OD-C12 to OD-C20; Section 8.1 follows the four "no" answers (cloud models, a title tool, side by side in stage 1, tools with a grant). R-196 (2026-11-18) gives the direction of a full chat page. R-165 (operator, 2026-11-18, through the orchestrating session: "go with A") approves Level 1 of version 0.3: Sections 1 to 9, 11 and 12, the tasks L1-1 to L1-21 and the optional member of K8 of task L1-1, and decides OD-C6 to OD-C11 as each row recommended. R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165: the tasks of Section 12.4 can start, in their order and with the needs of each row. Version 0.4 (2026-11-18) writes these answers into version 0.3 and changes nothing else. No task of Level 1 is started. Built before: the tool inventory (CAP-020 to CAP-031): the daemon, the hub, `anima capability list` and the MCP tool (commits 1cb43b06 to a0cf53e5); its live checks HT-002 to HT-006 are open; its client section is not started (Section 11.1, CUI-010 to CUI-019). Decided on 2026-12-04: OD-C1 (R-717: the hub is the source of the hardware values). Decided earlier: OD-AI1 of [ai-direction.md](../proposals/ai-direction.md). OD-C5 is decided (R-131). Level 2 (Section 10, C4 to C6) is parked and not approved. The record of the comparison of version 0.2 with its sources is [plan-reconcile-2026-11-18.md](../research/compute/plan-reconcile-2026-11-18.md).
 ---
 
 # Anima Compute Plan
@@ -11,8 +11,8 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Compute plan |
-| Version | 0.7 |
-| Date | 2026-12-04 |
+| Version | 0.8 |
+| Date | 2026-12-11 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: For review (version 0.2, 2026-11-06). Version 0.3 (2026-11-18) changes Sections 1 to 9, 11, 12, 13 and 15 for Level 1: the model request goes directly to the compute node and the hub has no router (R-131); model work is a function of the one daemon (R-084, R-126); the network is the link, not the VPN with Headscale; the scope of [C1](../work-items/compute/C1.md) and [C2](../work-items/compute/C2.md) of 2026-11-07 is now text of this plan; Section 12.4 is the task table of Level 1; Section 15 gives each open decision as one question, and adds OD-C9 to OD-C11. Sections 10 and 14 did not change. Version 0.4 (2026-11-18): the operator approved Level 1 of version 0.3 and decided OD-C6 to OD-C11 (R-165); version 0.4 writes the answers into the requirements and into Section 15, adds the condition of the start (PH-C-002), makes OD-C2 agree with R-166 (the collector is a part of `anima-daemon`) and changes nothing else. Version 0.6 (2026-11-22): R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165; PH-C-002, Section 12.1 and Section 12.4 say so, and nothing else changes. Version 0.7 (2026-12-04): R-734 approves the changes of Section 1.4 (SPEC-C); R-717 decides OD-C1 (Section 15.1). |
 | Related | [design-spec.md](../spec/design-spec.md), [extensions-plan.md](extensions-plan.md), [ai-direction.md](../proposals/ai-direction.md), [jobs.md](../proposals/jobs.md), [hosted-mode.md](../proposals/hosted-mode.md), [one-click-plan.md](one-click/one-click-plan.md) |
@@ -373,6 +373,19 @@ The operator or the caller selects the model for each job. The hub gives the fac
 - **SEL-003.** The operator can point an alias at a different model at any time. Tools that use the alias then use the new model without a change.
 - **SEL-004.** Anima must not choose a model for a request. Automatic model choice is out of scope for this version.
 - **SEL-005.** The command `anima model list` and its MCP tool must give the facts of SEL-001 before the page exists (CMD-030).
+
+### Extension requests
+
+Version 0.8 links the [package proposal](extensions-plan.md#282-packages-and-resources) to SEL-001 to SEL-005.
+For example, a reading app can request optional summaries. It declares the capability, minimum context and permitted data destinations.
+The operator chooses the model or alias in Models. Show the eligible copy, fit and destination before use.
+Recheck the grant and data class when an alias changes. A change of destination can require new consent.
+An owned node, an eligible rented node and a cloud API have different access and cost rules.
+Use Section 6 for the request and usage record. If no permitted route exists, the reading list still opens.
+This example does not enable a new route, automatic selection or rental.
+
+[Meetings (EXT-M04)](extensions-plan.md#56-module-delivery) can start with an imported transcript.
+A live speech request depends on an eligible route for that input. Test that a missing route leaves transcript review usable.
 
 ## 8. Chat page
 

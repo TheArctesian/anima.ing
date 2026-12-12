@@ -9004,6 +9004,15 @@ zone. A signed-in operator confirms the exact proposal in a same-origin
 browser without a fresh TOTP. The Hub derives record guidance from its routing
 configuration. This step makes zero outbound connections and leaves DNS
 verification, public route consent and serving on their approved paths.
+
+## R-840 — Extension apps and bundles
+
+On 2026-12-11 the operator requested a planning update to [Extensions](plans/extensions-plan.md).
+Retire standalone XP-11. Keep Agent usage and use Code for session history.
+Carry forward selected Auracle and HQ workflows. Include native apps, connections to independently hosted services and bundles such as the Arr stack.
+Plan for private apps through Anima commands. Reuse Hosting, Models and Code on eligible owned or rented resources.
+The request covers planning and research. It approves no contract change, public package distribution, rental or deployment.
+
 ## R-833 — Bound the first catalogue overrides (H75)
 
 The operator approved this direction on 2026-12-11 (America/Los_Angeles), in the Hosting
@@ -9066,3 +9075,10 @@ requester, browser and original route before committing the route-owned local
 deletion, audit and replayable receipt together. Use disposable verification.
 The existing R-384 direct flow is separate. Hosted approval and discovery
 of inbound redirects require their own review.
+
+## R-841 — Optional modules in Extensions
+
+On 2026-12-11 the operator asked to put the [research council recommendations](research/extensions/self-hosting.md#research-council) in the plan.
+[Extensions](plans/extensions-plan.md#420-apps-and-optional-modules) groups related workflows under one app and keeps independent switches.
+Section 5.6 records all twelve workflows in review order. Start with Trips, Belongings and Gatherings.
+This records planning direction only. Existing contracts, deployment approvals and the base workflows keep their current status.
