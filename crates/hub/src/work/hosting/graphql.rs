@@ -1,3 +1,8 @@
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the async-graphql Enum derive generates async trait impls"
+)]
+
 use std::sync::Arc;
 
 use async_graphql::{Context, Enum, ID, InputObject, Object, OneofObject, Result, SimpleObject};
@@ -112,6 +117,11 @@ impl HostingRequest {
 impl Query {
     /// The Hosting actions available to this credential.
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::unused_async,
+        clippy::unused_async_trait_impl,
+        reason = "async-graphql resolvers must be async; this one can fail"
+    )]
     async fn hosting_capabilities(&self, ctx: &Context<'_>) -> Result<Vec<HostingCapability>> {
         let identity = operator_only(ctx, "hostingCapabilities")?;
         let local = approval::self_hosted(ctx)?;
@@ -181,7 +191,7 @@ impl Mutation {
                 PrepareError::Quota => {
                     coded("Too many pending Hosting requests.", ErrorCode::Conflict)
                 }
-                other => internal(other),
+                error @ PrepareError::Database(_) => internal(error),
             })?;
         Ok(view(row, now, approval::self_hosted(ctx)?))
     }
