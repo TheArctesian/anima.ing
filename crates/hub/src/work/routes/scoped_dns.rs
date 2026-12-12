@@ -1,15 +1,11 @@
 //! Exact DNS proof through one operator-approved recursive endpoint (H111).
-//! Neither the records nor transport errors leave this module.
 
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
+use std::net::IpAddr;
+use std::net::SocketAddr;
 
 use hickory_resolver::proto::{
     op::{Message, MessageType, OpCode, Query, ResponseCode},
     rr::{DNSClass, Name, RData, Record, RecordType},
-};
-use tokio::{
-    io::{AsyncReadExt as _, AsyncWriteExt as _},
-    net::{TcpStream, UdpSocket},
 };
 
 use super::{
@@ -18,6 +14,9 @@ use super::{
     proof::{LookupFailed, ProofRule, Read, record_name, record_value},
 };
 use crate::{config::Config, fleet::targets::public_unicast};
+use wire::{tcp, udp};
+
+mod wire;
 
 const MAX_ANSWERS: usize = 64;
 const MAX_BYTES: usize = 16 * 1024;
@@ -263,65 +262,6 @@ fn parse(reply: &[u8], packet: &Message, query: &Query) -> Result<Message, Looku
         return Err(LookupFailed);
     }
     Ok(answer)
-}
-
-async fn udp(
-    endpoint: SocketAddr,
-    request: &[u8],
-    active: &(impl Fn() -> bool + Sync),
-) -> Result<Vec<u8>, LookupFailed> {
-    let any = if endpoint.is_ipv4() {
-        IpAddr::V4(Ipv4Addr::UNSPECIFIED)
-    } else {
-        IpAddr::V6(Ipv6Addr::UNSPECIFIED)
-    };
-    let socket = UdpSocket::bind((any, 0)).await.map_err(|_| LookupFailed)?;
-    socket.connect(endpoint).await.map_err(|_| LookupFailed)?;
-    if !active() {
-        return Err(LookupFailed);
-    }
-    let sent = socket.send(request).await.map_err(|_| LookupFailed)?;
-    if sent != request.len() {
-        return Err(LookupFailed);
-    }
-    let mut buffer = vec![0; MAX_BYTES + 1];
-    let read = socket.recv(&mut buffer).await.map_err(|_| LookupFailed)?;
-    if read > MAX_BYTES {
-        return Err(LookupFailed);
-    }
-    buffer.truncate(read);
-    Ok(buffer)
-}
-
-async fn tcp(
-    endpoint: SocketAddr,
-    request: &[u8],
-    active: &(impl Fn() -> bool + Sync),
-) -> Result<Vec<u8>, LookupFailed> {
-    if !active() {
-        return Err(LookupFailed);
-    }
-    let mut stream = TcpStream::connect(endpoint)
-        .await
-        .map_err(|_| LookupFailed)?;
-    if !active() {
-        return Err(LookupFailed);
-    }
-    let length = u16::try_from(request.len()).map_err(|_| LookupFailed)?;
-    let mut frame = Vec::with_capacity(request.len() + 2);
-    frame.extend_from_slice(&length.to_be_bytes());
-    frame.extend_from_slice(request);
-    stream.write_all(&frame).await.map_err(|_| LookupFailed)?;
-    let length = usize::from(stream.read_u16().await.map_err(|_| LookupFailed)?);
-    if length > MAX_BYTES {
-        return Err(LookupFailed);
-    }
-    let mut reply = vec![0; length];
-    stream
-        .read_exact(&mut reply)
-        .await
-        .map_err(|_| LookupFailed)?;
-    Ok(reply)
 }
 
 #[cfg(test)]

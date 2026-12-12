@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (366)
+## 4. Checks that only the operator can do (367)
 
 | Check | What |
 | --- | --- |
@@ -558,6 +558,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-h65separatebrowser | Resume a Hosting install in a separate browser (H65) |
 | HT-NEW-h109privatependingroute | Review a pending private route from Hosting (H109) |
 | HT-NEW-h111routeproof | Compare one route proof and next blocker (H111) |
+| HT-NEW-h111scopedroutecheck | Review one scoped DNS check in the browser (H111) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
