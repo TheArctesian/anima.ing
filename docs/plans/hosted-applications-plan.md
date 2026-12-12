@@ -488,6 +488,11 @@ Keep the following outcomes in the checks for each group.
 
 ### Authority and shared results
 
+R-NEW-hostingstepup records the first H65 execution path under OD-HOST-70. A self-hosted
+operator approves the exact request in a separate signed-in browser with a fresh, unused TOTP
+code. Hosted hubs can prepare requests and read scoped status while hosted execution waits
+for review of a method that proves fresh operator approval for the action.
+
 The comparison used dev at `81500a4e8`. Read [the key restrictions](../../crates/hub/src/fleet/access/guard/refused.rs),
 [the CLI](../../crates/anima-cli/src/cli/fleet.rs) and [the MCP definitions](../../crates/anima-cli/src/mcp/tools/devices.rs).
 Apply CMD-030 to every remaining Hosting task, including H10, H12, H16, H19, H57,
