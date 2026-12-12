@@ -58,8 +58,10 @@ async fn a_complete_apply_reaches_the_owner_and_reports_the_health_phase() {
         json!([
             "container_action",
             "application_apply",
+            "application_back",
             "application_remove",
-            "docker_prune"
+            "docker_prune",
+            "adopted_apply"
         ])
     );
     let states: Vec<_> = events
