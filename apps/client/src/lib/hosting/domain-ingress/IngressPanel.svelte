@@ -1,0 +1,153 @@
+<script lang="ts">
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import MarkdownLink from '$lib/agent-threads/view/markdown/MarkdownLink.svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import { useHub } from '$lib/hub/context';
+  import { capabilities } from '$lib/platform/platform';
+  import Notice from '$lib/states/Notice.svelte';
+  import { guidance, ingressAddress, ingressApi, type Ingress, type IngressProposal } from './api';
+
+  const { connection, request = null }: { connection: string; request?: string | null } = $props();
+  const hub = useHub();
+  const api = ingressApi(hub);
+  const inApp = capabilities().keyStore;
+  let found = $state<Ingress | null>(null);
+  let proposal = $state<IngressProposal | null>(null);
+  let failure = $state('');
+  let busy = $state(false);
+  let loading = $state(true);
+  const review = $derived(proposal === null ? null : ingressAddress(hub.address.origin, proposal));
+
+  async function load(connectionId: string, requestId: string | null, signal: AbortSignal): Promise<void> {
+    const answer = await api.inspect(connectionId, requestId);
+    if (signal.aborted) return;
+    loading = false;
+    if (answer.ok) {
+      found = answer.value.hostingDomainIngress;
+      proposal = found?.proposal ?? null;
+    } else {
+      failure = answer.error.message;
+    }
+  }
+
+  $effect(() => {
+    const abort = new AbortController();
+    found = null;
+    proposal = null;
+    failure = '';
+    loading = true;
+    busy = false;
+    void load(connection, request, abort.signal);
+    return () => abort.abort();
+  });
+
+  async function prepare(): Promise<void> {
+    if (busy || found === null) return;
+    const id = connection;
+    busy = true;
+    failure = '';
+    const answer = await api.prepare(id, found.current?.revision ?? null);
+    if (connection !== id) return;
+    busy = false;
+    if (!answer.ok) {
+      failure = answer.error.message;
+      return;
+    }
+    const created = answer.value.prepareHostingDomainIngress;
+    if (ingressAddress(hub.address.origin, created) === null) {
+      failure = 'The Hub did not return a valid ingress review address.';
+    } else if (inApp) {
+      proposal = created;
+    } else {
+      await goto(resolve('/hosting/routes/domain/[request]/ingress/[proposal]', { request: id, proposal: created.id }));
+    }
+  }
+
+  async function select(): Promise<void> {
+    if (busy || proposal === null || inApp) return;
+    const id = proposal.id;
+    busy = true;
+    failure = '';
+    const answer = await api.select(proposal);
+    if (request !== id) return;
+    busy = false;
+    if (answer.ok) proposal = answer.value.selectHostingDomainIngress;
+    else failure = answer.error.message;
+  }
+</script>
+
+<section class="ingress" aria-label="Manual ingress guidance">
+  <a href={request === null ? resolve('/hosting/routes/domain/[request]', { request: connection }) : resolve('/hosting/routes/domain/[request]/ingress', { request: connection })}>
+    {request === null ? 'Back to domain' : 'Back to ingress'}
+  </a>
+  <h2>{request === null ? 'Domain ingress' : 'Review manual ingress'}</h2>
+  {#if loading}
+    <p role="status">Reading ingress guidance…</p>
+  {:else if found === null}
+    {#if failure === ''}<p>No selected domain connection is available here.</p>{/if}
+  {:else}
+    <p class="zone">{found.zone}</p>
+    {#if request === null}
+      {#if found.current !== null}
+        <dl class="facts">
+          <div><dt>Selected mode</dt><dd>Manual DNS</dd></div>
+          <div><dt>{found.current.guidanceState === 'PREVIOUS' ? 'Previous DNS guidance' : 'DNS guidance'}</dt><dd>{guidance(found.current.record)}</dd></div>
+        </dl>
+        {#if found.current.guidanceState === 'PREVIOUS'}<Notice tone="warning" title="Previous guidance" line="The Hub configuration changed. Review new guidance before adding a record." />{/if}
+      {/if}
+      <div class="new-proposal">
+        <FormButton tone="primary" {busy} onclick={() => void prepare()}>{found.current === null ? 'Prepare manual ingress' : 'Review replacement guidance'}</FormButton>
+        {#if inApp && review !== null}<MarkdownLink text="Review in browser" href={review} />{/if}
+      </div>
+      <dl class="facts modes">
+        {#each found.modes.filter((mode) => mode.mode !== 'MANUAL_DNS') as mode (mode.mode)}
+          <div>
+            <dt>{mode.mode === 'PUBLIC_ORIGIN' ? 'Public origin' : 'Cloudflare Tunnel'}</dt>
+            <dd>{mode.reason === 'PUBLIC_PROBE_REVIEW_REQUIRED' ? 'Verification review pending' : mode.reason === 'PROVIDER_SCOPE_REVIEW_REQUIRED' ? 'Provider scope review pending' : 'Unavailable'}</dd>
+          </div>
+        {/each}
+      </dl>
+    {:else if proposal === null}
+      <p>No ingress proposal is available here.</p>
+    {:else}
+      <dl class="facts">
+        <div><dt>Mode</dt><dd>Manual DNS</dd></div>
+        <div><dt>{proposal.guidanceState === 'PREVIOUS' ? 'Previous DNS guidance' : 'DNS guidance'}</dt><dd>{guidance(proposal.record)}</dd></div>
+        {#if proposal.revision !== null}<div><dt>Revision</dt><dd>{proposal.revision}</dd></div>{/if}
+      </dl>
+      {#if proposal.guidanceState === 'PREVIOUS'}
+        <Notice tone="warning" title="Previous guidance" line="The Hub configuration changed. Review new guidance before adding a record." />
+      {:else if proposal.state === 'SELECTED'}
+        <Notice tone="info" title="Manual guidance selected" line={proposal.record === null ? 'DNS proof is pending. Configure an eligible public Hub address before adding a record.' : 'DNS proof is pending. Choose an exact route name before adding a record.'} />
+      {:else if proposal.state === 'EXPIRED' || proposal.state === 'REQUESTER_UNAVAILABLE'}
+        <Notice tone="warning" title="Prepare a fresh proposal" line={proposal.state === 'EXPIRED' ? 'This proposal expired.' : 'The requester is no longer authorized.'} />
+      {:else if inApp}
+        {#if review !== null}<MarkdownLink text="Review in browser" href={review} />{/if}
+      {:else}
+        <p>Confirm this exact zone and target for manual DNS guidance.</p>
+        <FormButton tone="primary" {busy} onclick={() => void select()}>Confirm manual ingress</FormButton>
+      {/if}
+    {/if}
+    <dl class="facts evidence">
+      <div><dt>DNS proof</dt><dd>{found.dnsProof === 'PENDING' ? 'Pending' : 'Unknown'}</dd></div>
+      <div><dt>Origin reachability</dt><dd>{found.originReachability === 'PENDING' ? 'Pending' : 'Unknown'}</dd></div>
+      <div><dt>Certificate</dt><dd>{found.certificate === 'PENDING' ? 'Pending' : 'Unknown'}</dd></div>
+      <div><dt>Serving</dt><dd>{found.serving === 'PENDING' ? 'Pending' : 'Unknown'}</dd></div>
+    </dl>
+  {/if}
+  {#if failure !== ''}<p role="alert">{failure}</p>{/if}
+</section>
+
+<style>
+  .ingress { display: grid; justify-items: start; gap: var(--space-4); }
+  h2, p, dl, dd { margin: 0; }
+  a { color: var(--accent); text-underline-offset: 0.15em; }
+  p, dd { color: var(--text-secondary); }
+  .zone { color: var(--text); font-family: var(--font-mono); overflow-wrap: anywhere; }
+  .facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); }
+  .facts dt { font-weight: var(--weight-medium); }
+  .facts dd { margin-block-start: var(--space-1); }
+  .new-proposal { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+  .modes, .evidence { padding-block-start: var(--space-3); border-block-start: var(--border-thin) solid var(--border-subtle); }
+</style>

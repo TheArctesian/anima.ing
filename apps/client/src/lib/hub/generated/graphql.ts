@@ -1035,6 +1035,24 @@ export type GroupConfigInput = {
 export type HostPlaceKind =
   | 'MACHINE';
 
+export type HostingDomainIngressInput = {
+  connectionId: string;
+  expectedRevision?: number | null | undefined;
+  mode: HostingDomainIngressMode;
+};
+
+export type HostingDomainIngressMode =
+  | 'CLOUDFLARE_TUNNEL'
+  | 'MANUAL_DNS'
+  | 'PUBLIC_ORIGIN';
+
+export type HostingDomainIngressSelection = {
+  connectionId: string;
+  digest: string;
+  expectedRevision?: number | null | undefined;
+  requestId: string;
+};
+
 export type HostingDomainInput = {
   provider: HostingDomainProvider;
   zone?: string | null | undefined;
@@ -1049,6 +1067,29 @@ export type HostingDomainState =
   | 'PENDING_DNS_PROOF'
   | 'PENDING_REVIEW'
   | 'REQUESTER_UNAVAILABLE';
+
+export type HostingIngressAvailabilityReason =
+  | 'PROVIDER_SCOPE_REVIEW_REQUIRED'
+  | 'PUBLIC_PROBE_REVIEW_REQUIRED';
+
+export type HostingIngressEvidence =
+  | 'PENDING'
+  | 'UNKNOWN';
+
+export type HostingIngressGuidanceState =
+  | 'PREVIOUS'
+  | 'PROPOSED'
+  | 'SELECTED';
+
+export type HostingIngressRecordKind =
+  | 'A'
+  | 'AAAA';
+
+export type HostingIngressState =
+  | 'EXPIRED'
+  | 'PENDING_REVIEW'
+  | 'REQUESTER_UNAVAILABLE'
+  | 'SELECTED';
 
 export type HttpAuthInput =
   {   basic: BasicAuthInput; bearerToken?: never; }
@@ -3036,6 +3077,28 @@ export type HostingComposeFromRunQueryVariables = Exact<{
 
 export type HostingComposeFromRunQuery = { composeFromDockerRun: { composeFile: string | null, refusal: ComposeRunRefusal | null, refusedAt: number | null, notes: Array<ComposeRunNote>, notConverted: Array<string> } };
 
+export type HostingIngressInspectQueryVariables = Exact<{
+  connection: string;
+  request?: string | null | undefined;
+}>;
+
+
+export type HostingIngressInspectQuery = { hostingDomainIngress: { connectionId: string, zone: string, dnsProof: HostingIngressEvidence, originReachability: HostingIngressEvidence, certificate: HostingIngressEvidence, serving: HostingIngressEvidence, modes: Array<{ mode: HostingDomainIngressMode, available: boolean, reason: HostingIngressAvailabilityReason | null }>, current: { id: string, state: HostingIngressState, mode: HostingDomainIngressMode, revision: number | null, configurationMatches: boolean, guidanceState: HostingIngressGuidanceState, record: { kind: HostingIngressRecordKind, value: string } | null } | null, proposal: { id: string, connectionId: string, zone: string, mode: HostingDomainIngressMode, state: HostingIngressState, digest: string, expectedRevision: number | null, revision: number | null, reviewPath: string, expiresAt: string, configurationMatches: boolean, guidanceState: HostingIngressGuidanceState, record: { kind: HostingIngressRecordKind, value: string } | null } | null } | null };
+
+export type HostingIngressPrepareMutationVariables = Exact<{
+  input: HostingDomainIngressInput;
+}>;
+
+
+export type HostingIngressPrepareMutation = { prepareHostingDomainIngress: { id: string, connectionId: string, zone: string, mode: HostingDomainIngressMode, state: HostingIngressState, digest: string, expectedRevision: number | null, revision: number | null, reviewPath: string, expiresAt: string, configurationMatches: boolean, guidanceState: HostingIngressGuidanceState, record: { kind: HostingIngressRecordKind, value: string } | null } };
+
+export type HostingIngressSelectMutationVariables = Exact<{
+  input: HostingDomainIngressSelection;
+}>;
+
+
+export type HostingIngressSelectMutation = { selectHostingDomainIngress: { id: string, connectionId: string, zone: string, mode: HostingDomainIngressMode, state: HostingIngressState, digest: string, expectedRevision: number | null, revision: number | null, reviewPath: string, expiresAt: string, configurationMatches: boolean, guidanceState: HostingIngressGuidanceState, record: { kind: HostingIngressRecordKind, value: string } | null } };
+
 export type HostingDomainZonesQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -4183,6 +4246,9 @@ export const HostingQueueApplyFromRepositoryDocument = {"kind":"Document","defin
 export const HostingSourceRepositoriesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingSourceRepositories"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"projects"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"first"},"value":{"kind":"IntValue","value":"100"}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"edges"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"node"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"repositories"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"fullName"}},{"kind":"Field","name":{"kind":"Name","value":"access"}},{"kind":"Field","name":{"kind":"Name","value":"gone"}},{"kind":"Field","name":{"kind":"Name","value":"leftOut"}}]}}]}}]}}]}}]}}]} as unknown as DocumentNode<HostingSourceRepositoriesQuery, HostingSourceRepositoriesQueryVariables>;
 export const HostingCheckComposeDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingCheckCompose"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"file"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"composeFileCheck"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"file"},"value":{"kind":"Variable","name":{"kind":"Name","value":"file"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"syntaxValid"}},{"kind":"Field","name":{"kind":"Name","value":"problems"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"code"}},{"kind":"Field","name":{"kind":"Name","value":"severity"}},{"kind":"Field","name":{"kind":"Name","value":"line"}},{"kind":"Field","name":{"kind":"Name","value":"column"}}]}},{"kind":"Field","name":{"kind":"Name","value":"cut"}}]}}]}}]} as unknown as DocumentNode<HostingCheckComposeQuery, HostingCheckComposeQueryVariables>;
 export const HostingComposeFromRunDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingComposeFromRun"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"command"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"composeFromDockerRun"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"command"},"value":{"kind":"Variable","name":{"kind":"Name","value":"command"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"composeFile"}},{"kind":"Field","name":{"kind":"Name","value":"refusal"}},{"kind":"Field","name":{"kind":"Name","value":"refusedAt"}},{"kind":"Field","name":{"kind":"Name","value":"notes"}},{"kind":"Field","name":{"kind":"Name","value":"notConverted"}}]}}]}}]} as unknown as DocumentNode<HostingComposeFromRunQuery, HostingComposeFromRunQueryVariables>;
+export const HostingIngressInspectDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingIngressInspect"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"connection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"request"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hostingDomainIngress"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"connectionId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"connection"}}},{"kind":"Argument","name":{"kind":"Name","value":"requestId"},"value":{"kind":"Variable","name":{"kind":"Name","value":"request"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"connectionId"}},{"kind":"Field","name":{"kind":"Name","value":"zone"}},{"kind":"Field","name":{"kind":"Name","value":"modes"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"mode"}},{"kind":"Field","name":{"kind":"Name","value":"available"}},{"kind":"Field","name":{"kind":"Name","value":"reason"}}]}},{"kind":"Field","name":{"kind":"Name","value":"current"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"mode"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"record"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"value"}}]}},{"kind":"Field","name":{"kind":"Name","value":"configurationMatches"}},{"kind":"Field","name":{"kind":"Name","value":"guidanceState"}}]}},{"kind":"Field","name":{"kind":"Name","value":"proposal"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"connectionId"}},{"kind":"Field","name":{"kind":"Name","value":"zone"}},{"kind":"Field","name":{"kind":"Name","value":"mode"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"record"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"value"}}]}},{"kind":"Field","name":{"kind":"Name","value":"digest"}},{"kind":"Field","name":{"kind":"Name","value":"expectedRevision"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"reviewPath"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"configurationMatches"}},{"kind":"Field","name":{"kind":"Name","value":"guidanceState"}}]}},{"kind":"Field","name":{"kind":"Name","value":"dnsProof"}},{"kind":"Field","name":{"kind":"Name","value":"originReachability"}},{"kind":"Field","name":{"kind":"Name","value":"certificate"}},{"kind":"Field","name":{"kind":"Name","value":"serving"}}]}}]}}]} as unknown as DocumentNode<HostingIngressInspectQuery, HostingIngressInspectQueryVariables>;
+export const HostingIngressPrepareDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"HostingIngressPrepare"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"HostingDomainIngressInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"prepareHostingDomainIngress"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"connectionId"}},{"kind":"Field","name":{"kind":"Name","value":"zone"}},{"kind":"Field","name":{"kind":"Name","value":"mode"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"record"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"value"}}]}},{"kind":"Field","name":{"kind":"Name","value":"digest"}},{"kind":"Field","name":{"kind":"Name","value":"expectedRevision"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"reviewPath"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"configurationMatches"}},{"kind":"Field","name":{"kind":"Name","value":"guidanceState"}}]}}]}}]} as unknown as DocumentNode<HostingIngressPrepareMutation, HostingIngressPrepareMutationVariables>;
+export const HostingIngressSelectDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"HostingIngressSelect"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"HostingDomainIngressSelection"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"selectHostingDomainIngress"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"connectionId"}},{"kind":"Field","name":{"kind":"Name","value":"zone"}},{"kind":"Field","name":{"kind":"Name","value":"mode"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"record"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"kind"}},{"kind":"Field","name":{"kind":"Name","value":"value"}}]}},{"kind":"Field","name":{"kind":"Name","value":"digest"}},{"kind":"Field","name":{"kind":"Name","value":"expectedRevision"}},{"kind":"Field","name":{"kind":"Name","value":"revision"}},{"kind":"Field","name":{"kind":"Name","value":"reviewPath"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"configurationMatches"}},{"kind":"Field","name":{"kind":"Name","value":"guidanceState"}}]}}]}}]} as unknown as DocumentNode<HostingIngressSelectMutation, HostingIngressSelectMutationVariables>;
 export const HostingDomainZonesDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingDomainZones"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hostingDomainZones"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"zone"}},{"kind":"Field","name":{"kind":"Name","value":"state"}}]}}]}}]} as unknown as DocumentNode<HostingDomainZonesQuery, HostingDomainZonesQueryVariables>;
 export const HostingDomainStatusDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"HostingDomainStatus"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"id"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"ID"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"hostingDomainStatus"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"id"},"value":{"kind":"Variable","name":{"kind":"Name","value":"id"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"zone"}},{"kind":"Field","name":{"kind":"Name","value":"proposedZone"}},{"kind":"Field","name":{"kind":"Name","value":"state"}},{"kind":"Field","name":{"kind":"Name","value":"expiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"reviewPath"}},{"kind":"Field","name":{"kind":"Name","value":"selectedAt"}},{"kind":"Field","name":{"kind":"Name","value":"lastVerifiedAt"}},{"kind":"Field","name":{"kind":"Name","value":"account"}},{"kind":"Field","name":{"kind":"Name","value":"capabilities"}},{"kind":"Field","name":{"kind":"Name","value":"credentialExpiresAt"}},{"kind":"Field","name":{"kind":"Name","value":"reconnectReason"}}]}}]}}]} as unknown as DocumentNode<HostingDomainStatusQuery, HostingDomainStatusQueryVariables>;
 export const PrepareHostingDomainDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"PrepareHostingDomain"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"HostingDomainInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"prepareHostingDomainConnection"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"reviewPath"}}]}}]}}]} as unknown as DocumentNode<PrepareHostingDomainMutation, PrepareHostingDomainMutationVariables>;

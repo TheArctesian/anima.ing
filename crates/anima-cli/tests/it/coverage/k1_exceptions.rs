@@ -2,6 +2,10 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Mutation.selectHostingDomainIngress",
+        "the signed-in Hub browser operator confirms the exact manual ingress guidance (H116)",
+    ),
+    (
         "Mutation.selectHostingDomainZone",
         "the signed-in Hub browser operator confirms the exact manual zone; the CLI and MCP prepare or read it (H115)",
     ),

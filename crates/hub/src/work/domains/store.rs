@@ -7,6 +7,8 @@ use crate::{
     ids::{OperatorId, TokenId},
 };
 
+use super::credentials::{self, Token};
+
 const LIFETIME: TimeDelta = TimeDelta::minutes(30);
 
 #[derive(Clone, Copy)]
@@ -29,40 +31,6 @@ pub(super) struct Request {
     pub zone: Option<String>,
     pub expires_at: DateTime<Utc>,
     pub selected_at: Option<DateTime<Utc>>,
-}
-
-#[derive(FromRow)]
-struct Token {
-    id: TokenId,
-    kind: String,
-    scope: String,
-    expires_at: Option<DateTime<Utc>>,
-    idle_seconds: Option<i32>,
-    last_used_at: Option<DateTime<Utc>>,
-    permissions: Vec<String>,
-}
-
-impl Token {
-    fn active_at(&self, now: DateTime<Utc>) -> bool {
-        self.scope == "write"
-            && self.expires_at.is_none_or(|expiry| expiry > now)
-            && self.idle_seconds.is_none_or(|seconds| {
-                self.last_used_at
-                    .is_some_and(|last| now - last < TimeDelta::seconds(i64::from(seconds)))
-            })
-    }
-
-    fn can_request(&self, now: DateTime<Utc>) -> bool {
-        self.active_at(now)
-            && match self.kind.as_str() {
-                "login" | "browser" | "command_line" => true,
-                "api_key" => self
-                    .permissions
-                    .iter()
-                    .any(|permission| permission == "HOSTING_DOMAIN_REQUEST"),
-                _ => false,
-            }
-    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -169,18 +137,7 @@ async fn lock_tokens(db: &mut PgConnection, who: Principal, id: Uuid) -> Result<
     .fetch_optional(&mut *db)
     .await?
     .ok_or(Error::Missing)?;
-    // Token deletion clears the draft's foreign key, so both operations lock tokens before
-    // the request. Sorting also orders the locks when a browser reviews its own request.
-    Ok(sqlx::query_as::<_, Token>(
-        "select id, kind, scope, expires_at, idle_seconds, last_used_at, permissions
-         from access.api_tokens where operator_id = $1 and (id = $2 or id = $3)
-         order by id for share",
-    )
-    .bind(who.operator)
-    .bind(who.requester)
-    .bind(requester)
-    .fetch_all(db)
-    .await?)
+    Ok(credentials::lock(db, who, requester).await?)
 }
 
 pub(super) async fn select(
@@ -202,10 +159,7 @@ pub(super) async fn select(
     .await?
     .ok_or(Error::Missing)?;
     let now = clock.now();
-    if !tokens
-        .iter()
-        .any(|token| token.id == who.requester && token.kind == "browser" && token.active_at(now))
-    {
+    if !tokens.iter().any(|token| token.reviews(who.requester, now)) {
         return Err(Error::ReviewerUnavailable);
     }
     if let Some(previous) = row.zone.as_deref() {
@@ -227,7 +181,7 @@ pub(super) async fn select(
     }
     if !tokens
         .iter()
-        .any(|token| Some(token.id) == row.requester_id && token.can_request(now))
+        .any(|token| token.represents(row.requester_id, now))
     {
         return Err(Error::RequesterUnavailable);
     }

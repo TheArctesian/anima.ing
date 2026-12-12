@@ -1,3 +1,5 @@
+mod ingress;
+
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -19,6 +21,8 @@ pub enum DomainTool {
     Connect,
     Zones,
     Status,
+    Ingress,
+    Inspect,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -45,7 +49,13 @@ struct ZonesInput {}
 const CONNECTION: &str = "The opaque request ID and expiry, same-origin browser review path, exact +     proposed and selected zones, state, and any observed provider or verification facts. +     A confirmed manual zone remains PENDING_DNS_PROOF.";
 
 impl DomainTool {
-    pub const ALL: [Self; 3] = [Self::Connect, Self::Zones, Self::Status];
+    pub const ALL: [Self; 5] = [
+        Self::Connect,
+        Self::Zones,
+        Self::Status,
+        Self::Ingress,
+        Self::Inspect,
+    ];
 
     #[must_use]
     pub fn definition(self) -> Definition {
@@ -71,6 +81,8 @@ impl DomainTool {
                 "Read the current status of a Hosting domain connection request. An unknown or +                 foreign request has no result.",
             )
             .returns_nullable("connection", "object", CONNECTION),
+            Self::Ingress => ingress::prepare_definition(),
+            Self::Inspect => ingress::inspect_definition(),
         }
     }
 
@@ -91,6 +103,8 @@ impl DomainTool {
                 let input: StatusInput = parse(arguments)?;
                 Ok(json!({ "connection": domains::status(hub, input.id).await? }))
             }
+            Self::Ingress => ingress::prepare(hub, arguments).await,
+            Self::Inspect => ingress::inspect(hub, arguments).await,
         }
     }
 }

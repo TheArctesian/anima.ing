@@ -68,6 +68,7 @@
   {:else if request.state === 'PENDING_DNS_PROOF'}
     <h3>{request.zone}</h3>
     <Notice tone="warning" title="Waiting for DNS proof" line="Manual DNS zone selected. The Hub has yet to verify ownership." />
+    <a href={resolve('/hosting/routes/domain/[request]/ingress', { request: request.id })}>Configure ingress</a>
   {:else if request.state === 'EXPIRED' || request.state === 'REQUESTER_UNAVAILABLE'}
     <p role="status">{request.state === 'EXPIRED' ? 'This connection request expired.' : 'The requester is no longer authorized.'} Prepare a new request to continue.</p>
   {:else if inApp}

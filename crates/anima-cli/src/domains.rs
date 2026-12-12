@@ -1,6 +1,7 @@
 //! Manual domain connections (H115). The browser operator selects the zone.
 
 mod documents;
+pub(crate) mod ingress;
 
 use serde::Serialize;
 use serde_json::{Value, json, to_value};
@@ -21,6 +22,10 @@ pub enum DomainCommand {
         /// The opaque request ID returned by domain connect.
         id: String,
     },
+    /// Prepare scoped ingress guidance for a confirmed domain.
+    Ingress(ingress::PrepareArgs),
+    /// Read ingress guidance and a scoped proposal.
+    Inspect(ingress::InspectArgs),
 }
 
 #[derive(
@@ -78,6 +83,8 @@ impl DomainCommand {
                         )
                     })
             }
+            Self::Ingress(args) => args.run(invocation, &hub).await,
+            Self::Inspect(args) => args.run(invocation, &hub).await,
         }
     }
 }

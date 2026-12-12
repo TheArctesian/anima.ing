@@ -177,7 +177,7 @@ impl Mutation {
     }
 }
 
-fn principal(ctx: &Context<'_>, root: &str) -> Result<Principal> {
+pub(super) fn principal(ctx: &Context<'_>, root: &str) -> Result<Principal> {
     let identity = operator_only(ctx, root)?;
     let operator = identity
         .operator()
