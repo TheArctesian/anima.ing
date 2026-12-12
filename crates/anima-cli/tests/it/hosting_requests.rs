@@ -101,16 +101,25 @@ async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
 
 #[tokio::test]
 async fn h65_mcp_hides_scoped_request_tools_for_ordinary_keys() {
+    const SCOPED_TOOLS: [&str; 4] = [
+        "anima_hosting_capabilities",
+        "anima_hosting_request",
+        "anima_hosting_status",
+        "anima_hosting_watch",
+    ];
     let ordinary_hub = hub().await;
     let desk = Desk::new();
     let policy = json!({ "read": "allow", "change": "allow" });
     desk.save_permissions(&ordinary_hub.origin, &policy);
     let (mut session, _) = desk.start(&ordinary_hub, API_KEY, &[]).await;
     let ordinary = session.tool_names().await;
+    for name in SCOPED_TOOLS {
+        assert!(!ordinary.iter().any(|tool| tool == name), "{name}");
+    }
     assert!(
         ordinary
             .iter()
-            .all(|name| !name.starts_with("anima_hosting_"))
+            .any(|tool| tool == "anima_hosting_readiness")
     );
     session.finish().await;
 
@@ -118,7 +127,9 @@ async fn h65_mcp_hides_scoped_request_tools_for_ordinary_keys() {
     desk.save_permissions(&hub.origin, &policy);
     let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
     let opted_in = session.tool_names().await;
-    assert!(opted_in.iter().any(|name| name == "anima_hosting_status"));
+    for name in SCOPED_TOOLS {
+        assert!(opted_in.iter().any(|tool| tool == name), "{name}");
+    }
     session.finish().await;
 }
 
