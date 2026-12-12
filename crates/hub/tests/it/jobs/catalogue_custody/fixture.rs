@@ -51,16 +51,15 @@ impl RequestRow {
             work,
             job,
             ("application_admission", "claimed"),
-            (parameters, 8),
-            &[],
+            (parameters, 8, &[]),
         )
         .await;
-        self.check(work, job, sequence, time).await;
+        self.check(work, job, (sequence, time)).await;
         job
     }
 
     pub(super) async fn supersede(&self, work: &Work) {
-        self.check(work, Uuid::now_v7(), 2, TimeDelta::seconds(15))
+        self.check(work, Uuid::now_v7(), (2, TimeDelta::seconds(15)))
             .await;
     }
 
@@ -73,7 +72,7 @@ impl RequestRow {
         fields
     }
 
-    async fn check(&self, work: &Work, job: Uuid, sequence: i16, life: TimeDelta) {
+    async fn check(&self, work: &Work, job: Uuid, (sequence, life): (i16, TimeDelta)) {
         sqlx::query(
             "INSERT INTO hosting.catalogue_override_checks
                   (request_id, job_id, device_id, enqueued_at, enqueued_until, sequence)
@@ -97,8 +96,7 @@ pub(super) async fn apply(work: &Work) -> Uuid {
         work,
         job,
         ("catalogue_override_apply", "preparing"),
-        (json!({}), 1800),
-        &["compose_file"],
+        (json!({}), 1800, &["compose_file"]),
     )
     .await;
     let context = format!("jobs.application_files:{job}:{DOCKER_HOST}:compose_file");
@@ -118,8 +116,7 @@ async fn insert_job(
     work: &Work,
     job: Uuid,
     (kind, state): (&str, &str),
-    (parameters, seconds): (Value, i64),
-    secrets: &[&str],
+    (parameters, seconds, secrets): (Value, i64, &[&str]),
 ) {
     sqlx::query(
         "INSERT INTO jobs.jobs (id, work_type, kind, os, parameters, secrets, limit_seconds,
