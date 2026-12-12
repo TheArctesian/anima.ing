@@ -136,6 +136,7 @@ it('H21: a name that is not proven shows the TXT record with Copy, and says that
   row('wiki.example.com')?.click();
   flushSync();
   const records = document.querySelector('section[aria-label="DNS records"]')?.textContent ?? '';
+  expect(document.querySelector('[aria-label="Checks"]')?.textContent).toContain('No DNS proof check recorded.');
   expect(records).toContain('_anima.wiki.example.com');
   expect(records).toContain('anima-route=hub_1.wiki');
   expect(records).toContain('The hub does not give it to this screen yet');

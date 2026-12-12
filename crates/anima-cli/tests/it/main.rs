@@ -7,6 +7,8 @@ mod containers;
 mod coverage;
 mod end_to_end;
 mod fleet;
+mod hosting_requests;
+mod hosting_route_requests;
 mod hub_records;
 mod kit;
 mod mcp;

@@ -42,6 +42,8 @@ export interface NewKeyForm {
   name: string;
   scope: ApiKeyInput['scope'];
   deviceLease?: boolean;
+  hostingRequest?: boolean;
+  hostingRouteRequest?: boolean;
   madeFor: ApiKeyInput['madeFor'] | null;
   expiry: ExpiryChoice;
   date: string;
@@ -112,9 +114,13 @@ export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
   const expiresAt = expiryOf(form, now);
   const problems = [nameProblem(name), madeForProblem(form.madeFor), expiryProblem(expiresAt, now)].filter((problem) => problem !== null);
   if (problems.length > 0 || expiresAt === null || form.madeFor === null) return { ok: false, problems };
+  const permissions: NonNullable<ApiKeyInput['permissions']> = [];
+  if (form.scope === 'WRITE' && form.deviceLease === true) permissions.push('DEVICE_LEASE');
+  if (form.scope === 'WRITE' && form.hostingRequest === true) permissions.push('HOSTING_REQUEST');
+  if (form.scope === 'WRITE' && form.hostingRouteRequest === true) permissions.push('HOSTING_ROUTE_REQUEST');
   return { ok: true, input: {
     name, scope: form.scope, madeFor: form.madeFor, expiresAt: expiresAt.toISOString(),
-    ...(form.scope === 'WRITE' && form.deviceLease === true ? { permissions: ['DEVICE_LEASE'] } : {}),
+    ...(permissions.length === 0 ? {} : { permissions }),
   } };
 }
 

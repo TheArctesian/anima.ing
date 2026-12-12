@@ -1,0 +1,6 @@
+mutation PrepareHostingRouteRequest($input: HostingRouteProposalInput!) {
+  prepareHostingRouteRequest(input: $input) {
+    id revision expiresAt state blocker reviewPath name applicationId deviceId deviceName
+    publishedPort access sameSiteAsHub routeId waitsFor
+  }
+}

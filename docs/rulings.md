@@ -8821,6 +8821,20 @@ whether the sending of Cloudflare Email Service is generally available, its limi
 the send.
 
 ## R-831 — Scoped Hosting handoff contract
+## R-NEW-hostingprivateroute — Review a pending private web route
+
+The operator chose “Approve the reviewed private pending-route handoff” on
+2026-12-11 (America/Los_Angeles). This approves the exact private route
+request and receipt under CON-001 after independent review. A dedicated
+opted-in key can prepare and read its own proposed route. The Hub checks
+the managed application, machine and published host TCP port. A separate
+signed-in self-hosted operator rechecks the exact revision with a fresh
+one-use authenticator code. One pending route ID is the result. DNS checks,
+certificate work and serving are separate. Public submission still requires
+the reviewed H112 binding and consent path. See the
+[web-route request contract](../contracts/hosting-route-requests.md).
+
+## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
 
 The operator chose “Approve the reviewed handoff contract” on a question card in the
 coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
@@ -8831,6 +8845,7 @@ fresh one-use TOTP code and an atomic action receipt. Review each real executor 
 result before enabling it. Hosted execution awaits approved action-bound approval.
 
 ## R-830 — Manual verification and Cloudflare provider scope
+## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
 
 The operator chose “Approve manual first and require scope evidence” on a question card
 in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115

@@ -13,7 +13,7 @@ use super::Container;
 // The state directory of the NixOS applications service (os/modules/containers.nix).
 const ROOT: &str = "/persist/anima-applications";
 
-pub(super) async fn mark(
+pub(in crate::work) async fn mark(
     db: &PgPool,
     device: DeviceId,
     containers: &mut [Container],

@@ -10,6 +10,7 @@
 
   const { children }: { children: Snippet } = $props();
   const current = $derived(sectionOf(page.url.pathname));
+  const review = $derived(page.route.id === '/hosting/requests/[request]' || page.route.id === '/hosting/routes/requests/[request]');
   const head = provideHead();
 </script>
 
@@ -22,7 +23,9 @@
 <div class="hosting">
   <HostingSections {current} />
   <div class="page">
-    {#if current.bare === true}
+    {#if review}
+      {@render children()}
+    {:else if current.bare === true}
       <section aria-label={current.title}>{@render children()}</section>
     {:else}
       <SettingsSection id="hosting-{current.title.toLowerCase()}" title={current.title} icon={current.icon} description={current.description}>

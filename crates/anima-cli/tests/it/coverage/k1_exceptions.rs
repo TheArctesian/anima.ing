@@ -2,6 +2,14 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Query.hostingReview",
+        "the separate operator browser sees the proposal, while command-line requesters read their scoped status (H65)",
+    ),
+    (
+        "Mutation.approveHostingRequest",
+        "the separate self-hosted browser operator supplies a fresh action-bound factor (H65)",
+    ),
+    (
         "Mutation.setBotAskers",
         "a person in the Anima app or a browser only; the hub refuses the command-line token, and `anima code bot askers` says so (R-771)",
     ),

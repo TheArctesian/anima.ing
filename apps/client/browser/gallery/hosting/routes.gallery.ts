@@ -59,6 +59,7 @@ for (const mode of MODES) {
     await page.screenshot({ path: `${FOLDER}${mode.folder}-certificates.png` });
     await lost.press('Enter');
     await expect(page.getByRole('heading', { name: 'photos.example.test' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Checks' })).toContainText('Previously verified proof was lost. 3 unsuccessful checks reported.');
     await expect(page.getByRole('region', { name: 'DNS records' })).toContainText('anima-route=HubDemo.AbC_9');
     await expect(page.getByRole('region', { name: 'Traffic' })).toContainText('Refused');
     await expect(page.getByRole('region', { name: 'Route', exact: true })).toContainText(inventory.device.id);

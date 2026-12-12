@@ -18,6 +18,7 @@ mod events;
 mod extensions;
 mod files;
 mod graphql;
+mod hosting_requests;
 mod hub;
 mod jobs;
 mod link;
