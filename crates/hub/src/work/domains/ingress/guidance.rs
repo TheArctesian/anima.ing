@@ -7,7 +7,7 @@ use crate::{
     fleet::targets::{AddressPolicy, public_unicast},
 };
 
-pub(super) struct Guidance {
+pub(in crate::work::domains) struct Guidance {
     pub target: Option<IpAddr>,
     pub digest: String,
 }

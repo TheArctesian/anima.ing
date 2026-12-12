@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
 
 use crate::{
-    kit::fake_hub::data,
+    kit::fake_hub::{FakeHub, data},
     mcp::session::{API_KEY, Desk, hub_holding},
 };
 
@@ -19,9 +19,7 @@ fn proposal() -> Value {
     })
 }
 
-#[tokio::test]
-async fn h116_guidance_and_pending_observations_are_identical_through_cli_and_mcp() {
-    let hub = hub_holding(json!(["HOSTING_DOMAIN_REQUEST"])).await;
+fn ingress_answers(hub: &FakeHub) -> (Value, Value) {
     let proposal = proposal();
     let mut historical = proposal.clone();
     historical["state"] = json!("SELECTED");
@@ -45,6 +43,13 @@ async fn h116_guidance_and_pending_observations_are_identical_through_cli_and_mc
         "DomainIngressInspect",
         data(json!({ "hostingDomainIngress": inspection })),
     );
+    (proposal, inspection)
+}
+
+#[tokio::test]
+async fn h116_guidance_and_pending_observations_are_identical_through_cli_and_mcp() {
+    let hub = hub_holding(json!(["HOSTING_DOMAIN_REQUEST"])).await;
+    let (proposal, inspection) = ingress_answers(&hub);
     let desk = Desk::new();
     desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
     let (mut mcp, _) = desk.start(&hub, API_KEY, &[]).await;

@@ -16,18 +16,18 @@ const SELECTED_ZONE: &str = "select zone from hosting_domains.requests
     where id = $1 and operator_id = $2 and (requester_id = $3 or $4) and zone is not null";
 
 #[derive(Clone, Copy)]
-pub(super) struct Context<'a> {
+pub(in crate::work::domains) struct Context<'a> {
     pub config: &'a Config,
     pub clock: &'a dyn Clock,
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct Draft {
+pub(in crate::work::domains) struct Draft {
     pub connection: Uuid,
     pub expected: Option<i32>,
 }
 
-pub(super) struct Decision<'a> {
+pub(in crate::work::domains) struct Decision<'a> {
     pub draft: Draft,
     pub request: Uuid,
     pub digest: &'a str,
@@ -39,7 +39,7 @@ struct Pending<'a> {
 }
 
 #[derive(FromRow)]
-pub(super) struct Proposal {
+pub(in crate::work::domains) struct Proposal {
     pub id: Uuid,
     pub connection_id: Uuid,
     pub requester_id: Option<TokenId>,
@@ -51,14 +51,14 @@ pub(super) struct Proposal {
     pub confirmed_at: Option<DateTime<Utc>>,
 }
 
-pub(super) struct Inspection {
+pub(in crate::work::domains) struct Inspection {
     pub zone: String,
     pub current: Option<Proposal>,
     pub proposal: Option<Proposal>,
 }
 
 #[derive(Debug, thiserror::Error)]
-pub(super) enum Error {
+pub(in crate::work::domains) enum Error {
     #[error(transparent)]
     Database(#[from] sqlx::Error),
     #[error("No such selected zone or ingress proposal.")]
@@ -128,7 +128,7 @@ async fn proposal(
         .await?)
 }
 
-pub(super) async fn inspect(
+pub(in crate::work::domains) async fn inspect(
     db: &PgPool,
     who: Principal,
     connection: Uuid,
@@ -154,7 +154,7 @@ pub(super) async fn inspect(
     }))
 }
 
-pub(super) async fn prepare(
+pub(in crate::work::domains) async fn prepare(
     db: &PgPool,
     who: Principal,
     draft: Draft,
@@ -237,7 +237,7 @@ async fn check_revision(db: &mut PgConnection, draft: Draft) -> Result<i32, Erro
         .ok_or(Error::RevisionExhausted)
 }
 
-pub(super) async fn select(
+pub(in crate::work::domains) async fn select(
     db: &PgPool,
     who: Principal,
     decision: Decision<'_>,

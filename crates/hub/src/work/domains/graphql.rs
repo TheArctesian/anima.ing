@@ -3,6 +3,8 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+pub mod ingress;
+
 use std::sync::Arc;
 
 use async_graphql::{Context, Enum, ID, InputObject, Object, Result, SimpleObject};

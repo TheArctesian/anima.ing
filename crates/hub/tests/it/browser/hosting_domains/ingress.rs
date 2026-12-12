@@ -82,6 +82,30 @@ fn confirmation(proposal: &Value) -> Value {
 }
 
 #[cfg(unix)]
+async fn assert_pending_observations(
+    app: &Router,
+    headers: &[(&str, &str)],
+    connection: &Value,
+    pool: &PgPool,
+) {
+    let status = post(app, headers, INSPECT, json!({ "connection": connection }))
+        .await
+        .json();
+    let view = &status["data"]["hostingDomainIngress"];
+    assert_eq!(view["current"]["configurationMatches"], false);
+    assert_eq!(view["current"]["guidanceState"], "PREVIOUS");
+    assert_eq!(view["dnsProof"], "PENDING");
+    for field in ["originReachability", "certificate", "serving"] {
+        assert_eq!(view[field], "UNKNOWN");
+    }
+    let route_count: i64 = sqlx::query_scalar("select count(*) from routes.route")
+        .fetch_one(pool)
+        .await
+        .unwrap();
+    assert_eq!(route_count, 0);
+}
+
+#[cfg(unix)]
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn h116_configuration_drift_refuses_a_pending_proposal_and_records_no_observations(
     pool: PgPool,
@@ -130,26 +154,7 @@ async fn h116_configuration_drift_refuses_a_pending_proposal_and_records_no_obse
         assert_eq!(replay[kept], selected[kept]);
     }
 
-    let status = post(
-        &original,
-        &headers,
-        INSPECT,
-        json!({ "connection": connection }),
-    )
-    .await
-    .json();
-    let view = &status["data"]["hostingDomainIngress"];
-    assert_eq!(view["current"]["configurationMatches"], false);
-    assert_eq!(view["current"]["guidanceState"], "PREVIOUS");
-    assert_eq!(view["dnsProof"], "PENDING");
-    for field in ["originReachability", "certificate", "serving"] {
-        assert_eq!(view[field], "UNKNOWN");
-    }
-    let route_count: i64 = sqlx::query_scalar("select count(*) from routes.route")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
-    assert_eq!(route_count, 0);
+    assert_pending_observations(&original, &headers, &connection, &pool).await;
 }
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
@@ -178,9 +183,32 @@ async fn h116_concurrent_confirmations_use_one_revision_and_revocation_blocks_pe
     .await
     .json();
     assert_eq!(code(&forged), "FORBIDDEN");
+    assert_one_confirmation(&app, &headers, &first, &second).await;
+    assert_foreign_connection_is_hidden(&app, &other, &connection).await;
+    let replacement = prepare(&app, &key, &connection, Some(1)).await;
+    let revoked = hub
+        .post(
+            Some(&login),
+            "mutation($id: ID!) { revokeApiKey(id: $id) }",
+            json!({ "id": key_id }),
+        )
+        .await;
+    assert_eq!(revoked["data"]["revokeApiKey"], key_id);
+    let refused = post(&app, &headers, CONFIRM, confirmation(&replacement))
+        .await
+        .json();
+    assert_eq!(code(&refused), "FORBIDDEN");
+}
+
+async fn assert_one_confirmation(
+    app: &Router,
+    headers: &[(&str, &str)],
+    first: &Value,
+    second: &Value,
+) {
     let (left, right) = tokio::join!(
-        post(&app, &headers, CONFIRM, confirmation(&first)),
-        post(&app, &headers, CONFIRM, confirmation(&second))
+        post(app, headers, CONFIRM, confirmation(first)),
+        post(app, headers, CONFIRM, confirmation(second))
     );
     let replies = [left.json(), right.json()];
     assert_eq!(
@@ -197,10 +225,12 @@ async fn h116_concurrent_confirmations_use_one_revision_and_revocation_blocks_pe
             .count(),
         1
     );
+}
 
+async fn assert_foreign_connection_is_hidden(app: &Router, other: &str, connection: &Value) {
     let other = format!("Bearer {other}");
     let foreign = post(
-        &app,
+        app,
         &[("authorization", &other)],
         INSPECT,
         json!({ "connection": connection }),
@@ -208,7 +238,7 @@ async fn h116_concurrent_confirmations_use_one_revision_and_revocation_blocks_pe
     .await
     .json();
     let missing = post(
-        &app,
+        app,
         &[("authorization", &other)],
         INSPECT,
         json!({ "connection": uuid::Uuid::nil() }),
@@ -216,17 +246,4 @@ async fn h116_concurrent_confirmations_use_one_revision_and_revocation_blocks_pe
     .await
     .json();
     assert_eq!(foreign, missing);
-    let replacement = prepare(&app, &key, &connection, Some(1)).await;
-    let revoked = hub
-        .post(
-            Some(&login),
-            "mutation($id: ID!) { revokeApiKey(id: $id) }",
-            json!({ "id": key_id }),
-        )
-        .await;
-    assert_eq!(revoked["data"]["revokeApiKey"], key_id);
-    let refused = post(&app, &headers, CONFIRM, confirmation(&replacement))
-        .await
-        .json();
-    assert_eq!(code(&refused), "FORBIDDEN");
 }

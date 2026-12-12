@@ -57,7 +57,7 @@ async function ingressFixture(context: BrowserContext): Promise<() => void> {
   return () => { matches = false; };
 }
 
-for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)) {
+for (const mode of MODES.filter((each) => !each.dyslexic && (each.width === 1280 || each.width === 390))) {
   test.describe(`hosting-ingress-${mode.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The pictures of Hosting are made only when asked.');
     test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });
@@ -75,6 +75,11 @@ for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)
       await page.getByRole('button', { name: 'Prepare manual ingress' }).click();
       await expect(page).toHaveURL(`${HUB_ORIGIN}${REVIEW}`);
       await expect(page.getByText('Target unconfigured')).toBeVisible();
+      if (mode.width === 390) {
+        const guidance = page.getByRole('region', { name: 'Manual ingress guidance' });
+        await expect(guidance).toBeVisible();
+        expect(await guidance.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      }
       await page.mouse.move(5, HEIGHT - 5);
       await page.screenshot({ path: `${FOLDER}${mode.folder}/domain-ingress-review.png` });
       await page.getByRole('button', { name: 'Confirm manual ingress' }).click();
