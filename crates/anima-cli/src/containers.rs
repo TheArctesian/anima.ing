@@ -5,6 +5,7 @@ pub mod actions;
 pub mod apply;
 pub mod check_file;
 pub mod documents;
+mod follow;
 pub mod from_run;
 pub mod inspect;
 pub mod list;
@@ -25,6 +26,8 @@ pub enum ContainerCommand {
     List(list::ListArgs),
     /// Print the last lines of the log of one container (needs a login, not an API key).
     Logs(logs::LogsArgs),
+    /// Follow one exact container in an operator terminal, or check a request receipt.
+    Follow(follow::FollowArgs),
     /// Show one container's details with a signed-in credential, or its ordinary inventory with --summary.
     Inspect(inspect::InspectArgs),
     #[command(flatten)]
@@ -61,6 +64,7 @@ impl ContainerCommand {
         match self {
             Self::List(args) => args.run(invocation).await,
             Self::Logs(args) => args.run(invocation).await,
+            Self::Follow(args) => args.run(invocation).await,
             Self::Inspect(args) => args.run(invocation).await,
             Self::Control(command) => command.run(invocation).await,
             Self::Apply(command) => command.run(invocation).await,

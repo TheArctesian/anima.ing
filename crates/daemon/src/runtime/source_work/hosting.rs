@@ -2,6 +2,7 @@
 mod adopted_list;
 mod apply;
 mod execution;
+mod follow;
 mod journal;
 mod reports;
 #[cfg(test)]
@@ -39,6 +40,7 @@ pub(super) struct Hosting {
     commands: JoinSet<()>,
     delivery: JoinSet<()>,
     adopted: AdoptedReport,
+    follows: follow::Follows,
 }
 
 impl Hosting {
@@ -55,6 +57,7 @@ impl Hosting {
             commands: JoinSet::new(),
             delivery: JoinSet::new(),
             adopted: AdoptedReport::default(),
+            follows: follow::Follows::default(),
         })
     }
 
@@ -63,9 +66,12 @@ impl Hosting {
     }
 
     pub(super) fn holds(&self) -> Vec<Held> {
-        self.journal
+        let mut held = self
+            .journal
             .lock()
-            .map_or_else(|_| Vec::new(), |journal| journal.holds())
+            .map_or_else(|_| Vec::new(), |journal| journal.holds());
+        held.extend(self.follows.holds());
+        held
     }
 
     /// The member `publicPorts` of the claim (K10 Section 4, version 0.8).
@@ -78,12 +84,15 @@ impl Hosting {
             .journal
             .lock()
             .is_ok_and(|journal| journal.has_room(Utc::now()));
-        if !room {
-            return Vec::new();
-        }
-        let (actions, apply) = tokio::join!(self.client.paired(), self.client.supports_apply());
+        let (actions, apply, follows) = tokio::join!(
+            self.client.paired(),
+            self.client.supports_apply(),
+            self.client.supports_follow()
+        );
+        let (actions, apply) = (actions && room, apply && room);
         [
             actions.then_some(WorkType::ContainerAction),
+            follows.then_some(WorkType::ContainerFollow),
             apply.then_some(WorkType::ApplicationApply),
             // A program that applies a managed application also brings one back (H19).
             apply.then_some(WorkType::ApplicationBack),
@@ -124,15 +133,20 @@ impl Hosting {
         let Ok(lease) = serde_json::from_value::<Lease>(item["lease"].clone()) else {
             return;
         };
+        let authority = Authority {
+            hub: target.hub.clone(),
+            token,
+        };
+        if item["type"] == "container_follow" {
+            self.follows
+                .start(self.client.clone(), authority, (held, lease, item));
+            return;
+        }
         if lease.until <= Utc::now()
             || !write(&self.journal, |journal| journal.reserve(held, Utc::now()))
         {
             return;
         }
-        let authority = Authority {
-            hub: target.hub.clone(),
-            token,
-        };
         self.commands.spawn(execution::run(
             self.journal.clone(),
             self.client.clone(),
@@ -142,6 +156,7 @@ impl Hosting {
     }
 
     pub(super) fn tick(&mut self, target: &HubTarget, token: &Arc<DaemonToken>) {
+        self.follows.tick();
         while let Some(result) = self.commands.try_join_next() {
             if result.is_err() {
                 tracing::warn!("A host action ended without a report; it will not be restarted.");

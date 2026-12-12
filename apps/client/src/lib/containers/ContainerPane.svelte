@@ -4,6 +4,7 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ContainerDetailView from './detail/ContainerDetailView.svelte';
   import ContainerLogView from './log/ContainerLogView.svelte';
+  import ContainerFollowView from './log/ContainerFollowView.svelte';
   import { LINE_CHOICES, lineTime } from './rows';
   import type { ContainersStore } from './store.svelte';
 
@@ -42,6 +43,11 @@
         <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
       </div>
     </header>
+    {#if store.liveFollow !== undefined && /^[a-f0-9]{64}$/.test(store.selected)}
+      {#key `${store.liveFollow.deviceId}:${store.selected}`}
+        <ContainerFollowView calls={store.liveFollow} container={store.selected} />
+      {/key}
+    {/if}
     {#if store.logStatus === 'failed'}
       <ErrorState message={store.logProblem} onRetry={() => void store.readLog()} />
     {:else if store.log !== null}

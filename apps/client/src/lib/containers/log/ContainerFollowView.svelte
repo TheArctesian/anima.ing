@@ -1,0 +1,149 @@
+<script lang="ts">
+  import { onDestroy } from 'svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import type { FollowCalls, FollowPage, FollowReceipt } from './follow-api';
+
+  const { calls, container }: { calls: FollowCalls; container: string } = $props();
+  let phase = $state<'idle' | 'starting' | 'pending' | 'following' | 'reconnecting' | 'ended'>('idle');
+  let notice = $state('');
+  let entries = $state.raw<FollowPage['entries']>([]);
+  let receipt: FollowReceipt | null = null;
+  let after: string | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let generation = 0;
+  let lastRead = 0;
+  let lastSequence = 0;
+  const busy = $derived(phase !== 'idle' && phase !== 'ended');
+
+  function current(next: FollowReceipt): boolean {
+    return next.deviceId === calls.deviceId && next.containerId === container;
+  }
+
+  function finish(message: string): void {
+    generation += 1;
+    clearTimeout(timer);
+    if (receipt !== null) void calls.stop(receipt.followId);
+    receipt = null;
+    after = null;
+    entries = [];
+    phase = 'ended';
+    notice = message;
+  }
+
+  function schedule(run: number): void {
+    clearTimeout(timer);
+    timer = setTimeout(() => { void page(run); }, 2_000);
+  }
+
+  async function begin(): Promise<void> {
+    if (busy) return;
+    const run = ++generation;
+    phase = 'starting';
+    notice = '';
+    const id = crypto.randomUUID();
+    lastSequence = 0;
+    const started = await calls.start(container, id, 200);
+    const result = started.ok ? started : await calls.status(id);
+    if (run !== generation) {
+      if (result.ok && result.value !== null && current(result.value)) void calls.stop(result.value.followId);
+      return;
+    }
+    if (!result.ok || result.value === null || !current(result.value)) {
+      finish('The follow could not start.');
+      return;
+    }
+    receipt = result.value;
+    lastRead = Date.now();
+    await page(run);
+  }
+
+  async function page(run: number): Promise<void> {
+    const selected = receipt;
+    if (run !== generation || selected === null) return;
+    const result = await calls.page(selected.followId, after);
+    if (run !== generation) return;
+    if (!result.ok) {
+      if (Date.now() - lastRead < 16_000 && result.error.code === 'unreachable') {
+        phase = 'reconnecting';
+        schedule(run);
+      } else {
+        finish('The follow could not reconnect.');
+      }
+      return;
+    }
+    const read = result.value;
+    if (read === null || !current(read.receipt) || read.receipt.followId !== selected.followId) {
+      finish('The follow is unavailable.');
+      return;
+    }
+    if (read.receipt.state === 'ENDED' || read.receipt.state === 'UNAVAILABLE') {
+      finish(read.gap?.reason === 'SOURCE_RESET' ? 'The source reset. This follow has ended.' : 'The follow has ended.');
+      return;
+    }
+    lastRead = Date.now();
+    after = read.nextCursor ?? after;
+    if (read.gap !== null) {
+      notice = read.gap.reason === 'RETENTION' ? 'Some earlier lines have expired.' : 'The source reported a gap.';
+    }
+    const fresh = read.entries.filter((entry) => Number.isSafeInteger(Number(entry.sequence)) && Number(entry.sequence) > lastSequence);
+    if (fresh.length > 0) lastSequence = Number(fresh[fresh.length - 1]?.sequence ?? lastSequence);
+    entries = bounded([...entries, ...fresh]);
+    phase = read.receipt.state === 'FOLLOWING' ? 'following' : 'pending';
+    schedule(run);
+  }
+
+  function bounded(lines: FollowPage['entries']): FollowPage['entries'] {
+    let bytes = 0;
+    let from = lines.length;
+    const encoder = new TextEncoder();
+    for (let index = lines.length - 1; index >= Math.max(0, lines.length - 1_000); index -= 1) {
+      const line = lines[index];
+      if (line === undefined) break;
+      bytes += encoder.encode(line.text).length + 1;
+      if (bytes > 256 * 1_024) break;
+      from = index;
+    }
+    return lines.slice(from);
+  }
+
+  onDestroy(() => { finish(''); });
+</script>
+
+<section class="follow" aria-label="Live container follow">
+  <div class="controls">
+    {#if busy}
+      <FormButton size="sm" tone="secondary" onclick={() => { finish('Stopped following.'); }}>Stop follow</FormButton>
+    {:else}
+      <FormButton size="sm" tone="secondary" onclick={() => { void begin(); }}>Follow live</FormButton>
+    {/if}
+    <span role="status">{phase === 'starting' || phase === 'pending' ? 'Waiting for the machine' : phase === 'following' ? 'Following live' : phase === 'reconnecting' ? 'Reconnecting' : notice}</span>
+  </div>
+  {#if notice !== '' && busy}<p role="status">{notice}</p>{/if}
+  {#if entries.length > 0}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+    <ol tabindex="0" aria-label="Live log lines, oldest first">
+      {#each entries as line (line.sequence)}
+        <li><span>{line.text}</span>{#if line.cut}<small>Line cut</small>{/if}</li>
+      {/each}
+    </ol>
+  {/if}
+</section>
+
+<style>
+  .follow { display: grid; gap: var(--space-2); }
+  .controls { display: flex; align-items: center; gap: var(--space-3); }
+  .controls span, p, small { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
+  ol {
+    max-block-size: 42vh;
+    overflow: auto;
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-sunken);
+    list-style: none;
+    font: var(--text-sm) var(--font-mono);
+  }
+  li { white-space: pre-wrap; overflow-wrap: anywhere; }
+  small { margin-inline-start: var(--space-2); }
+</style>

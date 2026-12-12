@@ -83,9 +83,9 @@ tokio-rustls.workspace = true
 # `graphql-transport-ws` for subscriptions, over the same `hub/wire.rs` stream as the tunnels (CMD-003).
 tokio-tungstenite.workspace = true
 # A device given by ID rather than by name (`device get`).
-uuid.workspace = true
+uuid = { workspace = true, features = ["v4"] }
 webpki-roots.workspace = true
-zeroize.workspace = true
+zeroize = { workspace = true, features = ["serde"] }
 
 [dev-dependencies]
 # The end-to-end suite (`tests/it/end_to_end/`) serves the real hub in the test, with its

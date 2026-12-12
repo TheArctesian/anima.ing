@@ -2,11 +2,13 @@
 mod adopted;
 mod apply;
 mod causes;
+mod follow;
 mod frames;
 mod pairing;
 mod public;
 
 pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, reason as apply_failure};
+pub(crate) use follow::PreparedFollow;
 pub(crate) use frames::read;
 use frames::{frame, read_within, send};
 use std::{path::Path, time::Duration};
@@ -199,6 +201,7 @@ pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
         item["type"].as_str(),
         Some(
             "container_action"
+                | "container_follow"
                 | "application_apply"
                 | "application_back"
                 | "application_remove"

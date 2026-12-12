@@ -24,7 +24,11 @@ export class ContainersStore {
   #detailGeneration = 0;
   #logGeneration = 0;
 
-  constructor(private readonly calls: Pick<ContainerCalls, 'log' | 'detail'>) {}
+  constructor(private readonly calls: Pick<ContainerCalls, 'log' | 'detail' | 'follow'>) {}
+
+  get liveFollow(): ContainerCalls['follow'] {
+    return this.calls.follow;
+  }
 
   async select(id: string): Promise<void> {
     this.selected = id;

@@ -1,6 +1,8 @@
+import { dev } from '$app/environment';
 import { graphql } from '$lib/hub/generated';
 import type { ContainerDetailQuery, ContainerImageUpdatesQuery, ContainerLogQuery, ContainerNetworksQuery, ContainerStorageQuery, ContainersQuery, ContainersWithUsageQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
+import { followApi, type FollowCalls } from './log/follow-api';
 
 const CONTAINERS = graphql(`
   query Containers($deviceId: ID!) {
@@ -182,6 +184,7 @@ export type ContainerNetwork = ContainerNetworksQuery['containerNetworks'][numbe
 export type ImageUpdate = ContainerImageUpdatesQuery['containerImageUpdates'][number];
 
 export interface ContainerCalls {
+  readonly follow?: FollowCalls;
   list(includeUsage?: boolean): Promise<HubResult<readonly Container[]>>;
   log(containerId: string, lines: number): Promise<HubResult<ContainerLog>>;
   /** HOST-017: the details of one container, with the names of its environment variables and no value. */
@@ -196,6 +199,7 @@ export interface ContainerCalls {
 /** HOST-001, HOST-017 to HOST-021: the hub reads the device at each call and keeps nothing. */
 export function containersApi(hub: Pick<Hub, 'request'>, deviceId: string): ContainerCalls {
   return {
+    ...(dev ? { follow: followApi(hub, deviceId) } : {}),
     list: async (includeUsage = false) => {
       const result = includeUsage
         ? await hub.request(CONTAINERS_WITH_USAGE, { deviceId })

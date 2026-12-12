@@ -1,10 +1,19 @@
 //! The work routes of model work (K10 Section 2); the daemon asks, the hub never opens a connection.
 
-use daemon_core::wire::{Claim, DaemonToken, Reported};
+use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType, container_follow::Accepted};
+use serde::Serialize;
 use serde_json::Value;
 
 use super::answer::Answer;
 use super::{Call, HubClient, json, read_json};
+
+#[derive(Serialize)]
+struct ClaimEnvelope<'a> {
+    #[serde(flatten)]
+    claim: &'a Claim,
+    #[serde(rename = "containerFollowV1", skip_serializing_if = "Option::is_none")]
+    follow: Option<bool>,
+}
 
 impl HubClient {
     /// The caller checks the item, as it knows the fixed lists.
@@ -12,7 +21,13 @@ impl HubClient {
         let call = Call {
             route: "work/v1/claim",
             bearer: Some(token),
-            body: json(claim),
+            body: json(&ClaimEnvelope {
+                claim,
+                follow: claim
+                    .types
+                    .contains(&WorkType::ContainerFollow)
+                    .then_some(true),
+            }),
             response_limit: super::body::LIMIT,
             ok: &[204, 200],
         };
@@ -27,6 +42,21 @@ impl HubClient {
     }
 
     pub async fn report_work(&self, token: &DaemonToken, report: &Value) -> Answer<Reported> {
+        let call = Call {
+            route: "work/v1/report",
+            bearer: Some(token),
+            body: json(report),
+            response_limit: super::body::LIMIT,
+            ok: &[200],
+        };
+        self.post(call, |_, body| read_json(body)).await
+    }
+
+    pub(crate) async fn report_follow(
+        &self,
+        token: &DaemonToken,
+        report: &Value,
+    ) -> Answer<Accepted> {
         let call = Call {
             route: "work/v1/report",
             bearer: Some(token),

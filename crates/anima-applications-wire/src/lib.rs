@@ -44,12 +44,16 @@ pub struct Message {
 pub enum Command {
     Probe,
     ProbeApply,
+    ProbeFollow,
     /// The ports that the administrator made public, as the program reports them (K10
     /// Section 6.4.2, "Public ports").
     PublicPorts,
     /// The list of adopted projects, from the settings at the machine.
     Adopted,
     Item {
+        json: String,
+    },
+    Follow {
         json: String,
     },
 }
@@ -65,6 +69,7 @@ pub enum Decision {
 pub enum Reply {
     Paired,
     ApplyAvailable,
+    FollowAvailable,
     PublicPorts {
         ports: Vec<PublicPort>,
     },
@@ -99,6 +104,23 @@ pub enum Reply {
     Failed {
         cause: String,
     },
+}
+
+/// Raw output travels only over the dedicated local follow connection.
+/// It has no Debug implementation and is never part of a generic Reply.
+#[derive(Deserialize, Serialize)]
+#[serde(tag = "frame", rename_all = "snake_case", deny_unknown_fields)]
+pub enum FollowFrame {
+    Line { text: String, cut: bool },
+    End { reason: FollowEnd },
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FollowEnd {
+    Stopped,
+    TargetLost,
+    SourceReset,
 }
 
 /// One entry of "Public ports" that counts now: an application that the hub installed and a
