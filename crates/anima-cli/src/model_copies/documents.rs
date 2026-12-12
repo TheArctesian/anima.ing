@@ -52,6 +52,15 @@ pub struct FindModels;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/model_copies/scan.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct ModelScan;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/model_copies/use.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"
