@@ -153,11 +153,11 @@ async fn h108_route_detail_keeps_dns_and_destination_case_and_surfaces_a_refusal
     let response = session.call(GET, json!({"id": id})).await;
     assert_eq!(response["isError"], true, "{response}");
     assert!(response["structuredContent"].is_null());
+    let message = response["content"][0]["text"].as_str().expect("refusal");
     assert!(
-        response["content"][0]["text"]
-            .as_str()
-            .expect("refusal")
-            .contains(DENIED)
+        message.contains("The hub refused: this API key may not do this."),
+        "{message}"
     );
+    assert!(!message.contains(DENIED));
     session.finish().await;
 }
