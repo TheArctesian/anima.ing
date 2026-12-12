@@ -8,6 +8,10 @@
   import ApplicationHistory from './history/ApplicationHistory.svelte';
   import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
   import ComposeApply from './compose/ComposeApply.svelte';
+  import { installRows } from './installs/installs';
+  import InstallRows from './installs/InstallRows.svelte';
+  import AdoptedProject from './adopted/AdoptedProject.svelte';
+  import { adoption } from './adopted/adopted';
   import HostingRowActions from './HostingRowActions.svelte';
   import RemoveApplication from './removal/RemoveApplication.svelte';
   import HostingToolbar from './toolbar/HostingToolbar.svelte';
@@ -29,6 +33,7 @@
     { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(store.places, store.view) },
     { value: 'not-managed' as Show, label: 'Not managed', count: all.filter((row) => row.managedApplicationId === null).length },
   ]);
+  $effect(() => () => { store.stopFollowing(); });
   const count = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
   /** HOST-021: a row says Up to date only when the hub said so of each of its containers. */
   function update(row: ApplicationRow): string {
@@ -51,7 +56,7 @@
     {/snippet}
     {#snippet action()}
       {#if store.view === 'applications'}
-        <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} />
+        <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
       {/if}
     {/snippet}
   </HostingToolbar>
@@ -75,24 +80,31 @@
             {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
           </th>
         </tr>
+        {#if store.view === 'applications'}<InstallRows rows={installRows(store.installs, group.id, store.places.find((place) => place.id === group.id)?.containers ?? [])} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
         {#each group.rows as row (row.key)}
-          {@const opens = row.containers.length > 1 || row.what === 'Compose project'}
+          {@const opens = row.grouped}
           {@const open = store.open.includes(row.key)}
-          <tr class:wash={row.needsYou} class={row.tone}>
+          <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class={row.tone} data-selection-id={row.selectionId}>
             <th scope="row"><ApplicationName {row} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
-            <td><span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span></td>
+            <td>
+              <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
+              {#if row.grouped}<span class="sub member-count">{row.runningCount} of {row.containers.length} running</span>{/if}
+            </td>
             <td class="sub">{update(row)}</td>
-            <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} machineId={group.id} machineName={group.name} container={row.containers[0]} />{:else if row.what === 'Compose project'}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+            <td class="action">{#if !opens && row.containers[0] !== undefined}<HostingRowActions {store} machineId={group.id} machineName={group.name} container={row.containers[0]} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
           </tr>
           {#if opens && open}
-            {#if row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
+            {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
               <!-- HOST-030: where the project was started from, as Docker says; read only. -->
               <tr class="inner started">
                 <th scope="row" colspan="4"><span class="line">
-                  {#if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
-                  <span class="sub">Started by Compose</span>
-                  {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
-                  {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
+                  {#if store.only === null}<span class="path">Selection ID <code>{row.selectionId}</code></span>
+                  {:else if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
+                  {#if row.folder !== null || row.files.length > 0}
+                    <span class="sub">Started by Compose</span>
+                    {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
+                    {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
+                  {/if}
                 </span></th>
               </tr>
             {/if}
@@ -101,6 +113,10 @@
               <tr class="inner history">
                 <td colspan="4"><ApplicationHistory calls={store.history} applicationId={row.managedApplicationId} /></td>
               </tr>
+            {/if}
+            {@const adopted = row.projectControls ? adoption(row) : null}
+            {#if adopted !== null}
+              <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
             {/if}
             {#each row.containers as container (container.id)}
               <tr class="inner">
@@ -119,6 +135,11 @@
 {/if}
 
 <style>
+  .member-count {
+    display: block;
+    color: var(--text-secondary);
+  }
+
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);

@@ -4,11 +4,21 @@ TH30 amendment: **accepted**, R-460 (2026-11-25), Section 6.5.
 
 Sessions amendment: **accepted**, R-770 (2026-12-08, CON-001), Section 6.5 (the members `session` and `unattended`, the cause `session_unknown`, and the account of the Write tier). The draft text was Section 6.16.1 of [agent-threads.md](../docs/proposals/agent-threads.md) and [agent-sessions.graphql](agent-sessions.graphql); task TH208 moved it here.
 
+Version 0.10: **accepted**, R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795): the terminal in a running container (HOST-024, task H12), in a new Section 6.4.14 and in Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9. The text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md). It reverses the answer of 2026-12-05 that Section 15.9 recorded: each opening of a container terminal needs the signature of the key of the hub. The number 0.10 follows 0.8 and 0.9, which other branches take (the setting "Public ports" and the adopted list); it may change at the merge. Nothing of it is built yet. A reviewer separate from the writer read it in this file on 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md)); this text has the corrections of that read, which the addendum to R-NEW-h12contract records as within the approved intent, and the change of K-E5 Section 3a of R-NEW-h12approval. A re-read of the corrections (2026-12-10, "Re-read of the corrections (2026-12-10)") found that the list of the rights did not read the masked and read-only paths (SF-NEW-h12systempaths) and was wider than Section 6.4.4 (SF-NEW-h12lateral); this text has those corrections too, which the second addendum to R-NEW-h12contract records. A second re-read (2026-12-10, "Second re-read (2026-12-10)") found no High finding; this text has its corrections (the inspect of a volume, the limits, the networks, the forms of root), which the third addendum records. The build comes next.
+
+Version 0.9: **accepted**, R-NEW-h16adopt (operator, 2026-12-10, CON-001): the list of adopted projects that a machine reports in a claim (task H16, HOST-031, R-211), in Section 7, "The adopted list", and in one sentence of Sections 2 and 4. It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read it (R-251).
+
 A2 amendment: **accepted**, R-809 (operator, 2026-12-06, CON-001), the paragraph "The recipe `desktop_release` (A2 amendment)" of Section 6.1 and the change of the default of `buildRecipes` in the source-build placement amendment. The text is Sections A2.2 and A2.3 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), after two reads by reviewers separate from the writer (its Section A2.8).
+
+Version 0.8 as amended by R-NEW-routeabsent (operator, 2026-12-05, CON-001): a claim with no `publicPorts` changes no consent, and the daemon sends the member at each poll while paired.
+
+Version 0.8: **accepted**, R-NEW-routepublic (operator, 2026-12-05, CON-001): the setting "Public ports" at the machine and the claim member `publicPorts`, from which the hub sets the consent at the machine of each public route (OD-HOST-43, R-390, SF-391, task H21), in Sections 4 and 6.4.2. The text is Section 19 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 19.6). It is built on the branch `hosted/routes-machine-consent`.
 
 Version 0.7: **accepted**, R-750 (operator, 2026-12-05, CON-001; OD-W55): the key of a device (task W7; R-186, SF-006), in the new Section 15 and in sentences of Sections 2, 6.4.1, 6.4.2, 6.4.8, 6.4.9, 6.5, 8, 11 and 13, with the changes of K8 in its Section 12. The text is the section "The key of a device" of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md), version 2.17, after a read by a reviewer separate from the writer (Section 15.12), with the options that the operator chose. Nothing of it is built yet.
 
 Version 0.6: **accepted**, R-689 (operator, 2026-12-05, CON-001): the copy of the data before an update and the way back with data (HOST-054, task H61), in Sections 6.4.5, 6.4.6, 6.4.8, 6.4.9, 6.4.12 and 7. The text is Section 17 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), after a read by a reviewer separate from the writer (its Section 17.8). Nothing of it is built yet.
+
+The first item of Section 6.4.13 (the use of each container is read by the daemon from the control groups) was changed by R-NEW-h10k8 (operator, 2026-12-05; HOST-018, task H10; CON-001).
 
 Status: **accepted** (R-209, operator, 2026-11-19: "I accept the work route contract K10, version 0.3, as written in `contracts/work-route.md`, and for each open finding of its security review I accept the state that `docs/security-findings.md` gives."; task W1 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md); version 0.3, 2026-11-18; version 0.4 and version 0.5, 2026-11-19). It changes only by a ruling (CON-001), with the one exception that R-251 gives for corrections of the text. Version 0.4 adds the container work types (Section 6.4, and the paragraphs "Container types (version 0.4)" in Sections 1 to 9 and 13, and sentences in Sections 11 and 12). It is the second part of R-209: "I approve Section 4 of `docs/proposals/hosted-applications-stage-2.md` as the text of the container work types for a security review. It becomes version 0.4 of the contract when that review has no finding that I have not decided." Three separate reviewers read the text (SF-015 to SF-069 of [security-findings.md](../docs/security-findings.md)); the operator decided each point that needed him (R-226 to R-238, R-246); the third reviewer wrote: "No finding remains that the owner has not decided; the open points are changes of the text." Those changes are in this text; no reviewer of the security review read the text after them. A fourth separate reviewer then read version 0.4 as it is in this file (SF-070 to SF-089) and wrote the same last line: no finding remains that the owner has not decided; the open points are changes of the text. Version 0.5 has those changes and no other: more exact forms, eleven sentences that contradicted each other, and one sentence that was wider than R-211. It decides nothing new, but it adds rules that bind the hub and the daemon (the limits of items, the end of an item that no machine claims, the check of `result` by the hub, more causes of a refusal, the maximum time of a command). Version 0.5 is the text in force by R-251 (operator, 2026-11-19, relayed). By the same ruling a later correction of this text needs no ruling only when a reviewer separate from the writer has written that it needs no decision of the operator and the owner of this file has agreed; such a correction is recorded here with both names and changes the version number. That rule never covers a change of what a machine may do, of which actor may ask, of the default of a setting, or of a risk that the operator accepted. Version 0.4 changes no rule of `build` and `runner`, apart from the sentences that say so. Version 0.3 has the answers of the operator to three findings (R-185: SF-003, a machine with no list of repositories refuses each item; R-186: SF-006, the device list now and the device key later; R-187: SF-013, accepted). Version 0.1 was the text that the security review read; version 0.2 has the changes that the review asked for, and each is marked with its finding (SF-003 to SF-014). R-160 (operator, 2026-11-18) confirmed the work route and its default. The security review of this text is in [security-findings.md](../docs/security-findings.md), entries SF-003 to SF-014; the acceptance closes none of them: each keeps the state that the document gives, and each that is Open stays Open until code exists.
 
@@ -49,13 +59,17 @@ For the agent thread work type, apply the [Section 6.5 amendments](#65-agent-thr
 
 | Route | Body limit | Success |
 | --- | --- | --- |
-| `POST /work/v1/claim` | 8 KiB | 204, empty; or 200, `Item` |
+| `POST /work/v1/claim` | 8 KiB; 72 KiB for a claim with the member `adopted` (version 0.9, Section 7) | 204, empty; or 200, `Item` |
 | `POST /work/v1/report` | 96 KiB | 200, `Reported` |
 | `POST /work/v1/secret` | 4 KiB | 200, `Secret` |
+| `POST /work/v1/terminals` (version 0.10) | 8 KiB | 200, `TerminalOpenings`; or 204, empty |
+| `GET /work/v1/terminals/<terminal>` (version 0.10) | — | 101, the WebSocket of the daemon leg |
 
 The limits on requests in progress of K8 Section 6 apply to these routes: each address, each device, the database. A device has at most one claim in progress.
 
 A hub that does not have this contract answers 404 to each route. The daemon then asks again one time in each hour. A daemon that does not have this contract never asks; the hub shows that machine as "Needs an update" for work (USE-008).
+
+**Container terminal (version 0.10).** The two routes `/work/v1/terminals` are those of Section 6.4.14. They are not the routes of an item: a device holds the long request in a slot of its own, beside its claim.
 
 **Container types (version 0.4).** The limit of a request to `POST /work/v1/secret` stays 4 KiB. Its answer is at most
 1 MiB, and stays `Cache-Control: no-store`.
@@ -109,6 +123,16 @@ the owner (R-232, R-235). The containers of an application can reach each addres
 can reach, on the local network and on the network of Anima (R-229). Each setting of the machine
 that is on adds what its row says. Each program of the user of the daemon can ask for the same
 with no hub (R-236)."
+
+*Container terminal (version 0.10).* Added to the same paragraph: "With 'Container terminal' on, a person who
+controls the hub can open a shell, as the user of the container, in each container that the setting permits, and read
+the secrets of its application." Its last sentence becomes: "Each program of the user of the daemon can ask for the
+same with no hub (R-236), apart from a container terminal, which needs the signature of the hub (Section 15.9). Such a
+program can still take an opening that the hub signed for a person, in the 30 seconds of the opening and the 120
+seconds of tolerance of Section 15.9 (up to 150 seconds when the clocks agree, more when the clock of the machine is
+late; SF-NEW-h12window), because it can use the daemon
+token and the key of the device (Section 15.1); it then has that shell, and the log of the machine names the
+operator." (SF-NEW-h12residual)
 
 ## 4. Claim
 
@@ -175,6 +199,26 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 - `types` names the container types when `applications` is `on`; `kinds` then has `host`.
 - `free.slots` counts jobs only. For container items the hub counts its own leases: it gives one
   machine at most one item that changes Docker and at most two `container_follow` items at a time.
+
+**Public ports (version 0.8, R-NEW-routepublic).** *Claim.*
+
+- `Claim` gains the member `publicPorts`, a list of `{ "application", "port" }`; the example of the
+  claim shows it. A claim with no such member changes no consent (R-NEW-routeabsent); the consent of a route is lost 10 minutes after the last claim that carried the member and named it. While the pair is recorded, the daemon sends the member at each poll, so a withdrawal reaches the hub at the next poll. The daemon sends what the
+  applications program answered on its socket in the same answer that makes `applications` `on`;
+  with `applications` `off` the list is empty. The daemon sends the member in each claim, also the
+  claim of each hour with `switch` and `applications` off, and the hub reads it also when it answers
+  204.
+- At each claim the hub sets `machine_consent` of each public route of the device of the token to
+  true when its application and port are in the list, and to false when they are not; it never
+  changes a route of a different device. When the consent of a route becomes false, the route waits
+  for `MACHINE_CONSENT` again, serves no new connection, and the proxy closes its open connections
+  and streams. The hub writes an audit entry each time the consent of a route changes, with the
+  route, the device and the new value (the action `route.machine_consent`; it is added to the list
+  of audit actions where that list is kept).
+- A device that has not claimed for 10 minutes loses the consent of each of its routes, with an
+  audit entry for each; the next claim sets it again (fail closed).
+- The list is never a reason to add a route, to change the target of a route or to make a private
+  route public. A consent with no route does nothing.
   One claim gets at most one item. The hub gives, in this order: `container_action` with `stop`;
   each other container item, the oldest first; a job. The state `finishing` of a container item is
   its wait for health; the hub counts an item that changes Docker only in the states `claimed`,
@@ -188,6 +232,9 @@ The daemon asks for work each 10 seconds while its switch is on and it has a fre
 - An item of a container type has no member `repository`, `project` is null, and `secrets` names
   only the two purposes of Section 8. The machine refuses one that breaks this
   (`member_unknown`).
+
+**The adopted list (version 0.9).** A claim whose `applications` is `on` can have the member
+`adopted`. Section 7, "The adopted list", gives its form and its rules.
 
 ## 5. What the daemon does with an item
 
@@ -392,6 +439,9 @@ authority and requires the settings file and pairing record to be absent.
 | Registries with a login | None | The registries for which a pull may use a login, which the owner puts in the configuration folder of the applications program. A person who controls the hub can then get and read each image that this login can read |
 | Limits of a service | A quarter of the memory of the machine, 512 processes, the processors of the machine, 30 seconds to stop; 10 GiB of free disk before a pull | The limits that Section 6.4.4 calls "its own limit". The owner can set each |
 | Label prefixes | None | The prefixes of the labels that a file from the hub may set (SF-043) |
+| Public ports | None | The ports of applications that may be on the internet through a public route of the hub (OD-HOST-43, R-390). Each entry names one application and one port that its record publishes. An entry says "the internet may reach this port through the hub"; it is not needed for a private route | (version 0.8, R-NEW-routepublic)
+| Container terminal (version 0.10) | Off | A person who signed in to the hub can open a shell in a container (HOST-024, Section 6.4.14). The value is Off, "All reached containers", or a list of names of containers and of Compose projects. A container is in the list when its name or its project is named. Only a container that Section 6.4.3 reaches can be in it |
+| Terminal with more rights (version 0.10) | None | Names of containers in which a terminal may open although the check of Section 6.4.14 finds that the container has more rights than a file from the hub may give. The screen of the setting shows, for each name, why the check refuses it |
 
 - There is one profile for a file from the hub, `contained` (Section 6.4.4). There is no profile
   `full` (R-228). A file that needs more is started by the owner at the machine and adopted.
@@ -403,6 +453,13 @@ authority and requires the settings file and pairing record to be absent.
   for an engine of a user, the sentence of Section 6.4.1.
 - To set "Manage applications" off does not stop a container. The applications program then shows
   each application that Anima installed and asks if it stops them (SF-030).
+- (version 0.10) The screen that sets "Container terminal" on says: "A person who controls the hub can open a shell in
+  these containers, as the user of each container. The shell shows the secrets of the application." On an engine of a
+  user, it also shows the sentence of Section 6.4.1 (R-246). The setting cannot be set on for an engine whose
+  processes the applications program cannot signal (an engine in a virtual machine: Docker Desktop on a Mac, in this
+  version); the program that writes the settings says why. When the administrator sets the setting off, or takes a
+  container out of its list, the applications program ends each terminal that the setting no longer permits within
+  15 seconds (cause `terminal_off`).
 - The settings are made for one hub. The daemon sends the hub identity and its device identifier
   with each request. An HTTPS enrollment uses the scheme, host in lower case and explicit
   port. AnimaOS's installed private-link enrollment uses `link:sha256:` followed by 64 lowercase
@@ -417,6 +474,44 @@ authority and requires the settings file and pairing record to be absent.
   machine to a different hub and forgets the settings. It does not limit a program of the user of
   the daemon, which can send the old pair (R-236). The key of the hub (Section 15.9) is the
   correction (SF-039).
+
+**Public ports (version 0.8, R-NEW-routepublic).**
+
+- The member is `publicPorts`, a list of `{ "application": "<identifier>", "port": <1 to 65535> }`,
+  empty after the install. `application` is the identifier that the hub gave the application at its
+  install and that the hub and the applications program both record (K10 Section 6.4.6); an adopted
+  project has no such identifier and cannot have a public port until the hub records it as an
+  application. An application that is installed again gets a new identifier, so an old entry does
+  not count for it.
+- `port` is the port that the record of the application publishes on the machine, not the address
+  of the target of a route.
+- Refused, by the settings writer when it writes and by the applications program each time it reads
+  the file (an entry so refused is not reported, and the program logs the reason): the ports 22,
+  5900, 3389; the ports of Anima 4822, 8443, 41641 and 3478; the port of the daemon and each port of
+  the link that the program finds in their configuration; and an application that holds the socket
+  of the engine (Section 6.4.4), checked at each read, so an application that gains the socket
+  later loses its entry from what is reported. Two entries with the same pair are one entry.
+- The administrator sets and removes an entry with the settings writer (`anima-hosting-settings
+  --public <application> <port>`, `--not-public <application> <port>`), which runs as the
+  administrator, as for each setting of this table. The hub cannot set one, the daemon cannot, and
+  a request on the socket cannot. After a removal the writer asks the daemon to claim at once.
+- The applications program does not report an entry whose application is removed, or whose port the
+  record of the application no longer publishes; the file keeps it until the administrator removes
+  it, and it counts again only if the same application publishes the same port again.
+- "Manage applications" off reports no public port.
+
+*What this does not protect.*
+
+- The daemon runs as the same user as any program of that user, and the hub cannot tell the list
+  of the applications program from a list that such a program writes into a claim. Until the key of
+  the device (task W7, SF-039) each program that runs as the user of the daemon can make each public
+  route of that machine serve. This is the limit that K10 Section 6.4.2 already records for
+  `applications` `on` (R-236). Against a holder of a hub token, an API key, a builder token or a
+  tool of `anima mcp` the consent is a guard; SF-391 stays open until W7.
+- A person who controls the hub can make a route serve by writing `machine_consent` in its
+  database; such a person reaches each open port already (Section 11.3).
+- With a consent for each port, a login token can later add a new public name for a port that has
+  the consent and the machine is not asked again; that is the threat of R-384 for each later name.
 
 #### 6.4.3 Which containers and projects a type reaches
 
@@ -749,12 +844,233 @@ removal of spaces at both ends and with the same case. (version 0.6)
 
 #### 6.4.13 What is not a container type
 
-- **The processor and memory use of each container (HOST-018).** A change of K8, not a work type.
-  The daemon gets these values from the applications program, not from the engine.
+- **The processor and memory use of each container (HOST-018).** A change of K8 (Section 4,
+  `containers`), not a work type (R-NEW-h10k8). The daemon reads these values itself from the files
+  of the control groups of the engine, which each local user can read. That is not the right to use
+  Docker (Section 6.4.1): the daemon opens no socket of the engine, starts no command, asks the
+  applications program for nothing, and cannot change or inspect a container. The reading does not
+  depend on a setting of Section 6.4.2. It covers each container of the engine, also one that
+  Section 6.4.3 protects and one that Anima did not install; the daemon sends only numbers and the
+  full container ID, and no other text. The hub stores them, shows only the containers of its own
+  list, and deletes them with the device.
 - **A raw Docker API through the hub or the daemon.** Never: it is the administrator of the machine.
-- **The terminal in a container (HOST-024).** A session of the hub, after its own review (task H12).
+- **The terminal in a container (HOST-024).** Not a work type and not an item: a session of the hub on the stream of
+  Section 6.4.14 (version 0.10).
 - **A scheduled command in a container.** Not proposed (USE-006, JOB-015).
 - **A change of the file of an adopted project.** Not in this version (R-211).
+
+#### 6.4.14 The terminal in a container (version 0.10)
+
+The terminal of HOST-024 is a session of the hub (K4 Section 14). It is never SSH with `docker exec` (R-795,
+D1). The path is: the client, the hub (K4 Section 14), the daemon (the leg below), the applications program (its
+socket), the engine. The hub never connects to the machine: the daemon opens the leg.
+
+**The leg between the hub and the daemon.** Both routes carry the daemon token and the signature of the key of the
+device (Section 15.5); the signature of the WebSocket request is on the method `GET`, the path with the terminal, and
+the hash of an empty body. A device with no `confirmed` key gets `401 SIGNATURE_REFUSED` (Section 15.8).
+
+**The long request.** The body is `{ "device": "<device>" }`. The daemon holds it open only while the applications
+program answers its probe that "Container terminal" is on. The hub holds it at most 25 seconds and answers `204` when
+no opening waits, or `200` with exactly one opening:
+
+```json
+{ "terminals": [ {
+  "terminal": "0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e",
+  "container": "4f5c1d2e3a4b…64 hexadecimal characters",
+  "cols": 120, "rows": 32,
+  "operator": "d9dd5386-7be1-484f-bf03-5b253ae3bdd9",
+  "tokenKind": "browser",
+  "notAfter": "2026-12-10T21:04:30Z",
+  "signature": "<base64url of r and s, 64 bytes>"
+} ] }
+```
+
+- `terminal` is a random UUID that names this opening. `cols` and `rows` are 1 to 1000 (K4 Section 8.4).
+  `tokenKind` is `login` or `browser`. `notAfter` is 30 seconds after the hub made the opening. The answer carries
+  `Cache-Control: no-store`.
+- The daemon asks again at once after an answer, and after 5 seconds after a failure. At most one such request of a
+  device is open at once; a second gets `503 UNAVAILABLE`. It has its own request slot and holds no database turn while
+  it waits, as `POST /work/v1/commands` (Section 6.5).
+- The hub counts a device as up for terminals while it holds this request, and for 35 seconds after the start of the
+  last one.
+
+**The WebSocket of the daemon leg.** The daemon opens it first, as soon as it gets the opening, with the subprotocol
+`anima-container-terminal-v1`, and gives the opening to the applications program only after the hub answered 101
+(SF-NEW-h12order). The hub accepts it only from the device of the opening, only one time for each `terminal`, and only
+in the 10 seconds after its answer to the long request (K4 Section 14.3). Else it answers `403` with
+`{ "error": "TERMINAL_REFUSED" }` and nothing more, before the upgrade, and the daemon drops the opening and gives it to
+no program. The daemon makes no connection to a different address for this leg (MET-020), and listens on no port.
+
+Messages of the daemon leg. Binary messages are the bytes of the terminal, at most 64 KiB each. Text messages are one
+JSON object from a closed set, at most 256 bytes, with the rules of K4 Section 8.4:
+
+| Direction | Message | Meaning |
+| --- | --- | --- |
+| Daemon → hub | `{"type":"ready","user":"<text>"}` | The shell runs (K4 Section 14.2 gives the form of `user`) |
+| Daemon → hub | `{"type":"refused","cause":"<cause>"}` | The machine refused the opening; the causes are in the table of checks below |
+| Daemon → hub | `{"type":"end","cause":"<cause>"}` | The machine ended the session. `cause` is one of the closed set of "The end" below |
+| Hub → daemon | `{"type":"resize","cols":C,"rows":R}` | A new size |
+| Hub → daemon | `{"type":"end"}` | The hub ended the session |
+| Both | `{"type":"ping"}` | Alive; sent after 5 seconds with nothing sent. 15 seconds of silence ends the session |
+
+The first text message of the daemon is `ready` or `refused`. No binary message comes before `ready`. A message that
+is not in the table, over its size, or before its time ends the session with `GATEWAY_ERROR`. Each side keeps a queue
+of at most 4 messages in each direction and reads the next message only after the previous one went on.
+
+**The daemon.** After the 101 of the leg, it gives the opening to the applications program on a new connection of the
+socket (the frame below), and sends the answer of the program on the leg as `ready` or `refused`. It never changes the
+opening. Then it passes bytes and messages between the leg and the socket. It reads no byte and keeps none. When the
+connection of the socket closes with no `end`, the daemon sends `{"type":"end","cause":"socket_closed"}` on the leg.
+
+**The frame on the socket (SF-NEW-h12socketframe).** Each message on the connection, until the program answers
+`ready`, is one frame: a 32-bit big-endian length, then exactly that many bytes of one UTF-8 JSON object. The request
+is the first frame, at most 16 KiB:
+
+```json
+{ "origin": "<the hub identity of the pair (Section 6.4.2)>", "device": "<device>",
+  "command": { "type": "terminal", "opening": { "terminal": "…", "container": "…", "cols": 120, "rows": 32,
+    "operator": "…", "tokenKind": "browser", "notAfter": "…", "signature": "…" } } }
+```
+
+`opening` is a JSON object with exactly the members of the opening of the long request, as the hub sent them. The
+answer is one frame, at most 512 bytes: `{"outcome":"ready","user":"<text>","shell":"<path>"}` or
+`{"outcome":"refused","cause":"<cause>"}`. Each side refuses a member that it does not know, a length of 0 or above its
+cap, and bytes that are not one JSON object, and then closes the connection. After a `refused` frame the program
+closes the connection. The byte after a `ready` frame is the first byte of the stream below.
+
+**The applications program checks, in this order.** The first check that fails answers
+`{ "outcome": "refused", "cause": "<cause>" }`, and the program starts nothing.
+
+| Check | Cause |
+| --- | --- |
+| The signature, `notAfter` (with the tolerance of Section 15.9) and the `terminal` that it did not see | `signature_refused` |
+| "Manage applications" is on and the pair of the hub is the recorded one (Section 6.4.2) | `applications_off` |
+| "Container terminal" is on and permits this container | `terminal_off` |
+| The engine is one whose processes the program can signal, and its API version is one for which the list of the rights (below) was read | `terminal_not_possible` |
+| `container` is 64 lower-case hexadecimal characters, and Section 6.4.3 reaches it | `not_adopted` |
+| The container and its project are not in "Protected" | `protected` |
+| The container runs | `not_running` |
+| The rights of the container (below), unless its name is in "Terminal with more rights" | `more_rights` |
+| A shell from the fixed list is in the container (below) | `no_shell` |
+| The limits of the machine: 2 live terminals for each container, 4 in all, 6 starts in each minute | `terminal_limit` |
+
+**The rights of the container (SF-408, SF-NEW-h12rights, SF-NEW-h12systempaths, SF-NEW-h12lateral).** The check is a list of what is permitted, as Section
+6.4.4 is. From the inspection of the container, the program accepts the container only when each of these is true;
+else it refuses it as `more_rights`:
+
+- Each mount is one of: a `tmpfs`; a named volume of the same Compose project, with the driver `local` and no driver
+  options; an anonymous volume that the engine made for the container (the label `com.docker.volume.anonymous`), with
+  the driver `local` and no driver options (SF-NEW-h12anonvolume). The program reads the driver, the options and the
+  labels of each volume with the inspect of that volume; a volume with any option (for example `o=bind`, `device` or
+  `type`) is refused (SF-NEW-h12volumecall); a bind whose source is exactly `binds/<name>` of the application of the container (Section 6.4.5),
+  read-only or not; never a bind of a different application. Each other bind is refused, also a read-only one: a Unix socket accepts a connection through a
+  read-only mount.
+- `VolumesFrom` is empty.
+- `NetworkMode` is the default, `bridge`, `none` or a network of the same Compose project; never `host`, never
+  `container:<x>` and never a different named network. Each network in the inspection is `none`, or a network whose
+  label `com.docker.compose.project` is the project of the container, whose driver is `bridge` and whose driver options
+  are empty (no `gateway_mode` and no other), as Section 6.4.4 permits; the program reads the label, the driver and
+  the options with the inspect of that network. The default `bridge` network is permitted only for a container with
+  no Compose project (SF-NEW-h12netraw).
+  `PidMode`, `UTSMode`, `UsernsMode` and `CgroupnsMode` are each empty or `private`. `IpcMode` is empty, `private`,
+  `shareable` or `none`; never `host` and never `container:<x>`.
+- `Privileged` is false. `CapAdd`, `Devices`, `DeviceRequests`, `DeviceCgroupRules` and `Sysctls` are each empty.
+- `Runtime` is `runc`, the default runtime of Docker Engine (the program does not ask the engine for its default).
+- `SecurityOpt` is empty or holds only `no-new-privileges`, `no-new-privileges:true` or `no-new-privileges=true`.
+- `ReadonlyPaths` holds at least `/proc/bus`, `/proc/fs`, `/proc/irq`, `/proc/sys` and `/proc/sysrq-trigger`.
+  `MaskedPaths` holds at least `/proc/acpi`, `/proc/asound`, `/proc/kcore`, `/proc/keys`, `/proc/latency_stats`, `/proc/sched_debug`, `/proc/scsi`, `/proc/timer_list`, `/proc/timer_stats` and `/sys/firmware` (the default list of the engine, without `/proc/interrupts` and
+  `/sys/devices/virtual/powercap`, which newer engines add and which only give readings). An absent, null or empty
+  list is refused: `--security-opt systempaths=unconfined` sends two empty lists and leaves no option in
+  `SecurityOpt` (SF-NEW-h12systempaths). These are the paths of the default lists of the engine that keep a root user
+  of the container from the root user of the host (for example `/proc/sys/kernel/core_pattern`); a longer list
+  passes.
+- `Annotations` is absent or empty, and `Cgroup` is empty.
+- `Ulimits` is empty, `OomScoreAdj` is 0 or more, and `CgroupParent` is empty (SF-NEW-h12limits).
+
+Residuals that the list does not refuse, and that the screen of the setting "Container terminal" shows for each
+container that it permits: a container with no limit of processes (`PidsLimit`) or of memory (`Memory`) can use all of
+them on the machine from the shell; and a container that keeps `NET_RAW` of the default set of capabilities (most
+adopted containers do) lets a root shell send raw packets on its networks (SF-NEW-h12limits, SF-NEW-h12netraw).
+
+The list names each field of `HostConfig` that the program checks. A field of `HostConfig` that the list does not name
+is not checked. Thus the program accepts only the engine API versions for which this list was read against each field
+of `HostConfig` (it keeps the lowest and the highest such version, and answers `terminal_not_possible` for a different
+one), and a new engine API version needs a new read of the list before the program accepts it. The program refuses
+the container when it cannot read one of the fields that the list names. A
+container whose name is in "Terminal with more rights" skips this check; the screen of that setting shows the first
+rule that each such container breaks. The local terminal of the administrator
+(`crates/anima-applications/src/control/terminal/inspection.rs`) applies the same rules, with the same lists of paths (the defect branch
+`fix/terminal-systempaths` corrects it today); the build
+adds the read of the networks to it. A test inspects a
+container made with `--security-opt systempaths=unconfined`, one with a `local` volume with `o=bind` and one with
+`--ulimit rtprio=99`, and gets `more_rights` for each in the program and in the local terminal; a test of the user
+has `00`, `-0` and `0000:0`.
+
+**The exec (SF-409, D3).** The program talks to the engine with its own code, through the real socket that it
+resolved at its start (Section 6.4.1), and makes only these calls: inspect the container; inspect a network of the container and inspect a volume of the
+container (both for the rights above); ask the state of a path of
+the container; create an exec; start an exec; resize an exec; inspect an exec. It does not start the `docker` program
+for a terminal.
+
+- The shell is the first of `/bin/bash`, `/bin/ash` and `/bin/sh` that the container has. The program asks the state
+  of each path with the call of the engine for it; it starts nothing to find a shell.
+- The exec is created with: the command `[<shell>]` and no argument; a TTY; standard input, output and error
+  attached; the environment entry `TERM=xterm-256color` and no other; no user, so the shell runs as the user of the
+  container; no working folder; not privileged. No value of the opening other than the container and the size reaches
+  the engine.
+- The detach keys of the exec are eight bytes `0x1E` (`ctrl-^` eight times). Before the program writes input to the
+  exec, it ends each run of `0x1E` bytes at seven, across messages, so the engine never sees the sequence. (The build
+  checks this against the engine version that the program accepts at its start.)
+- `user` of `ready` is the user of the container as the inspection gives it, or `root` when it gives none. A value
+  that is not of the form of K4 Section 14.2 is sent as `unknown`. The user is root when it is empty or when its part
+  before `:` is `root` or `0` (for example `0:0`, `root:root`, `0:1000`); the screen then says that the shell runs as
+  root. The program cannot map a name to its number with the calls above. Only a part before `:` that is one or more
+  digits, with no sign, and whose value is not 0 is shown with no note; each other form (a name, `00`, `-0`,
+  `0000:0`) shows the note that the shell can run as root (SF-NEW-h12approvalorder, SF-NEW-h12rootforms).
+
+**The stream on the socket.** After the `ready` frame, each frame on the connection is a 32-bit big-endian length, then one
+byte of kind, then the content. The length counts the byte of kind and the content, and is 1 to 65,537. Kind `0` is
+bytes of the terminal (at most 64 KiB). Kind `1` is one JSON object of the daemon leg (at most 256 bytes): `resize`
+from the daemon, `end` both ways. A length out of range, an unknown kind, or JSON that is not in the set ends the
+session with `protocol_error`; the reader reads exactly the length, never more, and trusts no length beyond the cap.
+Each side reads the next frame only after the previous one went on, so a slow peer stops the exec.
+
+**The end (SF-410, SF-413).** The session ends at the first of: the shell exits; the container stops; `end` from the
+daemon; the connection of the socket closes; the setting no longer permits it; 12 hours after the start. The program
+then inspects the exec. When it still runs, it sends the hang-up signal to each process of the session of the exec
+process, waits 5 seconds, and sends the kill signal to each that is left. It identifies the processes by a handle of
+each process, not by a number that can be used again. It records each exec in its state file at the start, and at its
+own start it ends each exec that the file names.
+
+Residual (SF-NEW-h12session): a process that leaves the session of the exec (with `setsid`, or a program that makes
+itself a daemon) stays after the end, also after "Stop" (RA-034). The user of the container could start such a process
+before this text too; the terminal gives no right that the shell did not have. The program does not signal each process
+of the container, because that would stop the application. The test of the build starts a `setsid` child and records
+that it stays.
+
+The causes of an end are a closed set (SF-NEW-h12endmap). The program sends them in `end` on the socket, and the daemon
+sends them on the leg; `socket_closed` comes from the daemon only. The hub maps each to K4 Section 14.5:
+
+| Cause | `endReason` of K4 |
+| --- | --- |
+| `exited` (the shell exits) | `REMOTE_CLOSED` |
+| `container_stopped` | `REMOTE_CLOSED` |
+| `limit_seconds` (12 hours) | `REMOTE_CLOSED` |
+| `terminal_off` (the setting no longer permits it) | `REFUSED_BY_MACHINE` |
+| `protocol_error` (a frame of the socket out of the rules) | `GATEWAY_ERROR` |
+| `socket_closed` (the connection of the socket closed with no `end`) | `GATEWAY_ERROR` |
+
+A cause that is not in the table is a message that is not in the table of the leg: the hub ends the session
+`GATEWAY_ERROR`.
+
+**The log of the machine (SF-414).** The applications program writes one line to its own log for each opening that it
+refuses, each `ready` and each end: the time, `terminal`, the container identifier and name, its project, the user in
+the container, the shell, the `operator` and `tokenKind` of the opening (as the hub says them), and the cause. No
+byte of the stream, no value of the environment and no text of an error of the engine.
+
+**What it is not.** A container terminal is not a work item and not a log of Section 7. The hub keeps no byte of it.
+The holder never holds it, no read of a screen applies to it (THR-160), and no kept scroll-back applies to it. No
+setting of the machine for logs applies to it.
 
 ### 6.5 Agent threads (TH30)
 
@@ -973,6 +1289,27 @@ The lease:
 only lines of the applications program: the step, a fixed code, and the digest of each image. It
 holds no output of the Docker program and no text of a file."
 
+*Amendment R-NEW-applyprogress (2026-12-04): the output of a failed apply.* For `application_apply`, the log
+holds two forms of line and no other; the hub refuses each other line with `MALFORMED`:
+
+- `application_apply step=<code>`, with one code of the fixed list `fetch_files`, `stage`, `pull_and_start`,
+  `check_health`.
+- `application_apply output: <text>`: a line of the end of the output of the Docker commands of an apply that
+  failed (the last pull, or the last command of the plan). The applications program sends at most 40 lines and
+  4 KiB, once, in the local message `Output`, just before its `Failed`. Before the text leaves the applications
+  program, each value of the environment file of the item with 4 characters or more becomes `[hidden]`, with and
+  without its quotes; the program removes the escape sequences of the terminal and each control character, and
+  cuts a line at 400 bytes. The daemon removes each control character and each character that changes the
+  direction of text, applies the redaction crate, cuts the line at 400 bytes, and adds the prefix. The hub
+  cleans and redacts each line again when it stores it and when it gives it (LOG-007).
+
+The removal is a best effort, as for each log of this section: a value in a different form (encoded, split, or
+shorter than 4 characters) is not found. Only a person token reads the log of an `application_apply`: the field
+`ApplicationApplyRequest.log` and the field `log` of `job(id)` give nothing to an API key or a builder token
+(D-23). Every other container type keeps the rule of the paragraph above. An applications program of an earlier
+version sends no `Output`; a daemon of an earlier version reads an `Output` as a reply that it does not know and
+ends the item `failed` with the cause `orphan`, which an apply that failed shows in place of its cause.
+
 *The end of a container item.* - The hub makes no second attempt of a container item. The operator asks again.
 - When the lease of a container item ends with no report, the hub does not give the item to a
   different machine and shows "Waiting for the machine". The hub ends the attempt when
@@ -1054,6 +1391,53 @@ holds no output of the Docker program and no text of a file."
   `idleSeconds`, `memoryBytes`, `diskBytes` and `orphanSeconds` have no meaning for the kind `host`:
   the hub sends 0 for each, and the machine ignores them. The placement does not compare
   `free.memoryBytes` and `free.diskBytes` with them for the kind `host`.
+
+**The adopted list (version 0.9).** The machine reports which Compose projects the owner adopted
+at the machine (Section 6.4.7), so that the screen of the hub can mark them and show their recorded
+paths before an `adopted_apply` (R-NEW-h16adopt). The report goes in the claim (Section 4), because a
+claim is the one message that a machine sends when it holds no item.
+
+- `Claim` gains the optional member `adopted`:
+
+  ```json
+  "adopted": { "complete": true, "projects": [ { "name": "tracks", "folder": "/srv/tracks", "files": ["/srv/tracks/compose.yaml"] } ] }
+  ```
+
+- The applications program gives the list to the daemon on its socket, from its settings (Section
+  6.4.2). It gives each adopted project that passes each check of the hub in this list, with its
+  recorded folder and its recorded files, in the order of the names. It leaves out each other
+  project, and each project that does not fit in 64 KiB of the member as UTF-8 JSON as sent; it
+  then sets `complete` to false. The list holds no other value of the settings, no text of a file
+  and no value of a variable (SF-NEW-h16stall, SF-NEW-h16size).
+- The daemon asks the applications program for the list at most once in each minute, and compares
+  it with the list that it last sent (SF-NEW-h16cadence). It sends `adopted` only in a claim whose
+  `applications` is `on`: in the first such claim after the daemon starts, in the first claim after
+  the list changed, and at least once in each hour. It sends it again in each next claim until the
+  hub answered 200 or 204 to a claim with it. When the hub answers 400 or 413 to a claim with
+  `adopted`, the daemon sends its next claims without the member, and sends it again only after
+  the list changed or an hour passed (SF-NEW-h16stall). The other claims have no member `adopted`.
+- The hub checks the member: `complete` is a truth value; at most 256 projects; each `name` has the
+  form of a Compose project name (1 to 63 characters of `a` to `z`, `0` to `9`, `-` and `_`, the
+  first a letter or a digit) and does not start with `anima-`; no name is there two times;
+  `folder` and each of 1 to 16 `files` start with `/`, are at most 1,024 bytes of UTF-8, and have
+  no character of the Unicode classes Cc, Cf, Zl or Zp; no other member. Else the hub answers
+  `400 MALFORMED`, keeps the list that it had, and gives no item to that claim.
+- The hub replaces the list of the device with the list of each claim that it accepts with the
+  member, and writes it only when it is different from the stored list (SF-NEW-h16load). It
+  deletes the list of the device at a claim whose `applications` is `off`, and when the device is
+  removed.
+- The list is text from the machine. Each reader gives it as data in named fields, never as an
+  instruction (MCP-008). An MCP tool gives a path only with the mark of text that is not trusted
+  (SF-010, SF-NEW-h16inject). A path can show the name of an account of the machine to each reader
+  of K1; the screen gives the paths only on the page of the project. The hub uses the list only to mark a project on the screen and to show its
+  recorded paths. It does not use the list to decide whether it makes an `adopted_apply` item, and
+  it never sends the list back to a machine: the applications program decides from its own
+  settings (Section 6.4.7) and refuses a project that is not adopted (`not_adopted`). A program
+  that has the daemon token can send a false list (R-236); that changes only what the screen
+  shows.
+- A project is "adopted" on the screen when it is in the list; "not adopted" when it is not in the
+  list and `complete` is true; "not known" when it is not in the list and `complete` is false, or
+  when the device sent no list (SF-NEW-h16state).
 
 ## 8. A secret for one job
 
@@ -1145,12 +1529,14 @@ The body of each refusal is `{ "error": "<CODE>" }` and nothing else.
 | 409 | `NOT_HOLDER` | Section 7 | Ends the job, deletes each thing, sends no later report of that attempt. For a container item: the paragraph at the end of Section 7 |
 | 409 | `SECRET_REFUSED` | Section 8 | Fails the attempt with `secret_failed` |
 | 413 | `TOO_LARGE` | The body exceeds its limit | Sends a smaller log part |
+| 403 | `TERMINAL_REFUSED` | (version 0.10) The terminal is unknown, used, of a different device, or no longer waits (Section 6.4.14) | Ends the exec of that terminal and sends nothing more |
 | 503 | `UNAVAILABLE` | The hub cannot store now, or is busy | Tries again with the waits of K8 Section 7 |
 
 ## 12. With the update of machines (K8 Section 8)
 
 - A machine that holds an item sends `busy: true` in the `update` member of K8 (ROL-028). For the container types (version 0.4): a machine is busy while it holds an item that changes Docker, and not for a `container_follow` item or a `container_action` item alone. The hub stops each `container_follow` item of a machine before the step of a rollout that includes it (`stop.reason` is `update`), as for a waiting `runner`, and gives that machine no container item other than `container_action` with `stop` until its update ends.
 - A `runner` item that waits for a job would keep a machine busy with no end. Thus the hub stops each waiting `runner` item of a machine before the step of a rollout that includes it (`stop.reason` is `update`), and gives that machine no item until its update ends. The one exception is `container_action` with `stop`, as the point above says.
+- (version 0.10) An update of the daemon ends each live container terminal of the machine (the daemon leg closes: `GATEWAY_ERROR`). The hub gives no opening of Section 6.4.14 to a machine during the step of a rollout that includes it. A live terminal does not make the machine busy.
 
 ## 13. Open points of this text
 
@@ -1176,7 +1562,11 @@ Version 0.4 (2026-11-19) is the second part of the same ruling, R-209, with the 
 
 Version 0.5 (2026-11-19) is the text in force by R-251. It has the corrections of the fourth read (SF-070 to SF-089) and the two changes that the owner of this file asked for. The reviewer was a separate agent of the session that wrote Section 6.4; the owner of this file (the session of the runner path) agreed to the nine points outside Section 6.4 and did not review the security of Section 6.4.
 
+Version 0.10 (2026-12-10) is R-NEW-h12contract. It adds Section 6.4.14, the terminal in a container, and the rows and sentences of Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9 that it needs, with K4 Section 14. It reverses the answer of 2026-12-05 in Section 15.9. No code of it exists; task H12 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md) builds it after steps 1 and 3 of Section 15.11, and after a reviewer separate from the writer reads this text.
+
 Version 0.7 (2026-12-05) is R-750. It adds Section 15, the key of a device, and changes the sentences that named task W7 so that they point to it. It changes R-292 item (8) for two items only (Section 15.9). No code of it exists; task W7 of [projects-and-builds-plan.md](../docs/plans/projects-and-builds-plan.md) builds it in the order of Section 15.11.
+
+Version 0.9 (2026-12-04, renumbered from 0.6 on 2026-12-10 after versions 0.6 and 0.7 of R-689 and R-750, and 0.8 of the public ports of task H21) adds the adopted list (Section 7, with one sentence in Sections 2 and 4) for task H16 of [hosted-applications-plan.md](../docs/plans/hosted-applications-plan.md). It is R-NEW-h16adopt (operator, 2026-12-10). It changes no rule of `adopted_apply`, no actor of Section 6.4.12 and no setting of Section 6.4.2. A reviewer separate from the writer read the change (R-251); its findings are SF-NEW-h16stall, SF-NEW-h16size, SF-NEW-h16number, SF-NEW-h16state, SF-NEW-h16cadence, SF-NEW-h16inject and SF-NEW-h16load of [security-findings.md](../docs/security-findings.md), and this text has the change of each.
 
 ## 15. The key of a device (version 0.7, task W7)
 
@@ -1378,8 +1768,8 @@ checks a request that comes from the daemon, and the daemon has that key.
   program refuses each container item until the administrator sets "Manage applications" on again, as Section 6.4.2
   says for a different pair.
 - Requests on the socket that stay with no signature: the read of the settings and of the state, which changes nothing
-  (Section 6.4.1); and the terminal of a container (below). Each request that runs an item needs the signature of the
-  hub.
+  (Section 6.4.1). Each request that runs an item, and each opening of a container terminal, needs the signature of the
+  hub (version 0.10).
 
 **The key of the operator (R-230).** R-750 changes R-292 item (8) ("no keys of clients are planned") for these two
 items only: `application_remove` with `volumes` true, and `application_back` with `data` true.
@@ -1400,11 +1790,16 @@ items only: `application_remove` with `volumes` true, and `application_back` wit
   screen of the hub: a hub under the control of a different person can show its own key.
 - To remove the key of a lost client, the administrator removes it at each machine. The hub cannot remove it there.
 
-**The terminal of a container is not in this list.** The operator decided on 2026-12-05 (decision D2 of the review of
-task H12, SF-407; recorded on the branch `hosted/h12-rulings`, not on `dev` on the day of R-750) that the terminal
-does not wait for task W7. Its guard is the setting "Container terminal" at the machine. The applications program
-accepts a terminal request with no signature of the hub or of the operator. A later ruling can add the key of the hub
-to it.
+**The terminal of a container (version 0.10; R-795, D2; R-NEW-h12contract).** This paragraph replaces
+the text of version 0.7, which recorded the answer of 2026-12-05 that the terminal does not wait for task W7; the
+operator reversed that answer on 2026-12-10. The hub signs each opening of Section 6.4.14 with the key of the hub. The
+signed text is these lines, joined with a line feed, in UTF-8: `anima-terminal-signature-v1`, the identity of the
+hub, the device, `terminal`, `container`, `operator`, `tokenKind`, `notAfter`. The applications program checks the
+signature with the key of the hub that it recorded, checks that `notAfter` is not past by its clock with a tolerance of
+120 seconds for a difference of the clocks (as Section 15.6), and refuses a `terminal` that it saw before; it keeps each
+`terminal` until 120 seconds after its `notAfter`, across a restart. With no
+recorded key of the hub, it refuses each opening (`signature_refused`). The size is not signed: it changes nothing
+that the machine permits. Thus no container terminal opens before steps 1 and 3 of Section 15.11 are built.
 
 What these do not stop: a person who controls the hub can still sign each item with the key of the hub (Section 3). The
 key of the operator stops that for the two items that delete data, because the hub does not have it.

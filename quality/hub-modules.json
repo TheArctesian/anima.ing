@@ -202,7 +202,8 @@
       "access",
       "checks",
       "web_interfaces",
-      "notifications"
+      "notifications",
+      "routes"
     ],
     "artifacts": [
       "access",

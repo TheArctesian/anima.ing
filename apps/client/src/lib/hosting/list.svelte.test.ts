@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { container } from '$lib/containers/containers.fixture';
+import type { Container } from '$lib/containers/api';
+import inventory from '../../../../../crates/anima-cli/tests/it/containers/applications.json';
 import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
@@ -103,7 +106,7 @@ it('HOST-030: an open project says the folder and the files that Compose started
   const store = await open();
   store.toggle('m-pop/project/immich');
   flushSync();
-  expect(text('tr.started th')).toEqual(['Started by Compose in /srv/immich from /srv/immich/compose.yaml, /srv/immich/compose.override.yaml']);
+  expect(text('tr.started th')).toEqual(['Selection ID project:immich Started by Compose in /srv/immich from /srv/immich/compose.yaml, /srv/immich/compose.override.yaml']);
   store.view = 'containers';
   flushSync();
   expect(document.querySelector('tr.started')).toBeNull();
@@ -158,31 +161,76 @@ it('queues a confirmed container action for the exact device and refreshes only 
   expect(calls.containersAsked.filter((id) => id === 'm-pop')).toHaveLength(2);
 });
 
-it('marks a project only while each observed member has the same managed application ID', async () => {
-  const id = '0190a000-0000-7000-8002-0000000000ab';
-  let managedMembers = 1;
+it('H78 opens the managed selection without taking unrelated members of the same Compose project', async () => {
+  const members = inventory.containers.map((member) => container({
+    ...member,
+    state: member.state as Container['state'],
+    health: member.health as Container['health'],
+    composeProjectState: member.composeProjectState as Container['composeProjectState'],
+  }));
+  calls.failing['m-nas'] = 'Docker refused the read.';
   const store = await open({
     ...calls,
-    containers: async (device) => {
-      const result = await calls.containers(device);
-      return result.ok && device === 'm-pop'
-        ? { ok: true, value: result.value.map((container, index) => ({
-            ...container, managedApplicationId: index < managedMembers ? id : null,
-          })) }
-        : result;
-    },
+    containers: (device) => device === 'm-pop'
+      ? Promise.resolve({ ok: true, value: members })
+      : calls.containers(device),
   });
-  expect(text('tbody th[scope="row"]')).toContain('▸ immich Not managed Compose project · 2 containers');
-  managedMembers = 2;
-  await store.load();
-  store.toggle('m-pop/project/immich');
+  const find = (id: string) => document.querySelector(`tr[data-selection-id="${id}"]`);
+  const managed = find(inventory.managed);
+  expect(managed?.textContent).toContain('2 containers');
+  expect(managed?.textContent).toContain('Partly running');
+  expect(managed?.textContent).toContain('1 of 2 running');
+  expect(managed?.textContent).not.toContain('Remove');
+  expect(find(inventory.other)?.textContent).toContain('Failing');
+  expect(find('project:mosaic')?.textContent).toContain('Paused');
+  expect(find(`container:${members[3]?.id ?? ''}`)?.textContent).toContain('Created');
+
+  const button = managed?.querySelector<HTMLButtonElement>('button.open');
+  if (button === undefined || button === null) throw new Error('the managed application can open');
+  button.click();
   flushSync();
-  expect(text('tbody th[scope="row"]')).toContain('▾ immich Managed Compose project · 2 containers');
-  expect(text('tr.started th')[0]).toContain(id);
+  expect(button.getAttribute('aria-expanded')).toBe('true');
+  expect(text('tr.started th')[0]).toContain(inventory.managed);
+  expect(text('tr.inner:not(.started) th')).toEqual(['mosaic-db Container of mosaic', 'mosaic-web Container of mosaic']);
+
+  store.search = 'DB';
+  flushSync();
+  expect(find(inventory.managed)).not.toBeNull();
+  expect(find(inventory.other)).toBeNull();
+  expect(document.body.textContent).toContain('Docker refused the read.');
   store.show = 'not-managed';
   flushSync();
-  expect(text('tbody th[scope="row"]')).toEqual([
-    expect.stringContaining('samba Not managed example/samba'),
-    expect.stringContaining('watchtower Not managed containrrr/watchtower'),
-  ]);
+  expect(find(inventory.managed)).toBeNull();
+});
+
+it('HSE-025: a queued install is a row at the top of its machine group until the machine reports the application', async () => {
+  vi.useFakeTimers();
+  const states = ['running', 'done'];
+  const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, status: () => Promise.resolve({ ok: true, value: { id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: states.shift() ?? 'done', reason: null, health: 'healthy' } }) } };
+  const store = await open(hosting);
+  store.follow({ id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: 'queued', reason: null, health: null }, 'tracks');
+  flushSync();
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting…', 'Log']);
+  await vi.advanceTimersByTimeAsync(2500);
+  flushSync();
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Pulling…', 'Log']);
+  await vi.advanceTimersByTimeAsync(2500);
+  flushSync();
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Starting…', 'Log']);
+  expect(hosting.containersAsked.filter((id) => id === 'm-nas')).toHaveLength(2);
+  store.dismiss('apply-1');
+  flushSync();
+  expect(text('tr.install > *').filter(Boolean)).toEqual([]);
+});
+
+it('R-NEW-h58k1: an install that the hub holds is a row after a reload, and Log shows its step lines', async () => {
+  vi.useFakeTimers();
+  const running = { id: 'apply-9', deviceId: 'm-pop', applicationId: 'abcdef12-0000', state: 'running', reason: null, health: null };
+  const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, applies: (id) => Promise.resolve({ ok: true, value: id === 'm-pop' ? [running] : [] }), status: () => Promise.resolve({ ok: true, value: running }) } };
+  const store = await open(hosting);
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['Install abcdef12 Install from Anima', 'Pulling…', 'Log']);
+  await store.toggleLog('apply-9');
+  flushSync();
+  expect(document.querySelector('tr.install-log pre')?.textContent).toBe('application_apply step=fetch_files\napplication_apply step=stage\n');
+  store.stopFollowing();
 });

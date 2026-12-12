@@ -612,8 +612,11 @@ secret as the environment can (MCP-004), so the root is closed to every API key 
 `Mutation.queueApplicationApply` has no MCP tool (CMD-030, K10 Section 6.4.12).
 It accepts operator-authored Compose and environment files, which can hold secrets.
 The operator submits them through Hosting or `anima containers apply` with a login.
+`anima_application_back` (change, tool set `devices`) queues the way back of a managed application to its kept images, and `anima_application_back_status` (read) gives its state, its health and `dataNotRestored` (task H19, HOST-032): K10 Section 6.4.12 lets an API key or an MCP tool ask, because it pulls nothing and deletes nothing. The command is `anima containers back` and `back-status`.
 `anima_application_remove_status` (read, tool set `devices`) gives the state of a removal of a managed application and what it removed. `Mutation.queueApplicationRemove` has no MCP tool (task H6, K10 Section 6.4.8): with `volumes` it deletes the data of the application, and the hub refuses each API key. The operator removes an application with `anima containers remove` and a login.
 `anima_application_source` (read, tool set `devices`) gives where the Compose file of a managed application comes from: the repository, the path, the branch, the applied commit, how it follows the branch and a commit that waits or is held. It returns no file text. `Mutation.queueApplicationApplyFromRepository`, `Mutation.setApplicationFollow` and `Mutation.applyPendingSource` have no MCP tool (task H23, R-760): they choose what a machine runs, and the hub refuses each API key. The operator uses `anima containers apply --from`, `apply-follow` and `apply-pending` with a login.
+
+`anima_adopted_apply_status` (read, tool set `devices`) gives the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine (task H16, R-NEW-h16adopt). `Mutation.queueAdoptedApply` has no MCP tool (R-NEW-h16adopt): the hub accepts only a login, a browser token or the `anima` login token. The operator runs `anima containers adopted` and `anima containers adopted-status`.
 `Query.projectBuildPlacement` and `Mutation.setProjectBuildPin` require an
 operator login and have no MCP tool. A project pin authorizes the named
 node to receive private repository credentials (MCP-005, K10 Section 3).
