@@ -38,7 +38,7 @@ mod tests;
 
 const APPROVAL_TIMEOUT: Duration = Duration::from_secs(30);
 
-pub(in crate::work::hosting) async fn approve(
+pub(super) async fn approve(
     ctx: &Context<'_>,
     input: HostingRouteApprovalInput,
 ) -> Result<HostingRouteRequest> {
@@ -90,18 +90,32 @@ pub(in crate::work::hosting) async fn approve(
         .expires_at
         .min(session_expires)
         .min(now + TimeDelta::seconds(30));
+    let receipt = record_route(ctx, &mut tx, reviewer, (&request, now, deadline)).await?;
+    if clock.now() >= deadline {
+        return Err(expired());
+    }
+    tx.commit().await.map_err(internal)?;
+    Ok(request_view(receipt, clock.now(), true))
+}
+
+async fn record_route(
+    ctx: &Context<'_>,
+    conn: &mut PgConnection,
+    reviewer: &Identity,
+    (request, now, deadline): (&store::Request, DateTime<Utc>, DateTime<Utc>),
+) -> Result<store::Request> {
     let (route, machine) = tokio::time::timeout(
         APPROVAL_TIMEOUT,
-        register(ctx, &mut tx, &request.intent.0, now),
+        register(ctx, conn, &request.intent.0, now),
     )
     .await
     .map_err(|_| expired())??;
-    let approved_at = clock.now();
+    let approved_at = clock(ctx)?.now();
     if approved_at >= deadline {
         return Err(expired());
     }
     let result = store::registered(
-        &mut tx,
+        conn,
         request.id,
         (route.id, reviewer.hosting_requester(), approved_at),
     )
@@ -119,14 +133,10 @@ pub(in crate::work::hosting) async fn approve(
         (operator.clone(), *schema_dependency::<ClientAddr>(ctx)?),
         approved_at,
     )
-    .write(&mut tx, entry)
+    .write(conn, entry)
     .await
     .map_err(internal)?;
-    if clock.now() >= deadline {
-        return Err(expired());
-    }
-    tx.commit().await.map_err(internal)?;
-    Ok(request_view(result, approved_at, true))
+    Ok(result)
 }
 
 async fn lock(

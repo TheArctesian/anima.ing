@@ -62,8 +62,7 @@ impl HostingRouteRequest {
             Ok(route) if self.matches_route(&route) => {
                 Ok(route.waits(clock(ctx)?.now()).map(Into::into))
             }
-            Ok(_) => Ok(None),
-            Err(routes::Error::NotFound) => Ok(None),
+            Ok(_) | Err(routes::Error::NotFound) => Ok(None),
             Err(error) => Err(to_graphql(error)),
         }
     }

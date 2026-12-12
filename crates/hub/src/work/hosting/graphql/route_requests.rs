@@ -1,5 +1,5 @@
 //! H109 exact private route proposals and bounded receipts.
-pub(super) mod approval;
+mod approval;
 mod observation;
 mod store;
 mod view;
@@ -112,7 +112,7 @@ pub(super) struct Intent {
     observation: observation::PortObservation,
 }
 
-pub(super) async fn prepare(
+async fn prepare(
     ctx: &Context<'_>,
     input: HostingRouteProposalInput,
 ) -> Result<HostingRouteRequest> {
