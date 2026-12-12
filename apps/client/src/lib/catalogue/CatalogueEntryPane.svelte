@@ -24,13 +24,14 @@
   } = $props();
   const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
   const progress = $derived(installs?.of(entry.id) ?? null);
-  const off = $derived(entry.install.refusal !== null || installOn === null || installs === null || progress?.running === true);
+  const off = $derived(entry.install.refusal !== null || installOn === null || installs === null
+    || progress?.running === true || progress?.canRetryRead === true);
   const line = $derived(
     progress?.line ?? entry.install.reason ?? (installOn === null ? 'Choose the machine with Install from the catalogue in Hosting.' : 'The hub can install this entry.'),
   );
 
   function install(): void {
-    if (installOn !== null) void installs?.start(entry, installOn.id);
+    if (!off && installOn !== null) void installs?.start(entry, installOn.id);
   }
 </script>
 
@@ -45,6 +46,16 @@
     <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
   </header>
   <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
+  {#if progress?.apply !== undefined}
+    <dl class="facts" aria-label="Install operation">
+      <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>
+      <dt>{progress.canRetryRead ? 'Last observed apply state' : 'Apply state'}</dt><dd>{progress.apply.state}</dd>
+      <dt>{progress.canRetryRead ? 'Last observed health' : 'Observed health'}</dt><dd>{progress.apply.health?.replaceAll('_', ' ') ?? 'Unavailable'}</dd>
+    </dl>
+    {#if progress.canRetryRead}
+      <div><FormButton size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
+    {/if}
+  {/if}
   {#if unreviewed(entry)}
     <p class="reason" role="note"><Icon name="carbon:warning-alt" size="sm" />{UNREVIEWED_NOTE}</p>
   {/if}
