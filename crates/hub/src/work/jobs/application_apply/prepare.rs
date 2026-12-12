@@ -75,6 +75,7 @@ impl PreparedApplicationApply {
         }
         store::insert(conn, &job, None).await?;
         store::history::binding::stamp(conn, &job, (application, device)).await?;
+        store::configuration::stamp(conn, &job, (application, device)).await?;
         for (purpose, sealed) in sealed {
             application_files::insert(conn, job.id, purpose, &sealed).await?;
         }

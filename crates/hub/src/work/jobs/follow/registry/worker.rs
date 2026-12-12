@@ -228,6 +228,7 @@ impl Shared {
                 disk_bytes: 0,
                 orphan_seconds: 0,
             },
+            application_configuration_v1: false,
             project: None,
             secrets: Vec::new(),
             parameters: serde_json::to_value(ContainerFollow {

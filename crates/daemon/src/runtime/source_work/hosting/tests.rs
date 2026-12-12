@@ -131,6 +131,7 @@ fn until() -> String {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ApplyFixture {
     Delivered,
+    OlderConfigurationOwner,
     DropCompose,
     DropEnvironment,
     UnconfirmedVersion,
@@ -271,7 +272,10 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
         Command::PublicPorts => {
             return write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
         }
-        Command::ProbeApply | Command::Adopted | Command::ProbeFollow | Command::Follow { .. } => {
+        Command::ProbeApply
+        | Command::ProbeConfigurationV1
+        | Command::ItemWithConfigurationV1 { .. }
+        | Command::Adopted => {
             return write_reply(
                 &mut stream,
                 &Reply::Refused {

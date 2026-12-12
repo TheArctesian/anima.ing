@@ -111,3 +111,73 @@ async fn h92_signed_claim_without_the_live_hold_discards_buffered_pages(pool: Pg
         "NOT_HOLDER"
     );
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h89_and_h92_reject_both_private_members_before_consuming_the_chunk(pool: PgPool) {
+    let hub = Daemons::served(&pool, start()).await;
+    let daemon = hub.token_for(PVE_01).await;
+    let (_, receipt) = started(&hub).await;
+    let id = &receipt["followId"];
+    claim(&hub, &daemon).await;
+
+    let chunk = chunk(id).to_string();
+    let prefix = chunk.strip_suffix('}').unwrap();
+    for suffix in [
+        r#","applicationConfiguration":null}"#,
+        r#","applicationConfiguration":[]}"#,
+        r#","applicationConfiguration":{},"applicationConfiguration":null}"#,
+    ] {
+        let mixed = format!("{prefix}{suffix}");
+        let (_, answer) = work_post(&hub, ("report", &daemon), &mixed, true).await;
+        assert_eq!(answer["error"], "MALFORMED");
+        assert!(!answer.to_string().contains(CANARY));
+    }
+
+    let page = hub.operate(GQL_PAGE, json!({"followId": id})).await;
+    assert_eq!(
+        page["data"]["pageContainerFollow"]["receipt"]["state"],
+        "PENDING"
+    );
+    assert!(!page.to_string().contains(CANARY));
+    let (status, answer) = work_post(&hub, ("report", &daemon), &chunk, true).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(answer["nextSourceSequence"], 3);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h89_member_cannot_end_a_known_h92_receipt_by_stripping_it(pool: PgPool) {
+    let hub = Daemons::served(&pool, start()).await;
+    let daemon = hub.token_for(PVE_01).await;
+    let (_, receipt) = started(&hub).await;
+    let id = &receipt["followId"];
+    claim(&hub, &daemon).await;
+    assert_eq!(
+        work_post(&hub, ("report", &daemon), &chunk(id).to_string(), true)
+            .await
+            .0,
+        StatusCode::OK
+    );
+
+    let mixed = json!({
+        "id": id, "attempt": 1, "state": "stopped", "applicationConfiguration": null,
+    });
+    let (_, answer) = work_post(&hub, ("report", &daemon), &mixed.to_string(), true).await;
+    assert_eq!(answer["error"], "MALFORMED");
+    let page = hub.operate(GQL_PAGE, json!({"followId": id})).await;
+    assert!(page.to_string().contains(CANARY));
+    let terminal = json!({"id": id, "attempt": 1, "state": "stopped"});
+    let (status, _) = work_post(&hub, ("report", &daemon), &terminal.to_string(), true).await;
+    assert_eq!(status, StatusCode::OK);
+    let ended = hub.operate(GQL_PAGE, json!({"followId": id})).await;
+    assert_eq!(
+        ended["data"]["pageContainerFollow"]["receipt"]["reason"],
+        "STOPPED"
+    );
+    assert!(!ended.to_string().contains(CANARY));
+}

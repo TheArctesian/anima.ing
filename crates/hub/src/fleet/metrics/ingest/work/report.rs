@@ -7,7 +7,10 @@ use axum::{
     response::Response,
 };
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{RefusalCode, WorkReport};
+use daemon_core::{
+    device_key::KeyId,
+    wire::{RefusalCode, WorkReport, application_configuration::Projection},
+};
 use serde::Deserialize;
 
 #[cfg(unix)]
@@ -18,9 +21,16 @@ use crate::{
 };
 
 use super::{
-    ArtifactStore, Asked, DaemonState, REPORT, REPORT_LIMIT, Signed, Stop, Turn, asked, failed,
-    follow, refusals, remote_threads, threads,
+    ArtifactStore, Asked, DaemonState, REPORT, REPORT_LIMIT, Signed, Stop, Turn, asked,
+    configuration, failed, follow, refusals, remote_threads, threads,
 };
+
+struct SignedReport<'a> {
+    stripped: &'a serde_json::Value,
+    digest: &'a [u8; 32],
+    signer: Option<&'a KeyId>,
+    projection: Option<&'a Projection>,
+}
 
 pub(super) async fn reported(
     state: &DaemonState,
@@ -46,15 +56,13 @@ pub(super) async fn reported(
         device,
         token: asked.token,
     };
-    let private = follow::from_verified_body(&asked.raw, &mut asked.body);
-    if let Some(response) = follow::receive(
-        state,
-        &holder,
-        (&asked.body, private),
-        (follow, asked.signer.as_ref(), client),
+    let (projection, private) = isolate(
+        (&asked.raw, &mut asked.body, asked.signer.as_ref()),
+        (state, &holder),
+        (follow, client),
     )
-    .await?
-    {
+    .await?;
+    if let Some(response) = private {
         return Ok(response);
     }
     match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
@@ -65,16 +73,47 @@ pub(super) async fn reported(
     ordinary(
         state,
         &holder,
-        (&asked.body, &asked.body_digest),
+        SignedReport {
+            stripped: &asked.body,
+            digest: &asked.body_digest,
+            signer: asked.signer.as_ref(),
+            projection: projection.as_ref(),
+        },
         (artifacts, note, client, now),
     )
     .await
 }
 
+async fn isolate(
+    (raw, body, signer): (&[u8], &mut serde_json::Value, Option<&KeyId>),
+    (state, holder): (&DaemonState, &remote_threads::Holder),
+    (follow, client): (Option<jobs::FollowRegistry>, ClientAddr),
+) -> Result<(Option<Projection>, Option<Response>), Stop> {
+    let configuration_member = body.get("applicationConfiguration").is_some();
+    if configuration_member && body.get("containerFollowV1").is_some() {
+        return Err(Stop::Refused(RefusalCode::Malformed, Some(holder.device)));
+    }
+    let projection = configuration::extract(raw, body);
+    let private = follow::from_verified_body(raw, body);
+    let answer = follow::receive(
+        state,
+        holder,
+        (body, private, configuration_member),
+        (follow, signer, client),
+    )
+    .await?;
+    Ok((projection, answer))
+}
+
 async fn ordinary(
     state: &DaemonState,
     holder: &remote_threads::Holder,
-    (body, digest): (&serde_json::Value, &[u8; 32]),
+    SignedReport {
+        stripped,
+        digest,
+        signer,
+        projection,
+    }: SignedReport<'_>,
     (artifacts, note, client, now): (
         Option<ArtifactStore>,
         Option<jobs::ReportNote>,
@@ -84,7 +123,7 @@ async fn ordinary(
 ) -> Result<Response, Stop> {
     let device = holder.device;
     let refused = |code| Stop::Refused(code, Some(device));
-    let report = WorkReport::deserialize(body).map_err(|_| refused(RefusalCode::Malformed))?;
+    let report = WorkReport::deserialize(stripped).map_err(|_| refused(RefusalCode::Malformed))?;
     #[cfg(unix)]
     let retained = artifact_retained(artifacts.as_ref(), device, &report).await;
     #[cfg(not(unix))]
@@ -96,16 +135,32 @@ async fn ordinary(
         Ok(locked) => locked,
         Err(error) => return Ok(remote_threads::response(&error)),
     };
+    let configuration = configuration::confirmed(
+        &mut tx,
+        device,
+        (signer, projection),
+        (&holder.token, state.clock.now()),
+    )
+    .await
+    .map_err(|error| failed(error.into()))?;
     let answer = jobs::report_in(
         &mut tx,
         &state.bus,
-        (device, &report, retained, Some(digest)),
+        (
+            device,
+            &report,
+            retained,
+            jobs::ReportEvidence {
+                digest: Some(digest),
+                configuration,
+            },
+        ),
         (client, state.clock.now()),
     )
     .await
     .map_err(failed)?;
     if let (Reporting::Reported(_), Some(note)) = (&answer, note) {
-        note(&mut tx, device, body, now).await.map_err(failed)?;
+        note(&mut tx, device, stripped, now).await.map_err(failed)?;
     }
     tx.commit().await.map_err(|error| failed(error.into()))?;
     match answer {

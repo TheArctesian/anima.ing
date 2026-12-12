@@ -8,6 +8,7 @@
 
 #[cfg(unix)]
 mod artifact_upload;
+mod configuration;
 mod follow;
 mod remote_threads;
 mod report;
@@ -264,9 +265,7 @@ async fn claimed(
         device: asked.device,
         token: asked.token,
     };
-    let follow = follow
-        .zip(asked.signer)
-        .map(|(service, signer)| (service, signer, follow::advertised(&asked.raw)));
+    let follow = follow.map(|service| (service, follow::advertised(&asked.raw)));
     Ok(threads::claim(
         state,
         holder,
@@ -275,7 +274,11 @@ async fn claimed(
             client,
             private_output,
             policy,
-            follow,
+            negotiation: threads::Negotiation {
+                signer: asked.signer,
+                configuration: configuration::advertised(&asked.raw),
+                follow,
+            },
         },
     )
     .await)

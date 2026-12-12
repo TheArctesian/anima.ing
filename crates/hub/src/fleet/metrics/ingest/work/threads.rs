@@ -54,7 +54,13 @@ pub(super) struct ClaimDispatch {
     pub(super) client: ClientAddr,
     pub(super) private_output: bool,
     pub(super) policy: Option<jobs::ModelPolicy>,
-    pub(super) follow: Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+    pub(super) negotiation: Negotiation,
+}
+
+pub(super) struct Negotiation {
+    pub(super) signer: Option<daemon_core::device_key::KeyId>,
+    pub(super) configuration: bool,
+    pub(super) follow: Option<(jobs::FollowRegistry, bool)>,
 }
 
 pub(super) async fn claim(
@@ -76,7 +82,7 @@ async fn issue(
         client,
         private_output,
         policy,
-        mut follow,
+        negotiation,
     }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -88,11 +94,7 @@ async fn issue(
         return Err(Error::Refused("MALFORMED"));
     }
     let (mut tx, at) = holder.locked(state).await?;
-    if let Some((_, key, _)) = follow.as_ref()
-        && !super::super::device_key::store::still_confirmed(&mut tx, holder.device, key).await?
-    {
-        follow = None;
-    }
+    let (configuration_v1, follow) = negotiation.confirm(&mut tx, holder.device).await?;
     let enabled = offer.enabled();
     if !restrict_source_image(&mut base, private_output) {
         return Ok(super::busy());
@@ -115,6 +117,7 @@ async fn issue(
                     model_policy: policy,
                     follow,
                     confirmed_device: true,
+                    configuration_v1,
                 },
             ),
         )
@@ -134,6 +137,34 @@ async fn issue(
     };
     tx.commit().await?;
     Ok(answer)
+}
+
+impl Negotiation {
+    async fn confirm(
+        self,
+        conn: &mut sqlx::PgConnection,
+        device: crate::ids::DeviceId,
+    ) -> Result<
+        (
+            bool,
+            Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+        ),
+        sqlx::Error,
+    > {
+        if !(self.configuration || self.follow.is_some()) {
+            return Ok((false, None));
+        }
+        let Some(signer) = self.signer else {
+            return Ok((false, None));
+        };
+        if !super::configuration::capable(conn, device, Some(&signer)).await? {
+            return Ok((false, None));
+        }
+        let follow = self
+            .follow
+            .map(|(registry, enabled)| (registry, signer, enabled));
+        Ok((self.configuration, follow))
+    }
 }
 
 fn restrict_source_image(base: &mut Claim, private_output: bool) -> bool {

@@ -88,7 +88,7 @@ pub(super) fn from_verified_body(raw: &[u8], ordinary: &mut Value) -> PrivateRep
 pub(super) async fn receive(
     state: &DaemonState,
     holder: &Holder,
-    (ordinary, private): (&Value, PrivateReport),
+    (ordinary, private, configuration_member): (&Value, PrivateReport, bool),
     (service, signer, client): (Option<FollowRegistry>, Option<&KeyId>, ClientAddr),
 ) -> Result<Option<Response>, Stop> {
     let refused = |code| Stop::Refused(code, Some(holder.device));
@@ -106,6 +106,9 @@ pub(super) async fn receive(
         let Some(report) = existing(&service, ordinary, holder.device).await? else {
             return Ok(None);
         };
+        if configuration_member {
+            return Err(refused(RefusalCode::Malformed));
+        }
         Some(report)
     } else {
         None

@@ -94,6 +94,7 @@ pub async fn enqueue_application_remove(
         admit(&mut tx, &job, &asker.0, now).await?;
         store::insert(&mut tx, &job, None).await?;
         store::history::binding::stamp(&mut tx, &job, (removal.application, device)).await?;
+        store::configuration::stamp(&mut tx, &job, (removal.application, device)).await?;
         trail::queued(&mut tx, &job, asker, now).await?;
         Ok(job)
     }
@@ -211,7 +212,7 @@ fn is_stop(job: &Job) -> bool {
 
 pub(super) async fn claim_next(
     conn: &mut PgConnection,
-    (machine, occupied, claim): (&Machine, bool, &Claim),
+    (machine, occupied, claim, configuration): (&Machine, bool, &Claim, bool),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Option<Claimed>, Error> {
     let allow_mutation = !occupied && !machine.off_by_operator;
@@ -235,10 +236,15 @@ pub(super) async fn claim_next(
     let job = lifecycle::claimed(&chosen, machine.device, now);
     store::save(conn, &job).await?;
     super::trail::host_started(conn, &job, (machine.device, client, now)).await?;
-    Ok(Some(Claimed::Host(Box::new(wire_item(&job)))))
+    let configuration =
+        store::configuration::at_claim(conn, &job, (machine.device, configuration)).await?;
+    Ok(Some(Claimed::Host(Box::new(wire_item(
+        &job,
+        configuration,
+    )))))
 }
 
-fn wire_item(job: &Job) -> HostWork {
+fn wire_item(job: &Job, configuration: bool) -> HostWork {
     HostWork {
         id: job.id.into(),
         work_type: job.asked.work_type,
@@ -257,6 +263,7 @@ fn wire_item(job: &Job) -> HostWork {
         project: None,
         secrets: job.asked.secrets.clone(),
         parameters: job.asked.parameters.clone(),
+        application_configuration_v1: configuration,
     }
 }
 
