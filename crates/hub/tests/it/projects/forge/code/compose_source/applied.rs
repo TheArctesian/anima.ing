@@ -134,7 +134,7 @@ fn report(item: &Value, state: &str, result: Value) -> Value {
 
 fn done(item: &Value) -> Value {
     let mut result = json!({"outcome":"succeeded","cause":null,"seconds":7,"health":"healthy",
-        "cleanup":{"isolation":"deleted","checkout":"deleted","secrets":"deleted","keychain":"none"}});
+        "cleanup":{"isolation":"none","checkout":"none","secrets":"none","keychain":"none"}});
     if item["type"] == "application_back" {
         result["dataNotRestored"] = json!(false);
     }
