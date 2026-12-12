@@ -7,6 +7,8 @@ use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
 
+mod usage;
+
 const TOKEN: &str = "login-token-for-container-tests";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
 const APP: &str = "4f5c1d2e3a4b5c6d7e8f90123456789abcdef0123456789abcdef0123456789a";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
@@ -8,6 +9,13 @@
 
   /** The Library of Hosting (task L1-20): the list of the models beside the selected model (Frame 9 of the hosting mockup). */
   const { store }: { store: LibraryStore } = $props();
+  let detail = $state<HTMLElement>();
+
+  async function openModel(name: string): Promise<void> {
+    store.select(name);
+    await tick();
+    detail?.querySelector('h2')?.focus();
+  }
 </script>
 
 {#if store.status === 'failed'}
@@ -17,13 +25,27 @@
 {:else if store.models.length === 0}
   <EmptyState title="The library has no model" line="Add one from Hugging Face with anima model add and the name of its repository." />
 {:else}
-  <div class="split">
-    <ModelList {store} />
-    {#if store.model !== undefined}<ModelDetail {store} model={store.model} />{/if}
+  <div class="library">
+    <div class="split">
+      <ModelList {store} onopen={(name) => void openModel(name)} />
+      {#if store.model !== undefined}
+        <div class="selected" role="group" aria-label="{store.model.name} details" bind:this={detail}>
+          <ModelDetail {store} model={store.model} />
+        </div>
+      {/if}
+    </div>
   </div>
 {/if}
 
 <style>
+  .library {
+    container-type: inline-size;
+  }
+
+  .selected {
+    min-inline-size: 0;
+  }
+
   .split {
     display: grid;
     grid-template-columns: calc(var(--space-16) * 4 + var(--space-10)) minmax(0, 1fr);
@@ -31,7 +53,7 @@
     align-items: start;
   }
 
-  @media (max-width: 900.98px) {
+  @container (max-width: 42rem) {
     .split {
       grid-template-columns: minmax(0, 1fr);
     }

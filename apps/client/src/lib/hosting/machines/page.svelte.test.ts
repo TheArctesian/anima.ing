@@ -10,6 +10,7 @@ import type { DeviceMetricsView } from '$lib/metrics/api';
 import { NVIDIA, point, series } from '$lib/metrics/metrics.fixture';
 import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
 import { fakeHosting, type FakeHosting } from '../hosting.fixture';
+import type { ComputePolicyCalls } from '../policy/api';
 import MachinePage from './MachinePage.svelte';
 import { MachinePageStore, NOT_A_MACHINE } from './page.svelte';
 
@@ -71,7 +72,11 @@ async function open(id = 'm-pop'): Promise<MachinePageStore> {
   };
   const routes = fakeRoutes([route({ id: 'r-photos', name: 'photos.example.com', deviceId: 'm-pop' }), route({ id: 'r-wiki', name: 'wiki.example.com', deviceId: 'm-nas' })]);
   const store = new MachinePageStore(id, { hosting, metrics, copies, routes, catalogue: fakeCatalogue() }, false, () => NOW);
-  app = mount(MachinePage, { target: document.body, props: { store, adder: fakeAdd() } });
+  const policy: ComputePolicyCalls = {
+    show: () => Promise.resolve({ ok: true, value: null }),
+    set: () => Promise.resolve({ ok: false, error: { code: 'FORBIDDEN', message: 'No policy.' } }),
+  };
+  app = mount(MachinePage, { target: document.body, props: { store, adder: fakeAdd(), policy } });
   await store.load();
   await settle();
   return store;
@@ -86,8 +91,19 @@ it('HSE-018: the header has the name, the status words of the Devices page, the 
   const head = document.querySelector('header.head');
   expect(head?.querySelector('h2')?.textContent).toBe('pop-os');
   expect(head?.textContent).toContain('Up');
-  expect(head?.textContent).toContain('30 s ago');
+  expect(head?.textContent).toContain('Latest reading 30 s ago');
+  expect(head?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
+  expect(head?.textContent).not.toContain('Stale metrics');
   expect([...(head?.querySelectorAll('a') ?? [])].find((link) => link.textContent === 'Device page')?.getAttribute('href')).toMatch(/\/devices\/m-pop$/);
+});
+
+it('H66: a selected machine can be Up and still have stale readings', async () => {
+  await open('m-nas');
+  const head = document.querySelector('header.head');
+  expect(head?.querySelector('h2')?.textContent).toBe('nas');
+  expect(head?.textContent).toContain('Up');
+  expect(head?.textContent).toContain('Stale metrics');
+  expect(asked).toEqual(['m-nas']);
 });
 
 it('HSE-018: the tiles give processor, memory, the disk of the reading and VRAM now, with the peak of the last hour', async () => {
@@ -122,6 +138,23 @@ it('HSE-018: the applications, models, volumes and routes are those of this mach
   expect(section('volumes')?.textContent).not.toContain('samba-shares');
   expect(section('routes')?.textContent).toContain('photos.example.com');
   expect(section('routes')?.textContent).not.toContain('wiki.example.com');
+});
+
+it('H83 opens ports, image availability and networks for the Hosting machine only', async () => {
+  const store = await open();
+  await store.applications.checkUpdates();
+  const control = section('applications')?.querySelector<HTMLButtonElement>('[aria-label="Ports and networks for watchtower"]');
+  expect(control).not.toBeNull();
+  expect(hosting.logs.networksAsked).toBe(0);
+  control?.click();
+  await settle();
+  const dialog = document.querySelector('[role="dialog"]');
+  expect(dialog?.textContent).toContain('watchtower on pop-os');
+  expect(dialog?.textContent).toContain('Published and exposed ports');
+  expect(dialog?.textContent).toContain('containrrr/watchtower');
+  expect(dialog?.textContent).toContain('Docker reported this name on no network.');
+  expect(hosting.logMachines).toEqual(['m-pop']);
+  expect(hosting.logs.networksAsked).toBe(1);
 });
 
 it('HSE-018, HSE-022: Install here opens the catalogue picker with this machine chosen', async () => {

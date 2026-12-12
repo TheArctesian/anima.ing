@@ -7,18 +7,18 @@
    * application of several containers, Not managed, and what it is.
    */
   const { row, open, ontoggle }: { row: ApplicationRow; open: boolean; ontoggle: () => void } = $props();
-  const opens = $derived(row.containers.length > 1 || row.what === 'Compose project');
+  const opens = $derived(row.grouped);
   const containers = $derived(`${String(row.containers.length)} container${row.containers.length === 1 ? '' : 's'}`);
-  const what = $derived(row.what === 'Compose project' ? `Compose project · ${containers}` : row.what);
+  const what = $derived(row.grouped ? `${row.what} · ${containers}` : row.what);
 </script>
 
 <span class="who">
   <BrandMark mark={row.mark} size="sm" />
-  <span>
+  <span class="identity">
     {#if opens}
       <button type="button" class="open" aria-expanded={open} onclick={ontoggle}><span aria-hidden="true">{open ? '▾' : '▸'}</span> {row.name}</button>
-    {:else}<span class="lone">{row.name}</span>{/if}
-    <span class="mark">{row.managedApplicationId === null ? 'Not managed' : 'Managed'}</span> <span class="sub">{what}</span>
+    {:else}<span class="lone" title={row.selectionId}>{row.name}</span>{/if}
+    <span class="mark">{row.managedApplicationId === null ? 'Not managed' : 'Managed'}</span> <span class="sub" class:image={!opens}>{what}</span>
   </span>
 </span>
 
@@ -27,6 +27,10 @@
     display: flex;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  .identity {
+    min-inline-size: 0;
   }
 
   .open,
@@ -47,6 +51,10 @@
   .sub {
     display: block;
     color: var(--text-secondary);
+  }
+
+  .image {
+    overflow-wrap: anywhere;
   }
 
   /* The mark is a word with a border that repeats it (MAT-005). */

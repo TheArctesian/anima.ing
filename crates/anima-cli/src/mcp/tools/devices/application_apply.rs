@@ -86,7 +86,7 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_adopted_apply_status",
             Access::Read,
             Effect::Reads,
-            "Read the state, reason and health of a start, stop, restart or update of a Compose project adopted at the machine, by its request ID.",
+            "Read the state, reason and health of the exact start, stop, restart or update receipt by request ID. Finishing on Stop confirms the stop. Retry the read with the same ID if it is unavailable.",
         ).returns(&[("request", "object", "The request ID, device ID, project name, action, whether it gets the newest images, state, reason and health.")])
     } else if tool == DeviceTool::ApplicationRemoveStatus {
         Definition::new::<Removal>(
