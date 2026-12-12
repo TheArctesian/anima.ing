@@ -1,3 +1,5 @@
+mod catalogue;
+
 use serde_json::{Value, json};
 
 use crate::kit::{
@@ -28,6 +30,7 @@ fn reply_with_receipt(hub: &FakeHub, pending: &Value) {
     finished["state"] = json!("QUEUED");
     finished["blocker"] = Value::Null;
     finished["jobId"] = json!("queued-job");
+    finished["applicationId"] = json!("0190a000-0000-7000-8002-000000000023");
     finished["jobState"] = json!("DONE");
     hub.answer(
         "HostingCatalogueRevision",

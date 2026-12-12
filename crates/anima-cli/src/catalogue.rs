@@ -24,8 +24,7 @@ pub enum CatalogueCommand {
     Show(show::ShowArgs),
     /// Read an advisory Catalogue plan for one exact machine. Queues no work.
     Plan(plan::Args),
-    /// Ask the hub to install one entry on a device. The hub refuses today and says why; the
-    /// exit status is 1.
+    /// Install one entry on a device with operator authority, or prepare its default install for review.
     Install(install::InstallArgs),
     /// List the GPU hardware profiles of Anima OS: name, vendor, PCI vendor, the firmware
     /// folders and the graphics packages of each module of `os/profiles/`. For Anima OS only;

@@ -609,6 +609,14 @@ report gives image digests, named volumes, bind mount count, environment variabl
 published-port overlaps and the dated Compose advertisement. The default request retains its
 recipe-level refusal. Machine policy, final paths and host sockets remain unknown, and an install
 requires its separate authorization and request.
+
+H74 adds explicit preparation to `anima catalogue install ID --device DEVICE --request` and
+`anima_catalogue_install` with `request: true`. The command accepts `--recipe-revision`; the
+tool accepts `recipeRevision`. They can pin the revision from the advisory plan or read the
+current revision. Only the tested default install uses this mode, with the existing
+`HOSTING_REQUEST` permission and separate browser approval. Follow the returned request ID
+with `anima hosting status` or `anima_hosting_status`. The direct install path keeps its
+original result and authority, including the browser-only shell refusal.
 No tool returns the details of a container
 (`containerDetail`, HOST-017): the command, the labels and the health-check command can hold a
 secret as the environment can (MCP-004), so the root is closed to every API key and only

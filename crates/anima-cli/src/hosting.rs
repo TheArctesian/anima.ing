@@ -188,7 +188,7 @@ fn capability_table(rows: &Vec<Capability>) -> Table {
     table
 }
 
-fn prepared_table(item: &Prepared) -> Table {
+pub(crate) fn prepared_table(item: &Prepared) -> Table {
     let mut table = request_table(
         &item.id,
         &enum_name(&item.state),
