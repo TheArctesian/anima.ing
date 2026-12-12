@@ -5,6 +5,7 @@ pub mod api;
 pub mod applications;
 pub mod attachments;
 pub mod auth;
+pub mod billing;
 pub mod bots;
 pub mod builders;
 pub mod capabilities;

@@ -9,6 +9,14 @@ it('R-222: the index has VPN for a hub with a VPN, and leaves it out for a hub t
   expect(indexOf({ ...DESKTOP, vpn: false }).map((entry) => entry.title)).not.toContain('VPN');
 });
 
+it('HM-T68: the index has Plan and billing after Account on a hub that Anima.ing hosts, and never on a self-hosted hub', () => {
+  const hosted = indexOf({ ...DESKTOP, vpn: false, billing: true });
+  expect(hosted.slice(0, 2).map((entry) => entry.title)).toEqual(['Account', 'Plan and billing']);
+  expect(hosted.find((entry) => entry.title === 'Plan and billing')?.group).toBe('Hub and account');
+  expect(indexOf({ ...DESKTOP, vpn: true }).map((entry) => entry.title)).not.toContain('Plan and billing');
+  expect(matchingSections(hosted, 'invoice').map((entry) => entry.title)).toContain('Plan and billing');
+});
+
 it('R-224, OD-THR61: the index is in four groups, and each entry names its group', () => {
   const entries = indexOf({ ...DESKTOP, vpn: true });
   expect(entries.map((entry) => entry.title)).toEqual(['Account', 'Hub', 'Routes in Hosting', 'Notifications', 'Default check settings', 'Data retention', 'Stay awake', 'Appearance', 'App and tools', 'MCP', 'Code appearance', 'Code shortcuts', 'Code notifications', 'Integrations', 'API keys', 'VPN']);

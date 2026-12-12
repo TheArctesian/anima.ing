@@ -26,6 +26,7 @@ pub enum ToolSet {
     Records,
     Agents,
     Bots,
+    Billing,
 }
 
 /// What a tool needs from the token.
@@ -98,7 +99,7 @@ impl Kind {
 }
 
 impl ToolSet {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::Devices,
         Self::Checks,
         Self::Maintenance,
@@ -119,6 +120,7 @@ impl ToolSet {
         Self::Records,
         Self::Agents,
         Self::Bots,
+        Self::Billing,
     ];
 
     /// The set's name as `--toolsets` takes it.
@@ -145,6 +147,7 @@ impl ToolSet {
             Self::Records => "records",
             Self::Agents => "agents",
             Self::Bots => "bots",
+            Self::Billing => "billing",
         }
     }
 
