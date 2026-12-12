@@ -24,7 +24,8 @@ async fn k8_threshold_read_refuses_unlinked_persistent_cli(pool: PgPool) {
         json!([])
     );
     sqlx::query(
-        "UPDATE access.api_tokens SET parent_id = NULL, expires_at = NULL WHERE computer = $1",
+        "UPDATE access.api_tokens SET parent_id = NULL, expires_at = NULL, idle_seconds = NULL
+         WHERE computer = $1",
     )
     .bind(COMPUTER)
     .execute(&pool)
