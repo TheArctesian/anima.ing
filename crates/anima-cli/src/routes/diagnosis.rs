@@ -34,10 +34,11 @@ pub(crate) struct Diagnosis {
 impl Diagnosis {
     pub(crate) fn read(route: &Value) -> Self {
         let dns = match route.get("proof").and_then(Value::as_str) {
-            Some("WAITING") if route.get("checkedAt").is_some_and(Value::is_null) => {
-                Dns::NotChecked
-            }
-            Some("WAITING") => Dns::NotVerified,
+            Some("WAITING") => match route.get("checkedAt") {
+                Some(Value::Null) => Dns::NotChecked,
+                Some(Value::String(_)) => Dns::NotVerified,
+                _ => Dns::Unknown,
+            },
             Some("PROVEN") => Dns::Proven,
             Some("LOST") => Dns::Lost,
             _ => Dns::Unknown,
