@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import { formatBytes } from '$lib/metrics/units';
@@ -7,6 +8,7 @@
   import { capabilityWords, shortParameters, shortTokens } from './fit';
   import PublisherMark from './PublisherMark.svelte';
   import type { Context, LibraryStore } from './store.svelte';
+  import VariantFiles from './VariantFiles.svelte';
 
   /**
    * The selected model of the library (Frame 9 of the hosting mockup): its facts and tags, its variants with their
@@ -17,6 +19,7 @@
   const target = $derived(store.target);
   const variant = $derived(model.variants.find((each) => each.address === store.variant));
   let busy = $state(false);
+  let choices = $state<HTMLElement>();
 
   const CONTEXT_OPTIONS = [
     { value: '4096', label: '4K' },
@@ -42,6 +45,24 @@
       .join(' · ');
   }
 
+  async function chooseVariant(event: KeyboardEvent, index: number): Promise<void> {
+    const size = model.variants.length;
+    const positions: Readonly<Record<string, number>> = {
+      ArrowLeft: (index + size - 1) % size,
+      ArrowUp: (index + size - 1) % size,
+      ArrowRight: (index + 1) % size,
+      ArrowDown: (index + 1) % size,
+      Home: 0,
+      End: size - 1,
+    };
+    const address = model.variants[positions[event.key] ?? -1]?.address;
+    if (address === undefined) return;
+    event.preventDefault();
+    store.variant = address;
+    await tick();
+    choices?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
+  }
+
   async function pull(): Promise<void> {
     if (target === null) return;
     busy = true;
@@ -53,10 +74,12 @@
 <section class="pane" aria-label={model.name}>
   <header class="head">
     <span class="mark" aria-hidden="true"><PublisherMark {model} /></span>
-    <h2>{model.name}{#if model.aliases.length > 0} <span class="alias">alias {model.aliases.join(', ')}</span>{/if}</h2>
-    <FormButton tone="primary" size="sm" icon="carbon:download" disabled={target === null} {busy} onclick={() => void pull()}>
-      {target === null ? 'Fits no machine' : `Pull to ${target.place.name}`}
-    </FormButton>
+    <h2 tabindex="-1">{model.name}{#if model.aliases.length > 0}<span class="alias">Alias {model.aliases.join(', ')}</span>{/if}</h2>
+    <div class="pull">
+      <FormButton tone="primary" size="sm" icon="carbon:download" disabled={target === null} {busy} onclick={() => void pull()}>
+        {target === null ? 'Fits no machine' : `Pull to ${target.place.name}`}
+      </FormButton>
+    </div>
     <p class="facts">{facts()}</p>
   </header>
   {#if model.capabilities.length > 0}
@@ -66,9 +89,11 @@
   {#if store.pulled !== ''}<p class="pulled" role="status">Pulling {store.pulled}. Models shows its progress.</p>{/if}
 
   <div class="title"><h3>Variants</h3><span class="aside">Best fit on any machine</span></div>
-  <div class="variants" role="radiogroup" aria-label="Variants of {model.name}">
-    {#each model.variants as each (each.address)}
-      <button type="button" role="radio" aria-checked={each.address === store.variant} onclick={() => { store.variant = each.address; }}>
+  <div class="variants" bind:this={choices} role="radiogroup" aria-label="Variants of {model.name}">
+    {#each model.variants as each, index (each.address)}
+      <button type="button" role="radio" aria-checked={each.address === store.variant}
+        tabindex={each.address === store.variant ? 0 : -1} onkeydown={(event) => void chooseVariant(event, index)}
+        onclick={() => { store.variant = each.address; }}>
         <span class="dot" aria-hidden="true"></span>
         <span><span class="tag">{each.tag}</span> <span class="aside">{each.format} · {each.quantisation} · {formatBytes(each.sizeBytes)}</span></span>
         <FitBadge fit={store.best(model.name, each.address)} />
@@ -90,11 +115,13 @@
       {/each}
     </ul>
   {/if}
+  {#if variant !== undefined}<VariantFiles {store} {variant} />{/if}
   <p class="aside note">An estimate from the size, the layers and the memory that each machine reports, with the memory share of its policy. The machine checks again when it loads the model.</p>
 </section>
 
 <style>
   .pane {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
@@ -108,7 +135,7 @@
 
   .head {
     display: grid;
-    grid-template-columns: var(--control-md) minmax(0, 1fr) auto;
+    grid-template-columns: var(--control-md) minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     align-items: center;
     padding: var(--space-4) var(--space-4) 0;
@@ -127,8 +154,38 @@
     font-weight: var(--weight-medium);
   }
 
+  .pull {
+    grid-column: 2;
+    grid-row: 3;
+    padding-block-start: var(--space-1);
+  }
+
+  .pull :global(button) {
+    block-size: auto;
+    min-block-size: var(--control-sm);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  @container (min-width: 32rem) {
+    .head {
+      grid-template-columns: var(--control-md) minmax(0, 1fr) auto;
+    }
+
+    .pull {
+      grid-column: 3;
+      grid-row: 1;
+      padding-block-start: 0;
+    }
+  }
+
   h2 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
     margin: 0;
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-size: var(--text-lg);
     font-weight: var(--weight-medium);
@@ -183,6 +240,7 @@
 
   .title {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4) 0;
