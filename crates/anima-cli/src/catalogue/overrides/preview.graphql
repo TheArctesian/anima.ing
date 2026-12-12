@@ -1,3 +1,29 @@
 query CatalogueOverridePreview($input: CatalogueOverrideProposalInput!) {
   catalogueOverridePlan(input: $input) { ...ExactOverridePlan }
 }
+
+fragment ExactOverridePlan on CatalogueOverridePlan {
+  digest
+  entryId
+  entryName
+  entryVersion
+  recipeRevision
+  deviceId
+  deviceName
+  imageDigests
+  needsOpenToNetwork
+  effective {
+    slot
+    label
+    default { ...TypedOverrideValue }
+    effective { ...TypedOverrideValue }
+  }
+}
+
+fragment TypedOverrideValue on CatalogueOverrideValue {
+  __typename
+  ... on CatalogueOverridePortValue { service publishedPort containerPort protocol bindScope }
+  ... on CatalogueOverrideBooleanValue { enabled }
+  ... on CatalogueOverrideIntegerValue { number }
+  ... on CatalogueOverrideChoiceValue { choice }
+}
