@@ -5,10 +5,13 @@
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Meters from '$lib/devices/list/Meters.svelte';
   import { MACHINE_TONES } from '../list';
+  import type { Machine } from '../api';
   import FormButton from '$lib/forms/FormButton.svelte';
   import CleanUpDialog from '../cleanup/CleanUpDialog.svelte';
   import type { CleanUpCalls } from '../cleanup/api';
   import HostingToolbar from '../toolbar/HostingToolbar.svelte';
+  import FleetReadiness from '../readiness/FleetReadiness.svelte';
+  import { composeAdvertisement, dockerState, setupProblem } from '../readiness/observations';
   import MachineReport from './MachineReport.svelte';
   import { machinePills, shownMachines } from './shown';
   import type { MachineStore } from './store.svelte';
@@ -22,7 +25,9 @@
    */
   const { store, cleanUp }: { store: MachineStore; cleanUp?: CleanUpCalls } = $props();
   let cleaning = $state<{ id: string; name: string } | null>(null);
-  const shown = $derived(shownMachines(store.machines, { search: store.search, show: store.show, sort: store.sort.value }));
+  const needsAttention = (machine: Machine) => machine.state !== 'UP' || setupProblem(machine.setup) !== null
+    || store.tallies[machine.id]?.applications.kind === 'unknown';
+  const shown = $derived(shownMachines(store.machines, { search: store.search, show: store.show, sort: store.sort.value }, needsAttention));
   const slots = $derived(meterSlots(store.machines.map((machine) => machine.readings)));
   const COUNTS = [
     ['applications', 'Applications'],
@@ -38,21 +43,21 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <HostingToolbar find="Find a machine" bind:search={store.search} pills={machinePills(store.machines)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
+  <HostingToolbar find="Find a machine" bind:search={store.search} pills={machinePills(store.machines, needsAttention)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
     readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
-  <p class="note">Shows devices with SSH enabled. Docker inventory is read separately.</p>
+  {#if store.status === 'ready' || store.machines.length > 0}<FleetReadiness {store} />{/if}
   {#if store.status === 'ready' && store.machines.length === 0}
-    <EmptyState title="No devices with SSH enabled" line="To list a device here, turn on SSH on its device page." />
+    <EmptyState title="No devices to show" line="Add a device to see its Hosting readiness." />
   {:else}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard focus lets the operator scroll the table in a narrow window.) -->
     <div class="fleet" role="region" aria-label="Machine inventory" tabindex="0">
       <table>
-        <caption>Machines with SSH enabled</caption>
+        <caption>Machines and Hosting readiness</caption>
         <thead>
           <tr>
             <th scope="col">Machine</th><th scope="col">Status</th><th scope="col">Load</th>
             {#each COUNTS as [, word] (word)}<th scope="col" class="count">{word}</th>{/each}
-            <th scope="col" class="last">Latest reading</th>
+            <th scope="col" class="last">Latest reading</th><th scope="col">Hosting readiness</th>
             {#if cleanUp}<th scope="col"><span class="visually-hidden">Clean up</span></th>{/if}
           </tr>
         </thead>
@@ -67,7 +72,11 @@
                 <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
               {/each}
               <td class="last"><MachineReport {machine} readAt={store.readAt} /></td>
-              {#if cleanUp}<td><FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton></td>{/if}
+              <td>
+                <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
+                <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
+              </td>
+              {#if cleanUp}<td>{#if setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
             </tr>
           {/each}
         </tbody>
@@ -77,8 +86,8 @@
 {/if}
 
 <style>
-  .note {
-    margin: var(--space-2) 0;
+  .readiness {
+    display: block;
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }

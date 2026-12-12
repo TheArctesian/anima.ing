@@ -28,7 +28,7 @@ fn answer_docker(hub: &FakeHub, machine: &Value) {
         "observed" => {
             let count = docker["value"].as_u64().expect("a count");
             let rows: Vec<Value> = (0..count)
-                .map(|n| json!({"id": format!("{n:064x}")}))
+                .map(|n| json!({"id": format!("{n:064x}"), "actionsAvailable": false, "managedApplicationId": null, "composeAdopted": false}))
                 .collect();
             hub.answer(operation, data(json!({"containers": rows})));
         }
@@ -92,10 +92,26 @@ fn assert_root(query: &str, field_name: &str, variable: Option<&str>) {
         .collect();
     assert_eq!(root.arguments, expected);
     if field_name == "containers" {
-        let [Selection::Field(id)] = root.selection_set.items.as_slice() else {
-            panic!("only the container ID")
-        };
-        assert_eq!(id.name, "id");
+        let fields: Vec<&str> = root
+            .selection_set
+            .items
+            .iter()
+            .map(|selection| {
+                let Selection::Field(field) = selection else {
+                    panic!("one direct field selection")
+                };
+                field.name.as_str()
+            })
+            .collect();
+        assert_eq!(
+            fields,
+            [
+                "id",
+                "actionsAvailable",
+                "managedApplicationId",
+                "composeAdopted"
+            ]
+        );
     }
 }
 
@@ -155,10 +171,12 @@ async fn cli(hub: &FakeHub, machine: &Value) -> Value {
 #[tokio::test]
 async fn h68_cli_treats_empty_docker_inventory_as_readable_despite_unknown_target_and_probe() {
     let fixture = fixture();
-    let atlas = &fixture["machines"][0];
+    let mut atlas = fixture["machines"][0].clone();
+    atlas["device"]["status"] = json!("DOWN");
     let hub = FakeHub::start().await;
-    seed(&hub, &fixture, atlas, true);
-    let answer = cli(&hub, atlas).await;
+    seed(&hub, &fixture, &atlas, true);
+    let answer = cli(&hub, &atlas).await;
+    assert_eq!(answer["deviceStatus"], "DOWN");
     assert_eq!(answer["deviceId"], atlas["device"]["id"]);
     assert_eq!(answer["docker"], atlas["docker"]);
     assert_eq!(
@@ -166,7 +184,7 @@ async fn h68_cli_treats_empty_docker_inventory_as_readable_despite_unknown_targe
         json!({"state":"unavailable","code":"FORBIDDEN","reason":"Synthetic target listing refused."})
     );
     assert_eq!(answer["daemonTools"]["state"], "unavailable");
-    assert_reads(&hub, atlas, false);
+    assert_reads(&hub, &atlas, false);
 }
 
 #[tokio::test]

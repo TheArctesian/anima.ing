@@ -1,3 +1,4 @@
+import type { HubCode } from '$lib/hub/hub';
 import type { Container, ImageUpdate } from '$lib/containers/api';
 import { NO_PROJECT, PROJECT_STATES, projectGroups, type ContainerRow, type Tone } from '$lib/containers/rows';
 import { brandMark, type BrandMark } from '$lib/brands/mark';
@@ -10,6 +11,7 @@ export interface Place extends Machine {
   readonly status: 'loading' | 'ready' | 'failed';
   /** Why the containers did not load, in the hub's words; empty when they did. */
   readonly problem: string;
+  readonly problemCode?: HubCode;
   readonly containers: readonly Container[];
   /** HOST-021: empty until the operator asked. */
   readonly updates: readonly ImageUpdate[];

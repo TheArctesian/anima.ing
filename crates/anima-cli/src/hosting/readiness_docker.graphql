@@ -1,3 +1,4 @@
 query HostingReadinessDocker($deviceId: ID!) {
-  containers(deviceId: $deviceId) { id }
+  # Run the same Hub inventory checks as the Hosting Applications panel.
+  containers(deviceId: $deviceId) { id actionsAvailable managedApplicationId composeAdopted }
 }

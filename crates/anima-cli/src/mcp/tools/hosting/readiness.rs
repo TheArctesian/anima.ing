@@ -26,7 +26,7 @@ pub(super) fn definition() -> Definition {
         "anima_hosting_readiness",
         Access::Read,
         Effect::Reads,
-        "Read one machine's monitored state, saved SSH setup, observed Docker access and recent Compose advertisement. Each source can be unavailable independently. The advertisement is not execution authorization.",
+        "Read one machine's monitored state, saved SSH setup, observed Docker access and recent Compose advertisement. Each source can be unavailable independently. Execution has its own authorization and policy checks.",
     )
     .returns(&[("readiness", "object", "The machine identity, monitored state and staleness, SSH setup flags, work controls, and independent Docker, Compose and daemon probe observations.")])
 }
