@@ -8931,3 +8931,17 @@ On 2026-12-11 the operator asked to put the [research council recommendations](r
 [Extensions](plans/extensions-plan.md#420-apps-and-optional-modules) groups related workflows under one app and keeps independent switches.
 Section 5.6 records all twelve workflows in review order. Start with Trips, Belongings and Gatherings.
 This records planning direction only. Existing contracts, deployment approvals and the base workflows keep their current status.
+
+## R-NEW-threadtree — Build the tree of threads and the messages between threads (TH80, TH82 to TH84)
+
+The operator approved TH80, TH82, TH83 and TH84 of
+[the agent threads proposal](proposals/agent-threads.md) for building on 2026-12-11
+(America/Los_Angeles), first-hand, on a question card in the session that coordinates the Code
+work. They chose "Approve TH80, TH82-TH84 (Recommended)".
+
+On a second question card in the same session they approved THR-200 (the envelope of a message
+between threads) and THR-202 (a "done" that the runner checks). They chose "Both (Recommended)".
+
+Each task of stage 7 gets a separate security read before it merges into `dev` (TH82S of the
+proposal). OD-THR8 and OD-THR25 stay as R-290 decided them. A tree that spans machines through
+the hub is a change of a contract and is not part of this approval.

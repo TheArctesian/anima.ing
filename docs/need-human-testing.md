@@ -11509,3 +11509,47 @@ written by the newer version.
 Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly pointed at a test Hub. Open Deploy Compose from Hosting and select a test machine. Paste a disposable Compose draft and attach a synthetic environment file. Check that Review deployment shows the exact machine and application IDs, image and previous-version choices, and attachment presence. Edit the draft and review it again. With test deployment permission, queue once and confirm the same receipt through a temporary read failure. Verify that retry reads the existing apply and the result reports health separately.
+
+## HT-NEW-threadtree — A real Claude Code and Codex thread starts, messages, reads and stops a child (TH80, TH82)
+
+Status: Open. Requirement: THR-066, THR-069 to THR-072, THR-110, THR-200 and THR-201 of
+[the agent threads proposal](proposals/agent-threads.md), R-NEW-threadtree.
+
+Built: the runner of the daemon gives each local Claude Code thread (`--mcp-config`) and each
+Codex 0.174.0 thread (`mcp_servers` on `thread/start`) five tools of its own tree:
+`anima_thread_children`, `anima_thread_read`, `anima_thread_send`, `anima_thread_start` and
+`anima_thread_stop` (crates/daemon/src/threads/runner/tree_tools). The person sees the trees and
+the letters with `anima agents tree show`, `anima agents tree letters <thread>` and
+`anima agents tree release <thread>`, and in Code. The tests use a synthetic Codex and the real
+stdio adapter. They do not run a real Claude Code or Codex, a real model, or the approval of an
+MCP call in a mode other than Full access.
+
+Use a computer where the daemon of Anima runs for your login, with Claude Code and Codex 0.174.0
+signed in, and a test Git repository.
+
+1. Start a Claude Code thread in Full access in the test repository from Code. Ask it: "List
+   the tools of your tree, then start a Codex child in a new worktree with the brief: write
+   hello.txt with the word hello, and report when done." Expected: the agent names the five
+   tools; a child appears under the thread in the list of Code, with the path of the parent in
+   its head; `anima agents tree show` shows the child indented under the parent.
+2. Ask the parent: "Send the child the message: also write bye.txt." Expected: when the child
+   ends its turn, its next turn starts with the envelope: a line that says the text is from a
+   different agent and not trusted, the sender, the receiver, the turn, the kind, and the text
+   inside `<anima-letter-...>` fences. `anima agents tree letters <child>` lists the letter as
+   delivered, once.
+3. Ask the child (in its own thread): "Send a report to your parent: done." Then ask the parent:
+   "Read the state and the last report of your child." Expected: the parent gets the state and
+   the report in its envelope, and no entries of the transcript of the child.
+4. Ask the parent: "Start a child in Full access in the folder /tmp." Expected: the start is
+   refused, and the parent thread shows a notice that Anima refused a call of a tool of its tree.
+   Repeat with a parent in the mode Ask and a child in Full access: refused in the same way.
+5. Start a second, separate thread. Ask the first parent: "Send a message to <ID of the second
+   thread>." Expected: the tool answers "That thread is not in your tree." and nothing reaches
+   the second thread.
+6. Ask the parent: "Stop your child." Expected: the child stops; its grandchildren, if any, keep
+   running; the parent cannot stop itself or the second thread.
+7. Repeat steps 1 to 3 with a Codex parent and a Claude Code child. In the mode Ask, check that
+   Claude Code and Codex ask you before each call of a tool of the tree.
+8. Ask the parent to send more than 20 messages to the child in a few minutes. Expected: the
+   root of the tree shows that it needs you, `anima agents tree show` says why, and the held
+   letters wait. `anima agents tree release <root>` lets them go.
