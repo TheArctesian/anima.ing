@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { fakeHosting } from '../hosting.fixture';
 import ComposeApply from './ComposeApply.svelte';
-import type { ApplyStatus } from './api';
+import type { ApplyStatus, BackCalls, BackStatus } from './api';
 
 let mounted: ReturnType<typeof mount> | undefined;
 
@@ -128,11 +128,11 @@ it('converts a docker run command and puts the file in the Compose editor', asyn
   expect(composeFile.value).toContain('image: nginx:1.27');
 });
 
-async function applied(applicationId: string, keep: boolean): Promise<ReturnType<typeof vi.fn>> {
+async function applied(applicationId: string, keep: boolean, readBack: BackCalls['status'] = vi.fn()) {
   const apply: ApplyStatus = { id: 'apply-3', applicationId: applicationId === '' ? 'app-3' : applicationId, deviceId: 'm-pop', state: 'done', reason: null, health: 'healthy' };
   const queue = vi.fn(async () => ({ ok: true as const, value: apply }));
   const goBack = vi.fn(async () => ({ ok: true as const, value: { id: 'back-1', applicationId: apply.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, health: null, dataNotRestored: null } }));
-  const calls = { ...fakeHosting().apply, queue, back: { queue: goBack, status: vi.fn() } };
+  const calls = { ...fakeHosting().apply, queue, back: { queue: goBack, status: readBack } };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
   button('Deploy Compose').click();
   await Promise.resolve();
@@ -162,6 +162,11 @@ it('offers the way back after an update that kept the earlier version, and says 
   button('Go back to earlier images').click();
   await Promise.resolve();
   flushSync();
+  expect(document.body.textContent).toContain('may be incompatible with the earlier version');
+  expect(goBack).not.toHaveBeenCalled();
+  button('Queue image rollback').click();
+  await Promise.resolve();
+  flushSync();
   expect(goBack).toHaveBeenCalledExactlyOnceWith('app-9');
 });
 
@@ -173,4 +178,52 @@ it('does not offer the way back after a first install or an update that kept not
   document.body.replaceChildren();
   await applied('app-9', false);
   expect(document.body.textContent).not.toContain('Go back to earlier images');
+});
+
+it('H91: reads the same rollback receipt after a temporary refusal and rejects another device', async () => {
+  const finished: BackStatus = {
+    id: 'back-1', applicationId: 'app-9', deviceId: 'm-pop', state: 'done',
+    reason: null, health: 'healthy', dataNotRestored: true,
+  };
+  const status = vi.fn<BackCalls['status']>()
+    .mockResolvedValueOnce({ ok: false, error: { code: 'UNAVAILABLE', message: 'No answer' } })
+    .mockResolvedValueOnce({ ok: true, value: { ...finished, deviceId: 'wrong-device' } })
+    .mockResolvedValueOnce({ ok: true, value: finished });
+  const queued = await applied('app-9', true, status);
+  button('Go back to earlier images').click();
+  flushSync();
+  button('Queue image rollback').click();
+  await Promise.resolve();
+  flushSync();
+  button('Read rollback status').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('Read the same receipt again.');
+  button('Read rollback status again').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('different rollback receipt');
+  button('Read rollback status again').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('The application is healthy.');
+  expect(document.body.textContent).toContain('The data in its volumes was not brought back.');
+  expect(status.mock.calls).toEqual([['back-1'], ['back-1'], ['back-1']]);
+  expect(queued).toHaveBeenCalledExactlyOnceWith('app-9');
+});
+
+it('H91: does not offer a second queue after an unbound acknowledgement', async () => {
+  const queued = await applied('app-9', true);
+  queued.mockResolvedValueOnce({ ok: true, value: {
+    id: 'incorrect', applicationId: 'app-9', deviceId: 'different-device', state: 'queued',
+    reason: null, health: null, dataNotRestored: null,
+  } });
+  button('Go back to earlier images').click();
+  flushSync();
+  button('Queue image rollback').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('Check the application before trying again.');
+  button('Queue image rollback').click();
+  expect(queued).toHaveBeenCalledExactlyOnceWith('app-9');
 });

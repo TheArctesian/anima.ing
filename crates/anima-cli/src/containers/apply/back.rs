@@ -8,7 +8,7 @@ use super::super::documents::{
 
 #[derive(Debug, clap::Args)]
 pub struct Back {
-    /// The application ID that the apply printed.
+    /// The managed application ID printed by apply or application inventory.
     application: String,
 }
 
@@ -50,10 +50,20 @@ pub async fn queue(
     hub: &Hub,
     application_id: String,
 ) -> Result<queue_application_back::QueueApplicationBackQueueApplicationBack, Failure> {
-    Ok(hub
-        .run::<QueueApplicationBack>(queue_application_back::Variables { application_id })
+    let application_id =
+        uuid::Uuid::parse_str(&application_id).map_or(application_id, |uuid| uuid.to_string());
+    let response = hub
+        .run::<QueueApplicationBack>(queue_application_back::Variables {
+            application_id: application_id.clone(),
+        })
         .await?
-        .queue_application_back)
+        .queue_application_back;
+    if response.id.is_empty() || response.application_id != application_id {
+        return Err(Failure::Conflict {
+            message: "The Hub returned a receipt for a different managed application.".to_owned(),
+        });
+    }
+    Ok(response)
 }
 
 /// Read the state of a way back, its health and whether data was not brought back.
@@ -64,9 +74,11 @@ pub async fn status(
     hub: &Hub,
     id: String,
 ) -> Result<application_back_status::ApplicationBackStatusApplicationBack, Failure> {
-    hub.run::<ApplicationBackStatus>(application_back_status::Variables { id })
+    let id = uuid::Uuid::parse_str(&id).map_or(id, |uuid| uuid.to_string());
+    hub.run::<ApplicationBackStatus>(application_back_status::Variables { id: id.clone() })
         .await?
         .application_back
+        .filter(|response| response.id == id)
         .ok_or_else(|| Failure::NotFound {
             message: "No way back of an application has that ID.".to_owned(),
             hint: None,
