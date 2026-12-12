@@ -1,46 +1,17 @@
-use std::{
-    sync::{Arc, atomic::Ordering},
-    time::Duration,
-};
+use std::{sync::atomic::Ordering, time::Duration};
 
-use super::{
-    APPROVE, Dns, Hub, PREPARE, PUBLIC, PgPool, ROUTE, STATUS, TimeDelta, code, enrol, login,
-    operator_cookie, post, seed, served, start,
-};
 use serde_json::json;
 
+use super::{APPROVE, PgPool, ROUTE, STATUS, TimeDelta, post, reviewing_route, served};
+
 async fn no_partial_commit(pool: &PgPool, constraint: &str) {
-    let secret = enrol(pool).await;
-    seed(pool).await;
-
-    let requester = login(&Hub::new(pool, start()), &code(&secret, start())).await;
-    let auth = format!("Bearer {requester}");
-    let dns = Arc::new(Dns::default());
-    let prep = served(pool, start(), &dns);
-    let draft = post(
-        &prep,
-        &[("authorization", &auth)],
-        PREPARE,
-        json!({ "id": ROUTE }),
-    )
-    .await
-    .json();
-    let row = &draft["data"]["prepareHostingRouteCheck"];
-    assert_eq!(row["blocker"], "OPERATOR_APPROVAL_REQUIRED", "{draft}");
-
-    let browser_time = start() + TimeDelta::seconds(30);
-    let session = operator_cookie(pool, &code(&secret, browser_time)).await;
-    let now = browser_time + TimeDelta::seconds(30);
-    let router = served(pool, now, &dns);
-    let headers = [("origin", PUBLIC), ("cookie", session.as_str())];
-    let proposal = json!({ "input": {
-        "id": row["id"], "revision": row["revision"], "totpCode": code(&secret, now),
-    } });
-    let apply = post(&router, &headers, APPROVE, proposal.clone());
+    let review = reviewing_route(pool).await;
+    let headers = review.headers();
+    let apply = post(&review.router, &headers, APPROVE, review.approval.clone());
     let inject_commit_failure = async {
-        dns.started.notified().await;
+        review.dns.started.notified().await;
         sqlx::query(constraint).execute(pool).await.unwrap();
-        dns.resume.notify_one();
+        review.dns.resume.notify_one();
     };
     let (response, ()) = tokio::time::timeout(Duration::from_secs(5), async {
         tokio::join!(apply, inject_commit_failure)
@@ -53,16 +24,18 @@ async fn no_partial_commit(pool: &PgPool, constraint: &str) {
         "{failed}"
     );
 
-    let later = served(pool, now + TimeDelta::seconds(11), &dns);
-    let replay = post(&later, &headers, APPROVE, proposal).await.json();
+    let later = served(pool, review.now + TimeDelta::seconds(11), &review.dns);
+    let replay = post(&later, &headers, APPROVE, review.approval.clone())
+        .await
+        .json();
     let outcome = &replay["data"]["approveHostingRouteCheck"];
     assert_eq!(outcome["state"], "INDETERMINATE", "{replay}");
     assert!(outcome["receipt"].is_null());
     let status = post(
         &later,
-        &[("authorization", &auth)],
+        &[("authorization", &review.requester)],
         STATUS,
-        json!({ "id": row["id"] }),
+        json!({ "id": review.approval["input"]["id"] }),
     )
     .await
     .json();
@@ -70,7 +43,7 @@ async fn no_partial_commit(pool: &PgPool, constraint: &str) {
         status["data"]["hostingRouteCheckRequest"]["state"], "INDETERMINATE",
         "{status}"
     );
-    assert_eq!(dns.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(review.dns.calls.load(Ordering::SeqCst), 1);
 
     let rolled_back: (String, i64, i32, bool, bool, i64) = sqlx::query_as(
         "select route.proof, route.proof_generation, route.failed_reads,

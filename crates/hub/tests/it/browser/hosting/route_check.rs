@@ -17,6 +17,7 @@ use anima_hub::{
     work::{hosting::graphql::route_check::TestDns, routes::proof::Read},
 };
 use chrono::{DateTime, Utc};
+use serde_json::Value;
 use tokio::sync::Notify;
 
 use crate::hub::dependencies;
@@ -169,7 +170,22 @@ fn served(pool: &PgPool, now: DateTime<Utc>, dns: &Arc<Dns>) -> axum::Router {
     )
 }
 
-async fn run_review(pool: &PgPool, supersede: bool) {
+struct CheckReview {
+    router: axum::Router,
+    dns: Arc<Dns>,
+    browser: String,
+    requester: String,
+    approval: Value,
+    now: DateTime<Utc>,
+}
+
+impl CheckReview {
+    fn headers(&self) -> [(&str, &str); 2] {
+        [("origin", PUBLIC), ("cookie", self.browser.as_str())]
+    }
+}
+
+async fn reviewing_route(pool: &PgPool) -> CheckReview {
     let secret = enrol(pool).await;
     seed(pool).await;
     let requester = login(&Hub::new(pool, start()), &code(&secret, start())).await;
@@ -192,14 +208,49 @@ async fn run_review(pool: &PgPool, supersede: bool) {
     let session = operator_cookie(pool, &code(&secret, browser_time)).await;
     let now = browser_time + TimeDelta::seconds(30);
     let router = served(pool, now, &dns);
-    let headers = [("origin", PUBLIC), ("cookie", session.as_str())];
-    let proposal = json!({ "input": {
+    let approval = json!({ "input": {
         "id": row["id"], "revision": row["revision"], "totpCode": code(&secret, now),
     } });
-    let first = post(&router, &headers, APPROVE, proposal.clone());
+    CheckReview {
+        router,
+        dns,
+        browser: session,
+        requester: auth,
+        approval,
+        now,
+    }
+}
+
+async fn run_review(pool: &PgPool, supersede: bool) {
+    let review = reviewing_route(pool).await;
+    let response = approve_and_observe(pool, &review, supersede).await;
+    let result = &response["data"]["approveHostingRouteCheck"];
+    let expected = if supersede { "NOT_APPLIED" } else { "CHECKED" };
+    assert_eq!(result["state"], expected, "{response}");
+    if supersede {
+        assert!(result["receipt"].is_null());
+    } else {
+        assert_eq!(result["receipt"]["routeId"], ROUTE);
+    }
+    let replay = post(
+        &review.router,
+        &review.headers(),
+        APPROVE,
+        review.approval.clone(),
+    )
+    .await
+    .json();
+    assert_eq!(replay, response);
+    assert_eq!(review.dns.calls.load(Ordering::SeqCst), 1);
+    assert_proof(pool, supersede).await;
+}
+
+async fn approve_and_observe(pool: &PgPool, review: &CheckReview, supersede: bool) -> Value {
+    let headers = review.headers();
+    let first = post(&review.router, &headers, APPROVE, review.approval.clone());
     let concurrent = async {
-        dns.started.notified().await;
-        let checking = post(&router, &headers, APPROVE, proposal.clone())
+        review.dns.started.notified().await;
+        let checking = post(&review.router, &headers, APPROVE, review.approval.clone())
             .await
             .json();
         assert_eq!(
@@ -213,26 +264,17 @@ async fn run_review(pool: &PgPool, supersede: bool) {
                 .await
                 .unwrap();
         }
-        dns.resume.notify_one();
+        review.dns.resume.notify_one();
     };
     let (response, ()) = tokio::time::timeout(std::time::Duration::from_secs(5), async {
         tokio::join!(first, concurrent)
     })
     .await
     .unwrap();
-    let response = response.json();
-    let result = &response["data"]["approveHostingRouteCheck"];
-    let expected = if supersede { "NOT_APPLIED" } else { "CHECKED" };
-    assert_eq!(result["state"], expected, "{response}");
-    if supersede {
-        assert!(result["receipt"].is_null());
-    } else {
-        assert_eq!(result["receipt"]["routeId"], ROUTE);
-    }
-    let replay = post(&router, &headers, APPROVE, proposal).await.json();
-    assert_eq!(replay, response);
-    assert_eq!(dns.calls.load(Ordering::SeqCst), 1);
+    response.json()
+}
 
+async fn assert_proof(pool: &PgPool, supersede: bool) {
     let (state, generation, failures, consent, application_recorded): (
         String,
         i64,

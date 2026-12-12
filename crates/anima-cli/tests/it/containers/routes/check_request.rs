@@ -1,7 +1,10 @@
 use serde_json::{Value, json};
 
 use super::{API_KEY, Desk, hub, run};
-use crate::{kit::fake_hub::data, mcp::session::hub_holding};
+use crate::{
+    kit::fake_hub::{FakeHub, data},
+    mcp::session::hub_holding,
+};
 
 const CHECK: &str = "anima_route_check";
 const STATUS: &str = "anima_route_check_status";
@@ -58,7 +61,10 @@ async fn h111_cli_and_mcp_prepare_and_follow_the_same_exact_check() {
         "{completed}"
     );
     session.finish().await;
+    assert_wire(&hub);
+}
 
+fn assert_wire(hub: &FakeHub) {
     let calls = hub.seen();
     let scoped: Vec<_> = calls
         .iter()
@@ -120,7 +126,7 @@ async fn h111_refuses_a_reply_with_a_different_browser_review_path() {
     );
     let receipt = run(&hub, &["check", ROUTE, "--prepare"]).await;
     assert_ne!(receipt.code, 0, "{receipt:?}");
-    assert!(receipt.stdout.is_empty(), "{receipt:?}");
+    assert_eq!(receipt.stdout, "", "{receipt:?}");
 }
 
 #[tokio::test]
