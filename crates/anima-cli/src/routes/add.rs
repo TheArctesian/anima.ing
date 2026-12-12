@@ -106,7 +106,10 @@ impl AddArgs {
             AccessArg::Private => "devices on the Anima network",
             AccessArg::Public => "the internet",
         };
-        let target = format!("application {:?} on device {:?}", self.application, self.device);
+        let target = format!(
+            "application {:?} on device {:?}",
+            self.application, self.device
+        );
         match self.kind {
             KindArg::Web => format!(
                 "Open {:?} to {audience} when the route is ready?",
@@ -118,9 +121,17 @@ impl AddArgs {
                 self.redirect_to.as_deref().unwrap_or("unspecified")
             ),
             KindArg::TcpStream | KindArg::UdpStream => {
-                let transport = if self.kind == KindArg::TcpStream { "TCP" } else { "UDP" };
-                let port = self.port.map_or_else(|| "unspecified".to_owned(), |port| port.to_string());
-                let listen = self.listen_port.map_or_else(|| "unspecified".to_owned(), |port| port.to_string());
+                let transport = if self.kind == KindArg::TcpStream {
+                    "TCP"
+                } else {
+                    "UDP"
+                };
+                let port = self
+                    .port
+                    .map_or_else(|| "unspecified".to_owned(), |port| port.to_string());
+                let listen = self
+                    .listen_port
+                    .map_or_else(|| "unspecified".to_owned(), |port| port.to_string());
                 let protocol = self.protocol.as_deref().unwrap_or("unspecified");
                 format!(
                     "Register {:?} for {audience} as a {transport} stream from Hub port {listen} to port {port} of {target} (protocol {protocol:?})?",
