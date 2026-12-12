@@ -8868,3 +8868,14 @@ CON-001, CMD-030, H104, H79.
    Docker reported unused during the read. The storage read is sequential and confers no deletion authority.
 4. The ordinary projection exposes no path, mount destination or configuration. Existing
    operator-authorized container Details is the separate source for protected mounts.
+## R-NEW-hostinghistoryscope — Scoped agent application history
+
+First-hand in the Hosting orchestration session on 2026-12-11 (America/Los_Angeles),
+the operator chose “Approve the scoped history contract on existing opted-in keys”.
+This approves the exact [H82 contract](../contracts/hosting-application-history.md)
+under CON-001. The first release reuses opted-in agent WRITE keys and keeps their
+existing permissions. Each grant covers up to eight exact application and device
+pairs bound to their current verified installation. Reinstall invalidates all
+earlier grants for that binding. Earlier unstamped work stays in operator history.
+The new read returns bounded job summaries with fixed reasons and opaque IDs.
+A history-only credential requires a separate review.

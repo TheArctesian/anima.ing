@@ -1,7 +1,6 @@
 //! The K1 API key types and the work behind `apiKeys`, `createApiKey` and `revokeApiKey`. The
-//! root fields themselves are in `access::graphql`. Only a login or browser identity may use
-//! them: the backstop refuses an API key before any resolver, and each resolver asks again
-//! (D-23, WP-43 A-6).
+//! root fields themselves are in `access::graphql`. The backstop refuses API keys before any
+//! resolver runs (D-23, WP-43 A-6).
 #![expect(
     clippy::unused_async_trait_impl,
     reason = "the async-graphql Enum derive generates async trait impls"
@@ -13,13 +12,18 @@ use async_graphql::{
 };
 use chrono::{DateTime, Utc};
 
-use super::{ApiKey, Created, Error, Wanted, create, list, revoke};
+use std::sync::Arc;
+
+use super::{ApiKey, Created, Error, Wanted, create, history, list, revoke};
 use crate::{
-    api_errors::{ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool},
+    api_errors::{
+        ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool, schema_dependency,
+    },
+    clock::Clock,
     fleet::{
         access::{
             Error as AccessError, MadeFor, Permission, Scope, TokenKind, guard::operator_only,
-            login,
+            lock_factor_account, login,
         },
         events::Trail,
     },
@@ -98,6 +102,23 @@ impl ApiKey {
     async fn last_used_at(&self) -> Option<DateTime<Utc>> {
         self.last_used_at
     }
+
+    /// Original application and device scopes granted to this key (H82).
+    async fn application_history(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<history::ApplicationHistoryScope>> {
+        if !self.permissions.contains(&Permission::ApplicationHistory) {
+            return Ok(Vec::new());
+        }
+        let owner = operator_only(ctx, "apiKeys")?
+            .operator()
+            .ok_or_else(|| AccessError::Unauthenticated.into_graphql())?
+            .id;
+        history::scopes(pool(ctx)?, (self.id, owner))
+            .await
+            .map_err(to_graphql)
+    }
 }
 
 /// K1 `ApiKeyCreated`. No `Debug`: it holds the secret.
@@ -126,6 +147,8 @@ pub struct ApiKeyInput {
     /// token grants one, and only to a key with the scope `WRITE` (R-335).
     #[graphql(default)]
     permissions: Vec<Permission>,
+    /// Exact verified applications and machines for an opted-in agent key (H82).
+    application_history: Option<Vec<history::ApplicationHistoryScopeInput>>,
     /// Required; at most one year from now (D-23).
     expires_at: DateTime<Utc>,
 }
@@ -145,8 +168,12 @@ pub(in crate::fleet::access) async fn create_api_key(
     input: ApiKeyInput,
 ) -> Result<ApiKeyCreated> {
     let identity = operator_only(ctx, "createApiKey")?;
-    if input.permissions.contains(&Permission::DeviceLease)
-        && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
+    if input.permissions.iter().any(|permission| {
+        matches!(
+            permission,
+            Permission::DeviceLease | Permission::HostingRequest | Permission::ApplicationHistory
+        )
+    }) && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
     {
         return Err(AccessError::KindRefused.into_graphql());
     }
@@ -157,12 +184,32 @@ pub(in crate::fleet::access) async fn create_api_key(
         permissions: input.permissions,
         expires_at: input.expires_at,
     };
+    let scopes = history::checked(&wanted, input.application_history).map_err(to_graphql)?;
     let trail = Trail::from_context(ctx)?;
     let bytes = login::random().map_err(AccessError::into_graphql)?;
+    let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?.as_ref();
     let mut tx = begin(ctx).await?;
-    let created = create(&mut tx, trail, &wanted, bytes)
+    let issuer = (identity.hosting_requester(), trail.operator());
+    if !scopes.is_empty() {
+        if !lock_factor_account(&mut tx, issuer.1)
+            .await
+            .map_err(internal)?
+        {
+            return Err(AccessError::Unauthenticated.into_graphql());
+        }
+        history::lock_issuer(&mut tx, issuer, clock)
+            .await
+            .map_err(to_graphql)?;
+    }
+    let created = create(&mut tx, trail, &wanted, bytes, (&scopes, clock))
         .await
         .map_err(to_graphql)?;
+    if !scopes.is_empty() {
+        history::lock_issuer(&mut tx, issuer, clock)
+            .await
+            .map_err(to_graphql)?;
+        history::check_deadlines(&scopes, wanted.expires_at, clock.now()).map_err(to_graphql)?;
+    }
     commit(tx).await?;
     Ok(ApiKeyCreated(created))
 }

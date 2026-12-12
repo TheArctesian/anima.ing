@@ -29,7 +29,7 @@ use super::{
 use crate::{
     api_errors::{FieldError, internal, invalid, schema_dependency},
     clock::Clock,
-    fleet::access::Authenticated,
+    fleet::access::{Authenticated, TokenKind, person_only},
 };
 
 /// K1's default for `first` on both lists.
@@ -98,9 +98,20 @@ impl Query {
         let (size, after) =
             paging(Log::Audit, first, after.as_deref()).map_err(|bad| invalid(&[bad]))?;
         let db = schema_dependency::<PgPool>(ctx)?;
-        let rows = store::list_audit(db, actor_kind, after, fetch_limit(size))
+        let mut rows = store::list_audit(db, actor_kind, after, fetch_limit(size))
             .await
             .map_err(internal)?;
+        let operator = person_only(ctx)
+            .is_ok_and(|identity| matches!(identity.kind(), TokenKind::Login | TokenKind::Browser));
+        if !operator {
+            for entry in &mut rows {
+                if entry.target_type == "api_key"
+                    && let Some(change) = entry.change.as_object_mut()
+                {
+                    change.remove("applicationHistory");
+                }
+            }
+        }
         Ok(split_page(rows, size).into())
     }
 

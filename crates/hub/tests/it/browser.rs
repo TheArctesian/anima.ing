@@ -3,6 +3,7 @@
 
 mod catalogue;
 mod cookie;
+mod hosting;
 mod rotation;
 mod routes;
 #[cfg(unix)]
@@ -41,12 +42,19 @@ const SIGN_IN: &str = "mutation($input: LoginInput!) { \
     signInBrowser(input: $input) { expiresAt operator { username totpEnabled } } }";
 
 fn browser_hub(pool: &PgPool, now: DateTime<Utc>) -> Router {
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(now));
-    let schema = build_schema(dependencies(pool, clock.clone(), Bus::new(16)));
+    browser_hub_with_schema_clock(pool, now, Arc::new(FixedClock(now)))
+}
+
+fn browser_hub_with_schema_clock(
+    pool: &PgPool,
+    now: DateTime<Utc>,
+    schema_clock: Arc<dyn Clock>,
+) -> Router {
+    let schema = build_schema(dependencies(pool, schema_clock, Bus::new(16)));
     router_at(
         schema,
         pool.clone(),
-        clock,
+        Arc::new(FixedClock(now)),
         PublicOrigin::new(PUBLIC.to_owned()),
     )
 }

@@ -241,7 +241,7 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
         && job.state == State::Done
         && let (Some(application), Some(device)) = (removed_application(job), job.asked.machine)
     {
-        application_files::unbind(conn, application, device).await?;
+        history::binding::unbind(conn, job, (application, device)).await?;
     }
     Ok(())
 }

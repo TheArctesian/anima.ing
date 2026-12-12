@@ -2,6 +2,7 @@
 mod device_key;
 mod graphql;
 mod history;
+mod history_scope;
 mod progress;
 mod watch;
 

@@ -7,7 +7,10 @@ use daemon_core::wire::ApplicationApply;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 
-use super::super::{Error, Job, store::application_files};
+use super::super::{
+    Error, Job,
+    store::{application_files, history::binding},
+};
 use crate::{
     fleet::{
         checks, devices,
@@ -47,11 +50,14 @@ pub(in crate::work::jobs) async fn add(
     let Some(device) = job.asked.machine else {
         return Ok(());
     };
+    let parameters: ApplicationApply =
+        serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
+    if !binding::installed(conn, job, (parameters.application, device)).await? {
+        return Ok(());
+    }
     let Some((services, ports)) = application_files::watch(conn, job.id).await? else {
         return Ok(());
     };
-    let parameters: ApplicationApply =
-        serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
     let project = project(parameters.application);
     for service in &services {
         checks::containers::add_container_check(conn, device, &container(&project, service))

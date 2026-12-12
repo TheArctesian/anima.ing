@@ -67,6 +67,14 @@ pub(in crate::work::jobs) async fn next(
          AND created_at > $2
          AND ($3 OR (work_type = 'container_action' AND parameters->>'action' = 'stop'))
          AND work_type = ANY($4)
+         AND (work_type NOT IN ('application_apply', 'application_remove') OR EXISTS (
+            SELECT 1 FROM jobs.application_machines binding
+              LEFT JOIN jobs.application_history_work work ON work.job_id = queued.id
+            WHERE binding.device_id = queued.machine_id
+              AND binding.application_id::text = queued.parameters->>'application'
+              AND (binding.history_generation = work.generation
+                   OR (work.job_id IS NULL AND binding.history_legacy))
+         ))
          AND (work_type NOT IN ('application_apply', 'application_back', 'application_remove') OR NOT EXISTS (
             SELECT 1 FROM jobs.jobs active WHERE active.machine_id = $1
                AND active.work_type IN ('application_apply', 'application_back', 'application_remove')

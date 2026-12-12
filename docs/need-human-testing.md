@@ -11655,3 +11655,23 @@ disposable container that emits synthetic log messages.
    then reopen Log. Confirm that the old response does not reappear.
 4. At a narrow window width, check that Search, Refresh and Download are reachable
    by keyboard and that long lines scroll inside the log when wrapping is off.
+## HT-NEW-h65separatebrowser — Resume a Hosting install in a separate browser (H65)
+
+Status: Open. Related: H65 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [the Hosting requests contract](../contracts/hosting-requests.md).
+
+Use a disposable self-hosted Hub and an authorized test machine. Select a
+tested catalogue recipe and only the network settings approved for that test.
+
+1. Prepare the exact recipe and machine with an explicitly opted-in write key.
+   Read the same request through the other agent transport. Check the request ID,
+   target, expiry and pending review state.
+2. Open the returned Hub path in a separate signed-in browser. Compare recipe
+   revision, target, and whether the recipe publishes a network port. Try the
+   code used for sign-in and check the request is still pending.
+3. Submit a fresh unused code for the same revision. Reload the receipt and
+   resume the bounded watch in the other transport. Confirm there is one job,
+   that it progresses and the test application appears on the one machine.
+4. Try a second request after changing the target's settings. Check that the
+   old request cannot queue work. Use an ordinary key and check that it cannot
+   prepare a request or read the scoped receipt.

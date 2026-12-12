@@ -16,7 +16,7 @@ mod read;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
-use applications::{catalogue_entries, inventory, removal, repositories};
+use applications::{catalogue_entries, history, inventory, removal, repositories};
 
 use rmcp::model::JsonObject;
 use serde_json::Value;
@@ -48,6 +48,7 @@ pub enum DeviceTool {
     ContainerActionStatus,
     ApplicationList,
     ApplicationGet,
+    ApplicationHistory,
     ApplicationRemovePlan,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
@@ -75,7 +76,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 45] = [
+    pub const ALL: [Self; 46] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -96,6 +97,7 @@ impl DeviceTool {
         Self::ContainerActionStatus,
         Self::ApplicationList,
         Self::ApplicationGet,
+        Self::ApplicationHistory,
         Self::ApplicationRemovePlan,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
@@ -147,6 +149,7 @@ impl DeviceTool {
             | Self::ContainerActionStatus => containers::definition_of(self),
             Self::ApplicationList => inventory::list_definition(),
             Self::ApplicationGet => inventory::get_definition(),
+            Self::ApplicationHistory => history::definition(),
             Self::ApplicationRepositories => repositories::definition(),
             Self::ApplicationRemovePlan => removal::definition(),
             Self::ApplicationApplyStatus
@@ -206,6 +209,7 @@ impl DeviceTool {
             | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
             Self::ApplicationList => inventory::list(hub, arguments).await,
             Self::ApplicationGet => inventory::get(hub, arguments).await,
+            Self::ApplicationHistory => history::call(hub, arguments).await,
             Self::ApplicationRepositories => repositories::call(hub, arguments).await,
             Self::ApplicationRemovePlan => removal::call(hub, arguments).await,
             Self::ApplicationApplyStatus

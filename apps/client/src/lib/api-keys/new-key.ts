@@ -1,6 +1,7 @@
 // The create-key form, checked before anything is sent (INT-003, D-23).
 import type { HubError } from '$lib/hub/hub';
 import type { ApiKeyInput } from './api';
+import { checkHistoryGrants, type ApplicationHistoryGrantDraft } from './history/grants';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -42,6 +43,9 @@ export interface NewKeyForm {
   name: string;
   scope: ApiKeyInput['scope'];
   deviceLease?: boolean;
+  hostingRequest?: boolean;
+  applicationHistory?: boolean;
+  grants?: ApplicationHistoryGrantDraft[];
   madeFor: ApiKeyInput['madeFor'] | null;
   expiry: ExpiryChoice;
   date: string;
@@ -59,7 +63,7 @@ export const DATE_PAST = 'Choose a date after today.';
 export const DATE_TOO_FAR = 'Choose a date at most one year away.';
 
 export interface NewKeyProblem {
-  readonly field: 'name' | 'madeFor' | 'expiry';
+  readonly field: 'name' | 'madeFor' | 'expiry' | 'history';
   readonly message: string;
 }
 
@@ -106,15 +110,27 @@ function expiryProblem(expiresAt: Date | null, now: Date): NewKeyProblem | null 
   return expiresAt.getTime() > latestExpiry(now).getTime() ? { field: 'expiry', message: DATE_TOO_FAR } : null;
 }
 
+function selectedHistory(form: NewKeyForm, now: Date, expiresAt: Date) {
+  if (form.scope !== 'WRITE' || form.madeFor !== 'AGENT' || form.applicationHistory !== true) return null;
+  return checkHistoryGrants(form.grants ?? [], now, expiresAt);
+}
+
 /** Nothing is sent while there is a problem (D-23). */
 export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
   const name = form.name.trim();
   const expiresAt = expiryOf(form, now);
   const problems = [nameProblem(name), madeForProblem(form.madeFor), expiryProblem(expiresAt, now)].filter((problem) => problem !== null);
   if (problems.length > 0 || expiresAt === null || form.madeFor === null) return { ok: false, problems };
+  const permissions: NonNullable<ApiKeyInput['permissions']> = [];
+  if (form.scope === 'WRITE' && form.deviceLease === true) permissions.push('DEVICE_LEASE');
+  if (form.scope === 'WRITE' && form.hostingRequest === true) permissions.push('HOSTING_REQUEST');
+  const history = selectedHistory(form, now, expiresAt);
+  if (typeof history === 'string') return { ok: false, problems: [{ field: 'history', message: history }] };
+  if (history !== null) permissions.push('APPLICATION_HISTORY');
   return { ok: true, input: {
     name, scope: form.scope, madeFor: form.madeFor, expiresAt: expiresAt.toISOString(),
-    ...(form.scope === 'WRITE' && form.deviceLease === true ? { permissions: ['DEVICE_LEASE'] } : {}),
+    ...(permissions.length === 0 ? {} : { permissions }),
+    ...(history === null ? {} : { applicationHistory: history }),
   } };
 }
 
