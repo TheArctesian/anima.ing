@@ -24,7 +24,7 @@ pub enum RouteCommand {
     RequestStatus(request::StatusArgs),
     /// Read the proof of a name once (login token only).
     Check(check::CheckArgs),
-    /// Remove a public name (login token only).
+    /// Remove a route as the operator, or prepare and follow a scoped removal request.
     Remove(remove::RemoveArgs),
 }
 
