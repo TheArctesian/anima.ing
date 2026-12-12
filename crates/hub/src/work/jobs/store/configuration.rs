@@ -156,6 +156,7 @@ pub(in crate::work::jobs) struct ConfigurationRow {
     pub revision: Option<Uuid>,
     pub recorded_at: Option<DateTime<Utc>>,
     pub evidence_until: Option<DateTime<Utc>>,
+    pub authorization_until: Option<DateTime<Utc>>,
     pub services: Option<Json<Vec<daemon_core::wire::application_configuration::Service>>>,
     pub reconciling: bool,
 }
@@ -168,6 +169,9 @@ pub(in crate::work::jobs) async fn read(
 ) -> Result<Option<ConfigurationRow>, sqlx::Error> {
     sqlx::query_as(
         "SELECT snapshot.revision, snapshot.recorded_at, snapshot.services, snapshot.evidence_until,
+                LEAST(token.expires_at, token.last_used_at + token.idle_seconds * interval '1 second',
+                      parent.expires_at, parent.last_used_at + parent.idle_seconds * interval '1 second',
+                      granted.expires_at) AS authorization_until,
                 COALESCE(work.state IN ('claimed', 'preparing', 'running', 'finishing'), false) AS reconciling
          FROM jobs.application_machines AS binding
          JOIN devices.devices AS device ON device.id = binding.device_id AND device.metrics_source = 'daemon'
@@ -175,20 +179,23 @@ pub(in crate::work::jobs) async fn read(
          JOIN access.api_tokens AS token ON token.id = $1 AND token.operator_id = owner.id
            AND (token.expires_at IS NULL OR token.expires_at > $6)
            AND (token.idle_seconds IS NULL OR token.last_used_at + token.idle_seconds * interval '1 second' > $6)
+         LEFT JOIN access.api_tokens AS parent ON NOT $5 AND token.kind = 'command_line'
+           AND parent.id = token.parent_id AND parent.operator_id = owner.id
+           AND parent.kind IN ('login', 'browser') AND parent.expires_at > $6
+           AND (parent.idle_seconds IS NULL OR parent.last_used_at + parent.idle_seconds * interval '1 second' > $6)
+         LEFT JOIN jobs.application_configuration_grants AS granted ON $5
+           AND granted.credential_id = token.id AND granted.operator_id = owner.id
+           AND granted.application_id = binding.application_id AND granted.device_id = binding.device_id
+           AND granted.generation = binding.history_generation AND granted.expires_at > $6
          LEFT JOIN jobs.application_configuration AS snapshot ON snapshot.application_id = binding.application_id
            AND snapshot.device_id = binding.device_id AND snapshot.generation = binding.history_generation
            AND (snapshot.revision IS NULL OR snapshot.evidence_until > $6)
          LEFT JOIN jobs.jobs AS work ON work.id = snapshot.work_id
          WHERE binding.application_id = $3 AND binding.device_id = $4
-           AND (NOT $5 AND token.kind IN ('login', 'browser', 'command_line')
+           AND (NOT $5 AND (token.kind IN ('login', 'browser') OR parent.id IS NOT NULL)
              OR $5 AND token.kind = 'api_key' AND token.scope = 'write' AND token.made_for = 'agent'
                AND 'APPLICATION_CONFIGURATION' = ANY(token.permissions) AND binding.history_installed
-               AND EXISTS (
-                 SELECT 1 FROM jobs.application_configuration_grants AS granted
-                   WHERE granted.credential_id = token.id AND granted.operator_id = owner.id
-                     AND granted.application_id = binding.application_id AND granted.device_id = binding.device_id
-                     AND granted.generation = binding.history_generation AND granted.expires_at > $6
-               ))",
+               AND granted.credential_id IS NOT NULL)",
     )
     .bind(subject.token)
     .bind(subject.owner)

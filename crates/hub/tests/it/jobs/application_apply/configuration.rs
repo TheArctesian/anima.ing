@@ -1,5 +1,7 @@
 //! H89 transports only fresh, scoped configuration from a negotiated signed settlement.
 
+mod fences;
+
 use anima_hub::fleet::events::Actor;
 use chrono::TimeDelta;
 
@@ -239,4 +241,44 @@ async fn h89_omitted_or_expired_evidence_never_replays_a_prior_declaration(pool:
         StatusCode::OK
     );
     selected(&work, None, "UNAVAILABLE").await;
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h89_persistent_unlinked_command_line_is_refused(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    enqueue(&work, PVE_01, (true, Actor::for_tests()))
+        .await
+        .unwrap();
+    apply(&work, &daemon, "application_apply", ("always", Value::Null)).await;
+    let issued = work
+        .daemons
+        .operate(
+            "mutation { issueCommandLineToken(computer: \"configuration-synthetic\") { token } }",
+            json!({}),
+        )
+        .await;
+    let bearer = issued["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .expect("linked credential");
+    selected(&work, Some(bearer), "RECORDED").await;
+    sqlx::query("UPDATE access.api_tokens SET parent_id = NULL, expires_at = NULL WHERE kind = 'command_line' AND computer = 'configuration-synthetic'")
+        .execute(&pool).await.unwrap();
+    let ordinary_root = work
+        .daemons
+        .graphql(Some(bearer), "{ me { username } }", json!({}))
+        .await;
+    assert!(
+        ordinary_root["data"]["me"]["username"].is_string(),
+        "{ordinary_root}"
+    );
+    let denied = read(&work, Some(bearer), PVE_01).await;
+    assert_eq!(
+        denied["errors"][0]["extensions"]["code"], "FORBIDDEN",
+        "{denied}"
+    );
+    assert!(denied["data"]["picked"].is_null(), "{denied}");
 }

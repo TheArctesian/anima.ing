@@ -30,7 +30,7 @@ use axum::{
 use chrono::{DateTime, Utc};
 use daemon_core::device_key::{KeyId, Subject};
 use daemon_core::wire::{DaemonToken, RefusalCode};
-use serde::{Deserialize, de::DeserializeOwned};
+use serde::de::DeserializeOwned;
 use zeroize::Zeroizing;
 
 use self::report::reported;
@@ -46,11 +46,7 @@ use super::{
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
 };
-use crate::{
-    fleet::events::{ClientAddr, Operator},
-    ids::DeviceId,
-    work::jobs::{self, Reporting},
-};
+use crate::{fleet::events::ClientAddr, ids::DeviceId, work::jobs};
 
 #[cfg(unix)]
 type ArtifactStore = crate::work::artifacts::Store;

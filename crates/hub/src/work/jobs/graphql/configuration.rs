@@ -10,10 +10,7 @@ use uuid::Uuid;
 use crate::{
     api_errors::{ErrorCode, coded, internal, pool, schema_dependency},
     clock::Clock,
-    fleet::{
-        access::{Permission, Scope, operator_only},
-        events::TokenKind,
-    },
+    fleet::access::{Permission, Scope, TokenKind, operator_only},
     ids::DeviceId,
     work::jobs::store::configuration::{self, Subject},
 };
@@ -68,7 +65,8 @@ pub(super) async fn read(
 ) -> Result<Option<ManagedApplicationConfig>> {
     let identity = operator_only(ctx, "managedApplicationConfig")?;
     let agent = match identity.kind() {
-        TokenKind::Login | TokenKind::Browser | TokenKind::CommandLine => false,
+        TokenKind::Login | TokenKind::Browser => false,
+        TokenKind::CommandLine if identity.linked_command_line() => false,
         TokenKind::ApiKey
             if identity.scope() == Scope::Write
                 && identity
@@ -93,11 +91,15 @@ pub(super) async fn read(
     else {
         return Ok(None);
     };
+    let now = clock.now();
+    if row.authorization_until.is_some_and(|until| until <= now) {
+        return Ok(None);
+    }
     let recorded = row
         .revision
         .zip(row.recorded_at)
         .zip(row.services)
-        .filter(|_| row.evidence_until.is_some_and(|until| until > clock.now()))
+        .filter(|_| row.evidence_until.is_some_and(|until| until > now))
         .map(
             |((revision, recorded_at), services)| ManagedApplicationConfigVersion {
                 version: ID(revision.to_string()),
