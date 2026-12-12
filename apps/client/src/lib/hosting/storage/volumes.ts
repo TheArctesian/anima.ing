@@ -1,10 +1,11 @@
-import type { Container, ContainerStorage, ContainerVolume } from '$lib/containers/api';
+import type { ContainerStorage, ContainerVolume } from '$lib/containers/api';
 import type { Tone } from '$lib/containers/rows';
 import { usedBy } from '$lib/containers/storage/rows';
 import { statusLabel } from '$lib/devices/card/card';
 import type { Machine } from '../api';
 import { MACHINE_TONES } from '../list';
 import { byGreatest, matches, type Choice, type Pill } from '../toolbar/toolbar';
+import { reportedUnused } from './api';
 
 /** HSE-021: all volumes, or the volumes that no container uses. */
 export type VolumeShow = 'all' | 'not-used';
@@ -33,8 +34,6 @@ export interface VolumePlace extends Machine {
   readonly images: readonly ContainerStorage['images'][number][];
   /** Docker's own usage totals and reclaimable estimates (HOST-020, H104). */
   readonly usage: readonly ContainerStorage['usage'][number][];
-  /** The containers of the machine, to name the application of each container; empty when they did not load. */
-  readonly containers: readonly Container[];
 }
 
 /** One volume (HSE-015): its name, what uses it and its size as Docker writes it. */
@@ -97,7 +96,7 @@ export function volumePills(places: readonly VolumePlace[]): readonly Pill<Volum
   const volumes = places.flatMap((place) => place.volumes);
   return [
     { value: 'all', label: 'All', count: volumes.length },
-    { value: 'not-used', label: 'Not used', count: volumes.filter((volume) => volume.containerCount === 0).length },
+    { value: 'not-used', label: 'Not used', count: volumes.filter(reportedUnused).length },
   ];
 }
 
@@ -114,13 +113,11 @@ function sizeBytes(size: string): number | null {
   return match === null || unit === undefined ? null : Number(match[1]) * unit;
 }
 
-/** A container of a Compose project is named by its project, as the list of applications names it (HSE-002). */
 function volumeRow(place: VolumePlace, volume: ContainerVolume): VolumeRow {
-  const names = volume.containers.map((name) => place.containers.find((container) => container.name === name)?.composeProject ?? name);
-  const unique = names.filter((name, index) => names.indexOf(name) === index);
-  const known = volume.containers.length;
-  const count = volume.containerCount == null ? null : unique.length + Math.max(volume.containerCount - known, 0);
-  return { key: `${place.id}/${volume.name}`, name: volume.name, usedBy: usedBy(count, unique), size: volume.size, driver: volume.driver === 'local' ? '' : volume.driver, unused: volume.containerCount === 0 };
+  const names = [...new Set(volume.containers)];
+  const count = volume.containerCount;
+  const used = count != null && count < names.length ? 'Reports disagree' : usedBy(count, names);
+  return { key: `${place.id}/${volume.name}`, name: volume.name, usedBy: used, size: volume.size, driver: volume.driver === 'local' ? '' : volume.driver, unused: reportedUnused(volume) };
 }
 
 function summary(rows: readonly VolumeRow[]): string {

@@ -44,7 +44,7 @@
         </tr>
         {#each group.rows as row (row.key)}
           <tr>
-            <th scope="row" class="volume">{row.name} {#if row.driver !== ''}<span class="driver">Driver {row.driver}</span>{/if}</th>
+            <th scope="row" class="volume"><a href="{resolve('/hosting/storage/[machine]/volume', { machine: group.id })}?volume={encodeURIComponent(row.name)}">{row.name}</a> {#if row.driver !== ''}<span class="driver">Driver {row.driver}</span>{/if}</th>
             <td class="sub">{#if row.unused}<span class="mark">Not used</span>{:else}{row.usedBy}{/if}</td>
             <td class="size">{row.size}</td>
           </tr>
@@ -115,6 +115,11 @@
 
   .volume {
     font-weight: var(--weight-medium);
+  }
+
+  .volume a {
+    color: var(--accent);
+    text-underline-offset: 0.15em;
   }
 
   .summary {
