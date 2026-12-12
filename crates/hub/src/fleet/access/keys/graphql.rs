@@ -145,8 +145,12 @@ pub(in crate::fleet::access) async fn create_api_key(
     input: ApiKeyInput,
 ) -> Result<ApiKeyCreated> {
     let identity = operator_only(ctx, "createApiKey")?;
-    if input.permissions.contains(&Permission::DeviceLease)
-        && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
+    if input.permissions.iter().any(|permission| {
+        matches!(
+            permission,
+            Permission::DeviceLease | Permission::HostingRequest
+        )
+    }) && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
     {
         return Err(AccessError::KindRefused.into_graphql());
     }

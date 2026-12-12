@@ -1,15 +1,19 @@
-//! `anima route add`: a login token only, with a second factor on the account (SF-232); a public
+//! `anima route add`: direct submission needs a login and the existing second-factor policy. A public
 //! stream needs a protocol with its own sign-in and TLS, and the hub never picks a port by itself.
 
 use super::documents::{RouteAdd, route_add};
-use super::shown;
+use super::{request, shown};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
+use crate::output::text::enum_name;
 
 #[derive(Debug, clap::Args)]
 pub struct AddArgs {
     /// The DNS name, such as `photos.example.com`.
     name: String,
+    /// Prepare a private web route; a signed-in operator must register it in a browser.
+    #[arg(long)]
+    prepare: bool,
     /// The application's ID.
     #[arg(long)]
     application: String,
@@ -39,7 +43,7 @@ pub struct AddArgs {
     redirect_to: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
 enum KindArg {
     Web,
     Redirect,
@@ -59,6 +63,9 @@ impl AddArgs {
     /// # Errors
     /// [`Failure::Usage`] when it cannot ask; the hub's refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        if self.prepare {
+            return self.prepare(invocation).await;
+        }
         let question = if self.access == AccessArg::Public {
             format!(
                 "Make the application public on the internet as {}? It is then open to each person.",
@@ -103,5 +110,38 @@ impl AddArgs {
             );
         }
         Ok(())
+    }
+
+    async fn prepare(self, invocation: &Invocation) -> Result<(), Failure> {
+        if self.kind != KindArg::Web
+            || self.access != AccessArg::Private
+            || self.listen_port.is_some()
+            || self.protocol.is_some()
+            || self.redirect_to.is_some()
+        {
+            return Err(Failure::Usage {
+                message: "--prepare accepts only a private web route with an explicit published TCP port.".to_owned(),
+                hint: None,
+            });
+        }
+        let port = self
+            .port
+            .ok_or_else(|| Failure::missing("A published TCP port", "--port"))?;
+        let receipt = request::prepare(
+            &invocation.hub()?,
+            (self.name, self.application, self.device, port),
+        )
+        .await?;
+        invocation.output.data(&receipt, |row| {
+            request::show(
+                (&row.name, &row.device_name, row.published_port),
+                (&row.id, &enum_name(&row.state), &row.review_path),
+                (
+                    row.route_id.as_deref(),
+                    row.waits_for.as_ref().map(enum_name).as_deref(),
+                    row.blocker.as_ref().map(enum_name).as_deref(),
+                ),
+            )
+        })
     }
 }

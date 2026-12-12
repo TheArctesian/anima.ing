@@ -1,6 +1,9 @@
 //! The entries that the hub lists: each recipe that passes the static test of task H36.
 
+use std::fmt::Write as _;
+
 use catalogue::{Recipe, check, entry::Entry};
+use sha2::{Digest as _, Sha256};
 
 use super::model::Listed;
 
@@ -19,14 +22,35 @@ fn listed_one(recipe: Recipe) -> Option<Listed> {
     if !check(&recipe).is_empty() {
         return None;
     }
-    let entry: Entry = serde_json::from_str(recipe.entry.as_deref()?).ok()?;
+    let metadata = recipe.entry.as_deref()?;
+    let entry: Entry = serde_json::from_str(metadata).ok()?;
+    let compose = recipe.compose?;
     let environment = recipe.environment?;
     Some(Listed {
         entry,
-        compose: recipe.compose?,
+        revision: revision([metadata, &compose, &environment]),
+        compose,
         variables: variable_names(&environment),
         environment,
     })
+}
+
+fn revision(parts: [&str; 3]) -> String {
+    let mut hash = Sha256::new();
+    hash.update(b"anima-catalogue-revision-v1\0");
+    for part in parts {
+        hash.update(
+            u64::try_from(part.len())
+                .expect("recipe length fits u64")
+                .to_be_bytes(),
+        );
+        hash.update(part.as_bytes());
+    }
+    let mut encoded = String::with_capacity(64);
+    for byte in hash.finalize() {
+        let _ = write!(encoded, "{byte:02x}");
+    }
+    encoded
 }
 
 /// A recipe with a finding is not listed (HOST-047).

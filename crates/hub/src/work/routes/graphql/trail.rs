@@ -39,7 +39,7 @@ fn entry(device: &Device, action: AuditAction, message: String, change: Value) -
     }
 }
 
-pub(super) fn added(route: &Route, device: &Device) -> TrailEntry {
+pub(in crate::work) fn added(route: &Route, device: &Device) -> TrailEntry {
     entry(
         device,
         AuditAction::Create,

@@ -10,6 +10,8 @@ use catalogue::entry::{Class, Entry, Kind, MachineTest, Mark, Protocol, Reviewed
 #[derive(Clone, Debug)]
 pub struct Listed {
     pub entry: Entry,
+    /// Revision of the shipped entry, Compose file and environment template together.
+    pub revision: String,
     /// The text of the Compose file. It holds no secret: each secret is a variable that the
     /// install makes (Section 13.6 of the proposal).
     pub compose: String,
