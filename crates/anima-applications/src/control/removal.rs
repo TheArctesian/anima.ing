@@ -61,7 +61,7 @@ pub(super) fn run(
         Err(reply) => return reply,
     };
     run_plan(
-        (ready, &executor, removal),
+        (ready, &mut executor, removal),
         (&plan, &inventory),
         (stream, deadline),
         authorized,
@@ -69,7 +69,7 @@ pub(super) fn run(
 }
 
 fn run_plan(
-    (ready, executor, removal): (&Ready, &Executor<'_>, &Removal),
+    (ready, executor, removal): (&Ready, &mut Executor<'_>, &Removal),
     (plan, inventory): (&Plan, &Inventory),
     (stream, deadline): (&UnixStream, Instant),
     authorized: impl Fn() -> bool,
