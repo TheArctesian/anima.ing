@@ -6,7 +6,7 @@ import { DEVICE_NAMES, NOT_LINUX_ERROR, NOW, ROUTES, route } from './routes.fixt
 it('H21: the proof says what the name waits for on a hosted hub and on a hub that a person hosts', () => {
   expect(proofStatus(route({ proof: 'WAITING' })).label).toBe('Waits for TXT record');
   expect(proofStatus(route({ proof: 'WAITING', proofRecordName: null })).label).toBe('Waits for the name');
-  expect(proofStatus(route({ proof: 'LOST', failedReads: 3 }))).toEqual({ label: 'Name lost', tone: 'down', detail: 'Previously verified proof was lost after 3 unsuccessful checks.' });
+  expect(proofStatus(route({ proof: 'LOST', failedReads: 3 }))).toEqual({ label: 'Name lost', tone: 'down', detail: 'Previously verified proof was lost. 3 unsuccessful checks reported.' });
   expect(proofStatus(route({})).tone).toBe('up');
 
   expect(proofStatus(route({ proof: 'WAITING', checkedAt: null })).detail).toBe('No DNS proof check recorded.');

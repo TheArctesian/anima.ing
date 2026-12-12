@@ -64,7 +64,7 @@ export function proofStatus(route: Pick<ApplicationRoute, 'proof' | 'proofRecord
           : 'The last check did not verify DNS proof. The Hub cannot identify the cause.',
       };
     case 'LOST':
-      return { label: 'Name lost', tone: 'down', detail: `Previously verified proof was lost after ${String(route.failedReads)} unsuccessful checks.` };
+      return { label: 'Name lost', tone: 'down', detail: `Previously verified proof was lost. ${String(route.failedReads)} unsuccessful checks reported.` };
   }
 }
 
