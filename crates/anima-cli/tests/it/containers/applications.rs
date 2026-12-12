@@ -1,5 +1,6 @@
 //! H78 and CMD-030: the same safe inventory under the real CLI and MCP entry points.
 
+mod configuration;
 mod history;
 mod removal_plan;
 mod repositories;

@@ -64,6 +64,8 @@ pub enum KeyPermission {
     HostingRouteRemovalRequest,
     /// Scoped work history for verified managed application bindings (H82).
     ApplicationHistory,
+    /// Recorded declarations for exact managed installations (H89).
+    ApplicationConfiguration,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).
