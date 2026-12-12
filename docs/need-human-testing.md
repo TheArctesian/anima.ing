@@ -11479,6 +11479,20 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
 
+## HT-NEW-h90adoptedreceipt — Follow the same adopted Compose receipt in Anima Nightly (H90)
+
+Status: Open. Related: H90 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a disposable Hub and an approved test stack already adopted by its machine
+owner. Compare Application Show in the CLI and MCP with the selected project
+in Hosting. Use another project with only a Compose label or an incomplete
+machine report and verify it does not appear adopted.
+
+Ask the signed-in operator to Stop the test stack. Make the first status read
+fail in the test setup. Confirm the row retains the same request ID, device,
+project and observed progress. Read that receipt again and compare the
+terminal result through the CLI and MCP. Confirm Stop did not report running
+stack health and the status retry created no second action.
 ## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
 
 Status: Open. Requirement: H96, FIT-004 and FIT-005.
@@ -11528,3 +11542,20 @@ consumer evidence.
 4. Sign in as the operator to inspect synthetic mount details through the
    existing container Details action. Compare the ordinary CLI and MCP volume
    projection with the graphical volume page. Leave the fixture volumes in place.
+
+## HT-NEW-h87recordedsource — Compare saved repository source in Nightly (H87)
+
+Status: Open. Related: H87 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly on an authorized test Hub with a managed repository-backed
+application and a saved pending or held observation. This check needs only
+the saved observation.
+
+1. Open the exact managed application in Hosting. Compare its repository ID,
+   path, follow policy, last queued SHA and recorded check time with
+   `anima containers apply-source` and `anima_application_source`.
+2. Compare the pending commit and hold or saved read problem. When the Hub
+   reports a read problem, the panel calls the pending SHA the last observed
+   pending commit. The source does not say that the queued commit completed.
+3. Read the panel again, then close the row and open another managed
+   application. Confirm that each panel shows its own saved record.

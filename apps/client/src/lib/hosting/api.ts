@@ -1,6 +1,7 @@
 import { adoptedApi, type AdoptedCalls } from './adopted/api';
 import { composeApplyApi, type ApplyCalls } from './compose/api';
 import { historyApi, type HistoryCalls } from './history/api';
+import { sourceApi, type SourceCalls } from './source/api';
 import { removalApi, type RemovalCalls } from './removal/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
 import { graphql } from '$lib/hub/generated';
@@ -55,6 +56,7 @@ export interface HostingCalls {
   readonly removal: RemovalCalls;
   /** Task H20 (HOST-036): the result of each item of work of an application. */
   readonly history: HistoryCalls;
+  readonly source?: SourceCalls;
   /** Task H16 (HOST-031): start, stop, restart or update of a Compose project adopted at the machine. */
   readonly adopted: AdoptedCalls;
   /** The machines with SSH on, by name. A device with SSH off has no containers that the hub can read. */
@@ -75,6 +77,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     apply: composeApplyApi(hub),
     removal: removalApi(hub),
     history: historyApi(hub),
+    source: sourceApi(hub),
     adopted: adoptedApi(hub),
     machines: async () => {
       const machines: Machine[] = [];

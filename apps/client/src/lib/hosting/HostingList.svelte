@@ -7,7 +7,7 @@
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
-  import ApplicationHistory from './history/ApplicationHistory.svelte';
+  import ApplicationEvidence from './source/ApplicationEvidence.svelte';
   import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
   import ComposeApply from './compose/ComposeApply.svelte';
   import { installRows } from './installs/installs';
@@ -74,77 +74,79 @@
     {/snippet}
   </HostingToolbar>
   {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
-  <table bind:this={inventoryTable} tabindex="-1">
-    <caption>The applications and the containers of each machine</caption>
-    <thead>
-      <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
-    </thead>
-    {#each groups as group (group.id)}
-      <tbody>
-        <tr class="group">
-          <th scope="rowgroup" colspan="4">
-            <span class="name">{group.name}</span>
-            {#if group.empty}· Nothing installed{:else if group.status === 'ready'}· {count(group.rows.length, 'item')}{/if}
-            <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
-            {#if group.status === 'ready' && !group.empty}<span class="summary">{group.summary}</span>{/if}
-            {#if group.empty && oninstall !== undefined}<button type="button" class="summary to" onclick={() => { oninstall(group.id); }}>Install from the catalogue</button>
-            {:else if group.empty}<a class="summary to" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
-            {#if group.status === 'loading'}<span class="summary">Reading…</span>{/if}
-            {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
-          </th>
-        </tr>
-        {#if store.view === 'applications'}<InstallRows rows={installRows(store.installs, group.id, store.places.find((place) => place.id === group.id)?.containers ?? [])} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
-        {#each group.rows as row (row.key)}
-          {@const opens = row.grouped}
-          {@const single = row.containers[0]}
-          {@const open = store.open.includes(row.key)}
-          <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class={row.tone} data-selection-id={row.selectionId}>
-            <th scope="row"><ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
-            <td>
-              <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
-              {#if row.grouped}<span class="sub member-count">{row.runningCount} of {row.containers.length} running</span>{/if}
-            </td>
-            <td class="sub">{update(row)}</td>
-            <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+  <div style:container-type="inline-size">
+    <table bind:this={inventoryTable} tabindex="-1">
+      <caption>The applications and the containers of each machine</caption>
+      <thead>
+        <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
+      </thead>
+      {#each groups as group (group.id)}
+        <tbody>
+          <tr class="group">
+            <th scope="rowgroup" colspan="4">
+              <span class="name">{group.name}</span>
+              {#if group.empty}· Nothing installed{:else if group.status === 'ready'}· {count(group.rows.length, 'item')}{/if}
+              <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
+              {#if group.status === 'ready' && !group.empty}<span class="summary">{group.summary}</span>{/if}
+              {#if group.empty && oninstall !== undefined}<button type="button" class="summary to" onclick={() => { oninstall(group.id); }}>Install from the catalogue</button>
+              {:else if group.empty}<a class="summary to" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
+              {#if group.status === 'loading'}<span class="summary">Reading…</span>{/if}
+              {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
+            </th>
           </tr>
-          {#if opens && open}
-            {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
-              <!-- HOST-030: where the project was started from, as Docker says; read only. -->
-              <tr class="inner started">
-                <th scope="row" colspan="4"><span class="line">
-                  {#if store.only === null}<span class="path">Selection ID <code>{row.selectionId}</code></span>
-                  {:else if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
-                  {#if row.folder !== null || row.files.length > 0}
-                    <span class="sub">Started by Compose</span>
-                    {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
-                    {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
-                  {/if}
-                </span></th>
-              </tr>
+          {#if store.view === 'applications'}<InstallRows rows={installRows(store.installs, group.id, store.places.find((place) => place.id === group.id)?.containers ?? [])} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
+          {#each group.rows as row (row.key)}
+            {@const opens = row.grouped}
+            {@const single = row.containers[0]}
+            {@const open = store.open.includes(row.key)}
+            <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
+              <th scope="row"><ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
+              <td>
+                <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
+                {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
+              </td>
+              <td class="sub">{update(row)}</td>
+              <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+            </tr>
+            {#if opens && open}
+              {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
+                <!-- HOST-030: where the project was started from, as Docker says; read only. -->
+                <tr class="inner started">
+                  <th scope="row" colspan="4"><span class="line">
+                    {#if store.only === null}<span class="path">Selection ID <code>{row.selectionId}</code></span>
+                    {:else if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
+                    {#if row.folder !== null || row.files.length > 0}
+                      <span class="sub">Started by Compose</span>
+                      {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
+                      {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
+                    {/if}
+                  </span></th>
+                </tr>
+              {/if}
+              {#if row.managedApplicationId !== null}
+                <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
+                <tr class="inner history">
+                  <td colspan="4"><ApplicationEvidence history={store.history} source={store.source} applicationId={row.managedApplicationId} /></td>
+                </tr>
+              {/if}
+              {@const adopted = row.projectControls ? adoption(row) : null}
+              {#if adopted !== null}
+                <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
+              {/if}
+              {#each row.containers as container (container.id)}
+                <tr class="inner">
+                  <th scope="row"><InventorySummaryLink machine={group.id} container={container.id} name={container.name} /> <span class="sub">Container of {row.name}</span></th>
+                  <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
+                  <td class="sub">{container.update?.words ?? ''}</td>
+                  <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
+                </tr>
+              {/each}
             {/if}
-            {#if row.managedApplicationId !== null}
-              <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
-              <tr class="inner history">
-                <td colspan="4"><ApplicationHistory calls={store.history} applicationId={row.managedApplicationId} /></td>
-              </tr>
-            {/if}
-            {@const adopted = row.projectControls ? adoption(row) : null}
-            {#if adopted !== null}
-              <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
-            {/if}
-            {#each row.containers as container (container.id)}
-              <tr class="inner">
-                <th scope="row"><InventorySummaryLink machine={group.id} container={container.id} name={container.name} /> <span class="sub">Container of {row.name}</span></th>
-                <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
-                <td class="sub">{container.update?.words ?? ''}</td>
-                <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
-              </tr>
-            {/each}
-          {/if}
-        {/each}
-      </tbody>
-    {/each}
-  </table>
+          {/each}
+        </tbody>
+      {/each}
+    </table>
+  </div>
   {#if store.pane !== null}<ContainerPane store={store.pane.store} name={store.pane.name} />{/if}
 {/if}
 
@@ -156,11 +158,6 @@
 {/if}
 
 <style>
-  .member-count {
-    display: block;
-    color: var(--text-secondary);
-  }
-
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);
@@ -305,9 +302,8 @@
     background: var(--status-warning);
   }
 
-  /* HSE-012: on a phone a row is the name, with its state and its updates below it, under the header of its machine; the
-     column heads are not shown, and Details and Log stay at the end of the row. */
-  @media (max-width: 767.98px) {
+  /* HSE-012: keep actions beside the state when the inventory cannot fit table columns. */
+  @container (max-width: 40rem) {
     thead {
       display: none;
     }
@@ -336,6 +332,14 @@
       grid-row: 1 / span 3;
       grid-column: 2;
       align-self: center;
+    }
+
+    tbody tr.container-row > th {
+      grid-column: 1 / -1;
+    }
+
+    tbody tr.container-row > .action {
+      grid-row: 2 / span 2;
     }
 
     .group th {

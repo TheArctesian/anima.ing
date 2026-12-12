@@ -110,7 +110,10 @@ async fn host_039_source_shows_the_waiting_commit_and_follow_and_apply_pending_n
     let shown = anima(&hub, &["containers", "apply-source", APPLICATION]).await;
     assert_eq!(shown.code, 0, "{shown:?}");
     assert!(
-        shown.stdout.contains(WAITING) && shown.stdout.contains("NEW_VARIABLE"),
+        shown.stdout.contains(WAITING)
+            && shown.stdout.contains("NEW_VARIABLE")
+            && shown.stdout.contains("Last queued commit")
+            && shown.stdout.contains("Last recorded source check"),
         "{}",
         shown.stdout
     );
@@ -147,10 +150,23 @@ async fn host_039_the_source_tool_reads_names_and_commits_and_no_tool_changes_a_
     assert_eq!(called["isError"], false, "{called}");
     assert_eq!(called["structuredContent"]["source"]["commit"], APPLIED);
     assert_eq!(called["structuredContent"]["source"]["pending"], WAITING);
+    assert_eq!(
+        called["structuredContent"]["source"]["checkedAt"],
+        "2026-12-04T10:00:00+00:00"
+    );
     let tools = session.tool_names().await;
     for closed in ["from_repository", "application_follow", "pending_source"] {
         assert!(!tools.iter().any(|name| name.contains(closed)), "{tools:?}");
     }
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
+    for read in hub.seen() {
+        match read.operation.as_str() {
+            "Me" | "KeyPermissions" => {}
+            "ApplicationSourceRead" => {
+                assert_eq!(read.variables, json!({ "applicationId": APPLICATION }));
+            }
+            unexpected => panic!("unexpected source operation {unexpected}"),
+        }
+    }
 }

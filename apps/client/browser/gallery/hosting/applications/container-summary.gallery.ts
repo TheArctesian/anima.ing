@@ -2,14 +2,14 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
 
 const MACHINE = '0190a000-0000-7000-8002-000000000002';
 const CONTAINER = 'a'.repeat(64);
 const PATH = `/hosting/machines/${MACHINE}/containers/${CONTAINER}`;
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/hosting/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/hosting/', import.meta.url));
 
 async function inventory(page: Page): Promise<void> {
   const hub = await installSyntheticHub(page.context());

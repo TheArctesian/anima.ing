@@ -103,6 +103,7 @@ fn table(inventory: &Inventory) -> Table {
         "KIND",
         "STATE",
         "RUNNING",
+        "ADOPTION",
     ]);
     for row in &inventory.applications {
         table.row(vec![
@@ -112,6 +113,7 @@ fn table(inventory: &Inventory) -> Table {
             enum_name(&row.kind).into(),
             Cell::status(&row.state),
             format!("{}/{}", row.running_count, row.container_count).into(),
+            adoption(row).into(),
         ]);
     }
     for error in &inventory.errors {
@@ -122,9 +124,19 @@ fn table(inventory: &Inventory) -> Table {
             "unread".into(),
             error.code.as_str().into(),
             Cell::new(&error.reason),
+            "-".into(),
         ]);
     }
     table
+}
+
+fn adoption(item: &Application) -> &'static str {
+    match (item.kind, item.adopted) {
+        (Kind::Project, Some(true)) => "Adopted at machine",
+        (Kind::Project, Some(false)) => "Not adopted",
+        (Kind::Project, None) => "Unknown",
+        _ => "-",
+    }
 }
 
 fn detail(item: &Application) -> Table {
@@ -134,6 +146,9 @@ fn detail(item: &Application) -> Table {
     table.pair("Device", item.device_id.as_str());
     table.pair("Kind", enum_name(&item.kind));
     table.pair("State", Cell::status(&item.state));
+    if item.kind == Kind::Project {
+        table.pair("Adoption", adoption(item));
+    }
     table.pair(
         "Running",
         format!("{}/{}", item.running_count, item.container_count),
