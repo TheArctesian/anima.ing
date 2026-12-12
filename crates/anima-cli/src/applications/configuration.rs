@@ -88,10 +88,11 @@ fn detail(value: &RecordedObservation) -> Table {
                 || "No declaration".to_owned(),
                 |restart| {
                     let mode = enum_name(&restart.mode);
-                    restart
-                        .failure_limit
-                        .as_ref()
-                        .map_or_else(|| mode.clone(), |limit| format!("{mode} ({limit} retries)"))
+                    match (mode.as_str(), restart.failure_limit.as_deref()) {
+                        ("ON_FAILURE", Some("0")) => "On failure (no retry limit)".to_owned(),
+                        (_, Some(limit)) => format!("{mode} ({limit} retries)"),
+                        (_, None) => mode,
+                    }
                 },
             );
             table.pair(&service.service, policy);

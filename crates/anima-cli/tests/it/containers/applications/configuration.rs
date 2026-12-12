@@ -16,30 +16,31 @@ const TOOL: &str = "anima_application_config";
 const QUERY: &str = "ApplicationConfiguration";
 const CANARY: &str = "synthetic-private-compose-canary";
 
-fn observation(device: &str) -> Value {
+fn observation((device, limit): (&str, &str)) -> Value {
     data(json!({"managedApplicationConfig": {
         "applicationId": APPLICATION, "deviceId": device, "state": "RECORDED", "compose": CANARY,
         "recorded": {
             "version": "0190a000-0000-7000-8002-000000000021", "recordedAt": "2026-12-11T12:00:00Z",
             "services": [{"service":"worker", "environment":CANARY,
-                "restartPolicy":{"mode":"ON_FAILURE", "failureLimit":"3"}}]
+                "restartPolicy":{"mode":"ON_FAILURE", "failureLimit":limit}}]
         }
     }}))
 }
 
-async fn cli(hub: &FakeHub, token: &str) -> Outcome {
+async fn cli(hub: &FakeHub, token: &str, format: &[&str]) -> Outcome {
+    let mut arguments = vec![
+        "application",
+        "config",
+        APPLICATION,
+        "--device",
+        DEVICE,
+        "--hub",
+        &hub.origin,
+    ];
+    arguments.extend_from_slice(format);
     Anima::new()
         .with("ANIMA_TOKEN", token)
-        .run(&[
-            "application",
-            "config",
-            APPLICATION,
-            "--device",
-            DEVICE,
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+        .run(&arguments)
         .await
 }
 
@@ -102,9 +103,9 @@ fn assert_projection(query: &str) {
 #[tokio::test]
 async fn h89_cli_and_mcp_share_the_exact_read_and_hide_private_fields() {
     let hub = hub_holding(json!(["APPLICATION_CONFIGURATION"])).await;
-    hub.answer(QUERY, observation(DEVICE))
-        .answer(QUERY, observation(DEVICE));
-    let output = cli(&hub, API_KEY).await;
+    hub.answer(QUERY, observation((DEVICE, "3")))
+        .answer(QUERY, observation((DEVICE, "3")));
+    let output = cli(&hub, API_KEY, &["--json"]).await;
     assert_eq!(output.code, 0, "{output:?}");
     assert!(!output.stdout.contains(CANARY));
     assert_eq!(
@@ -144,7 +145,7 @@ async fn h89_cli_and_mcp_share_the_exact_read_and_hide_private_fields() {
 async fn h89_cli_preserves_unavailable_and_refuses_other_machines() {
     let hub = FakeHub::start().await;
     hub.answer(QUERY, data(json!({"managedApplicationConfig":null})))
-        .answer(QUERY, observation(OTHER))
+        .answer(QUERY, observation((OTHER, "3")))
         .answer(
             QUERY,
             refusal(
@@ -152,13 +153,13 @@ async fn h89_cli_preserves_unavailable_and_refuses_other_machines() {
                 "This credential cannot read application configuration.",
             ),
         );
-    let unavailable = cli(&hub, LOGIN_TOKEN).await;
+    let unavailable = cli(&hub, LOGIN_TOKEN, &["--json"]).await;
     assert_eq!(unavailable.code, 0, "{unavailable:?}");
     assert!(unavailable.json()["configuration"].is_null());
-    let wrong = cli(&hub, LOGIN_TOKEN).await;
+    let wrong = cli(&hub, LOGIN_TOKEN, &["--json"]).await;
     assert_ne!(wrong.code, 0, "{wrong:?}");
     assert!(!wrong.stdout.contains(CANARY));
-    let denied = cli(&hub, API_KEY).await;
+    let denied = cli(&hub, API_KEY, &["--json"]).await;
     assert_eq!(denied.code, 5, "{denied:?}");
     let calls = hub.seen();
     assert_eq!(
@@ -189,5 +190,24 @@ async fn h89_history_permission_does_not_grant_configuration() {
         hub.seen()
             .iter()
             .all(|call| matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
+    );
+}
+
+#[tokio::test]
+async fn h89_explicit_zero_renders_uncapped_and_json_preserves_the_declaration() {
+    let hub = FakeHub::start().await;
+    hub.answer(QUERY, observation((DEVICE, "0")));
+    let readable = cli(&hub, LOGIN_TOKEN, &[]).await;
+    assert_eq!(readable.code, 0, "{readable:?}");
+    assert!(
+        readable.stdout.contains("On failure (no retry limit)"),
+        "{readable:?}"
+    );
+    assert!(!readable.stdout.contains("0 retries"));
+    let machine = cli(&hub, LOGIN_TOKEN, &["--json"]).await;
+    assert_eq!(machine.code, 0, "{machine:?}");
+    assert_eq!(
+        machine.json()["configuration"]["recorded"]["services"][0]["restartPolicy"]["failureLimit"],
+        "0"
     );
 }
