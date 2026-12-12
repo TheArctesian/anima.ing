@@ -1,3 +1,45 @@
 mutation CatalogueOverridePrepare($input: CatalogueOverridePreparationInput!) {
   prepareCatalogueOverride(input: $input) { ...ScopedOverrideRequest }
 }
+
+fragment ScopedOverrideRequest on CatalogueOverrideRequest {
+  id
+  revision
+  expiresAt
+  state
+  blocker
+  reviewPath
+  applicationId
+  plan { ...ExactOverridePlan }
+  admission { state readAt expiresAt }
+  jobId
+  jobState
+  outcome
+  health
+}
+
+fragment ExactOverridePlan on CatalogueOverridePlan {
+  digest
+  entryId
+  entryName
+  entryVersion
+  recipeRevision
+  deviceId
+  deviceName
+  imageDigests
+  needsOpenToNetwork
+  effective {
+    slot
+    label
+    default { ...TypedOverrideValue }
+    effective { ...TypedOverrideValue }
+  }
+}
+
+fragment TypedOverrideValue on CatalogueOverrideValue {
+  __typename
+  ... on CatalogueOverridePortValue { service publishedPort containerPort protocol bindScope }
+  ... on CatalogueOverrideBooleanValue { enabled }
+  ... on CatalogueOverrideIntegerValue { number }
+  ... on CatalogueOverrideChoiceValue { choice }
+}
