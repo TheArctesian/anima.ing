@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import type { HubResult } from '$lib/hub/hub';
+import type { ModelManifest } from '../api';
+import { MANIFESTS } from '../fixtures/library';
 import { LibraryStore } from '../store.svelte';
 import { fakeLibrary } from './library.fixture';
 
@@ -42,4 +45,21 @@ it('PULL-001: Pull names the machine with the best fit; a refusal keeps the word
   calls.pullFails = { code: 'VALIDATION', message: 'The input is not valid.', fields: [{ field: 'deviceId', message: 'the machine never asked this hub for work' }] };
   await store.pull(target);
   expect([store.refusal, store.pulled]).toEqual(['The machine never asked this hub for work.', '']);
+});
+
+it('H93: an earlier manifest cannot replace the files of the model now selected', async () => {
+  const calls = fakeLibrary();
+  let finishEarlier: ((result: HubResult<ModelManifest | null>) => void) | undefined;
+  const earlier = new Promise<HubResult<ModelManifest | null>>((resolve) => { finishEarlier = resolve; });
+  const show = calls.model;
+  calls.model = (name) => name === 'llama3.3' ? earlier : show(name);
+  const store = new LibraryStore(calls);
+  await store.load();
+  store.select('qwen3');
+  await vi.waitFor(() => expect(store.manifest).toEqual({ status: 'ready', model: MANIFESTS['qwen3'] }));
+
+  finishEarlier?.({ ok: true, value: MANIFESTS['llama3.3'] ?? null });
+  await earlier;
+  expect(store.manifest).toEqual({ status: 'ready', model: MANIFESTS['qwen3'] });
+  expect(store.variant).toBe('qwen3:8b-q4_k_m');
 });
