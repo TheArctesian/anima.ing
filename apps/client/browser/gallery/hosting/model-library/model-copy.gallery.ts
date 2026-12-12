@@ -1,15 +1,15 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { COPIES } from '../../../src/lib/model-copies/fixtures/copies';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
-import { onOperations } from '../steps';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import { COPIES } from '../../../../src/lib/model-copies/fixtures/copies';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { onOperations } from '../../steps';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/', import.meta.url));
 const ADDRESS = 'qwen3:8b-q4_k_m';
 
 for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includes(entry.width))) {

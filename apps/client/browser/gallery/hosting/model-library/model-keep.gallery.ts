@@ -1,15 +1,15 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { COPIES } from '../../../src/lib/model-copies/fixtures/copies';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
-import { onOperations } from '../steps';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import { COPIES } from '../../../../src/lib/model-copies/fixtures/copies';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { onOperations } from '../../steps';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/', import.meta.url));
 const JOB = '01c001c0-0000-7000-8000-000000000100';
 const COPY = 'c-pop-gemma';
 const DEVICE = COPIES.find((copy) => copy.id === COPY)?.place.id;

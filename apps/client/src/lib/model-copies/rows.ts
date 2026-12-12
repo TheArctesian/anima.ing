@@ -128,7 +128,7 @@ export function loadStateWord(load: CopyLoad): string {
 /** The last reported load of a copy, independently of any requested memory policy. */
 export function loadWords(load: CopyLoad | null): string {
   if (load === null) return '';
-  return `${loadStateWord(load)} · ${load.pinned ? 'pinned' : `unloads after ${idleWords(load.idleSeconds)} with no use`}`;
+  return `Last reported ${loadStateWord(load).toLowerCase()} · ${load.pinned ? 'pinned' : `${idleWords(load.idleSeconds)} idle timeout`}`;
 }
 
 export function canKeep(copy: ModelCopy): boolean {

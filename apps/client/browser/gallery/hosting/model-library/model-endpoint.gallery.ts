@@ -1,15 +1,15 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { FITS, LIBRARY, MANIFESTS } from '../../../src/lib/model-library/fixtures/library';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings, type Mode } from '../shots';
-import { onOperations } from '../steps';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import { FITS, LIBRARY, MANIFESTS } from '../../../../src/lib/model-library/fixtures/library';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings, type Mode } from '../../shots';
+import { onOperations } from '../../steps';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/', import.meta.url));
 const MACHINES = [
   { id: '0190a000-0000-7000-8002-000000000002', name: 'pop-os', os: 'LINUX' },
   { id: '0190a000-0000-7000-8002-000000000003', name: 'windows-lab', os: 'WINDOWS' },

@@ -54,9 +54,9 @@ it('PULL-012: a found copy says where it is in place of a quantisation', () => {
 
 it('FIT-022, FIT-023: a copy that a server holds says so, with its pin or the idle time before its unload', () => {
   const ready = machineGroups(COPIES, 'm-pop')[0]?.rows[0];
-  expect(ready?.load).toBe('In memory · unloads after 15 min with no use');
+  expect(ready?.load).toBe('Last reported in memory · 15 min idle timeout');
   const pinned = copy({ id: 'p', load: { state: 'ACTIVE', idleSeconds: 3600, pinned: true, readAt: '2026-12-11T18:25:00Z' } });
-  expect(machineGroups([pinned], '')[0]?.rows[0]?.load).toBe('In memory, answering · pinned');
+  expect(machineGroups([pinned], '')[0]?.rows[0]?.load).toBe('Last reported in memory, answering · pinned');
   const loading = machineGroups([copy({ id: 'q', state: 'DOWNLOADING' })], '')[0]?.rows[0];
   expect(loading?.load).toBe('');
 });

@@ -1,19 +1,19 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { copy, GIB } from '../../../src/lib/model-copies/fixtures/copies';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
-import { onOperations } from '../steps';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import { copy, GIB } from '../../../../src/lib/model-copies/fixtures/copies';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { onOperations } from '../../steps';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/', import.meta.url));
 const ID = 'runtime-gemma-pop';
 const MODEL = 'gemma3:4b-q8_0';
 const PASSED_AT = '2026-12-11T10:00:00Z';
-const LOADED = { state: 'READY', idleSeconds: 900, pinned: false } as const;
+const LOADED = { state: 'READY', idleSeconds: 900, pinned: false, readAt: '2026-12-11T18:25:00Z' } as const;
 
 for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includes(entry.width))) {
   test.describe(`runtime-validation-${mode.folder}`, () => {

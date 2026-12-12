@@ -35,7 +35,7 @@ it('HSE-013 and HSE-014: one group for each machine, and each row has its model,
   await open();
   expect(text('tr.group th')).toEqual(['nas 1 model · 5.0 GiB', 'pop-os 2 models · 9.0 GiB']);
   expect(text('tbody th[scope="row"]')).toEqual(['qwen3:8b-q4_k_m GGUF · Q4_K_M · 1 file · 5.0 GiB', 'gemma3:4b-q8_0 GGUF · Q8_0 · 1 file · 4.0 GiB', 'qwen3:8b-q4_k_m GGUF · Q4_K_M · 1 file · 5.0 GiB']);
-  expect(text('tbody td:nth-of-type(1)')).toEqual(['Failed A file did not match its SHA-256 value.', 'Runtime validated In memory · unloads after 15 min with no use', 'Downloading 40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left']);
+  expect(text('tbody td:nth-of-type(1)')).toEqual(['Failed A file did not match its SHA-256 value.', 'Runtime validated Last reported in memory · 15 min idle timeout', 'Downloading 40 % · 2.0 GiB of 5.0 GiB · 10.0 MiB/s · 5 min left']);
   expect(document.querySelector('progress')?.getAttribute('value')).toBe('40');
 });
 
