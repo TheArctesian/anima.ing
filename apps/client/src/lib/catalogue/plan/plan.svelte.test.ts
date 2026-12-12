@@ -18,7 +18,7 @@ const machines: readonly CatalogueMachine[] = [fixture.machine, fixture.refused]
   id: machine.id, name: machine.name, state: machine.status, status: 'ready', problem: '', containers: [],
 }));
 
-function assertBinding(name: string, operation: OperationDefinitionNode | null): void {
+function assertBinding(name: string, operation: OperationDefinitionNode | null | undefined): void {
   const expectedArgs: Readonly<Record<string, string>> = {
     CataloguePlanRecipe: 'id',
     CataloguePlanMachine: 'id',
