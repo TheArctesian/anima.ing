@@ -89,7 +89,16 @@
       <dl>
         <div><dt>Memory share</dt><dd>{policy.memorySharePercent}%</dd></div>
         <div><dt>Disk share</dt><dd>{policy.diskSharePercent}%</dd></div>
-        <div><dt>Quiet hours</dt><dd>{policy.quietHours === null ? 'None set' : `${policy.quietHours.start}–${policy.quietHours.end} · ${policy.quietHours.timeZone}`}</dd></div>
+        <div>
+          <dt>Quiet hours</dt>
+          <dd>
+            {#if policy.quietHours === null}
+              None set
+            {:else}
+              {policy.quietHours.start}–{policy.quietHours.end} · {#each policy.quietHours.timeZone.split('/') as part, index (index)}{#if index > 0}/<wbr />{/if}{part}{/each}
+            {/if}
+          </dd>
+        </div>
         <div><dt>Power</dt><dd>{policy.mainsOnly ? 'Mains only' : 'Any power source'}</dd></div>
         <div><dt>Operator activity</dt><dd>{policy.idleOnly ? 'Idle only' : 'Active or idle'}</dd></div>
       </dl>
