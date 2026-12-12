@@ -155,6 +155,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-213 | The model launcher where AppArmor restricts user namespaces: the admin step of `anima-daemon install`, the checks of the daemon, the refusal of a runtime that is not signed, the runtime profile, and `anima-daemon uninstall` (task L1-6c; R-327, R-347) | An Ubuntu 24.04 computer (not `pop-os`, which has no restriction) with `kernel.apparmor_restrict_unprivileged_userns = 1`, sudo, and a daemon of this build in a test folder | Open |
 | HT-316 | Clean up a machine from Hosting > Machines and with `anima containers prune`; volumes stay (task H11, HOST-023) | A hub and a desktop application of the branch `hosted/h11-editor-cleanup`, one machine with Docker, SSH and Manage applications on | Open |
 | HT-261 | The Catalogue says on which machine an entry can run and why not, and Install names the first that fits (task H56, HSE-023) | A hub and a desktop application of the branch `hosted/h56-catalogue-fit`, one machine with Docker and SSH on, one with SSH on and no Docker, and one that is offline | Open |
+| HT-NEW-h99runtimevalidation | Validate one loaded copy with the fixed runtime request and read its combination (H99) | Anima Nightly with H99, a disposable test Hub, a ready copy on an enrolled runtime, and one unloaded copy | Open |
 | HT-214 | A pull of a real Hugging Face copy from Hosting > Models, `anima model pull` and the MCP tools: the progress, a cut that continues, a wrong SHA-256, a full disk, and the removal (task L1-7) | A hub of the branch `compute/l1-7`, the desktop application of that build, and a daemon of that build in a test folder on `pop-os`; for steps 3 to 7, the claim loop in the running daemon (the wiring task of L1-6) | Open |
 | HT-121 | The hardware values of the Mac and of the Linux PC `pop-os` agree with what each system shows | A hub and a daemon of this build on both computers | Open |
 | HT-120 | The model work of the daemon installs `llama-server`, starts it on loopback, supervises it and stops it on the Mac and on `pop-os` | A test hub that gives model items, and a daemon of this build in a test folder on both computers | Open |
@@ -11489,3 +11490,11 @@ registered machine without a hardware report. The steps use reads.
    display clears the previous decision and both command surfaces return an empty fit array.
 4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
    new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
+
+### HT-NEW-h99runtimevalidation: Runtime validation of one copy
+
+State: Open.
+
+Use Anima Nightly with a disposable test Hub. Open Hosting > Models and select a downloaded copy with no observed load. Its runtime validation control should explain the need to load it first.
+
+Open a copy already reported ready on an enrolled runtime. Start Validate runtime. Confirm that the copy shows the fixed validation in progress and then the Hub’s result, runtime, version and backend. Match the copy ID and result with `anima model combinations --detail`. Check that the file stage stays independently visible.
