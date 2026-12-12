@@ -7,6 +7,9 @@ use crate::invocation::Invocation;
 pub struct CheckArgs {
     /// The route's ID (`anima route list`).
     id: String,
+    /// Include the observed DNS state and the Hub's first serving blocker in JSON.
+    #[arg(long)]
+    diagnose: bool,
 }
 
 impl CheckArgs {
@@ -18,6 +21,10 @@ impl CheckArgs {
             .run::<RouteCheck>(route_check::Variables { id: self.id })
             .await?
             .check_application_route;
+        if self.diagnose {
+            let result = super::diagnosis::document(&route);
+            return invocation.output.data(&result, |_| shown::record(&route));
+        }
         invocation.output.data(&route, shown::record)
     }
 }

@@ -2,6 +2,7 @@
 
 pub mod add;
 pub mod check;
+pub(crate) mod diagnosis;
 pub mod documents;
 pub mod list;
 pub mod remove;

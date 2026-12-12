@@ -7,6 +7,9 @@ use crate::invocation::Invocation;
 pub struct ShowArgs {
     /// The route's ID (`anima route list`).
     id: String,
+    /// Include the observed DNS state and the Hub's first serving blocker in JSON.
+    #[arg(long)]
+    diagnose: bool,
 }
 
 impl ShowArgs {
@@ -25,6 +28,10 @@ impl ShowArgs {
                 message: format!("No route has the ID {}.", self.id),
                 hint: Some(Hint::run("anima route list")),
             })?;
+        if self.diagnose {
+            let result = super::diagnosis::document(&route);
+            return invocation.output.data(&result, |_| shown::record(&route));
+        }
         invocation.output.data(&route, shown::record)
     }
 }

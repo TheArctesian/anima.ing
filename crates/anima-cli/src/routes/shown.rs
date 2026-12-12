@@ -80,6 +80,10 @@ pub fn record<T: Serialize>(route: &T) -> Table {
         };
         table.pair(label, value);
     }
+    table.pair(
+        "DNS observation",
+        super::diagnosis::Diagnosis::read(&route).dns_note(),
+    );
     table.pair("State", state(&route));
     table
 }
