@@ -1,4 +1,8 @@
 //! H92 through disposable PostgreSQL, a signed fake producer and the real HTTP operator route.
+#![allow(
+    clippy::large_stack_arrays,
+    reason = "the SQLx test attribute generates the disposable test allocation"
+)]
 
 mod authority;
 
@@ -55,8 +59,7 @@ async fn wait_for_lock(pool: &PgPool, sql: &str) {
 
 async fn work_post(
     hub: &Daemons,
-    route: &str,
-    token: &str,
+    (route, token): (&str, &str),
     body: &str,
     signed: bool,
 ) -> (StatusCode, Value) {
@@ -88,7 +91,7 @@ async fn claim(hub: &Daemons, daemon: &str) -> Value {
         "free": { "memoryBytes": 0, "diskBytes": 0, "slots": 0 }, "holds": [],
         "containerFollowV1": true,
     });
-    let (status, answer) = work_post(hub, "claim", daemon, &claim.to_string(), true).await;
+    let (status, answer) = work_post(hub, ("claim", daemon), &claim.to_string(), true).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
     answer
 }
@@ -118,15 +121,15 @@ async fn h92_signed_follow_keeps_raw_bytes_in_the_exact_operator_post(pool: PgPo
     assert_eq!(offer["type"], "container_follow");
 
     let body = chunk(follow_id).to_string();
-    let unsigned = work_post(&hub, "report", &daemon, &body, false).await;
+    let unsigned = work_post(&hub, ("report", &daemon), &body, false).await;
     assert_eq!(unsigned.0, StatusCode::UNAUTHORIZED);
     let duplicate = body.replacen("\"attempt\":1", "\"attempt\":1,\"attempt\":1", 1);
-    let invalid = work_post(&hub, "report", &daemon, &duplicate, true).await;
+    let invalid = work_post(&hub, ("report", &daemon), &duplicate, true).await;
     assert_eq!(invalid.1["error"], "MALFORMED");
-    let (status, first) = work_post(&hub, "report", &daemon, &body, true).await;
+    let (status, first) = work_post(&hub, ("report", &daemon), &body, true).await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(first["nextSourceSequence"], 3);
-    let (_, replay) = work_post(&hub, "report", &daemon, &body, true).await;
+    let (_, replay) = work_post(&hub, ("report", &daemon), &body, true).await;
     assert_eq!(replay["nextSourceSequence"], 3);
     assert!(!replay.to_string().contains(CANARY));
 
@@ -203,12 +206,12 @@ async fn h92_stop_and_expiry_refuse_previous_holder_chunks(pool: PgPool) {
     claim(&hub, &daemon).await;
     let body = chunk(id).to_string();
     assert_eq!(
-        work_post(&hub, "report", &daemon, &body, true).await.0,
+        work_post(&hub, ("report", &daemon), &body, true).await.0,
         StatusCode::OK
     );
     let stopped = hub.operate(GQL_STOP, json!({"id": id})).await;
     assert_eq!(stopped["data"]["stopContainerFollow"]["reason"], "STOPPED");
-    let (_, old) = work_post(&hub, "report", &daemon, &body, true).await;
+    let (_, old) = work_post(&hub, ("report", &daemon), &body, true).await;
     assert_eq!(old["error"], "NOT_HOLDER");
     let page = hub.operate(GQL_PAGE, json!({"followId": id})).await;
     assert!(!page.to_string().contains(CANARY));
@@ -236,7 +239,7 @@ async fn h92_page_checks_expiry_after_the_last_receipt_lock(pool: PgPool) {
     let id = &receipt["followId"];
     claim(&hub, &daemon).await;
     assert_eq!(
-        work_post(&hub, "report", &daemon, &chunk(id).to_string(), true)
+        work_post(&hub, ("report", &daemon), &chunk(id).to_string(), true)
             .await
             .0,
         StatusCode::OK

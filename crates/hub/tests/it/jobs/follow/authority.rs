@@ -24,7 +24,7 @@ async fn h92_linked_cli_reads_its_own_ring_only_while_linked(pool: PgPool) {
     assert!(id.is_string(), "{response}");
     claim(&hub, &daemon).await;
     assert_eq!(
-        work_post(&hub, "report", &daemon, &chunk(id).to_string(), true)
+        work_post(&hub, ("report", &daemon), &chunk(id).to_string(), true)
             .await
             .0,
         StatusCode::OK
@@ -54,7 +54,7 @@ async fn h92_reenrollment_retires_the_old_ring_and_cannot_requeue_the_request(po
     let id = &receipt["followId"];
     claim(&hub, &original).await;
     assert_eq!(
-        work_post(&hub, "report", &original, &chunk(id).to_string(), true)
+        work_post(&hub, ("report", &original), &chunk(id).to_string(), true)
             .await
             .0,
         StatusCode::OK
@@ -67,7 +67,7 @@ async fn h92_reenrollment_retires_the_old_ring_and_cannot_requeue_the_request(po
     assert_eq!(repeated["data"]["startContainerFollow"]["followId"], *id);
     assert_eq!(repeated["data"]["startContainerFollow"]["state"], "ENDED");
     assert_eq!(
-        work_post(&hub, "report", &next, &chunk(id).to_string(), true)
+        work_post(&hub, ("report", &next), &chunk(id).to_string(), true)
             .await
             .1["error"],
         "NOT_HOLDER"
@@ -86,7 +86,7 @@ async fn h92_signed_claim_without_the_live_hold_discards_buffered_pages(pool: Pg
     claim(&hub, &daemon).await;
     let body = chunk(id).to_string();
     assert_eq!(
-        work_post(&hub, "report", &daemon, &body, true).await.0,
+        work_post(&hub, ("report", &daemon), &body, true).await.0,
         StatusCode::OK
     );
     let page = hub.operate(GQL_PAGE, json!({"followId": id})).await;
@@ -98,7 +98,7 @@ async fn h92_signed_claim_without_the_live_hold_discards_buffered_pages(pool: Pg
         "free": { "memoryBytes": 0, "diskBytes": 0, "slots": 0 }, "holds": [],
         "containerFollowV1": true,
     });
-    let reply = work_post(&hub, "claim", &daemon, &replaced.to_string(), true).await;
+    let reply = work_post(&hub, ("claim", &daemon), &replaced.to_string(), true).await;
     assert_eq!(reply.0, StatusCode::NO_CONTENT, "{:?}", reply.1);
     let read = hub.operate(GQL_PAGE, json!({"followId": id})).await;
     assert_eq!(
@@ -107,7 +107,7 @@ async fn h92_signed_claim_without_the_live_hold_discards_buffered_pages(pool: Pg
     );
     assert!(!read.to_string().contains(CANARY));
     assert_eq!(
-        work_post(&hub, "report", &daemon, &body, true).await.1["error"],
+        work_post(&hub, ("report", &daemon), &body, true).await.1["error"],
         "NOT_HOLDER"
     );
 }
