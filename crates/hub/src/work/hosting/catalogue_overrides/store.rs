@@ -32,6 +32,8 @@ pub(super) enum PrepareError {
     Conflict,
     #[error("The requester credential expired or was revoked.")]
     Requester,
+    #[error("The selected machine changed. Read an exact plan again.")]
+    DeviceChanged,
     #[error("There are too many pending Catalogue override requests.")]
     Quota,
     #[error("Could not persist the Catalogue override request.")]
@@ -103,6 +105,19 @@ pub(super) async fn prepare(
     if count >= MAX_PENDING {
         return Err(PrepareError::Quota);
     }
+    let revision = crate::fleet::devices::lock_hosting_revision(&mut tx, planned.intent.device_id)
+        .await
+        .map_err(|error| match error {
+            crate::fleet::devices::Error::Database(error) => PrepareError::Database(error),
+            _ => PrepareError::DeviceChanged,
+        })?;
+    if revision != planned.intent.device_revision {
+        return Err(PrepareError::DeviceChanged);
+    }
+    let created_at = clock.now();
+    if expires.is_some_and(|deadline| deadline <= created_at) {
+        return Err(PrepareError::Requester);
+    }
     let request = sqlx::query_as(
         "insert into hosting.catalogue_override_requests
             (id, operator_id, requester_id, idempotency_key, proposal_digest, application_id,
@@ -119,10 +134,13 @@ pub(super) async fn prepare(
     .bind(planned.intent.device_id)
     .bind(Json(planned.intent))
     .bind(Json(planned.projection))
-    .bind(now)
-    .bind(now + LIFETIME)
+    .bind(created_at)
+    .bind(created_at + LIFETIME)
     .fetch_one(&mut *tx)
     .await?;
+    if expires.is_some_and(|deadline| deadline <= clock.now()) {
+        return Err(PrepareError::Requester);
+    }
     tx.commit().await?;
     Ok(request)
 }

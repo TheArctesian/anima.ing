@@ -83,9 +83,9 @@ pub(in crate::work) async fn enqueue_apply(
         now,
     );
     let sealed = application_apply::seal(vault, job.id, device, &files)?;
-    if !store::application_files::bind(conn, parameters.application, device).await? {
+    if !store::application_files::bind_fresh(conn, parameters.application, device).await? {
         return Err(Error::Invalid(
-            "the Catalogue override application belongs to another machine",
+            "the Catalogue override requires a fresh application identity",
         ));
     }
     store::insert(conn, &job, None).await?;

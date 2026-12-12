@@ -9,15 +9,28 @@ pub(in crate::work::jobs) async fn bind(
     application: Uuid,
     device: DeviceId,
 ) -> Result<bool, Error> {
-    sqlx::query(
+    if bind_fresh(conn, application, device).await? {
+        Ok(true)
+    } else {
+        bound(conn, application, device).await
+    }
+}
+
+/// Reserve a fresh application binding. A preexisting application always conflicts.
+pub(in crate::work::jobs) async fn bind_fresh(
+    conn: &mut PgConnection,
+    application: Uuid,
+    device: DeviceId,
+) -> Result<bool, Error> {
+    let inserted = sqlx::query(
         "INSERT INTO jobs.application_machines (application_id, device_id)
          VALUES ($1, $2) ON CONFLICT (application_id) DO NOTHING",
     )
     .bind(application)
     .bind(device)
-    .execute(&mut *conn)
+    .execute(conn)
     .await?;
-    bound(conn, application, device).await
+    Ok(inserted.rows_affected() == 1)
 }
 
 pub(in crate::work::jobs) async fn bound(

@@ -215,7 +215,7 @@ fn principal(ctx: &Context<'_>, root: &str) -> Result<Principal> {
 
 fn prepare_error(error: PrepareError) -> async_graphql::Error {
     match error {
-        PrepareError::Conflict | PrepareError::Quota => {
+        PrepareError::Conflict | PrepareError::Quota | PrepareError::DeviceChanged => {
             coded(error.to_string(), ErrorCode::Conflict)
         }
         PrepareError::Requester => coded(error.to_string(), ErrorCode::Forbidden),
