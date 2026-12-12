@@ -210,6 +210,14 @@ async fn h63_hosting_cli_help_matches_the_workflow_inventory() {
             todo.extend(command_children(&anima, &parent).await);
         }
     }
+    for path in expected.keys() {
+        let Some((command, flag)) = path.rsplit_once(" --") else {
+            continue;
+        };
+        if actual.contains(command) && has_option(&help(&anima, command).await, flag) {
+            actual.insert((*path).to_owned());
+        }
+    }
     check_both_ways(
         "CLI command",
         &expected,
@@ -218,11 +226,30 @@ async fn h63_hosting_cli_help_matches_the_workflow_inventory() {
     );
 }
 
-async fn command_children(anima: &Anima, path: &str) -> Vec<String> {
+async fn help(anima: &Anima, path: &str) -> String {
     let args: Vec<_> = path.split_whitespace().chain(["--help"]).collect();
     let outcome = anima.run(&args).await;
     assert_eq!(outcome.code, 0, "help for {path}: {outcome:?}");
-    let Some((_, entries)) = outcome.stdout.split_once("Commands:\n") else {
+    outcome.stdout
+}
+
+fn has_option(help: &str, flag: &str) -> bool {
+    let Some((_, options)) = help.split_once("Options:\n") else {
+        return false;
+    };
+    options
+        .lines()
+        .take_while(|line| !line.trim().is_empty())
+        .any(|line| {
+            let name = line.trim_start().split("  ").next().unwrap_or_default();
+            name.split_whitespace()
+                .any(|part| part.trim_end_matches(',').strip_prefix("--") == Some(flag))
+        })
+}
+
+async fn command_children(anima: &Anima, path: &str) -> Vec<String> {
+    let help = help(anima, path).await;
+    let Some((_, entries)) = help.split_once("Commands:\n") else {
         return Vec::new();
     };
     entries
