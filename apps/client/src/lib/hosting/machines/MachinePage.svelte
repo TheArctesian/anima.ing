@@ -51,7 +51,7 @@
     <section aria-labelledby="machine-{title.toLowerCase()}">
       <h3 id="machine-{title.toLowerCase()}">{title}</h3>
       {#if title === 'Applications'}
-        <HostingList store={store.applications} oninstall={install} />
+        <HostingList store={store.applications} showConnections oninstall={install} />
       {:else if title === 'Models'}
         <CopyList store={store.models} />
       {:else if title === 'Volumes'}

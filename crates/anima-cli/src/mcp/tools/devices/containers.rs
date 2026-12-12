@@ -73,7 +73,8 @@ fn definition() -> Definition {
             "array",
             "One entry per container, newest first: id, name, image, state (RUNNING, EXITED, \
              RESTARTING, PAUSED, CREATED, REMOVING, DEAD or UNKNOWN), status, health (HEALTHY, \
-             UNHEALTHY, STARTING or NONE), ports, createdAt, composeProject, composeService, \
+             UNHEALTHY, STARTING or NONE), ports as Docker reports them, createdAt, \
+             composeProject, composeService, \
              composeProjectState (RUNNING, UNHEALTHY, PARTLY_RUNNING, FAILING, PAUSED, STOPPED \
              or UNKNOWN; null with no project), composeWorkingDir and composeFiles (where \
              Compose found the project: paths on the device, read only).",
@@ -146,7 +147,7 @@ fn networks_definition() -> Definition {
         (
             "networks",
             "array",
-            "One entry per network: id, name, driver, scope, internal, containers.",
+            "One entry per network: id, name, driver, scope, internal and the names of its member containers on this device.",
         ),
         ("count", "integer", "How many networks are listed."),
     ])

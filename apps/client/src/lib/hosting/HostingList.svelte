@@ -20,7 +20,7 @@
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
-  const { store, oninstall }: { store: HostingStore; oninstall?: (machineId: string) => void } = $props();
+  const { store, oninstall, showConnections = false }: { store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean } = $props();
 
   let inventoryTable: HTMLTableElement | undefined = $state();
   let actionTarget = $state.raw<{
@@ -52,7 +52,7 @@
     if (row.newer === null) return '';
     if (row.newer > 0) return 'Newer image';
     if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
-    return row.containers.every((container) => container.update?.words === 'Up to date') ? 'Up to date' : 'Not known';
+    return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
   }
 </script>
 
@@ -104,7 +104,7 @@
               {#if row.grouped}<span class="sub member-count">{row.runningCount} of {row.containers.length} running</span>{/if}
             </td>
             <td class="sub">{update(row)}</td>
-            <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} machineId={group.id} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+            <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
           </tr>
           {#if opens && open}
             {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
@@ -136,7 +136,7 @@
                 <th scope="row">{container.name} <span class="sub">Container of {row.name}</span></th>
                 <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
                 <td class="sub">{container.update?.words ?? ''}</td>
-                <td class="action"><HostingRowActions {store} machineId={group.id} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
+                <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
               </tr>
             {/each}
           {/if}

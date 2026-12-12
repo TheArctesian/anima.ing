@@ -124,6 +124,23 @@ it('HSE-018: the applications, models, volumes and routes are those of this mach
   expect(section('routes')?.textContent).not.toContain('wiki.example.com');
 });
 
+it('H83 opens ports, image availability and networks for the Hosting machine only', async () => {
+  const store = await open();
+  await store.applications.checkUpdates();
+  const control = section('applications')?.querySelector<HTMLButtonElement>('[aria-label="Ports and networks for watchtower"]');
+  expect(control).not.toBeNull();
+  expect(hosting.logs.networksAsked).toBe(0);
+  control?.click();
+  await settle();
+  const dialog = document.querySelector('[role="dialog"]');
+  expect(dialog?.textContent).toContain('watchtower on pop-os');
+  expect(dialog?.textContent).toContain('Published and exposed ports');
+  expect(dialog?.textContent).toContain('containrrr/watchtower');
+  expect(dialog?.textContent).toContain('Docker reported this name on no network.');
+  expect(hosting.logMachines).toEqual(['m-pop']);
+  expect(hosting.logs.networksAsked).toBe(1);
+});
+
 it('HSE-018, HSE-022: Install here opens the catalogue picker with this machine chosen', async () => {
   await open();
   button('Install here')?.click();

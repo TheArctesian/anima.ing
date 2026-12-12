@@ -1,4 +1,5 @@
 import type { ContainerActionCalls } from '$lib/containers/action/api';
+import type { ContainerCalls } from '$lib/containers/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
@@ -69,6 +70,10 @@ export class HostingStore {
   /** HSE-026: the volumes of one machine, read again for each removal, so the dialog names the volumes of now. */
   storage(machineId: string): ReturnType<HostingCalls['storage']> {
     return this.calls.storage(machineId);
+  }
+
+  networks(machineId: string): ReturnType<ContainerCalls['networks']> {
+    return this.calls.machine(machineId).networks();
   }
 
   applied(id: string): void {
@@ -160,9 +165,11 @@ export class HostingStore {
 
   /** HOST-021: asks the hub for newer images on each machine that answered. Anima updates nothing. */
   async checkUpdates(): Promise<void> {
+    if (this.updatesStatus === 'loading') return;
     const generation = this.#generation;
+    const selected = this.machine;
     this.updatesStatus = 'loading';
-    const ready = this.places.filter((place) => place.status === 'ready');
+    const ready = this.places.filter((place) => place.status === 'ready' && (selected === '' || place.id === selected));
     const answers = await Promise.all(ready.map(async (place) => ({ id: place.id, result: await this.calls.updates(place.id) })));
     if (generation !== this.#generation) return;
     // An old answer beside a failure would read as the answer of this try, so a machine that failed loses its marks.
