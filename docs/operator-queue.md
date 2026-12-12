@@ -225,7 +225,6 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
 ## 4. Checks that only the operator can do (365)
-## 4. Checks that only the operator can do (363)
 
 | Check | What |
 | --- | --- |

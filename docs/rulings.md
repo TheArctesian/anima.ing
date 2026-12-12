@@ -8851,3 +8851,13 @@ write. OFR-069 names Cloudflare as the email supplier on the Privacy page. Not d
 such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.ing` as they are, is proposed. Not checked:
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
+
+## R-NEW-hostingwildcardpreview — Manual wildcard preview for review (H117)
+
+On 2026-12-11 the operator approved the H117 manual wildcard preview for contract and
+security review under OD-HOST-72 and R-815. The preview can show the desired manual record
+for the already selected zone and an approved current ingress selection. The exact K1 query,
+scoped access and client result require contract and security review before implementation.
+Unobserved DNS data stays unknown. Provider discovery, provider access, DNS operations and
+approvals that can execute an action remain outside this decision. Preserve the existing
+public route, consent and live DNS authorization rules.
