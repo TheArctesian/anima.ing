@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { HostingFoundModelsQuery, HostingModelCopiesQuery, ModelPullChoicesQuery } from '$lib/hub/generated/graphql';
+import type { HostingFoundModelsQuery, HostingModelCombinationsQuery, HostingModelCopiesQuery, HostingValidateModelCopyMutation, ModelPullChoicesQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 // The fragment is only read by codegen, which inlines it into the documents that spread it.
@@ -121,6 +121,20 @@ const USE = graphql(`
   }
 `);
 
+const VALIDATE = graphql(`
+  mutation HostingValidateModelCopy($id: ID!) {
+    validateModelCopy(id: $id) { id state reason }
+  }
+`);
+
+const COMBINATIONS = graphql(`
+  query HostingModelCombinations {
+    modelCombinations { copyId deviceId runtime version backend state validatedAt }
+  }
+`);
+
+export type ValidationReceipt = HostingValidateModelCopyMutation['validateModelCopy'];
+export type RuntimeCombination = HostingModelCombinationsQuery['modelCombinations'][number];
 export type ModelCopy = HostingModelCopiesQuery['modelCopies'][number];
 export type CopyState = ModelCopy['state'];
 export type CopyLoad = NonNullable<ModelCopy['load']>;
@@ -161,6 +175,10 @@ export interface CopyCalls {
   find(deviceId: string): Promise<HubResult<string>>;
   /** Uses a found model where it is (R-444): the new copy. */
   use(deviceId: string, found: string): Promise<HubResult<ModelCopy>>;
+  /** Queues the fixed validation of one loaded copy. */
+  validate(id: string): Promise<HubResult<ValidationReceipt>>;
+  /** The recorded runtime combination of this copy on this machine. */
+  combination(id: string, deviceId: string): Promise<HubResult<RuntimeCombination | null>>;
   /** Pins a copy or ends its pin, with its idle seconds (null: the default of the hub); the job (FIT-022, FIT-023). */
   keep(id: string, pinned: boolean, idleSeconds: number | null): Promise<HubResult<string>>;
 }
@@ -200,6 +218,16 @@ export function copiesApi(hub: Pick<Hub, 'request'>): CopyCalls {
     use: async (deviceId, found) => {
       const result = await hub.request(USE, { deviceId, found });
       return result.ok ? { ok: true, value: result.value.useFoundModel } : result;
+    },
+    validate: async (id) => {
+      const result = await hub.request(VALIDATE, { id });
+      return result.ok ? { ok: true, value: result.value.validateModelCopy } : result;
+    },
+    combination: async (id, deviceId) => {
+      const result = await hub.request(COMBINATIONS, {});
+      if (!result.ok) return result;
+      const value = result.value.modelCombinations.find((row) => row.copyId === id && row.deviceId === deviceId);
+      return { ok: true, value: value ?? null };
     },
     keep: async (id, pinned, idleSeconds) => {
       const result = await hub.request(KEEP, { id, keep: { pinned, idleSeconds } });

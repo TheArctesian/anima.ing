@@ -6,6 +6,7 @@
   import Icon from '$lib/icons/Icon.svelte';
   import CopyDetail from './CopyDetail.svelte';
   import PullCopy from './PullCopy.svelte';
+  import RuntimeValidation from './RuntimeValidation.svelte';
   import { copyPills, machineGroups, shownCopies, type CopyRow } from './rows';
   import type { CopiesStore } from './store.svelte';
 
@@ -87,7 +88,12 @@
               </td>
             </tr>
             {#if copy?.id === row.id}
-              <tr class="detail"><td colspan="3"><CopyDetail {copy} id={detailsId} /></td></tr>
+              <tr class="detail"><td colspan="3">
+                <CopyDetail {copy} id={detailsId} />
+                {#if copy.state === 'DOWNLOADED' || copy.state === 'VALIDATING' || copy.state === 'VALIDATED'}
+                  <RuntimeValidation {copy} {store} />
+                {/if}
+              </td></tr>
             {/if}
           {/each}
         </tbody>

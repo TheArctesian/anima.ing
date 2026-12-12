@@ -43,8 +43,8 @@ const STATES: Readonly<Record<CopyState, { readonly word: string; readonly tone:
   QUEUED: { word: 'Waiting', tone: 'unknown' },
   DOWNLOADING: { word: 'Downloading', tone: 'warning' },
   DOWNLOADED: { word: 'Downloaded', tone: 'up' },
-  VALIDATING: { word: 'Checking', tone: 'warning' },
-  VALIDATED: { word: 'Ready', tone: 'up' },
+  VALIDATING: { word: 'Validating runtime', tone: 'warning' },
+  VALIDATED: { word: 'Runtime validated', tone: 'up' },
   FAILED: { word: 'Failed', tone: 'down' },
   REMOVING: { word: 'Removing', tone: 'unknown' },
 };
@@ -69,6 +69,8 @@ const REASONS: Readonly<Record<string, string>> = {
   copy_changed: 'A file of the found model changed where it is.',
   copy_missing: 'A file of the found model is gone, or the machine no longer reads its folder.',
   found_unknown: 'The machine no longer finds the model.',
+  probe_failed: 'The runtime did not pass the fixed request.',
+  runtime_changed: 'The runtime changed after validation.',
   unknown: 'The work ended with no reason.',
 };
 
