@@ -32,7 +32,7 @@ use self::{
     store::{Request, Requester},
     view::{HostingRouteCheckBlocker as Blocker, HostingRouteCheckRequest, Intent},
 };
-use super::approval as browser;
+use super::super::approval as browser;
 
 /// Fixture observer compiled only for disposable Hub tests.
 #[cfg(feature = "test-support")]

@@ -124,7 +124,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
 #[must_use]
 pub fn build_schema_with_route_check_dns(
     dependencies: Dependencies,
-    dns: crate::work::hosting::route_check::TestDns,
+    dns: crate::work::hosting::graphql::route_check::TestDns,
 ) -> HubSchema {
     schema_builder(dependencies).data(dns).finish()
 }

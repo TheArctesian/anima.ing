@@ -2,5 +2,4 @@
 
 mod approval;
 pub mod graphql;
-pub mod route_check;
 mod store;

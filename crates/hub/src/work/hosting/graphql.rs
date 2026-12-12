@@ -3,6 +3,7 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+pub mod route_check;
 mod route_requests;
 
 use std::sync::Arc;

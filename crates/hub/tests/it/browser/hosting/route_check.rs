@@ -14,7 +14,7 @@ use anima_hub::{
     fleet::{access::PublicOrigin, events::Bus},
     router_at,
     schema::build_schema_with_route_check_dns,
-    work::{hosting::route_check::TestDns, routes::proof::Read},
+    work::{hosting::graphql::route_check::TestDns, routes::proof::Read},
 };
 use chrono::{DateTime, Utc};
 use tokio::sync::Notify;
