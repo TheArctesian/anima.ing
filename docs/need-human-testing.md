@@ -11941,5 +11941,39 @@ channel or target is needed.
 3. Read the saved receipt again. Check that it keeps the same request and
    rule revision and makes only one change. Open a different machine and
    check that it keeps its ordinary Hosting page if thresholds are unavailable.
+## HT-396 — The plan, its price, the use and the invoice of a real account in Settings, the command line and MCP (HM-T68)
+
+Status: Open. Related: HM-T68 and HM-D43 of [hosted-mode.md](proposals/hosted-mode.md), R-845,
+R-846, R-304 and [contracts/account-usage.md](../contracts/account-usage.md).
+
+Built on the branch `hub/billing-usage-20261211`: the section "Plan and billing" of Settings on a hosted hub
+(`apps/client/src/lib/hosted/usage/PlanBillingRows.svelte`), the command `anima billing` with `login` and `logout`
+(`crates/anima-cli/src/billing.rs`, `crates/anima-cli/src/hub/cloud.rs`) and the MCP tool `anima_billing_plan`. The
+price is the figure of the pool (`month_price`), from the branch `billing/usage-plan-price` of `anima-cloud`. The
+tests used a sample answer of the site with a sample price. They did not prove: a real sign-in of WorkOS with a
+one-time code, the key store of a real computer, a real answer of the site and of the pool, the price that the
+invoice uses, and the look of the section in the Tauri window.
+
+Do these steps with an Anima.ing account that has one hosted hub on a charged plan, after the pool runs a build
+that holds `month_price`.
+
+1. Open the hosted hub in the application, then Settings, then "Plan and billing". Expected: the section is under
+   Account in the group Hub. It shows the name of the plan with its price ("a month, plus tax"), "This month so far"
+   with the hours awake and asleep and an amount, the words of the estimate, and "Billed once a month. The invoice
+   for" the month "comes at the start of" the next month. "Open account" opens the page of the account.
+2. Compare the price and the amount with the page of the account on the site and with the price list. Expected:
+   the same figures.
+3. Open a self-hosted hub, then Settings. Expected: no section "Plan and billing", and a search for "invoice" finds
+   nothing.
+4. In a terminal, run `anima billing` before a sign-in. Expected: it says to run `anima billing login`, and the exit
+   code is 4.
+5. Run `anima billing login`. Expected: a one-time code and the address of its page. Open the page, sign in with
+   the account and confirm the code. Expected: "Signed in to your Anima.ing account."
+6. Run `anima billing`, then `anima billing --json`. Expected: the same plan, price, hours, amount and billing
+   words as Settings in step 1.
+7. In an agent with `anima mcp`, ask for the plan. Expected: the tool `anima_billing_plan` gives the same facts as
+   step 6.
+8. Run `anima billing logout`, then `anima billing`. Expected: "Signed out of your Anima.ing account on this
+   computer.", then the words of step 4.
 
 Result: Open.

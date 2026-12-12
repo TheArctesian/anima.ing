@@ -2,6 +2,7 @@ import type { IndexEntry } from '$lib/page/contents/PageIndex.svelte';
 
 const TERMS: Readonly<Record<string, string>> = {
   'settings-account': 'sign in sign out login logout account command line approval sessions',
+  'settings-billing': 'plan price pricing billing invoice usage hours amount month subscription',
   'settings-hub': 'address connection server sign out change hub link',
   'settings-link-devices': 'invite device revoke key expiry connection computers',
   'settings-remote-access': 'remote desktop rdp vnc screen sharing terminal ssh permissions',

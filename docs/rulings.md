@@ -8786,7 +8786,7 @@ that builds them, as R-684 did, because K1 has no `@pending` mark (P3-002).
 
 It does not decide: the screens of H10 and H57. It starts no code.
 
-## R-NEW-h10latestcontainersample — Keep only the latest container observation per device (task H10)
+## R-844 — Keep only the latest container observation per device (task H10)
 
 Operator, 2026-12-11, approval relayed by the Hosting redesign orchestrator (R-820, HOST-018, CON-001).
 K2 adds `metrics.container_usage` in migration 0725 with one bounded observation per device. Only the normal
@@ -8802,7 +8802,7 @@ after receipt. The Hub treats a saved receipt time in its apparent future as una
 observation and an inventory row without a matching reading each give null for `Container.use`. The published `at` remains the daemon's sample time. This change adds no
 history, K1 root, log access, provider operation, or K10 permission.
 
-## R-NEW-h10containerusageadapter — Let the container GraphQL adapter read one device's current observation
+## R-843 — Let the container GraphQL adapter read one device's current observation
 
 Operator, 2026-12-11, approval relayed by the Hosting redesign orchestrator (H10, HOST-018, CON-001).
 K3 allows the `containers` GraphQL adapter to call only `metrics::current_container_usage(db, device, now)`
@@ -8896,6 +8896,52 @@ The coordinating session's narrow reading, which this record keeps: only an API 
 
 It does not decide: a limit for `files`, which each token may still send; the state of agent-threads.md, which stays Direction decided.
 
+## R-845 — The command line signs in to the account to read the figures of the plan (HM-T68)
+
+Operator, 2026-12-11, relayed by the operator's session "Paid plan launch setup" from its chat, not first-hand in the
+session that records it. The session that builds HM-T68 of [hosted-mode.md](proposals/hosted-mode.md) wrote the question
+with a recommendation, and the relay quoted the answer word for word.
+
+The question: the owner of a hosted hub must see the plan, its price, the use of the month so far, and how and when the
+account is billed, in three places of the hub: Settings, the command line and a read-only MCP tool. R-304 tells the hub
+nothing about the plan, the hours or the money, and the command line keeps no token of the account:
+`anima auth login --hosted` (HM-T40, R-381) ends with a token of the hub only. Thus the command line and the MCP server
+had no way to the figures. Three options were shown: (A) the command line signs in to the Anima.ing account itself,
+with the one-time code of WorkOS that the application uses (HMD-032), keeps the refresh token in its key store, and reads
+the route of the site `POST <cloud>/v1/hub/usage` that the application already reads, recommended; (B) the hub reads the
+figures of its account from the pool and gives them in GraphQL, which changes R-304 and needs a new route of the pool and
+a key of the hub; (C) the command line and the MCP tool give no figures and send the person to Settings and to the page
+of the account. The operator answered "B for the site, A for the CLI". The relaying session gives the meaning: A for the
+command line and for the MCP server, and R-304 stays. The words "B for the site" do not choose an option of this
+question, and this ruling does not record what they answer.
+
+Thus: the command line signs in to the Anima.ing account with the device authorization flow of WorkOS and the client ID
+only, as the application does (HMD-032). It keeps the refresh token of the account in its key store, apart from the
+token of each hub (CMD-012), and no secret is typed into the terminal (R-381). The command and the MCP tool read the
+figures from the route of the site, in the one answer form of [account-usage.md](../contracts/account-usage.md); the MCP
+tool uses the sign-in of the command line and starts none. Settings on a hosted hub reads the same answer as the card
+"Plan and usage" of HM-T39: through the path of the gateway in a browser and through the route of the site in the
+application. No figure passes through the hub, and no route of the site or of the pool is added for the figures. Task
+HM-T68 builds it. Not decided: where the price of the plan comes from (HM-D43).
+
+## R-846 — The pool gives the price of the plan of each hub in its answer of use (HM-D43)
+
+Operator, 2026-12-11, relayed by the operator's session "Paid plan launch setup" from its chat, not first-hand in the
+session that records it. The session that builds HM-T68 of [hosted-mode.md](proposals/hosted-mode.md) wrote the question
+with a recommendation, and the relay quoted the answer word for word.
+
+The question: where do Settings, `anima billing` and the MCP tool of HM-T68 get the price of the plan? The answer of the
+pool ([account-usage.md](../contracts/account-usage.md)) gave the amount of the month so far, not the price of a month
+of the plan, and this repository may not hold a price (R-434). Three options were shown: (A) the pool adds the price of a
+month of the plan of each hub to its answer, from the list of prices that it bills with, and the site passes it on,
+recommended; (B) the site adds the price to its route from the copy of its checkout, which a browser does not read,
+because the browser reads the answer of the pool through the gateway; (C) the hub shows no price and sends the person to
+the page of the account. The operator answered "A, from the pool".
+
+Thus: the answer of use of the pool gives, for each hub, the price of a month of its plan, from the same list of prices
+that makes the invoice. The site passes it on unchanged, so a browser and the application read the same price. The price
+stays out of this repository: the hub shows the figure that the answer gives. The change is in the private pool service;
+it is merged and deployed only at the operator's word. HM-D43 is decided.
 ## R-831 — Scoped Hosting handoff contract
 ## R-838 — Scoped Hosting handoff contract
 

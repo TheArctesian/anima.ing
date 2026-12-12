@@ -2,6 +2,7 @@
 //! (MCP-001, CMD-003).
 
 pub mod agents;
+pub mod billing;
 pub mod bots;
 pub mod checks;
 pub mod devices;
@@ -31,6 +32,7 @@ use serde_json::Value;
 use super::catalogue::{Kind, ToolSet};
 use super::definition::Definition;
 use super::outcome::ToolError;
+use crate::billing::account::Account;
 use crate::hub::Hub;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,6 +68,7 @@ pub enum Tool {
     Agents(agents::AgentTool),
     Bots(bots::BotTool),
     Secrets(secrets::SecretTool),
+    Billing(billing::BillingTool),
 }
 
 impl Tool {
@@ -103,6 +106,7 @@ impl Tool {
         tools.extend(agents::AgentTool::ALL.map(Self::Agents));
         tools.extend(bots::BotTool::ALL.map(Self::Bots));
         tools.extend(secrets::SecretTool::ALL.map(Self::Secrets));
+        tools.extend(billing::BillingTool::ALL.map(Self::Billing));
         tools
     }
 
@@ -136,6 +140,7 @@ impl Tool {
             | Self::Reminders(_) => ToolSet::Records,
             Self::Agents(_) => ToolSet::Agents,
             Self::Bots(_) => ToolSet::Bots,
+            Self::Billing(_) => ToolSet::Billing,
         }
     }
 
@@ -173,16 +178,24 @@ impl Tool {
             Self::Agents(tool) => tool.definition(),
             Self::Bots(tool) => tool.definition(),
             Self::Secrets(tool) => tool.definition(),
+            Self::Billing(tool) => tool.definition(),
         }
     }
 
+    /// The billing tool reads the Anima.ing account with `account`, never `hub` (HM-T68).
+    ///
     /// # Errors
     /// [`ToolError`] for wrong arguments, a refusal before the hub, or the hub's refusal.
     #[expect(
         clippy::cognitive_complexity,
         reason = "a flat dispatch with one arm for each tool set"
     )]
-    pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    pub async fn call(
+        self,
+        hub: &Hub,
+        account: Option<&Account>,
+        arguments: Option<JsonObject>,
+    ) -> Result<Value, ToolError> {
         match self {
             Self::Devices(tool) => tool.call(hub, arguments).await,
             Self::Thresholds(tool) => tool.call(hub, arguments).await,
@@ -215,6 +228,7 @@ impl Tool {
             Self::Agents(tool) => tool.call(hub, arguments).await,
             Self::Bots(tool) => tool.call(hub, arguments).await,
             Self::Secrets(tool) => tool.call(hub, arguments).await,
+            Self::Billing(tool) => tool.call(account, arguments).await,
         }
     }
 }

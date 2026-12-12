@@ -1,4 +1,4 @@
--- HOST-018, R-820 and R-NEW-h10latestcontainersample. One newest observation per device.
+-- HOST-018, R-820 and R-844. One newest observation per device.
 create table metrics.container_usage (
     device_id uuid primary key references devices.devices (id) on delete cascade,
     sample_at timestamptz not null,

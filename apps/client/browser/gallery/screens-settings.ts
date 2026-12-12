@@ -2,6 +2,7 @@ import { HUB_ORIGIN } from '../synthetic/access';
 import { expect } from '@playwright/test';
 import type { Screen } from './shots';
 import { openedDialog, openSettings, section } from './steps';
+import { POOL_ANSWER } from '../../src/lib/hosted/usage/usage.fixture.ts';
 
 // The Updates section is desktop only (UPD-001), so the web client the gallery drives never shows it.
 
@@ -27,6 +28,19 @@ function channelDialog(slug: string, channel: string): Screen {
   };
 }
 
+/** A hosted hub (HM-T68): the mark of the hosted hub, and the door answers with the sample figures of the fixture (R-434). */
+const planAndBilling: Screen = {
+  name: 'settings-plan-and-billing',
+  open: async (page) => {
+    await page.addInitScript((origin) => { localStorage.setItem('anima.hostedHub', origin); }, HUB_ORIGIN);
+    await page.route('**/_door/usage', (route) => route.fulfill({ json: { ...POOL_ANSWER, owes: false } }));
+    await page.goto(`${HUB_ORIGIN}/settings`);
+    await page.getByRole('link', { name: 'Plan and billing', exact: true }).click();
+    await expect(page.getByText('Hobby', { exact: true })).toBeVisible();
+  },
+  target: (page) => section(page, 'Plan and billing'),
+};
+
 export const SETTINGS_SCREENS: readonly Screen[] = [
   {
     name: 'extensions-list',
@@ -45,6 +59,7 @@ export const SETTINGS_SCREENS: readonly Screen[] = [
   },
   { name: 'settings-page', open: openSettings },
   ...SECTIONS.map(sectionScreen),
+  planAndBilling,
   {
     name: 'settings-scrolled-to-end',
     open: async (page) => {
