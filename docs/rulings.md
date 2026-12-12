@@ -9005,3 +9005,13 @@ completed removal result preserved on socket-activated or ambiguous engines.
 This approves the H107 measurement in [K10 Section 7](../contracts/work-route.md#7-report-log-and-stop)
 under CON-001, with disposable tests. The existing removal request, machine
 approval, actions and receipt shape remain the authority.
+
+
+## R-NEW-hostingthresholds — Exact-device threshold alerts in a disposable Hub
+
+Operator, 2026-12-11, first-hand in the coordinating session. The question was:
+“H125 · May we implement and test the reviewed contract in a disposable Hub? It would use one device’s verified CPU or memory summaries, require three complete minutes for an alert or recovery, and keep incomplete evidence from closing an incident. An opted-in agent could read or prepare one exact change. A separately signed-in browser operator would confirm it with a single-use review intent. The tests would use synthetic destinations and send no notifications.” The operator answered “Approve the exact H125 disposable implementation.”
+
+It decides: H125 may implement and test [the exact-device threshold contract](../contracts/device-threshold-alerts.md) in a disposable Hub. It uses confirmed K8 summary slots, exact device/source binding and sealed evidence. The earlier approved “Send one current notice after fresh confirmation” applies to the exact active incident after its mute expires. The separate opt-in agent can read or prepare an exact proposal. Only an independently signed-in Browser operator may authorize its effect. Normal Check and Maintenance operations receive no threshold authority.
+
+Production source-profile attestation, additional source modes, fresh-factor policy, enabling the capability on a real Hub and external delivery require separate review and approval.

@@ -48,6 +48,8 @@ pub(crate) async fn hardware_for(
     store::hardware_for(conn, device).await
 }
 
+pub use store::threshold::{ThresholdMetric, ThresholdWindow, seal_threshold_window};
+
 pub use storage::{DriveKind, Mount, Storage, StorageDrive};
 
 use crate::ids::DeviceId;

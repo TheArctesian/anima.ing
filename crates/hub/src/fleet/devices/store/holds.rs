@@ -32,3 +32,16 @@ pub(in crate::fleet::devices) async fn lock_metrics_source(
     text.parse()
         .map_err(|error| Error::Database(sqlx::Error::Decode(Box::new(error))))
 }
+
+pub(in crate::fleet::devices) async fn threshold_source_generation(
+    conn: &mut PgConnection,
+    id: DeviceId,
+) -> Result<uuid::Uuid, Error> {
+    sqlx::query_scalar(
+        "SELECT threshold_source_generation FROM devices.devices WHERE id = $1 FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(Error::NotFound(Missing::Device(id)))
+}

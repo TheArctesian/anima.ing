@@ -1,0 +1,23 @@
+# Exact-device threshold alerts (H125)
+
+Status: the operator approved disposable implementation in [R-NEW-hostingthresholds](../docs/rulings.md#r-new-hostingthresholds--exact-device-threshold-alerts-in-a-disposable-hub). The first slice is off outside the Hub test build. Production source attestation, enablement and notification delivery wait for separate approval.
+
+## K2, K3 and K8
+
+Metrics derives evidence from confirmed authenticated K8 summaries of unlabelled device CPU or memory. An independently selected synthetic profile proves the allowed scope for the disposable Hub. SSH, hosted-container, mobile, ambiguous and unsupported readings are unavailable. The Hub does not collect process data, probe a device, or infer host scope from a metric's name. The existing K8 body, recording and graph keep their contract.
+
+Devices owns a generated source revision and changes it on each source switch. Metrics owns a generated enrollment revision and changes it on replacement, revoke or new enrollment. Routine renewal keeps the enrollment revision. Threshold evidence requires both current revisions and the exact signed device. Under the device and daemon locks, recheck the current signer and credential against fresh Hub time before writing threshold evidence. A new source binding never adopts an earlier binding's samples.
+
+Each K8 point ends a ten-second summary interval. A minute has exactly six possible endpoints, excluding its start and including its end. A value is stored in ten-thousandths of a percentage point, with ties rounded to even. Retain the first valid value at each exact endpoint, with its Hub receipt. Require an interval that starts at or after the current threshold activation, an endpoint no later than receipt, and receipt before the minute end plus twenty seconds. A minute seal and its admissions are serialized. Missing endpoints are gaps. Retain at most six completed minutes and the open minute. A clock step backwards cannot reopen evidence. `seal_threshold_window` supplies the newest seal-ready three-minute window under the caller's transaction. It returns no eligible window for a stale, unknown or replaced scope. Sum and eligible slot count carry only fixed normalized percentages. This is coverage of summaries rather than continuous raw sampling.
+
+## Checks and notification intent
+
+One dedicated Checks rule per exact device and either CPU or memory. A threshold in hundredths of a percentage point is above zero and at most 100 percent. Three complete current minutes all at or above it open an incident. Three fresh complete minutes all strictly below it recover. A mixed or unknown observation leaves the last proven open incident in place. Wait twenty seconds to seal and refuse a decision two minutes after its window end. A rule configuration update or source-generation replacement retires the old incarnation, never as a recovery.
+
+Rule edits compare a revision, and each decision uses a strictly increasing window-end watermark for its exact evaluation generation. A mute has a separate epoch, leaves measurements and incident state visible, and suppresses only that exact rule's delivery until its absolute expiry. An active incident gets one current notice on the first qualifying complete positive window whose final minute begins at or after mute expiry, including incidents announced before mute. No historical notice is released. Atomically commit the decision, incident change and one outbox intent per exact eligible destination. The unique event binds the rule, evaluation epoch, incident, notice kind, applicable mute epoch and destination. Recheck eligibility before dispatch. Disposable destinations do not send notifications.
+
+## K1 and K7
+
+Exact-device threshold read, inert preparation and originating receipt use a dedicated optional Agent WRITE permission and an exact immutable one-device grant. A scoped key cannot approve its proposal. The separately signed-in same-origin Browser operator independently reviews the exact device, rule, intent, selected destinations and changes. A purpose- and session-bound single-use token and expected revision fence execution under authoritative locks. An already consumed authorized retry can read the exact prior receipt and must not run again. An unlinked or inappropriate credential does not acquire authority by declaring an actor. Check and Maintenance operations accept no threshold discriminator, ID, or mute authority.
+
+Use fixed K7 refusals, a typed latest evidence and separate mute/incident status, and the same exact CLI, MCP and graphical projection. No user-facing API or permission is enabled by the initial Hub Metrics evidence migration.

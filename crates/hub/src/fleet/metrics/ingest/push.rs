@@ -9,6 +9,7 @@ mod samples;
 pub(super) mod session_reads;
 pub(super) mod sign_ins;
 pub(super) mod thread_upload;
+mod threshold;
 
 use std::net::IpAddr;
 
@@ -22,6 +23,7 @@ use axum::{
 use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use daemon_core::{
+    device_key::KeyId,
     readings::Drive,
     wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode},
 };
@@ -98,7 +100,12 @@ async fn push(
         turn: _turn,
     } = admit(state, &token, address, now).await?;
     let refused = |code| Stop::Refused(code, Some(device));
-    let (accepted, signed) = signed_batch(state, (headers, body), device, now).await?;
+    let (accepted, signer) = signed_batch(state, (headers, body), device, now).await?;
+    let signed = if signer.is_some() {
+        Signed::Confirmed
+    } else {
+        Signed::NoKey
+    };
     // A device with no `confirmed` key keeps its metrics, but no thread summary (K10 Section
     // 15.8).
     let agent_threads = accepted
@@ -133,10 +140,18 @@ async fn push(
         session_references: accepted.session_references.as_ref(),
         sign_ins: accepted.sign_ins.as_ref(),
         copies,
+        threshold_signer: signer.as_ref(),
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-    match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
+    match batch::write(
+        &state.db,
+        &state.bus,
+        (pushed, &rows),
+        (now, state.clock.as_ref()),
+    )
+    .await
+    {
         Ok(Written::Kept(kept, receipts)) => {
             if kept > 0 {
                 publish(state, device, &rows).await;
@@ -154,13 +169,14 @@ async fn signed_batch(
     (headers, body): (&HeaderMap, Body),
     device: DeviceId,
     now: DateTime<Utc>,
-) -> Result<(Accepted, Signed), Stop> {
+) -> Result<(Accepted, Option<KeyId>), Stop> {
     let refused = |code| Stop::Refused(code, Some(device));
     let body = read_body(state, headers, body, BODY_LIMIT)
         .await
         .map_err(refused)?;
     let subject = daemon_core::device_key::Subject::Body(&body);
-    let signed = device_key::signed(state, (headers, subject), (device, PATH), now).await?;
+    let signed =
+        device_key::verified(state, (headers, subject), (device, ("POST", PATH)), now).await?;
     let batch =
         serde_json::from_slice::<Batch>(&body).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok((batch.check(device.into(), now).map_err(refused)?, signed))

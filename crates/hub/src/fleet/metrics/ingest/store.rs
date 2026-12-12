@@ -72,7 +72,8 @@ pub(super) async fn replace_token(
         "INSERT INTO metrics.daemons (device_id, token_sha256, expires_at) VALUES ($1, $2, $3) \
          ON CONFLICT (device_id) DO UPDATE SET token_sha256 = excluded.token_sha256, before_keys = false, \
              expires_at = excluded.expires_at, next_token_sha256 = NULL, next_expires_at = NULL, \
-             last_batch_at = NULL, stale_at = NULL, daemon_version = NULL, need = NULL, rotate_asked_at = NULL",
+             last_batch_at = NULL, stale_at = NULL, daemon_version = NULL, need = NULL, rotate_asked_at = NULL, \
+             threshold_enrollment_generation = gen_random_uuid()",
     )
     .bind(device)
     .bind(token.to_bytes().as_slice())

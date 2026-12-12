@@ -999,3 +999,8 @@ pub async fn served(db: &PgPool, vault: &Vault, now: DateTime<Utc>) -> Result<Ve
 pub async fn target_of(db: &PgPool, application: ApplicationId, now: DateTime<Utc>) -> Result<(DeviceId, SocketAddr), Error>;
 pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>) -> Result<(), Error>;
 ```
+
+
+## H125 disposable threshold evidence
+
+R-NEW-hostingthresholds adds `devices::threshold_source_generation(&mut PgConnection, DeviceId) -> Result<Uuid, devices::Error>`. It reads under the device lock. Metrics owns `ThresholdMetric` (CPU or memory), `ThresholdWindow` (exact generation, window end, three optional minute sums and observed slot count) and `seal_threshold_window(&mut PgConnection, (DeviceId, ThresholdMetric), (Uuid, &dyn Clock)) -> Result<Option<ThresholdWindow>, metrics::Error>`. Metrics retains generation ownership and only projects the exact current sealed evidence under the caller's transaction. This first implementation adds no new import edge or public GraphQL root.
