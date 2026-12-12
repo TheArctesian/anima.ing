@@ -8491,3 +8491,21 @@ the coordinating session on 2026-12-11 (America/Los_Angeles).
 
 Each contract change still needs review under CON-001. Keep the existing machine and operator
 approval requirements.
+
+## R-817 — Self-hosted TOTP first for the Hosting operator handoff
+
+The operator chose “Approve self-hosted TOTP first” first-hand on a question card in the
+coordinating session on 2026-12-11 (America/Los_Angeles). This decision applies to OD-HOST-70
+of [hosted-applications-plan.md](plans/hosted-applications-plan.md), as decided by R-815.
+
+1. H65’s first execution path is for a self-hosted operator with TOTP, subject to security
+   and contract review under CON-001. The operator reviews the exact request in a separate
+   signed-in browser and enters a fresh, unused TOTP code for that review. The hub verifies
+   the code and binds the submitted approval to the exact request revision and the reviewing
+   session. An earlier sign-in check does not approve the action.
+2. On a hosted hub, users can prepare requests and read scoped status. Hosted execution waits
+   for review of a method that proves fresh operator approval for the exact action. The
+   current hosted sign-in gives the hub no proof tied to that action.
+3. R-815 governs the existing refusals and keeps raw logs with the operator. This ruling
+   records the design decision. The current access rules apply until the reviewed contract
+   is implemented.
