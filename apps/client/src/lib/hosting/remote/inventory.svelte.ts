@@ -1,0 +1,79 @@
+import { comparable } from '$lib/hosted/this-computer';
+import type { Machine } from '../api';
+import type { remoteApps } from './api';
+
+type Api = ReturnType<typeof remoteApps>;
+type Status = Awaited<ReturnType<Api['command']>>;
+
+export class AndroidHost {
+  status = $state.raw<Status>();
+  busy = $state(false);
+  fingerprint = $state('');
+  #key = '';
+
+  constructor(readonly machine: Machine, private readonly api: Api) {}
+
+  async connect(key: string, fingerprint: string) {
+    this.#key = key;
+    this.fingerprint = fingerprint;
+    await this.run('status');
+  }
+
+  async run(action: string) {
+    if (this.busy || !this.#key) return;
+    this.busy = true;
+    try {
+      this.status = await this.api.command(this.#key, action);
+    } catch {
+      this.status = undefined;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  get apps() {
+    return (this.status?.installed ?? []).map((id) => ({
+      id, name: id === 'valkey' ? 'Valkey' : id === 'caddy' ? 'Caddy' : id, active: this.status?.active === id,
+    }));
+  }
+
+  filtered(search: string) {
+    const query = search.trim().toLowerCase();
+    return this.apps.filter((app) => [app.name, this.machine.name, this.machine.id].some((text) => text.toLowerCase().includes(query)))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  get attention() {
+    return !this.status || this.status.paused;
+  }
+}
+
+/** Join by the address recorded at enrollment. Display names and short fingerprints are not identities. */
+export class AndroidInventory {
+  hosts = $state.raw<readonly AndroidHost[]>([]);
+  reading = $state(false);
+
+  constructor(private readonly api: Api) {}
+
+  async load(machines: readonly Machine[]) {
+    const hosts = machines.filter((machine) => machine.androidNode).map((machine) => new AndroidHost(machine, this.api));
+    this.hosts = hosts;
+    this.reading = hosts.length > 0;
+    if (!this.reading) return;
+    try {
+      const links = await this.api.devices();
+      if (!links.ok || this.hosts !== hosts) return;
+      await Promise.all(hosts.map(async (host) => {
+        const address = host.machine.linkAddress;
+        const matches = links.value.filter((link) => address && comparable(link.address) === comparable(address));
+        const owners = hosts.filter((other) => address && comparable(other.machine.linkAddress ?? '') === comparable(address));
+        if (owners.length === 1 && matches.length === 1 && matches[0]) await host.connect(matches[0].key, matches[0].fingerprint);
+      }));
+    } catch {
+      // A refused or interrupted link listing leaves every new host unconfirmed.
+      return;
+    } finally {
+      if (this.hosts === hosts) this.reading = false;
+    }
+  }
+}

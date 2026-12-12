@@ -48,9 +48,13 @@
     { value: 'applications' as View, label: 'Applications' },
     { value: 'containers' as View, label: 'Containers' },
   ];
+  const phones = $derived(store.android?.hosts ?? []);
+  const androidOnly = $derived(store.only?.androidNode || phones.some((host) => host.machine.id === store.machine)
+    || (phones.length > 0 && !store.places.length));
+  const mobile = $derived(store.view === 'applications' ? phones.flatMap((host) => host.apps) : []);
   const options = $derived([
-    { value: 'all' as Show, label: 'All', count: all.length },
-    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(store.places, store.view) },
+    { value: 'all' as Show, label: 'All', count: all.length + mobile.length },
+    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(store.places, store.view) + (store.view === 'applications' ? phones.filter((host) => host.attention).length : 0) },
     { value: 'not-managed' as Show, label: 'Not managed', count: all.filter((row) => row.managedApplicationId === null).length },
   ]);
   $effect(() => () => { store.stopFollowing(); });
@@ -67,19 +71,21 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void readInventory()} />
 {:else}
-  <HostingToolbar find={store.only === null ? 'Find on all machines' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
-    machines={store.only === null ? store.places : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
+  <HostingToolbar find={store.only === null ? 'Find on all machines' : androidOnly ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
+    machines={store.only === null ? [...store.places, ...phones.map((host) => host.machine)] : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
     readAt={store.readAt} busy={store.status === 'loading' || store.usageReading} onrefresh={() => void readInventory()}>
     {#snippet extra()}
-      <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
-      {#if canReadUsage}
-        <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
-          busy={store.usageReading && !store.usageVisible} onclick={() => void store.toggleUsage(readInventory)}>Resource use</FormButton>
+      {#if !androidOnly || store.view === 'containers'}
+        <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
+        {#if canReadUsage}
+          <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
+            busy={store.usageReading && !store.usageVisible} onclick={() => void store.toggleUsage(readInventory)}>Resource use</FormButton>
+        {/if}
+        <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
       {/if}
-      <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
     {/snippet}
     {#snippet action()}
-      {#if store.view === 'applications'}
+      {#if store.view === 'applications' && !androidOnly}
         <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
       {/if}
     {/snippet}
@@ -91,6 +97,31 @@
       <thead>
         <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
       </thead>
+      {#each phones as host (host.machine.id)}
+        {@const rows = host.filtered(store.search)}
+        {#if (!store.machine || store.machine === host.machine.id) && store.view === 'applications' && store.show !== 'not-managed' && (store.show === 'all' || host.attention) && (!store.search.trim() || rows.length)}
+          <tbody>
+            <tr class="group">
+              <th scope="rowgroup" colspan="4">
+                {host.machine.name} · Android · PRoot {host.fingerprint}
+                {#if host.busy || store.android?.reading} · Reading…
+                {:else if !host.status} · No confirmed result. Check Remote deployments on the phone and refresh.
+                {:else if host.status.paused} · Paused for device resources
+                {:else if !host.apps.length} · <a href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
+              </th>
+            </tr>
+            {#each rows as app (app.id)}
+              <tr>
+                <th scope="row">{app.name}</th>
+                <td>{app.active ? host.status?.paused ? 'Paused' : 'Running' : 'Stopped'}</td>
+                <td>Bundled</td>
+                <td class="action"><FormButton disabled={host.busy || (!app.active && (!!host.status?.active || host.status?.paused))}
+                  onclick={() => host.run(`${app.active ? 'stop' : 'start'}-${app.id}`)}>{app.active ? 'Stop' : 'Start'}</FormButton></td>
+              </tr>
+            {/each}
+          </tbody>
+        {/if}
+      {/each}
       {#each groups as group (group.id)}
         <tbody>
           <tr class="group">

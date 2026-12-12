@@ -2,11 +2,12 @@ import type { ApplicationRoute } from '$lib/application-routes/api';
 import { certificateStatus, needsYou, proofStatus } from '$lib/application-routes/route';
 import { statusLabel } from '$lib/devices/card/card';
 import { placeGroups, type ApplicationRow, type Place, type PlaceGroup } from '../list';
+import type { AndroidInventory } from '../remote/inventory.svelte';
 import type { ReadStatus } from '../store.svelte';
 
 /** What the sections of Hosting read, as the overview takes it (HSE-019): it reads nothing of its own. */
 export interface Reads {
-  readonly hosting: { readonly status: ReadStatus; readonly problem: string; readonly places: readonly Place[] };
+  readonly hosting: { readonly status: ReadStatus; readonly problem: string; readonly places: readonly Place[]; readonly android?: AndroidInventory };
   readonly routes: { readonly status: ReadStatus; readonly problem: string; readonly routes: readonly ApplicationRoute[] };
   readonly now: Date;
 }
@@ -68,11 +69,15 @@ const applicationGroups = (places: readonly Place[]) =>
 export function figures(reads: Reads): readonly Figure[] {
   const { hosting, routes, now } = reads;
   const places = hosting.places;
+  const phones = hosting.android?.hosts ?? [];
+  const available = phones.filter((host) => host.status).length;
+  const mobile = phones.flatMap((host) => host.apps);
+  const active = phones.filter((host) => host.status?.active && !host.status.paused).length;
   const down = places.filter((place) => place.state !== 'UP').length;
-  const machines = hosting.status === 'ready' ? counted(MACHINES, places.length - down, places.length, down) : pending(MACHINES, hosting.status);
-  const read = hosting.status === 'ready' && places.every((place) => place.status !== 'loading');
+  const machines = hosting.status === 'ready' && !hosting.android?.reading ? counted(MACHINES, places.length - down + available, places.length + phones.length, down + phones.length - available) : pending(MACHINES, hosting.status);
+  const read = hosting.status === 'ready' && !hosting.android?.reading && places.every((place) => place.status !== 'loading');
   const rows = applicationGroups(places).flatMap((group) => group.rows);
-  const applications = read ? counted(APPLICATIONS, rows.filter((row) => row.running).length, rows.length, rows.filter((row) => row.needsYou).length) : pending(APPLICATIONS, hosting.status);
+  const applications = read ? counted(APPLICATIONS, rows.filter((row) => row.running).length + active, rows.length + mobile.length, rows.filter((row) => row.needsYou).length + phones.filter((host) => host.attention).length) : pending(APPLICATIONS, hosting.status);
   const proven = routes.routes.filter((route) => route.proof === 'PROVEN').length;
   const needing = routes.routes.filter((route) => needsYou(route, now)).length;
   return [machines, applications, routes.status === 'ready' ? counted(ROUTES, proven, routes.routes.length, needing) : pending(ROUTES, routes.status)];
@@ -87,6 +92,13 @@ export function concerns(reads: Reads): readonly Concern[] {
   const { hosting, routes, now } = reads;
   const lines: Concern[] = [];
   if (hosting.status === 'failed') lines.push({ key: 'read/hosting', what: 'The machines', why: hosting.problem, action: { kind: 'read', section: 'hosting' } });
+  for (const host of hosting.android?.hosts ?? []) {
+    if (!hosting.android?.reading && host.attention) lines.push({
+      key: `android/${host.machine.id}`, what: host.machine.name,
+      why: host.status ? 'Paused for device resources' : 'Check Remote deployments on the phone.',
+      action: { kind: 'read', section: 'hosting' },
+    });
+  }
   for (const place of hosting.places) {
     if (place.state !== 'UP') lines.push({ key: `machine/${place.id}`, what: place.name, why: statusLabel(place.state), action: { kind: 'device', id: place.id } });
     else if (place.status === 'failed') lines.push({ key: `containers/${place.id}`, what: place.name, why: place.problem, action: { kind: 'read', section: 'hosting' } });

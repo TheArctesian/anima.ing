@@ -17,6 +17,7 @@ import type { TimeWindow } from '$lib/charts/scales';
 
 /** What the page of one machine asks of the hub: the calls of the sections of Hosting, and the metrics of the device page. */
 export interface MachinePageCalls {
+  readonly android?: import('../remote/inventory.svelte').AndroidInventory;
   readonly hosting: HostingCalls;
   readonly metrics: { series(deviceId: string, range: MetricRange): Promise<HubResult<DeviceMetricsView | null>> };
   readonly copies: CopyCalls;
@@ -65,7 +66,7 @@ export class MachinePageStore {
     private readonly clock: () => number = Date.now,
   ) {
     const only = () => Promise.resolve({ ok: true as const, value: this.machine === null ? [] : [this.machine] });
-    this.applications = new HostingStore(calls.hosting);
+    this.applications = new HostingStore(calls.hosting, calls.android);
     this.volumes = new VolumeStore({ ...calls.hosting, machines: only });
     this.models = new CopiesStore({ ...calls.copies, list: () => ofMachine(calls.copies.list(), (copy) => copy.place.id === id) });
     this.routes = new RoutesStore(
@@ -101,7 +102,7 @@ export class MachinePageStore {
     this.status = 'ready';
     this.readAt = this.clock();
     if (machine.androidNode) {
-      await Promise.all([this.readMetrics(this.metricsRange), this.#readTools(generation)]);
+      await Promise.all([this.readMetrics(this.metricsRange), this.#readTools(generation), this.calls.android?.load([machine])]);
       return;
     }
     await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation),

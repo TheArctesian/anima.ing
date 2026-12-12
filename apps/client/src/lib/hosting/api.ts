@@ -25,6 +25,7 @@ const MACHINES = graphql(`
           name
           status
           os
+          host
           metricsSource
           metricsStale
           readings {
@@ -52,6 +53,7 @@ export interface Machine {
   readonly name: string;
   /** Enrolled Android with no separately configured SSH host. */
   readonly androidNode?: boolean;
+  readonly linkAddress?: string;
   /** The status of the device in the hub: Up, Down, Degraded, Maintenance or Unknown. */
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
   /** HSE-017: where its metrics come from and the last of them, as the Devices list shows them; absent for the machine of a device page. */
@@ -75,7 +77,7 @@ export interface HostingCalls {
   /** Task H16 (HOST-031): start, stop, restart or update of a Compose project adopted at the machine. */
   readonly adopted: AdoptedCalls;
   /** The SSH-enabled inventory, or the full device cohort for setup diagnosis. */
-  machines(diagnose?: boolean): Promise<HubResult<readonly Machine[]>>;
+  machines(diagnose?: boolean, includeAndroid?: boolean): Promise<HubResult<readonly Machine[]>>;
   containers(machineId: string, includeUsage?: boolean): Promise<HubResult<readonly Container[]>>;
   /** HOST-021: whether a newer image exists for each container of one machine. */
   updates(machineId: string): Promise<HubResult<readonly ImageUpdate[]>>;
@@ -89,6 +91,10 @@ function isAndroidNode(node: HostingMachinesQuery['devices']['edges'][number]['n
   return node.os === 'ANDROID' && node.metricsSource === 'DAEMON' && !node.ssh.enabled;
 }
 
+function includeMachine(node: HostingMachinesQuery['devices']['edges'][number]['node'], diagnose: boolean, android: boolean) {
+  return diagnose || node.ssh.enabled || (android && isAndroidNode(node));
+}
+
 /** The calls of the section Applications: the device list of the hub, then the container calls of each machine (task H42). */
 export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
   return {
@@ -99,18 +105,18 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     source: sourceApi(hub),
     configuration: configurationApi(hub),
     adopted: adoptedApi(hub),
-    machines: async (diagnose = false) => {
+    machines: async (diagnose = false, includeAndroid = false) => {
       const machines: Machine[] = [];
       let after: string | null = null;
       for (;;) {
         const result: HubResult<HostingMachinesQuery> = await hub.request(MACHINES, diagnose ? { after, diagnose } : { after });
         if (!result.ok) return result;
         const page: HostingMachinesQuery['devices'] = result.value.devices;
-        for (const { node } of page.edges) if (diagnose || node.ssh.enabled) machines.push({
+        for (const { node } of page.edges) if (includeMachine(node, diagnose, includeAndroid)) machines.push({
           id: node.id,
           name: node.name,
           state: node.status,
-          ...(isAndroidNode(node) ? { androidNode: true } : {}),
+          ...(isAndroidNode(node) ? { androidNode: true, linkAddress: node.host } : {}),
           metricsSource: node.metricsSource,
           metricsStale: node.metricsStale,
           readings: node.readings,

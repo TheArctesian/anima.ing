@@ -89,7 +89,7 @@
               <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
               {#each COUNTS as [key, word] (key)}
                 {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
-                {#if machine.androidNode}
+                {#if machine.androidNode && key !== 'applications'}
                   <td class="count quiet" data-label={word} aria-label={`${word} not managed on Android`}>—</td>
                 {:else}
                   <td class="count" data-label={word} class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>

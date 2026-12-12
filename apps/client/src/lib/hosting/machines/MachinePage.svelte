@@ -63,6 +63,12 @@
       </div>
     {/if}
   </header>
+  {#if machine.androidNode && store.applications.android}
+    <section>
+      <h3>Applications</h3>
+      <HostingList store={store.applications} />
+    </section>
+  {/if}
   {#if !machine.androidNode}<MachineWorkloads {store} {sections} />{/if}
   <MachineReadiness {machine} {store} />
   <HourTiles {store} />

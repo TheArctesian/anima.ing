@@ -15,7 +15,7 @@ import { HostingStore } from '../store.svelte';
 const operator = 'synthetic-operator-login';
 
 function deviceNode(device: typeof scenario.readable) {
-  return { node: { ...device, os: 'LINUX', status: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: null, ssh: { enabled: true, credentialStored: true, hostKey: null } } };
+  return { node: { ...device, host: 'linux.example', os: 'LINUX', status: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: null, ssh: { enabled: true, credentialStored: true, hostKey: null } } };
 }
 
 const detail = {
@@ -64,7 +64,7 @@ function fixtureHub() {
       devices: () => ({
         pageInfo: { hasNextPage: false, endCursor: null },
         edges: [deviceNode(scenario.readable), deviceNode(scenario.denied), {
-          node: { ...deviceNode(scenario.readable).node, id: 'phone', os: 'ANDROID',
+          node: { ...deviceNode(scenario.readable).node, id: 'phone', host: 'fd41:4e49:4d41::2', os: 'ANDROID',
             ssh: { enabled: false, credentialStored: false, hostKey: null } },
         }],
       }),
@@ -137,6 +137,9 @@ it('M6-4: Android appears in Machines without entering Docker inventory', async 
   const fleet = await calls.machines(true);
   if (!fleet.ok) throw new Error(fleet.error.message);
   expect(fleet.value.filter((machine) => machine.androidNode).map((machine) => machine.id)).toEqual(['phone']);
+  const inventory = await calls.machines(false, true);
+  if (!inventory.ok) throw new Error(inventory.error.message);
+  expect(inventory.value.find((machine) => machine.androidNode)?.linkAddress).toBe('fd41:4e49:4d41::2');
   const docker = await calls.machines();
   if (!docker.ok) throw new Error(docker.error.message);
   expect(docker.value.some((machine) => machine.id === 'phone')).toBe(false);

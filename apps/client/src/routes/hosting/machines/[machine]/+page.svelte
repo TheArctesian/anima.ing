@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { AndroidInventory } from '$lib/hosting/remote/inventory.svelte';
+  import { remoteApps } from '$lib/hosting/remote/api';
   import { page } from '$app/state';
   import { addApi } from '$lib/application-routes/adding/api';
   import { routesApi } from '$lib/application-routes/api';
@@ -19,7 +21,7 @@
   const store = $derived(
     new MachinePageStore(
       page.params['machine'] ?? '',
-      { hosting: hostingApi(hub), metrics: metricsApi(hub), copies: copiesApi(hub), routes: routesApi(hub), catalogue: catalogueApi(hub), tools: machineToolProbe(hub) },
+      { android: new AndroidInventory(remoteApps(hub)), hosting: hostingApi(hub), metrics: metricsApi(hub), copies: copiesApi(hub), routes: routesApi(hub), catalogue: catalogueApi(hub), tools: machineToolProbe(hub) },
       hubIsHosted(hub.address.origin),
     ),
   );
