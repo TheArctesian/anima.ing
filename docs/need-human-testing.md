@@ -11958,9 +11958,11 @@ test workers, test applications and a separately approved test zone.
    job, application, worker and health observation.
 2. Open Hosting in Anima Nightly. Inspect the exact applications, workers
    and retained data through the existing sidebar.
-3. Rehearse the one-wildcard sequence. Check the namespace conflict,
-   withheld machine consent and recovery after a provider test action.
-   Remove one exact route and verify that the other route and both
+3. Rehearse the one-wildcard sequence. Check namespace conflicts and
+   withheld machine consent. After a separately authorized provider write
+   succeeds, restart the disposable Hub before it records completion and
+   check that recovery reconciles the exact write.
+4. Remove one exact route. Verify that the other route and both
    applications retain their expected state and data.
 
 Result: Open.

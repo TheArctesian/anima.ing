@@ -1,6 +1,9 @@
 use serde_json::{Value, json};
 
-use crate::kit::{Anima, fake_hub::data};
+use crate::kit::{
+    Anima,
+    fake_hub::{FakeHub, data},
+};
 use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, hub, hub_holding};
 
 use super::{DEVICE, structured};
@@ -91,7 +94,9 @@ async fn h127_cli_and_mcp_keep_the_settled_handoff_identity_and_health() {
     });
     hub.answer(
         "HostingApplyRecovery",
-        data(json!({"hostingApplyRecovery": {"rows": [receipt], "nextCursor": null}})),
+        data(json!({
+            "hostingApplyRecovery": {"rows": [receipt], "nextCursor": null}
+        })),
     );
     let command = Anima::new()
         .with("ANIMA_TOKEN", API_KEY)
@@ -128,13 +133,25 @@ async fn h127_cli_and_mcp_keep_the_settled_handoff_identity_and_health() {
         .await;
     assert_eq!(structured(&response), &command.json());
     session.finish().await;
+    assert_scoped_handoff_reads(&hub);
+}
+
+fn assert_scoped_handoff_reads(hub: &FakeHub) {
     let reads: Vec<_> = hub
         .seen()
         .into_iter()
         .filter(|call| call.operation == "HostingApplyRecovery")
         .collect();
     assert_eq!(reads.len(), 2);
-    assert_eq!(reads[0].variables, reads[1].variables);
+    let bearer = format!("Bearer {API_KEY}");
+    for call in reads {
+        let input = &call.variables["input"];
+        assert_eq!(input["deviceId"], DEVICE);
+        assert_eq!(input["applicationId"], APPLICATION);
+        assert_eq!(input["state"], "DONE");
+        assert_eq!(input["source"], "HANDOFF");
+        assert_eq!(call.authorization.as_deref(), Some(bearer.as_str()));
+    }
 }
 
 #[tokio::test]
