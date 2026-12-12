@@ -1,9 +1,15 @@
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+use anima_hub::clock::Clock;
 use axum::Router;
-use chrono::TimeDelta;
+use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::{PUBLIC, SIGN_IN, browser_hub, cookie, post};
+use super::{PUBLIC, SIGN_IN, browser_hub, browser_hub_with_schema_clock, cookie, post};
 use crate::{
     hub::{Hub, PASSWORD, USERNAME, start},
     totp::{code, enrol},
@@ -149,11 +155,111 @@ async fn h65_changed_machine_refuses_without_using_the_code_or_queuing(pool: PgP
         .unwrap();
     let outcome = approval(&router, &headers, &request, &fresh).await;
     assert_eq!(outcome["errors"][0]["extensions"]["code"], "CONFLICT");
+    assert_unused_factor(&pool, sign_in_at).await;
+}
+
+async fn idle_requester(
+    pool: &PgPool,
+    request: &Value,
+    last_used: Option<DateTime<Utc>>,
+    seconds: i32,
+) {
+    let id: uuid::Uuid = request["id"].as_str().unwrap().parse().unwrap();
+    let changed = sqlx::query(
+        "update access.api_tokens set idle_seconds = $2, last_used_at = $3
+         where kind = 'login' and id = (select requester_id from hosting.requests where id = $1)",
+    )
+    .bind(id)
+    .bind(seconds)
+    .bind(last_used)
+    .execute(pool)
+    .await
+    .unwrap();
+    assert_eq!(changed.rows_affected(), 1);
+}
+
+async fn assert_unused_factor(pool: &PgPool, sign_in_at: DateTime<Utc>) {
     let (jobs, used): (i64, i64) = sqlx::query_as(
         "select (select count(*) from jobs.jobs), totp_last_step from access.operators",
     )
-    .fetch_one(&pool)
+    .fetch_one(pool)
     .await
     .unwrap();
     assert_eq!((jobs, used), (0, sign_in_at.timestamp() / 30));
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn h65_idle_expired_login_cannot_be_approved_by_a_fresh_browser(pool: PgPool) {
+    let secret = enrol(&pool).await;
+    let request = prepare(&pool, &secret).await;
+    let sign_in_at = start() + TimeDelta::seconds(30);
+    let session = operator_cookie(&pool, &code(&secret, sign_in_at)).await;
+    let now = start() + TimeDelta::seconds(60);
+    let router = browser_hub(&pool, now);
+    let headers = [("origin", PUBLIC), ("cookie", session.as_str())];
+    let fresh = code(&secret, now);
+
+    // Ordinary authentication treats an idle limit as expired at equality,
+    // and a session with an idle limit and no recorded use as expired.
+    for last_used in [Some(start()), None] {
+        idle_requester(&pool, &request, last_used, 60).await;
+        let refused = approval(&router, &headers, &request, &fresh).await;
+        assert_eq!(
+            refused["errors"][0]["extensions"]["code"], "NOT_FOUND",
+            "{refused}"
+        );
+        assert_unused_factor(&pool, sign_in_at).await;
+    }
+}
+
+struct SubmissionClock {
+    started: AtomicBool,
+    before: DateTime<Utc>,
+    deadline: DateTime<Utc>,
+}
+
+impl Clock for SubmissionClock {
+    fn now(&self) -> DateTime<Utc> {
+        if self.started.swap(true, Ordering::Relaxed) {
+            self.deadline
+        } else {
+            self.before
+        }
+    }
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn h65_idle_deadline_during_browser_submission_rolls_back_job_and_factor(pool: PgPool) {
+    let secret = enrol(&pool).await;
+    let request = prepare(&pool, &secret).await;
+    idle_requester(&pool, &request, Some(start()), 61).await;
+    let sign_in_at = start() + TimeDelta::seconds(30);
+    let session = operator_cookie(&pool, &code(&secret, sign_in_at)).await;
+    let before = start() + TimeDelta::seconds(60);
+    let router = browser_hub_with_schema_clock(
+        &pool,
+        before,
+        Arc::new(SubmissionClock {
+            started: AtomicBool::new(false),
+            before,
+            deadline: before + TimeDelta::seconds(1),
+        }),
+    );
+    let headers = [("origin", PUBLIC), ("cookie", session.as_str())];
+    let refused = approval(&router, &headers, &request, &code(&secret, before)).await;
+    assert_eq!(
+        refused["errors"][0]["extensions"]["code"], "CONFLICT",
+        "{refused}"
+    );
+    assert_eq!(
+        refused["errors"][0]["message"],
+        "The approval expired during the submission."
+    );
+    assert_unused_factor(&pool, sign_in_at).await;
 }
