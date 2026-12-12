@@ -1,3 +1,4 @@
+import { durationText } from '$lib/devices/list/look';
 import type { ContainerDetail } from '../api';
 
 // HOST-017: the hub gives the names of the environment variables and never a value.
@@ -14,7 +15,13 @@ function time(at: string | null | undefined): string {
   return Number.isNaN(instant.getTime()) ? 'Never' : instant.toLocaleString();
 }
 
-export function summaryRows(detail: ContainerDetail): readonly DetailRow[] {
+function uptime(detail: ContainerDetail, readAt: number): string {
+  if (detail.state !== 'RUNNING' && detail.state !== 'PAUSED') return 'Not running';
+  const elapsed = detail.startedAt == null ? Number.NaN : readAt - Date.parse(detail.startedAt);
+  return Number.isFinite(elapsed) && elapsed >= 0 ? durationText(elapsed) : 'Unavailable';
+}
+
+export function summaryRows(detail: ContainerDetail, readAt: number | null = null): readonly DetailRow[] {
   return [
     { label: 'Image', value: detail.image, mono: true },
     { label: 'Command', value: detail.command.join(' '), mono: true },
@@ -23,6 +30,7 @@ export function summaryRows(detail: ContainerDetail): readonly DetailRow[] {
     { label: 'Restart policy', value: detail.restartPolicy },
     { label: 'Restarts', value: String(detail.restartCount) },
     { label: 'Started', value: time(detail.startedAt) },
+    ...(readAt === null ? [] : [{ label: 'Uptime at read', value: uptime(detail, readAt) }]),
     { label: 'Finished', value: time(detail.finishedAt) },
     { label: 'Exit status', value: String(detail.exitCode) },
   ];

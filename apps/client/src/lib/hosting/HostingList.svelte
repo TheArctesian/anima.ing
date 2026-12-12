@@ -18,10 +18,16 @@
   import RemoveApplication from './removal/RemoveApplication.svelte';
   import HostingToolbar from './toolbar/HostingToolbar.svelte';
   import type { HostingStore } from './store.svelte';
+  import ResourceUsage from './usage/ResourceUsage.svelte';
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
-  const { store, oninstall, showConnections = false }: { store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean } = $props();
+  const { store, oninstall, showConnections = false, canReadUsage = false, onReadInventory }: {
+    store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean;
+    canReadUsage?: boolean; onReadInventory?: () => Promise<void>;
+  } = $props();
+
+  const readInventory = () => onReadInventory?.() ?? store.load();
 
   let inventoryTable: HTMLTableElement | undefined = $state();
   let actionTarget = $state.raw<{
@@ -58,13 +64,17 @@
 </script>
 
 {#if store.status === 'failed'}
-  <ErrorState message={store.problem} onRetry={() => void store.load()} />
+  <ErrorState message={store.problem} onRetry={() => void readInventory()} />
 {:else}
   <HostingToolbar find={store.only === null ? 'Find on all machines' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
     machines={store.only === null ? store.places : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
-    readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
+    readAt={store.readAt} busy={store.status === 'loading' || store.usageReading} onrefresh={() => void readInventory()}>
     {#snippet extra()}
       <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
+      {#if canReadUsage}
+        <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
+          busy={store.usageReading && !store.usageVisible} onclick={() => void store.toggleUsage(readInventory)}>Resource use</FormButton>
+      {/if}
       <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
     {/snippet}
     {#snippet action()}
@@ -100,7 +110,10 @@
             {@const single = row.containers[0]}
             {@const open = store.open.includes(row.key)}
             <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
-              <th scope="row"><ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} /></th>
+              <th scope="row">
+                <ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} />
+                {#if canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
+              </th>
               <td>
                 <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
                 {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
@@ -135,7 +148,10 @@
               {/if}
               {#each row.containers as container (container.id)}
                 <tr class="inner">
-                  <th scope="row"><InventorySummaryLink machine={group.id} container={container.id} name={container.name} /> <span class="sub">Container of {row.name}</span></th>
+                  <th scope="row">
+                    <InventorySummaryLink machine={group.id} container={container.id} name={container.name} /> <span class="sub">Container of {row.name}</span>
+                    {#if canReadUsage && store.usageVisible}<ResourceUsage rows={[container]} />{/if}
+                  </th>
                   <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
                   <td class="sub">{container.update?.words ?? ''}</td>
                   <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>

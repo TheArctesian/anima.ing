@@ -71,7 +71,7 @@ export interface HostingCalls {
   readonly adopted: AdoptedCalls;
   /** The SSH-enabled inventory, or the full device cohort for setup diagnosis. */
   machines(diagnose?: boolean): Promise<HubResult<readonly Machine[]>>;
-  containers(machineId: string): Promise<HubResult<readonly Container[]>>;
+  containers(machineId: string, includeUsage?: boolean): Promise<HubResult<readonly Container[]>>;
   /** HOST-021: whether a newer image exists for each container of one machine. */
   updates(machineId: string): Promise<HubResult<readonly ImageUpdate[]>>;
   /** HOST-001, HOST-017 and HOST-020: the log, details and networks of one machine. */
@@ -113,7 +113,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
         after = page.pageInfo.endCursor;
       }
     },
-    containers: (machineId) => containersApi(hub, machineId).list(),
+    containers: (machineId, includeUsage) => containersApi(hub, machineId).list(includeUsage),
     updates: (machineId) => containersApi(hub, machineId).updates(),
     machine: (machineId) => containersApi(hub, machineId),
     storage: (machineId) => containersApi(hub, machineId).storage(),

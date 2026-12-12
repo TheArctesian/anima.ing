@@ -235,6 +235,29 @@ it('H68 reads Docker once for an explicitly selected down machine with saved SSH
   expect(section('volumes')?.textContent).toContain('old-photos');
 });
 
+it('H57/H68 shares one selected-machine read when switching resource use and refreshing', async () => {
+  const requests = vi.spyOn(hosting, 'containers');
+  await open();
+  expect(requests.mock.calls).toEqual([['m-pop', false]]);
+
+  const usage = button('Resource use');
+  usage?.click();
+  await settle();
+  expect(usage?.getAttribute('aria-pressed')).toBe('true');
+  expect(requests.mock.calls).toEqual([['m-pop', false], ['m-pop', true]]);
+  expect(section('volumes')?.textContent).toContain('old-photos');
+
+  usage?.click();
+  await settle();
+  expect(usage?.getAttribute('aria-pressed')).toBe('false');
+  expect(requests).toHaveBeenCalledTimes(2);
+  const refresh = [...(section('applications')?.querySelectorAll('button') ?? [])]
+    .find((control) => control.textContent.trim() === 'Refresh');
+  refresh?.click();
+  await settle();
+  expect(requests.mock.calls).toEqual([['m-pop', false], ['m-pop', true], ['m-pop', false]]);
+});
+
 it('H70 links workloads to their exact section, and carries the selected machine into model fit', async () => {
   await open();
   const workloads = document.querySelector('nav[aria-labelledby="machine-workloads"]');
