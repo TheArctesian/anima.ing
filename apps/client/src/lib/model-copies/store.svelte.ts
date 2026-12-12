@@ -1,6 +1,7 @@
 import type { HubResult } from '$lib/hub/hub';
 import type { CopyCalls, FoundModel, ModelCopy, PullChoices } from './api';
 import { withReasons } from './refusal';
+import { ModelScans } from './scans.svelte';
 import { KeptSort } from '$lib/hosting/toolbar/sort.svelte';
 import { COPY_SORTS, isMoving, type CopyShow } from './rows';
 
@@ -18,8 +19,7 @@ export class CopiesStore {
   copies = $state.raw<readonly ModelCopy[]>([]);
   /** The found models that no copy uses. */
   found = $state.raw<readonly FoundModel[]>([]);
-  /** True from the request to find models until the page has read again for a while: the machines answer later. */
-  finding = $state(false);
+  readonly scans: ModelScans;
   /** Why the last Find models or Use did not complete; each later Pull, Remove, Find models or Use clears it. */
   refusal = $state('');
   /** The pins (true) and unpins (false) asked for, by copy, until the machine reports them (FIT-023). */
@@ -41,7 +41,9 @@ export class CopiesStore {
 
   #generation = 0;
 
-  constructor(private readonly calls: CopyCalls) {}
+  constructor(private readonly calls: CopyCalls) {
+    this.scans = new ModelScans(calls, () => this.load(true));
+  }
 
   /** True while a copy waits, downloads, is checked or is removed: the page then reads again (PULL-007). */
   get moving(): boolean {
@@ -104,29 +106,6 @@ export class CopiesStore {
       this.copies = left === null ? this.copies.filter((copy) => copy.id !== id) : this.copies.map((copy) => (copy.id === id ? left : copy));
     }
     return result;
-  }
-
-  /**
-   * PULL-012: asks each machine that has asked this hub for work to read its found models again. Gives the first refusal
-   * of the hub, else the number of machines asked; the page then reads again while `finding` is true.
-   */
-  async findAll(): Promise<HubResult<number>> {
-    this.refusal = '';
-    await this.loadChoices();
-    if (this.choicesStatus === 'failed') {
-      this.refusal = this.choicesProblem;
-      return { ok: false, error: { code: 'unreachable', message: this.choicesProblem } };
-    }
-    const machines = this.choices.machines.filter((machine) => machine.stop !== 'NO_SWITCH');
-    const results = await Promise.all(machines.map(async (machine) => withReasons(await this.calls.find(machine.id))));
-    const refused = results.find((result) => !result.ok);
-    if (refused !== undefined && !refused.ok) {
-      this.refusal = refused.error.message;
-      return refused;
-    }
-    if (machines.length === 0) this.refusal = 'No machine has asked this hub for work.';
-    this.finding = machines.length > 0;
-    return { ok: true, value: machines.length };
   }
 
   /**

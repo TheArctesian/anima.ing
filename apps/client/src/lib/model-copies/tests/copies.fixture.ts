@@ -1,5 +1,5 @@
 import type { HubError, HubResult } from '$lib/hub/hub';
-import type { CopyCalls, FoundModel, ModelCopy, PullChoices } from '../api';
+import type { CopyCalls, FoundModel, ModelCopy, ModelScan, PullChoices } from '../api';
 
 // Test support: copies in the hub's shape, and calls that answer with them and record what the section asked.
 
@@ -65,6 +65,8 @@ export interface FakeCopies extends CopyCalls {
   copies: ModelCopy[];
   foundModels: FoundModel[];
   readonly finds: string[];
+  readonly scansRead: string[];
+  readonly scanStates: Record<string, ModelScan['state']>;
   readonly uses: [string, string][];
   readonly pulls: [string, string][];
   readonly removals: string[];
@@ -82,6 +84,8 @@ export function fakeCopies(): FakeCopies {
     copies: [...COPIES],
     foundModels: [...FOUND],
     finds: [],
+    scansRead: [],
+    scanStates: {},
     uses: [],
     pulls: [],
     removals: [],
@@ -104,6 +108,12 @@ export function fakeCopies(): FakeCopies {
     find: (deviceId) => {
       fake.finds.push(deviceId);
       return ok(`job-${deviceId}`);
+    },
+    scanTargets: () => ok(CHOICES.machines.filter((machine) => machine.stop !== 'NO_SWITCH')),
+    scan: (id) => {
+      fake.scansRead.push(id);
+      const state = fake.scanStates[id] ?? 'QUEUED';
+      return ok({ id, state, type: 'model_report', endedAt: state === 'DONE' ? '2026-12-11T00:00:00Z' : null });
     },
     use: (deviceId, key) => {
       fake.uses.push([deviceId, key]);

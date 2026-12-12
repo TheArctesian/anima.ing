@@ -1044,25 +1044,29 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="toolbar">
       <b style="color: var(--text)">Found on the machines</b>
       <span class="grow"></span>
+      <span class="field"><select aria-label="Scan machine"><option>All machines</option><option selected>pop-os</option></select></span>
       <button class="btn sm" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>Find models</button>
     </div>
-    <p class="note">Models that Ollama, LM Studio or Hugging Face already keeps on a machine. Use one where it is: the machine checks each file and uses no more disk.</p>
+    <p class="note">Scan the folders allowed on each machine. Using a model in place reads its files where they already live and records a reference. The source files stay in their original folders.</p>
+    <ul class="table" aria-label="Model scans">
+      <li class="tr group" style="grid-template-columns: auto auto minmax(0, 1fr)"><span>pop-os</span><b>Complete</b><code class="sec">0190a000-0000-7000-8003-000000000003</code></li>
+    </ul>
     <ul class="table">
-      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 96px"><span>Model</span><span></span></li>
-      <li class="tr group" style="grid-template-columns: minmax(0, 1fr) 96px"><span><b class="mono" style="color: var(--text)">pop-os</b></span><span></span></li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 96px">
+      <li class="tr th" style="grid-template-columns: minmax(0, 1fr) 120px"><span>Model</span><span></span></li>
+      <li class="tr group" style="grid-template-columns: minmax(0, 1fr) 120px"><span><b class="mono" style="color: var(--text)">pop-os</b></span><span></span></li>
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px">
         <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">Qwen/Qwen3-8B/model.safetensors</b><span class="sec">Hugging Face · SAFETENSORS · 4 files · 15.3 GiB</span></span>
-        <span class="r sec">GGUF only</span>
+        <span class="r sec">GGUF required</span>
       </li>
-      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 96px">
+      <li class="tr" style="grid-template-columns: minmax(0, 1fr) 120px">
         <span class="cell2"><b class="mono" style="font-size: var(--t-sm)">qwen3:8b</b><span class="sec">Ollama · GGUF · 1 file · 4.9 GiB</span></span>
-        <span class="r"><button class="btn quiet sm" type="button">Use</button></span>
+        <span class="r"><button class="btn quiet sm" type="button">Use in place</button></span>
       </li>
     </ul></div></div>
   </div>
 </main>
 </div>
-<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use. Find models asks each machine to read its folders again. The names, machines and numbers are examples.</figcaption>
+<figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use in place. Find models asks the chosen machine, or all available machines, to read their allowed folders again. The scan receipt shows its job ID and the Hub state. Completion refreshes the found models. The names, machines and numbers are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">

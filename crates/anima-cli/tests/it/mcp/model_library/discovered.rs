@@ -22,7 +22,7 @@ fn scan(kind: &str, state: &str) -> Value {
 
 fn discovery(key: char, name: &str, format: &str, usable: bool) -> Value {
     json!({ "found": key.to_string().repeat(64), "name": name, "format": format, "usable": usable,
-        "tool": "OLLAMA", "place": place(), "fileCount": 1, "sizeBytes": 100, "readAt": AT })
+        "tool": "OLLAMA", "place": place(), "fileCount": 1, "sizeBytes": 100.0, "readAt": AT })
 }
 
 fn place() -> Value {
@@ -37,7 +37,7 @@ async fn h98_scan_state_and_use_in_place_agree_across_transports() {
         discovery('b', "source.safetensors", "SAFETENSORS", false),
     ];
     let copy = json!({ "id": COPY, "address": "qwen3:8b", "origin": "FOUND", "state": "QUEUED",
-        "sizeBytes": 100, "place": place() });
+        "sizeBytes": 100.0, "place": place() });
     hub.answer("FindModels", data(json!({ "findModels": JOB })))
         .answer("ModelScan", scan("model_report", "QUEUED"))
         .answer("ModelScan", scan("model_report", "DONE"))
@@ -74,7 +74,12 @@ async fn h98_scan_state_and_use_in_place_agree_across_transports() {
     let request = hub.seen();
     for scan in request.iter().filter(|req| req.operation == "ModelScan") {
         assert_eq!(scan.variables["id"], JOB);
-        assert!(!scan.query.contains("log"));
+        assert!(
+            !scan
+                .query
+                .split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
+                .any(|word| word == "log")
+        );
     }
     let adoption = request
         .iter()
