@@ -212,13 +212,18 @@ pub(super) fn for_host_job(
     job: &super::model::Job,
 ) -> Option<WorkResult> {
     let mut checked = host(result, state, job.asked.work_type)?;
+    mask_unrequested_removal_volumes(job, &mut checked);
+    Some(checked)
+}
+
+/// Discard a volume result when the queued removal kept its data.
+pub(super) fn mask_unrequested_removal_volumes(job: &super::model::Job, result: &mut WorkResult) {
     if job.asked.work_type == WorkType::ApplicationRemove
         && job.asked.parameters["volumes"].as_bool() != Some(true)
-        && let Some(removed) = &mut checked.removed
+        && let Some(removed) = &mut result.removed
     {
         removed.volumes = None;
     }
-    Some(checked)
 }
 
 /// A count or a size above the integers that a JSON number holds exactly is not a fact.

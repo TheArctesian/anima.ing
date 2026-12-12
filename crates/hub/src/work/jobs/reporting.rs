@@ -193,8 +193,14 @@ fn final_replay(job: &Job, device: DeviceId, report: &WorkReport) -> Option<Repo
     } else {
         results::checked(sent, job.asked.kind)?
     };
-    if job.result.as_ref() != Some(&accepted) {
-        return None;
+    let stored = job.result.as_ref()?;
+    if stored != &accepted {
+        // Older Hubs accepted a volume count even when the removal kept its data.
+        let mut stored = stored.clone();
+        results::mask_unrequested_removal_volumes(job, &mut stored);
+        if stored != accepted {
+            return None;
+        }
     }
     Some(Reported {
         lease: Lease {
