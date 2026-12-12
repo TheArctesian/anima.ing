@@ -236,9 +236,6 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
     .await?;
     if job.asked.work_type == WorkType::ApplicationApply && job.state.is_final() {
         application_files::clear(conn, job.id).await?;
-        if job.state == State::Done {
-            history::binding::installed(conn, job).await?;
-        }
     }
     if job.asked.work_type == WorkType::ApplicationRemove
         && job.state == State::Done

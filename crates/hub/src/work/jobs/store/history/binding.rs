@@ -41,22 +41,34 @@ pub(in crate::work::jobs) async fn stamp(
     Ok(())
 }
 
-/// Verify an installation only from a successful job stamped for its current generation.
+/// Verify the current installation and decide whether this report can add its watches.
 pub(in crate::work::jobs) async fn installed(
     conn: &mut PgConnection,
     job: &Job,
-) -> Result<(), Error> {
-    sqlx::query(
-        "UPDATE jobs.application_machines AS binding
-         SET history_known = true, history_installed = true
-         FROM jobs.application_history_work AS work
-         WHERE work.job_id = $1 AND binding.application_id = work.application_id
-           AND binding.device_id = work.device_id AND binding.history_generation = work.generation",
+    (application, device): (Uuid, DeviceId),
+) -> Result<bool, Error> {
+    let active = sqlx::query_scalar(
+        "WITH work AS (
+           SELECT generation FROM jobs.application_history_work WHERE job_id = $1
+         ), installed AS (
+           UPDATE jobs.application_machines AS binding
+           SET history_known = true, history_installed = true
+           WHERE binding.application_id = $2 AND binding.device_id = $3
+             AND binding.history_generation = (SELECT generation FROM work)
+           RETURNING true
+         )
+         SELECT EXISTS (SELECT 1 FROM installed) OR (
+           NOT EXISTS (SELECT 1 FROM work)
+           AND EXISTS (SELECT 1 FROM jobs.application_machines
+                       WHERE application_id = $2 AND device_id = $3 AND history_legacy)
+         )",
     )
     .bind(job.id)
-    .execute(conn)
+    .bind(application)
+    .bind(device)
+    .fetch_one(conn)
     .await?;
-    Ok(())
+    Ok(active)
 }
 
 /// Retire the stamped lifetime. A legacy removal can only finish against a pre-upgrade binding.

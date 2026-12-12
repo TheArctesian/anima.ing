@@ -51,6 +51,30 @@ fn code(result: &Value) -> &Value {
     &result["errors"][0]["extensions"]["code"]
 }
 
+async fn verify_audit_scope(work: &Work, token: &str, scopes: &Value) {
+    const AUDIT: &str = "{ audit(first: 30) { edges { node { targetType change } } } }";
+    let operator = work.daemons.operate(AUDIT, json!({})).await;
+    let entry = |result: Value| {
+        result["data"]["audit"]["edges"]
+            .as_array()
+            .unwrap_or_else(|| panic!("audit failed: {result}"))
+            .iter()
+            .find(|edge| {
+                edge["node"]["targetType"] == "api_key"
+                    && edge["node"]["change"]["name"] == "own-scope"
+            })
+            .expect("key creation audit")
+            .clone()
+    };
+    assert_eq!(
+        entry(operator)["node"]["change"]["applicationHistory"],
+        *scopes
+    );
+    let agent = work.daemons.graphql(Some(token), AUDIT, json!({})).await;
+    let agent = entry(agent);
+    assert!(agent["node"]["change"].get("applicationHistory").is_none());
+}
+
 async fn finish(work: &Work, daemon: &str, (kind, state): (&str, &str)) {
     let mut supported = hosting(PVE_01, &json!([]));
     supported["types"] = json!([kind]);
@@ -96,6 +120,7 @@ async fn h82_scoped_history_paginates_one_generation_and_never_follows_reinstall
     assert_eq!(found[0]["applicationId"], APPLICATION);
     assert_eq!(found[0]["deviceId"], PVE_01);
     let token = bearer(&issued);
+    verify_audit_scope(&work, token, found).await;
     let update = enqueue(&work, PVE_01, (false, Actor::for_tests()))
         .await
         .unwrap();
