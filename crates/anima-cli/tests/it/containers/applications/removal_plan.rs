@@ -1,6 +1,6 @@
 //! H88 removal review through the actual CLI and read-only MCP transport.
 
-use super::{API_KEY, Anima, DEVICE, Desk, TOKEN, assert_protocol_only, data, hub, refusal};
+use super::super::{API_KEY, Anima, DEVICE, Desk, TOKEN, assert_protocol_only, data, hub, refusal};
 use crate::kit::{Outcome, fake_hub::FakeHub};
 use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as Input};
 use serde_json::{Value, json};

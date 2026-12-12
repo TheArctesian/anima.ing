@@ -1,5 +1,8 @@
 //! H78 and CMD-030: the same safe inventory under the real CLI and MCP entry points.
 
+mod removal_plan;
+mod repositories;
+
 use serde_json::{Value, json};
 
 use crate::kit::fake_hub::{FakeHub, data, refusal};
