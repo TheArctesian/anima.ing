@@ -4,7 +4,10 @@ use std::{
     collections::{HashMap, HashSet},
     fs::File,
     io::Read as _,
-    os::fd::{AsFd, OwnedFd},
+    os::{
+        fd::{AsFd, OwnedFd},
+        unix::fs::MetadataExt as _,
+    },
     path::Path,
     time::Instant,
 };
@@ -17,7 +20,7 @@ use daemon_core::{
         MAX_CONTAINER_USAGE,
     },
 };
-use rustix::fs::{Dir, Mode, OFlags, fstat, open, openat};
+use rustix::fs::{Dir, Mode, OFlags, open, openat};
 
 const DIRECTORY: OFlags = OFlags::RDONLY
     .union(OFlags::DIRECTORY)
@@ -183,8 +186,8 @@ fn observation(
     name: &str,
     id: &str,
 ) -> Option<(Group, u64, ContainerUsage)> {
-    let folder = directory(parent, name)?;
-    let stat = fstat(&folder).ok()?;
+    let folder = File::from(directory(parent, name)?);
+    let stat = folder.metadata().ok()?;
     let usage = cpu_usage_micros(&read(&folder, "cpu.stat")?)?;
     let memory = number(&read(&folder, "memory.current")?)?;
     let inactive = u128::from(inactive_file_bytes(&read(&folder, "memory.stat")?)?);
@@ -203,8 +206,8 @@ fn observation(
     let group = Group {
         layout,
         id: id.to_owned(),
-        device: stat.st_dev,
-        inode: stat.st_ino,
+        device: stat.dev(),
+        inode: stat.ino(),
     };
     let item = ContainerUsage {
         id: id.to_owned(),
@@ -215,7 +218,7 @@ fn observation(
     Some((group, usage, item))
 }
 
-fn read(parent: &OwnedFd, name: &str) -> Option<Vec<u8>> {
+fn read(parent: &impl AsFd, name: &str) -> Option<Vec<u8>> {
     let file: File = openat(parent, name, FILE, Mode::empty()).ok()?.into();
     if !file.metadata().ok()?.is_file() {
         return None;
