@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use super::super::DeviceTool;
 use crate::catalogue::{install, list, plan, profiles, show};
+use crate::hosting;
 use crate::hub::Hub;
 use crate::mcp::arguments::{json, object, parse};
 use crate::mcp::catalogue::Access;
@@ -36,6 +37,11 @@ pub struct InstallInput {
     /// installed only when the request names it.
     #[serde(default)]
     digest: Option<String>,
+    /// Prepare a default install for separate operator review instead of asking to execute.
+    #[serde(default)]
+    request: bool,
+    /// Exact recipe revision from the plan. Use only with request; omit to read the current revision.
+    recipe_revision: Option<String>,
 }
 
 /// The definition of a catalogue tool.
@@ -155,7 +161,10 @@ fn install_definition() -> Definition {
          generated entry needs digest, the digest of its image, and from an agent a passed \
          test on a machine with that image; a database waits for task H6. A refusal reaches no \
          machine. When no refusal applies, the hub queues the install as a managed apply, \
-         which needs an operator session: an API key or an agent gets FORBIDDEN.",
+         which needs an operator session: an API key or an agent gets FORBIDDEN. Set request \
+         to true to prepare the tested default install through the scoped Hosting handoff. \
+         This requires the existing Hosting request permission and separate browser approval. \
+         Follow the returned request ID with anima_hosting_status.",
     )
     .returns(&[
         (
@@ -165,6 +174,11 @@ fn install_definition() -> Definition {
              GENERATED_NOT_TESTED or INSTALL_NOT_BUILT; null when the hub queued the install.",
         ),
         ("reason", "string", "The fixed text of the refusal."),
+        (
+            "request",
+            "object",
+            "Only in preparation mode: scoped request ID, exact recipe and target, expiry, state and browser review path.",
+        ),
         (
             "needsOpenToNetwork",
             "boolean",
@@ -180,6 +194,21 @@ fn install_definition() -> Definition {
 
 async fn install_entry(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
     let input: InstallInput = parse(arguments)?;
+    if input.request {
+        if input.digest.is_some() {
+            return Err(ToolError::Refused(
+                "An operator-review request supports the tested default install without a digest override."
+                    .to_owned(),
+            ));
+        }
+        let request = hosting::prepare(hub, &input.device, input.id, input.recipe_revision).await?;
+        return Ok(json!({ "request": request }));
+    }
+    if input.recipe_revision.is_some() {
+        return Err(ToolError::Refused(
+            "Use recipeRevision only when requesting operator review.".to_owned(),
+        ));
+    }
     let answer = install::ask(hub, &input.id, &input.device, input.digest).await?;
     Ok(Value::Object(object([
         ("refusal", json(&answer.refusal)),
