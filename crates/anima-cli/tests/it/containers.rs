@@ -13,6 +13,7 @@ mod routes;
 mod source;
 mod storage;
 mod summary;
+mod usage;
 
 use serde_json::{Value, json};
 

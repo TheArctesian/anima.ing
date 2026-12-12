@@ -101,13 +101,14 @@ export class MachinePageStore {
     this.status = 'ready';
     this.readAt = this.clock();
     await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation),
-      this.models.load(), this.routes.load(), this.#readDocker(machine)]);
+      this.models.load(), this.routes.load(), this.readDocker()]);
   }
 
-  async #readDocker(machine: Machine): Promise<void> {
-    if (setupProblem(machine.setup) !== null) return;
+  async readDocker(): Promise<void> {
+    const machine = this.machine;
+    if (machine === null || setupProblem(machine.setup) !== null) return;
     // Both panels consume one observation from this refresh of the exact machine.
-    const observed = this.calls.hosting.containers(machine.id);
+    const observed = this.calls.hosting.containers(machine.id, this.applications.usageVisible);
     await Promise.all([this.applications.load(() => observed), this.volumes.load(() => observed)]);
   }
 

@@ -23,6 +23,8 @@ export class HostingStore {
   /** HOST-034: the applications, or each container of each machine. */
   view = $state<View>('applications');
   open = $state.raw<readonly string[]>([]);
+  usageVisible = $state(false);
+  usageReading = $state(false);
   /** HSE-021: the sort of the rows of each machine, kept on this computer; a read leaves it as it is. */
   readonly sort = new KeptSort('anima.hosting.applications.sort', APPLICATION_SORTS);
   /** When the machines last loaded, in milliseconds since the epoch (HSE-021). */
@@ -152,7 +154,7 @@ export class HostingStore {
   }
 
   /** Reads the machines, then the containers of each at the same time. An answer to an earlier read is dropped. */
-  async load(readContainers: HostingCalls['containers'] = (id) => this.calls.containers(id)): Promise<void> {
+  async load(readContainers: HostingCalls['containers'] = (id, includeUsage) => this.calls.containers(id, includeUsage)): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
     this.updatesStatus = 'idle';
@@ -187,6 +189,21 @@ export class HostingStore {
     this.updatesStatus = failed === undefined ? 'ready' : 'failed';
   }
 
+  async toggleUsage(readInventory: () => Promise<void>): Promise<void> {
+    if (this.usageVisible) {
+      this.usageVisible = false;
+      return;
+    }
+    if (this.usageReading) return;
+    this.usageVisible = true;
+    this.usageReading = true;
+    try {
+      await readInventory();
+    } finally {
+      this.usageReading = false;
+    }
+  }
+
   toggle(key: string): void {
     this.open = this.open.includes(key) ? this.open.filter((each) => each !== key) : [...this.open, key];
   }
@@ -207,8 +224,8 @@ export class HostingStore {
     return store;
   }
 
-  async #readContainers(id: string, generation: number, readContainers: HostingCalls['containers'] = (device) => this.calls.containers(device)): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
-    const result = await readContainers(id);
+  async #readContainers(id: string, generation: number, readContainers: HostingCalls['containers'] = (device, includeUsage) => this.calls.containers(device, includeUsage)): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
+    const result = await readContainers(id, this.usageVisible);
     if (generation !== this.#generation) return null;
     this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error) });
     if (result.ok) await this.#readInstalls(id, generation);

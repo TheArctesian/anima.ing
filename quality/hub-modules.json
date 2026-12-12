@@ -320,7 +320,8 @@
     "containers": [
       "access",
       "events",
-      "jobs"
+      "jobs",
+      "metrics"
     ],
     "catalogue": [
       "access",

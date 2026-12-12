@@ -8785,6 +8785,32 @@ item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`), as writ
 that builds them, as R-684 did, because K1 has no `@pending` mark (P3-002).
 
 It does not decide: the screens of H10 and H57. It starts no code.
+
+## R-NEW-h10latestcontainersample — Keep only the latest container observation per device (task H10)
+
+Operator, 2026-12-11, approval relayed by the Hosting redesign orchestrator (R-820, HOST-018, CON-001).
+K2 adds `metrics.container_usage` in migration 0725 with one bounded observation per device. Only the normal
+authenticated K8 push can replace it. The Hub rechecks the token and daemon metrics source under the existing
+device lock and writes the validated observation with the other accepted batch data in the same transaction.
+The initial write and every replacement use the Hub receipt time. A replacement requires a strictly newer sample
+time. Omission, an equal or older sample, a refused push, and a failed transaction leave both times unchanged.
+A newer empty sample replaces the previous set. Device deletion cascades to the sample.
+
+For the existing authenticated K1 container inventory, the Hub joins the current observation to rows already
+returned for that device by exact full container ID. The Hub receipt time makes it current through 90 seconds
+after receipt. The Hub treats a saved receipt time in its apparent future as unavailable. An expired or missing
+observation and an inventory row without a matching reading each give null for `Container.use`. The published `at` remains the daemon's sample time. This change adds no
+history, K1 root, log access, provider operation, or K10 permission.
+
+## R-NEW-h10containerusageadapter — Let the container GraphQL adapter read one device's current observation
+
+Operator, 2026-12-11, approval relayed by the Hosting redesign orchestrator (H10, HOST-018, CON-001).
+K3 allows the `containers` GraphQL adapter to call only `metrics::current_container_usage(db, device, now)`
+after the existing authorized Docker inventory succeeds, when it returned rows and the client selects
+`Container.use`. Join the result to the existing rows by exact full container ID. Metrics owns its store
+and enforces the existing Hub receipt-time freshness bound. The listed K3 edge is for this interface only.
+It adds no K1 root, new credential scope, history, or log-follow access.
+
 ## R-829 — Paid hubs start as containers, and Cloudflare sends the automated emails (OD-OFR37, OD-OFR47)
 
 Operator, 2026-12-11, first-hand in a side chat of the operator's session "Paid plan launch setup"; each question was

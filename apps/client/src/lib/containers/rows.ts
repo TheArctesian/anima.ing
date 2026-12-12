@@ -21,6 +21,7 @@ export interface ContainerRow {
   readonly status: string;
   readonly ports: string;
   readonly reportedPorts: readonly string[];
+  readonly usage?: Container['usage'];
   readonly service: string;
   /** HOST-021: `null` until the operator asked the hub to look for newer images. */
   readonly update: UpdateMark | null;
@@ -107,6 +108,7 @@ function row(container: Container, updates: ReadonlyMap<string, ImageUpdate>): C
     status: container.status,
     ports: container.ports.join(', '),
     reportedPorts: container.ports,
+    usage: container.usage,
     service: container.composeService ?? '',
     update: update === undefined ? null : updateMark(update),
   };
