@@ -13,24 +13,30 @@ use uuid::Uuid;
 use super::{Daemons, PVE_01, cpu_batch, pushing_now};
 
 mod identity;
+mod retention;
 
 fn device() -> DeviceId {
     PVE_01.parse().unwrap()
 }
 
 async fn configured(pool: &PgPool, start: DateTime<Utc>) -> Uuid {
+    configured_kind(pool, ("cpu_percent", start)).await
+}
+
+async fn configured_kind(pool: &PgPool, (kind, start): (&str, DateTime<Utc>)) -> Uuid {
     let generation = Uuid::new_v4();
     sqlx::query(
         "INSERT INTO metrics.threshold_sources
             (device_id, kind, generation, device_generation, enrollment_generation,
              profile, enabled_at, clock_floor)
-         SELECT d.id, 'cpu_percent', $2, d.threshold_source_generation,
+         SELECT d.id, $4, $2, d.threshold_source_generation,
                 a.threshold_enrollment_generation, 'disposable', $3, $3
            FROM devices.devices d JOIN metrics.daemons a ON a.device_id = d.id WHERE d.id = $1",
     )
     .bind(device())
     .bind(generation)
     .bind(start)
+    .bind(kind)
     .execute(pool)
     .await
     .unwrap();
@@ -75,10 +81,10 @@ async fn k8_threshold_seals_only_exact_ten_second_endpoints(pool: PgPool) {
         daemons.clock.advance(TimeDelta::seconds(10));
         let at = start + TimeDelta::seconds(10 * slot);
         // One missing point in the middle minute, and one unavailable slot from the future.
-        if slot != 8 {
-            push(&daemons, &token, at, 75.0).await;
-        } else {
+        if slot == 8 {
             push(&daemons, &token, at + TimeDelta::seconds(10), 100.0).await;
+        } else {
+            push(&daemons, &token, at, 75.0).await;
         }
     }
     let end = start + TimeDelta::minutes(3);
@@ -97,7 +103,18 @@ async fn k8_threshold_seals_only_exact_ten_second_endpoints(pool: PgPool) {
         observed.minute_sums,
         [Some(4_500_000), None, Some(4_500_000)]
     );
-    push(&daemons, &token, start + TimeDelta::seconds(80), 100.0).await;
+    let late = start + TimeDelta::seconds(80);
+    push(&daemons, &token, late, 100.0).await;
+    let graphed: f64 = sqlx::query_scalar(
+        "SELECT sample.value FROM metrics.samples AS sample JOIN metrics.series AS series ON sample.series_id = series.id
+         WHERE series.device_id = $1 AND series.kind = 'cpu_percent' AND sample.at = $2",
+    )
+    .bind(device())
+    .bind(late)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert!((graphed - 100.0).abs() < f64::EPSILON);
     assert_eq!(
         sealed(&pool, generation, end + TimeDelta::seconds(20)).await,
         Some(observed)

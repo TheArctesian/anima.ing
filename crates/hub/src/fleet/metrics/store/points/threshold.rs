@@ -94,13 +94,13 @@ pub(in crate::fleet::metrics) async fn admit(
     if kinds.is_empty() {
         return Ok(());
     }
-    sqlx::query(
+    let eligible: Vec<Uuid> = sqlx::query_scalar(
         "WITH eligible AS (
             UPDATE metrics.threshold_sources SET clock_floor = $4
             WHERE device_id = $1 AND device_generation = $2 AND enrollment_generation = $3
               AND clock_floor <= $4
             RETURNING generation, kind, enabled_at, sealed_through
-         )
+         ), admitted AS (
          INSERT INTO metrics.threshold_slots (generation, endpoint, received_at, value)
          SELECT e.generation, p.at, $4, p.value
          FROM eligible e JOIN unnest($5::text[], $6::timestamptz[], $7::int[]) p(kind, at, value)
@@ -108,7 +108,8 @@ pub(in crate::fleet::metrics) async fn admit(
          WHERE p.at <= $4 AND p.at - interval '10 seconds' >= e.enabled_at
            AND (e.sealed_through IS NULL OR p.at > e.sealed_through)
            AND $4 < date_trunc('minute', p.at - interval '1 microsecond', 'UTC') + interval '80 seconds'
-         ON CONFLICT DO NOTHING",
+         ON CONFLICT DO NOTHING
+         ) SELECT generation FROM eligible",
     )
     .bind(device)
     .bind(device_epoch)
@@ -117,9 +118,9 @@ pub(in crate::fleet::metrics) async fn admit(
     .bind(kinds)
     .bind(endpoints)
     .bind(amounts)
-    .execute(&mut *conn)
+    .fetch_all(&mut *conn)
     .await?;
-    prune(conn, device, now).await
+    prune(conn, &eligible, now).await
 }
 
 #[expect(
@@ -132,15 +133,17 @@ fn scaled(percent: f64) -> i32 {
 
 async fn prune(
     conn: &mut PgConnection,
-    device: DeviceId,
+    fenced: &[Uuid],
     now: DateTime<Utc>,
 ) -> Result<(), sqlx::Error> {
+    if fenced.is_empty() {
+        return Ok(());
+    }
     sqlx::query(
-        "DELETE FROM metrics.threshold_slots AS slot USING metrics.threshold_sources AS source
-         WHERE source.device_id = $1 AND slot.generation = source.generation
-           AND slot.endpoint <= date_trunc('minute', $2::timestamptz, 'UTC') - interval '6 minutes'",
+        "DELETE FROM metrics.threshold_slots WHERE generation = ANY($1)
+           AND endpoint <= date_trunc('minute', $2::timestamptz, 'UTC') - interval '6 minutes'",
     )
-    .bind(device)
+    .bind(fenced)
     .bind(now)
     .execute(conn)
     .await?;
@@ -252,7 +255,7 @@ async fn seal(
     if written.rows_affected() != 1 {
         return Ok(false);
     }
-    prune(conn, device, now).await?;
+    prune(conn, &[generation], now).await?;
     Ok(true)
 }
 
