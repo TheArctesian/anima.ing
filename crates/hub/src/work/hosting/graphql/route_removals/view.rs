@@ -148,7 +148,7 @@ pub(super) fn target(
 }
 
 pub(super) fn redirect_host(route: &Route) -> Option<String> {
-    url::Url::parse(route.redirect_to.as_deref()?)
+    reqwest::Url::parse(route.redirect_to.as_deref()?)
         .ok()?
         .host_str()
         .map(str::to_owned)
