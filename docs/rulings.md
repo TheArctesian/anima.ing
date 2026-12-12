@@ -8866,3 +8866,34 @@ Thus: the answer of use of the pool gives, for each hub, the price of a month of
 that makes the invoice. The site passes it on unchanged, so a browser and the application read the same price. The price
 stays out of this repository: the hub shows the figure that the answer gives. The change is in the private pool service;
 it is merged and deployed only at the operator's word. HM-D43 is decided.
+## R-831 — Scoped Hosting handoff contract
+
+The operator chose “Approve the reviewed handoff contract” on a question card in the
+coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
+[the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+An opted-in agent may prepare a typed request and read its own scoped result.
+Self-hosted execution requires the separate signed-in browser, an exact revision, a
+fresh one-use TOTP code and an atomic action receipt. Review each real executor and
+result before enabling it. Hosted execution awaits approved action-bound approval.
+
+## R-830 — Manual verification and Cloudflare provider scope
+
+The operator chose “Approve manual first and require scope evidence” on a question card
+in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
+part of [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+Build manual verification first. Enable read-only provider enrollment only after the
+security review accepts evidence of scope limited to the selected zone. An opted-in
+agent can prepare and read its own request. The operator enrolls the credential.
+Live provider changes and public route consent each require their separate approval.
+
+## R-832 — Manual Hosting ingress guidance
+
+The operator chose “Approve manual guidance and the scoped permission
+extension” in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves H116 in [the Hosting requests contract](../contracts/hosting-requests.md)
+under CON-001 after independent review. A key with the explicit domain-request
+permission can prepare and inspect guidance for its own confirmed manual
+zone. A signed-in operator confirms the exact proposal in a same-origin
+browser without a fresh TOTP. The Hub derives record guidance from its routing
+configuration. This step makes zero outbound connections and leaves DNS
+verification, public route consent and serving on their approved paths.
