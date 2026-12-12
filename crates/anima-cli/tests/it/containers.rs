@@ -3,6 +3,7 @@
 mod compose_file;
 mod details;
 mod hosting;
+mod network_inventory;
 mod source;
 
 use serde_json::{Value, json};

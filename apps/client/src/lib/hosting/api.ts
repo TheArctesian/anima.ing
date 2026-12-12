@@ -3,7 +3,7 @@ import { historyApi, type HistoryCalls } from './history/api';
 import { removalApi, type RemovalCalls } from './removal/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
 import { graphql } from '$lib/hub/generated';
-import { containersApi, type Container, type ContainerCalls, type ContainerStorage, type ImageUpdate } from '$lib/containers/api';
+import { containersApi, type Container, type ContainerCalls, type ContainerNetwork, type ContainerStorage, type ImageUpdate } from '$lib/containers/api';
 import type { HostingMachinesQuery, MetricsSource } from '$lib/hub/generated/graphql';
 import type { BarReadings } from '$lib/metrics/bars/bars';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -57,6 +57,7 @@ export interface HostingCalls {
   containers(machineId: string): Promise<HubResult<readonly Container[]>>;
   /** HOST-021: whether a newer image exists for each container of one machine. */
   updates(machineId: string): Promise<HubResult<readonly ImageUpdate[]>>;
+  networks(machineId: string): Promise<HubResult<readonly ContainerNetwork[]>>;
   /** HOST-001 and HOST-017: the log and the details of the containers of one machine. */
   machine(machineId: string): Pick<ContainerCalls, 'log' | 'detail'>;
   /** HOST-020 and HSE-015: the images and the volumes of one machine, with their sizes. */
@@ -84,6 +85,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     },
     containers: (machineId) => containersApi(hub, machineId).list(),
     updates: (machineId) => containersApi(hub, machineId).updates(),
+    networks: (machineId) => containersApi(hub, machineId).networks(),
     machine: (machineId) => containersApi(hub, machineId),
     storage: (machineId) => containersApi(hub, machineId).storage(),
   };

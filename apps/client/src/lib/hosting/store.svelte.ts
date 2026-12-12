@@ -58,6 +58,10 @@ export class HostingStore {
     return this.calls.storage(machineId);
   }
 
+  networks(machineId: string): ReturnType<HostingCalls['networks']> {
+    return this.calls.networks(machineId);
+  }
+
   applied(id: string): void {
     if (this.places.some((place) => place.id === id)) void this.refreshMachine(id);
   }
@@ -88,9 +92,11 @@ export class HostingStore {
 
   /** HOST-021: asks the hub for newer images on each machine that answered. Anima updates nothing. */
   async checkUpdates(): Promise<void> {
+    if (this.updatesStatus === 'loading') return;
     const generation = this.#generation;
+    const selected = this.machine;
     this.updatesStatus = 'loading';
-    const ready = this.places.filter((place) => place.status === 'ready');
+    const ready = this.places.filter((place) => place.status === 'ready' && (selected === '' || place.id === selected));
     const answers = await Promise.all(ready.map(async (place) => ({ id: place.id, result: await this.calls.updates(place.id) })));
     if (generation !== this.#generation) return;
     // An old answer beside a failure would read as the answer of this try, so a machine that failed loses its marks.

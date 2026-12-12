@@ -67,7 +67,7 @@ const history: HostingCalls['history'] = { work: () => Promise.resolve(ok(WORK))
 
 /** The calls of the device tab over the fake calls of one device: its containers, newer images, log and details. */
 export function deviceHosting(calls: FakeCalls): HostingCalls {
-  return { actions, apply, removal, history, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, storage: () => calls.storage() };
+  return { actions, apply, removal, history, machines: () => Promise.resolve(ok([])), containers: () => calls.list(), updates: () => calls.updates(), machine: () => calls, networks: () => calls.networks(), storage: () => calls.storage() };
 }
 
 export interface FakeHosting extends HostingCalls {
@@ -106,6 +106,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
       fake.logMachines.push(id);
       return fake.logs;
     },
+    networks: () => fake.logs.networks(),
     updates: (id) => {
       fake.updatesAsked.push(id);
       return Promise.resolve(ok(updates));

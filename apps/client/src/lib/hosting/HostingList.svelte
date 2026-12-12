@@ -35,7 +35,7 @@
     if (row.newer === null) return '';
     if (row.newer > 0) return 'Newer image';
     if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
-    return row.containers.every((container) => container.update?.words === 'Up to date') ? 'Up to date' : 'Not known';
+    return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
   }
 </script>
 
