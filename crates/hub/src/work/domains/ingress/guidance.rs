@@ -1,4 +1,4 @@
-use std::{net::IpAddr, path::Path};
+use std::{fmt::Write as _, net::IpAddr, path::Path};
 
 use sha2::{Digest, Sha256};
 
@@ -31,10 +31,11 @@ impl Guidance {
         text(&mut hash, zone.as_bytes());
         text(&mut hash, config.listen.to_string().as_bytes());
         listener(&mut hash, routes.socket.as_deref(), routes.proxy_uid);
-        Self {
-            target,
-            digest: format!("{:x}", hash.finalize()),
+        let mut digest = String::with_capacity(64);
+        for byte in hash.finalize() {
+            let _ = write!(digest, "{byte:02x}");
         }
+        Self { target, digest }
     }
 }
 
