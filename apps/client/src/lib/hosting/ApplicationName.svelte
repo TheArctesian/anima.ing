@@ -56,6 +56,7 @@
 
   /* The mark is a word with a border that repeats it (MAT-005). */
   .mark {
+    display: inline-block;
     margin-inline-start: var(--space-2);
     padding: 0 var(--space-2);
     border: var(--border-thin) solid var(--border-subtle);
