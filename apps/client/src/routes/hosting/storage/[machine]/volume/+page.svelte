@@ -5,6 +5,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import { volumeDetailApi, volumeEvidence, type ObservedVolume } from '$lib/hosting/storage/api';
   import { useHub } from '$lib/hub/context';
+  import { needsNewerHub } from '$lib/hub/hub';
   import ErrorState from '$lib/states/ErrorState.svelte';
 
   const detail = volumeDetailApi(useHub());
@@ -12,6 +13,7 @@
   const name = $derived(page.url.searchParams.get('volume') ?? '');
   let volume = $state<ObservedVolume | null>(null);
   let problem = $state('');
+  let requiresUpdate = $state(false);
   let busy = $state(true);
   let request = $state(0);
 
@@ -24,6 +26,7 @@
     const result = await detail(deviceId);
     if (signal.aborted) return;
     if (result.ok) volume = result.value.containerStorage.volumes.find((row) => row.name === selected) ?? null;
+    else if (needsNewerHub(result.error)) requiresUpdate = true;
     else problem = result.error.message;
     busy = false;
   }
@@ -33,6 +36,7 @@
     const abort = new AbortController();
     volume = null;
     problem = '';
+    requiresUpdate = false;
     busy = true;
     void load(machine, name, abort.signal);
     return () => abort.abort();
@@ -55,6 +59,8 @@
 
   {#if busy}
     <p role="status">Reading the volume…</p>
+  {:else if requiresUpdate}
+    <p>Update the Hub to read volume details and consumer identities. Machine totals are still available in Storage.</p>
   {:else if problem !== ''}
     <ErrorState message={problem} onRetry={refresh} />
   {:else if volume === null}

@@ -23,9 +23,9 @@ export class VolumeStore {
 
   #generation = 0;
 
-  constructor(private readonly calls: Pick<HostingCalls, 'machines' | 'storage'>) {}
+  constructor(private readonly calls: Pick<HostingCalls, 'machines' | 'containers' | 'storage'>) {}
 
-  /** Reads the machines, then the storage observation of each. An answer to an earlier read is dropped. */
+  /** Reads the machines, then the volumes and the containers of each at the same time. An answer to an earlier read is dropped. */
   async load(): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
@@ -40,15 +40,16 @@ export class VolumeStore {
     this.status = 'ready';
     this.readAt = Date.now();
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
-    this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', volumes: [], images: [], usage: [] }));
+    this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', volumes: [], images: [], usage: [], containers: [] }));
     await Promise.all(machines.value.map((machine) => this.#read(machine.id, generation)));
   }
 
   async #read(id: string, generation: number): Promise<void> {
-    const storage = await this.calls.storage(id);
+    const [storage, containers] = await Promise.all([this.calls.storage(id), this.calls.containers(id)]);
     if (generation !== this.#generation) return;
+    // Container names may supply display labels for the overview. Volume details read stable identities separately.
     const change: Partial<VolumePlace> = storage.ok
-      ? { status: 'ready', volumes: storage.value.volumes, images: storage.value.images, usage: storage.value.usage }
+      ? { status: 'ready', volumes: storage.value.volumes, images: storage.value.images, usage: storage.value.usage, containers: containers.ok ? containers.value : [] }
       : { status: 'failed', problem: storage.error.message };
     this.places = this.places.map((place) => (place.id === id ? { ...place, ...change } : place));
   }

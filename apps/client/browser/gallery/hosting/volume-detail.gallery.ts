@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
@@ -57,6 +57,23 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
       await expect(detail.getByText('Reported unused', { exact: true })).toBeVisible();
       await expect(detail.getByText('No consumer identified in this read.')).toBeVisible();
       await page.screenshot({ path: `${FOLDER}${mode.folder}/unused.png` });
+
+      if (mode.width === 1280) await verifyOlderHub(page, detail);
     });
   });
+}
+
+async function verifyOlderHub(page: Page, detail: Locator): Promise<void> {
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    const wire = route.request().postDataJSON() as { query: string };
+    if (getOperationAST(parse(wire.query))?.name?.value !== 'HostingVolumeDetail') {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({ json: { errors: [{ message: 'Unknown field "observedConsumers" on type "ContainerVolume".' }] } });
+  });
+  await detail.getByRole('button', { name: 'Refresh' }).click();
+  await expect(detail.getByText('Update the Hub to read volume details and consumer identities.', { exact: false })).toBeVisible();
+  await detail.getByRole('link', { name: 'Back to Storage' }).click();
+  await expect(page.getByRole('link', { name: 'old-data' })).toBeVisible();
 }

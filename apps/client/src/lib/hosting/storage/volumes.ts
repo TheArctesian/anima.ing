@@ -1,4 +1,4 @@
-import type { ContainerStorage, ContainerVolume } from '$lib/containers/api';
+import type { Container, ContainerStorage, ContainerVolume } from '$lib/containers/api';
 import type { Tone } from '$lib/containers/rows';
 import { usedBy } from '$lib/containers/storage/rows';
 import { statusLabel } from '$lib/devices/card/card';
@@ -34,6 +34,7 @@ export interface VolumePlace extends Machine {
   readonly images: readonly ContainerStorage['images'][number][];
   /** Docker's own usage totals and reclaimable estimates (HOST-020, H104). */
   readonly usage: readonly ContainerStorage['usage'][number][];
+  readonly containers: readonly Container[];
 }
 
 /** One volume (HSE-015): its name, what uses it and its size as Docker writes it. */
@@ -115,8 +116,10 @@ function sizeBytes(size: string): number | null {
 
 function volumeRow(place: VolumePlace, volume: ContainerVolume): VolumeRow {
   const names = [...new Set(volume.containers)];
+  const labels = [...new Set(names.map((name) => place.containers.find((container) => container.name === name)?.composeProject ?? name))];
   const count = volume.containerCount;
-  const used = count != null && count < names.length ? 'Reports disagree' : usedBy(count, names);
+  const labelCount = count == null ? null : labels.length + Math.max(count - names.length, 0);
+  const used = count != null && count < names.length ? 'Reports disagree' : usedBy(labelCount, labels);
   return { key: `${place.id}/${volume.name}`, name: volume.name, usedBy: used, size: volume.size, driver: volume.driver === 'local' ? '' : volume.driver, unused: reportedUnused(volume) };
 }
 

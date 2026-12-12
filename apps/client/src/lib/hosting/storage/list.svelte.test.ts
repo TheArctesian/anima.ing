@@ -32,15 +32,15 @@ async function open(machineDetail = false): Promise<VolumeStore> {
 const text = (selector: string) => [...document.querySelectorAll(selector)].map((each) => each.textContent.replace(/\s+/g, ' ').trim());
 const cells = () => [...document.querySelectorAll('tbody tr:not(.group)')].map((row) => [...row.children].map((cell) => cell.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
 
-it('HSE-015: reads the volumes of each machine and shows one group for each, with the observed names of the containers that use it and a mark on a volume that nothing uses', async () => {
+it('HSE-015: reads the volumes of each machine and shows one group for each, with Compose display names where available and a mark on a volume that nothing uses', async () => {
   await open();
   expect(calls.storageAsked.toSorted()).toEqual(['m-mini', 'm-nas', 'm-pop']);
-  expect(calls.containersAsked).toEqual([]);
+  expect(calls.containersAsked.toSorted()).toEqual(['m-mini', 'm-nas', 'm-pop']);
   expect(text('tr.group th .name')).toEqual(['mini', 'nas', 'pop-os']);
   expect(text('tr.group th .summary')).toEqual(['Down', 'Up', '1 volume, 1 not used', 'Up', '3 volumes, 1 not used']);
   expect(cells()).toEqual([
     'samba-shares | Not used | 0B',
-    'immich_pgdata | immich-server, immich-redis | 1.2GB',
+    'immich_pgdata | immich | 1.2GB',
     'old-photos | Not used | 38.4GB',
     'watchtower-cache Driver nfs | watchtower | 12kB',
   ]);
