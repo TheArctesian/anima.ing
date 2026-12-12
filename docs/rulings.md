@@ -8819,3 +8819,21 @@ write. OFR-069 names Cloudflare as the email supplier on the Privacy page. Not d
 such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.ing` as they are, is proposed. Not checked:
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
+
+## R-NEW-hostingvolumeids — Docker volume consumer identifiers from the storage read
+
+Hosting coordinating session, 2026-12-11. The programme approved this read projection
+after independent contract review for H105 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+CON-001, CMD-030, H104, H79.
+
+1. K1 adds `ContainerVolume.observedConsumers: [ContainerVolumeConsumer!]!`. Each
+   `ContainerVolumeConsumer` has `containerId: String!` and `name: String!`. The existing
+   `containerStorage(deviceId: ID!)` caller authority and the existing volume fields carry over.
+2. The full Docker ID and name come from the same fixed `docker ps -a --no-trunc` row that
+   associates the volume by exact reported mount name. An absent, abbreviated, malformed or
+   ambiguous ID contributes no identified consumer. A later name lookup gives no association.
+3. The identified consumers and Docker's nullable reference count remain separate observations.
+   Their discrepancies are visible in the clients. A zero count with no observed name means
+   Docker reported unused during the read. The storage read is sequential and confers no deletion authority.
+4. The ordinary projection exposes no path, mount destination or configuration. Existing
+   operator-authorized container Details is the separate source for protected mounts.
