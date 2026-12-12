@@ -76,7 +76,7 @@ async fn h106_cli_and_mcp_preview_selected_scope_without_queueing_cleanup() {
     let reads: Vec<_> = hub
         .seen()
         .into_iter()
-        .filter(|seen| seen.operation != "Me")
+        .filter(|seen| !matches!(seen.operation.as_str(), "Me" | "KeyPermissions"))
         .collect();
     assert_eq!(reads.len(), 2);
     for read in reads {
