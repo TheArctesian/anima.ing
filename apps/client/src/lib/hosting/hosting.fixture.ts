@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { container, fakeCalls, type FakeCalls } from '$lib/containers/containers.fixture';
 import type { Container, ContainerStorage, ContainerVolume, ImageUpdate } from '$lib/containers/api';
 import type { HubResult } from '$lib/hub/hub';
@@ -55,6 +56,7 @@ const apply: HostingCalls['apply'] = {
 };
 
 const removal: HostingCalls['removal'] = {
+  submissions: new SvelteMap(),
   review: () => Promise.resolve(ok({
     containers: [{ id: 'a'.repeat(64), name: 'immich-server', observedImage: 'ghcr.io/anima-fixture/immich:1' }],
     routeReferences: [{ id: 'route-1', name: 'photos.example.test' }],
@@ -99,7 +101,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
   const fake: FakeHosting = {
     actions,
     apply,
-    removal: { ...removal },
+    removal: { ...removal, submissions: new SvelteMap() },
     history,
     adopted,
     containersAsked: [],

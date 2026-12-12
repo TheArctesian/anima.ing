@@ -1,3 +1,4 @@
+import { SvelteMap } from 'svelte/reactivity';
 import { graphql } from '$lib/hub/generated';
 import type { ApplicationRemoveInput, HostingRemovalStatusQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -34,8 +35,16 @@ const ROUTES = graphql(`
 
 export type RemovalStatus = NonNullable<HostingRemovalStatusQuery['applicationRemove']>;
 
+export type RemovalTarget = Pick<RemovalStatus, 'applicationId' | 'deviceId' | 'volumes' | 'images'>;
+export type RemovalSubmission =
+  | { readonly kind: 'sending'; readonly target: RemovalTarget }
+  | { readonly kind: 'unverified'; readonly target: RemovalTarget; readonly notice: string }
+  | { readonly kind: 'known'; readonly target: RemovalTarget; readonly receipt: RemovalStatus };
+
 /** Task H6 (K10 Section 6.4.8): the hub queues the removal of an application that Anima installed. */
 export interface RemovalCalls {
+  /** This Hub client session's current attempts, by the application ID the mutation accepts. */
+  readonly submissions: Map<string, RemovalSubmission>;
   review(deviceId: string, applicationId: string): Promise<HubResult<RemovalPlan>>;
   queue(input: ApplicationRemoveInput): Promise<HubResult<RemovalStatus>>;
   status(id: string): Promise<HubResult<RemovalStatus | null>>;
@@ -43,6 +52,7 @@ export interface RemovalCalls {
 
 export function removalApi(hub: Pick<Hub, 'request'>): RemovalCalls {
   return {
+    submissions: new SvelteMap(),
     review: async (deviceId, applicationId) => {
       const members = await hub.request(MEMBERS, { deviceId });
       if (!members.ok) return members;

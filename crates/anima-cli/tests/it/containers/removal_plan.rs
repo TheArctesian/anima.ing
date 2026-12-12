@@ -79,7 +79,7 @@ async fn h88_cli_and_read_only_mcp_only_report_exact_scoped_removal_evidence() {
 
     for request in hub.seen() {
         match request.operation.as_str() {
-            "Me" => {}
+            "Me" | "KeyPermissions" => {}
             "RemovalPlanMembers" => {
                 assert_eq!(request.variables, json!({ "deviceId": DEVICE }));
                 assert_selection(

@@ -88,6 +88,30 @@ it('HSE-026: an application that Anima did not install says how to remove it and
   expect(hosting.storageAsked).toEqual([]);
 });
 
+it.each([
+  { id: '' },
+  { id: '  ' },
+  { volumes: true },
+  { images: true },
+])('H88 leaves an invalid initial receipt unresolved (%j)', async (changed) => {
+  const hosting = fakeHosting();
+  const queue = vi.spyOn(hosting.removal, 'queue').mockResolvedValue({
+    ok: true,
+    value: { id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'queued', reason: null, volumes: false, images: false, removed: null, ...changed },
+  });
+  const status = vi.spyOn(hosting.removal, 'status');
+  mounted = mount(RemoveApplication, { target: document.body, props: { store: new HostingStore(hosting), machineId: 'm-pop', machineName: 'pop-os', row: immich('app-1') } });
+  button('Remove').click();
+  await settle();
+  typeName();
+  button('Remove immich').click();
+  await settle();
+  expect(document.body.textContent).toContain('The returned receipt did not match this removal request.');
+  expect([...document.querySelectorAll('[role=dialog] button')].some((element) => element.textContent.trim() === 'Remove immich')).toBe(false);
+  expect(queue).toHaveBeenCalledTimes(1);
+  expect(status).not.toHaveBeenCalled();
+});
+
 it('H88 re-reads an existing exact receipt, then preserves the reported counts until Close', async () => {
   vi.useFakeTimers();
   const hosting = fakeHosting();
@@ -96,6 +120,10 @@ it('H88 re-reads an existing exact receipt, then preserves the reported counts u
     .mockResolvedValueOnce({
       ok: true,
       value: { id: 'wrong-receipt', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: false, images: false, removed: null },
+    })
+    .mockResolvedValueOnce({
+      ok: true,
+      value: { id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: true, images: true, removed: null },
     });
   mounted = mount(RemoveApplication, { target: document.body, props: { store: new HostingStore(hosting), machineId: 'm-pop', machineName: 'pop-os', row: immich('app-1') } });
   button('Remove').click();
@@ -103,13 +131,22 @@ it('H88 re-reads an existing exact receipt, then preserves the reported counts u
   typeName();
   button('Remove immich').click();
   await settle();
+  button('Close').click();
+  await settle();
+  button('Remove').click();
+  await settle();
+  expect(document.body.textContent).toContain('removal-1');
+  expect(queue).toHaveBeenCalledTimes(1);
   await vi.advanceTimersByTimeAsync(2500);
   await settle();
   expect(document.body.textContent).toContain('The latest state of this receipt is unavailable.');
   expect(document.body.textContent).not.toContain('wrong-receipt');
   button('Check again').click();
   await settle();
-  expect(status.mock.calls).toEqual([['removal-1'], ['removal-1']]);
+  expect(document.body.textContent).toContain('The latest state of this receipt is unavailable.');
+  button('Check again').click();
+  await settle();
+  expect(status.mock.calls).toEqual([['removal-1'], ['removal-1'], ['removal-1']]);
   expect(queue).toHaveBeenCalledExactlyOnceWith({ applicationId: 'app-1', volumes: false, images: false });
   expect(document.body.textContent).toContain('Removed 2 containers, 1 network.');
   expect(hosting.containersAsked).toEqual([]);
@@ -118,7 +155,7 @@ it('H88 re-reads an existing exact receipt, then preserves the reported counts u
   expect(hosting.containersAsked).toEqual(['m-pop']);
 });
 
-it('H88 leaves an unacknowledged submission unresolved without queueing it again', async () => {
+it('H88 retains an unacknowledged submission when the same application is reopened on another machine', async () => {
   const hosting = fakeHosting();
   const queue = vi.spyOn(hosting.removal, 'queue')
     .mockResolvedValue({ ok: false, error: { code: 'unreachable', message: 'No response.' } });
@@ -130,9 +167,14 @@ it('H88 leaves an unacknowledged submission unresolved without queueing it again
   button('Remove immich').click();
   await settle();
   expect(document.body.textContent).toContain('Check application History before submitting another removal.');
-  expect(button('Remove immich').getAttribute('aria-disabled')).toBe('true');
-  button('Remove immich').click();
+  button('Close').click();
   await settle();
+  await unmount(mounted);
+  mounted = mount(RemoveApplication, { target: document.body, props: { store: new HostingStore(hosting), machineId: 'm-other', machineName: 'other', row: immich('app-1') } });
+  button('Remove').click();
+  await settle();
+  expect(document.body.textContent).toContain('Check application History before submitting another removal.');
+  expect([...document.querySelectorAll('[role=dialog] button')].some((element) => element.textContent.trim() === 'Remove immich')).toBe(false);
   expect(queue).toHaveBeenCalledTimes(1);
   expect(status).not.toHaveBeenCalled();
 });

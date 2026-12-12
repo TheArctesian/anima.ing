@@ -1314,8 +1314,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figure>
 <div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm-title">
-  <h2 id="rm-title">Remove Tracks from nas</h2>
-  <p>Anima installed Tracks on nas. Review the observed impact. The Hub uses the application’s current machine when you confirm.</p>
+  <h2 id="rm-title">Remove Tracks</h2>
+  <p>Observed on <strong>nas</strong>.</p>
   <dl aria-label="Removal impact">
     <dt>Containers and networks</dt>
     <dd>The application's containers, project networks and application files are removed.</dd>
@@ -1326,6 +1326,8 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <dt>Volumes, bind data and images</dt>
     <dd>Volumes, bind data, retained copies and images stay by default. Exact purge ownership is unknown.</dd>
   </dl>
+  <h3>Operator submission</h3>
+  <p>The Hub resolves the current machine when submission starts.</p>
   <label class="opt"><input type="checkbox"> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
   <label class="opt"><input type="checkbox"> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
   <label style="display: grid; gap: var(--space-2)">Type Tracks to remove it
@@ -1333,12 +1335,12 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <div class="foot"><button class="btn" type="button">Cancel</button><button class="btn go" type="button">Remove Tracks</button></div>
 </div>
 </div>
-<figcaption>Frame 11, dark: Remove of an application that Anima installed (HSE-026, task H59, R-453), from Remove on its row in Frame 1. It opens over the list; the frame draws the dialog alone. It shows the observed container IDs and image references for the exact managed application and machine, plus the matching route references. Exact purge ownership is unknown. Volumes, bind data, retained copies and images stay by default. The operator types the application name; each purge option is separate. The machine still refuses data purge unless its local permission is on. The receipt retains the machine’s reported counts and lets the operator read an unavailable status again. The names and the machine are examples.</figcaption>
+<figcaption>Frame 11, dark: Remove of an application that Anima installed (HSE-026, task H59, R-453), from Remove on its row in Frame 1. It opens over the list; the frame draws the dialog alone. It shows the observed container IDs and image references for the exact managed application and machine, plus the matching route references. Exact purge ownership is unknown. Volumes, bind data, retained copies and images stay by default. The operator types the application name; each purge option is separate. The machine still refuses data purge unless its local permission is on. The operator submission resolves the current machine at the Hub independently of the observed plan. The dialog restores an ongoing receipt on reopen and lets the operator read unavailable status again. An unverified submission stays unresolved on reopen. The names and the machine are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm2-title">
-  <h2 id="rm2-title">Remove watchtower from nas</h2>
+  <h2 id="rm2-title">Remove watchtower</h2>
   <p>Anima did not install watchtower, so Anima cannot remove it. Nothing is removed from here.</p>
   <dl class="loss">
     <dt>To remove it</dt><dd>On nas, stop and remove it with the program that started it, for example <code>docker compose down</code> in its project folder. Its volumes stay unless you name them.</dd>

@@ -95,10 +95,11 @@ for (const mode of modes) {
     await page.goto(`${HUB_ORIGIN}/hosting`);
     const row = page.locator(`tr[data-selection-id="${APP}"]`);
     await row.getByRole('button', { name: 'Remove tracks' }).press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Remove tracks from atlas' });
+    const dialog = page.getByRole('dialog', { name: 'Remove tracks' });
     await expect(dialog).toContainText('tracks.example.test');
     await expect(dialog).toContainText(ROUTE);
     await expect(dialog).toContainText('Exact purge ownership is unknown');
+    await expect(dialog).toContainText('The Hub resolves the current machine when submission starts.');
     await expect(dialog).not.toContainText(CANARY);
     await expect(dialog.getByRole('checkbox', { name: /also delete/i })).not.toBeChecked();
     await expect(dialog.getByRole('checkbox', { name: /also remove its images/i })).not.toBeChecked();
