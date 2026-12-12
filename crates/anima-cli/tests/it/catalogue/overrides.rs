@@ -1,5 +1,6 @@
 //! The shipped CLI and stdio MCP run the same inert proposal and scoped receipt.
 
+use graphql_parser::query::{Definition, parse_query};
 use serde_json::{Value, json};
 
 use super::anima;
@@ -72,6 +73,28 @@ async fn h75_cli_and_mcp_submit_and_follow_the_same_typed_proposal() {
             "CatalogueOverridePrepare",
             "CatalogueOverrideReceipt",
         ]
+    );
+    for call in results
+        .iter()
+        .filter(|call| call.operation.starts_with("CatalogueOverride"))
+    {
+        let document = parse_query::<String>(&call.query).expect("K1 document parses");
+        let operations = document
+            .definitions
+            .iter()
+            .filter(|definition| matches!(definition, Definition::Operation(_)));
+        assert_eq!(
+            operations.count(),
+            1,
+            "{} must send only its own operation",
+            call.operation
+        );
+    }
+    let changes = json!([{"slot":"local-port","value":{"publishedPort":41001}}]);
+    assert_eq!(results[0].variables["input"]["changes"], changes);
+    assert_eq!(
+        results[1].variables["input"]["proposal"]["changes"],
+        changes
     );
     assert_eq!(results[0].variables, results[5].variables);
     assert_eq!(results[1].variables, results[6].variables);
