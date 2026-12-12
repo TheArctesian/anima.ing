@@ -53,10 +53,10 @@ impl ThreadOffer {
 pub(super) async fn claim(
     state: &DaemonState,
     holder: Holder,
-    (body, name): (Value, &str),
+    item: (Value, &str, Option<&daemon_core::device_key::KeyId>),
     request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
 ) -> Response {
-    issue(state, holder, (body, name), request)
+    issue(state, holder, item, request)
         .await
         .unwrap_or_else(|error| remote_threads::response(&error))
 }
@@ -64,7 +64,7 @@ pub(super) async fn claim(
 async fn issue(
     state: &DaemonState,
     holder: Holder,
-    (body, name): (Value, &str),
+    (body, name, configuration): (Value, &str, Option<&daemon_core::device_key::KeyId>),
     (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -91,6 +91,8 @@ async fn issue(
     }
     let candidate = offer_thread(&mut tx, &holder, (&base, &offer), at).await?;
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
+    let configuration_v1 =
+        super::configuration::capable(&mut tx, holder.device, configuration).await?;
     let regular = if offer.runner_only(&base) {
         Claimed::Nothing
     } else {
@@ -106,6 +108,7 @@ async fn issue(
                     threads_on: offer.threads == Some(Switch::On),
                     model_policy: policy,
                     confirmed_device: true,
+                    configuration_v1,
                 },
             ),
         )

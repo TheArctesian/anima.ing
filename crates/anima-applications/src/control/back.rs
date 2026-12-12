@@ -29,7 +29,7 @@ const KEPT_ENVIRONMENT_BYTES: u64 = anima_applications_wire::MAX_ENVIRONMENT_BYT
 pub(super) fn run(
     (ready, application): (&Ready, &str),
     stream: &mut UnixStream,
-    deadline: Instant,
+    (deadline, configuration): (Instant, bool),
     authorized: impl Fn() -> bool,
 ) -> Reply {
     let paths = ready.paths();
@@ -75,20 +75,31 @@ pub(super) fn run(
         planned.final_form_sha256
     );
     let report = executor.run_while(&planned.plan, deadline, permitted);
-    drop(executor);
     if let Some(failure) = report.failed {
         return failed(failure.fault);
     }
     let project = project_of(application);
+    let recorded = configuration
+        .then(|| super::configuration::recorded(executor.store(), &folders, &project))
+        .flatten();
+    drop(executor);
     let health = health::waited(
         (paths, stream),
         (&planned.services, &project, &folders.files()),
         deadline,
         authorized,
     );
-    Reply::WentBack {
-        health,
-        data_not_restored: planned.holds_volumes,
+    if configuration {
+        Reply::WentBackWithConfigurationV1 {
+            health,
+            data_not_restored: planned.holds_volumes,
+            configuration: recorded,
+        }
+    } else {
+        Reply::WentBack {
+            health,
+            data_not_restored: planned.holds_volumes,
+        }
     }
 }
 

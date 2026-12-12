@@ -42,6 +42,7 @@ pub(crate) struct Dispatch {
     pub threads_on: bool,
     pub model_policy: Option<super::ModelPolicy>,
     pub confirmed_device: bool,
+    pub configuration_v1: bool,
 }
 
 /// Places work in the caller's authenticated claim transaction.
@@ -63,8 +64,12 @@ pub(crate) async fn claim_in(
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
     if hosting::can_take(claim)
-        && let Some(host) =
-            hosting::claim_next(conn, (&machine, slots.mutation, claim), (client, now)).await?
+        && let Some(host) = hosting::claim_next(
+            conn,
+            (&machine, slots.mutation, claim, dispatch.configuration_v1),
+            (client, now),
+        )
+        .await?
     {
         return Ok(host);
     }

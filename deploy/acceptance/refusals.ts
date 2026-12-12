@@ -160,10 +160,12 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "catalogueOverridePlan",
   "prepareCatalogueOverride",
   "catalogueOverrideRequest",
+  "managedApplicationConfig",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
   "applicationHistorySummary",
+  "managedApplicationConfig",
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",

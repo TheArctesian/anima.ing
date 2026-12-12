@@ -30,6 +30,9 @@ pub struct CreateArgs {
     /// One application UUID, machine UUID and expiry, joined by slashes. Repeat up to eight times.
     #[arg(long, value_name = "APP/DEVICE/RFC3339", value_parser = history_scope)]
     history_scope: Vec<HistoryScope>,
+    /// Grant one exact configuration tuple with a Login or Browser credential. Repeat up to eight times.
+    #[arg(long, value_name = "APP/DEVICE/RFC3339", value_parser = history_scope)]
+    configuration_scope: Vec<HistoryScope>,
     /// When the key stops working: a number of days (90d) or a time (2027-01-31T00:00:00Z),
     /// at most a year from now.
     #[arg(long)]
@@ -53,6 +56,7 @@ enum PermissionArg {
     HostingRouteRemovalRequest,
     ApplicationHistory,
     CatalogueOverrideRequest,
+    ApplicationConfiguration,
 }
 
 #[derive(Clone, Debug)]
@@ -118,6 +122,16 @@ impl CreateArgs {
                     })
                     .collect()
             }),
+            application_configuration: (!self.configuration_scope.is_empty()).then(|| {
+                self.configuration_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationConfigurationScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
             expires_at,
         };
         let created = hub
@@ -176,6 +190,7 @@ impl PermissionArg {
             }
             Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
             Self::CatalogueOverrideRequest => key_create::KeyPermission::CATALOGUE_OVERRIDE_REQUEST,
+            Self::ApplicationConfiguration => key_create::KeyPermission::APPLICATION_CONFIGURATION,
         }
     }
 }

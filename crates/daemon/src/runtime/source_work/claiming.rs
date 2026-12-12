@@ -79,7 +79,12 @@ pub(super) async fn poll(
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
-    let answer = hub.claim_work(&token, &claim).await;
+    let configuration = supported
+        .iter()
+        .any(|kind| matches!(kind, WorkType::ApplicationApply | WorkType::ApplicationBack));
+    let answer = hub
+        .claim_work_with_configuration(&token, &claim, configuration)
+        .await;
     if let (Some(hosting), Some(list)) = (hosting.as_mut(), claim.adopted.take()) {
         hosting.adopted_answered(list, &answer);
     }

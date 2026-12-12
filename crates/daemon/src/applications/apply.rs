@@ -31,6 +31,7 @@ pub(crate) enum NotStaged {
 pub(crate) struct StagedApply {
     stream: UnixStream,
     hub: pairing::Hub,
+    configured: bool,
 }
 
 impl Client {
@@ -49,7 +50,10 @@ impl Client {
         if !files.live() {
             return Err("secret_failed");
         }
-        let (mut stream, reply) = self.offer(item).await.map_err(|_| "applications_off")?;
+        let (mut stream, reply, configured) = self
+            .offer_configuration(item, true)
+            .await
+            .map_err(|_| "applications_off")?;
         if reply != Reply::NeedsFiles {
             return Err(reason(reply));
         }
@@ -71,6 +75,7 @@ impl Client {
             Reply::Ready => Ok(StagedApply {
                 stream,
                 hub: self.hub.clone(),
+                configured,
             }),
             other => Err(reason(other)),
         }
@@ -80,11 +85,15 @@ impl Client {
 impl Client {
     /// Offer an `application_back`: the program reads its kept files, so the daemon sends none.
     pub(crate) async fn stage_back(&self, item: &Value) -> Result<StagedApply, &'static str> {
-        let (stream, reply) = self.offer(item).await.map_err(|_| "applications_off")?;
+        let (stream, reply, configured) = self
+            .offer_configuration(item, true)
+            .await
+            .map_err(|_| "applications_off")?;
         match reply {
             Reply::Ready => Ok(StagedApply {
                 stream,
                 hub: self.hub.clone(),
+                configured,
             }),
             other => Err(reason(other)),
         }
@@ -103,6 +112,7 @@ impl Client {
             Reply::Ready => Ok(StagedApply {
                 stream,
                 hub: self.hub.clone(),
+                configured: false,
             }),
             Reply::Refused { cause } => Err(NotStaged::Refused(super::container_refusal(&cause))),
             other => Err(NotStaged::Failed(reason(other))),
@@ -111,6 +121,10 @@ impl Client {
 }
 
 impl StagedApply {
+    pub(crate) const fn configured(&self) -> bool {
+        self.configured
+    }
+
     pub(crate) async fn start(mut self, ack: Reported) -> Result<UnixStream, Error> {
         if ack.stop.is_some() || !self.hub.current().await || ack.lease.until <= Utc::now() {
             return Err(Error::NotAuthorized);

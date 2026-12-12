@@ -76,6 +76,7 @@ pub(in crate::fleet::access) struct StoredToken {
     pub operator_id: OperatorId,
     pub username: String,
     pub kind: String,
+    pub has_parent: bool,
     pub scope: String,
     pub expires_at: Option<DateTime<Utc>>,
     pub last_used_at: Option<DateTime<Utc>>,
@@ -93,7 +94,7 @@ pub(in crate::fleet::access) async fn token_by_hash(
     hash: TokenHash,
 ) -> Result<Option<StoredToken>, sqlx::Error> {
     sqlx::query_as(
-        "select t.id, t.operator_id, o.username, t.kind, t.scope, t.expires_at, t.last_used_at, \
+        "select t.id, t.operator_id, o.username, t.kind, t.parent_id is not null as has_parent, t.scope, t.expires_at, t.last_used_at, \
          t.idle_seconds, t.name, t.made_for, t.permissions from access.api_tokens t join access.operators o on o.id = t.operator_id \
          where t.token_hash = $1",
     )

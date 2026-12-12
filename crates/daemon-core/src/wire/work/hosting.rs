@@ -170,6 +170,12 @@ pub enum ApplicationHealth {
 /// A host item has no repository member, even when serialized by the same work route as jobs.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct HostWork {
+    /// H89. Only for an exact Apply/Back offered to a capable, current signer.
+    #[serde(
+        rename = "applicationConfigurationV1",
+        skip_serializing_if = "is_false"
+    )]
+    pub application_configuration_v1: bool,
     pub id: Uuid,
     #[serde(rename = "type")]
     pub work_type: WorkType,
@@ -180,4 +186,8 @@ pub struct HostWork {
     pub project: Option<Uuid>,
     pub secrets: Vec<String>,
     pub parameters: serde_json::Value,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
 }

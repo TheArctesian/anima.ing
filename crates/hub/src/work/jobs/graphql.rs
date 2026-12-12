@@ -1,5 +1,6 @@
 mod application_work;
 mod change;
+mod configuration;
 mod history_summary;
 mod view;
 
@@ -111,6 +112,17 @@ impl Query {
         after: Option<String>,
     ) -> Result<Option<history_summary::ApplicationHistorySummaryConnection>> {
         history_summary::read(ctx, (application_id, device_id), (first, after)).await
+    }
+
+    /// The recorded declaration of one exact installed application and device (H89).
+    #[graphql(guard = "Authenticated")]
+    async fn managed_application_config(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        device_id: ID,
+    ) -> Result<Option<configuration::ManagedApplicationConfig>> {
+        configuration::read(ctx, (application_id, device_id)).await
     }
 
     #[graphql(guard = "Authenticated")]

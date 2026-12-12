@@ -1,8 +1,12 @@
 //! A holder's report (K10 Section 7), and the end of leases that ran out and attempts too long.
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{
-    Lease, Reported, StopOrder, StopReason, WorkKind, WorkReport, WorkState, WorkType,
+use daemon_core::{
+    device_key::KeyId,
+    wire::{
+        Lease, Reported, StopOrder, StopReason, WorkKind, WorkReport, WorkState, WorkType,
+        application_configuration::Projection,
+    },
 };
 use sqlx::PgConnection;
 
@@ -31,22 +35,36 @@ pub async fn report(
     let outcome = report_in(
         &mut tx,
         queue.bus,
-        (device, report, artifact_retained, None),
+        (device, report, artifact_retained, ReportEvidence::default()),
         (client, now),
     )
     .await;
     ended(tx, outcome).await
 }
 
+/// Private H89 evidence verified against the original body and locked confirmed signer.
+pub(crate) struct ConfigurationReport<'a> {
+    pub confirmed_key: &'a KeyId,
+    pub projection: &'a Projection,
+    pub evidence_until: DateTime<Utc>,
+}
+
+/// Evidence from the signed transport, withdrawn before the generic report is recorded.
+#[derive(Default)]
+pub(crate) struct ReportEvidence<'a> {
+    pub digest: Option<&'a [u8; 32]>,
+    pub configuration: Option<ConfigurationReport<'a>>,
+}
+
 /// Records the report in the caller's transaction, which can also hold daemon authentication locks.
 pub(crate) async fn report_in(
     conn: &mut PgConnection,
     bus: &Bus,
-    (device, report, artifact_retained, report_digest): (
+    (device, report, artifact_retained, evidence): (
         DeviceId,
         &WorkReport,
         bool,
-        Option<&[u8; 32]>,
+        ReportEvidence<'_>,
     ),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Reporting, Error> {
@@ -66,11 +84,11 @@ pub(crate) async fn report_in(
     }
     let is_override = job.asked.work_type.is_catalogue_override();
     if is_override {
-        if report_digest.is_none() {
+        if evidence.digest.is_none() {
             return Ok(Reporting::NotHolder);
         }
         if let Some(answer) =
-            catalogue_overrides::replay(conn, &job, device, (report, report_digest)).await?
+            catalogue_overrides::replay(conn, &job, device, (report, evidence.digest)).await?
         {
             return Ok(Reporting::Reported(answer));
         }
@@ -91,7 +109,7 @@ pub(crate) async fn report_in(
     save_report(
         conn,
         bus,
-        (device, &job, next, report, report_digest),
+        (device, &job, next, report, evidence),
         (client, now),
     )
     .await
@@ -100,12 +118,12 @@ pub(crate) async fn report_in(
 async fn save_report(
     conn: &mut PgConnection,
     bus: &Bus,
-    (device, job, mut next, report, report_digest): (
+    (device, job, mut next, report, evidence): (
         DeviceId,
         &Job,
         Job,
         &WorkReport,
-        Option<&[u8; 32]>,
+        ReportEvidence<'_>,
     ),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Reporting, Error> {
@@ -123,7 +141,7 @@ async fn save_report(
         next.stop = Some(StopReason::Superseded);
     }
     if job.asked.work_type.is_catalogue_override()
-        && let Some(digest) = report_digest
+        && let Some(digest) = evidence.digest
         && !catalogue_overrides::record(conn, (device, job), (&mut next, report, digest), now)
             .await?
     {
@@ -137,6 +155,11 @@ async fn save_report(
         )
     {
         application_apply::watch::add(conn, &next, now).await?;
+    }
+    if next.state == State::Done
+        && let Some(configuration) = evidence.configuration
+    {
+        store::configuration::settle(conn, &next, (device, configuration), now).await?;
     }
     record_end(conn, bus, (device, job, &next, report.state), (client, now)).await?;
     Ok(Reporting::Reported(Reported {

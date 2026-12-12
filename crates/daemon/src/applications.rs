@@ -115,14 +115,41 @@ impl Client {
     }
 
     async fn offer(&self, item: &Value) -> Result<(UnixStream, Reply), Error> {
+        self.offer_configuration(item, false)
+            .await
+            .map(|(stream, reply, _)| (stream, reply))
+    }
+
+    async fn offer_configuration(
+        &self,
+        item: &Value,
+        permitted: bool,
+    ) -> Result<(UnixStream, Reply, bool), Error> {
         if !self.current().await {
             return Err(Error::Connection);
         }
-        let json = serde_json::to_string(item).map_err(|_| Error::Protocol)?;
+        let mut item = item.clone();
+        let offered = item
+            .as_object_mut()
+            .and_then(|job| job.remove("applicationConfigurationV1"))
+            .is_some_and(|flag| flag == true);
+        let configured = permitted
+            && offered
+            && matches!(
+                self.exchange(Command::ProbeConfigurationV1, CONNECT).await,
+                Ok((_, Reply::ConfigurationV1Available))
+            );
+        let json = serde_json::to_string(&item).map_err(|_| Error::Protocol)?;
         if json.len() > anima_applications_wire::MAX_ITEM_BYTES {
             return Err(Error::Protocol);
         }
-        self.exchange(Command::Item { json }, PREPARATION).await
+        let command = if configured {
+            Command::ItemWithConfigurationV1 { json }
+        } else {
+            Command::Item { json }
+        };
+        let (stream, reply) = self.exchange(command, PREPARATION).await?;
+        Ok((stream, reply, configured))
     }
 
     async fn exchange(

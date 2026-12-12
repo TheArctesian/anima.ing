@@ -31,6 +31,7 @@ pub async fn enqueue_application_back(
         let job = queued(back_job(device, parameters), now);
         admit(&mut tx, &job, &asker.0, now).await?;
         store::insert(&mut tx, &job, None).await?;
+        store::configuration::stamp(&mut tx, &job, (back.application, device)).await?;
         trail::queued(&mut tx, &job, asker, now).await?;
         Ok(job)
     }

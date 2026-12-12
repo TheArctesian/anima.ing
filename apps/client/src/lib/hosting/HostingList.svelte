@@ -23,8 +23,8 @@
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
-  const { store, oninstall, showConnections = false, canReadUsage = false, onReadInventory }: {
-    store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean;
+  const { store, oninstall, showConnections = false, showConfiguration = false, canReadUsage = false, onReadInventory }: {
+    store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean; showConfiguration?: boolean;
     canReadUsage?: boolean; onReadInventory?: () => Promise<void>;
   } = $props();
 
@@ -131,7 +131,8 @@
               {#if row.managedApplicationId !== null}
                 <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
                 <tr class="inner history">
-                  <td colspan="4"><ApplicationEvidence history={store.history} source={store.source} applicationId={row.managedApplicationId} /></td>
+                  <td colspan="4"><ApplicationEvidence history={store.history} source={store.source} configuration={showConfiguration ? store.configuration : undefined}
+                    applicationId={row.managedApplicationId} deviceId={group.id} /></td>
                 </tr>
               {/if}
               {@const adopted = row.projectControls ? adoption(row) : null}

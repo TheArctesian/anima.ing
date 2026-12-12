@@ -98,9 +98,26 @@ pub(super) async fn send(
     token: &DaemonToken,
     report: &WorkReport,
 ) -> Answer<Reported> {
-    let Ok(body) = serde_json::to_value(report) else {
+    send_with_configuration(hub, token, (report, None)).await
+}
+
+pub(super) async fn send_with_configuration(
+    hub: &HubClient,
+    token: &DaemonToken,
+    (report, configuration): (
+        &WorkReport,
+        Option<&daemon_core::wire::application_configuration::Projection>,
+    ),
+) -> Answer<Reported> {
+    let Ok(mut body) = serde_json::to_value(report) else {
         return Answer::Failed(Cause::Unreadable);
     };
+    if let Some(configuration) = configuration {
+        let Ok(projection) = serde_json::to_value(configuration) else {
+            return Answer::Failed(Cause::Unreadable);
+        };
+        body["applicationConfiguration"] = projection;
+    }
     hub.report_work(token, &body).await
 }
 
