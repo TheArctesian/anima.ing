@@ -8819,3 +8819,16 @@ write. OFR-069 names Cloudflare as the email supplier on the Privacy page. Not d
 such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.ing` as they are, is proposed. Not checked:
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
+
+## R-NEW-hostingprivateroute — Review a pending private web route
+
+The operator chose “Approve the reviewed private pending-route handoff” on
+2026-12-11 (America/Los_Angeles). This approves the exact private route
+request and receipt under CON-001 after independent review. A dedicated
+opted-in key can prepare and read its own proposed route. The Hub checks
+the managed application, machine and published host TCP port. A separate
+signed-in self-hosted operator rechecks the exact revision with a fresh
+one-use authenticator code. One pending route ID is the result. DNS checks,
+certificate work and serving are separate. Public submission still requires
+the reviewed H112 binding and consent path. See the
+[web-route request contract](../contracts/hosting-route-requests.md).
