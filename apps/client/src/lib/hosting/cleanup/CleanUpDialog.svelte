@@ -84,7 +84,7 @@
   }
 </script>
 
-<Modal open title="Clean up {machine.name}" describedBy="{ids}-about" preset="sm" {onClose}>
+<Modal open solid title="Clean up {machine.name}" describedBy="{ids}-about" preset="sm" {onClose}>
   <p id="{ids}-about">Machine policy determines eligible resources. Volumes, protected resources, adopted containers and networks, and kept images stay in place.</p>
   {#if prune === null}
     {#if estimateState === 'loading'}

@@ -72,7 +72,7 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       await expect(dialog.getByRole('checkbox', { name: /^Volumes/ })).toHaveCount(0);
       await dialog.getByRole('checkbox', { name: /Unused networks/ }).uncheck();
       await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/preview.png` });
+      await page.screenshot({ path: `${FOLDER}${mode.folder}/preview.png`, animations: 'disabled' });
       expect(observed.submissions()).toBe(0);
 
       await dialog.getByRole('button', { name: 'Clean up', exact: true }).click();
@@ -80,13 +80,13 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       await expect(retry).toBeVisible();
       await expect(dialog.getByRole('status')).toContainText('Last observed');
       await expect(dialog.getByText(RECEIPT)).toBeVisible();
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/receipt-retry.png` });
+      await page.screenshot({ path: `${FOLDER}${mode.folder}/receipt-retry.png`, animations: 'disabled' });
       await retry.click();
       await expect(dialog.getByText('2 containers removed')).toBeVisible();
       await expect(dialog.getByText('0 images removed')).toBeVisible();
       expect(observed.checked).toEqual([RECEIPT, RECEIPT]);
       expect(observed.submissions()).toBe(1);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}/receipt-done.png` });
+      await page.screenshot({ path: `${FOLDER}${mode.folder}/receipt-done.png`, animations: 'disabled' });
     });
   });
 }
