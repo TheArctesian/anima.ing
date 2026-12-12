@@ -173,7 +173,7 @@ pub struct HostWork {
     /// H89. Only for an exact Apply/Back offered to a capable, current signer.
     #[serde(
         rename = "applicationConfigurationV1",
-        skip_serializing_if = "is_false"
+        skip_serializing_if = "std::ops::Not::not"
     )]
     pub application_configuration_v1: bool,
     pub id: Uuid,
@@ -186,8 +186,4 @@ pub struct HostWork {
     pub project: Option<Uuid>,
     pub secrets: Vec<String>,
     pub parameters: serde_json::Value,
-}
-
-fn is_false(value: &bool) -> bool {
-    !*value
 }

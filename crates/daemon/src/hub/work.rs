@@ -13,13 +13,9 @@ struct ClaimEnvelope<'a> {
     claim: &'a Claim,
     #[serde(
         rename = "applicationConfigurationV1",
-        skip_serializing_if = "is_false"
+        skip_serializing_if = "std::ops::Not::not"
     )]
     configuration_v1: bool,
-}
-
-fn is_false(value: &bool) -> bool {
-    !*value
 }
 
 impl HubClient {
