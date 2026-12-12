@@ -207,6 +207,7 @@ type Documents = {
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": typeof types.HostingSetModelHubCommunityDocument,
     "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n": typeof types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": typeof types.HostingLibraryDocument,
+    "\n  query HostingLibraryModel($name: String!) {\n    libraryModel(name: $name) {\n      name\n      variants {\n        address\n        sourceRepository\n        revision\n        files { path sizeBytes sha256 }\n      }\n    }\n  }\n": typeof types.HostingLibraryModelDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": typeof types.HostingModelFitsDocument,
     "\n    query PhoneCodeAttention {\n      agentThreads(state: \"needs_you\", first: 10) {\n        nodes { id }\n      }\n    }\n  ": typeof types.PhoneCodeAttentionDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": typeof types.DeliveryFieldsFragmentDoc,
@@ -514,6 +515,7 @@ const documents: Documents = {
     "\n  mutation HostingSetModelHubCommunity($on: Boolean!) {\n    setModelHubCommunitySearch(on: $on)\n  }\n": types.HostingSetModelHubCommunityDocument,
     "\n  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {\n    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {\n      name\n    }\n  }\n": types.HostingAddLibraryModelDocument,
     "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n": types.HostingLibraryDocument,
+    "\n  query HostingLibraryModel($name: String!) {\n    libraryModel(name: $name) {\n      name\n      variants {\n        address\n        sourceRepository\n        revision\n        files { path sizeBytes sha256 }\n      }\n    }\n  }\n": types.HostingLibraryModelDocument,
     "\n  query HostingModelFits($model: String!, $filter: ModelFitFilter) {\n    modelFits(model: $model, filter: $filter) {\n      variant\n      address\n      place {\n        kind\n        id\n        name\n      }\n      state\n      placement\n      backend\n      contextTokens\n      largestContext\n      sizeBytes\n      neededBytes\n      usableBytes\n      reason\n    }\n  }\n": types.HostingModelFitsDocument,
     "\n    query PhoneCodeAttention {\n      agentThreads(state: \"needs_you\", first: 10) {\n        nodes { id }\n      }\n    }\n  ": types.PhoneCodeAttentionDocument,
     "\n  fragment DeliveryFields on Delivery {\n    id\n    channelId\n    kind\n    at\n    ok\n    reason\n    code\n  }\n": types.DeliveryFieldsFragmentDoc,
@@ -1414,6 +1416,10 @@ export function graphql(source: "\n  mutation HostingAddLibraryModel($repository
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n"): (typeof documents)["\n  query HostingLibrary {\n    libraryModels {\n      name\n      family\n      parameterCount\n      contextLength\n      capabilities\n      licence\n      publisher\n      aliases\n      variants {\n        address\n        tag\n        format\n        quantisation\n        sizeBytes\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingLibraryModel($name: String!) {\n    libraryModel(name: $name) {\n      name\n      variants {\n        address\n        sourceRepository\n        revision\n        files { path sizeBytes sha256 }\n      }\n    }\n  }\n"): (typeof documents)["\n  query HostingLibraryModel($name: String!) {\n    libraryModel(name: $name) {\n      name\n      variants {\n        address\n        sourceRepository\n        revision\n        files { path sizeBytes sha256 }\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

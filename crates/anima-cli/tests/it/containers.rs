@@ -2,6 +2,7 @@
 
 mod compose_file;
 mod details;
+mod hosting;
 mod source;
 
 use serde_json::{Value, json};
