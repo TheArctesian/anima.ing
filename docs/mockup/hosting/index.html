@@ -1616,7 +1616,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 13, dark, 1280 px: the one toolbar of each list of Hosting (HSE-021, task H54, R-453). Each list has the same toolbar in the same order: the pills with their counts, the search, which the key / opens when no field has the focus, Machine, Sort, then the main action, and at the end the time of the last read beside Refresh. A part that a list does not have is left out, and the next part takes its place: the Catalogue has no Machine and no Sort, as its entries are in groups by category; Routes has Check all and no Machine; Machines has no Machine and no main action. The sort is kept on this computer for each list and stays when the list reads again: Name or State in Applications, Name or Size in Models and Storage, Name, Processor or Memory in Machines. Applications keeps the choice List and Look for newer images between Sort and its main action, Deploy Compose. Pull a model and Add a route leave the page header for the toolbar of their list. The toolbars here take the place of those drawn in Frames 1, 3, 4, 5, 7 and 8. The names and numbers are examples.</figcaption>
 </figure>
 <figure>
-<div class="v2" data-theme="dark" style="width: 1280px; height: 1370px;">
+<div class="v2" data-theme="dark" style="width: 1280px; min-height: 1370px;">
 <aside class="side">
   <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
   <nav class="nav" aria-label="Main"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg>Devices<span class="n">12</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 7l2 1.5L5 10M8.5 10.5h2.5"/></svg>Code</a><a href="#" class="on" aria-current="page"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5"/></svg>Hosting<span class="n bad">4</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l5-5M9.5 2.5a3 3 0 0 0 4 4L11 9 7 5z"/></svg>Builds</a></nav>
@@ -1653,9 +1653,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="tiles"><div class="tile"><span class="sec">Processor</span><b>12 %</b><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,28 10,27 20,26 30,22 40,10 50,12 60,24 70,26 80,27 90,25 100,26 110,27 120,28"/></svg><span class="sec">Peak in the last hour · 64 %</span></div><div class="tile"><span class="sec">Memory</span><b>40 %</b><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,20 20,20 40,19 60,18 80,17 100,19 120,20"/></svg><span class="sec">Peak in the last hour · 47 %</span></div><div class="tile"><span class="sec">Disk /</span><b>91 %</b><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,4 30,4 60,3 90,3 120,3"/></svg><span class="sec">Peak in the last hour · 91 %</span></div><div class="tile"><span class="sec">VRAM GPU 0</span><b>33 %</b><svg viewBox="0 0 120 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="0,22 20,22 40,12 60,12 80,20 100,22 120,22"/></svg><span class="sec">Peak in the last hour · 58 %</span></div></div>
     <section aria-labelledby="frame14-thresholds" style="margin-block: var(--space-5)">
       <div class="toolbar"><h3 class="title" id="frame14-thresholds">CPU &amp; memory thresholds</h3><span class="grow"></span><button class="btn" type="button">Refresh</button><button class="btn" type="button">Hide thresholds</button></div>
-      <div class="tiles">
-        <article class="tile"><div class="toolbar"><b>CPU <span class="mono">75%</span></b><span class="grow"></span><span class="sec">Above threshold</span></div><dl class="facts"><dt>Summaries</dt><dd>18 of 18</dd><dt>Window ended</dt><dd>Dec 11, 12:00 PM</dd><dt>Observed</dt><dd>Dec 11, 12:00:20 PM</dd><dt>Minute means</dt><dd>84% · 77% · 86%</dd><dt>Incident</dt><dd>Open since Dec 11, 12:00 PM</dd><dt>Delivery mute</dt><dd>Until Dec 11, 12:15 PM</dd></dl></article>
-        <article class="tile"><div class="toolbar"><b>Memory <span class="mono">90%</span></b><span class="grow"></span><span class="sec">Incomplete evidence</span></div><dl class="facts"><dt>Summaries</dt><dd>6 of 18</dd><dt>Window ended</dt><dd>Dec 11, 12:00 PM</dd><dt>Observed</dt><dd>Dec 11, 12:00:20 PM</dd><dt>Minute means</dt><dd>0% · — · —</dd><dt>Incident</dt><dd>None open</dd><dt>Delivery mute</dt><dd>Off</dd></dl></article>
+      <div class="tiles" style="grid-template-columns: repeat(2, minmax(0, 1fr))">
+        <article class="tile"><div class="toolbar"><strong>CPU <span class="mono">75%</span></strong><span class="grow"></span><span class="sec">Above threshold</span></div><dl class="facts" style="grid-template-columns: repeat(2, minmax(0, 1fr)); border: 0; padding: 0"><div><dt>Summaries</dt><dd>18 of 18</dd></div><div><dt>Window ended</dt><dd>Dec 11, 12:00 PM</dd></div><div><dt>Observed</dt><dd>Dec 11, 12:00:20 PM</dd></div><div><dt>Minute means</dt><dd>84% · 77% · 86%</dd></div><div><dt>Incident</dt><dd>Open since Dec 11, 12:00 PM</dd></div><div><dt>Delivery mute</dt><dd>Until Dec 11, 12:15 PM</dd></div></dl></article>
+        <article class="tile"><div class="toolbar"><strong>Memory <span class="mono">90%</span></strong><span class="grow"></span><span class="sec">Incomplete evidence</span></div><dl class="facts" style="grid-template-columns: repeat(2, minmax(0, 1fr)); border: 0; padding: 0"><div><dt>Summaries</dt><dd>6 of 18</dd></div><div><dt>Window ended</dt><dd>Dec 11, 12:00 PM</dd></div><div><dt>Observed</dt><dd>Dec 11, 12:00:20 PM</dd></div><div><dt>Minute means</dt><dd>0% · — · —</dd></div><div><dt>Incident</dt><dd>None open</dd></div><div><dt>Delivery mute</dt><dd>Off</dd></div></dl></article>
       </div>
     </section>
     <section class="pane" aria-label="Compute policy" style="margin-block: var(--space-4); padding: var(--space-4)">
@@ -1699,15 +1699,15 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <section class="pane" aria-labelledby="threshold-review-title" style="padding: var(--space-4)">
     <a class="link" href="#">Back to machine</a>
     <h2 id="threshold-review-title">Update threshold rule</h2>
-    <dl class="facts" style="overflow-wrap: anywhere">
-      <dt>Device</dt><dd><code>0190a000-0000-7000-8000-000000000125</code></dd>
-      <dt>Request</dt><dd><code>0190a000-0000-7000-8001-000000000125</code></dd>
-      <dt>Metric</dt><dd>CPU</dd>
-      <dt>Current threshold</dt><dd>70%</dd>
-      <dt>Proposed threshold</dt><dd>75%</dd>
-      <dt>Rule</dt><dd><code>0190a000-0000-7000-8002-000000000125</code></dd>
-      <dt>Disposable destinations</dt><dd><code>0190a000-0000-7000-8004-000000000125</code></dd>
-      <dt>Proposal expires at</dt><dd>Dec 11, 12:15 PM</dd>
+    <dl class="facts" style="grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; border: 0; padding-inline: 0">
+      <div><dt>Device</dt><dd><code>0190a000-0000-7000-8000-000000000125</code></dd></div>
+      <div><dt>Request</dt><dd><code>0190a000-0000-7000-8001-000000000125</code></dd></div>
+      <div><dt>Metric</dt><dd>CPU</dd></div>
+      <div><dt>Current threshold</dt><dd>70%</dd></div>
+      <div><dt>Proposed threshold</dt><dd>75%</dd></div>
+      <div><dt>Rule</dt><dd><code>0190a000-0000-7000-8002-000000000125</code></dd></div>
+      <div><dt>Disposable destinations</dt><dd><code>0190a000-0000-7000-8004-000000000125</code></dd></div>
+      <div><dt>Proposal expires at</dt><dd>Dec 11, 12:15 PM</dd></div>
     </dl>
     <button class="btn primary" type="button">Confirm threshold change</button>
   </section>
