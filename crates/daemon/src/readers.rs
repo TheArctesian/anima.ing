@@ -3,6 +3,8 @@
 pub mod agent_sessions;
 pub mod command;
 pub mod container;
+#[cfg(target_os = "linux")]
+pub(crate) mod container_usage;
 pub mod gpu;
 mod hardware;
 mod inventory;

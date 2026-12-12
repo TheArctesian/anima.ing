@@ -1,9 +1,25 @@
 //! The complete announcements and buffered points for one push.
 
-use super::{Pusher, VERSION};
+use chrono::{DateTime, TimeDelta, Utc};
+
+use super::{Pusher, VERSION, inventory};
 use daemon_core::wire::{Announcements, Batch};
 
 impl Pusher {
+    pub(super) fn include_containers(&mut self, batch: &mut Batch, now: DateTime<Utc>) {
+        if self.containers.as_ref().is_some_and(|sample| {
+            now - sample.at > TimeDelta::hours(1) || sample.at - now > TimeDelta::seconds(60)
+        }) {
+            self.containers = None;
+        }
+        if let Some(sample) = &self.containers {
+            batch.containers = Some(sample.clone());
+            if !inventory::fits(batch) {
+                batch.containers = None;
+            }
+        }
+    }
+
     pub(super) fn batch(&mut self, count: usize) -> Batch {
         let announced = Announcements {
             agent_usage: self.usage.outgoing(),
