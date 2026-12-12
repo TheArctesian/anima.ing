@@ -4,7 +4,7 @@ use crate::kit::{
     Anima,
     fake_hub::{FakeHub, data},
 };
-use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, hub};
+use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, hub, hub_holding};
 
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
 const REQUEST: &str = "0190a000-0000-7000-8002-000000000021";
@@ -99,8 +99,9 @@ async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
 #[tokio::test]
 async fn h65_mcp_hides_scoped_request_tools_for_ordinary_keys() {
     let ordinary_hub = hub().await;
-    ordinary_hub.answer("KeyPermissions", data(json!({ "keyPermissions": [] })));
     let desk = Desk::new();
+    let policy = json!({ "read": "allow", "change": "allow" });
+    desk.save_permissions(&ordinary_hub.origin, &policy);
     let (mut session, _) = desk.start(&ordinary_hub, API_KEY, &[]).await;
     let ordinary = session.tool_names().await;
     assert!(
@@ -110,11 +111,8 @@ async fn h65_mcp_hides_scoped_request_tools_for_ordinary_keys() {
     );
     session.finish().await;
 
-    let hub = hub().await;
-    hub.answer(
-        "KeyPermissions",
-        data(json!({ "keyPermissions": ["HOSTING_REQUEST"] })),
-    );
+    let hub = hub_holding(json!(["HOSTING_REQUEST"])).await;
+    desk.save_permissions(&hub.origin, &policy);
     let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
     let opted_in = session.tool_names().await;
     assert!(opted_in.iter().any(|name| name == "anima_hosting_status"));
