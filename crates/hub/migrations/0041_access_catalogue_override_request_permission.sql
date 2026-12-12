@@ -1,8 +1,10 @@
 -- H82 already preserves this grant. An existing H82 database keeps its wider CHECK.
 do $$
 begin
-    if exists (select 1 from _sqlx_migrations where version = 42 and success) then
-        return;
+    if pg_catalog.to_regclass('_sqlx_migrations') is not null then
+        if exists (select 1 from _sqlx_migrations where version = 42 and success) then
+            return;
+        end if;
     end if;
     alter table access.api_tokens
         drop constraint api_tokens_permissions_check,
