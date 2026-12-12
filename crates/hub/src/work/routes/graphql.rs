@@ -67,7 +67,9 @@ pub(in crate::work) fn to_graphql(error: Error) -> async_graphql::Error {
         )]),
         Error::ListenPortTaken => invalid(&[FieldError::new("listenPort", error.to_string())]),
         Error::Unresolved => invalid(&[FieldError::new("deviceId", error.to_string())]),
-        Error::NameTaken | Error::OtherTarget => coded(error.to_string(), ErrorCode::Conflict),
+        Error::NameTaken | Error::OtherTarget | Error::ProofSuperseded => {
+            coded(error.to_string(), ErrorCode::Conflict)
+        }
         Error::NeedsLinuxHub => coded(error.to_string(), ErrorCode::Unavailable),
         other => internal(other),
     }

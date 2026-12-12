@@ -49,8 +49,8 @@ pub async fn round(
                 done.checked += 1;
                 done.proven += u32::from(checked.proof == Proof::Proven);
             }
-            // Removed while the round ran.
-            Err(Error::NotFound) => {}
+            // Removed or checked by another observer while the round ran.
+            Err(Error::NotFound | Error::ProofSuperseded) => {}
             Err(_) => done.unread += 1,
         }
     }

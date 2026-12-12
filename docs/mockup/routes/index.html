@@ -1206,5 +1206,62 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
   <figcaption>Frame 9a, light, 390 px: the Hub receipt identifies the stored route. A fresh lookup verifies absence by that ID. If the original ID is still returned or its lookup fails, the receipt remains available with an explicit read-only retry.</figcaption>
 </figure>
+<figure>
+<div class="v2" style="width: 1280px; min-height: 640px" data-theme="dark">
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <section class="card" aria-label="Review route DNS check" style="max-width: 64rem; padding: var(--space-6)">
+      <div class="toolbar"><h2 class="title">Review route DNS check</h2><span class="grow"></span><span class="sec">Awaiting your approval</span></div>
+      <p>photos.apps.example.net</p>
+      <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4) 0">
+        <div><dt>Route type</dt><dd>Web</dd></div>
+        <div><dt>Access</dt><dd>Private</dd></div>
+        <div><dt>Proof rule</dt><dd>Hub-bound TXT value</dd></div>
+        <div><dt>Application port</dt><dd>3000</dd></div>
+        <div style="grid-column: 1 / -1"><dt>Application</dt><dd class="mono">0190a000-0000-7000-8009-000000000111</dd></div>
+        <div style="grid-column: 1 / -1"><dt>Machine</dt><dd class="mono">0190a000-0000-7000-8002-000000000002</dd></div>
+        <div style="grid-column: 1 / -1"><dt>Exact route</dt><dd class="mono">0190a000-0000-7000-8005-000000000111</dd></div>
+      </dl>
+      <p>Starting proof · <b>Waiting for proof</b></p>
+      <p>Approval runs one bounded DNS check. If ownership proof is lost, the Hub may stop serving this route.</p>
+      <div class="toolbar" style="align-items: end; margin: var(--space-4) 0">
+        <div><label for="h111-mock-code">Authenticator code</label><br><input id="h111-mock-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+        <button type="button" class="btn primary">Approve DNS check</button>
+      </div>
+      <div class="toolbar"><span>Request <span class="mono">0190a000-0000-7000-8001-000000000111</span> · Revision 1</span><span class="grow"></span><button type="button" class="btn">Read again</button></div>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 11, dark: The browser owner sees the exact application, machine, route and DNS proof rule before approving a single check.</figcaption>
+</figure>
+<figure>
+<div class="v2" style="width: 390px; min-height: 750px; grid-template-columns: minmax(0, 1fr)" data-theme="light">
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <section class="card" aria-label="Review route DNS check" style="padding: var(--space-4); overflow-wrap: anywhere">
+      <h2 class="title">Review route DNS check</h2><p>photos.apps.example.net</p><p class="sec">DNS check completed</p>
+      <section class="card" aria-label="DNS check receipt" style="padding: var(--space-4)">
+        <h3>Ownership not verified</h3>
+        <p>Waiting for ownership proof.</p>
+        <dl><dt>Checked</dt><dd><time datetime="2026-12-11T20:10:30Z">Dec 11, 2026, 12:10 PM</time></dd><dt>Proof</dt><dd>Waiting for proof</dd><dt>Consecutive unsuccessful checks</dt><dd>1</dd></dl>
+        <p><a class="link" href="#">Open route for current serving state</a></p>
+      </section>
+      <dl>
+        <dt>Route type</dt><dd>Web</dd><dt>Access</dt><dd>Private</dd><dt>Proof rule</dt><dd>Hub-bound TXT value</dd>
+        <dt>Application</dt><dd class="mono">0190a000-0000-7000-8009-000000000111</dd>
+        <dt>Machine</dt><dd class="mono">0190a000-0000-7000-8002-000000000002</dd>
+        <dt>Exact route</dt><dd class="mono">0190a000-0000-7000-8005-000000000111</dd>
+      </dl>
+      <p>Request <span class="mono">0190a000-0000-7000-8001-000000000111</span> · Revision 1</p>
+      <button type="button" class="btn">Read again</button>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 11b, light at phone width: The same review surfaces an immutable receipt and a separate link to current serving state. Reading again retrieves the original result.</figcaption>
+</figure>
 </body>
 </html>

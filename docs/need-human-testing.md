@@ -11632,3 +11632,21 @@ with recorded TCP and UDP ports. Stop at the review screen for each case.
 Status: Open. Related: H113 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly and a signed-in browser on a test self-hosted Hub. Use a disposable existing route and separately delegated request key. Prepare the exact route in CLI or MCP. Open its review path with the operator session and verify the hostname, route ID, and stored application and machine IDs. Check that a fresh authenticator code is required and that the browser distinguishes a committed receipt from fresh confirmation that the original route ID is absent. Verify that the key can only track its own scoped receipt and that the managed application and peer route remain present.
+
+## HT-NEW-h111scopedroutecheck — Review one scoped DNS check in the browser (H111)
+
+Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly with a disposable self-hosted Hub, one synthetic route and a
+fixture resolver. Keep the feature disabled before running the enabled fixture.
+
+1. Prepare with `route check --prepare` or `anima_route_check` using the opted-in
+   requester. Open the returned browser review as a separately signed-in owner.
+   Confirm the browser explains the disabled policy before offering approval.
+2. Enable the authorized fixture namespace and fixed fixture resolver, prepare
+   again, and open the exact request in the browser. Compare the starting proof,
+   IDs, port, revision and expected proof rule before submitting a fresh code.
+3. Use the fixture outcome to compare the browser receipt with
+   `route check-status` and `anima_route_check_status` from the original
+   requester. Reload and confirm the same receipt. Open the route separately
+   for current serving state.

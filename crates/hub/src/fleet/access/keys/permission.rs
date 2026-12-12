@@ -39,6 +39,8 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         Permission::HostingRouteRequest,
     ),
     ("hostingRouteRequest", Permission::HostingRouteRequest),
+    ("prepareHostingRouteCheck", Permission::HostingRouteRequest),
+    ("hostingRouteCheckRequest", Permission::HostingRouteRequest),
     (
         "prepareHostingDomainConnection",
         Permission::HostingDomainRequest,

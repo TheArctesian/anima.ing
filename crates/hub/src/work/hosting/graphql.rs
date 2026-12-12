@@ -3,6 +3,7 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+pub mod route_check;
 mod route_removals;
 mod route_requests;
 
