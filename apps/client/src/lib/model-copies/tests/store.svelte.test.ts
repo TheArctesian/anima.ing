@@ -110,7 +110,7 @@ it('H100 retains the exact request even when the existing load matches its pin a
   calls.keepJobResult = { ...calls.keepJobResult, deviceId: 'm-pop', state: 'FAILED', reason: 'limit_disk' };
   await store.readKeepJob('c-pop-gemma');
   expect(store.keepRequests.get('c-pop-gemma')?.status).toMatchObject({ state: 'FAILED', reason: 'limit_disk' });
-  calls.keepJobError = { code: 'FORBIDDEN', message: 'Read denied.', fields: [] };
+  calls.keepJobError = { code: 'FORBIDDEN', message: 'Read denied.' };
   await store.readKeepJob('c-pop-gemma');
   expect(store.keepRequests.get('c-pop-gemma')).toMatchObject({ job: 'job-keep-c-pop-gemma', status: null, error: 'Read denied.' });
   expect(store.copies.find((item) => item.id === 'c-pop-gemma')?.load).toMatchObject({ pinned: false, idleSeconds: 900 });
