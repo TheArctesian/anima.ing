@@ -43,7 +43,7 @@
 /// token only (K10 Section 15.10, R-750).
 /// `setDevicePolicy` is not here: a key that holds the permission `DEVICE_POLICY` may select
 /// it, and any other key may not (R-335, `Permission::gating`).
-pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 109] = [
+pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 111] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -126,6 +126,8 @@ pub(in crate::fleet::access) const API_KEY_REFUSED_ROOTS: [&str; 109] = [
     "approveHostingRequest",
     "hostingRouteReview",
     "approveHostingRouteRequest",
+    "hostingRouteRemovalReview",
+    "approveHostingRouteRemoval",
     "applicationWork",
     // Only a person starts an adopted project from its own files (R-823).
     "queueAdoptedApply",

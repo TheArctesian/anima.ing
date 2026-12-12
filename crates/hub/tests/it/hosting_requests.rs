@@ -1,3 +1,4 @@
+mod removals;
 mod routes;
 
 use chrono::TimeDelta;

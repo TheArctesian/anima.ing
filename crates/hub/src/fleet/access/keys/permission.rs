@@ -21,11 +21,13 @@ pub enum Permission {
     HostingRequest,
     /// Prepare and follow this key's own private pending-route requests (H109).
     HostingRouteRequest,
+    /// Prepare and follow this key's own route removal requests (H113).
+    HostingRouteRemovalRequest,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
 /// is refused them as it is refused the roots of `API_KEY_REFUSED_ROOTS` (D-23).
-const GATED_ROOTS: [(&str, Permission); 6] = [
+const GATED_ROOTS: [(&str, Permission); 9] = [
     ("setDevicePolicy", Permission::DevicePolicy),
     ("hostingCapabilities", Permission::HostingRequest),
     ("prepareHostingRequest", Permission::HostingRequest),
@@ -35,6 +37,18 @@ const GATED_ROOTS: [(&str, Permission); 6] = [
         Permission::HostingRouteRequest,
     ),
     ("hostingRouteRequest", Permission::HostingRouteRequest),
+    (
+        "hostingRouteRemovalCapability",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "hostingRouteRemovalRequest",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "prepareHostingRouteRemoval",
+        Permission::HostingRouteRemovalRequest,
+    ),
 ];
 
 impl Permission {
@@ -45,6 +59,7 @@ impl Permission {
             Self::DeviceLease => "DEVICE_LEASE",
             Self::HostingRequest => "HOSTING_REQUEST",
             Self::HostingRouteRequest => "HOSTING_ROUTE_REQUEST",
+            Self::HostingRouteRemovalRequest => "HOSTING_ROUTE_REMOVAL_REQUEST",
         }
     }
 
@@ -55,6 +70,7 @@ impl Permission {
             "DEVICE_LEASE" => Some(Self::DeviceLease),
             "HOSTING_REQUEST" => Some(Self::HostingRequest),
             "HOSTING_ROUTE_REQUEST" => Some(Self::HostingRouteRequest),
+            "HOSTING_ROUTE_REMOVAL_REQUEST" => Some(Self::HostingRouteRemovalRequest),
             _ => None,
         }
     }

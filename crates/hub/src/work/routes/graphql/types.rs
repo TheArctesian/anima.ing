@@ -16,7 +16,7 @@ use crate::work::routes::{
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum)]
 #[graphql(name = "ApplicationRouteKind")]
-pub(super) enum KindValue {
+pub(in crate::work) enum KindValue {
     Web,
     Redirect,
     TcpStream,
