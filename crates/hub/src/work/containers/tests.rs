@@ -14,8 +14,11 @@ mod updates;
 
 use sqlx::PgPool;
 
-use super::Reach;
-use crate::fleet::ssh::tests::{Answer, Bench, Heard, bench, reaching};
+use super::{Container, Reach};
+use crate::fleet::ssh::{
+    CommandOutput,
+    tests::{Answer, Bench, Heard, bench, reaching},
+};
 
 pub(super) const ID: &str = "4f5c1d2e3a4b5c6d7e8f90123456789abcdef0123456789abcdef0123456789a";
 /// Nothing the hub writes besides the answer may hold this text of a container's log.
@@ -69,4 +72,14 @@ fn execs(bench: &Bench) -> Vec<String> {
 
 pub(super) fn policy() -> crate::fleet::targets::AddressPolicy {
     reaching()
+}
+
+/// A running container from the same Docker inventory used by the SSH fixtures.
+pub(in crate::work) fn listed_container() -> Container {
+    let output = CommandOutput {
+        exit_status: Some(0),
+        stdout: LISTED.as_bytes().to_vec(),
+        cut: false,
+    };
+    super::docker::containers(&output).unwrap().remove(0)
 }
