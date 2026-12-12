@@ -205,6 +205,7 @@ it('H81 retains the receipt through a refused health read and an absent exact co
   expect(queue).toHaveBeenCalledTimes(1);
   expect(status).toHaveBeenCalledTimes(1);
   actionButton('Close')?.click();
+  await vi.advanceTimersByTimeAsync(500);
   flushSync();
   expect(document.activeElement).toBe(document.querySelector('table'));
 });

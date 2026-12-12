@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Select from '$lib/forms/input/Select.svelte';
@@ -24,6 +24,7 @@
     observe: () => Promise<HubResult<readonly Container[]> | null>;
   }
   const { calls, deviceId, deviceName, containerId, name, returnTo, onClose, observe }: Props = $props();
+  const focusAfterClose = untrack(() => returnTo);
   let chosen = $state<Action | ''>('');
   let status = $state<ActionStatus | null>(null);
   let problem = $state('');
@@ -91,7 +92,7 @@
   }
 </script>
 
-<Modal open solid title="{name} on {deviceName}" preset="sm" onClose={() => { if (!sending) onClose(); }} {returnTo}>
+<Modal open solid title="{name} on {deviceName}" preset="sm" onClose={() => { if (!sending) onClose(); }} returnTo={focusAfterClose}>
   <p class="fact"><span>Container ID</span><code>{containerId}</code></p>
   {#if status === null}
     <label class="choice">Action

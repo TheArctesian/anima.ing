@@ -81,7 +81,9 @@ for (const mode of modes) {
     await installDesktopShell(page.context(), EVERY_STATE);
     const trace = await lifecycleHub(page);
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    await page.getByRole('button', { name: `Actions for ${NAME}` }).click();
+    const actions = page.getByRole('button', { name: `Actions for ${NAME}` });
+    await expect(actions).toBeVisible();
+    await actions.press('Enter');
     const dialog = page.getByRole('dialog', { name: `${NAME} on atlas` });
     await dialog.getByRole('combobox', { name: 'Action' }).selectOption('RESTART');
     await expect(dialog).toContainText('This can interrupt requests to the container.');
@@ -92,7 +94,7 @@ for (const mode of modes) {
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-confirm.png` });
 
-    await dialog.getByRole('button', { name: 'Queue restart' }).click();
+    await dialog.getByRole('button', { name: 'Queue restart' }).press('Enter');
     await expect(dialog.getByRole('status')).toContainText('Queued');
     await expect(dialog).toContainText(ACTION_ID);
     await expect(dialog.getByRole('region', { name: 'Current container health' })).toContainText('Unhealthy');

@@ -24,12 +24,13 @@
 
   let inventoryTable: HTMLTableElement | undefined = $state();
   let actionTarget = $state.raw<{
-    machineId: string; machineName: string; containerId: string; name: string; opener: HTMLElement;
+    machineId: string; machineName: string; containerId: string; name: string; returnTo: () => HTMLElement | undefined;
   } | null>(null);
 
   // Retain the action target if the container disappears from the inventory after a refresh.
   function chooseAction(machine: { id: string; name: string }, container: { id: string; name: string }, opener: HTMLElement): void {
-    actionTarget = { machineId: machine.id, machineName: machine.name, containerId: container.id, name: container.name, opener };
+    actionTarget = { machineId: machine.id, machineName: machine.name, containerId: container.id, name: container.name,
+      returnTo: () => opener.isConnected ? opener : inventoryTable };
   }
 
   const groups = $derived(placeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
@@ -149,7 +150,7 @@
 {#if actionTarget !== null}
   {@const target = actionTarget}
   <ContainerActionDialog calls={store.actions} deviceId={target.machineId} deviceName={target.machineName}
-    containerId={target.containerId} name={target.name} returnTo={() => target.opener.isConnected ? target.opener : inventoryTable}
+    containerId={target.containerId} name={target.name} returnTo={target.returnTo}
     onClose={() => { actionTarget = null; }} observe={() => store.refreshMachine(target.machineId)} />
 {/if}
 
