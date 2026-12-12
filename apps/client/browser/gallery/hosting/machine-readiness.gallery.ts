@@ -15,7 +15,8 @@ const modes: readonly Mode[] = [
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
-const machines = scenario.machines.map(({ device }) => ({ ...device, metricsSource: 'DAEMON', readings: null }));
+const machines = scenario.machines.map(({ device }) => ({ ...device, metricsSource: 'DAEMON', readings: device.name === 'atlas'
+  ? { at: scenario.receivedAt, cpuPercent: 34, memoryPercent: 61, diskPercent: 48, vramPercent: null, vramGpu: null } : null }));
 const targets = scenario.machines.filter((machine) => machine.composeAdvertisement).map(({ device }) => ({ id: device.id, name: device.name }));
 const capabilities = scenario.machines.filter((machine) => machine.tools !== null).map(({ device, tools }) => ({
   device: { id: device.id }, foundAt: scenario.receivedAt, tools,
@@ -95,11 +96,15 @@ for (const mode of modes) {
     expect(reads.toSorted()).toEqual(machines.filter((device) => device.ssh.enabled && device.ssh.credentialStored).map((device) => device.id).toSorted());
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
-    const atlasReadiness = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) }).getByText('Docker readable');
-    expect(await atlasReadiness.evaluate((node) => {
-      const tablePanel = node.closest('.fleet');
-      return tablePanel !== null && node.getBoundingClientRect().right <= tablePanel.getBoundingClientRect().right;
-    })).toBe(true);
+    const atlas = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) });
+    const atlasReadiness = atlas.getByText('Docker readable');
+    await expect(atlas.locator('time')).toHaveAttribute('datetime', scenario.receivedAt);
+    for (const visible of [atlasReadiness, atlas.locator('time')]) {
+      expect(await visible.evaluate((node) => {
+        const tablePanel = node.closest('.fleet');
+        return tablePanel !== null && node.getBoundingClientRect().right <= tablePanel.getBoundingClientRect().right;
+      })).toBe(true);
+    }
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fleet.png` });
 
     reads.length = 0;

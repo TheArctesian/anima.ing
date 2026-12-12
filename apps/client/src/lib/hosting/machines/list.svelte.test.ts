@@ -39,7 +39,7 @@ const words = (row: number) => cells(row).map((cell) => cell.textContent.trim())
 
 it('HSE-016: lists each device by name, with the status words of the Devices page and a link to its Hosting page', async () => {
   await open();
-  expect([0, 1, 2].map((row) => words(row).slice(0, 2).join(' | '))).toEqual(['mini | Down', 'nas | Up', 'pop-os | Up']);
+  expect([0, 1, 2].map((row) => [words(row)[0], cells(row)[1]?.querySelector('.state')?.textContent.trim()].join(' | '))).toEqual(['mini | Down', 'nas | Up', 'pop-os | Up']);
   expect(document.querySelector('tbody a')?.getAttribute('href')).toMatch(/\/hosting\/machines\/m-mini$/);
 });
 
@@ -49,19 +49,20 @@ it('HSE-017: each machine has the meters of the Devices list, its numbers of app
   const meters = [...(pop[3]?.querySelectorAll('[role="meter"]') ?? [])].map((meter) => meter.getAttribute('aria-valuenow'));
   expect(meters).toEqual(['12', '40', '91']);
   // immich is one application of two containers, and watchtower one alone; two copies of models; three volumes.
-  expect(words(2).slice(4, 8)).toEqual(['2', '2', '3', '30 s ago']);
+  expect(words(2).slice(4, 7)).toEqual(['2', '2', '3']);
+  expect(words(2)[1]).toContain('Latest reading 30 s ago');
   expect(words(1).slice(4, 7)).toEqual(['1', '1', '1']);
-  expect(cells(1)[7]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
-  expect(words(1)[7]).toContain('Stale metrics');
-  expect([...document.querySelectorAll('thead th')].map((head) => head.textContent.trim())).toEqual(['Machine', 'Status', 'Hosting readiness', 'Load', 'Applications', 'Models', 'Volumes', 'Latest reading']);
+  expect(cells(1)[1]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
+  expect(words(1)[1]).toContain('Stale metrics');
+  expect([...document.querySelectorAll('thead th')].map((head) => head.textContent.trim())).toEqual(['Machine', 'Status', 'Hosting readiness', 'Load', 'Applications', 'Models', 'Volumes']);
 });
 
 it('HSE-017: a machine that is down is not asked through SSH; its numbers say Not read and why, and its models are still counted', async () => {
   await open();
   expect(words(0).slice(3, 7)).toEqual(['Waiting for metrics', 'Not read', '0', 'Not read']);
-  expect(words(0)[7]).toContain('No recent reading');
-  expect(words(0)[7]).toContain('Stale metrics');
-  expect(cells(0)[7]?.querySelector('time')).toBeNull();
+  expect(words(0)[1]).toContain('No recent reading');
+  expect(words(0)[1]).toContain('Stale metrics');
+  expect(cells(0)[1]?.querySelector('time')).toBeNull();
   expect(cells(0)[4]?.getAttribute('title')).toBe('The machine is offline, so the hub cannot read it.');
   expect(calls.containersAsked).not.toContain('m-mini');
 });
