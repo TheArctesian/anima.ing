@@ -124,10 +124,12 @@ export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
   const problems = [nameProblem(name), madeForProblem(form.madeFor), expiryProblem(expiresAt, now)].filter((problem) => problem !== null);
   if (problems.length > 0 || expiresAt === null || form.madeFor === null) return { ok: false, problems };
   const permissions: NonNullable<ApiKeyInput['permissions']> = [];
-  if (form.scope === 'WRITE' && form.deviceLease === true) permissions.push('DEVICE_LEASE');
-  if (form.scope === 'WRITE' && form.hostingRequest === true) permissions.push('HOSTING_REQUEST');
-  if (form.scope === 'WRITE' && form.hostingRouteRequest === true) permissions.push('HOSTING_ROUTE_REQUEST');
-  if (form.scope === 'WRITE' && form.hostingRouteRemovalRequest === true) permissions.push('HOSTING_ROUTE_REMOVAL_REQUEST');
+  if (form.scope === 'WRITE') {
+    if (form.deviceLease === true) permissions.push('DEVICE_LEASE');
+    if (form.hostingRequest === true) permissions.push('HOSTING_REQUEST');
+    if (form.hostingRouteRequest === true) permissions.push('HOSTING_ROUTE_REQUEST');
+    if (form.hostingRouteRemovalRequest === true) permissions.push('HOSTING_ROUTE_REMOVAL_REQUEST');
+  }
   const history = selectedHistory(form, now, expiresAt);
   if (typeof history === 'string') return { ok: false, problems: [{ field: 'history', message: history }] };
   if (history !== null) permissions.push('APPLICATION_HISTORY');
