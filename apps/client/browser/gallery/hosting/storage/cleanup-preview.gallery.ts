@@ -2,13 +2,13 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/hosting-cleanup/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/hosting-cleanup/', import.meta.url));
 const RECEIPT = '0190a000-0000-7000-8000-000000000106';
 
 async function cleanupFixture(page: Page) {

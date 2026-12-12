@@ -1,13 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
-import { installDesktopShell } from '../threads/desktop-shell';
-import { EVERY_STATE } from '../threads/scenario';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { installDesktopShell } from '../../threads/desktop-shell';
+import { EVERY_STATE } from '../../threads/scenario';
 
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/hosting-log/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/hosting-log/', import.meta.url));
 
 for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
   test.describe(`h80-log-${mode.folder}`, () => {
