@@ -10,6 +10,10 @@ pub const EXCEPTIONS: &[(&str, &str)] = &[
         "exact private route registration requires browser approval with a fresh factor (H109)",
     ),
     (
+        "Query.hostingRouteRemovalCapability",
+        "optional eligibility probe; CLI and MCP prepare the exact removal request or read its retained receipt and blocker (H113)",
+    ),
+    (
         "Query.hostingRouteRemovalReview",
         "the separate operator browser reviews the exact route removal while the originating CLI reads its scoped receipt (H113)",
     ),
