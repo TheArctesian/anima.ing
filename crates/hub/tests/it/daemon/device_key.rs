@@ -94,7 +94,7 @@ async fn keep(daemons: &Daemons, token: &str, (key, hub): (Arc<FileKey>, Uuid)) 
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn w7_the_first_key_of_a_device_before_w7_is_confirmed_in_the_first_7_days(pool: PgPool) {
@@ -111,7 +111,7 @@ async fn w7_the_first_key_of_a_device_before_w7_is_confirmed_in_the_first_7_days
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn w7_a_first_key_after_the_7_days_waits_for_the_operator(pool: PgPool) {
@@ -127,7 +127,7 @@ async fn w7_a_first_key_after_the_7_days_waits_for_the_operator(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn w7_the_first_key_of_a_device_enrolled_since_w7_waits_for_the_operator(pool: PgPool) {
@@ -141,7 +141,7 @@ async fn w7_the_first_key_of_a_device_enrolled_since_w7_waits_for_the_operator(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn w7_a_key_after_a_loss_comes_with_the_token_alone_and_waits_for_the_operator(pool: PgPool) {
@@ -170,7 +170,7 @@ async fn renewed_with(daemons: &Daemons, token: &str, offer: &KeyOffer) -> Strin
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn w7_the_first_use_of_the_renewed_token_confirms_the_key_of_the_renewal(pool: PgPool) {
@@ -205,7 +205,7 @@ async fn w7_the_first_use_of_the_renewed_token_confirms_the_key_of_the_renewal(p
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn w7_a_wrong_proof_at_the_enrolment_is_refused_and_uses_the_code(pool: PgPool) {
