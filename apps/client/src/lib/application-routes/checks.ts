@@ -36,7 +36,8 @@ export function routeChecks(route: ApplicationRoute, device: string, now: Date, 
       ? // R-390: a private route needs only the approval of the person who adds it.
         { title: 'Consent at the machine', label: 'Not needed while the route is private', tone: 'up', detail: `Only your devices reach a private route; ${device} is asked when the route is made public.` }
       : { title: 'Consent at the machine', label: 'Not given', tone: 'unknown', detail: `Nothing can give it yet: the consent at ${device} is not built (OD-HOST-43).` };
-  const checks: RouteCheck[] = [{ title: route.proofRecordName === null ? 'The name points at this hub' : 'The name is proven', ...proof }, consent, recordCheck(route)];
+  const dns = route.proofRecordName === null ? 'The name points at this hub' : 'The name is proven';
+  const checks: RouteCheck[] = [{ title: route.proof === 'PROVEN' ? dns : 'DNS proof', ...proof }, consent, recordCheck(route)];
   if (!isStream(route.kind)) {
     const certificate = certificateStatus(route, now, locale);
     checks.push({ title: 'Certificate', ...certificate, label: certificate.tone === 'up' ? 'Valid' : certificate.label });

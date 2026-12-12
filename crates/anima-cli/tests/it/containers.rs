@@ -6,6 +6,7 @@ mod back;
 mod compose_file;
 mod details;
 mod hosting;
+mod routes;
 mod source;
 
 use serde_json::{Value, json};
