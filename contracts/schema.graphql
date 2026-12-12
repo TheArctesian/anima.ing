@@ -6062,7 +6062,7 @@ type HostingRouteCheckRequest {
 }
 
 type Query {
-  """The exact operator's private follow receipt. API keys and builder tokens receive FORBIDDEN."""
+  """The exact operator's private follow receipt. Requires eligible operator credentials, never an API key or builder token."""
   containerFollowStatus(requestId: ID!): ContainerFollowReceipt
   "Read a selected zone's manual ingress guidance and a scoped proposal."
   hostingDomainIngress(connectionId: ID!, requestId: ID): HostingDomainIngress
@@ -6390,11 +6390,11 @@ type Query {
 }
 
 type Mutation {
-  """Start a bounded operator-only follow. API keys and builder tokens receive FORBIDDEN."""
+  """Start a bounded operator-only follow. Requires eligible operator credentials, never an API key or builder token."""
   startContainerFollow(deviceId: ID!, containerId: ID!, requestId: ID!, tail: Int!): ContainerFollowReceipt!
-  """Read the next bounded raw page through the fixed HTTP POST. API keys and builder tokens receive FORBIDDEN."""
+  """Read the next bounded raw page through the fixed HTTP POST. Requires eligible operator credentials, never an API key or builder token."""
   pageContainerFollow(followId: ID!, after: String): ContainerFollowPage
-  """Stop the exact operator's follow. API keys and builder tokens receive FORBIDDEN."""
+  """Stop the exact operator's follow. Requires eligible operator credentials, never an API key or builder token."""
   stopContainerFollow(followId: ID!): ContainerFollowReceipt
   "Prepare an exact manual ingress proposal from the Hub's configuration."
   prepareHostingDomainIngress(input: HostingDomainIngressInput!): HostingIngressProposal!
