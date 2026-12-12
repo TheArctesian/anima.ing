@@ -54,14 +54,17 @@ export const SECTIONS = {
 /** In the page's order (R-224, OD-THR61). */
 export const GROUPS = { hub: 'Hub and account', computer: 'This computer', code: 'Code', connections: 'Connections' } as const;
 
+/** The entry when its flag is set; a flag that is not given is not set. */
+const when = (flag: boolean | undefined, entry: IndexEntry): IndexEntry | false => flag === true && entry;
+
 /** WP-50 F-10, R-224. */
 export function indexOf(shown: IndexShown): readonly IndexEntry[] {
   const { account, hub, billing, extensions, leave, remoteAccess, localHub, linkDevices, routes, stayAwake, appearance, codeAppearance, codeShortcuts, codeNotifications, runner, notifications, checkDefaults, retention, updates, apiKeys, integrations, mcp, vpn } = SECTIONS;
   const groups: readonly (readonly [string, readonly (IndexEntry | false)[]])[] = [
-    [GROUPS.hub, [account, shown.billing === true && billing, shown.keyStore && hub, shown.linkDevices === true && linkDevices, routes, notifications, checkDefaults, retention]],
-    [GROUPS.computer, [shown.remoteAccess === true && remoteAccess, shown.localHub === true && localHub, shown.stayAwake && stayAwake, appearance, (shown.runnerReport ?? false) && runner, shown.desktopRows && updates, shown.mcpPermissions && mcp]],
-    [GROUPS.code, [codeAppearance, shown.agentThreads === true && codeShortcuts, shown.agentThreads === true && codeNotifications]],
-    [GROUPS.connections, [integrations, apiKeys, shown.extensions === true && extensions, shown.vpn && vpn, shown.leave === true && leave]],
+    [GROUPS.hub, [account, when(shown.billing, billing), when(shown.keyStore, hub), when(shown.linkDevices, linkDevices), routes, notifications, checkDefaults, retention]],
+    [GROUPS.computer, [when(shown.remoteAccess, remoteAccess), when(shown.localHub, localHub), when(shown.stayAwake, stayAwake), appearance, when(shown.runnerReport, runner), when(shown.desktopRows, updates), when(shown.mcpPermissions, mcp)]],
+    [GROUPS.code, [codeAppearance, when(shown.agentThreads, codeShortcuts), when(shown.agentThreads, codeNotifications)]],
+    [GROUPS.connections, [integrations, apiKeys, when(shown.extensions, extensions), when(shown.vpn, vpn), when(shown.leave, leave)]],
   ];
   return groups.flatMap(([group, entries]) => entries.filter((entry) => entry !== false).map((entry) => ({ ...entry, group })));
 }

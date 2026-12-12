@@ -39,6 +39,9 @@ describe('the figures of the account (HMD-073, contracts/account-usage.md)', () 
     expect(planDiskText({ limitBytes: 10_000_000_000, usedBytes: null })).toMatch(/^Limit /);
   });
 
+});
+
+describe('the price and the billing of the plan (HM-T68)', () => {
   it('HM-D43: takes the price of a month of the plan from the pool, and no price from a pool without it', () => {
     const usd = (minor: number) => ({ minor, currency: 'USD' });
     expect(parseUsage(POOL_ANSWER)?.price).toEqual({ running: usd(700), asleep: usd(700) });
@@ -48,8 +51,8 @@ describe('the figures of the account (HMD-073, contracts/account-usage.md)', () 
       expect(parseUsage(old)?.price).toBeNull();
       expect(parseUsage(old)?.amount).toEqual(usd(412));
     }
-    expect(priceText({ running: usd(700), asleep: usd(700) }, 'en-US')).toBe('$7.00 a month, plus tax');
-    expect(priceText({ running: usd(700), asleep: usd(100) }, 'en-US')).toBe('$7.00 a month awake, $1.00 asleep, plus tax');
+    expect(priceText({ running: usd(700), asleep: usd(700) }, 'en-US')).toBe('$7 a month, plus tax');
+    expect(priceText({ running: usd(700), asleep: usd(150) }, 'en-US')).toBe('$7 a month awake, $1.50 asleep, plus tax');
   });
 
   it('says how and when the account is billed, or that another account pays, or that nothing is charged', () => {
@@ -67,6 +70,9 @@ describe('the figures of the account (HMD-073, contracts/account-usage.md)', () 
     expect(parseUsage({ ...POOL_ANSWER, period: '2026-13' })).toBeUndefined();
   });
 
+});
+
+describe('the age of the figures and the disk of the hub', () => {
   it('says how old the figures are', () => {
     const at = new Date('2026-11-20T18:00:00Z');
     expect(figuresTime(at, new Date('2026-11-20T18:00:30Z'))).toBe('Figures from just now');

@@ -37,6 +37,9 @@
 
   const price = (usage: AccountUsage): string => (usage.price === null ? NOT_AVAILABLE : priceText(usage.price));
   const soFar = (usage: AccountUsage): string => (usage.amount === null ? NOT_AVAILABLE : amountText(usage.amount));
+  const sentences = (...parts: readonly (string | false)[]): string => parts.filter((part) => part !== false).join(' ');
+  const useText = (usage: AccountUsage): string =>
+    sentences(`${hoursText(usage.awakeSeconds)} awake, ${hoursText(usage.asleepSeconds)} asleep.`, usage.amount !== null && ESTIMATE_NOTE);
 </script>
 
 <!-- The same facts as `anima billing` and the MCP tool, from the one answer of the account (contracts/account-usage.md). -->
@@ -50,12 +53,12 @@
   </SettingRow>
   <SettingRow label="This month so far">
     {#snippet hint()}
-      <p class="hint">{hoursText(usage.awakeSeconds)} awake, {hoursText(usage.asleepSeconds)} asleep.{#if usage.amount !== null}{' '}{ESTIMATE_NOTE}{/if}</p>
+      <p class="hint">{useText(usage)}</p>
     {/snippet}
     {#if usage.plan.charged}<span class="value">{soFar(usage)}</span>{/if}
   </SettingRow>
   <SettingRow label="Billing">
-    {#snippet hint()}<p class="hint">{billingText(usage)}{#if usage.owes}{' '}{OWES}{/if}</p>{/snippet}
+    {#snippet hint()}<p class="hint">{sentences(billingText(usage), usage.owes && OWES)}</p>{/snippet}
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the account page on cloud.anima.ing, not a route of this app -->
     <a class="row-link" href={ACCOUNT_PAGE} target="_blank" rel="noopener noreferrer">Open account<Icon name="carbon:arrow-right" size="sm" /></a>
   </SettingRow>

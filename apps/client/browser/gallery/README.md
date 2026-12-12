@@ -41,7 +41,7 @@ the same deny-all proxy as the browser tests; nothing reaches a network.
 | 28-32 | Device overview (gpu-box with metrics, 24 hour range, device without metrics, device with a warning, a Mac) |
 | 33-36 | Device Checks tab, check history open, Add check, Edit check |
 | 37-41 | Device Sessions, Logs and Settings tabs, Edit, device not found |
-| 42-51 | Settings: whole page, each section (Account, Appearance, Notifications, Default check settings, Data retention, API keys, VPN), scrolled to the end, scrolled to Notifications |
+| 42-51 | Settings: whole page, each section (Account, Appearance, Notifications, Default check settings, Data retention, API keys, VPN), Plan and billing on a hosted hub with the sample figures of `usage.fixture.ts` (HM-T68), scrolled to the end, scrolled to Notifications |
 | 52-59 | Settings dialogs: Add channel, Edit channel (webhook, email, ntfy, Apprise), delete and revoke confirms, invalid retention value |
 | 60-68 | VPN: Add a computer (choice, Linux key, Mac registration, registered), Add a router (choice, key), Approve route confirm, status error, loading |
 | 69-79 | Sessions: SSH terminal, connecting, files panel, ended, host key modal; VNC; RDP; credential modals (RDP, VNC); certificate modal; two tabs |

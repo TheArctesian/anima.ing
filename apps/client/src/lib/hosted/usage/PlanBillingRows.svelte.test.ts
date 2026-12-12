@@ -34,7 +34,7 @@ describe('Plan and billing in Settings on a hosted hub (HM-T68)', () => {
     await rows(figures());
     const shown = words();
     expect(shown).toContain('Hobby');
-    expect(shown).toContain('$7.00 a month, plus tax');
+    expect(shown).toContain('$7 a month, plus tax');
     expect(shown).toContain('12 h awake, 0.5 h asleep.');
     expect(shown).toContain('$4.12');
     expect(shown).toContain(ESTIMATE_NOTE);

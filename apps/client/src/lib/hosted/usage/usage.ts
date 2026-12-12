@@ -117,10 +117,18 @@ export function amountText(value: NonNullable<AccountUsage['amount']>, locale?: 
   return format.format(value.minor / 10 ** digits);
 }
 
-/** One figure when a month asleep costs the same as a month awake, else both; the words of the site's price (HM-T68). */
+/** A price as the site writes it: "$19", and the cents only when it has some. */
+function priceFigure(value: Money, locale?: string): string {
+  const format = new Intl.NumberFormat(locale, { style: 'currency', currency: value.currency });
+  const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
+  if (value.minor % 10 ** digits !== 0) return amountText(value, locale);
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: value.currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(value.minor / 10 ** digits);
+}
+
+/** One figure when a month asleep costs the same as a month awake, else both (HM-T68). */
 export function priceText(value: NonNullable<AccountUsage['price']>, locale?: string): string {
-  const running = `${amountText(value.running, locale)} a month`;
-  const both = value.running.minor === value.asleep.minor ? running : `${running} awake, ${amountText(value.asleep, locale)} asleep`;
+  const running = `${priceFigure(value.running, locale)} a month`;
+  const both = value.running.minor === value.asleep.minor ? running : `${running} awake, ${priceFigure(value.asleep, locale)} asleep`;
   return `${both}, plus tax`;
 }
 
