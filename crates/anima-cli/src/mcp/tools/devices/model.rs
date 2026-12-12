@@ -14,15 +14,17 @@ use crate::mcp::catalogue::Access;
 use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
 use crate::model_copies::copies::fetch;
-use crate::model_copies::documents::{ModelCopyRemove, ModelPull, model_copy_remove, model_pull};
+use crate::model_copies::documents::{ModelPull, model_pull};
 use crate::model_copies::found;
 use crate::model_library::documents::{ModelList, ModelShow, model_list, model_show};
 
 mod memory;
+mod removal;
 mod search;
 mod validation;
 
 use memory::{fit, fit_definition, keep, keep_definition};
+use removal::{remove, remove_definition};
 use search::{search, search_definition};
 use validation::{combinations, combinations_definition, validate, validate_definition};
 
@@ -152,15 +154,7 @@ impl ModelTool {
                  Returns the copy; follow it with anima_model_copies.",
             )
             .returns(&[("copy", "object", "The copy that the hub asked for.")]),
-            Self::Remove => Definition::new::<CopyInput>(
-                "anima_model_remove",
-                Access::Write,
-                Effect::Removes,
-                "Removes the copy of a variant name:tag from one machine. A pull that waits \
-                 stops and the copy goes at once; else the machine deletes the files. Returns \
-                 the copy in state REMOVING, or null when it is gone.",
-            )
-            .returns(&[("copy", "object", "The copy left; null when gone.")]),
+            Self::Remove => remove_definition(),
             Self::Keep => keep_definition(),
             Self::Validate => validate_definition(),
             Self::Combinations => combinations_definition(),
@@ -269,23 +263,6 @@ async fn pull(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolErr
         .await?
         .pull_model;
     Ok(json!({ "copy": json(&copy) }))
-}
-
-async fn remove(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
-    let input: CopyInput = parse(arguments)?;
-    let device_id = resolve(hub, &input.device).await?;
-    let found = fetch(hub)
-        .await?
-        .into_iter()
-        .find(|copy| copy.place.id == device_id && copy.address == input.model);
-    let Some(copy) = found else {
-        return Ok(json!({ "copy": null }));
-    };
-    let left = hub
-        .run::<ModelCopyRemove>(model_copy_remove::Variables { id: copy.id })
-        .await?
-        .remove_model_copy;
-    Ok(json!({ "copy": json(&left) }))
 }
 
 async fn found(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {

@@ -18,7 +18,7 @@ pub struct RemoveArgs {
 }
 
 impl RemoveArgs {
-    /// Prints what is left of the copy: nothing, or its state `REMOVING`.
+    /// Confirms removal of the selected copy and prints its remaining state.
     ///
     /// # Errors
     /// [`Failure::NotFound`] for an unknown device, or a machine that has no copy of the
@@ -34,6 +34,10 @@ impl RemoveArgs {
                 message: format!("{} has no copy of {}.", self.device, self.model),
                 hint: Some(Hint::run("anima model copies".to_owned())),
             })?;
+        invocation.prompter.confirm(&format!(
+            "Remove {} from {}?",
+            copy.address, copy.place.name
+        ))?;
         let left = hub
             .run::<ModelCopyRemove>(model_copy_remove::Variables {
                 id: copy.id.clone(),
