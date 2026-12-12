@@ -60,7 +60,7 @@ async fn h89_waited_read_cannot_return_evidence_after_grant_expiry(pool: PgPool)
     let request = tokio::spawn(async move { read(&work, Some(&token), PVE_01).await });
     waiting(
         &pool,
-        "SELECT snapshot.revision%application_configuration_grants%",
+        "SELECT snapshot.revision%",
     )
     .await;
     clock.advance(TimeDelta::minutes(10));
