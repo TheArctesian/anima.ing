@@ -1,14 +1,14 @@
 ---
 kind: Proposal
 state: Direction decided
-evidence: Version 4.74 (2026-12-10). R-804: THR-294 and TH225 (Sections 4.24 and 6.17), the triggers Issue opened and PR opened and the one-line warning of the load of the hub; TH225 is built at 9081bab09 (HT-376). Version 4.73 (2026-12-10). R-800: THR-291 to THR-293 and TH221 to TH224 (Sections 4.24 and 6.17), the form of a bot, any device and the import of bots. Version 4.72 (2026-12-09). The security read of TH220 narrows its promise: the wall of the daemon is defence in depth (K12 Section 14); OD-THR160 is open. The state does not change. Version 4.71 (2026-12-09). R-782 decides the separation on the one-click hub (task TH220, K12 changed under CON-001); R-783 confirms that a run of a bot that ends with a question posts no comment (TH192). The state does not change. Version 4.69 (2026-12-08). TH217 and TH218 are built on runner/th217-th218, with four corrections of K12 that the build found (contracts/hub-runner.md Section 14, R-772): the revision of a kept refresh, the source and the SHA-256 in installed, a revision that never repeats, and the last refresh of a run.
+evidence: Version 4.75 (2026-12-11) links the proposed Extensions handoff (R-840). Existing approvals stay in force. Version 4.74 (2026-12-10). R-804: THR-294 and TH225 (Sections 4.24 and 6.17), the triggers Issue opened and PR opened and the one-line warning of the load of the hub; TH225 is built at 9081bab09 (HT-376). Version 4.73 (2026-12-10). R-800: THR-291 to THR-293 and TH221 to TH224 (Sections 4.24 and 6.17), the form of a bot, any device and the import of bots. Version 4.72 (2026-12-09). The security read of TH220 narrows its promise: the wall of the daemon is defence in depth (K12 Section 14); OD-THR160 is open. The state does not change. Version 4.71 (2026-12-09). R-782 decides the separation on the one-click hub (task TH220, K12 changed under CON-001); R-783 confirms that a run of a bot that ends with a question posts no comment (TH192). The state does not change. Version 4.69 (2026-12-08). TH217 and TH218 are built on runner/th217-th218, with four corrections of K12 that the build found (contracts/hub-runner.md Section 14, R-772): the revision of a kept refresh, the source and the SHA-256 in installed, a revision that never repeats, and the last refresh of a run.
 ---
 
 # Proposal: agent threads (the behaviour of T3 Code, as a native part of Anima)
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this proposal (PLN-005).
 
-Version: 4.74. Date: 2026-12-10.
+Version: 4.75. Date: 2026-12-11.
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), categories Use and See, row 4.24 of [priorities.md](../plan/priorities.md).
 From: R-286, R-287, R-288, R-293, R-289, R-297, R-295, R-291, R-349, R-350, R-351, R-352, R-353, R-354, R-429, R-432, R-439.
@@ -1727,6 +1727,22 @@ R-800 (the operator, 2026-12-10, first-hand, on a mockup and three question card
 - **THR-292.** Code can import bots from other apps: the agent files of Claude Code, Codex, Grok, GitHub Copilot and OpenCode; a workflow of GitHub that runs claude-code-action or codex-action; a profile of Hermes Agent; an OpenClaw workspace; a bot package of Orca; and an Anima bot file of `botExport`. The hub parses the files and gives drafts; it makes no bot and stores no file. Only the name, the instructions, the program, the schedule with its time zone and the events come across; each other field is named in a list "Stays behind", never with its value. A reference to a secret of GitHub, an `env`, a `headers` and an `mcpServers` field never come across. A schedule that the schedule of a bot cannot hold (THR-266) stays behind. Each imported bot waits for the confirmation of its terms (THR-273), so no trigger runs before the person confirms it. The command is `anima code bot import` and `export`; the MCP tool reads only a repository or a link, never file text (MCP-006).
 - **THR-293.** The form of a bot asks for the name, what it does, three choices (the program, where it runs, the repository) and when it runs; the workers are under "More". The repository is chosen through the project groups, with search and a last group "Ungrouped". A start of a session uses the composer of a new thread with the same choices, not a dialog. The layout is version 8 of the mockup [code-bots](../mockup/code-bots/index.html).
 - **THR-294.** A bot can also run when an issue is opened or a pull request is opened in its repository, by an account of "Who may ask" (THR-268), not from a fork for a pull request. The events are ISSUE_OPENED and PULL_REQUEST_OPENED; the form shows them as "Issue opened" and "PR opened", as version 8 of the mockup code-bots shows. The warning about the load of the hub over the composer is one quiet line.
+
+### Extension actions
+
+Version 4.75 records the [Extensions handoff](../plans/extensions-plan.md#282-packages-and-resources).
+Section 4.23 owns imported sessions after the retirement of XP-11. Projects and History can link to authorised references.
+This leaves THR-012, THR-286 to THR-289, exclusions and [Agent usage](../plans/extensions-plan.md#4120-usage-counts-first-operator-direction-2026-11-17) in force.
+
+In the proposed Develop view, **Open in Code** opens the selected extension workspace on its device.
+A package can offer an explicit handoff to a permitted thread or bot (Sections 4.22 and 4.24).
+Show the input, workspace and target device before the action. Code retains its approval, lease, cancellation and history rules.
+The package gets only a permitted reference, state and result link. A link grants no transcript, command execution or account access.
+No new Code operation or automatic trigger is approved here.
+
+[Module delivery](../plans/extensions-plan.md#56-module-delivery) gives Code three examples.
+A meeting follow-up can supply a selected task, a mirror can supply a checkout and a page change can supply a difference.
+Opening the source record does not start a thread.
 
 ## 5. Requirements of stage 1a (the read side)
 
