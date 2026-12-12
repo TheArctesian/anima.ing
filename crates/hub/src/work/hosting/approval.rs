@@ -161,9 +161,8 @@ async fn queue(
     let receipt = store::queued(
         conn,
         request.id,
-        reviewer.hosting_requester(),
+        (reviewer.hosting_requester(), now),
         (job.id, application),
-        now,
     )
     .await
     .map_err(internal)?;

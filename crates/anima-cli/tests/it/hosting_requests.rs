@@ -1,6 +1,9 @@
 use serde_json::{Value, json};
 
-use crate::kit::{Anima, fake_hub::data};
+use crate::kit::{
+    Anima,
+    fake_hub::{FakeHub, data},
+};
 use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, hub};
 
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
@@ -20,10 +23,7 @@ fn request() -> Value {
     })
 }
 
-#[tokio::test]
-async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
-    let hub = hub().await;
-    let pending = request();
+fn reply_with_receipt(hub: &FakeHub, pending: &Value) {
     let mut finished = pending.clone();
     finished["state"] = json!("QUEUED");
     finished["blocker"] = Value::Null;
@@ -38,6 +38,12 @@ async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
         data(json!({ "prepareHostingRequest": pending })),
     );
     hub.answer("HostingStatus", data(json!({ "hostingRequest": finished })));
+}
+
+#[tokio::test]
+async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
+    let hub = hub().await;
+    reply_with_receipt(&hub, &request());
 
     let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
     let prepared = anima

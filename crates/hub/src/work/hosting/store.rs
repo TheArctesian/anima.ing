@@ -184,9 +184,8 @@ pub(super) async fn lock_review(
 pub(super) async fn queued(
     conn: &mut PgConnection,
     request: Uuid,
-    reviewer: TokenId,
+    (reviewer, now): (TokenId, DateTime<Utc>),
     (job, application): (JobId, Uuid),
-    now: DateTime<Utc>,
 ) -> Result<Request, sqlx::Error> {
     sqlx::query_as(
         "update hosting.requests set queued_job_id = $2, application_id = $3,
