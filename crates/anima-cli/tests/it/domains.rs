@@ -1,4 +1,5 @@
 mod ingress;
+mod wildcard;
 
 use serde_json::{Value, json};
 

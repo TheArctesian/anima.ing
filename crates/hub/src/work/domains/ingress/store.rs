@@ -1,3 +1,5 @@
+pub(in crate::work::domains) mod preview;
+
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::{FromRow, PgConnection, PgPool};
 use uuid::Uuid;

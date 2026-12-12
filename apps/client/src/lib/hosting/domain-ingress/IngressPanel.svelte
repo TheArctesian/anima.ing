@@ -94,7 +94,11 @@
           <div><dt>Selected mode</dt><dd>Manual DNS</dd></div>
           <div><dt>{found.current.guidanceState === 'PREVIOUS' ? 'Previous DNS guidance' : 'DNS guidance'}</dt><dd>{guidance(found.current.record)}</dd></div>
         </dl>
-        {#if found.current.guidanceState === 'PREVIOUS'}<Notice tone="warning" title="Previous guidance" line="The Hub configuration changed. Review new guidance before adding a record." />{/if}
+        {#if found.current.guidanceState === 'PREVIOUS'}
+          <Notice tone="warning" title="Previous guidance" line="The Hub configuration changed. Review new guidance before adding a record." />
+        {:else}
+          <a href={resolve('/hosting/routes/domain/[request]/ingress/preview', { request: connection })}>Preview wildcard DNS</a>
+        {/if}
       {/if}
       <div class="new-proposal">
         <FormButton tone="primary" {busy} onclick={() => void prepare()}>{found.current === null ? 'Prepare manual ingress' : 'Review replacement guidance'}</FormButton>

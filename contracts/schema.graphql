@@ -192,6 +192,44 @@ type HostingDomainIngress {
   serving: HostingIngressEvidence!
 }
 
+enum HostingWildcardPreviewState {
+  DESIRED_RECORD
+  TARGET_UNCONFIGURED
+}
+
+enum HostingWildcardPreviewAction {
+  PREVIEW_ONLY
+}
+
+type HostingWildcardDesiredRecord {
+  owner: String!
+  kind: HostingIngressRecordKind!
+  value: String!
+  ttlSeconds: Int
+}
+
+type HostingWildcardPreviewEvidence {
+  ownership: HostingIngressEvidence!
+  wildcard: HostingIngressEvidence!
+  apex: HostingIngressEvidence!
+  explicitRecords: HostingIngressEvidence!
+  delegation: HostingIngressEvidence!
+  originReachability: HostingIngressEvidence!
+  certificateCoverage: HostingIngressEvidence!
+  serving: HostingIngressEvidence!
+}
+
+type HostingDomainWildcardPreview {
+  connectionId: ID!
+  zone: String!
+  ingressRevision: Int!
+  digest: String!
+  state: HostingWildcardPreviewState!
+  action: HostingWildcardPreviewAction!
+  desired: HostingWildcardDesiredRecord
+  evidence: HostingWildcardPreviewEvidence!
+}
+
 enum HostingDomainState {
   PENDING_REVIEW
   PENDING_DNS_PROOF
@@ -5444,6 +5482,7 @@ type ProjectBuildPlacement {
 type Query {
   "Read a selected zone's manual ingress guidance and a scoped proposal."
   hostingDomainIngress(connectionId: ID!, requestId: ID): HostingDomainIngress
+  hostingDomainWildcardPreview(connectionId: ID!, expectedIngressRevision: Int!): HostingDomainWildcardPreview
   "The confirmed manual zones visible to this credential, at most 100 ordered by DNS name."
   hostingDomainZones: [HostingDomainConnection!]!
   "One visible connection request, or null for an unknown or foreign ID."

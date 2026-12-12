@@ -7,6 +7,10 @@ use crate::ids::TokenId;
 
 use super::store::Principal;
 
+const TOKEN_FIELDS: &str =
+    "select id, kind, scope, expires_at, idle_seconds, last_used_at, permissions
+                           from access.api_tokens";
+
 #[derive(FromRow)]
 pub(super) struct Token {
     id: TokenId,
@@ -56,14 +60,26 @@ pub(super) async fn lock(
 ) -> Result<Vec<Token>, sqlx::Error> {
     // Token deletion clears the draft's foreign key, so both operations lock tokens before
     // the request. Sorting also orders the locks when a browser reviews its own request.
-    sqlx::query_as::<_, Token>(
-        "select id, kind, scope, expires_at, idle_seconds, last_used_at, permissions
-         from access.api_tokens where operator_id = $1 and (id = $2 or id = $3)
-         order by id for share",
-    )
-    .bind(who.operator)
-    .bind(who.requester)
-    .bind(requester)
-    .fetch_all(db)
-    .await
+    let statement = format!(
+        "{TOKEN_FIELDS} where operator_id = $1 and (id = $2 or id = $3) order by id for share"
+    );
+    sqlx::query_as::<_, Token>(&statement)
+        .bind(who.operator)
+        .bind(who.requester)
+        .bind(requester)
+        .fetch_all(db)
+        .await
+}
+
+/// Read a current credential within the preview's coherent read-only snapshot.
+pub(super) async fn observed(
+    db: &mut PgConnection,
+    who: Principal,
+) -> Result<Option<Token>, sqlx::Error> {
+    let statement = format!("{TOKEN_FIELDS} where operator_id = $1 and id = $2");
+    sqlx::query_as(&statement)
+        .bind(who.operator)
+        .bind(who.requester)
+        .fetch_optional(db)
+        .await
 }

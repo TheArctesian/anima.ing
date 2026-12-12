@@ -133,13 +133,14 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "hostingDomainStatus",
   "prepareHostingDomainIngress",
   "hostingDomainIngress",
+  "hostingDomainWildcardPreview",
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
   "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
-  "hostingDomainZones", "hostingDomainStatus", "hostingDomainIngress",
+  "hostingDomainZones", "hostingDomainStatus", "hostingDomainIngress", "hostingDomainWildcardPreview",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */

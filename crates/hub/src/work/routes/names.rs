@@ -93,6 +93,24 @@ impl RouteName {
         &self.0
     }
 
+    /// The DNS record owner for a wildcard above this suffix. The result is a record owner,
+    /// while this route name remains exact.
+    ///
+    /// # Errors
+    /// [`NameRefusal::Length`] if the wildcard prefix would exceed the DNS name limit.
+    pub fn wildcard_record_owner(&self) -> Result<String, NameRefusal> {
+        if self.0.len() + 2 > NAME_MAX {
+            return Err(NameRefusal::Length);
+        }
+        Ok(format!("*.{}", self.0))
+    }
+
+    /// Whether either DNS name is equal to or lies below the other on a label boundary.
+    #[must_use]
+    pub fn intersects_dns_scope(&self, other: &Self) -> bool {
+        at_or_below(&self.0, &other.0) || at_or_below(&other.0, &self.0)
+    }
+
     /// The name and each domain above it, from the name up, without the last label alone:
     /// `a.b.example.com`, `b.example.com`, `example.com`. The order in which CAA is read.
     #[must_use]

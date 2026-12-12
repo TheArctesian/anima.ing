@@ -3,6 +3,7 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+mod preview;
 mod view;
 
 use std::sync::Arc;
@@ -160,6 +161,17 @@ impl Query {
             certificate: HostingIngressEvidence::Unknown,
             serving: HostingIngressEvidence::Unknown,
         }))
+    }
+
+    /// Preview the desired manual wildcard record for the currently reviewed ingress.
+    #[graphql(guard = "Authenticated")]
+    async fn hosting_domain_wildcard_preview(
+        &self,
+        ctx: &Context<'_>,
+        connection_id: ID,
+        expected_ingress_revision: i32,
+    ) -> Result<Option<preview::HostingDomainWildcardPreview>> {
+        preview::read(ctx, &connection_id, expected_ingress_revision).await
     }
 }
 

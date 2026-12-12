@@ -2,6 +2,7 @@
 
 mod documents;
 pub(crate) mod ingress;
+pub(crate) mod wildcard;
 
 use serde::Serialize;
 use serde_json::{Value, json, to_value};
@@ -26,6 +27,8 @@ pub enum DomainCommand {
     Ingress(ingress::PrepareArgs),
     /// Read ingress guidance and a scoped proposal.
     Inspect(ingress::InspectArgs),
+    /// Preview the desired manual wildcard record for an approved ingress revision.
+    Plan(wildcard::PlanArgs),
 }
 
 #[derive(
@@ -85,6 +88,7 @@ impl DomainCommand {
             }
             Self::Ingress(args) => args.run(invocation, &hub).await,
             Self::Inspect(args) => args.run(invocation, &hub).await,
+            Self::Plan(args) => args.run(invocation, &hub).await,
         }
     }
 }

@@ -1,4 +1,5 @@
 mod ingress;
+mod wildcard;
 
 use rmcp::model::JsonObject;
 use schemars::JsonSchema;
@@ -23,6 +24,7 @@ pub enum DomainTool {
     Status,
     Ingress,
     Inspect,
+    Plan,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -51,12 +53,13 @@ const CONNECTION: &str = "The opaque request ID and expiry, same-origin browser 
      A confirmed manual zone remains PENDING_DNS_PROOF.";
 
 impl DomainTool {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Connect,
         Self::Zones,
         Self::Status,
         Self::Ingress,
         Self::Inspect,
+        Self::Plan,
     ];
 
     #[must_use]
@@ -88,6 +91,7 @@ impl DomainTool {
             .returns_nullable("connection", "object", CONNECTION),
             Self::Ingress => ingress::prepare_definition(),
             Self::Inspect => ingress::inspect_definition(),
+            Self::Plan => wildcard::definition(),
         }
     }
 
@@ -110,6 +114,7 @@ impl DomainTool {
             }
             Self::Ingress => ingress::prepare(hub, arguments).await,
             Self::Inspect => ingress::inspect(hub, arguments).await,
+            Self::Plan => wildcard::read(hub, arguments).await,
         }
     }
 }

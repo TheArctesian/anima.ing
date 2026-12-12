@@ -1,3 +1,6 @@
+#[cfg(unix)]
+mod wildcard;
+
 use std::{net::IpAddr, sync::Arc};
 
 use anima_hub::{
