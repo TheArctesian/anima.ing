@@ -8529,3 +8529,15 @@ Build manual verification first. Enable read-only provider enrollment only after
 security review accepts evidence of scope limited to the selected zone. An opted-in
 agent can prepare and read its own request. The operator enrolls the credential.
 Live provider changes and public route consent each require their separate approval.
+
+## R-NEW-hostingmanualingress — Manual Hosting ingress guidance
+
+The operator chose “Approve manual guidance and the scoped permission
+extension” in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves H116 in [the Hosting requests contract](../contracts/hosting-requests.md)
+under CON-001 after independent review. A key with the explicit domain-request
+permission can prepare and inspect guidance for its own confirmed manual
+zone. A signed-in operator confirms the exact proposal in a same-origin
+browser without a fresh TOTP. The Hub derives record guidance from its routing
+configuration. This step makes zero outbound connections and leaves DNS
+verification, public route consent and serving on their approved paths.
