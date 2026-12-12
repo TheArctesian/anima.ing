@@ -8851,3 +8851,11 @@ zone. A signed-in operator confirms the exact proposal in a same-origin
 browser without a fresh TOTP. The Hub derives record guidance from its routing
 configuration. This step makes zero outbound connections and leaves DNS
 verification, public route consent and serving on their approved paths.
+
+## R-NEW-extensionapps — Extension apps and bundles
+
+On 2026-12-11 the operator requested a planning update to [Extensions](plans/extensions-plan.md).
+Retire standalone XP-11. Keep Agent usage and use Code for session history.
+Carry forward selected Auracle and HQ workflows. Include native apps, connections to independently hosted services and bundles such as the Arr stack.
+Plan for private apps through Anima commands. Reuse Hosting, Models and Code on eligible owned or rented resources.
+The request covers planning and research. It approves no contract change, public package distribution, rental or deployment.

@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.19 (2026-12-10): R-787 decides OD-E37 (A) and R-788 fixes the use of tokens of a profile folder; tasks AU-17 and AU-18 are built on their branch. Version 0.18 (2026-12-09): AU-16 is built on its branch; OD-E37 is open (the handle of a profile in By account). Version 0.17 (2026-12-09): R-785 decides OD-E35 and R-784 decides OD-E36; tasks AU-15 and AU-16. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.14 (2026-12-04): R-705 decides OD-E33: the hub keeps a route for cloud models only (RTR-002, Section 4.15). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131. Version 0.12 (2026-12-04): R-716 decides OD-E7: Health reads Garmin through the bridge of Section 4.9.1. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1, which did the grouping on 2026-11-13. Version 0.10 (2026-12-04): R-743 decides OD-E4 (VIS-003): extraction uses no model of a different provider. Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (task OB1); R-144 holds the tasks until WP-53. Version 0.8 (2026-12-04): R-709 decides OD-OBS24: Dub runs with local parts only and no account at a third party; if OB0 fails, short links run Shlink (OBS-045). Version 0.6 (2026-12-03): OBS-065 follows the private pool plan AC-D41 to AC-D43 (operator, 2026-12-03, "A: accept all five"). Version 0.4 (2026-11-19): R-241 (operator, first-hand, 2026-11-19, 16:24 to 16:36 PT) decides OD-OBS1 to OD-OBS14 and merges the observability suite into Section 4.17 (OBS-001 to OBS-066, not approved; task OB1); the plan has 19 extensions (OD-OBS11). Version 0.5 (2026-11-19): R-242 (first-hand, 16:50 to 17:08 PT) decides OD-OBS7 and OD-OBS15 to OD-OBS20 (Dub for short links, automatic image updates, OD-E6 reversed when the extension works); OD-OBS21 to OD-OBS25 are open (the managed stacks against R-226 to R-238). R-196 (2026-11-18) withdraws AIS-009 to AIS-017 (Section 4.12.1) and adds a note at EXT-009. Version 0.3 (2026-11-18). The operator approved the engine items and Projects one at a time, not the plan as one document. On `main`: E0-1, E0-2, E0-8 without its launch briefs, the Projects extension (PRO-001 to PRO-004) and Connect GitHub (PRJ-039 to PRJ-042) (Section 4, tiers 2a and 3a). E0-4 is on `main` since 2026-11-17, without its client component. E0-5 and E0-6 are on `main` in part since the merge of the branch `engine/e0-5-places` (2026-11-18): their task table says what is built. E0-3, E0-7 after its contract and the other extensions are not on `main`. The operator decided T0 of E0-5 and of E0-6, the contract ruling and the gate on 2026-11-18 (R-144 to R-148). The index of the work items holds the state of each item ([work-items/](../work-items/README.md), "Engine", "Extensions" and "Decisions").
+evidence: Version 0.20 (2026-12-11). R-NEW-extensionapps retires standalone XP-11 and sets the direction for native apps, hosted connections, bundles and private authors. New interfaces and recipes are for planning only. Version 0.19 (2026-12-10): R-787 decides OD-E37 (A) and R-788 fixes the use of tokens of a profile folder; tasks AU-17 and AU-18 are built on their branch. Version 0.18 (2026-12-09): AU-16 is built on its branch; OD-E37 is open (the handle of a profile in By account). Version 0.17 (2026-12-09): R-785 decides OD-E35 and R-784 decides OD-E36; tasks AU-15 and AU-16. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.14 (2026-12-04): R-705 decides OD-E33: the hub keeps a route for cloud models only (RTR-002, Section 4.15). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131. Version 0.12 (2026-12-04): R-716 decides OD-E7: Health reads Garmin through the bridge of Section 4.9.1. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1, which did the grouping on 2026-11-13. Version 0.10 (2026-12-04): R-743 decides OD-E4 (VIS-003): extraction uses no model of a different provider. Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (task OB1); R-144 holds the tasks until WP-53. Version 0.8 (2026-12-04): R-709 decides OD-OBS24: Dub runs with local parts only and no account at a third party; if OB0 fails, short links run Shlink (OBS-045). Version 0.6 (2026-12-03): OBS-065 follows the private pool plan AC-D41 to AC-D43 (operator, 2026-12-03, "A: accept all five"). Version 0.4 (2026-11-19): R-241 (operator, first-hand, 2026-11-19, 16:24 to 16:36 PT) decides OD-OBS1 to OD-OBS14 and merges the observability suite into Section 4.17 (OBS-001 to OBS-066, not approved; task OB1); the plan has 19 extensions (OD-OBS11). Version 0.5 (2026-11-19): R-242 (first-hand, 16:50 to 17:08 PT) decides OD-OBS7 and OD-OBS15 to OD-OBS20 (Dub for short links, automatic image updates, OD-E6 reversed when the extension works); OD-OBS21 to OD-OBS25 are open (the managed stacks against R-226 to R-238). R-196 (2026-11-18) withdraws AIS-009 to AIS-017 (Section 4.12.1) and adds a note at EXT-009. Version 0.3 (2026-11-18). The operator approved the engine items and Projects one at a time, not the plan as one document. On `main`: E0-1, E0-2, E0-8 without its launch briefs, the Projects extension (PRO-001 to PRO-004) and Connect GitHub (PRJ-039 to PRJ-042) (Section 4, tiers 2a and 3a). E0-4 is on `main` since 2026-11-17, without its client component. E0-5 and E0-6 are on `main` in part since the merge of the branch `engine/e0-5-places` (2026-11-18): their task table says what is built. E0-3, E0-7 after its contract and the other extensions are not on `main`. The operator decided T0 of E0-5 and of E0-6, the contract ruling and the gate on 2026-11-18 (R-144 to R-148). The index of the work items holds the state of each item ([work-items/](../work-items/README.md), "Engine", "Extensions" and "Decisions").
 ---
 
 # Anima Extensions Plan
@@ -11,8 +11,8 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Extensions plan |
-| Version | 0.18 |
-| Date | 2026-12-09 |
+| Version | 0.20 |
+| Date | 2026-12-11 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: In progress. Version 0.19 (2026-12-10): R-787 decides OD-E37; R-788; AU-17 and AU-18. Version 0.18 (2026-12-09): AU-16 built; OD-E37 open. Version 0.17 (2026-12-09): R-785 and R-784 decide OD-E35 and OD-E36. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.7 (2026-12-04): R-735 approves the changes of Section 1.2 (SPEC); R-704 decides OD-E16 (TML-013, task T10 of E0-4); R-731 decides OD-E17 (RLK-005, RLK-006). R-738 changes the note at EXT-009 (agent tools). Version 0.8 (2026-12-04): R-709 decides OD-OBS24 (OBS-045, OB0). Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (Section 4.17, OB1). Version 0.10 (2026-12-04): R-743 decides OD-E4: it changes VIS-003 and the rows of the hosted vision model in Section 9. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1 (Section 7). Version 0.12 (2026-12-04): R-716 decides OD-E7 (Section 4.9.1, Section 7). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131 (Section 7). Version 0.14 (2026-12-04): R-705 decides OD-E33 (Section 1.2, Section 4.15, RTR-002, Section 7). Version 0.6 (2026-12-03) changes OBS-065: on a hosted hub the public path goes through the door of the pool to a second listener of the hub (the private pool plan AC-D41 to AC-D43). Version 0.4 (2026-11-19) adds Section 4.17, the observability suite (R-241), changes the count of the extensions from 15 to 19 (EXT-009, Section 1.1) and adds XP-17 to XP-20 after XP-02 in XP-005. The operator did not approve the plan as one document: version 0.1 of 2026-11-03 was "For review". The operator approved the engine items and Projects one at a time, and they are built (Section 0). Version 0.2 adds Section 0 and the tasks of E0-5 to E0-7, moves the Bots proposal to its own document, and records OD-E18. It changes no requirement, except the folder name in ENG-012. Version 0.3 records the decisions of 2026-11-18 (R-144 to R-148): it changes FIL-001 and REM-008, decides OD-E1 and OD-E18, and adds OD-E19 and task T6 of E0-5. |
 | Related | [design-spec.md](../spec/design-spec.md), [implementation-plan.md](../archive/phase-1/implementation-plan.md) (Phase 1, done and in the archive; XP-002 uses its task loop) |
@@ -21,12 +21,16 @@ This document obeys the writing rules in Section 0 of the design specification.
 
 ## 0. How to build from this plan
 
+**2026-12-11 review (R-NEW-extensionapps).** Start with [the page](#35-extensions-page), [the examples](#419-apps-and-bundles) and [the delivery checks](#55-package-delivery-checks).
+The operator requested a plan. New interfaces and recipes still need contracts, task approval and the gates in Section 5.
+XP-11 is retired. Keep the Agent usage work of Section 4.12.0.
+
 Read this section first. It says where the state is and what is next. It holds no state (PLN-016).
 
 - The state of each engine item and each extension is in the index of the work items: [work-items/README.md](../work-items/README.md). The state of this plan is in its header and in the register.
-- The order is Section 5: the engine (E0) first, then one workflow for each extension. Row 4.4 and row 4.8 of [priorities.md](../plan/priorities.md) give the tier.
+- Section 5 covers the engine (E0), the active workflows and proposed package checks. Row 4.4 and row 4.8 of [priorities.md](../plan/priorities.md) give the tier.
 - The tasks of an engine item are in a table in Section 5.1. Take the first task that is "Not started" and that no open decision blocks. Claim it first (PLN-022).
-- An extension (XP-01 to XP-14) has no task table until its launch brief is written (ENG-012). Write the brief and its task table first, in this plan, then build.
+- An active extension (XP-01 to XP-14, except XP-11) has no task table until its launch brief is written (ENG-012). Write the brief and its task table first, in this plan, then build.
 - A requirement is in Section 2 (engine), Section 3 (client) or Section 4 (one section for each extension). The open decisions are in Section 7. A decision that is open blocks the tasks that name it.
 - These parts are drafts and are not for a build: community extensions (Sections 2.8.1, 2.12.1 and 3.4), the project map (Section 4.2.1, XP-14), Bots ([bots.md](../proposals/bots.md)) and the default panels ([default-panels.md](../proposals/default-panels.md), which proposes a change to EXT-001, EXT-005 and EXT-008).
 
@@ -45,19 +49,19 @@ Read this section first. It says where the state is and what is next. It holds n
 
 ### 1.1 Purpose
 
-This plan adds 19 extensions to Anima (15 until R-241 added the four of Section 4.17; OD-OBS11). With the extensions, Anima also keeps a record of the life and work of the operator. The device manager stays the foundation.
+Anima lets the operator choose apps for devices, life and work. A package can come from Anima, a community author or the operator.
 
-Anima has three layers. The model is the Obsidian application: a small foundation, and functions that each person sets on or off.
+The foundation works with all optional apps off. The table groups extensions by publisher.
 
 | Layer | Contents | Can be set off |
 | --- | --- | --- |
 | Foundation | The device manager of the design specification (devices, checks, sessions, the VPN, the hub) and the engine of Section 2 | No |
-| Extensions | The 19 extensions of this plan. The Anima project builds them, and they are part of each installation. | Yes, each one (Section 2.8) |
+| Anima extensions | Apps from Anima. Section 1.1 keeps the original numbers for reference. Section 4.17 covers observability. Section 4.19 adds the new examples. | Yes, except the fixed Integrations section (ENG-002) |
 | Community extensions | Extensions from other people. See EXT-009 and the draft direction in Section 2.8.1. | Yes |
 
 Each hub has one operator (spec Section 1.4). Other people can install their own Anima. Each operator selects the extensions that they want, and a new installation has no extension on (EXT-001). Thus Anima must not need an extension that an operator does not want. (operator, 2026-11-13)
 
-- **EXT-000.** Build only for the accounts, devices and services that the operator uses. Do not build a general connector catalogue, a "planned" source, or support for a service that the operator does not use. When the operator starts to use a new service, add it then.
+- **EXT-000.** Each first-party connector must serve a named workflow with a tested source. Keep research candidates out of the install list. An author can supply a private app under EXT-009.
 
 The "Ideas from" column shows where an idea came from. Anima takes ideas from Auracle and HQ. It does not copy their scope or their code.
 
@@ -68,13 +72,13 @@ The "Ideas from" column shows where an idea came from. Anima takes ideas from Au
 | 3 | Writing | HQ research notebook, Auracle note libraries | 4.3 |
 | 4 | Secrets | HQ Secrets (`PLAN-secrets.md`) | 4.4 |
 | 5 | Integrations (on the Settings page) | Auracle connection health states | 4.5 |
-| 6 | People (a directory across all accounts) | Auracle identity resolution | 4.6 |
+| 6 | People and Messages | Auracle contacts, interactions and replies | 4.6 |
 | 7 | Money | Auracle Money, HQ Finances | 4.7 |
 | 8 | History | Auracle History (`life/` evidence) | 4.8 |
 | 9 | Health | Auracle wearables and clinical records | 4.9 |
 | 10 | Documents (legal and identity documents) | New | 4.10 |
 | 11 | Reminders | Auracle reminders, with device notifications only | 4.11 |
-| 12 | AI coding sessions | HQ coding sessions, Auracle assistants | 4.12 |
+| 12 | Retired. Code owns session history. | Agent usage continues | 4.12 |
 | 13 | Wardrobe | New | 4.13 |
 | 14 | Library | New, with Auracle reading connectors | 4.14 |
 | 15 | Model gateway | Tailscale Aperture, OpenRouter | 4.15 |
@@ -104,7 +108,9 @@ These terms add to Section 2 of the design specification.
 
 | Term | Meaning |
 | --- | --- |
-| Extension | One optional group of pages and hub domains. The operator can set each extension on or off. |
+| Extension | An optional Anima app. It can contribute pages, commands, sources, panels or connections to services. |
+| Connection | A link to an account or running service with specific access. Several apps can use separate grants on one connection. |
+| Bundle | A package that describes how several services work together. Each service can have its own host and lifecycle. |
 | Source | One external system that gives data to Anima, for example Strava or a bank. |
 | Source account | One connection to a source. A source can have more than one account. |
 | Sync run | One attempt to get data from a source account. |
@@ -162,7 +168,7 @@ The hub is not on the public internet (SEC-008). This has two results:
 
 ### 2.2 Collector
 
-Many sources exist only on an operator computer: AI session files, an Obsidian vault, iMessage, photos. The hub cannot read them.
+Many sources exist only on an operator computer: an Obsidian vault, iMessage, photos. The hub cannot read them.
 
 - **COL-001.** The collector must be a part of `anima-daemon`. It must not be a separate program (R-166). Thus a computer has one program to install, and the collector runs when the client is closed. The additions to the daemon contract (K8) and the ingest protocol (K-E2) need a contract review before the daemon reads the text of a file.
 - **COL-002.** The collector must send records to the hub through the VPN only.
@@ -201,7 +207,7 @@ The hub runs on the Hostinger VPS (OD-9). A VPS breach must not expose the most 
 | Class | Data | Protection |
 | --- | --- | --- |
 | A | Identity documents, recovery codes | Client-sealed. The hub cannot read it. |
-| B | Secrets, health, money, messages, location, AI session text | Sealed on the hub with a data key for each extension. |
+| B | Secrets, health, money, messages, location | Sealed on the hub with a data key for each extension. |
 | C | Projects, books, clothes, writing, the people directory, own posts | Database encryption at rest only. |
 
 - **VLT-001.** The vault key for Class A must be in the operating system key store of each client (CLI-003). The hub must never receive it.
@@ -214,7 +220,7 @@ The hub runs on the Hostinger VPS (OD-9). A VPS breach must not expose the most 
 
 ### 2.5 Redaction
 
-- **RED-001.** Anima must have one redaction function. The collector, the uploads and the AI session ingestion use it.
+- **RED-001.** Anima must have one redaction function. The collector and the uploads use it.
 - **RED-002.** The redaction function must remove: API keys (Anthropic, OpenAI, GitHub, AWS, Google, Slack, Stripe), JWTs, bearer tokens, private keys, passwords in URLs and `password=` assignments.
 - **RED-003.** The function must redact before it seals or clips the text.
 - **RED-004.** Tests must use a fixture of known secret shapes. A new shape needs a new fixture line.
@@ -243,7 +249,7 @@ Map, Wardrobe, Library and Reminders use places. The places domain owns them. Th
 ### 2.8 Extension switches
 
 - **EXT-001.** The operator must be able to set each extension on or off on the page Extensions, which the navigation bar shows directly above Settings (R-255). The default is off.
-- **EXT-002.** When an extension is off, the hub must not poll its sources. The navigation bar must not show its page.
+- **EXT-002.** When an extension is off, the hub must stop polling on its behalf. Other authorised consumers can keep a shared source active. The navigation bar must not show its page.
 - **EXT-003.** When the operator sets an extension off, the hub must keep its data. A separate "Delete data" action removes the data, after a confirmation.
 - **EXT-004.** Each extension must state its data class in its section of this plan.
 - **EXT-005.** The foundation must operate with all extensions off. It must not read a table of an extension. Projects is an extension, not a part of the foundation.
@@ -258,27 +264,64 @@ Map, Wardrobe, Library and Reminders use places. The places domain owns them. Th
 | Model gateway | Secrets | Projects |
 | Project design and map (Section 4.2.1) | Projects | — |
 | Secrets | — | Projects |
-| AI coding sessions | — | Projects |
-| Projects | — | Secrets, Model gateway, AI coding sessions, Writing |
+| Projects | — | Secrets, Model gateway, Writing |
 | Status pages, Error tracking, Product analytics, Short links | — | As the table of Section 4.17 (R-241) |
 | All other extensions | — | As their seams in Section 5.4 |
 
-- **EXT-008.** At the first start, the client must ask the operator what Anima must do, and must offer sets of extensions. One set is the developer set: Projects, Secrets, Model gateway and AI coding sessions. The operator can select a set, select single extensions, or select none. The operator can change the selection in Settings at any time.
-- **EXT-009.** Community extensions are a later phase. Do not start them until the 19 extensions of this plan are built (15 until R-241, OD-OBS11: "OD-OBS11: no, they count toward the 15."). The first function for other people must be a new source (Section 2.1), because a source gives records only and gets only its own token. The hub must not run the code of other people until a design for isolation and permissions is approved. (operator, 2026-11-13)
+- **EXT-008.** At the first start, the client must ask the operator what Anima must do, and must offer sets of extensions. The developer set includes Projects, Secrets and Model gateway. The operator can select a set, select single extensions, or select none. The operator can change the selection in Extensions at any time.
+- **EXT-009.** Use a declarative source as the first private example on a development hub. Section 5.5 proposes checks for private apps independent of the original count of 19 (R-241). Public distribution stays on hold. Review the count rule before opening distribution because XP-11 is retired. The hub must never execute arbitrary package code. The isolated views of Section 3.4.4 need their own approval.
 
-  Note (R-196, operator, 2026-11-18; OD-AXT4 and OD-AXT8 of [agent-tools-as-extensions.md](../proposals/agent-tools-as-extensions.md)): the host of agent tools may start before the 15 extensions are built, with three limits. Its catalogue holds only manifests that Anima.ing writes; no code of a tool runs in the hub; and it starts only after the operator approves its isolation and permissions design (Section 8.3 of that proposal). "Agent tools" was one new switch of the registry and not one of the 15 (OD-AXT8). R-720 and R-738 (operator, 2026-12-04) reverse this: there is no switch "Agent tools"; each tool is a row of its own in the registry (K-E7), with its own switch, and each new row needs a ruling (CON-001). Community extensions still wait for EXT-009. AXT-001 to AXT-045 of that proposal are approved (R-703); the other requirements are not.
+  Note (R-196, operator, 2026-11-18; OD-AXT4 and OD-AXT8 of [agent-tools-as-extensions.md](../proposals/agent-tools-as-extensions.md)): the host of agent tools can start early, with three limits. Its catalogue holds only manifests that Anima.ing writes; no code of a tool runs in the hub; and it starts only after the operator approves its isolation and permissions design (Section 8.3 of that proposal). "Agent tools" was one new switch of the registry and not one of the 15 (OD-AXT8). R-720 and R-738 (operator, 2026-12-04) reverse this: there is no switch "Agent tools"; each tool is a row of its own in the registry (K-E7), with its own switch, and each new row needs a ruling (CON-001). Community extensions still wait for EXT-009. AXT-001 to AXT-045 of that proposal are approved (R-703); the other requirements are not.
 
 #### 2.8.1 Community extensions
 
 Draft for review, 2026-11-15. This direction follows EXT-009.
 
 - Give authors a sample source, a manifest reference and sample provider responses for tests. Let an author load a local project on a development hub. Let an operator install a versioned package from a file without a public listing. Decide the package format and execution model before implementation. Consider a public gallery after private installation works. [Zed development](https://zed.dev/docs/extensions/developing-extensions), [VS Code private packages](https://code.visualstudio.com/docs/configure/extensions/extension-marketplace#_install-from-a-vsix).
-- Use **Settings > Extensions** to install, enable, update, disable and remove packages. Use **Settings > Integrations** to connect accounts, grant access and see sync health. A connector can supply records after the operator connects an account. [Home Assistant setup](https://www.hacs.dev/docs/use/repositories/type/integration/), [Grafana data sources](https://grafana.com/docs/grafana/latest/datasources/).
+- Use **Extensions** to install, enable, update, disable and remove packages. Use **Settings > Integrations** to connect accounts, grant access and see sync health. A connector can supply records after the operator connects an account. [Home Assistant setup](https://www.hacs.dev/docs/use/repositories/type/integration/), [Grafana data sources](https://grafana.com/docs/grafana/latest/datasources/).
 - Show the publisher, version, review status and requested access before the operator approves a community extension. Explain which data and actions the granted access permits. Allow private or unreviewed packages with an explicit risk acknowledgement. Record the approval for the package version and the permission grants. Ask again when an update requests more access. [Obsidian community plugins](https://obsidian.md/help/community-plugins), [Chrome permissions](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions).
 - Define which access the runtime can enforce. Limit each source to the credential for its own connection. Include a way to disable an extension and revoke its grants. A review badge describes the checks on a release. Operator approval applies within the approved isolation and permissions design.
 - Consider an optional security assurance service. Candidates include review of a specific release and help with incident response. Evaluate insurance with an insurer or broker as a separate decision. Scope, eligibility and coverage are open.
 
 For background sync, see Section 2.12.1. For UI extensions, see Section 3.4. For extension actions and executable views, see Section 3.4.4. For token-only themes, see [Theme authoring and installation](ui-site-language-plan.md#2b-theme-authoring-and-installation).
+
+#### 2.8.2 Packages and resources
+
+Proposed design for rows 4.4 and 4.8. An extension can combine a native view, a connection and a bundle.
+Authorship is independent of these choices. A user can build each kind with the same tools.
+An application can run in Hosting without an extension. An extension can use a service outside Anima.
+
+| Kind | What the operator gets | Example |
+| --- | --- | --- |
+| Native app | An Anima workflow that can use shared sources without a separate server for the app | People and Messages |
+| Hosted app connection | An Anima view of a service that can also run independently | Drive with Nextcloud or Home with Home Assistant |
+| Bundle | One guided setup for several connected services, with a choice for each role | Media Server with the Arr stack |
+
+- **EXT-013.** A versioned manifest must declare identity, publisher, compatible Anima versions, data classes, contributions and permissions.
+  It must distinguish required and optional connections, service roles, storage, models and Code actions.
+  Each hosted role names compatible providers and optional catalogue recipe revisions. Declare persistent volumes, copy methods and restore order. Each grant names an operation and a resource.
+  An author can use named operations from the Anima command surface (Section 3.4.4). Reject shell strings, embedded secrets and unknown operations.
+- **EXT-014.** The operator must be able to satisfy each service role separately. Offer an external connection, a running Hosting application or a new installation.
+  Check reachability, version, authentication and required operations. Never infer ownership from discovery.
+  Connection and adoption are separate actions. Save a reference to the connection or application ID.
+- **EXT-015.** The preview must distinguish existing resources, proposed changes and unsatisfied requirements.
+  Show the machine, storage, network exposure, permissions, model destination and expected charges where known.
+  Label unknown costs. Stop for a new review if the package, access, target or cost changes.
+  No preview can start a resource, rent a machine, change an existing service or spend money.
+  A model or worker can use a different eligible machine from the application. Check the route and data grant for each transfer.
+- **EXT-016.** Disabled packages must stop their work and lose access to grants, commands and panels.
+  Remove must revoke only that package's grants. Keep shared accounts, other apps, running services, rentals and files.
+  List remaining charges and link to Hosting. Use EXT-003 for extension data. Hosting handles service removal separately.
+
+| Need | Owner and handoff | When unavailable |
+| --- | --- | --- |
+| Run services or workers | [Hosting](hosted-applications-plan.md#extension-packages) owns discovery, machine fit, catalogue review, install requests, health, logs, updates, rollback and copies. Reuse its application IDs and request receipts. | Offer connection only if installation is blocked. Show the reason and a link to the failed step. |
+| Place work on owned or rented machines | Reuse eligible devices and the [cloud machines proposal](../proposals/cloud-machines.md). Renting requires its own availability, price review and approval. Respect [bulk storage placement](bulk-data-placement-plan.md) for Anima files. | A planned provider is unavailable. Never send private work to a rented machine as a fallback. |
+| Use a model | [Models](compute-plan.md#7-model-selection-for-a-job) supplies capability, fit and availability. The operator selects a model or alias. Use the gateway (Section 4.15) for routing and usage. Enforce VIS-002 and OD-E4 for extraction. | Offer setup in Models. Leave non-model actions usable. No automatic model choice, cloud substitution or direct runtime key. |
+| Ask an agent to work | [Code](../proposals/agent-threads.md#extension-actions) owns the selected device, workspace, bot or thread, approvals and history. Return a reference and permitted status. | Show the pending action or unavailable device. Never create a second agent runner. |
+| Connect an account | [Integrations](#45-integrations) owns sign-in, scoped credentials, cursors, sync health and reconnect. Reuse one source per account. | Pause the affected input. Preserve the last successful read time. |
+
+The extension switch expresses intent. A service outage changes readiness only. EXT-011 cannot authorise a resource, credential, route, agent action or purchase.
 
 ### 2.9 Vision and text extraction
 
@@ -434,7 +477,7 @@ The host supplies the current record ID. The manifest can select an approved que
 
 The client loads panels when it displays their host page. It displays loading, empty and error states in the contributed section. A panel failure leaves the host page usable.
 
-The host controls titles, navigation, focus and keyboard access. The operator chooses which contributed pages to pin if pinning is added. Disabling the extension or revoking its access removes its commands and panels. A saved link to an unavailable page shows the reason in Anima. Disabling an extension keeps its data (EXT-003).
+The host controls titles, navigation, focus and keyboard access. The operator can pin contributed pages from Installed (Section 3.5). Disabling the extension or revoking its access removes its commands and panels. A saved link to an unavailable page shows the reason in Anima. Disabling an extension keeps its data (EXT-003).
 
 #### 3.4.3 Author and operator example
 
@@ -446,7 +489,7 @@ A certificate inventory connector supplies expiry records. An author adds three 
 | `device-certificates` | A **Certificates** panel in the Device details slot. The panel uses the open Device ID to show linked certificates. |
 | `inventory` | A **Certificate inventory** page. It uses the package's approved certificate query and displays name, expiry date and status in a table. |
 
-The author previews the package on a development hub with sample records. The preview uses the same manifest validation and controls as an installed package. With no account, the page shows a link to **Settings > Integrations**. The operator installs and approves the package in **Settings > Extensions**, then connects the account. The source imports the certificate records. The panel displays records linked to the open device. The command opens the full inventory from any Anima page where the palette is available. If the operator disables the package, the command and panel disappear.
+The author previews the package on a development hub with sample records. The preview uses the same manifest validation and controls as an installed package. With no account, the page shows a link to **Settings > Integrations**. The operator installs and approves the package in **Extensions**, then connects the account. The source imports the certificate records. The panel displays records linked to the open device. The command opens the full inventory from any Anima page where the palette is available. If the operator disables the package, the command and panel disappear.
 
 #### 3.4.4 Commands that make changes and custom views
 
@@ -465,7 +508,7 @@ Draft for review, 2026-11-15. Add named actions after the first client contract.
 
 **Actions that the hub runs.** A manifest declares an action ID, a named Anima operation and the typed inputs it uses. Anima publishes the eligible operations, the resources they accept and the fields they return. The extension can ask the host to invoke one operation. The hub uses its existing action code to make the change. Community actions have no interface for arbitrary GraphQL, shell commands, credentials, sessions or trust decisions.
 
-The operator grants each operation for specific resources in **Settings > Extensions**. For example, the operator can grant **Sync source account** for one connected account. A grant does not start work. Selecting a host-rendered command can start an action that needs no confirmation. A custom view can request a change. The operator confirms that request in Anima's own UI.
+The operator grants each operation for specific resources in **Extensions**. For example, the operator can grant **Sync source account** for one connected account. A grant does not start work. Selecting a host-rendered command can start an action that needs no confirmation. A custom view can request a change. The operator confirms that request in Anima's own UI.
 
 For every action that needs confirmation, Anima shows the package, resolved target and intended change. Apply any additional confirmation the built-in action requires.
 
@@ -482,6 +525,36 @@ Block external loads, direct network requests, popups and downloads. The host ha
 Use a versioned message interface for approved queries, action requests and navigation requests. Bind the interface to the loaded package version and view instance. The host validates the sender and message shape. It checks grants and scope for each request. The frame gets only the data needed for the view. Close the interface when the view closes, the package changes or the operator revokes access.
 
 Before shipping, prove that the boundary works on each supported desktop and web platform. Check access to the host DOM, network, storage and IPC. Check that stale or invalid requests fail and broken views leave Anima usable. Use host-rendered views where the boundary cannot be enforced. Keep plugin-defined background execution out of this client contract. A hub runtime for third-party code needs a separate design under EXT-009.
+
+### 3.5 Extensions page
+
+Proposed replacement for the switch list. The current [mockup](../mockup/extensions-v2/index.html) remains the baseline until the screen task.
+The main navigation opens Extensions (EXT-001). Each app appears once even if it has several providers.
+
+| View | Operator actions |
+| --- | --- |
+| Discover | Search by job, app, service or publisher. Filter native apps, hosted apps and bundles. Show the source, review state, requirements and compatible devices. Searching for Sonarr finds Media Server. |
+| Installed | Open, pin, configure, update, disable or remove an app. Show version, readiness, missing access, location and last sync. Link to the exact Hosting app, model or Code thread. |
+| Connections | Show which apps use each account, service and device. Reuse Settings > Integrations for sign-in and repair. Show the affected apps before disconnecting. |
+| Develop | Start from a template, open the project in Code, validate, preview with fixtures, inspect requested access and install a private version. |
+
+**Example.** Select **Drive**. Choose **Connect my Nextcloud**, **Use a running app** or **Install with Hosting**.
+Choose a machine only for a new instance. Review access to selected folders and the changes in EXT-015.
+After connection, **Open Drive** shows files. **Manage in Hosting** appears only for a managed instance.
+
+**Author workflow.** Today [the CLI](../../crates/anima-cli/src/extensions.rs) supports `anima extension list`, `on` and `off`.
+The following commands are proposals. The desktop uses the same validation and grants.
+For example, a private Reading page could list articles and offer **Save to notebook** for a selected article.
+The author binds that command to a permitted Writing action. The operator grants access to one notebook.
+Without that grant the page still lists articles. The package never receives the operator's CLI token.
+
+| Proposed command | Check or result |
+| --- | --- |
+| `anima extension init reading --template source` | Create the manifest, sample records and tests. Also offer page, service connection and bundle templates. |
+| `anima extension check ./reading` | Check the schema, versions, declared operations, dependency cycles and required grants. Explain each failure. |
+| `anima extension dev ./reading` | Preview the page, command and source on a development hub with fixtures. Use no live credentials by default. |
+| `anima extension pack ./reading` | Produce a versioned private package with a digest. Exclude credentials and local state. |
+| `anima extension install ./reading.anima --dry-run` | Show the exact changes. Installation without the flag still requires the applicable approvals. No public listing is required. |
 
 ## 4. Extensions
 
@@ -517,7 +590,7 @@ Each section gives: purpose, sources, data, interface, requirements and data cla
 
 **Purpose.** Show each project of the operator, where it is deployed, if each deployment is healthy, and how many people use it. For Vercel, Neon, Hostinger and PostHog, Projects is a view only (PRJ-003). For GitHub, Anima can also make changes (PRJ-017). Projects does not run recipes or agents. **Class:** C.
 
-Projects is an extension as all others are (EXT-005). An operator who uses Anima only for devices does not set it on. Only the project design and map needs it (EXT-010). Secrets, the model gateway and AI coding sessions get more functions when Projects is on, and they operate without it.
+Projects is an extension as all others are (EXT-005). An operator who uses Anima only for devices does not set it on. Only the project design and map needs it (EXT-010). Secrets and the model gateway can use Projects. Each also works alone.
 
 All projects are on GitHub. They are hosted on Vercel, Neon or the Hostinger VPS. PostHog gives the analytics.
 
@@ -547,7 +620,7 @@ All projects are on GitHub. They are hosted on Vercel, Neon or the Hostinger VPS
 - **PRJ-010.** Each item must have an "Open in" link to the dashboard of its service: GitHub, Vercel, the Neon console, hPanel or PostHog. For Vercel, Neon, Hostinger and PostHog, changes happen there, not in Anima.
 - **PRJ-012.** The Projects page must show all projects as cards. Each card shows the production state, the last deployment time, the uptime and, if the project has analytics (PRJ-015), the users of the last 7 days. The Projects page has a **Sort by** dropdown with **Grouped by status**, **Last commit**, **Date created**, **Commit count**, and **Stars**. The default groups by status and orders projects by name within each group. Last commit and commit count use the default branch. Date created uses the repository creation date. The page can filter by GitHub’s primary language and repository size. The hub applies sorting and filters before paging, using the first repository in the current view. Unknown sort values follow known values.
 - **PRJ-013.** A failed production deployment must make an event log entry and can trigger a reminder (Section 4.11).
-- **PRJ-014.** The project page must also show the AI coding sessions (Section 4.12), the drafts (Section 4.3), the secrets (Section 4.4) and the model use (Section 4.15) of the project. It must show a section only when its extension is on (EXT-007).
+- **PRJ-014.** The project page must link to the permitted Code threads for its repository (THR-024). It must show drafts, secrets and model use only when their extensions are on (EXT-007).
 - **PRJ-017.** Anima must connect to GitHub as a GitHub App that the operator makes in their own account (Section 9.2). The App has read and write permission on each repository permission that GitHub offers. This is an exception to SRC-010. Reason: the operator wants Anima to be their GitHub, not only a view of it. (operator, 2026-11-13)
 - **PRJ-018.** The hub must keep the App ID, the installation ID and the private key of the App with the credentials domain (SRC-008, SEC-003). The hub signs a short token with the private key and gets an installation token from GitHub. An installation token is valid for one hour. The hub must keep it in memory only and must not write it to the database or to a log (LOG-007).
 - **PRJ-019.** The App must send its webhook events to the webhook receiver (Section 2.12). Until Section 2.12 is built, the webhook of an App that Anima makes stays off (PRJ-039); the receiver then sets its own address and secret with `PATCH /app/hook/config` (PRJ-042), and the operator may need to tick "Active" once on GitHub. (operator, 2026-11-14) The hub must also read GitHub on a slow interval, because a webhook delivery can be lost (WHK-006). No OAuth redirect is necessary for an installation token, so SRC-020 does not apply to GitHub. (operator, 2026-11-13)
@@ -691,9 +764,39 @@ Integrations is a section of the Settings page (route `settings/integrations`). 
 - **PPL-013.** The operator can set a "keep in touch" interval for a person. The hub sends a reminder when the last contact is older than the interval. Birthdays from Contacts can also make reminders.
 - **PPL-014.** A person can link to belongings (a book lent to a friend, LIB-005) and to places.
 
+#### 4.6.1 People and Messages
+
+Proposed first-party replacement for Muse. People covers relationships. Messages covers conversations.
+Use Auracle's interaction history and reply tracking. Dex and Beeper supply design references. The operator needs no account with Dex or Beeper.
+The apps can work independently. Use shared source records and explicit links under EXT-007.
+
+- **PPL-015.** People must show last meaningful contact, follow-ups, birthdays and who may owe a reply.
+  Show the source and time behind each suggestion. Let the operator dismiss, correct or snooze it.
+  Exclude automated traffic and group activity from one-to-one reminders by default. Use the reminder engine.
+- **PPL-016.** Messages must show a searchable inbox across connected accounts. Keep network, account, thread and participants visible.
+  A person link must never combine threads or change the destination of a reply.
+  Open the original app when direct replies are unavailable. Sending requires separate access and an explicit destination. Use a typed action (Section 3.4.4). Keep source reads under SRC-010.
+- **PPL-017.** Each connector must start with interaction metadata. Request separate consent for text (Class B), attachments, historical import and sending.
+  Store each event once per account and stable source ID. Never infer a reply obligation from missing history or aggregate counts.
+  Indicate stale, incomplete and disconnected accounts. Do not include message text in timeline previews by default.
+
+| Candidate input | First check before offering a capability |
+| --- | --- |
+| iMessage | Check permission on the source Mac. Test archive reads and opening the original conversation separately. |
+| Signal and WhatsApp | Test linked devices separately for each network. Verify pairing, session loss, history limits, duplicates and unlinking. |
+| Telegram | Distinguish a personal session from a bot. Verify access to individual conversations before showing an inbox. |
+
+These checks extend the sources of OD-E9. They make no promise of full history or sending.
+Use Hosting for an optional bridge only where its device and trust requirements permit it. Keep device-bound sessions on their source device.
+
 ### 4.7 Money
 
 **Purpose.** Show balances, transactions, investments, recurring costs and net worth across the accounts of the operator. Anima must never move money. **Class:** B.
+
+**First delivery.** Start with a manual opening balance and supported CSV or QFX statements.
+Preview account, currency, dates, categories and duplicates before import. Reconcile overlaps under MON-012 and MON-013.
+Show spending, recurring costs and the last balance date. Do not require Plaid, SimpleFIN or a paid feed.
+OD-E3 applies to later sync. OD-E10 applies only to unpriced holdings. Keep the full account list as the later goal.
 
 **Sources.** These are the accounts of the operator. Use an API only where the institution gives a read-only API to a private person. Use a statement upload for the others.
 
@@ -740,11 +843,19 @@ Integrations is a section of the Settings page (route `settings/integrations`). 
 - **HIS-003.** Each entry must show its source, its category and its basis. An inferred entry must look different from an observed entry.
 - **HIS-004.** The page must show a coverage strip: the number of sources with data for each hour. An hour with no data must show as "Unknown". It must not show as idle.
 - **HIS-005.** The operator must be able to filter by category and by source.
-- **HIS-006.** An entry must open its source record, for example the workout, the AI session or the device event.
-- **HIS-007.** A day view must show the map trail of that day next to the timeline.
+- **HIS-006.** An entry must open its source record, for example the workout, the Code thread or the device event.
+- **HIS-007.** When Map is on, a day view must show the map trail next to the timeline.
 - **HIS-008.** The operator can add an entry by hand. Its basis is "reported by the operator".
 
+**First delivery with Map.** Open a day or week with a source filter, evidence, gaps and a link to each original record.
+Selecting a visit highlights the matching interval on the map. Selecting an interval highlights its visits.
+Apply HIS-007 when Map is enabled. With Map off, History still works. A missing interval stays unknown (HIS-004, MAP-002).
+
 ### 4.9 Health
+
+**Proposed first delivery.** Start with an Apple Health export. Show sleep, steps, resting heart rate and workouts, with dates, units and sources.
+Repeat the import without duplicate metrics. Leave gaps visible. Add wearables, the Garmin bridge and confirmed lab values in later steps.
+Keep the rules for the vault and client extraction. Health gives no diagnosis.
 
 **Purpose.** Keep health and fitness data from all devices and reports in one place. Anima does not diagnose or give medical advice. **Class:** B.
 
@@ -823,7 +934,7 @@ The rule evaluation and the delivery are part of the engine (ENG-001). The Remin
 | --- | --- |
 | Time | Each weekday at 08:00 |
 | Place | Arrive at or leave "Gym" |
-| Source event | When a source gives a matching record: "a Strava workout arrives", "a new AI session in project X", "device Y goes Down" |
+| Source event | When a source gives a matching record: "a Strava workout arrives", "a new Code thread in project X", "device Y goes Down" |
 | Source state | When a source connects, stalls or needs reconnect |
 | Threshold | Sleep less than 6 hours; spend more than £500 in a week |
 | Expiry | Document, secret rotation, TLS certificate, API token |
@@ -847,28 +958,19 @@ Reminders deliver only to the devices of the operator.
 - **REM-009.** The notification text on the lock screen must not contain Class A or Class B values.
 - **REM-010.** Device status notifications (NOT-001) must use the same delivery code.
 
-### 4.12 AI coding sessions
+### 4.12 Code history and Agent usage
 
-**Purpose.** Keep a record of the AI coding sessions of the operator, by repository. **Class:** B for the text. C for the counts.
+**Standalone XP-11 retired (R-NEW-extensionapps).** Do not build a second session page, transcript collector, ChatGPT archive import or hub store.
+[Code](../proposals/agent-threads.md#423-the-agent-sessions-of-all-computers-approved-as-changed-r-767-2026-12-08) owns imported history (THR-286 to THR-289).
+For an import, Code keeps the reference at the hub and reads content from the original node.
+The existing opt-in for thread entries (THR-012) stays separate.
+Projects and History can open permitted references. An offline node leaves a reference with its state.
 
-**Sources.**
+AIS-003 to AIS-007 are retired. Keep these rules for the existing readers and counts.
 
-| Source | Method | Files |
-| --- | --- | --- |
-| Claude Code | Collector | `~/.claude/projects/*/*.jsonl` |
-| Codex | Collector | `~/.codex/sessions/**/rollout-*.jsonl` |
-| ChatGPT | Data export upload (`conversations.json` in the zip) | Web and app conversations. Not linked to a project unless the operator links it. |
-
-**Data.** `assistant_session` (source, external ID, project, repository, branch, worktree, title, model, start, end, counts of prompts, tool calls and tokens), `assistant_turn` (role, kind, sealed text, truncated flag).
-
-- **AIS-001.** The collector must read each session file from its last read position (COL-004). A session that changes must update the stored session. It must not add a copy.
-- **AIS-002.** The collector must link a session to a repository by the git remote of its working folder. The repository name is the subject key (RLK-004). When Projects is on, the session shows under the project that has this repository (PRJ-016). It must map worktree paths (`.claude/worktrees/*`, `.codex/worktrees/*`) to the main repository.
-- **AIS-003.** The collector must keep sub-agent sessions as child sessions of their parent session.
-- **AIS-004.** The collector must redact the text (Section 2.5). It must not send tool output. It can send the tool name and the tool input, clipped to 2000 characters.
-- **AIS-005.** The hub must keep a maximum of 64 000 characters for each turn and mark a clipped turn.
-- **AIS-006.** The page must show: sessions by repository and by day (by project when Projects is on), the model, the duration, the counts, and a search in the prompts of the operator.
-- **AIS-007.** Each session must be a timeline entry with the category "code".
-- **AIS-008.** The operator must be able to exclude a repository or a folder. The collector must not read sessions from an excluded folder.
+- **AIS-001.** Each reader must resume its read and update an existing session by source and session ID on its device. A retry must not add a copy.
+- **AIS-002.** The reader must use the repository name from the git remote (RLK-004). Map `.claude/worktrees/*` and `.codex/worktrees/*` to the main repository. Use the same key with Projects off.
+- **AIS-008.** The operator can exclude a folder or repository. The usage collector must not read sessions in excluded folders. Code applies its own local read and export rules (THR-009).
 
 #### 4.12.0 Usage counts first (operator direction 2026-11-17)
 
@@ -880,8 +982,7 @@ AIS-018 to AIS-024 are approved. They are built and wait for HT-026 of
 **Purpose.** Show the use of each AI agent program on each machine before the vault and the
 collector exist. Counts have no text, so they are Class C and need no vault.
 
-- **AIS-018.** `anima-daemon` must read the session files of Claude Code and Codex (the table of
-  sources above) on its machine. For each session it must send only: the source, the external ID,
+- **AIS-018.** `anima-daemon` must read the session files of Claude Code and Codex on its machine. For each session it must send only: the source, the external ID,
   the model, the start, the end, the name of the repository (AIS-002; R-134), and the counts of
   prompts, tool calls and tokens. It must not send text, a title or the path of a folder.
 - **AIS-019.** The counts must be an optional member of the push batch of K8, as the tool
@@ -1102,7 +1203,7 @@ A model that the operator tuned with Unsloth is a local model. A local model ser
 - **MGW-009.** The operator must be able to add a local model server as an upstream: a device and a port that answer the OpenAI API. The hub must read the list of models from the server.
 - **MGW-010.** A request for a local upstream must not go through the hub when the hub is on the VPS. It must go from the operator computer to the device with the model, on the VPN. The hub still gives the route and records the use (OD-E11).
 - **MGW-011.** The operator can set a budget for a device: an amount in USD for each day or each month. When the device is at its budget, the hub must refuse the request with HTTP 429 and a message that names the budget.
-- **MGW-012.** The hub must record each request in `model_use`. It must not keep the text of the request or of the answer. The AI coding sessions extension keeps session text (Section 4.12).
+- **MGW-012.** The hub must record each request in `model_use`. It must not keep the text of the request or of the answer. Code owns session history (Section 4.12).
 - **MGW-013.** The Prometheus endpoint (spec Section 6.9) must give the token counts and the cost, by device, upstream and model.
 - **MGW-014.** The hub must calculate the cost from the token counts and a price for each model. When the upstream gives the cost in its answer (OpenRouter), the hub must use that value. A local upstream has a cost of zero. A passthrough request has no cost value.
 - **MGW-015.** `anima gateway setup` must set the gateway address and a placeholder key in the configuration of Claude Code and Codex on this computer. It must show each change before it writes it. The desktop application must offer the same function after the installation.
@@ -1368,6 +1469,33 @@ Prompt for each task: "Follow AGENTS.md 'Start of a session'. Claim and build ta
 
 Check commands: AR0, AR1 and OI1 are documents (`bun run quality:register`, `bun run quality:documents`); AR2 to AR5 and OI2 run `cargo nextest run -p anima-hub` and `bun run gates`; AR6 and OI3 pass with no open finding of severity high. Always: a worktree from `origin/dev`, a claim (PLN-022), CMD-030 order for Anima.ing's own functions. Ask first: a public port; a change of the profile `contained`. Never: a fork of Arcane; a raw Docker API through the hub; a secret in a log.
 
+### 4.19 Apps and bundles
+
+Planning examples for Section 2.8.2. The [self-hosting review](../research/extensions/self-hosting.md) separates the examples from additional candidates.
+The service owns its original records. Opening a native view does not import the entire service into the hub.
+
+| App | First useful view | Service or device requirement |
+| --- | --- | --- |
+| Drive | Browse selected folders, open a file and attach a reference to a record. Request write access separately. | Connect Nextcloud through WebDAV first. Offer the [existing recipe](../../crates/catalogue/entries/nextcloud/entry.json) after Hosting checks it. |
+| Home | Show rooms, entity states and recent events. Ask separately for specific controls. | Connect Home Assistant first. Check LAN access, discovery and any required radio or USB device before offering a managed install. |
+| Media Server | Show recent additions, upcoming releases, requests, space and component health. Open each service separately. | Use an existing stack, install a complete bundle or add missing roles. Keep the management interfaces private by default. |
+
+#### 4.19.1 Media Server and the Arr stack
+
+The proposed preset includes Jellyfin for playback, Sonarr for series, Radarr for films, Prowlarr for indexers and qBittorrent for transfers.
+Offer Seerr for requests, Bazarr for subtitles, Lidarr for music and SABnzbd as an alternative or additional transfer client.
+Allow each role to be omitted. Explain which features would be lost. Do not install a second server to complete a preset.
+
+1. Choose the library and existing services first. A Jellyfin server on a NAS can stay there.
+2. Check that each reader and writer can reach the selected storage. Verify paths, permissions, free space and network access.
+3. For a new local stack use one data root with separate downloads, movies and series folders. Keep configuration private per service.
+   Give the player read access to the library. Restrict the transfer client to downloads. Verify imports across the chosen paths.
+   A remote API connection alone cannot share a filesystem. Reject an incompatible split with the missing mount or permission.
+4. Review the missing recipes and verify the sign-in path under R-802. Use Hosting for each approved change.
+5. Connect the services through scoped credentials. Check authentication, import a sample file and verify that the player sees it.
+6. If a step fails, show what succeeded. Retry only incomplete steps. Offer rollback for changes this install made through Hosting.
+   Keep the existing library, accounts and reused services intact.
+
 ## 5. Build order: engine first, then one workflow per extension
 
 The extensions start only when the current device manager build is finished: Phase 1 is accepted, `phase-1` is merged into `main`, and the macOS and Linux desktop applications are built.
@@ -1500,13 +1628,13 @@ Each extension owns only its paths. It adds one line to each registry of the eng
 | XP-02 | [XP-02](../work-items/extensions/XP-02.md) | Projects | 4.2 | `work/projects/` | `routes/projects/`, `$lib/projects/` | `providers/{github,vercel,neon,hostinger,posthog}/` | 2200–2299 | security (tokens, PRJ-003; GitHub App key and write functions, PRJ-017 to PRJ-029) |
 | XP-03 | [XP-03](../work-items/extensions/XP-03.md) | Writing | 4.3 | `work/writing/` | `routes/writing/`, `$lib/writing/` | `collector/obsidian/` | 2300–2399 | Part of E0 (ENG-010) |
 | XP-04 | [XP-04](../work-items/extensions/XP-04.md) | Secrets | 4.4 | `vault/secrets/` | `routes/secrets/`, `$lib/secrets/` | `crates/anima-cli/` | 2400–2499 | security |
-| XP-05 | [XP-05](../work-items/extensions/XP-05.md) | People | 4.6 | `life/people/` | `routes/people/`, `$lib/people/` | `collector/{contacts,imessage}/`, `providers/{instagram,x}/` | 2500–2599 | — |
+| XP-05 | [XP-05](../work-items/extensions/XP-05.md) | People and Messages | 4.6 | `life/people/` | `routes/people/`, `$lib/people/` | `collector/{contacts,imessage}/`, `providers/{instagram,x}/` | 2500–2599 | Review bridge and message grants before adding sources |
 | XP-06 | [XP-06](../work-items/extensions/XP-06.md) | Money | 4.7 | `life/money/` | `routes/money/`, `$lib/money/` | `providers/{wise,simplefin,gemini,coinbase,etherscan,ibkr}/`, statement parsers | 2600–2699 | security (financial data) |
 | XP-07 | [XP-07](../work-items/extensions/XP-07.md) | History | 4.8 | `life/history/` (queries only) | `routes/history/`, `$lib/history/` | — | none | — |
 | XP-08 | [XP-08](../work-items/extensions/XP-08.md) | Health | 4.9 | `life/health/` | `routes/health/`, `$lib/health/` | `providers/{strava,whoop,oura,garmin,apple_health,inbody}/`, `deploy/garmin-bridge/` | 2800–2899 | — |
 | XP-09 | [XP-09](../work-items/extensions/XP-09.md) | Documents | 4.10 | `vault/identity_documents/` | `routes/documents/`, `$lib/documents/` | on-client extraction in `$lib/documents/` | 2900–2999 | security |
 | XP-10 | [XP-10](../work-items/extensions/XP-10.md) | Reminders page | 4.11 | none (engine) | `routes/reminders/`, `$lib/reminders/` | — | none | — |
-| XP-11 | [XP-11](../work-items/extensions/XP-11.md) | AI coding sessions | 4.12 | `work/assistant_sessions/` | `routes/ai-sessions/`, `$lib/assistant-sessions/` | `collector/{claude_code,codex}/`, `providers/chatgpt/` | 3100–3199 | security (redaction) |
+| XP-11 | [XP-11](../work-items/extensions/XP-11.md) | Retired | 4.12 | — | Code | Agent usage continues independently | 3100–3199 reserved | No launch brief |
 | XP-12 | [XP-12](../work-items/extensions/XP-12.md) | Wardrobe | 4.13 | `life/belongings/wardrobe/` | `routes/wardrobe/`, `$lib/wardrobe/` | — | 3200–3299 | — |
 | XP-13 | [XP-13](../work-items/extensions/XP-13.md) | Library | 4.14 | `life/belongings/library/` | `routes/library/`, `$lib/library/` | `providers/{open_library,goodreads,letterboxd,kindle}/` | 3300–3399 | — |
 | XP-14 | [XP-14](../work-items/extensions/XP-14.md) | Project design and map | 4.2.1 | `work/projects/design/` | `$lib/projects/design/`, `$lib/projects/map/` | — | 3400–3499 | Needs XP-02 first |
@@ -1519,8 +1647,8 @@ Each extension owns only its paths. It adds one line to each registry of the eng
 - **XP-001.** An extension workflow must not change an engine path or a path of a different extension. If it needs an engine change, it stops and reports a contract change request to the operator.
 - **XP-002.** Each workflow uses the task loop of the implementation plan (Section 3.1): plan, build, gate, review, fix. A task with a security tag needs the security reviewer (AGT-004).
 - **XP-003.** Each workflow works in its own worktree on the branch `xp/NN-slug`. It merges into `main` only after the gates pass and the operator confirms.
-- **XP-004.** Only XP-14 and XP-15 depend on a different extension (XP-02 and XP-04). All other workflows can run in any order and at the same time. XP-17 to XP-20 share the public path (task OB4) and XP-18 and XP-19 share the PostHog stack (task OB6) of Section 4.17; they run together (R-241, OD-OBS3).
-- **XP-005.** Suggested order when the operator runs them one at a time: XP-11, XP-02, XP-17 to XP-20 (together; R-241, OD-OBS12), XP-01, XP-07, XP-10, XP-13, XP-12, XP-05, XP-08, XP-06, XP-04, XP-15, XP-09, XP-14. Low-risk developer data first; the vault-heavy extensions after the engine has some use.
+- **XP-004.** Only XP-14 and XP-15 depend on a different extension (XP-02 and XP-04). Independent workflows can run at the same time when their gates permit. XP-17 to XP-20 share the public path (task OB4) and XP-18 and XP-19 share the PostHog stack (task OB6) of Section 4.17; they run together (R-241, OD-OBS3).
+- **XP-005.** Suggested order when the operator runs them one at a time: XP-02, XP-17 to XP-20 (together under R-241, OD-OBS12), XP-07, XP-01, XP-05, XP-08, XP-06, XP-10, XP-13, XP-12, XP-04, XP-15, XP-09, XP-14. See Section 5.5 for package checks. Vault and source readiness still apply.
 
 ### 5.3 Acceptance criteria for each extension
 
@@ -1530,13 +1658,13 @@ Each extension owns only its paths. It adds one line to each registry of the eng
 | XP-02 | With all other extensions off, each GitHub project shows its Vercel, Neon and Hostinger deployments with their state. A test proves that the clients of Vercel, Neon and Hostinger refuse a write request. The hub reads GitHub with an installation token of the App, and a test proves that the private key and the token are not in the database as plain text or in a log. Each GitHub change of OD-E14 works from the command line and is in the audit log, with its outcome: a change that GitHub refused, or whose answer did not arrive, is recorded too (PRJ-028; operator, 2026-11-14; ruling number to be assigned). PostHog and Vercel analytics show where they exist. |
 | XP-03 | The operator writes, saves and restores a draft. A save from a second client with an old revision is refused. The Obsidian vault shows read-only. |
 | XP-04 | `anima run` gives secrets to a command and replaces a secret handle. `anima secrets read` writes a value to a pipe and refuses a terminal without `--reveal`. A project secret is used before a global secret with the same name. A test proves that the hub database has no plain text value. Each reveal, run and piped read is in the audit log. |
-| XP-05 | Contacts, iMessage, Instagram and X accounts of one person show as one person. A display name alone never joins two accounts. |
-| XP-06 | All 11 accounts show in net worth, with the API sources synced and each statement parser tested with a redacted statement. Overlapping statements make no duplicates. |
+| XP-05 | Link Contacts, iMessage, Instagram and X accounts for one person. Reject a name-only match and snooze a follow-up. Verify that two networks keep separate threads and a read grant cannot send. |
+| XP-06 | First, import two overlapping statements once and verify balances without a paid connection. Later, reconcile all 11 accounts with tested parsers and available read-only APIs. |
 | XP-07 | One week shows entries from at least three extensions. Hours with no data show as "Unknown". |
-| XP-08 | Strava, WHOOP, Oura and Garmin data show as canonical metrics with the ranking applied. A lab report PDF gives confirmed lab results. |
+| XP-08 | First, import an Apple Health export twice and verify one set of metrics. Later, rank Strava, WHOOP, Oura and Garmin results and confirm values from a lab report PDF. |
 | XP-09 | A passport photo gives proposed fields from on-client extraction only. A test proves that the hub cannot read the image. Expiry reminders arrive. |
 | XP-10 | The operator makes a time, a place and a source-event rule, and each one arrives as a device notification. |
-| XP-11 | Claude Code and Codex sessions from two computers show under their repositories, with Projects off. A known secret in a fixture session is redacted before it leaves the collector. |
+| XP-11 | Retired. Verify imported references in Code (TH200 to TH203) and counts in Section 4.12.0. |
 | XP-12 | A garment photo gives a cut-out and proposed fields. Moving 10 garments to a different place is one action. |
 | XP-13 | A barcode, a shelf photo, a Goodreads CSV and the Letterboxd RSS feed add books and films without duplicates. |
 | XP-14 | A project shows its design tokens from a repository file and a hand-drawn map with live state on linked nodes. |
@@ -1544,11 +1672,11 @@ Each extension owns only its paths. It adds one line to each registry of the eng
 
 ### 5.4 Seam tasks
 
-A seam joins two finished extensions, for example the AI sessions of a project on the Projects page. A seam is a small task after both extensions are merged. Neither extension waits for it.
+A seam joins two finished extensions, for example the drafts of a project on the Projects page. A seam is a small task after both extensions are merged. Neither extension waits for it.
 
 | Seam | Joins |
 | --- | --- |
-| Project page panels | XP-02 with XP-03, XP-04 and XP-11 (PRJ-014) |
+| Project page panels | XP-02 with XP-03, XP-04 and links to Code (PRJ-014) |
 | Lent to a person | XP-13 with XP-05 (LIB-005, PPL-014) |
 | Purchase of a garment | XP-12 with XP-06 (WAR-008) |
 | Health by place | XP-08 with XP-01 (HLT-007) |
@@ -1558,6 +1686,21 @@ A seam joins two finished extensions, for example the AI sessions of a project o
 - **PH-E-001.** A security review (Opus) must accept the vault design before XP-04, XP-06 and XP-09 start.
 - **PH-E-002.** The vault review must include a test that the hub cannot read a Class A value. Secrets are Class B (VLT-007), so this test applies to XP-09 and not to XP-04.
 - **PH-E-003.** The Phase 1 rule applies: do not start the web and iOS work until Phase 2 is complete.
+
+### 5.5 Package delivery checks
+
+Suggested sequence for tier 3b (row 4.8). These are planning tasks with no build approval.
+Keep PH-E-000, ENG-012, CON-001 and the owning plans' gates. Follow CMD-030 for operations.
+Keep approval, credentials and trust decisions outside MCP (Section 7 of the [CLI plan](cli-mcp-plan.md)).
+The table specifies the checks for private development. It does not approve a public marketplace.
+
+| Task | Depends on | Proof before advancing | State |
+| --- | --- | --- | --- |
+| EXT-P1 | E0-8 and the source contract | Review K-E7 and K-E1 changes. Retire the unbuilt `assistant_sessions` key and its registry link to Projects safely. Preserve old settings, migration range and usage. Reject an unknown operation, cycle or missing permission. | Not started |
+| EXT-P2 | EXT-P1 and isolation review | Use Section 3.5 to create and preview a private source, page and command. Prove that a revoked grant and an expanded update cannot read records. Compare the client and updated mockup under PLN-019. | Not started |
+| EXT-P3 | EXT-P2 and Hosting inventory | Connect an external Drive, a managed Drive and an existing Home. Reconnect after expiry. Prove that no connection installs or adopts a service. | Not started |
+| EXT-P4 | EXT-P3 and approved Hosting recipes and handoff | Test a fresh stack and an existing NAS with missing roles. Refuse unsuitable storage. Interrupt one step, retry, update and remove the extension. Verify file and service survival. | Not started |
+| EXT-P5 | EXT-P2 and the selected Models or Code operation | Test an optional model on an owned node, an unavailable rental, a denied Code action and an offline thread. Verify no unexpected fallback, spend or content transfer. | Not started |
 
 ## 6. Repository changes
 
@@ -1570,7 +1713,7 @@ crates/
 │   ├── engine/           E0: sources/, timeline/, places/, files/, links/, reminders/, extensions/
 │   ├── vault/            E0: data keys and sealing; XP: secrets/, identity_documents/
 │   ├── life/             XP: locations/, people/, money/, history/, health/, belongings/
-│   └── work/             XP: projects/, writing/, assistant_sessions/
+│   └── work/             XP: projects/, writing/
 ├── providers/            Pure provider normalisers, one module for each source (XP-owned)
 ├── redaction/            The redaction function (Section 2.5, E0)
 ├── collector/            The collector logic with no I/O (E0) and its parsers (XP-owned modules); `anima-daemon` runs it (COL-001)
@@ -1591,17 +1734,17 @@ crates/
 | OD-E37 | Does "By account" of Agent usage name the profile of an account (AU-16, R-784)? The runner knows the handle of the profile of each account, but K8 Section 4 has no field for it, `agent_usage.accounts` has no column (K2), and the GraphQL type of an account has no field; R-784 changes K8 and K2 only for the key. Each profile is already its own card, because each account has its own key. A change of K8, K2 or the schema is a change by ruling (CON-001). (one choice: A, by ruling, K8 gets an optional `profile` handle of each account entry, K2 a column and the schema a field, and the card names the handle; B, no change of a contract: the card names the handle only for the accounts of this computer, from the local runner; C, no handle: the card names the account by its address and plan, as now) | Decided: A (R-787, the operator in a question card, 2026-12-10: "Show it everywhere (Recommended)"). Built in AU-17. |
 | OD-E1 | Hub location for Class B data. | Decided: Class B records are on the hosted hub, sealed with one data key for each extension, different from the credential key (VLT-003). No home hub. (operator, 2026-11-18, R-146) |
 | OD-E2 | Collector form: a separate program (`anima-collector`), or a part of `anima-daemon`? | Decided: a part of `anima-daemon`, not a separate program (COL-001). The daemon already reads the session files for the counts (R-135). The additions to K8 and K-E2 need a contract review before the daemon reads the text of a file. OD-C2 of [compute-plan.md](compute-plan.md) recommends two programs and is not changed by this decision. (operator, 2026-11-18, R-166) |
-| OD-E3 | Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use statement uploads. |
+| OD-E3 | Later sync only. Aggregator for the US accounts (BofA, Chase, Robinhood, Acorns) | SimpleFIN Bridge. It is for private persons and it is paid, each year. Check each institution on bridge.simplefin.org before payment. HSBC HK and Revolut use statement uploads. |
 | OD-E4 | Hosted vision model for Class B and C extraction | Decided (R-743, operator, 2026-12-04: "B or if there are vison enabled models that we offer or that the person is hosting we should use them", against the recommendation): no model of a different provider. The extraction uses a vision model that the operator runs or that Anima.ing offers, when one exists; otherwise it runs on the client (VIS-003). Documents stay on the client (VIS-002). The recommendation was: permit a hosted model for Wardrobe and Library photos, with the operator switch. |
 | OD-E5 | Hub folder grouping (REPO-E-001) | Decided: the operator approved the engine items one at a time (the Status of this plan), and task E0-1 did this grouping in a separate change: `fleet/`, `engine/` and `work/` are on `main` (commit `09aa22bed`, merge `78df5bcb`, 2026-11-13). `vault/` and `life/` come with their extensions. The recommendation was: group by parent nouns as the first task of E0, in a separate change. |
 | OD-E6 | Telemetry for projects | Decided: PostHog and Vercel Web Analytics for analytics, Anima checks for uptime, and the service APIs for deployment state. No custom telemetry endpoint. R-242 (OD-OBS15) reverses this when the PostHog extension of Section 4.17 works (OB18 Passed): Anima.ing's own product analytics then moves to it. Until then it stands. |
 | OD-E7 | Garmin access | Decided (R-716, operator, 2026-12-04: "A for OD-E7"): use the Garmin bridge with `python-garminconnect` (Section 4.9.1). Keep FIT and export uploads as the fallback. The operator accepts the risk that Garmin blocks unofficial access. |
 | OD-E8 | Obsidian two-way sync | Read-only in this version (WRT-005). Decide after XP-03. |
-| OD-E9 | People sources | Decided: macOS Contacts, iMessage, Instagram, X and GitHub. Bluesky is not needed. Research pass (2026-12-05): [people.md](../research/extensions/people.md). |
-| OD-E10 | Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. |
+| OD-E9 | Original People sources. See Section 4.6 for the proposed additions. | Decided: macOS Contacts, iMessage, Instagram, X and GitHub. Bluesky is not needed. Research pass (2026-12-05): [people.md](../research/extensions/people.md). |
+| OD-E10 | Later holdings only. Price source for holdings that the source does not price | IBKR, Coinbase and Gemini give their own prices. For MetaMask tokens and the SimpleFIN holdings, select one free price API. |
 | OD-E11 | Path for a request to a local upstream (MGW-010). A program such as Claude Code has one base address, so it cannot select the path itself. | **Decided (R-131, operator, 2026-11-17: "I like B"):** a model request goes directly from the computer of the caller to the compute node. The Anima program on that computer listens on the loopback address, asks the hub for the node and sends the request to it; the hub keeps the list of models and the record of use and does not carry the request. The recommendation was: the `anima` program on each computer listens on the loopback address. It sends a request for a local upstream directly to the device on the VPN, sends all other requests to the hub, and reports the use to the hub. Not verified: the added work and the failure cases. Alternative: all requests go through the hub, and local requests are slower. |
 | OD-E12 | Secrets on the hub (VLT-007) | Decided: the hub seals and can open each secret. One class of secret with two scopes, global and project (SCR-009). Each read is in the audit log; a piped read refuses a terminal. No other limit. (operator, 2026-11-13) |
-| OD-E13 | Is Projects a part of the foundation? | Decided: no. The foundation is the device manager and the engine. Projects is an extension, off by default. Only the project design and map needs it; Secrets, the model gateway and AI coding sessions work with it (EXT-005, EXT-006, EXT-010). Community extensions come after the 15 extensions, sources first (EXT-009). (operator, 2026-11-13) |
+| OD-E13 | Is Projects a part of the foundation? | Decided (operator, 2026-11-13). Projects is optional. Only project design and map needs it. See Sections 2.8 and 4.12 for the revised dependencies and authoring sequence. |
 | OD-E14 | The first GitHub functions that make a change (PRJ-027) | Decided: make an issue, add a comment, close or open an issue, merge a pull request (also many in one action, PRJ-033), run a workflow again, run its failed jobs again, cancel a run, start a workflow by hand (PRJ-034, PRJ-035), write a commit status for a build of Anima (PRO-010, PRO-020 of the projects proposal). Add others one at a time when the operator needs them. (operator, 2026-11-13) |
 | OD-E15 | Where the webhook receiver runs (Section 2.12) | Decided: on the VPS, as a small separate program that is not the hub (WHK-009). It works where the hub runs and needs no other service. This changes SITE-006 ("the website is the only public part of Anima"). To open the port on the VPS needs the operator's confirmation at that time (VPS-005). (operator, 2026-11-13) |
 | OD-E16 | Clock synchronization between Anima machines (TML-011, issue #7): how skew is found and reported, the permitted skew, and what an unreliable clock does | Decided (R-704, operator, 2026-12-04: "A for OD-E16"): Anima measures the offset of each machine and warns above 60 seconds; it never sets a clock and never changes an old entry (TML-013; task T10 of E0-4) |
@@ -1633,7 +1776,7 @@ crates/
 | OD-OBS8 | How does a status page reach the public? | Decided (R-241): "OD-OBS8: the hub serves the status page." Against the recommendation (static export). Changes SEC-008, NET-003, DNS-005, SITE-006 and HMD-011 (Section 4.17.6). |
 | OD-OBS9 | Is the first publish target a GitHub repository branch? | Withdrawn: OD-OBS8 makes the hub serve the page, so there is no publish target. |
 | OD-OBS10 | Which error events does the tracker accept? | Decided (R-241): "OD-OBS10: also a public error intake on the hub." Against the recommendation (PostHog SDKs straight to the operator's PostHog, no intake on the hub). Combined with PostHog error tracking: Section 4.17.3, OBS-062 (keys for each project, limits, the security review OB17). |
-| OD-OBS11 | Are the new extensions outside the count of EXT-009? | Decided (R-241): "OD-OBS11: no, they count toward the 15." Against the recommendation. The count is 19. |
+| OD-OBS11 | Are the new extensions outside the count of EXT-009? | Decided (R-241, original count before the review in EXT-009): "OD-OBS11: no, they count toward the 15." Against the recommendation. The count is 19. |
 | OD-OBS12 | Where in the order of XP-005? | Decided (R-241): "OD-OBS12: right after XP-02 (Projects)." |
 | OD-OBS13 | Does R-144 hold these extensions until WP-53? | Decided (R-241): "OD-OBS13: yes, R-144 holds these extensions until WP-53." |
 | OD-OBS14 | A separate proposal now, or merged into this plan? | Decided (R-241): "OD-OBS14: no, merge it into extensions-plan.md now." Against the recommendation. The proposal `docs/proposals/observability-suite.md` is deleted; its text is Section 4.17. |
@@ -1657,6 +1800,15 @@ Research passes (2026-12-05; records only, they decide no row): OD-E3 and OD-E10
 
 ## 8. Ideas taken from Auracle and HQ
 
+**2026-12-11 review.** Keep the reusable workflows from HQ. The following examples use the same record links and host controls as a private app.
+
+| Pattern | First use | Reuse |
+| --- | --- | --- |
+| Triage | Filter project changes that need attention | Review a reply, an import or a failed sync with its source and next action |
+| Outcomes | Record what a project action changed and whether it succeeded | Link an action to its result, owner and time. Hand agent work to Code. |
+| Notebooks | Link a research note to a project in Writing | Attach references from Drive, Library and History without duplicating the originals |
+| Relationships | Link a person to a project or note | Traverse explicit links (RLK-003) with access checks in both directions |
+
 Auracle and HQ serve many users and many sources. Anima serves one operator. This table lists only the ideas that Anima uses.
 
 | From | Idea | Where in this plan |
@@ -1675,7 +1827,7 @@ Auracle and HQ serve many users and many sources. Anima serves one operator. Thi
 | HQ | `run` command that injects secrets into a command | SCR-006 |
 | HQ | A banner for a failed default branch, bulk merge with a result list, run controls, workflow start by hand, a list of items that need the operator, the "Synced" line (in Anima "Read … ago", PRJ-032) | PRJ-031 to PRJ-036 |
 | HQ | GitHub App for reads, with a mirror that is also polled | PRJ-017, PRJ-019 |
-| HQ | Coding session import keyed by git remote, with worktree mapping | AIS-002 |
+| HQ | Repository key and worktree mapping for Code and usage | AIS-002 |
 | HQ | A provider failure shows as a stale value, not an error page | MON-009 |
 | HQ | Cache age by month: current month short, older months long | MON-004 |
 
@@ -1698,7 +1850,7 @@ Anima is a personal application for one operator. Register each developer applic
 | Protomaps PMTiles file | Map | Download a regional or planet build. No account. |
 | Photon geocoder | Map | Self-hosted with a country or region extract. No account. |
 | Garmin bridge | Health | Section 4.9.1 |
-| The collector in `anima-daemon` | AI sessions, Writing, People | On each operator computer (COL-001) |
+| The collector in `anima-daemon` | Writing, People | On each operator computer (COL-001) |
 
 ### 9.2 Developer applications to register
 
@@ -1743,11 +1895,10 @@ Anima is a personal application for one operator. Register each developer applic
 | Letterboxd | Settings > Data > Export your data (zip). Also your diary RSS: `letterboxd.com/<username>/rss/` | Library |
 | Instagram | Accounts Center > Your information and permissions > Download your information (JSON format) | People |
 | X | Settings > Your account > Download an archive of your data | People |
-| ChatGPT | Settings > Data controls > Export data | AI sessions |
 | HSBC HK statements | HSBC HK online banking: e-statements (PDF) or transaction history | Money |
 | Revolut statements | Revolut app: account > Statement (PDF or Excel) | Money |
 | Gemini credit card statements | Gemini app: card > statements | Money |
-| BofA, Chase, Robinhood, Acorns statements | Only if SimpleFIN does not support them | Money |
+| BofA, Chase, Robinhood, Acorns statements | First import, before any paid connection | Money |
 
 ### 9.5 Accounts that cost money
 

@@ -155,8 +155,8 @@ The [Orchard proposal](../proposals/anima-os-orchard.md) serves row 4.16 in the 
 
 - Tier: 3b
 - Category: See, Remember, Reach
-- Work: The other extensions, in the order of XP-005, one at a time
-- Work items: [XP-01](../work-items/extensions/XP-01.md), [XP-04](../work-items/extensions/XP-04.md) to [XP-14](../work-items/extensions/XP-14.md), [E0-3](../work-items/engine/E0-3.md), [SEAMS](../work-items/extensions/SEAMS.md). Decisions [OD-E4](../work-items/decisions/OD-E4.md), [OD-E10](../work-items/decisions/OD-E10.md), [OD-E3](../work-items/decisions/OD-E3.md)
+- Work: The active extensions in XP-005 and the package checks in [Section 5.5](../plans/extensions-plan.md#55-package-delivery-checks). XP-11 is retired (R-NEW-extensionapps).
+- Work items: [XP-01](../work-items/extensions/XP-01.md), [XP-04](../work-items/extensions/XP-04.md) to [XP-10](../work-items/extensions/XP-10.md), [XP-12](../work-items/extensions/XP-12.md) to [XP-14](../work-items/extensions/XP-14.md), [E0-3](../work-items/engine/E0-3.md), [SEAMS](../work-items/extensions/SEAMS.md). Decisions [OD-E4](../work-items/decisions/OD-E4.md), [OD-E10](../work-items/decisions/OD-E10.md), [OD-E3](../work-items/decisions/OD-E3.md)
 - State: Planned. One part is built: the shared redaction crate, tasks T1 and T2 of E0-3 (R-166, 2026-11-18, commit `f03429d1`); their rows in [extensions-plan.md](../plans/extensions-plan.md) Section 5.1 hold the state. The collector of E0-3 (T3, T4) and the other extensions stay later.
 
 ### 4.9 Hosted applications
