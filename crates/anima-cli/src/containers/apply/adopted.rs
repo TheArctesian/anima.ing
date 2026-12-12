@@ -119,9 +119,11 @@ pub async fn status(
     hub: &Hub,
     id: String,
 ) -> Result<adopted_apply_status::AdoptedApplyStatusAdoptedApply, Failure> {
-    hub.run::<AdoptedApplyStatus>(adopted_apply_status::Variables { id })
+    let id = uuid::Uuid::parse_str(&id).map_or(id, |uuid| uuid.to_string());
+    hub.run::<AdoptedApplyStatus>(adopted_apply_status::Variables { id: id.clone() })
         .await?
         .adopted_apply
+        .filter(|status| status.id == id)
         .ok_or_else(|| Failure::NotFound {
             message: "No action on an adopted project has that ID.".to_owned(),
             hint: None,
@@ -141,6 +143,9 @@ fn record(value: &serde_json::Value) -> Table {
         if value["pull"] == true { "yes" } else { "no" },
     );
     table.pair("State", text("state"));
+    if value["action"] == "STOP" && value["state"] == "finishing" {
+        table.pair("Progress", "Confirming that the stack stopped.");
+    }
     if let Some(reason) = value["reason"].as_str() {
         table.pair("Reason", reason);
     }

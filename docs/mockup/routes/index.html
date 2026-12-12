@@ -423,7 +423,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
       <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
       <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <a class="link" href="#manual-domain-review">Connect a domain</a>
                 <p class="note">The hub is the proxy: each route sends a name of yours to one application on one machine.</p>
+        <div class="seg" role="group" aria-label="Route view"><button class="on" type="button">Routes</button><button type="button">Redirects</button><button type="button">Certificates</button></div>
         <div class="toolbar">
           <div class="seg" role="group" aria-label="Show"><button class="on" type="button">All <span class="n">6</span></button><button type="button">Needs you <span class="n">3</span></button><button type="button">Public <span class="n">3</span></button><button type="button">Private <span class="n">3</span></button></div>
           <span class="grow"></span>
@@ -478,6 +480,31 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 1, dark, 1280 px: the list of the routes of a hosted hub, in the section Routes of Hosting. Each row: the name, the kind and the access; the target (the application on the machine with its recorded port, or the address of a redirect); the state of the name proof and of the certificate; the traffic of 24 hours. Rows that need you have the wash of their status. No stream: a hosted hub has none (OD-HOST-47).</figcaption>
 </figure>
 <figure>
+  <div class="v2" data-theme="dark" style="width: 920px; height: auto; min-height: 320px; display: block; padding: var(--space-4)">
+    <div class="seg" role="group" aria-label="Route view"><button type="button">Routes</button><button type="button">Redirects</button><button class="on" type="button">Certificates</button></div>
+    <p class="note">0 serving, 2 waiting · checked 10:09</p>
+    <section aria-label="Expired" style="margin-block: var(--space-3)">
+      <h3>Expired</h3>
+      <ul class="table" aria-label="Expired certificates"><li class="tr" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 0.9fr)">
+        <span class="cell2"><b class="mono">photos.example.test</b><span class="sec">Web · Public</span></span>
+        <span class="cell2"><span>On atlas</span><span class="sec">port 2283</span></span>
+        <span class="cell2"><span class="st warn">Name lost</span><span class="st warn">Certificate ended</span></span>
+        <span class="cell2 r"><span>Not serving</span><span class="sec">9 refused</span></span>
+      </li></ul>
+    </section>
+    <section aria-label="Not issued" style="margin-block: var(--space-3)">
+      <h3>Not issued</h3>
+      <ul class="table" aria-label="Not issued certificates"><li class="tr" style="grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 0.9fr)">
+        <span class="cell2"><b class="mono">go.example.test</b><span class="sec">Redirect · Private</span></span>
+        <span class="cell2"><span>Redirect to</span><span class="sec">docs.example.test/Case_Sensitive</span></span>
+        <span class="cell2"><span class="st up">Proven</span><span class="st unk">No certificate yet</span></span>
+        <span class="cell2 r"><span>Not serving</span></span>
+      </li></ul>
+    </section>
+  </div>
+  <figcaption>Frame 1c, dark: Certificates groups each route by the Hub's observed expiry. A route without an observed certificate stays unissued. TCP and UDP streams are absent from this view.</figcaption>
+</figure>
+<figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
 <aside class="side">
   <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
@@ -498,6 +525,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
       <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
       <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <a class="link" href="#manual-domain-review">Connect a domain</a>
                 <section class="card empty" aria-label="No routes">
           <span class="name" style="color: var(--accent)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="4" r="1.5"/><circle cx="12" cy="12" r="1.5"/><path d="M5.5 4H10a2 2 0 0 1 0 4H6a2 2 0 0 0 0 4h4.5"/></svg></span>
           <b style="font-weight: 500; font-size: var(--t-lg)">No routes yet</b>
@@ -599,7 +627,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           </div>
         </section>
         <ul class="card checks" aria-label="Checks">
-          <li><div>The name is proven<p>TXT record not found yet. Added 13:58, checked 14:02.</p></div><span class="st unk">Waits</span></li>
+          <li><div>DNS proof<p>The last check did not verify DNS proof. The Hub cannot identify the cause.</p></div><span class="st unk">Waits</span></li>
           <li><div>Certificate<p>Asked from Let's Encrypt after the proof.</p></div><span class="st unk">Waits</span></li>
         </ul>
       </div>
@@ -607,7 +635,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 2c, dark: the route just after Add route. addApplicationRoute gives the TXT record of the proof (a token of 256 bits bound to the hub and the name); the CNAME points the name at the front door (Section 12.4). Each with Copy.</figcaption>
+<figcaption>Frame 2c, dark: the route just after Add route. addApplicationRoute gives the TXT record of the proof (a token of 256 bits bound to the hub and the name); the CNAME points the name at the front door (Section 12.4). Each with Copy. The check row distinguishes a route without a recorded check from one the Hub checked without verifying proof.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 1280px; height: 860px;">
@@ -640,7 +668,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
           </div>
         </section>
         <ul class="card checks" aria-label="Checks">
-          <li><div>The name points at this hub<p>photos.example.com has no A record yet. Checked 14:02.</p></div><span class="st unk">Waits</span></li>
+          <li><div>DNS proof<p>The last check did not verify DNS proof. The Hub cannot identify the cause.</p></div><span class="st unk">Waits</span></li>
           <li><div>Certificate<p>Asked from Let's Encrypt after the name points at this hub.</p></div><span class="st unk">Waits</span></li>
         </ul>
         <section class="card" aria-label="Route">
@@ -675,23 +703,31 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
       <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
         <div class="toolbar"><nav class="crumb" aria-label="Breadcrumb"><a href="#">Routes</a><span aria-hidden="true">/</span><h2 class="title" style="color: var(--text)">vault.example.com</h2></nav><span class="st up" style="margin-left: var(--space-2)">Serving, private</span><span class="grow"></span><button class="btn" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5"/></svg>Check now</button></div>
-        <section class="card" aria-label="Route">
-          <div class="setrow"><div>Access<p>Private: only your devices on the network of Anima.</p></div><span class="name" style="gap: var(--space-2)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private</span></div>
-          <div class="setrow"><div>Target<p>Fixed when the route was added. To change it, remove the route and add a new one.</p></div><span>Vaultwarden on atlas, <span class="mono">port 80</span></span></div>
-        </section>
+        <div class="route-evidence" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start">
+          <section class="card" aria-label="Route">
+            <div class="setrow"><span>Kind and access</span><span>Web · Private</span></div>
+            <div class="setrow"><span>Target</span><span>On atlas, <span class="mono">port 80</span></span></div>
+            <dl style="padding: var(--space-3); font-size: var(--t-sm)">
+              <dt>Route ID</dt><dd class="mono" style="margin: 0 0 var(--space-2); overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000121</dd>
+              <dt>Application ID</dt><dd class="mono" style="margin: 0 0 var(--space-2); overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000122</dd>
+              <dt>Device ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000123</dd>
+            </dl>
+          </section>
+          <ul class="card checks" aria-label="Checks">
+            <li><div>The name is proven<p>TXT record found, 0 failed reads.</p></div><span class="st up">Proven</span></li>
+            <li><div>Consent at the machine<p>Not needed while the route is private.</p></div><span class="st up">Not needed</span></li>
+            <li><div>Record of the application<p>The hub knows the application on this device and port.</p></div><span class="st up">Recorded</span></li>
+            <li><div>Certificate<p>To 18 Feb 2027.</p></div><span class="st up">Valid</span></li>
+            <li><span>Last DNS check</span><time datetime="2026-12-11T14:02:00Z">14:02</time></li>
+          </ul>
+        </div>
         <section class="card" aria-label="Make public" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3)">
           <div class="toolbar" style="align-items: flex-start"><div class="grow"><b style="font-weight: 500; display: inline-flex; gap: var(--space-2); align-items: center">Make public<span class="tag planned">Planned</span></b><p class="note">Anyone on the internet reaches Vaultwarden at vault.example.com. Asks for the code of your authenticator.</p></div><button class="btn" type="button" aria-disabled="true" aria-describedby="f3-consent" style="opacity: 0.5"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.6 1.6 2.4 3.4 2.4 5.5S9.6 11.9 8 13.5M8 2.5C6.4 4.1 5.6 5.9 5.6 8s.8 3.9 2.4 5.5"/></svg>Make public</button></div>
           <div class="banner warn" role="note" id="f3-consent"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.5h.01"/></svg><div><p><b>Consent at atlas is not given.</b> Port 80 of Vaultwarden is open to the hub, not to the internet. An administrator of atlas turns on "Public" for this port, in Anima on atlas. Then you can make the route public.</p></div></div>
         </section>
-        <div class="group-title"><span class="label">Checks</span><span class="note">In the order the hub checks them · checked 14:02</span></div>
-        <ul class="card checks" aria-label="Checks">
-          <li><div>The name is proven<p class="mono">_anima.vault.example.com</p><p>TXT record found, 0 failed reads.</p></div><span class="st up">Proven</span></li>
-          <li><div>Consent at the machine, for public<p>Not needed while the route is private.</p></div><span class="st unk">Not given</span></li>
-          <li><div>Certificate<p>Let's Encrypt, to 18 Feb 2027. A new one is asked 30 days before the end.</p></div><span class="st up">Valid</span></li>
-        </ul>
-        <section class="card" aria-label="Traffic, 24 hours"><div class="stat"><div><span class="label">Requests</span><b>220</b></div><div><span class="label">In</span><b>1 MB</b></div><div><span class="label">Out</span><b>9 MB</b></div><div><span class="label">Refused</span><b>0</b></div></div></section>
+        <section class="card" aria-label="Traffic"><div class="stat"><div><span class="label">Requests</span><b>220</b></div><div><span class="label">Bytes received</span><b>1 MB</b></div><div><span class="label">Bytes sent</span><b>9 MB</b></div><div><span class="label">Refused</span><b>0</b></div></div></section>
         <section class="card" aria-label="Remove" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3)">
-          <div><b style="font-weight: 500">Remove this route</b><p class="note">The hub forgets vault.example.com, its certificate and its key. Delete the DNS records yourself.</p></div>
+          <div><b style="font-weight: 500">Remove this route</b><p class="note">Review the link that ends here and the application it reaches.</p></div>
           <div class="toolbar" style="gap: var(--space-3); flex-wrap: wrap"><span class="grow"></span><button class="btn danger" type="button">Remove route</button></div>
         </section>
       </div>
@@ -699,7 +735,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 3, dark: the details of one route. Make public asks for the second factor and is disabled while the consent at the machine is not given (OD-HOST-43). The checks in the order of ApplicationRouteWait, Check now (checkApplicationRoute), the traffic, and Remove, which asks to confirm in a dialog before it removes the name, its certificate and its key (removeApplicationRoute). Removing needs only the signed-in person, with no code and no approval on the phone: a removal only takes reach away (ruling of 2026-11-22).</figcaption>
+<figcaption>Frame 3, dark: the details of one route. Make public asks for the second factor and is disabled while the consent at the machine is not given (OD-HOST-43). The checks in the order of ApplicationRouteWait, Check now (checkApplicationRoute), the traffic, and Remove, which asks to confirm in a dialog before it removes the name, its certificate and its key (removeApplicationRoute). Removing needs only the signed-in person, with no code and no approval on the phone: a removal only takes reach away (ruling of 2026-11-22). Direct removal opens a confirmation with the affected link, its application and machine, any known inbound redirects, and observed route-owned certificate material and counters. A fresh Hub read verifies the selected route ID is absent.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1060px;">
@@ -749,13 +785,59 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <span class="hint">A private stream listens on the address of the hub on the network of Anima.</span>
           </div>
         </div>
-        <div class="toolbar"><span class="sec grow">The hub refuses the add when your account has no second factor.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add route</button></div>
+        <div class="toolbar"><span class="sec grow">The hub refuses the add when your account has no second factor.</span><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Review route</button></div>
       </div>
     </div>
   </div>
 </main>
 </div>
 <figcaption>Frame 4, dark: add a TCP stream on a hub that a person hosts. The port of the hub is from the stream range, with the refused ports. The protocol is from the fixed list of the kind; a public stream needs one (Section 16.4). Private is chosen first. UDP stream is on: the hub refuses UDP through the link with its reason (OD-HOST-48). A redirect shows a field Redirect to (an https:// address) in place of the port of the application.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 1060px;">
+<aside class="side">
+  <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+  <nav class="nav" aria-label="Main"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg>Devices<span class="n">12</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 7l2 1.5L5 10M8.5 10.5h2.5"/></svg>Code</a><a href="#" class="on" aria-current="page"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5"/></svg>Hosting<span class="n bad">4</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l5-5M9.5 2.5a3 3 0 0 0 4 4L11 9 7 5z"/></svg>Builds</a></nav>
+  <div class="foot">
+    <section class="running" aria-label="Running now">
+      <span class="label">Running now</span>
+      <a href="#">anima-site<span>Building, 2 min</span></a>
+      <a href="#">atlas<span>RDP, 42 min</span></a>
+    </section>
+    <div class="hubcard"><span class="st up"><b>home hub</b></span><span class="sec">hub.example.com · 0.8.14</span></div>
+    <nav class="nav" aria-label="Settings"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Extensions</a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</a></nav>
+  </div>
+</aside>
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
+      <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
+      <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <nav class="crumb" aria-label="Breadcrumb"><a href="#">Routes</a><span aria-hidden="true">/</span><h2 class="title" style="color: var(--text)">Add a route</h2></nav>
+        <section class="card" aria-label="Review TCP stream" style="padding: var(--space-4)">
+          <div class="fieldset">
+            <h3 class="title">Review TCP stream</h3>
+            <p class="sec">The Hub forwards TCP on the selected port. The application handles encryption and sign-in.</p>
+            <dl class="cols" style="gap: var(--space-4)">
+              <div><dt class="label">Name</dt><dd class="mono">mail.example.test</dd></div>
+              <div><dt class="label">Access</dt><dd>Public · internet</dd></div>
+              <div><dt class="label">Application</dt><dd>Mail relay</dd><dd class="mono sec">0190a000-0000-7000-8009-000000000001</dd></div>
+              <div><dt class="label">Machine</dt><dd>atlas</dd><dd class="mono sec">0190a000-0000-7000-8002-000000000012</dd></div>
+              <div><dt class="label">Hub listen port</dt><dd class="mono">9993</dd></div>
+              <div><dt class="label">Application port</dt><dd class="mono">993</dd></div>
+              <div><dt class="label">Protocol</dt><dd>imaps</dd></div>
+            </dl>
+            <p class="sec">The route starts pending. The Hub checks the listen range and conflicts when you add it.</p>
+          </div>
+        </section>
+        <div class="toolbar"><span class="grow"></span><button class="btn" type="button">Back to edit</button><button class="btn primary" type="button">Add route</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<figcaption>Frame 4a, H110: the operator reviews the exact stream before Add route. UDP also shows the direct network requirement. A redirect review shows the application association and fixed HTTPS destination in place of both ports and the protocol.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 620px;">
@@ -814,7 +896,9 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
       <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
       <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <a class="link" href="#manual-domain-review">Connect a domain</a>
                 <p class="note">The hub is the proxy: each route sends a name of yours to one application on one machine.</p>
+        <div class="seg" role="group" aria-label="Route view"><button class="on" type="button">Routes</button><button type="button">Redirects</button><button type="button">Certificates</button></div>
         <div class="toolbar">
           <div class="seg" role="group" aria-label="Show"><button class="on" type="button">All <span class="n">6</span></button><button type="button">Needs you <span class="n">3</span></button><button type="button">Public <span class="n">3</span></button><button type="button">Private <span class="n">3</span></button></div>
           <span class="grow"></span>
@@ -890,23 +974,31 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
       <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
         <div class="toolbar"><nav class="crumb" aria-label="Breadcrumb"><a href="#">Routes</a><span aria-hidden="true">/</span><h2 class="title" style="color: var(--text)">vault.example.com</h2></nav><span class="st up" style="margin-left: var(--space-2)">Serving, private</span><span class="grow"></span><button class="btn" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 3v2.5h-2.5"/></svg>Check now</button></div>
-        <section class="card" aria-label="Route">
-          <div class="setrow"><div>Access<p>Private: only your devices on the network of Anima.</p></div><span class="name" style="gap: var(--space-2)"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="7" width="9" height="6.5" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Private</span></div>
-          <div class="setrow"><div>Target<p>Fixed when the route was added. To change it, remove the route and add a new one.</p></div><span>Vaultwarden on atlas, <span class="mono">port 80</span></span></div>
-        </section>
+        <div class="route-evidence" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start">
+          <section class="card" aria-label="Route">
+            <div class="setrow"><span>Kind and access</span><span>Web · Private</span></div>
+            <div class="setrow"><span>Target</span><span>On atlas, <span class="mono">port 80</span></span></div>
+            <dl style="padding: var(--space-3); font-size: var(--t-sm)">
+              <dt>Route ID</dt><dd class="mono" style="margin: 0 0 var(--space-2); overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000121</dd>
+              <dt>Application ID</dt><dd class="mono" style="margin: 0 0 var(--space-2); overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000122</dd>
+              <dt>Device ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000123</dd>
+            </dl>
+          </section>
+          <ul class="card checks" aria-label="Checks">
+            <li><div>The name is proven<p>TXT record found, 0 failed reads.</p></div><span class="st up">Proven</span></li>
+            <li><div>Consent at the machine<p>Not needed while the route is private.</p></div><span class="st up">Not needed</span></li>
+            <li><div>Record of the application<p>The hub knows the application on this device and port.</p></div><span class="st up">Recorded</span></li>
+            <li><div>Certificate<p>To 18 Feb 2027.</p></div><span class="st up">Valid</span></li>
+            <li><span>Last DNS check</span><time datetime="2026-12-11T14:02:00Z">14:02</time></li>
+          </ul>
+        </div>
         <section class="card" aria-label="Make public" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3)">
           <div class="toolbar" style="align-items: flex-start"><div class="grow"><b style="font-weight: 500; display: inline-flex; gap: var(--space-2); align-items: center">Make public<span class="tag planned">Planned</span></b><p class="note">Anyone on the internet reaches Vaultwarden at vault.example.com. Asks for the code of your authenticator.</p></div><button class="btn" type="button" aria-disabled="true" aria-describedby="f3-consent" style="opacity: 0.5"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c1.6 1.6 2.4 3.4 2.4 5.5S9.6 11.9 8 13.5M8 2.5C6.4 4.1 5.6 5.9 5.6 8s.8 3.9 2.4 5.5"/></svg>Make public</button></div>
           <div class="banner warn" role="note" id="f3-consent"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 10.5H2zM8 6.5v3M8 11.5h.01"/></svg><div><p><b>Consent at atlas is not given.</b> Port 80 of Vaultwarden is open to the hub, not to the internet. An administrator of atlas turns on "Public" for this port, in Anima on atlas. Then you can make the route public.</p></div></div>
         </section>
-        <div class="group-title"><span class="label">Checks</span><span class="note">In the order the hub checks them · checked 14:02</span></div>
-        <ul class="card checks" aria-label="Checks">
-          <li><div>The name is proven<p class="mono">_anima.vault.example.com</p><p>TXT record found, 0 failed reads.</p></div><span class="st up">Proven</span></li>
-          <li><div>Consent at the machine, for public<p>Not needed while the route is private.</p></div><span class="st unk">Not given</span></li>
-          <li><div>Certificate<p>Let's Encrypt, to 18 Feb 2027. A new one is asked 30 days before the end.</p></div><span class="st up">Valid</span></li>
-        </ul>
-        <section class="card" aria-label="Traffic, 24 hours"><div class="stat"><div><span class="label">Requests</span><b>220</b></div><div><span class="label">In</span><b>1 MB</b></div><div><span class="label">Out</span><b>9 MB</b></div><div><span class="label">Refused</span><b>0</b></div></div></section>
+        <section class="card" aria-label="Traffic"><div class="stat"><div><span class="label">Requests</span><b>220</b></div><div><span class="label">Bytes received</span><b>1 MB</b></div><div><span class="label">Bytes sent</span><b>9 MB</b></div><div><span class="label">Refused</span><b>0</b></div></div></section>
         <section class="card" aria-label="Remove" style="padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3)">
-          <div><b style="font-weight: 500">Remove this route</b><p class="note">The hub forgets vault.example.com, its certificate and its key. Delete the DNS records yourself.</p></div>
+          <div><b style="font-weight: 500">Remove this route</b><p class="note">Review the link that ends here and the application it reaches.</p></div>
           <div class="toolbar" style="gap: var(--space-3); flex-wrap: wrap"><span class="grow"></span><button class="btn danger" type="button">Remove route</button></div>
         </section>
       </div>
@@ -914,7 +1006,262 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 5b, light: Frame 3 in the light appearance.</figcaption>
+<figcaption>Frame 5b, light: Frame 3 in the light appearance. At phone widths, target identifiers stack above the checks and the traffic counters use a two-by-two grid.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
+<aside class="side">
+  <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+  <nav class="nav" aria-label="Main"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg>Devices<span class="n">12</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 7l2 1.5L5 10M8.5 10.5h2.5"/></svg>Code</a><a href="#" class="on" aria-current="page"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5"/></svg>Hosting<span class="n bad">4</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l5-5M9.5 2.5a3 3 0 0 0 4 4L11 9 7 5z"/></svg>Builds</a></nav>
+  <div class="foot">
+    <section class="running" aria-label="Running now">
+      <span class="label">Running now</span>
+      <a href="#">anima-site<span>Building, 2 min</span></a>
+      <a href="#">atlas<span>RDP, 42 min</span></a>
+    </section>
+    <div class="hubcard"><span class="st up"><b>okita's hub</b></span><span class="sec">Hosted by Anima.ing · 0.8.14</span></div>
+    <nav class="nav" aria-label="Settings"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Extensions</a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</a></nav>
+  </div>
+</aside>
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
+      <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
+      <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <a class="link" href="#manual-domain-review">Back to Connect a domain</a>
+        <h2 id="manual-domain-review">Review manual domain</h2>
+        <p class="note">Confirm the exact zone for this request. It will await DNS proof after selection.</p>
+        <form style="display: grid; justify-items: start; gap: var(--space-3)">
+          <label>DNS zone <input class="input" value="example.test" readonly></label>
+          <button class="btn primary" type="button">Confirm manual zone</button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<figcaption>Frame 7, dark, 1280 px: the Hub browser operator confirms the exact manual zone for the scoped request (H115, OD-HOST-72). The proposed zone is displayed as entered by the preparer after Hub normalization.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
+<aside class="side">
+  <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+  <nav class="nav" aria-label="Main"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg>Devices<span class="n">12</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 7l2 1.5L5 10M8.5 10.5h2.5"/></svg>Code</a><a href="#" class="on" aria-current="page"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5"/></svg>Hosting<span class="n bad">4</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l5-5M9.5 2.5a3 3 0 0 0 4 4L11 9 7 5z"/></svg>Builds</a></nav>
+  <div class="foot">
+    <section class="running" aria-label="Running now">
+      <span class="label">Running now</span>
+      <a href="#">anima-site<span>Building, 2 min</span></a>
+      <a href="#">atlas<span>RDP, 42 min</span></a>
+    </section>
+    <div class="hubcard"><span class="st up"><b>okita's hub</b></span><span class="sec">Hosted by Anima.ing · 0.8.14</span></div>
+    <nav class="nav" aria-label="Settings"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Extensions</a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</a></nav>
+  </div>
+</aside>
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
+      <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
+      <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <a class="link" href="#manual-domain-review">Back to Connect a domain</a>
+        <h2>Review manual domain</h2>
+        <h3>example.test</h3>
+        <p class="st unk">Waiting for DNS proof</p>
+        <p class="note">Manual DNS zone selected. The Hub has yet to verify ownership.</p>
+        <a class="link" href="#manual-ingress-review">Configure ingress</a>
+
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<figcaption>Frame 7b, dark: the confirmed manual zone waits for observed DNS proof. The zone selection has no provider credential or DNS change.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
+<aside class="side">
+  <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+  <nav class="nav" aria-label="Main"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg>Devices<span class="n">12</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 7l2 1.5L5 10M8.5 10.5h2.5"/></svg>Code</a><a href="#" class="on" aria-current="page"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5"/></svg>Hosting<span class="n bad">4</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l5-5M9.5 2.5a3 3 0 0 0 4 4L11 9 7 5z"/></svg>Builds</a></nav>
+  <div class="foot">
+    <section class="running" aria-label="Running now">
+      <span class="label">Running now</span>
+      <a href="#">anima-site<span>Building, 2 min</span></a>
+      <a href="#">atlas<span>RDP, 42 min</span></a>
+    </section>
+    <div class="hubcard"><span class="st up"><b>okita's hub</b></span><span class="sec">Hosted by Anima.ing · 0.8.14</span></div>
+    <nav class="nav" aria-label="Settings"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Extensions</a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</a></nav>
+  </div>
+</aside>
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
+      <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
+      <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <a class="link" href="#manual-domain-review">Back to ingress</a>
+        <h2 id="manual-ingress-review">Review manual ingress</h2>
+        <h3 class="mono">example.test</h3>
+        <div class="stat" aria-label="Proposed guidance">
+          <div><span class="label">Mode</span><b>Manual DNS</b></div>
+          <div><span class="label">DNS guidance</span><b>Target unconfigured</b></div>
+        </div>
+        <p class="note">Confirm this exact zone and target for manual DNS guidance.</p>
+        <div><button class="btn primary" type="button">Confirm manual ingress</button></div>
+        <div class="stat" aria-label="Observed status">
+          <div><span class="label">DNS proof</span><b>Pending</b></div>
+          <div><span class="label">Origin reachability</span><b>Unknown</b></div>
+          <div><span class="label">Certificate</span><b>Unknown</b></div>
+          <div><span class="label">Serving</span><b>Unknown</b></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<figcaption>Frame 8, dark, 1280 px: the Hub browser reviews manual-only ingress for a selected zone (H116). This Hub has no eligible configured address. The guidance and each observation have separate states.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
+<aside class="side">
+  <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
+  <nav class="nav" aria-label="Main"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="4.5" rx="1"/><rect x="2" y="9" width="12" height="4.5" rx="1"/><path d="M4.5 4.75h.01M4.5 11.25h.01"/></svg>Devices<span class="n">12</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 7l2 1.5L5 10M8.5 10.5h2.5"/></svg>Code</a><a href="#" class="on" aria-current="page"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.75v6.5L8 14.5 2 11.25v-6.5z"/><path d="M2 4.75 8 8l6-3.25M8 8v6.5"/></svg>Hosting<span class="n bad">4</span></a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l5-5M9.5 2.5a3 3 0 0 0 4 4L11 9 7 5z"/></svg>Builds</a></nav>
+  <div class="foot">
+    <section class="running" aria-label="Running now">
+      <span class="label">Running now</span>
+      <a href="#">anima-site<span>Building, 2 min</span></a>
+      <a href="#">atlas<span>RDP, 42 min</span></a>
+    </section>
+    <div class="hubcard"><span class="st up"><b>okita's hub</b></span><span class="sec">Hosted by Anima.ing · 0.8.14</span></div>
+    <nav class="nav" aria-label="Settings"><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>Extensions</a><a href="#"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</a></nav>
+  </div>
+</aside>
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <div class="cols" style="grid-template-columns: 184px minmax(0, 1fr); gap: var(--space-6)">
+      <nav class="subnav" aria-label="Hosting sections"><a href="#" style="">Applications<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">9</span></a><a href="#" style="padding-left: var(--space-6)">Catalogue<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">41</span></a><a href="#" style="">Models<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">2</span></a><a href="#" style="">Storage<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">14</span></a><a href="#" class="on" aria-current="page" style="">Routes<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">6</span></a><a href="#" style="">Machines<span class="n" style="margin-left: auto; font-weight: 400; color: var(--text-secondary)">4</span></a></nav>
+      <div class="scroll" style="display: flex; flex-direction: column; gap: var(--space-4)">
+        <a class="link" href="#manual-ingress-review">Back to ingress</a>
+        <h2 id="manual-wildcard-preview">Wildcard DNS preview</h2>
+        <h3 class="mono">example.test</h3>
+        <section class="card" aria-label="Desired record" style="padding: var(--space-4)">
+          <div class="toolbar"><b>Desired record</b><span class="grow"></span><span class="note">Preview only</span></div>
+          <div class="stat">
+            <div><span class="label">Owner</span><b class="mono">*.example.test</b></div>
+            <div><span class="label">Type</span><b>A</b></div>
+            <div><span class="label">Value</span><b class="mono">8.8.8.8</b></div>
+            <div><span class="label">TTL</span><b>Unspecified</b></div>
+          </div>
+        </section>
+        <h3>Observations</h3>
+        <div class="stat" aria-label="DNS and serving evidence">
+          <div><span class="label">DNS ownership</span><b>Pending</b></div>
+          <div><span class="label">Existing wildcard</span><b>Unknown</b></div>
+          <div><span class="label">Apex record</span><b>Unknown</b></div>
+          <div><span class="label">Explicit names</span><b>Unknown</b></div>
+          <div><span class="label">Delegation</span><b>Unknown</b></div>
+          <div><span class="label">Origin reachability</span><b>Unknown</b></div>
+          <div><span class="label">Certificate coverage</span><b>Unknown</b></div>
+          <div><span class="label">Serving</span><b>Unknown</b></div>
+        </div>
+        <details><summary>Preview reference</summary><p class="note">Ingress revision and preview digest</p></details>
+
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<figcaption>Frame 8b, dark, 1280 px: H117 previews the desired wildcard from the reviewed manual ingress. The sample record shows an unspecified TTL and separate unknown DNS observations alongside pending ownership.</figcaption>
+</figure>
+
+<figure>
+  <div class="v2" data-theme="dark" style="box-sizing: border-box; display: block; width: min(780px, 100%); height: auto; padding: var(--space-5)">
+    <header class="toolbar"><h2>Review route removal</h2><span class="grow"></span><a href="#">Back to Routes</a></header>
+    <h3 class="mono">photos.example.net</h3>
+    <dl style="display: grid; grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr); gap: var(--space-3); border-block: 1px solid var(--border-subtle); padding-block: var(--space-4)">
+      <dt class="sec">Route ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8009-000000000113</dd>
+      <dt class="sec">Kind and access</dt><dd style="margin: 0">Redirect · Private</dd>
+      <dt class="sec">Stored application ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8006-000000000113</dd>
+      <dt class="sec">Stored machine ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8002-000000000113</dd>
+      <dt class="sec">Serving state</dt><dd style="margin: 0">Waiting for ownership proof</dd>
+      <dt class="sec">Redirect hostname</dt><dd class="mono" style="margin: 0">photos-legacy.example.net</dd>
+    </dl>
+    <section aria-label="What will be removed"><h3>What will be removed</h3>
+      <ul><li>The stored route for photos.example.net</li><li>Local certificate and its sealed private key</li><li>Local traffic counters</li></ul>
+      <p class="note">Existing connections may continue until their sessions end.</p>
+    </section>
+    <div class="toolbar"><label class="field">Authenticator code <input type="text" inputmode="numeric" maxlength="6"></label><button class="btn danger" type="button">Approve route removal</button></div>
+  </div>
+  <figcaption>Frame 9, dark: H113 reviews a scoped removal tied to the exact route ID and stored application and machine IDs. A redirect shows only its hostname. The operator sees the serving blocker and the route-owned records observed before entering a fresh authenticator code. On a phone, facts stack above the approval form.</figcaption>
+</figure>
+<figure>
+  <div class="v2" data-theme="light" style="box-sizing: border-box; display: block; width: 390px; height: auto; padding: var(--space-5)">
+    <h2>Review route removal</h2><h3>Removal receipt</h3>
+    <p>The Hub recorded removal. The fresh lookup could not confirm the original route is absent.</p>
+    <dl><dt class="sec">Removed route ID</dt><dd class="mono" style="margin: 0; overflow-wrap: anywhere">0190a000-0000-7000-8009-000000000113</dd><dt class="sec">Removal recorded</dt><dd style="margin: 0">18:12</dd></dl>
+    <button class="btn" type="button">Read original route again</button>
+  </div>
+  <figcaption>Frame 9a, light, 390 px: the Hub receipt identifies the stored route. A fresh lookup verifies absence by that ID. If the original ID is still returned or its lookup fails, the receipt remains available with an explicit read-only retry.</figcaption>
+</figure>
+<figure>
+<div class="v2" style="width: 1280px; min-height: 640px" data-theme="dark">
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <section class="card" aria-label="Review route DNS check" style="max-width: 64rem; padding: var(--space-6)">
+      <div class="toolbar"><h2 class="title">Review route DNS check</h2><span class="grow"></span><span class="sec">Awaiting your approval</span></div>
+      <p>photos.apps.example.net</p>
+      <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4) 0">
+        <div><dt>Route type</dt><dd>Web</dd></div>
+        <div><dt>Access</dt><dd>Private</dd></div>
+        <div><dt>Proof rule</dt><dd>Hub-bound TXT value</dd></div>
+        <div><dt>Application port</dt><dd>3000</dd></div>
+        <div style="grid-column: 1 / -1"><dt>Application</dt><dd class="mono">0190a000-0000-7000-8009-000000000111</dd></div>
+        <div style="grid-column: 1 / -1"><dt>Machine</dt><dd class="mono">0190a000-0000-7000-8002-000000000002</dd></div>
+        <div style="grid-column: 1 / -1"><dt>Exact route</dt><dd class="mono">0190a000-0000-7000-8005-000000000111</dd></div>
+      </dl>
+      <p>Starting proof · <b>Waiting for proof</b></p>
+      <p>Approval runs one bounded DNS check. If ownership proof is lost, the Hub may stop serving this route.</p>
+      <div class="toolbar" style="align-items: end; margin: var(--space-4) 0">
+        <div><label for="h111-mock-code">Authenticator code</label><br><input id="h111-mock-code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+        <button type="button" class="btn primary">Approve DNS check</button>
+      </div>
+      <div class="toolbar"><span>Request <span class="mono">0190a000-0000-7000-8001-000000000111</span> · Revision 1</span><span class="grow"></span><button type="button" class="btn">Read again</button></div>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 11, dark: The browser owner sees the exact application, machine, route and DNS proof rule before approving a single check.</figcaption>
+</figure>
+<figure>
+<div class="v2" style="width: 390px; min-height: 750px; grid-template-columns: minmax(0, 1fr)" data-theme="light">
+<main class="page">
+  <header class="head"><h1 class="display">Hosting</h1></header>
+  <div class="body">
+    <section class="card" aria-label="Review route DNS check" style="padding: var(--space-4); overflow-wrap: anywhere">
+      <h2 class="title">Review route DNS check</h2><p>photos.apps.example.net</p><p class="sec">DNS check completed</p>
+      <section class="card" aria-label="DNS check receipt" style="padding: var(--space-4)">
+        <h3>Ownership not verified</h3>
+        <p>Waiting for ownership proof.</p>
+        <dl><dt>Checked</dt><dd><time datetime="2026-12-11T20:10:30Z">Dec 11, 2026, 12:10 PM</time></dd><dt>Proof</dt><dd>Waiting for proof</dd><dt>Consecutive unsuccessful checks</dt><dd>1</dd></dl>
+        <p><a class="link" href="#">Open route for current serving state</a></p>
+      </section>
+      <dl>
+        <dt>Route type</dt><dd>Web</dd><dt>Access</dt><dd>Private</dd><dt>Proof rule</dt><dd>Hub-bound TXT value</dd>
+        <dt>Application</dt><dd class="mono">0190a000-0000-7000-8009-000000000111</dd>
+        <dt>Machine</dt><dd class="mono">0190a000-0000-7000-8002-000000000002</dd>
+        <dt>Exact route</dt><dd class="mono">0190a000-0000-7000-8005-000000000111</dd>
+      </dl>
+      <p>Request <span class="mono">0190a000-0000-7000-8001-000000000111</span> · Revision 1</p>
+      <button type="button" class="btn">Read again</button>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 11b, light at phone width: The same review surfaces an immutable receipt and a separate link to current serving state. Reading again retrieves the original result.</figcaption>
 </figure>
 </body>
 </html>

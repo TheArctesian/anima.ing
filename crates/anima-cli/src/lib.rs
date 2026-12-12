@@ -2,6 +2,7 @@
 
 pub mod agents;
 pub mod api;
+pub mod applications;
 pub mod attachments;
 pub mod auth;
 pub mod bots;
@@ -16,12 +17,14 @@ pub mod containers;
 pub mod contexts;
 pub mod daemons;
 pub mod devices;
+pub mod domains;
 pub mod environment;
 pub mod events;
 pub mod extensions;
 pub mod extractions;
 pub mod failure;
 pub mod forge;
+pub mod hosting;
 pub mod hub;
 pub mod input;
 pub mod invocation;

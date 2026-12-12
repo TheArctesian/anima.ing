@@ -1,9 +1,14 @@
 import type { HubResult } from '$lib/hub/hub';
 import { withReasons } from '$lib/model-copies/refusal';
-import type { LibraryCalls, LibraryModel, ModelFit } from './api';
+import type { FitMachine, FitRequest, LibraryCalls, LibraryModel, ModelFit, ModelManifest } from './api';
 import { bestFit, runs, variantFits } from './fit';
+import type { EndpointCalls } from './endpoint/api';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
+type Manifest =
+  | { status: 'idle' | 'loading' }
+  | { status: 'ready'; model: ModelManifest }
+  | { status: 'failed'; reason: string };
 
 /** The contexts that the page offers; null is the default of the hub (8192, or the context of the model). */
 export const CONTEXTS = [4096, null, 32768] as const;
@@ -20,6 +25,7 @@ export class LibraryStore {
   /** The fits of each model by its name, at the context of the page. */
   fits = $state.raw<Readonly<Partial<Record<string, readonly ModelFit[]>>>>({});
   selected = $state('');
+  manifest = $state.raw<Manifest>({ status: 'idle' });
   variant = $state('');
   context = $state<Context>(null);
   onlyFitting = $state(false);
@@ -29,8 +35,13 @@ export class LibraryStore {
   pulled = $state('');
 
   #generation = 0;
+  #manifestRead = 0;
 
-  constructor(private readonly calls: LibraryCalls) {}
+  constructor(private readonly calls: LibraryCalls, readonly deviceId?: string) {}
+
+  get endpoints(): EndpointCalls {
+    return this.calls.endpoints;
+  }
 
   get model(): LibraryModel | undefined {
     return this.models.find((model) => model.name === this.selected);
@@ -44,7 +55,8 @@ export class LibraryStore {
 
   /** The fits of every variant of a model on every machine. */
   fitsOf(name: string): readonly ModelFit[] {
-    return this.fits[name] ?? [];
+    const fits = this.fits[name] ?? [];
+    return this.deviceId === undefined ? fits : fits.filter((fit) => fit.place.id === this.deviceId);
   }
 
   /** The best fit of each variant of a model on any machine. */
@@ -65,7 +77,7 @@ export class LibraryStore {
     const models = await this.calls.models();
     if (generation !== this.#generation) return;
     if (!models.ok) return this.#fail(models.error.message);
-    const fits = await Promise.all(models.value.map(async (model) => this.calls.fits(model.name, this.context)));
+    const fits = await Promise.all(models.value.map(async (model) => this.calls.fits(model.name, this.context, this.deviceId)));
     if (generation !== this.#generation) return;
     const refused = fits.find((result) => !result.ok);
     if (refused !== undefined && !refused.ok) return this.#fail(refused.error.message);
@@ -73,18 +85,40 @@ export class LibraryStore {
     this.fits = Object.fromEntries(models.value.map((model, index) => [model.name, unwrap(fits[index])]));
     this.problem = '';
     this.status = 'ready';
-    this.select(this.model === undefined ? (models.value[0]?.name ?? '') : this.selected);
+    const next = this.model === undefined ? (models.value[0]?.name ?? '') : this.selected;
+    if (next === this.selected) void this.readManifest();
+    this.select(next);
   }
 
   /** Selects a model and its variant with the best fit. */
   select(name: string): void {
-    this.selected = name;
+    if (name !== this.selected) {
+      this.selected = name;
+      void this.readManifest();
+    }
     const variants = this.model?.variants ?? [];
     const kept = variants.find((variant) => variant.address === this.variant);
     if (kept !== undefined) return;
     const ranked = variants.map((variant) => ({ variant, fit: this.best(name, variant.address) }));
     const fitting = bestFit(ranked.flatMap(({ fit }) => (fit === null ? [] : [fit])));
     this.variant = fitting?.address ?? variants[0]?.address ?? '';
+  }
+
+  /** Refreshes the file manifest for the open model. Later selections supersede pending reads. */
+  async readManifest(): Promise<void> {
+    const name = this.selected;
+    const read = ++this.#manifestRead;
+    this.manifest = { status: name === '' ? 'idle' : 'loading' };
+    if (name === '') return;
+    const result = await this.calls.model(name);
+    if (read !== this.#manifestRead) return;
+    if (!result.ok) {
+      this.manifest = { status: 'failed', reason: result.error.message };
+    } else if (result.value?.name === name) {
+      this.manifest = { status: 'ready', model: result.value };
+    } else {
+      this.manifest = { status: 'failed', reason: 'The hub did not return this model.' };
+    }
   }
 
   /** Changes the context of the estimate and reads the fits again. */
@@ -99,10 +133,25 @@ export class LibraryStore {
     return best !== null && runs(best) ? best : null;
   }
 
+  fitMachines(): Promise<HubResult<readonly FitMachine[]>> {
+    return this.calls.fitMachines();
+  }
+
+  compareFit(request: FitRequest): Promise<HubResult<ModelFit | null>> {
+    if (this.deviceId !== undefined && request.deviceId !== this.deviceId) {
+      return Promise.resolve({ ok: false, error: { code: 'VALIDATION', message: 'Choose this machine for the estimate.', fields: [] } });
+    }
+    return this.calls.compareFit(request);
+  }
+
   /** PULL-001: asks the machine for the variant; the hub's refusal is the answer. */
   async pull(fit: ModelFit): Promise<HubResult<unknown>> {
     this.refusal = '';
     this.pulled = '';
+    if (this.deviceId !== undefined && fit.place.id !== this.deviceId) {
+      this.refusal = 'Choose a variant for this machine.';
+      return { ok: false, error: { code: 'VALIDATION', message: this.refusal, fields: [] } };
+    }
     const result = withReasons(await this.calls.pull(fit.place.id, fit.address));
     if (result.ok) this.pulled = `${fit.address} to ${fit.place.name}`;
     else this.refusal = result.error.message;

@@ -110,7 +110,10 @@ async fn host_039_source_shows_the_waiting_commit_and_follow_and_apply_pending_n
     let shown = anima(&hub, &["containers", "apply-source", APPLICATION]).await;
     assert_eq!(shown.code, 0, "{shown:?}");
     assert!(
-        shown.stdout.contains(WAITING) && shown.stdout.contains("NEW_VARIABLE"),
+        shown.stdout.contains(WAITING)
+            && shown.stdout.contains("NEW_VARIABLE")
+            && shown.stdout.contains("Last queued commit")
+            && shown.stdout.contains("Last recorded source check"),
         "{}",
         shown.stdout
     );
@@ -147,10 +150,69 @@ async fn host_039_the_source_tool_reads_names_and_commits_and_no_tool_changes_a_
     assert_eq!(called["isError"], false, "{called}");
     assert_eq!(called["structuredContent"]["source"]["commit"], APPLIED);
     assert_eq!(called["structuredContent"]["source"]["pending"], WAITING);
+    assert_eq!(
+        called["structuredContent"]["source"]["checkedAt"],
+        "2026-12-04T10:00:00+00:00"
+    );
     let tools = session.tool_names().await;
     for closed in ["from_repository", "application_follow", "pending_source"] {
         assert!(!tools.iter().any(|name| name.contains(closed)), "{tools:?}");
     }
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
+    for read in hub.seen() {
+        match read.operation.as_str() {
+            "Me" | "KeyPermissions" => {}
+            "ApplicationSourceRead" => {
+                assert_eq!(read.variables, json!({ "applicationId": APPLICATION }));
+            }
+            unexpected => panic!("unexpected source operation {unexpected}"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn h85_cli_and_mcp_follow_only_the_requested_apply_id() {
+    const APPLY: &str = "0190a000-0000-7000-8008-000000000001";
+    let hub = hub().await;
+    let receipt = request();
+    let mut wrong = receipt.clone();
+    wrong["id"] = json!("0190a000-0000-7000-8008-000000000099");
+    hub.answer(
+        "ApplicationApplyStatus",
+        data(json!({ "applicationApply": receipt })),
+    )
+    .answer(
+        "ApplicationApplyStatus",
+        data(json!({ "applicationApply": wrong })),
+    );
+    let run = Anima::new()
+        .with("ANIMA_TOKEN", TOKEN)
+        .run(&[
+            "containers",
+            "apply-status",
+            APPLY,
+            "--hub",
+            &hub.origin,
+            "--json",
+        ])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert_eq!(run.json(), receipt);
+
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let rejected = session
+        .call("anima_application_apply_status", json!({ "id": APPLY }))
+        .await;
+    assert_eq!(rejected["isError"], true);
+    assert!(rejected["structuredContent"].is_null());
+    session.finish().await;
+    let reads: Vec<_> = hub
+        .seen()
+        .into_iter()
+        .filter(|read| read.operation == "ApplicationApplyStatus")
+        .collect();
+    assert_eq!(reads.len(), 2);
+    assert!(reads.iter().all(|read| read.variables["id"] == APPLY));
 }

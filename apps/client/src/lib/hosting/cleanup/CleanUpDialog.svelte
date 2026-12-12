@@ -4,7 +4,7 @@
   import type { ContainerStorage } from '$lib/containers/api';
   import type { DockerPruneMember } from '$lib/hub/generated/graphql';
   import type { CleanUpCalls, PruneStatus } from './api';
-  import { CHOICES, ended, freeable, pruneMessage, removedLines } from './cleanup';
+  import { CHOICES, ended, freeable, pruneMessage, removedLines, sameClasses } from './cleanup';
 
   interface Props {
     calls: CleanUpCalls;
@@ -18,63 +18,113 @@
   const ids = $props.id();
   let chosen = $state<DockerPruneMember[]>(CHOICES.map((choice) => choice.member));
   let storage = $state.raw<ContainerStorage | null>(null);
+  let estimateState = $state<'loading' | 'ready' | 'failed'>('loading');
   let prune = $state.raw<PruneStatus | null>(null);
   let busy = $state(false);
+  let statusBusy = $state(false);
+  let receiptUnavailable = $state(false);
   let problem = $state('');
+  let statusProblem = $state('');
 
   $effect(() => {
-    void calls.storage(machine.id).then((answer) => {
+    const id = machine.id;
+    let active = true;
+    storage = null;
+    estimateState = 'loading';
+    void calls.storage(id).then((answer) => {
+      if (!active) return;
       if (answer.ok) storage = answer.value;
+      estimateState = answer.ok ? 'ready' : 'failed';
     });
+    return () => { active = false; };
   });
 
   $effect(() => {
     const current = prune;
-    if (current === null || ended(current)) return;
-    const timer = setTimeout(() => {
-      void calls.status(current.id).then((answer) => {
-        if (answer.ok && answer.value !== null) prune = answer.value;
-        else if (!answer.ok) problem = answer.error.message;
-      });
-    }, every);
-    return () => {
-      clearTimeout(timer);
-    };
+    if (current === null || ended(current) || statusBusy || statusProblem !== '') return;
+    const timer = setTimeout(() => void readStatus(current), every);
+    return () => { clearTimeout(timer); };
   });
 
+  async function readStatus(current: PruneStatus): Promise<void> {
+    if (statusBusy || prune !== current) return;
+    statusBusy = true;
+    try {
+      const answer = await calls.status(current.id);
+      if (prune !== current) return;
+      if (!answer.ok) statusProblem = answer.error.message || 'The Hub could not read the cleanup receipt.';
+      else if (answer.value?.id !== current.id || answer.value.deviceId !== current.deviceId
+        || !sameClasses(current.what, answer.value.what)) {
+        statusProblem = 'The Hub did not return the selected cleanup receipt.';
+      } else {
+        prune = answer.value;
+        statusProblem = '';
+      }
+    } finally {
+      statusBusy = false;
+    }
+  }
+
   async function queue(): Promise<void> {
-    if (busy || chosen.length === 0) return;
+    if (busy || receiptUnavailable || chosen.length === 0) return;
     busy = true;
     problem = '';
-    const answer = await calls.queue({ deviceId: machine.id, what: chosen });
-    busy = false;
-    if (answer.ok) prune = answer.value;
-    else problem = answer.error.message;
+    const deviceId = machine.id;
+    const what = [...chosen];
+    try {
+      const answer = await calls.queue({ deviceId, what });
+      if (!answer.ok) problem = answer.error.message;
+      else if (answer.value.deviceId !== deviceId || !sameClasses(what, answer.value.what)) {
+        receiptUnavailable = true;
+        problem = 'The Hub did not return a receipt for the selected machine and classes.';
+      } else prune = answer.value;
+    } finally {
+      busy = false;
+    }
   }
 </script>
 
-<Modal open title="Clean up {machine.name}" describedBy="{ids}-about" preset="sm" {onClose}>
-  <p id="{ids}-about">Anima removes what no application on this machine uses. Volumes are kept: a volume goes only when its application is removed.</p>
+<Modal open solid title="Clean up {machine.name}" describedBy="{ids}-about" preset="sm" {onClose}>
+  <p id="{ids}-about">Machine policy determines eligible resources. Volumes, protected resources, adopted containers and networks, and kept images stay in place.</p>
   {#if prune === null}
+    {#if estimateState === 'loading'}
+      <p class="estimate" role="status">Reading Docker usage…</p>
+    {:else if estimateState === 'failed'}
+      <p class="estimate">Docker usage estimates are unavailable.</p>
+    {:else}
+      <p class="estimate">Estimates apply to the Docker engine as a whole.</p>
+    {/if}
     <fieldset>
-      <legend>Remove</legend>
+      <legend>Cleanup classes</legend>
       {#each CHOICES as choice (choice.member)}
         {@const free = freeable(storage, choice)}
         <label class="choice">
           <input type="checkbox" value={choice.member} bind:group={chosen} />
-          <span><strong>{choice.label}</strong>{#if free !== null}<span class="free"> · up to {free}</span>{/if}<br /><span class="line">{choice.line}</span></span>
+          <span><strong>{choice.label}</strong>{#if estimateState === 'ready'}<span class="estimate"> · {free === null ? 'Estimate unavailable' : `Docker estimate ${free}`}</span>{/if}</span>
         </label>
       {/each}
     </fieldset>
   {:else}
-    <p role="status">{pruneMessage(prune)}</p>
-    {#if removedLines(prune).length > 0}
-      <ul>{#each removedLines(prune) as line (line)}<li>{line}</li>{/each}</ul>
+    {@const current = prune}
+    {@const counts = removedLines(current)}
+    <p role="status">{statusProblem === '' ? '' : 'Last observed · '}{pruneMessage(current)}</p>
+    <dl class="receipt">
+      <div><dt>Cleanup ID</dt><dd><code>{current.id}</code></dd></div>
+      <div><dt>Selected classes</dt><dd>{CHOICES.filter((choice) => current.what.includes(choice.member)).map((choice) => choice.label).join(', ')}</dd></div>
+    </dl>
+    {#if counts.length > 0}
+      <ul>{#each counts as line (line)}<li>{line}</li>{/each}</ul>
+    {:else if current.state === 'done'}
+      <p class="estimate">The machine did not report removal counts.</p>
+    {/if}
+    {#if statusProblem !== ''}
+      <p class="error" role="alert">{statusProblem}</p>
+      <FormButton size="sm" tone="ghost" busy={statusBusy} onclick={() => void readStatus(current)}>Retry status</FormButton>
     {/if}
   {/if}
   {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
   {#snippet footer()}
-    {#if prune === null}
+    {#if prune === null && !receiptUnavailable}
       <FormButton data-autofocus onclick={onClose}>Cancel</FormButton>
       <FormButton tone="danger" {busy} aria-disabled={chosen.length === 0} onclick={() => void queue()}>Clean up</FormButton>
     {:else}
@@ -98,10 +148,21 @@
     gap: var(--space-2);
   }
 
-  .free,
-  .line {
+  .estimate,
+  dt {
     color: var(--text-secondary);
     font-size: var(--text-sm);
+  }
+
+  .receipt {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  dd {
+    margin: var(--space-1) 0 0;
+    overflow-wrap: anywhere;
   }
 
   .error {

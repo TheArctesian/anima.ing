@@ -1,0 +1,12 @@
+query ContainerInventorySummary($deviceId: ID!) {
+  containers(deviceId: $deviceId) {
+    containerId: id
+    name
+    image
+    observedState: state
+    observedHealth: health
+    ports
+    createdAt
+    managedApplicationId
+  }
+}

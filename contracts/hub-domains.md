@@ -284,6 +284,7 @@ GraphQL composition edges (R-011). The domain's `graphql.rs` and modules under `
 | `projects` (AnimaOS source builds, adds) | `jobs` | queue and read a source build for the selected project repository and commit |
 | `catalogue` (task H38) | `access` | the `Authenticated` guard on `catalogueEntries`, `catalogueEntry`, `hardwareProfiles` (R-786) and `installCatalogueEntry`; none joins `API_KEY_REFUSED_ROOTS`: a key and an agent may ask for the install of an entry of the tested catalogue (R-234) |
 
+| `hosting` (H109) | `containers`, `routes` | compose the existing authenticated container observation and pending route registration for the [reviewed private route handoff](hosting-route-requests.md) |
 | `routes` (R-302; task H21) | `access` | the `Authenticated` guard on `applicationRoutes`, `applicationRoute`, `addApplicationRoute`, `checkApplicationRoute`, `removeApplicationRoute`; `operator_only` and `operator_status` on the three mutations, which join `API_KEY_REFUSED_ROOTS` (making an application public is for a person with a second factor, SF-232) |
 | `bots` (TH189; R-768) | `access`, `events`, `agent_threads` | the `Authenticated` guard on the 3 queries and 8 mutations of bots; `person_only` and the declared actor kind (`Operator`, `ActorKind::Agent`) on `setBotAskers`, which joins `API_KEY_REFUSED_ROOTS` (THR-268); the `Trail` of each mutation; `agent_threads::graphql::LaunchProgram` for `Bot.program` and `BotInput.program` |
 

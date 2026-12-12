@@ -1,0 +1,6 @@
+query HostingApplyRecovery($input: HostingApplyRecoveryInput!) {
+  hostingApplyRecovery(input: $input) {
+    rows { operationId requestId applicationId deviceId queuedAt source state failure observedHealth }
+    nextCursor
+  }
+}

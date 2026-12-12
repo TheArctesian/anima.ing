@@ -96,6 +96,186 @@ enum KeyPermission {
   DEVICE_POLICY
   "May hold a test device lease (R-724). Grant with a login or browser token."
   DEVICE_LEASE
+  "Prepare and follow this key's own Hosting requests (H65)."
+  HOSTING_REQUEST
+  "Prepare and follow this key's own private pending-route requests (H109)."
+  HOSTING_ROUTE_REQUEST
+  "Prepare and read a scoped Hosting domain connection request (H115)."
+  HOSTING_DOMAIN_REQUEST
+  "Prepare and follow this key's own route removal requests (H113)."
+  HOSTING_ROUTE_REMOVAL_REQUEST
+  "Read scoped history for verified application installations (H82)."
+  APPLICATION_HISTORY
+}
+
+input ApplicationHistoryScopeInput {
+  applicationId: ID!
+  deviceId: ID!
+  expiresAt: DateTime!
+}
+
+type ApplicationHistoryScope {
+  applicationId: ID!
+  deviceId: ID!
+  expiresAt: DateTime!
+}
+
+enum HostingDomainProvider {
+  MANUAL
+  CLOUDFLARE
+}
+
+enum HostingDomainIngressMode {
+  MANUAL_DNS
+  PUBLIC_ORIGIN
+  CLOUDFLARE_TUNNEL
+}
+
+enum HostingIngressState {
+  PENDING_REVIEW
+  SELECTED
+  EXPIRED
+  REQUESTER_UNAVAILABLE
+}
+
+enum HostingIngressAvailabilityReason {
+  PUBLIC_PROBE_REVIEW_REQUIRED
+  PROVIDER_SCOPE_REVIEW_REQUIRED
+}
+
+enum HostingIngressRecordKind {
+  A
+  AAAA
+}
+
+enum HostingIngressEvidence {
+  PENDING
+  UNKNOWN
+}
+
+enum HostingIngressGuidanceState {
+  PROPOSED
+  SELECTED
+  PREVIOUS
+}
+
+input HostingDomainIngressInput {
+  connectionId: ID!
+  mode: HostingDomainIngressMode!
+  expectedRevision: Int
+}
+
+input HostingDomainIngressSelection {
+  connectionId: ID!
+  requestId: ID!
+  digest: String!
+  expectedRevision: Int
+}
+
+type HostingIngressModeAvailability {
+  mode: HostingDomainIngressMode!
+  available: Boolean!
+  reason: HostingIngressAvailabilityReason
+}
+
+type HostingIngressRecord {
+  kind: HostingIngressRecordKind!
+  value: String!
+}
+
+type HostingIngressProposal {
+  id: ID!
+  connectionId: ID!
+  zone: String!
+  mode: HostingDomainIngressMode!
+  state: HostingIngressState!
+  record: HostingIngressRecord
+  digest: String!
+  expectedRevision: Int
+  revision: Int
+  reviewPath: String!
+  expiresAt: DateTime!
+  selectedAt: DateTime
+  configurationMatches: Boolean!
+  guidanceState: HostingIngressGuidanceState!
+}
+
+type HostingDomainIngress {
+  connectionId: ID!
+  zone: String!
+  modes: [HostingIngressModeAvailability!]!
+  current: HostingIngressProposal
+  proposal: HostingIngressProposal
+  dnsProof: HostingIngressEvidence!
+  originReachability: HostingIngressEvidence!
+  certificate: HostingIngressEvidence!
+  serving: HostingIngressEvidence!
+}
+
+enum HostingWildcardPreviewState {
+  DESIRED_RECORD
+  TARGET_UNCONFIGURED
+}
+
+enum HostingWildcardPreviewAction {
+  PREVIEW_ONLY
+}
+
+type HostingWildcardDesiredRecord {
+  owner: String!
+  kind: HostingIngressRecordKind!
+  value: String!
+  ttlSeconds: Int
+}
+
+type HostingWildcardPreviewEvidence {
+  ownership: HostingIngressEvidence!
+  wildcard: HostingIngressEvidence!
+  apex: HostingIngressEvidence!
+  explicitRecords: HostingIngressEvidence!
+  delegation: HostingIngressEvidence!
+  originReachability: HostingIngressEvidence!
+  certificateCoverage: HostingIngressEvidence!
+  serving: HostingIngressEvidence!
+}
+
+type HostingDomainWildcardPreview {
+  connectionId: ID!
+  zone: String!
+  ingressRevision: Int!
+  digest: String!
+  state: HostingWildcardPreviewState!
+  action: HostingWildcardPreviewAction!
+  desired: HostingWildcardDesiredRecord
+  evidence: HostingWildcardPreviewEvidence!
+}
+
+enum HostingDomainState {
+  PENDING_REVIEW
+  PENDING_DNS_PROOF
+  EXPIRED
+  REQUESTER_UNAVAILABLE
+}
+
+input HostingDomainInput {
+  provider: HostingDomainProvider!
+  zone: String
+}
+
+type HostingDomainConnection {
+  id: ID!
+  provider: HostingDomainProvider!
+  proposedZone: String
+  zone: String
+  state: HostingDomainState!
+  expiresAt: DateTime!
+  reviewPath: String!
+  account: String
+  capabilities: [String!]!
+  selectedAt: DateTime
+  lastVerifiedAt: DateTime
+  credentialExpiresAt: DateTime
+  reconnectReason: String
 }
 
 type ApiKey {
@@ -112,6 +292,8 @@ type ApiKey {
   expiresAt: DateTime!
   createdAt: DateTime!
   lastUsedAt: DateTime
+  "Original application and device scopes granted to this key (H82)."
+  applicationHistory: [ApplicationHistoryScope!]!
 }
 
 type ApiKeyCreated {
@@ -133,6 +315,8 @@ input ApiKeyInput {
   madeFor: MadeFor!
   "None when left out. VALIDATION on `permissions` when the scope is READ (R-335)."
   permissions: [KeyPermission!]! = []
+  "Exact verified applications and machines for an opted-in agent key (H82)."
+  applicationHistory: [ApplicationHistoryScopeInput!]
   "Required; at most one year from now (D-23)."
   expiresAt: DateTime!
 }
@@ -1413,6 +1597,20 @@ type ApplicationWorkConnection {
   pageInfo: PageInfo!
 }
 
+type ApplicationHistorySummaryItem {
+  id: ID!
+  kind: ApplicationWorkKind!
+  state: WorkJobState!
+  reason: String
+  queuedAt: DateTime!
+  endedAt: DateTime
+}
+
+type ApplicationHistorySummaryConnection {
+  nodes: [ApplicationHistorySummaryItem!]!
+  pageInfo: PageInfo!
+}
+
 "The count and the bytes that the engine says it freed; 0 bytes when it does not say."
 type RemovedCount {
   count: Int!
@@ -1623,6 +1821,13 @@ type ContainerVolume {
   "How many containers use the volume, as Docker counts them; null when Docker gives no number."
   containerCount: Int
   containers: [String!]!
+  "Identified consumers from the same read; possibly incomplete."
+  observedConsumers: [ContainerVolumeConsumer!]!
+}
+
+type ContainerVolumeConsumer {
+  containerId: String!
+  name: String!
 }
 
 "The space of one type of thing that Docker keeps on a device, and what a clean-up can free (HOST-020)."
@@ -1930,6 +2135,230 @@ type HardwareProfile {
   notice: String!
 }
 
+input HostingApplyRecoveryInput {
+  deviceId: ID
+  applicationId: ID
+  state: WorkJobState
+  source: HostingApplyRecoverySource
+  first: Int = 25
+  after: String
+}
+
+enum HostingApplyRecoverySource {
+  HANDOFF
+  DIRECT
+}
+
+enum HostingApplyRecoveryFailure {
+  APPLY_FAILED
+  APPLY_STOPPED
+}
+
+enum HostingObservedApplyHealth {
+  HEALTHY
+  UNHEALTHY
+  NO_CHECK
+  NOT_WAITED
+  UNKNOWN
+}
+
+type HostingApplyRecovery {
+  operationId: ID!
+  requestId: ID
+  applicationId: ID!
+  deviceId: ID!
+  queuedAt: DateTime!
+  source: HostingApplyRecoverySource!
+  state: WorkJobState!
+  failure: HostingApplyRecoveryFailure
+  observedHealth: HostingObservedApplyHealth
+}
+
+type HostingApplyRecoveryPage {
+  rows: [HostingApplyRecovery!]!
+  nextCursor: String
+}
+
+enum HostingAction {
+  CATALOGUE_INSTALL
+}
+
+enum HostingRequestState {
+  PENDING_REVIEW
+  QUEUED
+  EXPIRED
+}
+
+enum HostingReviewBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+}
+
+type HostingCapability {
+  action: HostingAction!
+  canPrepare: Boolean!
+  canExecute: Boolean!
+  blocker: HostingReviewBlocker
+}
+
+input HostingCatalogueIntentInput {
+  deviceId: ID!
+  entryId: String!
+  recipeRevision: String!
+}
+
+input HostingRequestInput @oneOf {
+  catalogueInstall: HostingCatalogueIntentInput
+}
+
+input HostingApprovalInput {
+  id: ID!
+  revision: Int!
+  recipeRevision: String!
+  totpCode: String!
+}
+
+type HostingRequest {
+  id: ID!
+  action: HostingAction!
+  revision: Int!
+  expiresAt: DateTime!
+  state: HostingRequestState!
+  blocker: HostingReviewBlocker
+  reviewPath: String!
+  deviceId: ID!
+  deviceName: String!
+  entryId: String!
+  entryName: String!
+  entryVersion: String!
+  recipeRevision: String!
+  needsOpenToNetwork: Boolean!
+  jobId: ID
+  applicationId: ID
+  "Observed queue state of the request's bound job, when it is still available."
+  jobState: WorkJobState
+}
+
+input HostingRouteProposalInput {
+  name: String!
+  applicationId: ID!
+  deviceId: ID!
+  publishedPort: Int!
+  access: ApplicationRouteAccess = PRIVATE
+}
+
+input HostingRouteApprovalInput {
+  id: ID!
+  revision: Int!
+  totpCode: String!
+}
+
+enum HostingRouteRequestState {
+  PENDING_REVIEW
+  EXPIRED
+  REGISTERED
+}
+
+enum HostingRouteRequestBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+}
+
+type HostingRouteRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  state: HostingRouteRequestState!
+  blocker: HostingRouteRequestBlocker
+  reviewPath: String!
+  name: String!
+  applicationId: ID!
+  deviceId: ID!
+  deviceName: String!
+  publishedPort: Int!
+  access: ApplicationRouteAccess!
+  sameSiteAsHub: Boolean!
+  routeId: ID
+  waitsFor: ApplicationRouteWait
+}
+
+input HostingRouteRemovalInput {
+  routeId: ID!
+  expectedName: String!
+  applicationId: ID!
+  deviceId: ID!
+}
+
+input HostingRouteRemovalApproval {
+  id: ID!
+  revision: Int!
+  reviewDigest: String!
+  totpCode: String!
+}
+
+enum HostingRouteRemovalState {
+  PENDING_REVIEW
+  REMOVED
+  EXPIRED
+}
+
+enum HostingRouteRemovalBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+}
+
+enum HostingRouteRemovalReviewIssue {
+  TARGET_CHANGED_OR_MISSING
+}
+
+enum HostingRouteLocalRecord {
+  CERTIFICATE_AND_KEY
+  TRAFFIC_COUNTERS
+}
+
+type HostingRouteRemovalCapability {
+  canPrepare: Boolean!
+  canApprove: Boolean!
+  blocker: HostingRouteRemovalBlocker
+}
+
+type HostingRouteRemovalRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  reviewPath: String!
+  state: HostingRouteRemovalState!
+  blocker: HostingRouteRemovalBlocker
+  receipt: HostingRouteRemovalReceipt
+}
+
+type HostingRouteRemovalReceipt {
+  routeId: ID!
+  removedAt: DateTime!
+}
+
+type HostingRouteRemovalReview {
+  request: HostingRouteRemovalRequest!
+  target: HostingRouteRemovalTarget
+  reviewDigest: String
+  issue: HostingRouteRemovalReviewIssue
+}
+
+type HostingRouteRemovalTarget {
+  routeId: ID!
+  name: String!
+  kind: ApplicationRouteKind!
+  access: ApplicationRouteAccess!
+  applicationId: ID!
+  deviceId: ID!
+  port: Int
+  listenPort: Int
+  protocol: String
+  redirectHost: String
+  waitsFor: ApplicationRouteWait
+  localRecords: [HostingRouteLocalRecord!]!
+}
+
 "An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
 type CatalogueEntry {
   "The identifier of the entry, a name of letters, digits, '-' and '_'."
@@ -1938,6 +2367,8 @@ type CatalogueEntry {
   description: String!
   "The version of the application."
   version: String!
+  "The revision of the shipped recipe accepted by Hosting handoff."
+  hostingRevision: String!
   author: String!
   tags: [String!]!
   kind: CatalogueEntryKind!
@@ -5319,7 +5750,77 @@ type ProjectBuildPlacement {
   candidates: [ProjectBuildNode!]!
 }
 
+input HostingRouteCheckApprovalInput {
+  id: ID!
+  revision: Int!
+  totpCode: String!
+}
+
+enum HostingRouteCheckState {
+  PENDING_REVIEW
+  CHECKING
+  CHECKED
+  EXPIRED
+  NOT_APPLIED
+  INDETERMINATE
+}
+
+enum HostingRouteCheckBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+  DNS_POLICY_UNAVAILABLE
+  REVIEW_STALE
+  CHECK_IN_PROGRESS
+  CHECK_OUTCOME_UNAVAILABLE
+}
+
+enum HostingRouteCheckRule {
+  CONFIGURED_PUBLIC_ADDRESS
+  HUB_BOUND_TXT
+}
+
+enum HostingRouteCheckObservation {
+  VERIFIED
+  NOT_VERIFIED
+}
+
+type HostingRouteCheckReceipt {
+  routeId: ID!
+  checkedAt: DateTime!
+  observation: HostingRouteCheckObservation!
+  proof: ApplicationRouteProof!
+  failedReads: Int!
+  waitsFor: ApplicationRouteWait
+}
+
+type HostingRouteCheckRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  state: HostingRouteCheckState!
+  blocker: HostingRouteCheckBlocker
+  reviewPath: String!
+  routeId: ID!
+  name: String!
+  kind: ApplicationRouteKind!
+  access: ApplicationRouteAccess!
+  applicationId: ID!
+  deviceId: ID!
+  port: Int
+  listenPort: Int
+  protocol: String
+  rule: HostingRouteCheckRule!
+  receipt: HostingRouteCheckReceipt
+}
+
 type Query {
+  "Read a selected zone's manual ingress guidance and a scoped proposal."
+  hostingDomainIngress(connectionId: ID!, requestId: ID): HostingDomainIngress
+  hostingDomainWildcardPreview(connectionId: ID!, expectedIngressRevision: Int!): HostingDomainWildcardPreview
+  "The confirmed manual zones visible to this credential, at most 100 ordered by DNS name."
+  hostingDomainZones: [HostingDomainConnection!]!
+  "One visible connection request, or null for an unknown or foreign ID."
+  hostingDomainStatus(id: ID!): HostingDomainConnection
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
@@ -5490,6 +5991,8 @@ type Query {
   dockerPrune(id: ID!): DockerPruneRequest
   "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
   applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
+  "The bounded history of a currently granted application and machine pair (H82)."
+  applicationHistorySummary(applicationId: ID!, deviceId: ID!, first: Int = 20, after: String): ApplicationHistorySummaryConnection
   "The status of one adopted_apply. Null for an unknown ID."
   adoptedApply(id: ID!): AdoptedApplyRequest
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -5518,6 +6021,27 @@ type Query {
   catalogueEntry(id: String!): CatalogueEntry
   "Each GPU hardware profile of Anima OS, in the order of os/profiles/default.nix (AOS-051). The hub reads the facts from its own program and reaches no machine and no network. Open to a read key."
   hardwareProfiles: [HardwareProfile!]!
+
+  "Recover existing application operation IDs in this credential's scope."
+  hostingApplyRecovery(input: HostingApplyRecoveryInput!): HostingApplyRecoveryPage!
+  "The Hosting actions available to this credential."
+  hostingCapabilities: [HostingCapability!]!
+  "One request created by this principal, or null when it is absent."
+  hostingRequest(id: ID!): HostingRequest
+  "Review one of this operator's requests from an independent browser session, never an API key."
+  hostingReview(id: ID!): HostingRequest
+  "Read the exact private route request prepared by this credential."
+  hostingRouteRequest(id: ID!): HostingRouteRequest
+  hostingRouteRemovalCapability: HostingRouteRemovalCapability!
+  hostingRouteRemovalRequest(id: ID!): HostingRouteRemovalRequest
+  "Review one exact route removal from a same-origin operator browser, never an API key."
+  hostingRouteRemovalReview(id: ID!): HostingRouteRemovalReview
+  "Review one of this operator's private route requests from a signed-in browser, never an API key."
+  hostingRouteReview(id: ID!): HostingRouteRequest
+  """Read the exact route check prepared by the current credential."""
+  hostingRouteCheckRequest(id: ID!): HostingRouteCheckRequest
+  """Review this operator's request through a separate same-origin browser session."""
+  hostingRouteCheckReview(id: ID!): HostingRouteCheckRequest
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
   "What happened from `from` up to, not including, `to`, newest first: by start, then by reference, both descending. Entries from the clocks of different machines are in that order only by their recorded instants, not in an exact order (TML-011). categories null: all; empty: none. first is 1 to 200. VALIDATION when to is not after from."
@@ -5609,6 +6133,14 @@ type Query {
 }
 
 type Mutation {
+  "Prepare an exact manual ingress proposal from the Hub's configuration."
+  prepareHostingDomainIngress(input: HostingDomainIngressInput!): HostingIngressProposal!
+  "Record the exact manual ingress guidance approved by the Hub browser operator, never an API key."
+  selectHostingDomainIngress(input: HostingDomainIngressSelection!): HostingIngressProposal!
+  "Prepare a manual domain connection for browser review."
+  prepareHostingDomainConnection(input: HostingDomainInput!): HostingDomainConnection!
+  "The signed-in browser operator selects the exact zone, never an API key. DNS proof remains pending."
+  selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
@@ -6025,6 +6557,22 @@ type Mutation {
   # The catalogue (HOST-047, R-234; task H38)
   "Asks for the install of an entry of the catalogue on a device (task H60). An entry with the mark ENGINE_SOCKET is never installed (R-247); a shell needs a person signed in to the Anima app in a web browser (SHELL_NEEDS_PERSON, OD-HOST-54); a generated entry from anything but that app needs a passed test on a machine with its image (GENERATED_NOT_TESTED), and each generated entry needs digest, the digest of its image (GENERATED_NEEDS_DIGEST, OD-HOST-50); a database server, or an entry that needs a database, waits for task H6 (INSTALL_NOT_BUILT). A refusal reaches no machine and keeps nothing. Otherwise the hub queues the entry's Compose file and its example environment file, with a new random value for each generated variable, as a new managed application of the device, exactly as queueApplicationApply with pull and keepPrevious, and returns it in apply. VALIDATION for a deviceId that is not an ID of a device. A refusal is open to a write API key and an AI agent (R-234); the queue needs an operator session: FORBIDDEN for an API key or an agent, CONFLICT as queueApplicationApply when the device cannot take the apply."
   installCatalogueEntry(entryId: String!, deviceId: ID!, digest: String): CatalogueInstall!
+
+  "Prepare an exact proposal for operator review."
+  prepareHostingRequest(input: HostingRequestInput!): HostingRequest!
+  "Approve the reviewed revision using a fresh authenticator code in a self-hosted browser, never an API key."
+  approveHostingRequest(input: HostingApprovalInput!): HostingRequest!
+  "Prepare one observed private route target for operator review."
+  prepareHostingRouteRequest(input: HostingRouteProposalInput!): HostingRouteRequest!
+  prepareHostingRouteRemoval(input: HostingRouteRemovalInput!): HostingRouteRemovalRequest!
+  "Approve the exact route removal with a fresh factor in a self-hosted browser, never an API key."
+  approveHostingRouteRemoval(input: HostingRouteRemovalApproval!): HostingRouteRemovalRequest!
+  "Approve the exact private route revision using a fresh authenticator code in a self-hosted browser, never an API key."
+  approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
+  """Prepare an exact request without resolving DNS or changing proof."""
+  prepareHostingRouteCheck(routeId: ID!): HostingRouteCheckRequest!
+  """Approve one bounded check or return the existing result."""
+  approveHostingRouteCheck(input: HostingRouteCheckApprovalInput!): HostingRouteCheckRequest!
 
   # The model library (compute plan L1-4; R-343)
   "Reads a Hugging Face repository (organisation/name) and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved when confirmUntrusted is false (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer. Trust (R-751): a repository of an organisation in approvedModelSources is read at once. A repository of any other organisation needs confirmUntrusted true, which the client sets after a step that says the organisation is not trusted; the model of such a repository never adds its publisher to approvedModelSources, and the audit entry says untrusted. confirmUntrusted true is FORBIDDEN for an API key and an agent: only a person confirms."

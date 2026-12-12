@@ -1,5 +1,6 @@
 mod application_work;
 mod change;
+mod history_summary;
 mod view;
 
 use async_graphql::{Context, ID, Object, Result};
@@ -20,8 +21,9 @@ use crate::{
 
 pub use change::Mutation;
 pub(crate) use view::WorkJob;
+pub(crate) use view::WorkJobState;
 
-use view::{WorkJobDetail, WorkJobPage, WorkJobState};
+use view::{WorkJobDetail, WorkJobPage};
 
 #[derive(Default)]
 pub struct Query;
@@ -92,6 +94,23 @@ impl Query {
             .await
             .map_err(internal)?;
         application_work::page(rows, limit)
+    }
+
+    /// The bounded history of a currently granted application and machine pair (H82).
+    #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K1 declares the exact pair and independent page arguments"
+    )]
+    async fn application_history_summary(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        device_id: ID,
+        #[graphql(default_with = "Some(20)")] first: Option<i32>,
+        after: Option<String>,
+    ) -> Result<Option<history_summary::ApplicationHistorySummaryConnection>> {
+        history_summary::read(ctx, (application_id, device_id), (first, after)).await
     }
 
     #[graphql(guard = "Authenticated")]

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { DEVICE, deviceHosting } from '$lib/hosting/hosting.fixture';
 import { HostingStore } from '$lib/hosting/store.svelte';
-import { APP_ID, fakeCalls, type FakeCalls } from './containers.fixture';
+import { APP_ID, LOG, fakeCalls, type FakeCalls } from './containers.fixture';
 import ContainersPanel from './ContainersPanel.svelte';
 import { StorageStore } from './storage/storage.svelte';
 
@@ -62,6 +62,7 @@ it('HSE-008 HOST-019: the tab shows the one list narrowed to the device, a row f
   expect(document.body.textContent).toContain('Partly running');
   expect(document.querySelector('a[href$="/hosting"]')?.textContent).toBe('View in Hosting');
   expect(document.body.textContent).not.toContain('All machines');
+  expect(button('Ports and networks for recorder')).toBeUndefined();
 });
 
 it('HOST-013: the log of a container is read only when the operator asks, with 200 lines', async () => {
@@ -96,6 +97,23 @@ it('HOST-001: a log that was cut says so, and closing the log drops its lines', 
   flushSync();
   expect(document.querySelector('.log')).toBeNull();
   expect(hosting.pane?.store.log).toBeNull();
+});
+
+it('H80: a log reply arriving after a switch to Details does not restore the snapshot', async () => {
+  const read = Promise.withResolvers<Awaited<ReturnType<FakeCalls['log']>>>();
+  const log = vi.spyOn(calls, 'log').mockImplementationOnce(() => read.promise);
+  const hosting = await open();
+  button('Log of tracks-app-1')?.click();
+  await settle();
+  expect(log).toHaveBeenCalledWith(APP_ID, 200);
+
+  document.querySelector<HTMLButtonElement>('.log [role="radio"][data-value="detail"]')?.click();
+  await settle();
+  expect(document.querySelector('.detail')).not.toBeNull();
+  read.resolve({ ok: true, value: LOG });
+  await settle();
+  expect(hosting.pane?.store.log).toBeNull();
+  expect(document.querySelector('.log')).toBeNull();
 });
 
 it('HOST-001: a device the hub cannot read keeps its group with the reason of the hub, and Refresh reads it again', async () => {

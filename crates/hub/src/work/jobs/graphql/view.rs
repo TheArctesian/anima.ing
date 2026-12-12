@@ -13,7 +13,7 @@ use super::super::{Job, NewJob, State, reasons, store, trail};
 use crate::{api_errors::internal, ids::JobId, paging::PageEnd};
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum)]
-pub(super) enum WorkJobState {
+pub(crate) enum WorkJobState {
     Queued,
     Claimed,
     Preparing,
@@ -25,7 +25,7 @@ pub(super) enum WorkJobState {
 }
 
 impl WorkJobState {
-    pub(super) const fn word(self) -> &'static str {
+    pub(in crate::work) const fn word(self) -> &'static str {
         match self {
             Self::Queued => "queued",
             Self::Claimed => "claimed",

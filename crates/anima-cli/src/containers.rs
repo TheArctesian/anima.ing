@@ -12,6 +12,7 @@ pub mod logs;
 pub mod networks;
 pub mod projects;
 pub mod storage;
+pub(crate) mod summary;
 pub mod updates;
 
 use crate::failure::Failure;
@@ -24,18 +25,14 @@ pub enum ContainerCommand {
     List(list::ListArgs),
     /// Print the last lines of the log of one container (needs a login, not an API key).
     Logs(logs::LogsArgs),
-    /// Show the details of one container: command, restart policy, health check, mounts,
-    /// networks, labels, processes, and the names of its environment variables (needs a
-    /// login, not an API key).
+    /// Show one container's details with a signed-in credential, or its ordinary inventory with --summary.
     Inspect(inspect::InspectArgs),
     #[command(flatten)]
     Control(actions::Command),
     #[command(flatten)]
     Apply(apply::Command),
-    /// List the images of a device, with the size of each and the space a clean-up can free.
-    Images(storage::StorageArgs),
-    /// List the volumes of a device, with the size of each and the space a clean-up can free.
-    Volumes(storage::StorageArgs),
+    #[command(flatten)]
+    Storage(storage::Command),
     /// List the networks of Docker on a device, with the containers on each.
     Networks(networks::NetworksArgs),
     /// List the Compose projects of a device: state, running count, and where Compose found
@@ -67,8 +64,7 @@ impl ContainerCommand {
             Self::Inspect(args) => args.run(invocation).await,
             Self::Control(command) => command.run(invocation).await,
             Self::Apply(command) => command.run(invocation).await,
-            Self::Images(args) => args.images(invocation).await,
-            Self::Volumes(args) => args.volumes(invocation).await,
+            Self::Storage(command) => command.run(invocation).await,
             Self::Networks(args) => args.run(invocation).await,
             Self::Projects(args) => args.run(invocation).await,
             Self::Updates(args) => args.run(invocation).await,

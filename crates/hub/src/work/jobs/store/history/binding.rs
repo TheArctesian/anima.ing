@@ -1,0 +1,96 @@
+//! Stamp managed work against an installation lifetime before its queue transaction commits.
+
+use daemon_core::wire::WorkType;
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use crate::ids::DeviceId;
+use crate::work::jobs::{Error, Job};
+
+/// Allocate the next ordinal under the binding row lock and record its exact generation.
+pub(in crate::work::jobs) async fn stamp(
+    conn: &mut PgConnection,
+    job: &Job,
+    (application, device): (Uuid, DeviceId),
+) -> Result<(), Error> {
+    let removal = job.asked.work_type == WorkType::ApplicationRemove;
+    let saved = sqlx::query(
+        "WITH binding AS (
+           UPDATE jobs.application_machines SET history_ordinal = history_ordinal + 1
+           WHERE application_id = $2 AND device_id = $3
+           RETURNING history_generation, history_ordinal, history_known, history_installed
+         )
+         INSERT INTO jobs.application_history_work
+             (job_id, application_id, device_id, generation, ordinal, kind)
+         SELECT $1, $2, $3, history_generation, history_ordinal,
+                CASE WHEN $4 THEN 'remove'
+                     WHEN NOT history_known THEN NULL
+                     WHEN history_installed THEN 'update'
+                     ELSE 'install' END
+         FROM binding",
+    )
+    .bind(job.id)
+    .bind(application)
+    .bind(device)
+    .bind(removal)
+    .execute(conn)
+    .await?;
+    if saved.rows_affected() != 1 {
+        return Err(Error::Invalid("the application binding changed"));
+    }
+    Ok(())
+}
+
+/// Verify the current installation and decide whether this report can add its watches.
+pub(in crate::work::jobs) async fn installed(
+    conn: &mut PgConnection,
+    job: &Job,
+    (application, device): (Uuid, DeviceId),
+) -> Result<bool, Error> {
+    let active = sqlx::query_scalar(
+        "WITH work AS (
+           SELECT generation FROM jobs.application_history_work WHERE job_id = $1
+         ), installed AS (
+           UPDATE jobs.application_machines AS binding
+           SET history_known = true, history_installed = true
+           WHERE binding.application_id = $2 AND binding.device_id = $3
+             AND binding.history_generation = (SELECT generation FROM work)
+           RETURNING true
+         )
+         SELECT EXISTS (SELECT 1 FROM installed) OR (
+           NOT EXISTS (SELECT 1 FROM work)
+           AND EXISTS (SELECT 1 FROM jobs.application_machines
+                       WHERE application_id = $2 AND device_id = $3 AND history_legacy)
+         )",
+    )
+    .bind(job.id)
+    .bind(application)
+    .bind(device)
+    .fetch_one(conn)
+    .await?;
+    Ok(active)
+}
+
+/// Retire the stamped lifetime. A legacy removal can only finish against a pre-upgrade binding.
+pub(in crate::work::jobs) async fn unbind(
+    conn: &mut PgConnection,
+    job: &Job,
+    (application, device): (Uuid, DeviceId),
+) -> Result<(), Error> {
+    sqlx::query(
+        "DELETE FROM jobs.application_machines AS binding
+         WHERE application_id = $2 AND device_id = $3
+           AND (EXISTS (SELECT 1 FROM jobs.application_history_work AS work
+                        WHERE work.job_id = $1 AND work.application_id = binding.application_id
+                          AND work.device_id = binding.device_id
+                          AND work.generation = binding.history_generation)
+                OR (binding.history_legacy AND NOT EXISTS (
+                      SELECT 1 FROM jobs.application_history_work AS work WHERE work.job_id = $1)))",
+    )
+    .bind(job.id)
+    .bind(application)
+    .bind(device)
+    .execute(conn)
+    .await?;
+    Ok(())
+}

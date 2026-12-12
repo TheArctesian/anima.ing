@@ -4,6 +4,7 @@
 //! LOG-005, LOG-015, D-23, P3-004).
 
 mod graphql;
+mod history;
 mod permission;
 mod rules;
 #[cfg(test)]
@@ -27,6 +28,7 @@ use crate::{
     fleet::events::{self, Trail},
     ids::{ApiKeyId, OperatorId},
 };
+use history::ApplicationHistoryScope;
 
 /// An API key as the operator sees it (K1 `ApiKey`); never its hash or its secret.
 pub struct ApiKey {
@@ -113,8 +115,8 @@ async fn list(db: impl PgExecutor<'_>, operator: OperatorId) -> Result<Vec<ApiKe
 async fn create(
     conn: &mut PgConnection,
     trail: Trail<'_>,
-    wanted: &Wanted,
-    bytes: [u8; TOKEN_BYTES],
+    (wanted, bytes): (&Wanted, [u8; TOKEN_BYTES]),
+    (scopes, clock): (&[ApplicationHistoryScope], &dyn crate::clock::Clock),
 ) -> Result<Created, Error> {
     let draft = rules::draft(wanted, bytes, trail.now).map_err(Error::Invalid)?;
     let new_key = NewKey {
@@ -134,7 +136,14 @@ async fn create(
             .await
             .map_err(write_error)?,
     )?;
-    trail.write(conn, trail::created(&key)).await?;
+    history::issue(
+        conn,
+        (key.id, trail.operator(), key.expires_at),
+        scopes,
+        clock,
+    )
+    .await?;
+    trail.write(conn, trail::created(&key, scopes)).await?;
     Ok(Created {
         key,
         secret: draft.token.key_secret(),

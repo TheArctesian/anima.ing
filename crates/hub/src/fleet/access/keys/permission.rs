@@ -17,11 +17,62 @@ pub enum Permission {
     DevicePolicy,
     /// May hold a test device lease (R-724). Grant with a login or browser token.
     DeviceLease,
+    /// Prepare and follow this key's own Hosting requests (H65).
+    HostingRequest,
+    /// Prepare and follow this key's own private pending-route requests (H109).
+    HostingRouteRequest,
+    /// Prepare and read a scoped Hosting domain connection request (H115).
+    HostingDomainRequest,
+    /// Prepare and follow this key's own route removal requests (H113).
+    HostingRouteRemovalRequest,
+    /// Read scoped history for verified application installations (H82).
+    ApplicationHistory,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
 /// is refused them as it is refused the roots of `API_KEY_REFUSED_ROOTS` (D-23).
-const GATED_ROOTS: [(&str, Permission); 1] = [("setDevicePolicy", Permission::DevicePolicy)];
+const GATED_ROOTS: &[(&str, Permission)] = &[
+    ("setDevicePolicy", Permission::DevicePolicy),
+    ("hostingCapabilities", Permission::HostingRequest),
+    ("prepareHostingRequest", Permission::HostingRequest),
+    ("hostingRequest", Permission::HostingRequest),
+    (
+        "prepareHostingRouteRequest",
+        Permission::HostingRouteRequest,
+    ),
+    ("hostingRouteRequest", Permission::HostingRouteRequest),
+    ("prepareHostingRouteCheck", Permission::HostingRouteRequest),
+    ("hostingRouteCheckRequest", Permission::HostingRouteRequest),
+    (
+        "prepareHostingDomainConnection",
+        Permission::HostingDomainRequest,
+    ),
+    ("hostingDomainZones", Permission::HostingDomainRequest),
+    ("hostingDomainStatus", Permission::HostingDomainRequest),
+    (
+        "prepareHostingDomainIngress",
+        Permission::HostingDomainRequest,
+    ),
+    ("hostingDomainIngress", Permission::HostingDomainRequest),
+    (
+        "hostingDomainWildcardPreview",
+        Permission::HostingDomainRequest,
+    ),
+    (
+        "hostingRouteRemovalCapability",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "hostingRouteRemovalRequest",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "prepareHostingRouteRemoval",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    ("hostingApplyRecovery", Permission::HostingRequest),
+    ("applicationHistorySummary", Permission::ApplicationHistory),
+];
 
 impl Permission {
     /// The text stored in `api_tokens.permissions` and written in the audit entry: the K1 name.
@@ -29,6 +80,11 @@ impl Permission {
         match self {
             Self::DevicePolicy => "DEVICE_POLICY",
             Self::DeviceLease => "DEVICE_LEASE",
+            Self::HostingRequest => "HOSTING_REQUEST",
+            Self::HostingRouteRequest => "HOSTING_ROUTE_REQUEST",
+            Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
+            Self::HostingRouteRemovalRequest => "HOSTING_ROUTE_REMOVAL_REQUEST",
+            Self::ApplicationHistory => "APPLICATION_HISTORY",
         }
     }
 
@@ -37,6 +93,11 @@ impl Permission {
         match text {
             "DEVICE_POLICY" => Some(Self::DevicePolicy),
             "DEVICE_LEASE" => Some(Self::DeviceLease),
+            "HOSTING_REQUEST" => Some(Self::HostingRequest),
+            "HOSTING_ROUTE_REQUEST" => Some(Self::HostingRouteRequest),
+            "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
+            "HOSTING_ROUTE_REMOVAL_REQUEST" => Some(Self::HostingRouteRemovalRequest),
+            "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
             _ => None,
         }
     }

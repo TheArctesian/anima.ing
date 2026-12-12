@@ -8819,3 +8819,140 @@ write. OFR-069 names Cloudflare as the email supplier on the Privacy page. Not d
 such as `notify.anima.ing`, which leaves the mail records of Proton on `anima.ing` as they are, is proposed. Not checked:
 whether the sending of Cloudflare Email Service is generally available, its limits, and how it reports a bounce after
 the send.
+1. H65’s first execution path is for a self-hosted operator with TOTP, subject to security
+   and contract review under CON-001. The operator reviews the exact request in a separate
+   signed-in browser and enters a fresh, unused TOTP code for that review. The hub verifies
+   the code and binds the submitted approval to the exact request revision and the reviewing
+   session. An earlier sign-in check does not approve the action.
+2. On a hosted hub, users can prepare requests and read scoped status. Hosted execution waits
+   for review of a method that proves fresh operator approval for the exact action. The
+   current hosted sign-in gives the hub no proof tied to that action.
+3. R-815 governs the existing refusals and keeps raw logs with the operator. This ruling
+   records the design decision. The current access rules apply until the reviewed contract
+   is implemented.
+
+## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
+
+## R-NEW-hostingprivateroute — Review a pending private web route
+
+The operator chose “Approve the reviewed private pending-route handoff” on
+2026-12-11 (America/Los_Angeles). This approves the exact private route
+request and receipt under CON-001 after independent review. A dedicated
+opted-in key can prepare and read its own proposed route. The Hub checks
+the managed application, machine and published host TCP port. A separate
+signed-in self-hosted operator rechecks the exact revision with a fresh
+one-use authenticator code. One pending route ID is the result. DNS checks,
+certificate work and serving are separate. Public submission still requires
+the reviewed H112 binding and consent path. See the
+[web-route request contract](../contracts/hosting-route-requests.md).
+
+## R-NEW-hostingwildcardpreview — Manual wildcard preview for review (H117)
+
+On 2026-12-11 the operator approved the H117 manual wildcard preview for contract and
+security review under OD-HOST-72 and R-815, then approved revision 1 of its exact read-only
+contract under CON-001. The reviewed K1 query, scoped access, result and clients are in
+[Hosting requests, H117](../contracts/hosting-requests.md#h117-manual-wildcard-preview-revision-1).
+Unobserved DNS data stays unknown. Provider discovery, provider access, DNS operations and
+approvals that can execute an action remain outside this decision. Preserve the existing
+public route, consent and live DNS authorization rules.
+
+## R-831 — Scoped Hosting handoff contract
+
+
+## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
+
+The operator chose “Approve the reviewed handoff contract” on a question card in the
+coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
+[the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+An opted-in agent may prepare a typed request and read its own scoped result.
+Self-hosted execution requires the separate signed-in browser, an exact revision, a
+fresh one-use TOTP code and an atomic action receipt. Review each real executor and
+result before enabling it. Hosted execution awaits approved action-bound approval.
+
+## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
+## R-830 — Manual verification and Cloudflare provider scope
+## R-NEW-hostingapplyrecovery — Recover a managed install by its scoped operation
+
+The operator chose “Approve scoped recovery, including same-operator Login
+metadata” on 2026-12-11 (America/Los_Angeles). This approves the H77 read in
+[Hosting requests](../contracts/hosting-requests.md#h77-managed-apply-recovery)
+under CON-001 after independent review. An opted-in key can recover only
+its own approved installs with an extant receipt and active credential.
+The owning browser operator or bearer Login can also recover that operator's
+direct applies from the stable audit owner ID. The bounded read provides
+operation metadata and no actor names, files, logs or action authority.
+The existing H65 retention rule still applies.
+
+## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
+
+The operator chose “Approve manual first and require scope evidence” on a question card
+in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
+part of [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
+Build manual verification first. Enable read-only provider enrollment only after the
+security review accepts evidence of scope limited to the selected zone. An opted-in
+agent can prepare and read its own request. The operator enrolls the credential.
+Live provider changes and public route consent each require their separate approval.
+
+## R-832 — Manual Hosting ingress guidance
+
+The operator chose “Approve manual guidance and the scoped permission
+extension” in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves H116 in [the Hosting requests contract](../contracts/hosting-requests.md)
+under CON-001 after independent review. A key with the explicit domain-request
+permission can prepare and inspect guidance for its own confirmed manual
+zone. A signed-in operator confirms the exact proposal in a same-origin
+browser without a fresh TOTP. The Hub derives record guidance from its routing
+configuration. This step makes zero outbound connections and leaves DNS
+verification, public route consent and serving on their approved paths.
+## R-NEW-hostingvolumeids — Docker volume consumer identifiers from the storage read
+
+Hosting coordinating session, 2026-12-11. The programme approved this read projection
+after independent contract review for H105 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+CON-001, CMD-030, H104, H79.
+
+1. K1 adds `ContainerVolume.observedConsumers: [ContainerVolumeConsumer!]!`. Each
+   `ContainerVolumeConsumer` has `containerId: String!` and `name: String!`. The existing
+   `containerStorage(deviceId: ID!)` caller authority and the existing volume fields carry over.
+2. The full Docker ID and name come from the same fixed `docker ps -a --no-trunc` row that
+   associates the volume by exact reported mount name. An absent, abbreviated, malformed or
+   ambiguous ID contributes no identified consumer. A later name lookup gives no association.
+3. The identified consumers and Docker's nullable reference count remain separate observations.
+   Their discrepancies are visible in the clients. A zero count with no observed name means
+   Docker reported unused during the read. The storage read is sequential and confers no deletion authority.
+4. The ordinary projection exposes no path, mount destination or configuration. Existing
+   operator-authorized container Details is the separate source for protected mounts.
+## R-NEW-hostinghistoryscope — Scoped agent application history
+
+First-hand in the Hosting orchestration session on 2026-12-11 (America/Los_Angeles),
+the operator chose “Approve the scoped history contract on existing opted-in keys”.
+This approves the exact [H82 contract](../contracts/hosting-application-history.md)
+under CON-001. The first release reuses opted-in agent WRITE keys and keeps their
+existing permissions. Each grant covers up to eight exact application and device
+pairs bound to their current verified installation. Reinstall invalidates all
+earlier grants for that binding. Earlier unstamped work stays in operator history.
+The new read returns bounded job summaries with fixed reasons and opaque IDs.
+A history-only credential requires a separate review.
+## R-NEW-hostingrouteremoval — Exact route removal handoff
+
+The operator chose “Approve the exact H113 contract and implementation” on a
+question card in the coordinating session on 2026-12-11 (America/Los_Angeles).
+This approves [the exact H113 contract](../contracts/hosting-route-removal.md)
+under CON-001. An opted-in requester can prepare the four exact route identifiers
+and resume its scoped receipt. A separately signed-in self-hosted operator
+confirms the exact revision using a fresh one-use TOTP. Check the current
+requester, browser and original route before committing the route-owned local
+deletion, audit and replayable receipt together. Use disposable verification.
+The existing R-384 direct flow is separate. Hosted approval and discovery
+of inbound redirects require their own review.
+## R-NEW-hostingroutecheck — Approve one scoped route DNS check
+
+On 2026-12-11 (America/Los_Angeles), the operator chose “Approve the reviewed
+H111 contract and disposable tests” in the coordinating session. This
+approves the [scoped route DNS check](../contracts/hosting-route-check.md)
+under CON-001. The execution policy starts disabled. Enabling it requires an
+operator-configured public namespace and fixed external resolver. A reviewed
+approval may run one bounded check. A retry returns its scoped receipt and
+all proof writers share the version fence. The existing
+`HOSTING_ROUTE_REQUEST` opt-in covers preparation and exact requester reads.
+The separate current self-hosted browser operator approves with fresh TOTP.
+Live DNS checks require separate authorization.

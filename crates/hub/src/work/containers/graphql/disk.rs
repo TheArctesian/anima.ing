@@ -2,6 +2,8 @@
 
 use async_graphql::Object;
 
+use super::super::storage::VolumeConsumer;
+
 use crate::work::containers::{
     DiskUsage, Image, ImageUpdate, Network, NotKnown, Storage, UpdateState, Volume,
 };
@@ -80,6 +82,22 @@ impl Volume {
 
     async fn containers(&self) -> &[String] {
         &self.containers
+    }
+
+    /// Identified consumers from the same read; possibly incomplete.
+    async fn observed_consumers(&self) -> &[VolumeConsumer] {
+        &self.observed_consumers
+    }
+}
+
+#[Object(name = "ContainerVolumeConsumer")]
+impl VolumeConsumer {
+    async fn container_id(&self) -> &str {
+        &self.container_id
+    }
+
+    async fn name(&self) -> &str {
+        &self.name
     }
 }
 

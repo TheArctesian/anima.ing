@@ -2,17 +2,44 @@ import type { Violation } from "../report.ts";
 
 const PLAN = "docs/plans/hosted-applications-plan.md";
 const INVENTORY = "crates/anima-cli/tests/it/coverage/hosting.json";
-const CLI_CASE = "crates/anima-cli/tests/it/containers/hosting.rs";
-const UI_CASE = "apps/client/src/lib/hosting/contracts/inventory.svelte.test.ts";
-
-const INVENTORY_CASE = {
-  hub: "Query.containers",
-  cli: "containers list",
-  mcp: "anima_container_list",
-  ui: "Applications list, Containers view and selected row",
-  cliCase: "h63_inventory_ids_and_hub_refusal_survive_cli_and_mcp",
-  uiCase: "H63 inventory preserves the machine refusal and reads protected detail only for the selected target",
-};
+const RUNTIME_CASES = new Map([
+  ["H72", {
+    cliFile: "crates/anima-cli/tests/it/catalogue/parity.rs",
+    uiFile: "apps/client/src/lib/catalogue/view.svelte.test.ts",
+    evidence: {
+      hub: "Query.catalogueEntries",
+      cli: "catalogue list",
+      mcp: "anima_catalogue_list",
+      ui: "Catalogue list and entry",
+      cliCase: "h72_catalogue_filters_and_metadata_agree_across_cli_and_mcp",
+      uiCase: "H72: class and exact tag filters narrow the list and featured links open only available recipes",
+    },
+  }],
+  ["H73", {
+    cliFile: "crates/anima-cli/tests/it/catalogue/plan.rs",
+    uiFile: "apps/client/src/lib/catalogue/plan/plan.svelte.test.ts",
+    evidence: {
+      hub: "Query.containers",
+      cli: "catalogue plan",
+      mcp: "anima_catalogue_plan",
+      ui: "Catalogue Target plan",
+      cliCase: "h73_catalogue_plan_reads_only_the_selected_machine_and_matches_cli_and_mcp",
+      uiCase: "H73: the selected recipe and machine read observed ports separately from Install",
+    },
+  }],
+  ["H78", {
+    cliFile: "crates/anima-cli/tests/it/containers/hosting.rs",
+    uiFile: "apps/client/src/lib/hosting/contracts/inventory.svelte.test.ts",
+    evidence: {
+      hub: "Query.containers",
+      cli: "containers list",
+      mcp: "anima_container_list",
+      ui: "Applications list, Containers view and selected row",
+      cliCase: "h63_inventory_ids_and_hub_refusal_survive_cli_and_mcp",
+      uiCase: "H63 inventory preserves the machine refusal and reads protected detail only for the selected target",
+    },
+  }],
+]);
 
 const violation = (detail: string): Violation => ({ path: INVENTORY, signal: "hosting-parity", detail });
 
@@ -27,17 +54,18 @@ function plannedTasks(plan: string): string[] {
   return [...plan.slice(start, end).matchAll(/^\| (H\d+) \|/gm)].map((match) => match[1] ?? "");
 }
 
-function runtimeCase(row: Record<string, unknown>, read: (path: string) => string): boolean {
+function runtimeCase(task: string, row: Record<string, unknown>, read: (path: string) => string): boolean {
   const evidence = record(row["evidence"]);
-  if (row["task"] !== "H78" || evidence === undefined) return false;
-  const exact = Object.entries(INVENTORY_CASE).every(([key, value]) => evidence[key] === value);
+  const required = RUNTIME_CASES.get(task);
+  if (required === undefined || evidence === undefined) return false;
+  const exact = Object.entries(required.evidence).every(([key, value]) => evidence[key] === value);
   const mapped = ["hub", "cli", "mcp"].every((key) => {
     const entries = row[key];
     return Array.isArray(entries) && entries.includes(evidence[key]);
   });
-  return exact && mapped && row["ui"] === INVENTORY_CASE.ui
-    && read(CLI_CASE).includes(`#[tokio::test]\nasync fn ${INVENTORY_CASE.cliCase}(`)
-    && read(UI_CASE).includes(`it('${INVENTORY_CASE.uiCase}'`);
+  return exact && mapped && row["ui"] === required.evidence.ui
+    && read(required.cliFile).includes(`#[tokio::test]\nasync fn ${required.evidence.cliCase}(`)
+    && read(required.uiFile).includes(`it('${required.evidence.uiCase}'`);
 }
 
 function hasKnownGap(gap: unknown): boolean {
@@ -56,8 +84,8 @@ function checkState(row: Record<string, unknown>, read: (path: string) => string
     return [violation(`${task} must name its UI action or record the gap`)];
   }
   const state = row["state"];
-  if (state === "runtime") return runtimeCase(row, read) ? [] : [violation(`${task} runtime state needs its mapped Hub, CLI, MCP and UI cases`)];
-  if (task === "H78" || (state !== "discovery" && state !== "gap") || row["evidence"] !== undefined) {
+  if (state === "runtime") return runtimeCase(task, row, read) ? [] : [violation(`${task} runtime state needs its mapped Hub, CLI, MCP and UI cases`)];
+  if (RUNTIME_CASES.has(task) || (state !== "discovery" && state !== "gap") || row["evidence"] !== undefined) {
     return [violation(`${task} has an invalid evidence state`)];
   }
   if (ui === null && state !== "gap") return [violation(`${task} has a UI gap`)];

@@ -9,7 +9,7 @@ it('HSE-013: one group for each machine by name, the copies by address, each wit
     ['pop-os', '2 models · 9.0 GiB'],
   ]);
   expect(groups[1]?.rows.map((row) => [row.address, row.state, row.what])).toEqual([
-    ['gemma3:4b-q8_0', 'Ready', 'GGUF · Q8_0 · 1 file · 4.0 GiB'],
+    ['gemma3:4b-q8_0', 'Runtime validated', 'GGUF · Q8_0 · 1 file · 4.0 GiB'],
     ['qwen3:8b-q4_k_m', 'Downloading', 'GGUF · Q4_K_M · 1 file · 5.0 GiB'],
   ]);
 });
@@ -54,26 +54,16 @@ it('PULL-012: a found copy says where it is in place of a quantisation', () => {
 
 it('FIT-022, FIT-023: a copy that a server holds says so, with its pin or the idle time before its unload', () => {
   const ready = machineGroups(COPIES, 'm-pop')[0]?.rows[0];
-  expect([ready?.load, ready?.pinned, ready?.idleSeconds, ready?.keepable]).toEqual(['In memory · unloads after 15 min with no use', false, 900, true]);
-  const pinned = copy({ id: 'p', load: { state: 'ACTIVE', idleSeconds: 3600, pinned: true } });
-  expect(machineGroups([pinned], '')[0]?.rows[0]?.load).toBe('In memory, answering · pinned');
+  expect(ready?.load).toBe('Last reported in memory · 15 min idle timeout');
+  const pinned = copy({ id: 'p', load: { state: 'ACTIVE', idleSeconds: 3600, pinned: true, readAt: '2026-12-11T18:25:00Z' } });
+  expect(machineGroups([pinned], '')[0]?.rows[0]?.load).toBe('Last reported in memory, answering · pinned');
   const loading = machineGroups([copy({ id: 'q', state: 'DOWNLOADING' })], '')[0]?.rows[0];
-  expect([loading?.load, loading?.keepable]).toEqual(['', false]);
-});
-
-it('FIT-023: a pin that the machine has not reported yet says that it is asked', () => {
-  const asked = { 'c-pop-gemma': true, 'c-off': true };
-  const rows = machineGroups([...COPIES, copy({ id: 'c-off', address: 'phi4:14b' })], 'm-pop', asked)[0]?.rows;
-  expect(rows?.map((row) => [row.address, row.load, row.pinned])).toEqual([
-    ['gemma3:4b-q8_0', 'In memory · pin asked', true],
-    ['phi4:14b', 'Pin asked', true],
-    ['qwen3:8b-q4_k_m', '', false],
-  ]);
+  expect(loading?.load).toBe('');
 });
 
 it('HSE-021: the pills count the copies that failed, the search finds a copy by name, and Size puts the largest first', () => {
   expect(copyPills(COPIES).map((pill) => [pill.label, pill.count])).toEqual([['All', 3], ['Needs you', 1]]);
   expect(shownCopies(COPIES, '', 'needs-you').map((each) => each.id)).toEqual(['c-nas-qwen']);
   expect(shownCopies(COPIES, 'GEMMA', 'all').map((each) => each.id)).toEqual(['c-pop-gemma']);
-  expect(machineGroups(COPIES, 'm-pop', {}, 'size')[0]?.rows.map((row) => row.address)).toEqual(['qwen3:8b-q4_k_m', 'gemma3:4b-q8_0']);
+  expect(machineGroups(COPIES, 'm-pop', 'size')[0]?.rows.map((row) => row.address)).toEqual(['qwen3:8b-q4_k_m', 'gemma3:4b-q8_0']);
 });

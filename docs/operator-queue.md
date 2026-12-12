@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (363)
+## 4. Checks that only the operator can do (390)
 
 | Check | What |
 | --- | --- |
@@ -555,6 +555,33 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-388 | Sheets, the keyboard and a failed join on a real iPhone (M2-9) |
 | HT-376 | The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225) |
 | HT-389 | Mobile Code projects, drafts and requests (M2-10) |
+| HT-NEW-h90adoptedreceipt | Follow the same adopted Compose receipt in Anima Nightly (H90) |
+| HT-NEW-h106cleanup | Cleanup preview and receipt in Anima Nightly (H106) |
+| HT-NEW-h96fitcomparison | Compare a model variant on one machine in Anima Nightly |
+| HT-NEW-h79inventorysummary | Container inventory from Anima Nightly (H79) |
+| HT-NEW-h105volumeinventory | Volume details in Anima Nightly (H105) |
+| HT-NEW-h87recordedsource | Compare saved repository source in Nightly (H87) |
+| HT-NEW-h91rollbackreceipt | Review and follow one image rollback (H91) |
+| HT-NEW-h85directreview | Review and follow one Compose upload (H85) |
+| HT-NEW-h86repositorypin | Select and pin a Compose repository commit (H86) |
+| HT-NEW-h107storageretention | Check removal storage on a disposable Linux machine (H107) |
+| HT-NEW-h80logsnapshot | Operator container log snapshot from Anima Nightly (H80) |
+| HT-NEW-h65separatebrowser | Resume a Hosting install in a separate browser (H65) |
+| HT-NEW-h109privatependingroute | Review a pending private route from Hosting (H109) |
+| HT-NEW-h111routeproof | Compare one route proof and next blocker (H111) |
+| HT-NEW-h115manualconnection | Manual domain selection from Anima Nightly (H115) |
+| HT-NEW-h116manualingress | Manual domain ingress from Anima Nightly (H116) |
+| HT-NEW-h117manualpreview | Wildcard DNS preview from Anima Nightly (H117) |
+| HT-NEW-h69ownersetup | Follow Hosting readiness to the right machine owner (H69) |
+| HT-NEW-h70machineworkloads | Trace one machine's workloads in Anima Nightly (H70) |
+| HT-NEW-h96fitcomparison | Compare a model variant on one machine in Anima Nightly |
+| HT-NEW-h98discoveredmodels | Scan a machine and use one discovered model in place |
+| HT-NEW-h99runtimevalidation | Runtime validation of one copy |
+| HT-NEW-h95modelimport | Review an exact Hugging Face import in Anima Nightly (H95) |
+| HT-NEW-h110reviewkinds | Review redirects and streams in Nightly (H110) |
+| HT-NEW-h113handoff | Review and verify a scoped route removal (H113) |
+| HT-NEW-h111scopedroutecheck | Review one scoped DNS check in the browser (H111) |
+| HT-NEW-h77recoverinstall | Recover a Hosting operation after closing the client (H77) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

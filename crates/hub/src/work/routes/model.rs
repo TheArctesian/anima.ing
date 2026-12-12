@@ -32,6 +32,7 @@ pub struct Route {
     pub address: Option<SocketAddr>,
     pub token: String,
     pub proof: Proof,
+    pub(in crate::work) proof_generation: i64,
     pub failed_reads: u32,
     /// The second consent at the machine (OD-HOST-43), which only a public route waits for
     /// (R-390). The claim of the device sets it from its member `publicPorts` (K10 version 0.8;

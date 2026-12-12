@@ -41,6 +41,10 @@ pub enum Access {
     /// Changes something an API key may do only when it holds this permission (R-335, task
     /// L1-5b). Listed for a login token and for such a key.
     Permitted(KeyPermission),
+    /// Reads allowed only for a signed-in operator or a key holding this permission.
+    PermittedRead(KeyPermission),
+    /// Reads offered only to an API key holding this permission.
+    KeyRead(KeyPermission),
 }
 
 /// K1 `KeyPermission`: what an API key may hold beyond its scope (R-335).
@@ -50,6 +54,16 @@ pub enum KeyPermission {
     DevicePolicy,
     /// Holding a test device lease (R-724).
     DeviceLease,
+    /// Preparing and reading scoped Hosting requests (H65).
+    HostingRequest,
+    /// Preparing and reading scoped private route requests (H109).
+    HostingRouteRequest,
+    /// Prepare and read scoped domain connection requests (H115).
+    HostingDomainRequest,
+    /// Preparing and reading scoped route removal requests (H113).
+    HostingRouteRemovalRequest,
+    /// Scoped work history for verified managed application bindings (H82).
+    ApplicationHistory,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).
@@ -64,7 +78,7 @@ impl Access {
     #[must_use]
     pub const fn kind(self) -> Kind {
         match self {
-            Self::Read => Kind::Read,
+            Self::Read | Self::PermittedRead(_) | Self::KeyRead(_) => Kind::Read,
             Self::Write | Self::Login | Self::Permitted(_) => Kind::Change,
         }
     }
@@ -73,7 +87,10 @@ impl Access {
     /// with a permission, only when it holds the permission (INT-003, R-335).
     #[must_use]
     pub const fn needs_sign_in(self) -> bool {
-        matches!(self, Self::Login | Self::Permitted(_))
+        matches!(
+            self,
+            Self::Login | Self::Permitted(_) | Self::PermittedRead(_) | Self::KeyRead(_)
+        )
     }
 
     /// Whether an API key that holds `held` may call the tool.
@@ -82,8 +99,15 @@ impl Access {
         match self {
             Self::Read | Self::Write => true,
             Self::Login => false,
-            Self::Permitted(needed) => held.contains(&needed),
+            Self::Permitted(needed) | Self::PermittedRead(needed) | Self::KeyRead(needed) => {
+                held.contains(&needed)
+            }
         }
+    }
+
+    #[must_use]
+    pub const fn requires_key(self) -> bool {
+        matches!(self, Self::KeyRead(_))
     }
 }
 
