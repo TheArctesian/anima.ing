@@ -1,0 +1,12 @@
+mutation QueueAdoptedApply($input: AdoptedApplyInput!) {
+  queueAdoptedApply(input: $input) {
+    id
+    deviceId
+    project
+    action
+    pull
+    state
+    reason
+    health
+  }
+}

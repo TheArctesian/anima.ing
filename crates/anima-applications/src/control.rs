@@ -1,8 +1,12 @@
 //! Serve the local daemon's hosting requests after peer and pair checks.
+mod adopted;
 pub mod applications;
 mod apply;
+mod back;
 mod container;
+mod dispatch;
 mod pairing;
+pub(crate) mod public;
 mod removal;
 mod restart;
 mod socket;
@@ -10,6 +14,7 @@ mod socket;
 pub mod terminal;
 mod wire;
 
+pub use apply::adoption;
 #[cfg(target_os = "linux")]
 pub(crate) use apply::verify_candidate;
 pub use restart::exit_status;
@@ -118,8 +123,10 @@ impl HostingControl<'_> {
             return refused(Refusal::MemberUnknown);
         };
         let apply_probe = matches!(message.command, Command::ProbeApply);
+        let public_ask = matches!(message.command, Command::PublicPorts);
+        let list = matches!(message.command, Command::Adopted);
         let item = match message.command {
-            Command::Probe | Command::ProbeApply => None,
+            Command::Probe | Command::ProbeApply | Command::PublicPorts | Command::Adopted => None,
             Command::Item { json } => match request::read(&json) {
                 Ok(item) => Some(item),
                 Err(cause) => return refused(cause),
@@ -131,42 +138,32 @@ impl HostingControl<'_> {
         if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
             return refused(cause);
         }
-        let probe = if apply_probe {
-            if hosting::available(self.ready.paths()) {
-                Reply::ApplyAvailable
-            } else {
-                refused(Refusal::Busy)
-            }
-        } else {
-            Reply::Paired
-        };
-        item.map_or(probe, |item| {
-            let authorized = || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
-            if let Work::Apply(version) = &item.work {
-                eprintln!(
-                    "application_apply item={} application={} received",
-                    item.id, version.application
-                );
+        if public_ask {
+            let entries = startup::public_ports_now(self.settings).unwrap_or_default();
+            return Reply::PublicPorts {
+                ports: public::reported(self.ready.paths(), &entries),
+            };
+        }
+        item.map_or_else(
+            || self.probe(list, apply_probe),
+            |item| {
+                let authorized =
+                    || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
                 let deadline = start + Duration::from_secs(item.seconds);
-                let reply = apply::run((self.ready, version), stream, deadline, authorized);
-                eprintln!("application_apply item={} result={reply:?}", item.id);
-                return reply;
-            }
-            if let Work::Remove(removal) = &item.work {
-                let deadline = start + Duration::from_secs(item.seconds);
-                let reply = removal::run((self.ready, removal), stream, deadline, authorized);
-                eprintln!("application_remove item={} result={reply:?}", item.id);
-                return reply;
-            }
-            self.run(&item, start, |deadline| {
-                wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
-                wire::await_start(stream, deadline).map_err(|error| start_failed(error.kind()))?;
-                if !authorized() {
-                    return Err(failed(Fault::CommandFailed));
+                if let Some(reply) = self.application((&item, deadline), stream, &authorized) {
+                    return reply;
                 }
-                Ok(())
-            })
-        })
+                self.run(&item, start, |deadline| {
+                    wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
+                    wire::await_start(stream, deadline)
+                        .map_err(|error| start_failed(error.kind()))?;
+                    if !authorized() {
+                        return Err(failed(Fault::CommandFailed));
+                    }
+                    Ok(())
+                })
+            },
+        )
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {

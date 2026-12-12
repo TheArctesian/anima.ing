@@ -49,11 +49,15 @@ fn k10_6_4_each_container_type_is_read_with_the_members_of_the_contract() {
     );
     let removal = format!(r#"{{"application":"{APPLICATION}","volumes":false,"images":true}}"#);
     assert!(matches!(work("application_remove", &removal), Ok(Work::Remove(read)) if read.images));
-    let back = format!(r#"{{"application":"{APPLICATION}"}}"#);
-    assert!(matches!(
-        work("application_back", &back),
-        Ok(Work::Back { .. })
-    ));
+    for back in [
+        format!(r#"{{"application":"{APPLICATION}"}}"#),
+        format!(r#"{{"application":"{APPLICATION}","data":false}}"#),
+    ] {
+        assert!(matches!(
+            work("application_back", &back),
+            Ok(Work::Back { .. })
+        ));
+    }
     assert_eq!(
         work(
             "docker_prune",
@@ -82,6 +86,18 @@ fn k10_5_a_type_that_is_not_a_container_type_and_a_kind_other_than_host_are_refu
     for kind in ["container", "native", "Host"] {
         let text = stop.replacen("\"kind\":\"host\"", &format!("\"kind\":\"{kind}\""), 1);
         assert_eq!(read(&text), Err(Refusal::KindNotPermitted), "{kind}");
+    }
+}
+
+#[test]
+fn k10_6_4_9_a_way_back_with_data_is_refused_because_this_program_cannot_bring_data_back() {
+    for data in ["true", "\"false\"", "null", "0"] {
+        let back = format!(r#"{{"application":"{APPLICATION}","data":{data}}}"#);
+        assert_eq!(
+            work("application_back", &back),
+            Err(Refusal::MemberUnknown),
+            "{data}"
+        );
     }
 }
 
