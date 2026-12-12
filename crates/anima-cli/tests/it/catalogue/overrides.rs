@@ -55,84 +55,8 @@ async fn h75_cli_and_mcp_submit_and_follow_the_same_typed_proposal() {
     let hub = hub_holding(json!(["CATALOGUE_OVERRIDE_REQUEST"])).await;
     let (plan, pending) = plans();
     seed(&hub, &plan, &pending);
-    let rev = plan["recipeRevision"].as_str().unwrap();
-    let digest = plan["digest"].as_str().unwrap();
-    let preview = anima(
-        &hub,
-        &[
-            "catalogue",
-            "plan",
-            "relay",
-            DEVICE,
-            "--port",
-            "local-port=41001",
-            "--recipe-revision",
-            rev,
-            "--json",
-        ],
-    )
-    .await;
-    assert_eq!(preview.code, 0, "{preview:?}");
-    assert_eq!(preview.json(), plan);
-    let apply = anima(
-        &hub,
-        &[
-            "catalogue",
-            "apply",
-            "relay",
-            DEVICE,
-            "--request",
-            "--port",
-            "local-port=41001",
-            "--recipe-revision",
-            rev,
-            "--plan-digest",
-            digest,
-            "--idempotency-key",
-            KEY,
-            "--json",
-        ],
-    )
-    .await;
-    assert_eq!(apply.code, 0, "{apply:?}");
-    assert_eq!(apply.json(), pending);
-    let followed = anima(&hub, &["catalogue", "override-status", REQUEST, "--json"]).await;
-    assert_eq!(followed.json(), pending);
-
-    let desk = Desk::new();
-    desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
-    let changes = json!([{"slot":"local-port","value":{"publishedPort":41001}}]);
-    let mcp_plan = session
-        .call(
-            "anima_catalogue_plan",
-            json!({
-                "entry":"relay","device":DEVICE,"recipeRevision":rev,"overrides":changes,
-            }),
-        )
-        .await;
-    assert_eq!(mcp_plan["structuredContent"]["plan"], plan, "{mcp_plan}");
-    let mcp_prepare = session
-        .call(
-            "anima_catalogue_apply",
-            json!({
-                "entry":"relay","device":DEVICE,"recipeRevision":rev,"overrides":changes,
-                "planDigest":digest,"idempotencyKey":KEY,
-            }),
-        )
-        .await;
-    assert_eq!(
-        mcp_prepare["structuredContent"]["request"], pending,
-        "{mcp_prepare}"
-    );
-    let mcp_read = session
-        .call("anima_catalogue_override_status", json!({"id":REQUEST}))
-        .await;
-    assert_eq!(
-        mcp_read["structuredContent"]["request"], pending,
-        "{mcp_read}"
-    );
-    session.finish().await;
+    prove_cli(&hub, &plan, &pending).await;
+    prove_mcp(&hub, &plan, &pending).await;
 
     let results = hub.seen();
     let operations: Vec<_> = results.iter().map(|call| call.operation.as_str()).collect();
@@ -152,6 +76,91 @@ async fn h75_cli_and_mcp_submit_and_follow_the_same_typed_proposal() {
     assert_eq!(results[0].variables, results[5].variables);
     assert_eq!(results[1].variables, results[6].variables);
     assert_eq!(results[2].variables, results[7].variables);
+}
+
+async fn prove_cli(hub: &FakeHub, plan: &Value, pending: &Value) {
+    let rev = plan["recipeRevision"].as_str().unwrap();
+    let digest = plan["digest"].as_str().unwrap();
+    let preview = anima(
+        hub,
+        &[
+            "catalogue",
+            "plan",
+            "relay",
+            DEVICE,
+            "--port",
+            "local-port=41001",
+            "--recipe-revision",
+            rev,
+            "--json",
+        ],
+    )
+    .await;
+    assert_eq!(preview.code, 0, "{preview:?}");
+    assert_eq!(preview.json(), *plan);
+    let apply = anima(
+        hub,
+        &[
+            "catalogue",
+            "apply",
+            "relay",
+            DEVICE,
+            "--request",
+            "--port",
+            "local-port=41001",
+            "--recipe-revision",
+            rev,
+            "--plan-digest",
+            digest,
+            "--idempotency-key",
+            KEY,
+            "--json",
+        ],
+    )
+    .await;
+    assert_eq!(apply.code, 0, "{apply:?}");
+    assert_eq!(apply.json(), *pending);
+    let followed = anima(hub, &["catalogue", "override-status", REQUEST, "--json"]).await;
+    assert_eq!(followed.json(), *pending);
+}
+
+async fn prove_mcp(hub: &FakeHub, plan: &Value, pending: &Value) {
+    let rev = plan["recipeRevision"].as_str().unwrap();
+    let digest = plan["digest"].as_str().unwrap();
+    let desk = Desk::new();
+    desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
+    let (mut session, _) = desk.start(hub, API_KEY, &[]).await;
+    let changes = json!([{"slot":"local-port","value":{"publishedPort":41001}}]);
+    let mcp_plan = session
+        .call(
+            "anima_catalogue_plan",
+            json!({
+                "entry":"relay","device":DEVICE,"recipeRevision":rev,"overrides":changes,
+            }),
+        )
+        .await;
+    assert_eq!(mcp_plan["structuredContent"]["plan"], *plan, "{mcp_plan}");
+    let mcp_prepare = session
+        .call(
+            "anima_catalogue_apply",
+            json!({
+                "entry":"relay","device":DEVICE,"recipeRevision":rev,"overrides":changes,
+                "planDigest":digest,"idempotencyKey":KEY,
+            }),
+        )
+        .await;
+    assert_eq!(
+        mcp_prepare["structuredContent"]["request"], *pending,
+        "{mcp_prepare}"
+    );
+    let mcp_read = session
+        .call("anima_catalogue_override_status", json!({"id":REQUEST}))
+        .await;
+    assert_eq!(
+        mcp_read["structuredContent"]["request"], *pending,
+        "{mcp_read}"
+    );
+    session.finish().await;
 }
 
 #[tokio::test]
