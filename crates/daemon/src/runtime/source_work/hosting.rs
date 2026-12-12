@@ -85,15 +85,14 @@ impl Hosting {
             .journal
             .lock()
             .is_ok_and(|journal| journal.has_room(Utc::now()));
-        let (actions, apply, follows) = tokio::join!(
-            self.client.paired(),
-            self.client.supports_apply(),
-            self.client.supports_follow()
-        );
+        let (actions, apply, follows) =
+            tokio::join!(self.client.paired(), self.client.supports_apply(), async {
+                follow::private_process() && self.client.supports_follow().await
+            });
         let (actions, apply) = (actions && room, apply && room);
         [
             actions.then_some(WorkType::ContainerAction),
-            (follows && follow::private_process()).then_some(WorkType::ContainerFollow),
+            follows.then_some(WorkType::ContainerFollow),
             apply.then_some(WorkType::ApplicationApply),
             // A program that applies a managed application also brings one back (H19).
             apply.then_some(WorkType::ApplicationBack),

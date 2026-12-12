@@ -280,6 +280,15 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
             )
             .await;
         }
+        Command::ProbeFollow | Command::Follow { .. } => {
+            return write_reply(
+                &mut stream,
+                &Reply::Refused {
+                    cause: "type_unknown".to_owned(),
+                },
+            )
+            .await;
+        }
         Command::Item { .. } => (),
     }
     write_reply(&mut stream, &Reply::Ready).await;

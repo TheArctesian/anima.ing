@@ -182,6 +182,15 @@ async fn one(
             let list = anima_applications_wire::AdoptedList::default();
             write_reply(&mut stream, &Reply::Adopted { list }).await;
         }
+        Command::ProbeFollow | Command::Follow { .. } => {
+            write_reply(
+                &mut stream,
+                &Reply::Refused {
+                    cause: "type_unknown".to_owned(),
+                },
+            )
+            .await;
+        }
         Command::Item { json } => {
             let item: Value = serde_json::from_str(&json).unwrap();
             assert_eq!(item["type"], "application_apply");
