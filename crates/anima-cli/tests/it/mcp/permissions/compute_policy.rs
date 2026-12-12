@@ -1,11 +1,12 @@
 //! The model-work policy and the local work switch through the CLI and MCP (H71).
 use serde_json::{Value, json};
 
-use super::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub_holding};
 use crate::kit::{
     Anima, Outcome,
     fake_hub::{FakeHub, data},
 };
+
+use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, assert_protocol_only, hub_holding};
 
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
 const HOURS: &str = "22:00-07:00";
