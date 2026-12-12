@@ -65,7 +65,7 @@ fn execute(plan: &Plan) -> Result<()> {
     progress("Writing private owner settings", 0.4);
     owner(plan)?;
     volumes::prepare(&plan.data, &root.join("persist"))?;
-    progress("Installing verified local system closure", 0.7);
+    progress("Installing verified local system closure", 0.45);
     let system = plan
         .system
         .to_str()

@@ -91,6 +91,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console button.quiet{border-color:transparent;background:transparent}
 #anima-console button:active:not(:disabled){transform:scale(.975)}
 #anima-console button:disabled{cursor:not-allowed;opacity:.65}
+#anima-console button.primary:disabled{background:var(--surface-raised);color:var(--text-secondary);border-color:var(--border-subtle);opacity:1}
 #anima-console nav button{justify-content:flex-start;text-align:left;background:transparent;border-color:transparent;color:var(--text-secondary);padding:9px 10px}
 #anima-console nav button[aria-current=page]{background:var(--surface-raised);color:var(--text)}
 #anima-console main{position:relative;min-width:0;min-height:0;overflow:auto;overflow-x:hidden;padding:1.75rem .5rem 1.75rem .25rem;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
@@ -138,6 +139,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console [data-action=settings-back]{margin-bottom:1rem;min-width:2.75rem;background:transparent;border-color:transparent;color:var(--text-secondary);padding-left:0}
 #anima-console .overline{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
 #anima-console .notice{padding:12px 16px;border-left:2px solid var(--border-subtle);margin:20px 0;color:var(--text-secondary);font-size:13px;max-width:800px}
+#anima-console .notice>:last-child{margin-bottom:0}
 #anima-console .notice.warning{border-color:var(--status-warning-text);color:var(--status-warning-text)}
 #anima-console .empty-state{padding:20px 0;margin:0}
 #anima-console label{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;font-size:13px;max-width:620px}
@@ -283,7 +285,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .lock-screen .dialog > .actions { justify-content: flex-start; margin-top: 1.5rem; position: static; padding-block: 0; background: transparent; }
 #anima-console .lock-screen .dialog > .actions button { background: transparent; min-height: 44px; }
 #anima-console .lock-screen .message { overflow-wrap: anywhere; }
-#anima-console .lock-screen #unlock-feedback:empty { margin: 0; }
+#anima-console .lock-screen #unlock-feedback { min-height: 1.5em; }
 @media (max-width: 900px), (orientation: portrait) {
   #anima-console .overlay.lock-screen { grid-template-columns: minmax(0, 28rem); justify-content: center; align-content: center; gap: 1rem; padding: 2.5rem 1.5rem 1rem; align-content: safe center; }
   #anima-console .lock-art { width: min(100%, 36rem); max-height: 40vh; justify-self: center; }
@@ -294,6 +296,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
   #anima-console .lock-screen .lock-summary { margin-top: 12px; }
   #anima-console .lock-screen form { margin-top: 18px; }
   #anima-console .lock-screen .dialog > .actions { margin-top: 16px; }
+  #anima-console .lock-screen #unlock-feedback:empty { min-height: 0; margin: 0; }
 }
 @media (max-height: 600px) {
   #anima-console .overlay.lock-screen { padding-block: 2.5rem 1rem; align-content: safe center; }
@@ -2184,6 +2187,13 @@ window.AnimaEnrollment={
  }
 };
 </script><script>
+/* Show password: a check box with data-reveal-password shows or hides the password field of its form. */
+document.querySelector('#anima-console').addEventListener('change',e=>{
+ if(!e.target.matches('[data-reveal-password]'))return;
+ const field=e.target.form?.elements.password;
+ if(field)field.type=e.target.checked?'text':'password';
+});
+</script><script>
 
 (()=>{
 const root=document.getElementById('anima-console'),main=root.querySelector('main'),nav=root.querySelector('nav'),overlay=root.querySelector('.overlay');
@@ -2314,7 +2324,7 @@ function lock(heroMotion=true){
  scanState='not-scanned';scanVersion++;enrollment.clear();updates.clear();refreshFailed=false;
  root.querySelector('#node-label').textContent='Anima OS';
  clearInterval(poll);poll=null;
- modal('Local session locked',html`<p class="lock-summary">Your node keeps working.</p><p class="remote-connections" data-remote-connections role="status">${remoteConnectionText()}</p><p class="lock-description">Unlock to manage this computer. Turning off the display leaves applications and remote access running.</p><form id="unlock-form"><label>Local admin password<input type="password" name="password" autocomplete="current-password" aria-describedby="unlock-feedback" required></label><p class="message" id="unlock-feedback" role="alert"></p>${action({label:'Unlock',tone:'primary',glyph:'password',submit:true})}</form>`,button('Turn screen off','screen-off'),heroMotion);
+ modal('Local session locked',html`<p class="lock-summary">Your node keeps working.</p><p class="remote-connections" data-remote-connections role="status">${remoteConnectionText()}</p><p class="lock-description">Unlock to manage this computer. Turning off the display leaves applications and remote access running.</p><form id="unlock-form" novalidate><label>Owner password<input type="password" name="password" autocomplete="current-password" aria-describedby="unlock-feedback"></label><p class="message" id="unlock-feedback" role="alert"></p>${action({label:'Unlock',tone:'primary',glyph:'password',submit:true})}</form>`,button('Turn screen off','screen-off'),heroMotion);
 }
 const networkSignature=value=>JSON.stringify([value?.radio,value?.supplicant,(value?.devices||[]).filter(d=>d.type==='wifi').map(d=>d.device).sort()]);
 const attentionPage=()=>page==='Overview'||page==='Activity';
@@ -2443,7 +2453,7 @@ root.addEventListener('submit',async e=>{
  try{
   if(form.id==='unlock-form'){
    const input=form.elements.password,feedback=form.querySelector('#unlock-feedback'),password=input.value;
-   input.value='';feedback.textContent='';
+   input.value='';feedback.textContent=password?'':'Enter the owner password.';if(!password){input.focus();return;}
    try{operationKinds=(await call('unlock',{password}))?.operations??{};}catch(error){
     if(epoch===lockEpoch&&form.isConnected){feedback.textContent=error.message;input.focus();}
     return;
@@ -2468,7 +2478,6 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&e.key.toLowerCas
 root.addEventListener('change',e=>{
  if(e.target.dataset.workloadFilter&&!locked&&page==='Workloads'&&AnimaWorkloads.selectFilter(e.target.dataset.workloadFilter,e.target.value))draw();
  if(e.target.matches('#display-form [name=output]'))display.select(e.target.value);
- if(e.target.matches('[data-reveal-password]')){const field=e.target.form?.elements.password;if(field)field.type=e.target.checked?'text':'password';}
  if(e.target.id==='motion-choice'){motionChoice=e.target.value;localStorage.setItem('motion',motionChoice);syncMotion();}
 });
 root.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)for(const child of e.target.children)if(child.tagName!=='SUMMARY')animate(child,[{opacity:0},{opacity:1}]);},true);

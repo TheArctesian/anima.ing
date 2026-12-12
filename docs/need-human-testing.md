@@ -3819,6 +3819,9 @@ Built on the branch `fix/os-first-install`. A first install of release `20261212
   system copies that profile. Unit tests check the keyfile text; no test has a real access point.
 - The installer drew its drop-down lists with heavy white bars and grew the "I authorize erasing these disks" box when
   it was checked. Both are styled now (seen in a VM at 1280 × 800). With one eligible disk, Storage chooses it.
+- A design review in a VM added: a visible keyboard focus on each installer control (Tab through every page), plain
+  install steps under the progress bar, "owner password" on the lock screen, and an empty unlock that says "Enter the
+  owner password." with no browser bubble. Only the console part runs in the browser checks.
 - The Wi-Fi password field had no way to show the password. The console and the installer dialogs now have "Show
   password"; the browser checks of the console prove the switch, not a real network.
 

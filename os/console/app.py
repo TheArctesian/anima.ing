@@ -202,7 +202,7 @@ class Bridge(QObject):
         self.process = None
         self.pending = {}
         if not self.unlocked:
-            self.emit_error('unlock', 'Authentication failed. Enter the local admin password.')
+            self.emit_error('unlock', 'Authentication failed. Check the owner password, Caps Lock and the keyboard layout.')
         self.closed()
         self.locked.emit()
         process.deleteLater()

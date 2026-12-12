@@ -10,10 +10,11 @@
 
 static QString diskText(const QJsonObject& disk) {
     const auto model = disk["model"].toString().trimmed();
-    return QString("%1 · %2 GiB · Serial: %3%4")
+    const auto serial = disk["serial"].toString().trimmed();
+    return QString("%1 · %2 GiB%3%4")
         .arg(model.isEmpty() ? disk["path"].toString() : model)
         .arg(disk["size"].toVariant().toLongLong() / (1024*1024*1024))
-        .arg(disk["serial"].toString().isEmpty() ? "not reported" : disk["serial"].toString())
+        .arg(serial.isEmpty() ? QString{} : " · Serial: " + serial)
         .arg(model.isEmpty() ? QString{} : " · " + disk["path"].toString());
 }
 static bool needsRelease(const QJsonObject& disk) { return disk["release"].toBool(); }

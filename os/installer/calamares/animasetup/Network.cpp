@@ -102,7 +102,7 @@ void NetworkPage::readDevices(int code) {
     wifiSignature = signature; wifiAvailable = !wifiDevices.isEmpty();
     if (!wifiAvailable) {
         scanned = false; radioEnabled = false; refresh->hide(); enableWifi->hide();
-        showMessage("Wi-Fi unavailable\nNo Wi-Fi adapter detected."); return;
+        showMessage("No Wi-Fi adapter detected."); return;
     }
     radio->start("nmcli", {"radio","wifi"});
 }

@@ -1,6 +1,6 @@
 QWidget { background-color: #1B1D21; color: #E6E7E9; font-family: "IBM Plex Sans"; font-size: 14px; }
 QLabel { background: transparent; }
-QLabel#animaHeading { font-size: 36px; font-weight: 200; padding-bottom: 0px; }
+QLabel#animaHeading { font-size: 36px; font-weight: 300; padding-bottom: 0px; }
 QWidget#sidebarApp { border-right: 1px solid #2C3036; }
 QPushButton, QComboBox { background: #23262B; border: 1px solid #3B4048; border-radius: 4px; padding: 6px 12px; min-height: 22px; }
 QComboBox { border-color: #6B737E; combobox-popup: 0; padding-right: 32px; }
@@ -9,7 +9,10 @@ QComboBox::down-arrow { image: url(@chevronIcon@); width: 14px; height: 14px; }
 QComboBox QAbstractItemView { background: #23262B; border: 1px solid #3B4048; padding: 4px; outline: 0; }
 QComboBox QAbstractItemView::item { min-height: 28px; padding: 0 8px; }
 QPushButton:hover { border-color: #88C0D0; }
-QPushButton:focus, QLineEdit:focus, QComboBox:focus { border: 1px solid #88C0D0; }
+QPushButton:focus, QComboBox:focus { border: 2px solid #88C0D0; padding: 5px 11px; }
+QComboBox:focus { padding-right: 31px; }
+QLineEdit:focus { border: 2px solid #88C0D0; padding: 5px; }
+QCheckBox::indicator:focus { border: 2px solid #88C0D0; width: 16px; height: 16px; }
 QPushButton:disabled { color: #747B86; }
 QPushButton#view-button-next:enabled, QPushButton#animaRestart:enabled { background: #88C0D0; color: #16181B; }
 QLineEdit { color: #FFFFFF; background: #16181B; border: 1px solid #6B737E; border-radius: 4px; padding: 6px; }
@@ -34,6 +37,12 @@ QDialog#animaSettings, QDialog#animaNetworkDialog { border: 1px solid #41464E; b
 QLabel#animaDialogHeading { font-size: 22px; font-weight: 300; }
 
 QPushButton#view-button-back, QPushButton#view-button-next { min-width: 80px; padding: 6px 16px; }
+QPushButton#view-button-next:focus, QPushButton#animaRestart:focus { border: 2px solid #E6E7E9; padding: 5px 15px; }
+QPushButton#view-button-back { background: transparent; border-color: transparent; color: #A4A8B0; }
+QPushButton#view-button-back:hover { border-color: #3B4048; color: #E6E7E9; }
+QPushButton#view-button-back:focus { border: 2px solid #88C0D0; padding: 5px 15px; color: #E6E7E9; }
+QPushButton#animaUtility:focus, QPushButton#aboutButton:focus { border: 2px solid #88C0D0; padding: 2px 6px; }
+QPushButton#animaSettingsButton:focus { border: 2px solid #88C0D0; padding: 3px; }
 QDialog#animaSettings QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
 QDialog#animaSettings QScrollBar::handle:vertical { background: #41464E; min-height: 24px; border-radius: 4px; }
 QDialog#animaSettings QScrollBar::handle:vertical:hover { background: #88C0D0; }

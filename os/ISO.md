@@ -126,7 +126,7 @@ Run [the graphical installer test](tests/vm/gui_test.py) on the rebuilt ISO to e
 2. Fullscreen Calamares opens directly. Use its Network step to scan for Wi-Fi and connect. Installation also works offline.
 3. Choose the keyboard layout and local `admin` password. Explicitly select an internal installation disk of at least 32 GiB. Optional additional data disks become separate Btrfs volumes; USB/removable drives are excluded.
 4. Review each disk's identity and erase action. Check the erase authorization, then select **Erase selected disks & install**. Changing selections clears authorization. Unselected disks remain untouched; this preview does not support dual boot or repair that preserves the selected disk's data.
-5. After completion, shut down, remove the USB and start the machine. The installed server opens the Anima graphical console. Unlock it with the local admin password chosen during installation. Network, storage, display, diagnostics, lock and power controls are available there. Root login remains locked; Ctrl+Alt+F2 provides authenticated text recovery.
+5. After completion, shut down, remove the USB and start the machine. The installed server opens the Anima graphical console. Unlock it with the owner password chosen during installation. Network, storage, display, diagnostics, lock and power controls are available there. Root login remains locked; Ctrl+Alt+F2 provides authenticated text recovery.
 
 Installer display settings follow screen geometry changes, recenter after rotation, and keep Done outside a scrolling body on short displays. Run `python3 os/tests/vm/settings_test.py --iso /path/to/image.iso --output /disk-backed/new-directory` to exercise the real dialog after rotation and at 800×600 and 640×480.
 

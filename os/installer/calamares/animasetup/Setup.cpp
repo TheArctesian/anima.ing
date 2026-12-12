@@ -36,7 +36,7 @@ void Setup::setConfigurationMap(const QVariantMap& config) {
     }
     if (mode == "Network") { page = networkPage(); return; }
     if (mode == "Ready") {
-        page = heroPage("Installation complete", "Your node is ready to start.\nRestart into Anima OS, then unlock with the admin password you chose. Sign in to connect this node to your Anima apps.\nTo remove the installation USB first, choose Shut down.");
+        page = heroPage("Installation complete", "Your node is ready to start.\nRemove the USB drive, then restart. Unlock with the owner password you chose, then sign in to connect this node to your Anima apps.\nTo remove the USB drive safely first, choose Shut down.");
         page->setProperty("animaCompletion",true);
         return;
     }

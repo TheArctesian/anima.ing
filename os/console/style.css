@@ -28,6 +28,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console button.quiet{border-color:transparent;background:transparent}
 #anima-console button:active:not(:disabled){transform:scale(.975)}
 #anima-console button:disabled{cursor:not-allowed;opacity:.65}
+#anima-console button.primary:disabled{background:var(--surface-raised);color:var(--text-secondary);border-color:var(--border-subtle);opacity:1}
 #anima-console nav button{justify-content:flex-start;text-align:left;background:transparent;border-color:transparent;color:var(--text-secondary);padding:9px 10px}
 #anima-console nav button[aria-current=page]{background:var(--surface-raised);color:var(--text)}
 #anima-console main{position:relative;min-width:0;min-height:0;overflow:auto;overflow-x:hidden;padding:1.75rem .5rem 1.75rem .25rem;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
@@ -75,6 +76,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console [data-action=settings-back]{margin-bottom:1rem;min-width:2.75rem;background:transparent;border-color:transparent;color:var(--text-secondary);padding-left:0}
 #anima-console .overline{font-size:12px;color:var(--text-secondary);margin-bottom:4px}
 #anima-console .notice{padding:12px 16px;border-left:2px solid var(--border-subtle);margin:20px 0;color:var(--text-secondary);font-size:13px;max-width:800px}
+#anima-console .notice>:last-child{margin-bottom:0}
 #anima-console .notice.warning{border-color:var(--status-warning-text);color:var(--status-warning-text)}
 #anima-console .empty-state{padding:20px 0;margin:0}
 #anima-console label{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;font-size:13px;max-width:620px}

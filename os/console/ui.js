@@ -128,7 +128,7 @@ function lock(heroMotion=true){
  scanState='not-scanned';scanVersion++;enrollment.clear();updates.clear();refreshFailed=false;
  root.querySelector('#node-label').textContent='Anima OS';
  clearInterval(poll);poll=null;
- modal('Local session locked',html`<p class="lock-summary">Your node keeps working.</p><p class="remote-connections" data-remote-connections role="status">${remoteConnectionText()}</p><p class="lock-description">Unlock to manage this computer. Turning off the display leaves applications and remote access running.</p><form id="unlock-form"><label>Local admin password<input type="password" name="password" autocomplete="current-password" aria-describedby="unlock-feedback" required></label><p class="message" id="unlock-feedback" role="alert"></p>${action({label:'Unlock',tone:'primary',glyph:'password',submit:true})}</form>`,button('Turn screen off','screen-off'),heroMotion);
+ modal('Local session locked',html`<p class="lock-summary">Your node keeps working.</p><p class="remote-connections" data-remote-connections role="status">${remoteConnectionText()}</p><p class="lock-description">Unlock to manage this computer. Turning off the display leaves applications and remote access running.</p><form id="unlock-form" novalidate><label>Owner password<input type="password" name="password" autocomplete="current-password" aria-describedby="unlock-feedback"></label><p class="message" id="unlock-feedback" role="alert"></p>${action({label:'Unlock',tone:'primary',glyph:'password',submit:true})}</form>`,button('Turn screen off','screen-off'),heroMotion);
 }
 const networkSignature=value=>JSON.stringify([value?.radio,value?.supplicant,(value?.devices||[]).filter(d=>d.type==='wifi').map(d=>d.device).sort()]);
 const attentionPage=()=>page==='Overview'||page==='Activity';
@@ -257,7 +257,7 @@ root.addEventListener('submit',async e=>{
  try{
   if(form.id==='unlock-form'){
    const input=form.elements.password,feedback=form.querySelector('#unlock-feedback'),password=input.value;
-   input.value='';feedback.textContent='';
+   input.value='';feedback.textContent=password?'':'Enter the owner password.';if(!password){input.focus();return;}
    try{operationKinds=(await call('unlock',{password}))?.operations??{};}catch(error){
     if(epoch===lockEpoch&&form.isConnected){feedback.textContent=error.message;input.focus();}
     return;
@@ -282,7 +282,6 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&e.key.toLowerCas
 root.addEventListener('change',e=>{
  if(e.target.dataset.workloadFilter&&!locked&&page==='Workloads'&&AnimaWorkloads.selectFilter(e.target.dataset.workloadFilter,e.target.value))draw();
  if(e.target.matches('#display-form [name=output]'))display.select(e.target.value);
- if(e.target.matches('[data-reveal-password]')){const field=e.target.form?.elements.password;if(field)field.type=e.target.checked?'text':'password';}
  if(e.target.id==='motion-choice'){motionChoice=e.target.value;localStorage.setItem('motion',motionChoice);syncMotion();}
 });
 root.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)for(const child of e.target.children)if(child.tagName!=='SUMMARY')animate(child,[{opacity:0},{opacity:1}]);},true);
