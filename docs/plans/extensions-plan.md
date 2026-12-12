@@ -693,6 +693,11 @@ This part comes after the other extensions. The operator keeps most of it by han
 - **WRT-006.** A draft can link to a project, a place, a device or a timeline entry with `[[` links.
 - **WRT-007.** The operator must be able to export a draft as a Markdown file.
 
+**Research only.** The [Writing tests](../research/extensions/writing.md) cover SilverBullet links and Open Notebook as an optional research tool.
+For questions about selected revisions, compare [knowledge sets](compute-plan.md#8-chat-page) (CHAT-019 and CHAT-020) first.
+The Open Notebook test found a wrong citation after a change of sources. A trial needs to check the cited text and the effect of prior messages.
+Neither test changes XP-03 or permits writes to an existing vault.
+
 ### 4.4 Secrets
 
 **Purpose.** Keep global secrets and project secrets on the hub, and give them to a command, to a pipe or to the model gateway. **Class:** B (VLT-007).

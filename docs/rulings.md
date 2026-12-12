@@ -8861,6 +8861,7 @@ Retire standalone XP-11. Keep Agent usage and use Code for session history.
 Carry forward selected Auracle and HQ workflows. Include native apps, connections to independently hosted services and bundles such as the Arr stack.
 Plan for private apps through Anima commands. Reuse Hosting, Models and Code on eligible owned or rented resources.
 The request covers planning and research. It approves no contract change, public package distribution, rental or deployment.
+
 ## R-833 — Bound the first catalogue overrides (H75)
 
 The operator approved this direction on 2026-12-11 (America/Los_Angeles), in the Hosting

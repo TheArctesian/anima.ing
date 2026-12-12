@@ -404,3 +404,59 @@ The [link](https://obsidian.md/help/links) and [embed](https://obsidian.md/help/
 **Implication for OD-E8.** Keep WRT-005 read-only for existing vaults. A separate writable SilverBullet space is a candidate for new notebooks.
 Test a copy before enabling writes. Unresolved markers could reach other sync clients.
 A plain file comparison does not establish Canvas rendering, plugin behaviour, compatibility with an existing Git repository or a full round trip through Obsidian.
+
+## 9. Open Notebook test, 2026-12-11
+
+Could an optional research tool answer questions about selected drafts and make an audio summary?
+This follow-up used the REST API of [Open Notebook 1.16.0](https://github.com/lfnovo/open-notebook/releases/tag/v1.16.0)
+with SurrealDB 2.7.0 in a temporary local installation. It used synthetic material only.
+It adds no requirement or approval.
+
+A temporary OpenAI-compatible server connected the app to Qwen2.5 3B through Ollama, all-MiniLM-L6-v2 for embeddings,
+faster-whisper tiny.en for transcription and Piper with one English voice for speech.
+No cloud model, paid API, Anima service or personal vault took part. The server and credentials were specific to this test.
+
+### 9.1 Sources and citations
+
+We added two short notes with `/api/sources/json` and enabled embeddings. Cedar had a northbound train at 08:17,
+platform 6 and code LARK-409. Birch had a southbound train at 11:42, platform 2 and code FERN-872.
+Each note fit in one chunk. We tested vector search separately from chat.
+For chat we checked the text from `/api/chat/context` before each call to `/api/chat/execute`.
+
+| Test | Observed result |
+| --- | --- |
+| Search for each expedition by name and direction with `/api/search` in vector mode | The correct note ranked first in both searches. |
+| Include both full notes. Ask for the Cedar time, platform, code and source ID. | All three facts and the source ID matched Cedar. This checked the note ID only. It did not establish passage links in the user interface. |
+| Start a fresh chat with Birch only. Ask the same question. | The answer said the Cedar details were unknown. |
+| In another chat, ask with both notes. Then remove Cedar and ask for its code using only the current selection. | The first answer was correct. The second request contained only Birch in the new source context. The answer repeated LARK-409 and cited Birch with a duplicated `source:` prefix. |
+
+Changing the selection did not clear information from the conversation. A useful test for an Anima adapter is to start
+a fresh conversation when the selection changes and check that each cited passage supports the answer.
+A valid source ID alone would miss a wrong attribution. These small tests give no accuracy estimate for large collections.
+
+### 9.2 Audio
+
+An uploaded WAV became a text source. It retained the fare of seven dollars and the Monday morning departure.
+We also supplied the Cedar text to the podcast worker and downloaded the MP3 through the episode API.
+We decoded two three-segment episodes with FFmpeg and checked the written transcripts.
+
+- A business speaker profile produced 325 seconds of audio. The script added a startup strategy discussion absent from the ticket.
+- A travel announcer profile with instructions to use only supplied facts and one sentence per segment produced 184 seconds.
+  The script kept the time, platform and code but went beyond the source. For example, it assigned the same code to every passenger.
+
+Both files contained audio. We did not rate voice quality. The test suggests reviewing a transcript against its sources before narration or sharing.
+
+### 9.3 Fit with Anima
+
+- **Writing.** Keep the vault read-only (WRT-005). A first trial could send one selected revision to a private notebook.
+  Test what remains in the notebook, index, chat and audio after access ends. Deselecting a source is insufficient.
+- **Hosting.** Compare connecting an existing installation with a package for the app, worker, database and persistent files
+  under [EXT-013 to EXT-016](../../plans/extensions-plan.md#282-packages-and-resources). Restore and removal remain untested.
+- **Models.** The app sent bearer-authenticated requests to `/v1/chat/completions`. The podcast worker also used `response_format`.
+  The [model address](../../../contracts/compute/model-request.md) accepts the chat path on loopback.
+  A separate container cannot reach the host's loopback by setting its base URL to localhost.
+  A permitted route and the model's output format still need a live test.
+- **Retrieval and audio.** The test server supplied `/v1/embeddings`, `/v1/audio/transcriptions` and `/v1/audio/speech`.
+  The model address contract leaves embeddings pending validation and lists neither audio route.
+  [Knowledge sets](../../plans/compute-plan.md#8-chat-page) already cover selected documents and local embeddings (CHAT-019 and CHAT-020).
+  Compare that path first. Treat audio and an external notebook as optional capabilities with separate grants.
