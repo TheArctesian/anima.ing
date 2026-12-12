@@ -33,15 +33,7 @@ impl Clock for CommitClock {
     fixtures(path = "../../../../../fixtures", scripts("devices"))
 )]
 async fn k8_threshold_decision_does_not_commit_after_await_crosses_its_age(pool: PgPool) {
-    let start = pushing_now(&pool)
-        .await
-        .duration_trunc(TimeDelta::minutes(1))
-        .unwrap();
-    let daemons = Daemons::at(&pool, start).await;
-    let token = daemons.token_for(PVE_01).await;
-    let generation = configured(&pool, start).await;
-    let (rule, _) = configured_rule(&pool, generation).await;
-    feed(&daemons, &token, start, (1..=18, 75.0)).await;
+    let (start, rule) = ready_rule(&pool).await;
     let clock = CommitClock {
         cutoff: AtomicU8::new(0),
         sealed: start + TimeDelta::seconds(200),
@@ -72,15 +64,7 @@ async fn k8_threshold_decision_does_not_commit_after_await_crosses_its_age(pool:
     fixtures(path = "../../../../../fixtures", scripts("devices"))
 )]
 async fn k8_threshold_decision_does_not_commit_when_enrollment_expires_after_seal(pool: PgPool) {
-    let start = pushing_now(&pool)
-        .await
-        .duration_trunc(TimeDelta::minutes(1))
-        .unwrap();
-    let daemons = Daemons::at(&pool, start).await;
-    let token = daemons.token_for(PVE_01).await;
-    let generation = configured(&pool, start).await;
-    let (rule, _) = configured_rule(&pool, generation).await;
-    feed(&daemons, &token, start, (1..=18, 75.0)).await;
+    let (start, rule) = ready_rule(&pool).await;
     let late = start + TimeDelta::seconds(201);
     sqlx::query("UPDATE metrics.daemons SET expires_at = $2 WHERE device_id = $1")
         .bind(device())
@@ -125,15 +109,7 @@ async fn assert_late_decision_refused(
     (sealed, decided, final_at): (i64, i64, i64),
     mute_until: Option<i64>,
 ) {
-    let start = pushing_now(pool)
-        .await
-        .duration_trunc(TimeDelta::minutes(1))
-        .unwrap();
-    let daemons = Daemons::at(pool, start).await;
-    let token = daemons.token_for(PVE_01).await;
-    let generation = configured(pool, start).await;
-    let (rule, _) = configured_rule(pool, generation).await;
-    feed(&daemons, &token, start, (1..=18, 75.0)).await;
+    let (start, rule) = ready_rule(pool).await;
     if let Some(seconds) = mute_until {
         mute(pool, rule, start + TimeDelta::seconds(seconds)).await;
     }
@@ -159,4 +135,17 @@ async fn decision_recorded(pool: &PgPool, rule: Uuid) -> bool {
         .fetch_one(pool)
         .await
         .unwrap()
+}
+
+async fn ready_rule(pool: &PgPool) -> (DateTime<Utc>, Uuid) {
+    let start = pushing_now(pool)
+        .await
+        .duration_trunc(TimeDelta::minutes(1))
+        .unwrap();
+    let daemons = Daemons::at(pool, start).await;
+    let token = daemons.token_for(PVE_01).await;
+    let generation = configured(pool, start).await;
+    let (rule, _) = configured_rule(pool, generation).await;
+    feed(&daemons, &token, start, (1..=18, 75.0)).await;
+    (start, rule)
 }
