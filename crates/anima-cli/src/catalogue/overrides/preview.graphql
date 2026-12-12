@@ -1,3 +1,0 @@
-query CatalogueOverridePreview($input: CatalogueOverrideProposalInput!) {
-  catalogueOverridePlan(input: $input) { ...ExactOverridePlan }
-}

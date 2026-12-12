@@ -1,40 +1,51 @@
 mod types;
 pub(crate) use types::{Change, Effective, Plan, Proposal, Request, Value};
 
-use graphql_client::QueryBody;
-use serde::{Deserialize, de::DeserializeOwned};
-use serde_json::json;
+use graphql_client::GraphQLQuery;
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::{devices::get::resolve, failure::Failure, hub::Hub};
 
-const REVISION: &str = include_str!("revision.graphql");
-const PREVIEW: &str = concat!(
-    include_str!("preview.graphql"),
-    include_str!("plan-fields.graphql")
-);
-const PREPARE: &str = concat!(
-    include_str!("prepare.graphql"),
-    include_str!("request-fields.graphql"),
-    include_str!("plan-fields.graphql")
-);
-const STATUS: &str = concat!(
-    include_str!("status.graphql"),
-    include_str!("request-fields.graphql"),
-    include_str!("plan-fields.graphql")
-);
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/catalogue/overrides/operations.graphql"
+)]
+struct CatalogueOverrideRevision;
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RevisionResponse {
-    catalogue_entry: Option<EntryRevision>,
-}
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/catalogue/overrides/operations.graphql",
+    variable_types("super::Proposal")
+)]
+struct CatalogueOverridePreview;
 
-#[derive(Deserialize)]
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/catalogue/overrides/operations.graphql",
+    variable_types("super::Preparation")
+)]
+struct CatalogueOverridePrepare;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/catalogue/overrides/operations.graphql"
+)]
+struct CatalogueOverrideReceipt;
+
+// Keep the shared CLI/MCP JSON projection and its strict UUID and integer decoding.
+type DateTime = String;
+
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct EntryRevision {
-    id: String,
-    hosting_revision: String,
+pub struct Preparation {
+    proposal: Proposal,
+    plan_digest: String,
+    idempotency_key: Uuid,
 }
 
 #[derive(Deserialize)]
@@ -66,12 +77,11 @@ pub(crate) async fn proposal(
     let recipe_revision = if let Some(revision) = revision {
         revision
     } else {
-        let response: RevisionResponse = send(
-            hub,
-            ("CatalogueOverrideRevision", REVISION),
-            json!({ "id": entry }),
-        )
-        .await?;
+        let response = hub
+            .run::<CatalogueOverrideRevision>(catalogue_override_revision::Variables {
+                id: entry.to_owned(),
+            })
+            .await?;
         response
             .catalogue_entry
             .filter(|recipe| recipe.id == entry)
@@ -95,12 +105,13 @@ pub(crate) async fn proposal(
 }
 
 pub(crate) async fn preview(hub: &Hub, proposal: &Proposal) -> Result<Plan, Failure> {
-    let response: PlanResponse = send(
-        hub,
-        ("CatalogueOverridePreview", PREVIEW),
-        json!({ "input": proposal }),
-    )
-    .await?;
+    let response: PlanResponse = hub
+        .send(&CatalogueOverridePreview::build_query(
+            catalogue_override_preview::Variables {
+                input: proposal.clone(),
+            },
+        ))
+        .await?;
     let plan = response.catalogue_override_plan;
     if !plan_matches(&plan, proposal) {
         return Err(invalid_receipt());
@@ -119,11 +130,17 @@ pub(crate) async fn prepare(
             "Use the exact plan digest and a random UUID idempotency key.",
         ));
     }
-    let response: PreparedResponse = send(
-        hub,
-        ("CatalogueOverridePrepare", PREPARE),
-        json!({ "input": { "proposal": proposal, "planDigest": plan, "idempotencyKey": idempotency_key } }),
-    ).await?;
+    let response: PreparedResponse = hub
+        .send(&CatalogueOverridePrepare::build_query(
+            catalogue_override_prepare::Variables {
+                input: Preparation {
+                    proposal: proposal.clone(),
+                    plan_digest: plan.to_owned(),
+                    idempotency_key,
+                },
+            },
+        ))
+        .await?;
     let request = response.prepare_catalogue_override;
     if !valid(&request) || !plan_matches(&request.plan, proposal) || request.plan.digest != plan {
         return Err(invalid_receipt());
@@ -132,8 +149,11 @@ pub(crate) async fn prepare(
 }
 
 pub(crate) async fn status(hub: &Hub, id: Uuid) -> Result<Request, Failure> {
-    let response: RequestResponse =
-        send(hub, ("CatalogueOverrideReceipt", STATUS), json!({"id": id})).await?;
+    let response: RequestResponse = hub
+        .send(&CatalogueOverrideReceipt::build_query(
+            catalogue_override_receipt::Variables { id: id.to_string() },
+        ))
+        .await?;
     let request = response
         .catalogue_override_request
         .ok_or_else(|| Failure::NotFound {
@@ -145,20 +165,6 @@ pub(crate) async fn status(hub: &Hub, id: Uuid) -> Result<Request, Failure> {
         return Err(invalid_receipt());
     }
     Ok(request)
-}
-
-async fn send<R: DeserializeOwned>(
-    hub: &Hub,
-    (operation_name, query): (&'static str, &'static str),
-    variables: serde_json::Value,
-) -> Result<R, Failure> {
-    Ok(hub
-        .send(&QueryBody {
-            query,
-            operation_name,
-            variables,
-        })
-        .await?)
 }
 
 fn valid(request: &Request) -> bool {
