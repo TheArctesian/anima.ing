@@ -12,8 +12,7 @@ export const thresholdTables = [
   "notifications.threshold_fixture_intents",
 ] as const;
 
-export async function seedThresholdRows(): Promise<void> {
-  await owner(`
+const SAMPLE = `
     INSERT INTO access.operators (id, username, password_hash, created_at)
     VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'fixture', 'unusable-fixture', now());
 
@@ -93,5 +92,8 @@ export async function seedThresholdRows(): Promise<void> {
            now(), now() + interval '5 minutes'
     FROM access.device_threshold_grants AS g
     JOIN metrics.threshold_fixture_profiles AS p ON p.device_id = g.device_id
-  `);
+`;
+
+export async function seedThresholdRows(): Promise<void> {
+  await owner(SAMPLE);
 }
