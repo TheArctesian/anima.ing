@@ -59,10 +59,14 @@ async fn h89_diff_cli_and_mcp_use_only_exact_reads() {
         false
     );
     session.finish().await;
+    assert_exact_reads(&hub, 7);
+}
+
+fn assert_exact_reads(hub: &FakeHub, count: usize) {
     let calls = hub.seen();
     assert_eq!(
         calls.iter().filter(|call| call.operation == QUERY).count(),
-        7
+        count
     );
     for call in calls {
         if call.operation == QUERY {
