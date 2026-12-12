@@ -1581,5 +1581,31 @@ application_apply output: Error response from daemon: pull access denied for wik
 </div>
 <figcaption>Frame 23, light: the confirm step before Start or Update of an adopted project (K10 Section 6.4.7, R-232, R-235), from Frame 22. Start has the same text with "Start paperless". Stop and Restart need no confirm step.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 560px;">
+<main class="page">
+  <div class="body" style="padding-top: var(--space-8)">
+    <section class="pane" aria-label="Review catalogue install" style="padding: var(--space-5); max-width: 42rem;">
+      <h2 class="title">Review catalogue install</h2>
+      <p class="note">Confirm this recipe and target before queuing the install.</p>
+      <dl>
+        <dt>Catalogue entry</dt><dd>Vaultwarden · 1.34.3<br><code>vaultwarden</code></dd>
+        <dt>Machine</dt><dd>atlas<br><code>0190a000-0000-7000-8002-000000000012</code></dd>
+        <dt>Machine policy</dt><dd>This recipe publishes a network port and needs the machine's Open to the network setting.</dd>
+        <dt>Recipe revision</dt><dd><code>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</code></dd>
+        <dt>Request</dt><dd><code>0190a000-0000-7000-8002-000000000011</code></dd>
+        <dt>Expires</dt><dd>Dec 11, 2026, 7:00 AM</dd>
+      </dl>
+      <div style="display: flex; gap: var(--space-2); align-items: center;">
+        <label for="example-hosting-code">Authenticator code</label>
+        <input id="example-hosting-code" inputmode="numeric" style="inline-size: 7rem;" />
+        <button class="btn primary" type="button">Approve and queue install</button>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 24, dark, 1280 px. The separate browser reviews the exact H65 request. It shows the catalogue entry, target machine, revision and expiry before accepting a fresh code. A queued receipt shows the job and its observed state. The approval controls are available on a self-hosted hub with an eligible browser session.</figcaption>
+</figure>
 </body>
 </html>
