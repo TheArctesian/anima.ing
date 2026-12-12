@@ -15,7 +15,7 @@ import { HostingStore } from '../store.svelte';
 const operator = 'synthetic-operator-login';
 
 function deviceNode(device: typeof scenario.readable) {
-  return { node: { ...device, status: 'UP', metricsSource: 'DAEMON', readings: null, ssh: { enabled: true } } };
+  return { node: { ...device, status: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: null, ssh: { enabled: true } } };
 }
 
 const detail = {
@@ -100,6 +100,7 @@ it('H63 inventory preserves the machine refusal and reads protected detail only 
   try {
     await store.load();
     flushSync();
+    expect(store.status, store.problem).toBe('ready');
     expect(operations).toEqual(startup);
     expect(inventories.toSorted()).toEqual([scenario.readable.id, scenario.denied.id].toSorted());
     expect(document.body.textContent).toContain(scenario.refusal.message);

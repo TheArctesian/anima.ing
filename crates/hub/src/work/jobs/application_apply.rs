@@ -18,12 +18,12 @@ use crate::{
     ids::{DeviceId, JobId},
 };
 
-use super::{
-    Asker, Error, Job, NewJob, Queue, State, Target, ended, hosting, queued, store, trail,
-};
+use super::{Asker, Error, Job, NewJob, Queue, State, Target, ended, store, trail};
 use store::application_files;
 
 pub(super) mod failed;
+mod prepare;
+pub(crate) use prepare::prepare_application_apply;
 pub(super) mod watch;
 
 const APPLY_SECONDS: u64 = 1800;
@@ -109,41 +109,11 @@ async fn enqueue(
     files: ApplicationFiles,
     (asker, now): (Asker, DateTime<Utc>),
 ) -> Result<Job, Error> {
-    if application.is_nil() {
-        return Err(Error::Invalid("the application must have an identifier"));
-    }
-    let (files, published) = checked(files).await?;
-    let parameters = ApplicationApply {
-        application,
-        file_sha256: hash(&files.compose),
-        environment_sha256: files.environment.as_ref().map(hash),
-        pull,
-        keep: u8::from(keep),
-    };
-    let job = queued(wanted(device, &parameters)?, now);
-    let sealed = seal(vault, job.id, device, &files)?;
-    drop(files);
+    let prepared =
+        prepare_application_apply(vault, (application, device, pull, keep), files, now).await?;
     let mut tx = queue.db.begin().await?;
-    let outcome = async {
-        hosting::admit(&mut tx, &job, &asker.0, now).await?;
-        // The hub only updates an application that is still installed: never one removed.
-        if asker.0.actor.kind() == ActorKind::Hub
-            && !application_files::bound(&mut tx, application, device).await?
-        {
-            return Err(Error::Invalid("the application was removed"));
-        }
-        if !application_files::bind(&mut tx, application, device).await? {
-            return Err(Error::Invalid("the application belongs to another machine"));
-        }
-        store::insert(&mut tx, &job, None).await?;
-        for (purpose, sealed) in sealed {
-            application_files::insert(&mut tx, job.id, purpose, &sealed).await?;
-        }
-        watch::keep(&mut tx, job.id, &published).await?;
-        trail::queued(&mut tx, &job, asker, now).await
-    }
-    .await;
-    ended(tx, outcome).await.map(|()| job)
+    let outcome = prepared.enqueue_in(&mut tx, asker, now).await;
+    ended(tx, outcome).await
 }
 
 async fn checked(files: ApplicationFiles) -> Result<(ApplicationFiles, Published), Error> {

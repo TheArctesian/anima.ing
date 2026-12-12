@@ -1,8 +1,8 @@
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::{
-    agents, capabilities, catalogue, checks, compute, containers, daemons, devices, jobs, link,
-    maintenance, model_library, routes, sessions, sites, tags, web_interfaces,
+    agents, applications, capabilities, catalogue, checks, compute, containers, daemons, devices,
+    hosting, jobs, link, maintenance, model_library, routes, sessions, sites, tags, web_interfaces,
 };
 
 #[derive(Debug, clap::Subcommand)]
@@ -64,10 +64,20 @@ pub enum FleetCommand {
         #[command(subcommand)]
         command: containers::ContainerCommand,
     },
+    /// Inventory of observed applications and their distinct container groups (list, show).
+    Application {
+        #[command(subcommand)]
+        command: applications::ApplicationCommand,
+    },
     /// The catalogue of applications that ships with Anima (list, show, install).
     Catalogue {
         #[command(subcommand)]
         command: catalogue::CatalogueCommand,
+    },
+    /// Prepare Hosting requests for an operator and follow their status.
+    Hosting {
+        #[command(subcommand)]
+        command: hosting::HostingCommand,
     },
     /// Public names of applications, served by the hub (list, show, add, check, remove).
     Route {
@@ -121,7 +131,9 @@ impl FleetCommand {
             Self::Compute { command } => command.run(invocation).await,
             Self::Agents { command } => command.run(invocation).await,
             Self::Containers { command } => command.run(invocation).await,
+            Self::Application { command } => command.run(invocation).await,
             Self::Catalogue { command } => command.run(invocation).await,
+            Self::Hosting { command } => command.run(invocation).await,
             Self::Route { command } => command.run(invocation).await,
             Self::Check { command } => command.run(invocation).await,
             Self::Maintenance { command } => command.run(invocation).await,

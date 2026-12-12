@@ -4,6 +4,7 @@ import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
+import { refusalCode } from './readiness/observations';
 import { KeptSort } from './toolbar/sort.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -139,7 +140,7 @@ export class HostingStore {
   }
 
   /** Reads the machines, then the containers of each at the same time. An answer to an earlier read is dropped. */
-  async load(): Promise<void> {
+  async load(readContainers: HostingCalls['containers'] = (id) => this.calls.containers(id)): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
     this.updatesStatus = 'idle';
@@ -155,7 +156,7 @@ export class HostingStore {
     this.readAt = Date.now();
     this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', containers: [], updates: [] }));
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
-    await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation)));
+    await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation, readContainers)));
   }
 
   /** HOST-021: asks the hub for newer images on each machine that answered. Anima updates nothing. */
@@ -192,10 +193,10 @@ export class HostingStore {
     return store;
   }
 
-  async #readContainers(id: string, generation: number): Promise<void> {
-    const result = await this.calls.containers(id);
+  async #readContainers(id: string, generation: number, readContainers: HostingCalls['containers'] = (device) => this.calls.containers(device)): Promise<void> {
+    const result = await readContainers(id);
     if (generation !== this.#generation) return;
-    this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
+    this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error) });
     if (result.ok) await this.#readInstalls(id, generation);
     const pane = this.pane;
     if (pane !== null && pane.machineId === id && (!result.ok || !result.value.some((container) => container.id === pane.containerId))) {
