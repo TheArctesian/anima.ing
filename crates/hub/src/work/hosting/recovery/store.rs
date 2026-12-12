@@ -49,6 +49,8 @@ pub(super) async fn page(
                  and ($2 or request.requester_id = $3)
                  and token.operator_id = request.operator_id and token.scope = 'write'
                  and (token.expires_at is null or token.expires_at > $4)
+                 and (token.idle_seconds is null
+                      or token.last_used_at + token.idle_seconds * interval '1 second' > $4)
                  and (token.kind in ('login', 'command_line')
                       or (token.kind = 'api_key' and 'HOSTING_REQUEST' = any(token.permissions)))
                  and request.application_id::text = job.parameters->>'application'

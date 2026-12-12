@@ -3,10 +3,12 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+mod catalogue_request;
 mod route_requests;
 
 use std::sync::Arc;
 
+use self::catalogue_request::{HostingCatalogueIntentInput, catalogue_intent};
 pub use self::route_requests::{RouteRequestMutation, RouteRequestQuery};
 
 use async_graphql::{Context, Enum, ID, InputObject, Object, OneofObject, Result, SimpleObject};
@@ -15,7 +17,7 @@ use chrono::{DateTime, TimeDelta, Utc};
 use super::{
     approval,
     recovery::{self, HostingApplyRecoveryInput, HostingApplyRecoveryPage},
-    store::{self, CatalogueIntent, PrepareError, Principal, Request},
+    store::{self, PrepareError, Principal, Request},
 };
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
@@ -23,10 +25,9 @@ use crate::{
     fleet::{
         access::{Authenticated, Identity, Scope, TokenKind, operator_only},
         credentials::Secret,
-        devices,
     },
-    ids::{DeviceId, JobId},
-    work::{catalogue, jobs},
+    ids::JobId,
+    work::jobs,
 };
 
 const LIFETIME: TimeDelta = TimeDelta::minutes(30);
@@ -61,13 +62,6 @@ struct HostingCapability {
     can_prepare: bool,
     can_execute: bool,
     blocker: Option<HostingReviewBlocker>,
-}
-
-#[derive(InputObject)]
-struct HostingCatalogueIntentInput {
-    device_id: ID,
-    entry_id: String,
-    recipe_revision: String,
 }
 
 #[derive(OneofObject)]
@@ -256,46 +250,6 @@ fn can_request(identity: &Identity) -> bool {
             identity.kind(),
             TokenKind::ApiKey | TokenKind::Login | TokenKind::CommandLine
         )
-}
-
-async fn catalogue_intent(
-    ctx: &Context<'_>,
-    input: HostingCatalogueIntentInput,
-) -> Result<CatalogueIntent> {
-    let device_id = input
-        .device_id
-        .parse::<DeviceId>()
-        .map_err(|_| bad("deviceId", "That device ID is invalid."))?;
-    let recipe = catalogue::entry(&input.entry_id)
-        .ok_or_else(|| coded("That catalogue entry is unavailable.", ErrorCode::NotFound))?;
-    if recipe.revision != input.recipe_revision {
-        return Err(coded(
-            "The recipe changed. Read the catalogue entry again.",
-            ErrorCode::Conflict,
-        ));
-    }
-    let install = catalogue::install(Some(recipe), catalogue::Ask::default());
-    if let Some(refusal) = install.refusal {
-        return Err(coded(refusal.reason(), ErrorCode::Conflict));
-    }
-    let device = devices::get(pool(ctx)?, device_id)
-        .await
-        .map_err(|error| match error {
-            devices::Error::NotFound(_) => {
-                coded("That machine is unavailable.", ErrorCode::NotFound)
-            }
-            other => internal(other),
-        })?;
-    Ok(CatalogueIntent {
-        device_id,
-        device_name: device.name,
-        device_revision: device.updated_at,
-        entry_id: input.entry_id,
-        entry_name: recipe.entry.name.clone(),
-        entry_version: recipe.entry.version.clone(),
-        recipe_revision: recipe.revision.clone(),
-        needs_open_to_network: install.needs_open_to_network,
-    })
 }
 
 fn review_blocker(local: bool) -> HostingReviewBlocker {

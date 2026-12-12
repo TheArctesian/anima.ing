@@ -1,6 +1,6 @@
 use super::{
     Hub, PUBLIC, PgPool, Router, TARGET, TimeDelta, Value, approval, browser_hub, code, enrol,
-    json, operator_cookie, post, prepare_using, signed_in, start,
+    idle_requester, json, operator_cookie, post, prepare_using, signed_in, start,
 };
 
 const RECOVER: &str = "query($input: HostingApplyRecoveryInput!) {
@@ -137,6 +137,35 @@ async fn assert_revoked(
         .await
         .json();
     assert_eq!(&page(&browser)["rows"], direct_rows);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h77_same_origin_browser_cannot_recover_an_idle_originating_login(pool: PgPool) {
+    let secret = enrol(&pool).await;
+    let hub = Hub::new(&pool, start());
+    let login = signed_in(&hub, &code(&secret, start())).await;
+    let proposal = prepare_using(&hub, &login).await;
+    let sign_in_at = start() + TimeDelta::seconds(30);
+    let session = operator_cookie(&pool, &code(&secret, sign_in_at)).await;
+    let now = sign_in_at + TimeDelta::seconds(30);
+    let router = browser_hub(&pool, now);
+    let headers = [("origin", PUBLIC), ("cookie", session.as_str())];
+    let approved = approval(&router, &headers, &proposal, &code(&secret, now)).await;
+    let queued = &approved["data"]["approveHostingRequest"]["jobId"];
+    assert!(queued.is_string(), "{approved}");
+
+    let input = json!({ "input": { "source": "HANDOFF" } });
+    idle_requester(&pool, &proposal, Some(now - TimeDelta::seconds(29)), 30).await;
+    let active = post(&router, &headers, RECOVER, input.clone()).await.json();
+    assert_eq!(page(&active)["rows"][0]["operationId"], *queued);
+    for last_used in [Some(now - TimeDelta::seconds(30)), None] {
+        idle_requester(&pool, &proposal, last_used, 30).await;
+        let expired = post(&router, &headers, RECOVER, input.clone()).await.json();
+        assert_eq!(page(&expired)["rows"], json!([]));
+    }
 }
 
 #[sqlx::test(
