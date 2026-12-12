@@ -78,6 +78,7 @@ for (const mode of modes) {
     const plan = page.getByRole('region', { name: 'Target plan' });
     const select = plan.getByRole('combobox', { name: 'Machine' });
     await select.selectOption(fixture.machine.id);
+    await expect(page.getByRole('button', { name: 'Install on Atlas' })).toHaveAttribute('aria-disabled', 'true');
     await plan.getByRole('button', { name: 'Read plan' }).click();
     await expect(plan.getByText('8081/tcp is reported by reader')).toBeVisible();
     await expect(plan.getByText(fixture.recipe.hostingRevision)).toBeVisible();
@@ -90,6 +91,7 @@ for (const mode of modes) {
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-observed.png` });
 
     await select.selectOption(fixture.refused.id);
+    await expect(page.getByRole('button', { name: 'Install on Birch' })).toHaveAttribute('aria-disabled', 'true');
     await expect(plan.getByText('8081/tcp is reported by reader')).toHaveCount(0);
     await plan.getByRole('button', { name: 'Read plan' }).click();
     await expect(plan.getByText('FORBIDDEN', { exact: true })).toBeVisible();

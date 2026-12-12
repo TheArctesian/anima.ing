@@ -104,6 +104,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     expect(seen).toEqual([['CatalogueEntries', {}]]);
 
     choose(select, fixture.machine.id);
+    expect(button(document, 'Install on Atlas').getAttribute('aria-disabled')).toBe('true');
     read.click();
     await vi.waitFor(() => {
       flushSync();
@@ -120,6 +121,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
 
     choose(select, fixture.refused.id);
     expect(plan.textContent).not.toContain('8081/tcp is reported by reader');
+    expect(button(document, 'Install on Birch').getAttribute('aria-disabled')).toBe('true');
     button(plan, 'Read plan').click();
     await vi.waitFor(() => {
       flushSync();

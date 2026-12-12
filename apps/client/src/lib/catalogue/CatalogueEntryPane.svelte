@@ -27,14 +27,16 @@
     onclose: () => void;
   } = $props();
   const TONES: Readonly<Record<Fit['word'], string>> = { 'Can run': 'up', 'Port in use': 'down', 'Not read': 'down', Offline: 'quiet', Reading: 'quiet' };
+  let planMachine = $state('');
+  const installTarget = $derived(fixedPlanTarget ?? (planMachine === '' ? installOn : machines.find((machine) => machine.id === planMachine) ?? null));
   const progress = $derived(installs?.of(entry.id) ?? null);
-  const off = $derived(entry.install.refusal !== null || installOn === null || installs === null || progress?.running === true);
+  const off = $derived(entry.install.refusal !== null || installTarget === null || installs === null || progress?.running === true);
   const line = $derived(
-    progress?.line ?? entry.install.reason ?? (installOn === null ? 'Choose the machine with Install from the catalogue in Hosting.' : 'The hub can install this entry.'),
+    progress?.line ?? entry.install.reason ?? (installTarget === null ? 'Choose the machine with Install from the catalogue in Hosting.' : 'The hub can install this entry.'),
   );
 
   function install(): void {
-    if (installOn !== null) void installs?.start(entry, installOn.id);
+    if (installTarget !== null) void installs?.start(entry, installTarget.id);
   }
 </script>
 
@@ -48,7 +50,7 @@
       {#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}
     </div>
     <div class="actions">
-      <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installOn === null ? 'Install' : `Install on ${installOn.name}`}</FormButton>
+      <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
     </div>
   </header>
@@ -61,7 +63,7 @@
   {/if}
   {#if machines.length > 0}
     {#key entry.id + (fixedPlanTarget?.id ?? '')}
-      <CataloguePlan entryId={entry.id} {machines} fixed={fixedPlanTarget} load={loadPlan} />
+      <CataloguePlan entryId={entry.id} {machines} fixed={fixedPlanTarget} load={loadPlan} bind:choice={planMachine} />
     {/key}
   {/if}
   <p class="description">{entry.description}</p>

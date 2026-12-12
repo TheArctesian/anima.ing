@@ -7,13 +7,13 @@
   import type { Plan } from './api';
   import type { CatalogueMachine } from '../runs';
 
-  const { entryId, machines, fixed = null, load }: {
+  let { entryId, machines, fixed = null, load, choice = $bindable('') }: {
     entryId: string;
+    choice?: string;
     load: CatalogueCalls['plan'];
     machines: readonly CatalogueMachine[];
     fixed?: { readonly id: string; readonly name: string } | null;
   } = $props();
-  let choice = $state('');
   let read = $state<{ readonly id: string; readonly result: HubResult<Plan> | null } | null>(null);
   const target = $derived(fixed?.id ?? (machines.some((machine) => machine.id === choice) ? choice : ''));
   const current = $derived(read?.id === target ? read : null);
