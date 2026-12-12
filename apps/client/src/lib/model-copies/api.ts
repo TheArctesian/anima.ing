@@ -218,6 +218,23 @@ export interface CopyCalls {
   keepJob(job: string): Promise<HubResult<KeepJob | null>>;
 }
 
+async function pullChoices(hub: Pick<Hub, 'request'>): Promise<HubResult<PullChoices>> {
+  const result = await hub.request(CHOICES, {});
+  if (!result.ok) return result;
+  const machines = result.value.devicePolicies
+    .map((policy) => ({ id: policy.device.id, name: policy.device.name, stop: policy.takesModelWork ? null : policy.stopReason }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const variants = result.value.libraryModels.flatMap((model) => model.variants).sort((a, b) => a.address.localeCompare(b.address));
+  return { ok: true, value: { machines, variants } };
+}
+
+async function scanReceipt(hub: Pick<Hub, 'request'>, id: string): Promise<HubResult<ModelScan | null>> {
+  const result = await hub.request(SCAN, { id });
+  if (!result.ok) return result;
+  const job = result.value.job?.job;
+  return { ok: true, value: job?.type === 'model_report' && job.id === id ? job : null };
+}
+
 /** The copy calls of the hub. */
 export function copiesApi(hub: Pick<Hub, 'request'>): CopyCalls {
   return {
@@ -225,15 +242,7 @@ export function copiesApi(hub: Pick<Hub, 'request'>): CopyCalls {
       const result = await hub.request(COPIES, {});
       return result.ok ? { ok: true, value: result.value.modelCopies } : result;
     },
-    choices: async () => {
-      const result = await hub.request(CHOICES, {});
-      if (!result.ok) return result;
-      const machines = result.value.devicePolicies
-        .map((policy) => ({ id: policy.device.id, name: policy.device.name, stop: policy.takesModelWork ? null : policy.stopReason }))
-        .sort((a, b) => a.name.localeCompare(b.name));
-      const variants = result.value.libraryModels.flatMap((model) => model.variants).sort((a, b) => a.address.localeCompare(b.address));
-      return { ok: true, value: { machines, variants } };
-    },
+    choices: () => pullChoices(hub),
     pull: async (deviceId, address) => {
       const result = await hub.request(PULL, { deviceId, model: address });
       return result.ok ? { ok: true, value: result.value.pullModel } : result;
@@ -256,12 +265,7 @@ export function copiesApi(hub: Pick<Hub, 'request'>): CopyCalls {
       const machines = result.value.devicePolicies.filter((policy) => policy.stopReason !== 'NO_SWITCH').map((policy) => policy.device);
       return { ok: true, value: machines.sort((a, b) => a.name.localeCompare(b.name)) };
     },
-    scan: async (id) => {
-      const result = await hub.request(SCAN, { id });
-      if (!result.ok) return result;
-      const job = result.value.job?.job;
-      return { ok: true, value: job?.type === 'model_report' && job.id === id ? job : null };
-    },
+    scan: (id) => scanReceipt(hub, id),
     use: async (deviceId, found) => {
       const result = await hub.request(USE, { deviceId, found });
       return result.ok ? { ok: true, value: result.value.useFoundModel } : result;

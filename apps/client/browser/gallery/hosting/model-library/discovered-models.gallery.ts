@@ -21,7 +21,12 @@ const DISCOVERED = { ...COMMON, found: KEY, tool: 'OLLAMA', name: MODEL, format:
 const INELIGIBLE = { ...COMMON, found: 'b'.repeat(64), tool: 'HUGGINGFACE', name: 'Qwen/Qwen3-8B/model.safetensors', format: 'SAFETENSORS', usable: false };
 const COPY = { ...COMMON, id: 'copy-qwen', address: MODEL, origin: 'FOUND', format: 'GGUF', quantisation: '', repository: 'ollama', createdAt: AT, state: 'QUEUED', reason: null, progress: null, load: null };
 
-for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includes(entry.width))) {
+const modes: readonly Mode[] = [
+  ...MODES.filter((mode) => !mode.dyslexic && mode.width === 1280),
+  { width: 430, theme: 'light', dyslexic: false, folder: 'light-430' },
+];
+
+for (const mode of modes) {
   test.describe(`discovered-models-${mode.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
     test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });

@@ -60,6 +60,13 @@ export interface FakeCopies extends CopyCalls {
   removeAnswer: HubResult<ModelCopy | null> | null;
 }
 
+function useFound(fake: FakeCopies, deviceId: string, key: string): Promise<HubResult<ModelCopy>> {
+  fake.uses.push([deviceId, key]);
+  const model = fake.foundModels.find((each) => each.found === key);
+  if (model === undefined) return refused({ code: 'NOT_FOUND', message: 'The last model report of that machine lists no such model.' });
+  return ok(copy({ id: `c-${key.slice(0, 4)}`, place: model.place, address: model.name, origin: 'FOUND', quantisation: '', repository: 'ollama', state: 'QUEUED' }));
+}
+
 export function fakeCopies(): FakeCopies {
   const fake: FakeCopies = {
     copies: [...COPIES],
@@ -101,12 +108,7 @@ export function fakeCopies(): FakeCopies {
       const state = fake.scanStates[id] ?? 'QUEUED';
       return ok({ id, state, type: 'model_report', endedAt: state === 'DONE' ? '2026-12-11T00:00:00Z' : null });
     },
-    use: (deviceId, key) => {
-      fake.uses.push([deviceId, key]);
-      const model = fake.foundModels.find((each) => each.found === key);
-      if (model === undefined) return refused({ code: 'NOT_FOUND', message: 'The last model report of that machine lists no such model.' });
-      return ok(copy({ id: `c-${key.slice(0, 4)}`, place: model.place, address: model.name, origin: 'FOUND', quantisation: '', repository: 'ollama', state: 'QUEUED' }));
-    },
+    use: (deviceId, key) => useFound(fake, deviceId, key),
     validate: (id) => {
       fake.validations.push(id);
       return ok({ id, state: 'VALIDATING' as const, reason: null });
@@ -120,12 +122,14 @@ export function fakeCopies(): FakeCopies {
       fake.keepJobs.push(id);
       return fake.keepJobError === null ? ok(fake.keepJobResult) : refused(fake.keepJobError);
     },
-    remove: (id) => {
-      fake.removals.push(id);
-      if (fake.removeAnswer !== null) return Promise.resolve(fake.removeAnswer);
-      const found = fake.copies.find((each) => each.id === id);
-      return found === undefined ? refused({ code: 'NOT_FOUND', message: 'No such model copy.' }) : ok({ ...found, state: 'REMOVING' as const, progress: null });
-    },
+    remove: (id) => removeCopy(fake, id),
   };
   return fake;
+}
+
+function removeCopy(fake: FakeCopies, id: string): Promise<HubResult<ModelCopy | null>> {
+  fake.removals.push(id);
+  if (fake.removeAnswer !== null) return Promise.resolve(fake.removeAnswer);
+  const found = fake.copies.find((each) => each.id === id);
+  return found === undefined ? refused({ code: 'NOT_FOUND', message: 'No such model copy.' }) : ok({ ...found, state: 'REMOVING' as const, progress: null });
 }
