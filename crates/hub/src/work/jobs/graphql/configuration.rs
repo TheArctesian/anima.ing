@@ -1,5 +1,10 @@
 //! H89 reads only the recorded declaration of a current installation.
 
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the GraphQL enum derive generates async trait impls"
+)]
+
 use std::sync::Arc;
 
 use async_graphql::{Context, Enum, ID, Result, SimpleObject};

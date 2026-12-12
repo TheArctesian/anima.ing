@@ -77,17 +77,8 @@ async fn issue(
     }
     let (mut tx, at) = holder.locked(state).await?;
     let enabled = offer.enabled();
-    if !private_output
-        && base
-            .build_recipes
-            .as_ref()
-            .is_some_and(|recipes| recipes.supports("source_image_v1"))
-    {
-        if base.applications.is_off() {
-            return Ok(super::busy());
-        }
-        base.build_recipes = None;
-        base.free.slots = 0;
+    if !allows_build_claims(&mut base, private_output) {
+        return Ok(super::busy());
     }
     let candidate = offer_thread(&mut tx, &holder, (&base, &offer), at).await?;
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
@@ -128,6 +119,23 @@ async fn issue(
     };
     tx.commit().await?;
     Ok(answer)
+}
+
+fn allows_build_claims(claim: &mut Claim, private_output: bool) -> bool {
+    if private_output
+        || !claim
+            .build_recipes
+            .as_ref()
+            .is_some_and(|recipes| recipes.supports("source_image_v1"))
+    {
+        return true;
+    }
+    if claim.applications.is_off() {
+        return false;
+    }
+    claim.build_recipes = None;
+    claim.free.slots = 0;
+    true
 }
 
 fn parse<T: serde::de::DeserializeOwned>(body: Value) -> Result<T, Error> {
