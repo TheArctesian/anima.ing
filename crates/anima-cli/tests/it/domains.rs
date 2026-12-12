@@ -1,15 +1,13 @@
 use serde_json::{Value, json};
 
 use crate::{
-    kit::fake_hub::data,
+    kit::fake_hub::{FakeHub, data},
     mcp::session::{API_KEY, Desk, hub, hub_holding},
 };
 
 const ID: &str = "193f1cef-4f9e-4dbf-9f3a-698c57d8a92b";
 
-#[tokio::test]
-async fn h115_manual_domain_results_match_through_cli_and_permitted_mcp() {
-    let hub = hub_holding(json!(["HOSTING_DOMAIN_REQUEST"])).await;
+fn domain_answers(hub: &FakeHub) -> (Value, Value) {
     let prepared = json!({
         "id": ID, "provider": "MANUAL", "proposedZone": "example.test", "zone": null,
         "state": "PENDING_REVIEW", "expiresAt": "2030-05-05T12:30:00Z",
@@ -33,6 +31,14 @@ async fn h115_manual_domain_results_match_through_cli_and_permitted_mcp() {
         "DomainStatus",
         data(json!({ "hostingDomainStatus": selected })),
     );
+
+    (prepared, selected)
+}
+
+#[tokio::test]
+async fn h115_manual_domain_results_match_through_cli_and_permitted_mcp() {
+    let hub = hub_holding(json!(["HOSTING_DOMAIN_REQUEST"])).await;
+    let (prepared, selected) = domain_answers(&hub);
 
     let desk = Desk::new();
     desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
