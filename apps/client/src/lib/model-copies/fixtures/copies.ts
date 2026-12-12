@@ -28,4 +28,3 @@ export const COPIES: readonly ModelCopy[] = [
   copy({ id: 'c-pop-gemma', address: 'gemma3:4b-q8_0', quantisation: 'Q8_0', sizeBytes: 4 * GIB, state: 'VALIDATED', load: { state: 'READY', idleSeconds: 900, pinned: false } }),
   copy({ id: 'c-nas-qwen', place: { kind: 'MACHINE', id: 'm-nas', name: 'nas' }, state: 'FAILED', reason: 'checksum' }),
 ];
-

@@ -120,7 +120,7 @@ async fn h70_machine_requires_exact_identity_before_reading_any_workloads() {
 }
 
 #[tokio::test]
-async fn h70_machine_reports_readable_empty_volume_and_preserves_missing_usage() {
+async fn h70_machine_preserves_device_scoped_volume_name_and_missing_usage() {
     let hub = hub().await;
     seed(&hub);
     hub.answer_device("HostingMachineStorage", DEVICE, data(json!({"containerStorage": {
@@ -134,7 +134,10 @@ async fn h70_machine_reports_readable_empty_volume_and_preserves_missing_usage()
     assert_eq!(cli.code, 0, "{cli:?}");
     let storage: Value = cli.json()["storage"].clone();
     assert_eq!(storage["state"], "observed");
-    assert_eq!(storage["value"]["volumes"], json!({"rows": [], "total": 0}));
+    let volumes = &storage["value"]["volumes"];
+    assert_eq!(volumes["total"], 1);
+    assert_eq!(volumes["rows"][0]["name"], "atlas-data");
+    assert_eq!(volumes["rows"][0]["containerCount"], Value::Null);
     let usage = &storage["value"]["usage"];
     assert_eq!(usage.as_array().expect("usage rows").len(), 1);
     assert_eq!(usage[0]["type"], "Build Cache");
