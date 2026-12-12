@@ -8,7 +8,7 @@
   import type { RemovalStatus, RemovalSubmission, RemovalTarget } from './api';
   import type { RemovalPlan } from './plan';
   import RemovalImpact from './RemovalImpact.svelte';
-  import { confirmed, ended, removalMessage, uncertainRemoval } from './removal';
+  import { confirmed, ended, removalMessage, storageMessage, uncertainRemoval } from './removal';
 
   /** HSE-026 (task H59): Remove of an application says what goes and what stays; Anima removes only what it installed. */
   const { store, machineId, machineName, row }: { store: HostingStore; machineId: string; machineName: string; row: ApplicationRow } = $props();
@@ -155,7 +155,9 @@
         <Input bind:value={typed} autocomplete="off" spellcheck={false} disabled={sending} />
       </label>
     {:else}
+      {@const storage = storageMessage(status)}
       <p role="status">{removalMessage(status)}</p>
+      {#if storage !== null}<p class="note">{storage}</p>{/if}
       <p class="note">Removal ID <code>{status.id}</code></p>
       {#if status.deviceId !== machineId}<p class="note">Receipt machine <code>{status.deviceId}</code></p>{/if}
     {/if}

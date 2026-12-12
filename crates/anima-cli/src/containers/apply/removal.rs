@@ -93,12 +93,18 @@ fn record(value: &serde_json::Value) -> Table {
     for (key, label) in [
         ("containers", "Containers removed"),
         ("networks", "Networks removed"),
-        ("volumes", "Volumes deleted"),
+        ("volumes", "Reported volume count"),
         ("images", "Images removed"),
     ] {
         if let Some(count) = value["removed"][key]["count"].as_u64() {
             table.pair(label, count.to_string());
         }
+    }
+    if value["state"] == "done" && value["volumes"] == true {
+        table.pair(
+            "Storage evidence",
+            "Check the machine to confirm which named volumes and bind data remain.".to_owned(),
+        );
     }
     if value["reason"] == "not_at_machine" {
         table.pair(

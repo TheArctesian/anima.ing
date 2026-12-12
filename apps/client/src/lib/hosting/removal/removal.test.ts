@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RemovalStatus } from './api';
 import { observedMembers } from './plan';
-import { confirmed, ended, removalMessage, uncertainRemoval } from './removal';
+import { confirmed, ended, removalMessage, storageMessage, uncertainRemoval } from './removal';
 
 const status = (over: Partial<RemovalStatus>): RemovalStatus => ({
   id: 'r', applicationId: 'a', deviceId: 'd', state: 'queued', reason: null, volumes: false, images: false, removed: null, ...over,
@@ -35,9 +35,17 @@ describe('HSE-026: a removal says what it loses', () => {
   it('reports what the machine removed and each reason in words', () => {
     const removed = { containers: { count: 2 }, networks: { count: 1 }, volumes: { count: 2 }, images: null };
     expect(removalMessage(status({ state: 'done' }))).toContain('did not report');
-    expect(removalMessage(status({ state: 'done', removed }))).toBe('Removed 2 containers, 1 network, 2 volumes.');
+    expect(removalMessage(status({ state: 'done', removed }))).toBe('Removed 2 containers, 1 network.');
     expect(removalMessage(status({ state: 'refused', reason: 'not_at_machine' }))).toMatch(/The hub may delete volumes/);
     expect(ended(status({ state: 'refused' }))).toBe(true);
     expect(ended(status({ state: 'running' }))).toBe(false);
+  });
+
+  it('keeps retention and reported deletion counts distinct in a completed receipt', () => {
+    expect(storageMessage(status({ state: 'done' }))).toContain('retain-data option for managed volumes, bind data and retained copies');
+    expect(storageMessage(status({ state: 'done', volumes: true }))).toContain('returned no volume count');
+    const removed = { containers: { count: 2 }, networks: { count: 1 }, volumes: { count: 0 }, images: null };
+    expect(storageMessage(status({ state: 'done', volumes: true, removed }))).toContain('reported a volume count of 0');
+    expect(storageMessage(status({ state: 'failed', volumes: true, removed }))).toBeNull();
   });
 });

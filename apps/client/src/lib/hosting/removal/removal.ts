@@ -33,9 +33,18 @@ export function removalMessage(status: RemovalStatus): string {
 function removedMessage(removed: RemovalStatus['removed']): string {
   if (removed == null) return 'Removal completed. The machine did not report the removed resources.';
   const parts = [plural(removed.containers.count, 'container'), plural(removed.networks.count, 'network')];
-  if (removed.volumes != null) parts.push(plural(removed.volumes.count, 'volume'));
   if (removed.images != null) parts.push(plural(removed.images.count, 'image'));
   return `Removed ${parts.join(', ')}.`;
+}
+
+export function storageMessage(status: RemovalStatus): string | null {
+  if (status.state !== 'done') return null;
+  if (!status.volumes) return 'Removal used the retain-data option for managed volumes, bind data and retained copies.';
+  const count = status.removed?.volumes?.count;
+  const observed = count === undefined
+    ? 'The machine returned no volume count.'
+    : `The machine reported a volume count of ${String(count)}.`;
+  return `${observed} Check the machine to confirm which named volumes and bind data remain.`;
 }
 
 function failureMessage(reason: string | null | undefined): string {

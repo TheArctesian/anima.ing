@@ -31,7 +31,7 @@ function containers() {
   }));
 }
 
-async function prepare(page: Page, mode: Mode): Promise<string[]> {
+async function prepare(page: Page, mode: Mode, volumes: boolean): Promise<string[]> {
   await page.context().addInitScript((settings) => {
     for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
   }, storedSettings(mode));
@@ -61,16 +61,16 @@ async function prepare(page: Page, mode: Mode): Promise<string[]> {
     ] } } });
   });
   await onOperations(page, ['ContainerStorageRead'], () => { throw new Error('The plan must not infer ownership from Docker consumer names.'); });
-  await prepareReceipt(page, calls);
+  await prepareReceipt(page, calls, volumes);
   await hub.signIn();
   return calls;
 }
 
-async function prepareReceipt(page: Page, calls: string[]): Promise<void> {
-  const receipt = { id: RECEIPT, applicationId: APP, deviceId: DEVICE, reason: null, volumes: false, images: false };
+async function prepareReceipt(page: Page, calls: string[], volumes: boolean): Promise<void> {
+  const receipt = { id: RECEIPT, applicationId: APP, deviceId: DEVICE, reason: null, volumes, images: false };
   await onOperations(page, ['HostingQueueRemoval'], (route) => {
     const { variables } = route.request().postDataJSON() as { variables: unknown };
-    expect(variables).toEqual({ input: { applicationId: APP, volumes: false, images: false } });
+    expect(variables).toEqual({ input: { applicationId: APP, volumes, images: false } });
     calls.push('queue');
     return route.fulfill({ json: { data: { queueApplicationRemove: { ...receipt, state: 'queued', removed: null } } } });
   });
@@ -80,18 +80,19 @@ async function prepareReceipt(page: Page, calls: string[]): Promise<void> {
     const retry = calls.includes('status');
     calls.push('status');
     return route.fulfill({ json: { data: { applicationRemove: retry
-      ? { ...receipt, state: 'done', removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: null, images: null } }
+      ? { ...receipt, state: 'done', removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: volumes ? { count: 1 } : null, images: null } }
       : null,
     } } });
   });
 }
 
 for (const mode of modes) {
-  test(`H88 removal impact and receipt at ${mode.width}px (${mode.theme})`, async ({ page }) => {
+  const volumes = mode.width === 430;
+  test(`H88 / H107 removal impact and receipt at ${mode.width}px (${mode.theme})`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
-    const calls = await prepare(page, mode);
+    const calls = await prepare(page, mode, volumes);
     await page.goto(`${HUB_ORIGIN}/hosting`);
     const row = page.locator(`tr[data-selection-id="${APP}"]`);
     await row.getByRole('button', { name: 'Remove tracks' }).press('Enter');
@@ -101,7 +102,8 @@ for (const mode of modes) {
     await expect(dialog).toContainText('Exact purge ownership is unknown');
     await expect(dialog).toContainText('The Hub resolves the current machine when submission starts.');
     await expect(dialog).not.toContainText(CANARY);
-    await expect(dialog.getByRole('checkbox', { name: /also delete/i })).not.toBeChecked();
+    const volumeOption = dialog.getByRole('checkbox', { name: /also delete/i });
+    await expect(volumeOption).not.toBeChecked();
     await expect(dialog.getByRole('checkbox', { name: /also remove its images/i })).not.toBeChecked();
     const remove = dialog.getByRole('button', { name: 'Remove tracks', exact: true });
     await expect(remove).toHaveAttribute('aria-disabled', 'true');
@@ -112,12 +114,14 @@ for (const mode of modes) {
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-plan.png` });
 
+    if (volumes) await volumeOption.check();
     await dialog.getByRole('textbox', { name: 'Type tracks to remove it' }).fill('tracks');
     await remove.press('Enter');
     await expect(dialog.getByRole('status')).toContainText('Queued');
     await expect(dialog.getByRole('alert')).toContainText('The latest state of this receipt is unavailable.');
     await dialog.getByRole('button', { name: 'Check again' }).press('Enter');
     await expect(dialog.getByRole('status')).toContainText('Removed 2 containers, 1 network.');
+    await expect(dialog).toContainText(volumes ? 'reported a volume count of 1' : 'retain-data option for managed volumes');
     await expect(dialog).toContainText(RECEIPT);
     expect(calls).toEqual(['members', 'routes', 'queue', 'status', 'status']);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-receipt.png` });
