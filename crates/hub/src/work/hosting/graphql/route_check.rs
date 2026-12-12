@@ -1,6 +1,7 @@
 //! H111: prepare, review and follow one attempt to observe an exact route's DNS proof.
 
 mod attempt;
+mod review;
 mod store;
 mod view;
 
@@ -24,11 +25,12 @@ use crate::{
         },
         devices,
     },
-    ids::{DeviceId, OperatorId, RouteId, TokenId},
+    ids::{OperatorId, RouteId},
     work::routes::{self, Route, Settings, graphql::settings, scoped_dns::Check},
 };
 
 use self::{
+    review::{Reader, read},
     store::{Request, Requester},
     view::{HostingRouteCheckBlocker as Blocker, HostingRouteCheckRequest, Intent},
 };
@@ -137,86 +139,6 @@ async fn prepare(ctx: &Context<'_>, id: RouteId) -> Result<HostingRouteCheckRequ
     Ok(HostingRouteCheckRequest::new(request, now, blocker))
 }
 
-enum Reader<'a> {
-    Requester(TokenId),
-    Reviewer(&'a Identity),
-}
-
-async fn read(
-    ctx: &Context<'_>,
-    id: &ID,
-    (owner, reader): (OperatorId, Reader<'_>),
-) -> Result<Option<HostingRouteCheckRequest>> {
-    let Ok(id) = id.parse::<Uuid>() else {
-        return Ok(None);
-    };
-    let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-    lock_account(&mut tx, owner).await?;
-    let Some(target) = store::target(&mut tx, (owner, id))
-        .await
-        .map_err(internal)?
-    else {
-        return Ok(None);
-    };
-    let who = Requester {
-        operator: owner,
-        credential: target.credential,
-    };
-    if matches!(reader, Reader::Requester(credential) if credential != who.credential) {
-        return Ok(None);
-    }
-
-    let Some(origin) = store::credential(&mut tx, who).await.map_err(internal)? else {
-        return Ok(None);
-    };
-    let reviewer_expiry = if let Reader::Reviewer(identity) = reader {
-        let Some(expires) = store::reviewing(&mut tx, (owner, identity.hosting_requester()))
-            .await
-            .map_err(internal)?
-        else {
-            return Ok(None);
-        };
-        Some(expires)
-    } else {
-        None
-    };
-    let device_revision = match devices::lock_hosting_revision(&mut tx, target.device).await {
-        Ok(revision) => revision,
-        Err(devices::Error::NotFound(_)) => return Ok(None),
-        Err(error) => return Err(internal(error)),
-    };
-    let route = match routes::lock_route(&mut tx, target.route).await {
-        Ok(route) => route,
-        Err(routes::Error::NotFound) => return Ok(None),
-        Err(error) => return Err(internal(error)),
-    };
-    let now = clock(ctx)?.now();
-    if expiry(origin, reviewer_expiry).is_some_and(|at| at <= now) {
-        return Ok(None);
-    }
-    let Some(request) = store::read(&mut tx, who, id, now).await.map_err(internal)? else {
-        return Ok(None);
-    };
-    let pending = review_blocker(ctx, (&route, device_revision), (&request, target.device))?;
-    tx.commit().await.map_err(internal)?;
-    Ok(Some(HostingRouteCheckRequest::new(request, now, pending)))
-}
-
-fn review_blocker(
-    ctx: &Context<'_>,
-    (route, device_revision): (&Route, DateTime<Utc>),
-    (request, device): (&Request, DeviceId),
-) -> Result<Blocker> {
-    let settings = settings(ctx)?;
-    let dns = Check::allowed(config(ctx)?, &settings, &route.name);
-    let digest = fingerprint(ctx, &settings, (route, device_revision), dns.as_ref())?;
-    if route.device != device || request.fingerprint != digest {
-        Ok(Blocker::ReviewStale)
-    } else {
-        pending_blocker(ctx, dns.as_ref())
-    }
-}
-
 fn requester(ctx: &Context<'_>, root: &str) -> Result<Requester> {
     let identity = operator_only(ctx, root)?;
     let allowed = match identity.kind() {
@@ -269,10 +191,6 @@ async fn browser_expires(conn: &mut PgConnection, identity: &Identity) -> Result
         .await
         .map_err(internal)?
         .ok_or_else(unavailable)
-}
-
-fn expiry(origin: Option<DateTime<Utc>>, reviewer: Option<DateTime<Utc>>) -> Option<DateTime<Utc>> {
-    origin.into_iter().chain(reviewer).min()
 }
 
 fn fingerprint(

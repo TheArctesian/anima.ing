@@ -87,13 +87,7 @@ pub(super) async fn approve(
         tx.commit().await.map_err(internal)?;
         return Err(browser::factor_refusal(verified));
     }
-    let deadline = locked
-        .access_deadline
-        .min(locked.request.expires_at)
-        .min(locked.now + ATTEMPT_LIMIT);
-    if clock(ctx)?.now() >= deadline {
-        return Err(changed());
-    }
+    let deadline = attempt_deadline(ctx, &locked)?;
     let attempt = Attempt {
         id: Uuid::now_v7(),
         deadline,
@@ -109,6 +103,17 @@ pub(super) async fn approve(
     .map_err(internal)?;
     tx.commit().await.map_err(internal)?;
     run::execute(ctx, identity, &locked, attempt).await
+}
+
+fn attempt_deadline(ctx: &Context<'_>, locked: &Locked) -> Result<DateTime<Utc>> {
+    let deadline = locked
+        .access_deadline
+        .min(locked.request.expires_at)
+        .min(locked.now + ATTEMPT_LIMIT);
+    if clock(ctx)?.now() >= deadline {
+        return Err(changed());
+    }
+    Ok(deadline)
 }
 
 fn authorized_dns(ctx: &Context<'_>, locked: &Locked) -> Result<Check> {
