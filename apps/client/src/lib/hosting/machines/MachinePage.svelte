@@ -53,7 +53,7 @@
   <MachineReadiness {machine} {store} />
   <HourTiles {store} />
   {#key machine.id}<ComputePolicyPanel deviceId={machine.id} calls={policy} />{/key}
-    {#each sections as title (title)}
+  {#each sections as title (title)}
     <section aria-labelledby="machine-{title.toLowerCase()}">
       <h3 id="machine-{title.toLowerCase()}">{title}</h3>
       {#if title === 'Applications'}

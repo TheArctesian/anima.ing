@@ -38,12 +38,12 @@ export class MachinePageStore {
   machine = $state.raw<Machine | null>(null);
   /** When the machine last loaded, in milliseconds since the epoch. */
   readAt = $state<number | null>(null);
-  metricsStatus = $state<ReadStatus>('idle');
-  metricsProblem = $state('');
-  metricsRange = $state<MetricRange>('HOUR');
   targets = $state.raw<HubResult<readonly ApplyTarget[]> | null>(null);
   tools = $state.raw<HubResult<ToolProbe | null> | null>(null);
   dockerSetupProblem = $derived(setupProblem(this.machine?.setup));
+  metricsStatus = $state<ReadStatus>('idle');
+  metricsProblem = $state('');
+  metricsRange = $state<MetricRange>('HOUR');
   tiles = $state.raw<readonly HourTile[]>([]);
   additional = $state.raw<readonly HourTile[]>([]);
   span = $state.raw<TimeWindow>({ start: 0, end: 0 });

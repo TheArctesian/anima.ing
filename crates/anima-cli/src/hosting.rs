@@ -8,8 +8,9 @@ use std::time::Duration;
 use serde::Serialize;
 
 use documents::{
-    HostingCapabilities, HostingCatalogueRevision, HostingPrepare, HostingStatus,
-    hosting_capabilities, hosting_catalogue_revision, hosting_prepare, hosting_status,
+    HostingCapabilities, HostingCatalogueRevision, HostingInstallApply, HostingPrepare,
+    HostingStatus, hosting_capabilities, hosting_catalogue_revision, hosting_install_apply,
+    hosting_prepare, hosting_status,
 };
 
 use crate::{
@@ -45,7 +46,7 @@ pub enum HostingCommand {
         /// The request ID returned by Hosting request.
         id: String,
     },
-    /// Repeat the authorized status read until the request changes state or reaches the limit.
+    /// Follow the authorized request and its install until completion or the check limit.
     Watch {
         /// The request ID returned by Hosting request.
         id: String,
@@ -77,7 +78,7 @@ impl HostingCommand {
             Self::Status { id } => output.data(&status(&hub, &id).await?, status_table),
             Self::Watch { id, checks } => {
                 let result = watch(&hub, &id, checks).await?;
-                output.data(&result, |watch| status_table(&watch.request))
+                output.data(&result, watch_table)
             }
         }
     }
@@ -142,8 +143,26 @@ pub(crate) async fn status(hub: &Hub, id: &str) -> Result<Status, Failure> {
 #[derive(Serialize)]
 pub(crate) struct WatchResult {
     request: Status,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    install: Option<InstallProgress>,
     terminal: bool,
     checks: u16,
+}
+
+#[derive(Serialize)]
+struct InstallProgress {
+    operation_id: String,
+    observation: Observation,
+    state: Option<&'static str>,
+    failure: Option<&'static str>,
+    observed_health: Option<&'static str>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Observation {
+    Observed,
+    Unavailable,
 }
 
 pub(crate) async fn watch(hub: &Hub, id: &str, limit: u16) -> Result<WatchResult, Failure> {
@@ -156,10 +175,63 @@ pub(crate) async fn watch(hub: &Hub, id: &str, limit: u16) -> Result<WatchResult
         checks += 1;
     }
     let terminal = terminal(&request);
+    let install = install_progress(hub, &request).await;
     Ok(WatchResult {
         request,
+        install,
         terminal,
         checks,
+    })
+}
+
+async fn install_progress(hub: &Hub, request: &Status) -> Option<InstallProgress> {
+    let (Some(job), Some(application)) = (&request.job_id, &request.application_id) else {
+        return None;
+    };
+    let result = hub
+        .run::<HostingInstallApply>(hosting_install_apply::Variables { id: job.clone() })
+        .await;
+    let apply = result.ok().and_then(|data| data.application_apply);
+    let apply = apply.filter(|apply| {
+        apply.id == *job
+            && apply.application_id == *application
+            && apply.device_id == request.device_id
+    });
+    let state = apply.as_ref().and_then(|apply| {
+        [
+            "queued",
+            "claimed",
+            "preparing",
+            "running",
+            "finishing",
+            "done",
+            "failed",
+            "stopped",
+        ]
+        .into_iter()
+        .find(|state| *state == apply.state)
+    });
+    let observed_health = apply.as_ref().and_then(|apply| {
+        let health = apply.health.as_deref()?;
+        ["healthy", "unhealthy", "no_check", "not_waited", "unknown"]
+            .into_iter()
+            .find(|value| *value == health)
+    });
+    let failure = match state {
+        Some("failed") => Some("apply_failed"),
+        Some("stopped") => Some("apply_stopped"),
+        _ => None,
+    };
+    Some(InstallProgress {
+        operation_id: job.clone(),
+        observation: if apply.is_some() {
+            Observation::Observed
+        } else {
+            Observation::Unavailable
+        },
+        state,
+        failure,
+        observed_health,
     })
 }
 
@@ -224,6 +296,31 @@ fn status_table(item: &Status) -> Table {
     }
     if let Some(application) = &item.application_id {
         table.pair("Application", application.as_str());
+    }
+    table
+}
+
+fn watch_table(watch: &WatchResult) -> Table {
+    let mut table = status_table(&watch.request);
+    if let Some(install) = &watch.install {
+        table.pair("Apply state", install.state.unwrap_or("Unavailable"));
+        table.pair(
+            "Observed health",
+            install.observed_health.unwrap_or("Unavailable"),
+        );
+        if let Some(failure) = install.failure {
+            table.pair("Failure", failure);
+            table.pair(
+                "Next step",
+                "Review the failed operation before preparing a new install.",
+            );
+        }
+    }
+    if !watch.terminal {
+        table.pair(
+            "Follow",
+            "Run this watch again with the same request ID to resume.",
+        );
     }
     table
 }
