@@ -140,7 +140,7 @@ fn assert_summary_requests(hub: &FakeHub) {
     let queries: Vec<_> = hub
         .seen()
         .into_iter()
-        .filter(|call| call.operation != "Me")
+        .filter(|call| !matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
         .collect();
     assert_eq!(queries.len(), 2);
     for call in queries {
