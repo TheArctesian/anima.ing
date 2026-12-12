@@ -103,12 +103,10 @@ pub(super) async fn receive(
         };
     };
     let ordinary_report = if matches!(private, PrivateReport::Absent) {
-        let Some(report) = existing(&service, ordinary, holder.device).await? else {
+        let mode = (holder.device, configuration_member);
+        let Some(report) = existing(&service, ordinary, mode).await? else {
             return Ok(None);
         };
-        if configuration_member {
-            return Err(refused(RefusalCode::Malformed));
-        }
         Some(report)
     } else {
         None
@@ -156,7 +154,7 @@ pub(super) async fn receive(
 async fn existing(
     service: &FollowRegistry,
     ordinary: &Value,
-    device: crate::ids::DeviceId,
+    (device, configuration_member): (crate::ids::DeviceId, bool),
 ) -> Result<Option<WorkReport>, Stop> {
     let Ok(report) = WorkReport::deserialize(ordinary) else {
         return Ok(None);
@@ -165,6 +163,9 @@ async fn existing(
         .has_receipt(report.id, device)
         .await
         .map_err(|error| failed(error.into()))?;
+    if found && configuration_member {
+        return Err(Stop::Refused(RefusalCode::Malformed, Some(device)));
+    }
     Ok(found.then_some(report))
 }
 

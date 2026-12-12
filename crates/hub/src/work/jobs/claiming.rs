@@ -64,13 +64,9 @@ pub(crate) async fn claim_in(
     let machine = record_offer(conn, bus, (device, name, claim), now).await?;
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
+    let hosting_offer = (&machine, slots.mutation, claim, dispatch.configuration_v1);
     if hosting::can_take(claim)
-        && let Some(host) = hosting::claim_next(
-            conn,
-            (&machine, slots.mutation, claim, dispatch.configuration_v1),
-            (client, now),
-        )
-        .await?
+        && let Some(host) = hosting::claim_next(conn, hosting_offer, (client, now)).await?
     {
         return Ok(host);
     }
