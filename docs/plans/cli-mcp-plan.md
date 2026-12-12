@@ -578,6 +578,11 @@ The model key (L1-9, [model-request Section 3.1](../../contracts/compute/model-r
 `anima_container_list` (read, tool set `devices`) gives the Docker containers of one device
 (HOST-001, R-149). No tool returns the log of a container: a log can hold a secret (MCP-004), so
 `containerLog` is closed to every API key and only `anima containers logs` reads it.
+`anima containers list --usage` and `anima_container_list` with `usage: true` give the latest
+CPU and memory observation and sample time for each row of the exact device inventory (HOST-018,
+R-820). This view returns only container ID, name and the typed observation. A null observation
+means there is no current sample for that row. A present observation can omit CPU or the memory
+limit. The ordinary inventory response stays the same.
 `anima_container_storage` and `anima_container_networks` (read, tool set `devices`) give the images,
 the volumes and the networks of one device (HOST-020, R-150); `anima_container_list` also gives the
 one state of each Compose project (HOST-019) and where Compose found the project (R-211, task H15;
