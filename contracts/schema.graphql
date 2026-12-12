@@ -5778,11 +5778,11 @@ type Query {
 type Mutation {
   "Prepare an exact manual ingress proposal from the Hub's configuration."
   prepareHostingDomainIngress(input: HostingDomainIngressInput!): HostingIngressProposal!
-  "Record the exact manual ingress guidance approved by the Hub browser operator."
+  "Record the exact manual ingress guidance approved by the Hub browser operator, never an API key."
   selectHostingDomainIngress(input: HostingDomainIngressSelection!): HostingIngressProposal!
   "Prepare a manual domain connection for browser review."
   prepareHostingDomainConnection(input: HostingDomainInput!): HostingDomainConnection!
-  "The signed-in browser operator selects the exact zone. DNS proof remains pending."
+  "The signed-in browser operator selects the exact zone, never an API key. DNS proof remains pending."
   selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!

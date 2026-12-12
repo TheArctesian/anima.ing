@@ -150,7 +150,7 @@ impl Mutation {
         Ok(HostingDomainConnection::new(row, now))
     }
 
-    /// The signed-in browser operator selects the exact zone. DNS proof remains pending.
+    /// The signed-in browser operator selects the exact zone, never an API key. DNS proof remains pending.
     #[graphql(guard = "Authenticated")]
     async fn select_hosting_domain_zone(
         &self,
