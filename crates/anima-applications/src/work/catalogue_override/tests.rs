@@ -53,9 +53,6 @@ fn h75_disposable_launch_checks_the_final_file_and_starts_exactly_once() {
 
 #[test]
 fn h75_disposable_launch_does_not_start_on_unconfirmed_identity_or_retry_ambiguous_effects() {
-    let compose = compose();
-    let env = b"CARD_DEBUG=true\n";
-    let approval = approved(&compose, env);
     for (change, refusal, last) in [
         (Change::Collision, Refusal::HostPortInUse, "observe"),
         (Change::LateCollision, Refusal::HostPortInUse, "observe"),
@@ -97,31 +94,38 @@ fn h75_disposable_launch_does_not_start_on_unconfirmed_identity_or_retry_ambiguo
             "start-by-id",
         ),
     ] {
-        let mut proof = Admission::default();
-        let mut engine = Engine::with(change);
-        let started = Instant::now();
-        proof
-            .check(&mut engine, target(), (ADMISSION, started))
-            .unwrap();
-        let lease = started + Duration::from_secs(90);
-        let result = proof.apply(
+        assert_launch_refusal(change, refusal, last);
+    }
+}
+
+fn assert_launch_refusal(change: Change, refusal: Refusal, last: &str) {
+    let compose = compose();
+    let env = b"CARD_DEBUG=true\n";
+    let approval = approved(&compose, env);
+    let mut proof = Admission::default();
+    let mut engine = Engine::with(change);
+    let started = Instant::now();
+    proof
+        .check(&mut engine, target(), (ADMISSION, started))
+        .unwrap();
+    let lease = started + Duration::from_secs(90);
+    let result = proof.apply(
+        &mut engine,
+        (&approval, files(&compose, env)),
+        (ATTEMPT, lease),
+    );
+    assert_eq!(result, Err(refusal), "{change:?}");
+    assert_eq!(engine.trace.last(), Some(&last), "{change:?}");
+    assert_eq!(engine.started_ids, [] as [String; 0]);
+    if engine.trace.contains(&"record") {
+        let steps = engine.trace.len();
+        let retry = proof.apply(
             &mut engine,
             (&approval, files(&compose, env)),
             (ATTEMPT, lease),
         );
-        assert_eq!(result, Err(refusal), "{change:?}");
-        assert_eq!(engine.trace.last(), Some(&last), "{change:?}");
-        assert!(engine.started_ids.is_empty());
-        if engine.trace.contains(&"record") {
-            let steps = engine.trace.len();
-            let retry = proof.apply(
-                &mut engine,
-                (&approval, files(&compose, env)),
-                (ATTEMPT, lease),
-            );
-            assert_eq!(retry, Err(Refusal::CheckExpired));
-            assert_eq!(engine.trace.len(), steps);
-        }
+        assert_eq!(retry, Err(Refusal::CheckExpired));
+        assert_eq!(engine.trace.len(), steps);
     }
 }
 
