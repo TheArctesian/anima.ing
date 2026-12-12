@@ -212,7 +212,7 @@ fn words(text: &str) -> Vec<String> {
 #[test]
 fn a_fresh_workspace_is_supervised_and_shares_only_its_own_conversations() {
     let m = machine();
-    let mut config = crate::config::Config {
+    let config = crate::config::Config {
         device: uuid::Uuid::now_v7(),
         device_name: "test".into(),
         hub: crate::config::origin::Origin::default_hub(),
@@ -236,6 +236,18 @@ fn a_fresh_workspace_is_supervised_and_shares_only_its_own_conversations() {
         &targets[0].folder,
         chrono::Utc::now() + chrono::TimeDelta::seconds(1)
     ));
+}
+
+#[test]
+fn workspace_grant_ends_when_sharing_or_the_enrollment_changes() {
+    let m = machine();
+    let mut config = crate::config::Config {
+        device: uuid::Uuid::now_v7(),
+        device_name: "test".into(),
+        hub: crate::config::origin::Origin::default_hub(),
+    };
+    m.home.write_config(&config).unwrap();
+    assert!(first_workspace(&m.home, &m.user).unwrap());
     let sync = "thread-sync.json";
     let bytes = std::fs::read(m.home.dir().join(sync)).unwrap();
     let mut value: Value = serde_json::from_slice(&bytes).unwrap();
