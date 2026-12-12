@@ -9,7 +9,7 @@ import { CopiesStore } from '$lib/model-copies/store.svelte';
 import type { HostingCalls, Machine } from '../api';
 import { VolumeStore } from '../storage/store.svelte';
 import { HostingStore, type ReadStatus } from '../store.svelte';
-import { hourSpan, hourTiles, type HourTile } from './hour';
+import { metricSpan, metricTiles, type HourTile } from './hour';
 import type { TimeWindow } from '$lib/charts/scales';
 
 /** What the page of one machine asks of the hub: the calls of the sections of Hosting, and the metrics of the device page. */
@@ -25,8 +25,8 @@ export interface MachinePageCalls {
 export const NOT_A_MACHINE = 'This device is not a machine that can host: it is not in the hub, or its SSH is off.';
 
 /**
- * HSE-018: the Hosting page of one machine. The machine comes from the list of Machines; its tiles from the last hour of
- * its device metrics; its applications, models, volumes and routes from the stores of their sections, narrowed to it.
+ * HSE-018: the Hosting page of one machine. The machine comes from the list of Machines; its charts from
+ * its selected device metrics range; its applications, models, volumes and routes from the stores of their sections, narrowed to it.
  */
 export class MachinePageStore {
   status = $state<ReadStatus>('idle');
@@ -34,9 +34,11 @@ export class MachinePageStore {
   machine = $state.raw<Machine | null>(null);
   /** When the machine last loaded, in milliseconds since the epoch. */
   readAt = $state<number | null>(null);
-  hourStatus = $state<ReadStatus>('idle');
-  hourProblem = $state('');
+  metricsStatus = $state<ReadStatus>('idle');
+  metricsProblem = $state('');
+  metricsRange = $state<MetricRange>('HOUR');
   tiles = $state.raw<readonly HourTile[]>([]);
+  additional = $state.raw<readonly HourTile[]>([]);
   span = $state.raw<TimeWindow>({ start: 0, end: 0 });
 
   readonly applications: HostingStore;
@@ -47,6 +49,7 @@ export class MachinePageStore {
   readonly catalogue: CatalogueStore;
 
   #generation = 0;
+  #metricsGeneration = 0;
 
   constructor(
     readonly id: string,
@@ -71,7 +74,7 @@ export class MachinePageStore {
     this.catalogue = new CatalogueStore(calls.catalogue);
   }
 
-  /** Reads the machine, then its hour and its sections at the same time. An answer to an earlier read is dropped. */
+  /** Reads the machine, then its metrics and its sections at the same time. An answer to an earlier read is dropped. */
   async load(): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
@@ -88,22 +91,27 @@ export class MachinePageStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();
-    await Promise.all([this.#readHour(generation), this.applications.load(), this.volumes.load(), this.models.load(), this.routes.load()]);
+    await Promise.all([this.readMetrics(this.metricsRange), this.applications.load(), this.volumes.load(), this.models.load(), this.routes.load()]);
   }
 
-  async #readHour(generation: number): Promise<void> {
-    this.hourStatus = 'loading';
-    const result = await this.calls.metrics.series(this.id, 'HOUR');
-    if (generation !== this.#generation) return;
+  async readMetrics(range: MetricRange): Promise<void> {
+    const machineRead = this.#generation;
+    const generation = ++this.#metricsGeneration;
+    this.metricsRange = range;
+    this.metricsStatus = 'loading';
+    const result = await this.calls.metrics.series(this.id, range);
+    if (generation !== this.#metricsGeneration || machineRead !== this.#generation) return;
     if (!result.ok) {
-      this.hourProblem = result.error.message;
-      this.hourStatus = 'failed';
+      this.metricsProblem = result.error.message;
+      this.metricsStatus = 'failed';
       return;
     }
-    this.tiles = result.value === null ? [] : hourTiles(result.value);
-    this.span = hourSpan(this.tiles, this.clock());
-    this.hourProblem = '';
-    this.hourStatus = 'ready';
+    const { primary, additional } = result.value === null ? { primary: [], additional: [] } : metricTiles(result.value);
+    this.tiles = primary;
+    this.additional = additional;
+    this.span = metricSpan([...primary, ...additional], range, this.clock());
+    this.metricsProblem = '';
+    this.metricsStatus = 'ready';
   }
 }
 

@@ -1,37 +1,117 @@
 <script lang="ts">
   import LineChart from '$lib/charts/LineChart.svelte';
+  import Segmented from '$lib/forms/segmented/Segmented.svelte';
+  import type { MetricRange } from '$lib/metrics/api';
+  import { RANGES, rangeBucketSeconds, rangeGap } from '$lib/metrics/ranges';
   import ErrorState from '$lib/states/ErrorState.svelte';
-  import { rangeGap } from '$lib/metrics/ranges';
+  import LoadingState from '$lib/states/LoadingState.svelte';
+  import type { HourTile } from './hour';
   import type { MachinePageStore } from './page.svelte';
 
-  /**
-   * HSE-018: processor, memory, disk and VRAM now, each with the line of its last hour and the peak of that hour, from the
-   * device metrics as the device page draws them. A machine with no metrics says so; the device page says how to turn them on.
-   */
   const { store }: { store: MachinePageStore } = $props();
+  const options = RANGES.map(({ range, label }) => ({ value: range, label }));
+  const phrase = $derived(RANGES.find(({ range }) => range === store.metricsRange)?.phrase ?? 'selected period');
+  const minutes = $derived(rangeBucketSeconds(store.metricsRange) / 60);
+  const hasDisk = $derived([...store.tiles, ...store.additional].some(({ chart }) => chart.key.startsWith('disk:')));
+  const hasPower = $derived(store.additional.some(({ chart }) => chart.key.startsWith('GPU_POWER_W:')));
+
+  function read(range: MetricRange = store.metricsRange): void {
+    void store.readMetrics(range);
+  }
 </script>
 
-{#if store.hourStatus === 'failed'}
-  <ErrorState message={store.hourProblem} onRetry={() => void store.load()} />
-{:else if store.hourStatus === 'ready' && store.tiles.length === 0}
-  <p class="note">No metrics in the last hour. The device page says how to turn them on.</p>
-{:else}
-  <ul class="tiles" aria-label="The last hour" aria-busy={store.hourStatus !== 'ready'}>
-    {#each store.tiles as tile (tile.chart.key)}
+{#snippet charts(tiles: readonly HourTile[], label: string)}
+  <ul class="tiles" aria-label={label}>
+    {#each tiles as tile (tile.chart.key)}
       <li class="tile">
         <span class="title">{tile.title}</span>
-        <b>{tile.now ?? 'No sample'}</b>
-        <LineChart quiet timeAxis={false} title={`${tile.title}, last hour`} gap={rangeGap('HOUR')} series={tile.chart.series} span={store.span} axis={tile.chart.axis} format={tile.chart.format} threshold={tile.chart.threshold} />
-        <span class="peak">{tile.peak === null ? 'No sample in the last hour' : `Peak in the last hour · ${tile.peak}`}</span>
+        {#if tile.chart.series.length === 1}<b>{tile.now ?? 'No sample'}</b>{/if}
+        <LineChart quiet={tile.chart.series.length === 1} timeAxis={store.metricsRange !== 'HOUR'} title={`${tile.title}, ${phrase}`} gap={rangeGap(store.metricsRange)} series={tile.chart.series} span={store.span} axis={tile.chart.axis} format={tile.chart.format} threshold={tile.chart.threshold} />
+        {#if tile.chart.series.length === 1}
+          <span class="peak">{tile.peak === null ? `No sample in the ${phrase}` : `Peak in the ${phrase} · ${tile.peak}`}</span>
+        {/if}
       </li>
     {/each}
   </ul>
-{/if}
+{/snippet}
+
+<section class="metrics" aria-labelledby="hosting-machine-metrics">
+  <header>
+    <div>
+      <h3 id="hosting-machine-metrics">Resource metrics</h3>
+      <p class="note">{minutes}-minute buckets</p>
+    </div>
+    <Segmented label="Metric range" size="sm" {options} value={store.metricsRange} onchange={read} />
+  </header>
+  {#if store.metricsStatus === 'failed'}
+    <ErrorState message={store.metricsProblem} onRetry={() => read()} />
+  {:else if store.metricsStatus !== 'ready'}
+    <LoadingState label="Reading resource metrics" />
+  {:else if store.tiles.length === 0 && store.additional.length === 0}
+    <p class="note">No metrics in the {phrase}. The device page says how to turn them on.</p>
+  {:else}
+    {#if store.tiles.length > 0}{@render charts(store.tiles, `The ${phrase}`)}{/if}
+    {#if !hasDisk || !hasPower}
+      <div class="empty">
+        {#if !hasDisk}<span>Disk usage unavailable</span>{/if}
+        {#if !hasPower}<span>GPU power unavailable</span>{/if}
+      </div>
+    {/if}
+    {#if store.additional.length > 0}
+      {#if store.tiles.length === 0}
+        {@render charts(store.additional, 'Other resource measurements')}
+      {:else}
+        <details>
+          <summary>More measurements</summary>
+          {@render charts(store.additional, 'Other resource measurements')}
+        </details>
+      {/if}
+    {/if}
+  {/if}
+</section>
 
 <style>
+  .metrics {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  header,
+  .empty {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    align-items: center;
+  }
+
+  header {
+    justify-content: space-between;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: var(--text-md);
+  }
+
+  .empty {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  summary {
+    cursor: pointer;
+    width: fit-content;
+    color: var(--accent);
+    font-size: var(--text-sm);
+  }
+
+  details .tiles {
+    margin-block-start: var(--space-3);
+  }
+
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-16) * 3), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3)), 1fr));
     gap: var(--space-3);
     margin: 0;
     padding: 0;

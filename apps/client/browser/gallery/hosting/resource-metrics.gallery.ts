@@ -1,0 +1,69 @@
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../shots';
+import { onOperations } from '../steps';
+import { installDesktopShell } from '../threads/desktop-shell';
+import { EVERY_STATE } from '../threads/scenario';
+
+const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h67/', import.meta.url));
+const MACHINE = '0190a000-0000-7000-8012-000000000004';
+const GPU = { index: 0, name: 'RTX 4090', vendor: 'NVIDIA', hasVram: true };
+
+function deviceMetrics(range: string) {
+  const last = Date.now();
+  const minute = range === 'WEEK' ? 60 : range === 'DAY' ? 10 : 1;
+  const points = (values: readonly number[]) => values.map((value, index) => ({
+    at: new Date(last - minute * (values.length - 1 - index) * 60_000).toISOString(), value, min: value, max: value,
+  }));
+  return { id: MACHINE, metricsSource: 'DAEMON', readings: null, storage: { drives: [] }, gpus: [GPU], batteries: [], metrics: [
+    { kind: 'CPU_PERCENT', label: '', gpuIndex: null, points: points([16, 23, 28, 19, 42, 37, 28, 49, 37, 23]) },
+    { kind: 'MEMORY_PERCENT', label: '', gpuIndex: null, points: points([32, 34, 33, 36, 41, 41, 41, 46, 44, 39]) },
+    { kind: 'VRAM_PERCENT', label: GPU.name, gpuIndex: 0, points: points([60, 40, 45, 67, 61, 56, 78, 84, 80, 82]) },
+    { kind: 'NETWORK_IN_BPS', label: 'eth0', gpuIndex: null, points: points([4_200, 5_100, 8_500, 7_450, 5_100]) },
+    { kind: 'GPU_POWER_W', label: GPU.name, gpuIndex: 0, points: points([150, 168, 192, 171, 146]) },
+  ] };
+}
+
+for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includes(mode.width))) {
+  test.describe(`resource-metrics-${chosen.folder}`, () => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
+    test.use({ viewport: { width: chosen.width, height: HEIGHT }, colorScheme: chosen.theme });
+    test.beforeAll(() => mkdirSync(FOLDER, { recursive: true }));
+
+    test('H67 selects a period and reveals series for the same machine', async ({ page }) => {
+      await page.context().addInitScript((settings) => {
+        for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+      }, storedSettings(chosen));
+      await installDesktopShell(page.context(), EVERY_STATE);
+      const hub = await installSyntheticHub(page.context());
+      const ranges: string[] = [];
+      await onOperations(page, ['DeviceMetrics'], (route) => {
+        const { variables } = route.request().postDataJSON() as { variables: { id: string; range: string } };
+        expect(variables.id).toBe(MACHINE);
+        ranges.push(variables.range);
+        return route.fulfill({ json: { data: { device: deviceMetrics(variables.range) } } });
+      });
+      await hub.signIn();
+      await page.goto(`${HUB_ORIGIN}/hosting/machines/${MACHINE}`);
+      const panel = page.getByRole('region', { name: 'Resource metrics' });
+      await expect(panel.getByRole('list', { name: 'The last hour' })).toBeVisible();
+      await panel.getByRole('radio', { name: '1 hour' }).press('ArrowRight');
+      await expect(panel.getByRole('radio', { name: '24 hours' })).toHaveAttribute('aria-checked', 'true');
+      await expect(panel.getByText('10-minute buckets')).toBeVisible();
+      await expect(panel.getByRole('list', { name: 'The last 24 hours' })).toBeVisible();
+      await expect(panel.getByText('Disk usage unavailable')).toBeVisible();
+      await expect(panel.getByText('GPU power unavailable')).toHaveCount(0);
+      await panel.getByText('More measurements').click();
+      await expect(panel.getByText('Network eth0', { exact: true })).toBeVisible();
+      await expect(panel.getByText('146 W', { exact: true })).toBeVisible();
+      expect(ranges).toEqual(['HOUR', 'DAY']);
+      expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      await panel.getByRole('radio', { name: '24 hours' }).scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `${FOLDER}${chosen.folder}.png`, animations: 'disabled' });
+    });
+  });
+}
