@@ -37,7 +37,7 @@
 <Modal open solid title="Ports and networks" {onClose} returnTo={() => opener}>
   <div class="heading">
     <b>{container.name} on {machineName}</b>
-    <code>{container.id}</code>
+    <span class="muted identity">Container ID <code>{container.id}</code></span>
   </div>
   <section aria-label="Image" class="facts">
     <h3>Image</h3>
@@ -71,7 +71,8 @@
 <style>
   .heading,
   .facts { display: grid; gap: var(--space-2); min-inline-size: 0; }
-  .heading code, .muted { color: var(--text-secondary); }
+  .muted { color: var(--text-secondary); }
+  .identity { display: grid; font-size: var(--text-sm); }
   h3, p, ul { margin: 0; }
   h3 { font-size: var(--text-sm); font-weight: var(--weight-medium); }
   ul { display: grid; gap: var(--space-2); padding: 0; list-style: none; }
