@@ -37,6 +37,16 @@ function containers(id: string | undefined): object {
   return data({ containers: rows });
 }
 
+const responses: Readonly<Record<string, object>> = {
+  HostingApplyTargets: data({ applicationApplyTargets: targets }),
+  HostingMachineTools: data({ capabilities }),
+  ContainerStorage: data({ containerStorage: { images: [], volumes: [], usage: [] } }),
+  HostingApplies: data({ applicationApplies: [] }),
+  HostingModelCopies: data({ modelCopies: [] }),
+  DeviceMetrics: data({ device: null }),
+  ApplicationRoutes: data({ applicationRoutes: [], devices: { edges: [] } }),
+};
+
 async function attach(page: Page): Promise<string[]> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
@@ -44,7 +54,13 @@ async function attach(page: Page): Promise<string[]> {
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
     const request = route.request().postDataJSON() as { query: string; variables?: { deviceId?: string; diagnose?: boolean } };
     const op = getOperationAST(parse(request.query));
-    switch (op?.name?.value) {
+    const name = op?.name?.value ?? '';
+    const response = responses[name];
+    if (response !== undefined) {
+      await route.fulfill({ json: response });
+      return;
+    }
+    switch (name) {
       case 'HostingMachines':
         expect(request.variables?.diagnose).toBe(true);
         await route.fulfill({ json: data({ devices: { edges: machines.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } }) });
@@ -52,27 +68,6 @@ async function attach(page: Page): Promise<string[]> {
       case 'Containers':
         reads.push(request.variables?.deviceId ?? 'unknown');
         await route.fulfill({ json: containers(request.variables?.deviceId) });
-        return;
-      case 'HostingApplyTargets':
-        await route.fulfill({ json: data({ applicationApplyTargets: targets }) });
-        return;
-      case 'HostingMachineTools':
-        await route.fulfill({ json: data({ capabilities }) });
-        return;
-      case 'ContainerStorage':
-        await route.fulfill({ json: data({ containerStorage: { images: [], volumes: [], usage: [] } }) });
-        return;
-      case 'HostingApplies':
-        await route.fulfill({ json: data({ applicationApplies: [] }) });
-        return;
-      case 'HostingModelCopies':
-        await route.fulfill({ json: data({ modelCopies: [] }) });
-        return;
-      case 'DeviceMetrics':
-        await route.fulfill({ json: data({ device: null }) });
-        return;
-      case 'ApplicationRoutes':
-        await route.fulfill({ json: data({ applicationRoutes: [], devices: { edges: [] } }) });
         return;
       default:
         expect(op?.operation).not.toBe('mutation');
@@ -100,6 +95,11 @@ for (const mode of modes) {
     expect(reads.toSorted()).toEqual(machines.filter((device) => device.ssh.enabled && device.ssh.credentialStored).map((device) => device.id).toSorted());
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
+    const atlasReadiness = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) }).getByText('Docker readable');
+    expect(await atlasReadiness.evaluate((node) => {
+      const tablePanel = node.closest('.fleet');
+      return tablePanel !== null && node.getBoundingClientRect().right <= tablePanel.getBoundingClientRect().right;
+    })).toBe(true);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fleet.png` });
 
     reads.length = 0;

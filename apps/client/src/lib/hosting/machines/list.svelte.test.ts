@@ -46,31 +46,31 @@ it('HSE-016: lists each device by name, with the status words of the Devices pag
 it('HSE-017: each machine has the meters of the Devices list, its numbers of applications, models and volumes, and the age of its last reading', async () => {
   await open();
   const pop = cells(2);
-  const meters = [...(pop[2]?.querySelectorAll('[role="meter"]') ?? [])].map((meter) => meter.getAttribute('aria-valuenow'));
+  const meters = [...(pop[3]?.querySelectorAll('[role="meter"]') ?? [])].map((meter) => meter.getAttribute('aria-valuenow'));
   expect(meters).toEqual(['12', '40', '91']);
   // immich is one application of two containers, and watchtower one alone; two copies of models; three volumes.
-  expect(words(2).slice(3, 7)).toEqual(['2', '2', '3', '30 s ago']);
-  expect(words(1).slice(3, 6)).toEqual(['1', '1', '1']);
-  expect(cells(1)[6]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
-  expect(words(1)[6]).toContain('Stale metrics');
-  expect([...document.querySelectorAll('thead th')].map((head) => head.textContent.trim())).toEqual(['Machine', 'Status', 'Load', 'Applications', 'Models', 'Volumes', 'Latest reading', 'Hosting readiness']);
+  expect(words(2).slice(4, 8)).toEqual(['2', '2', '3', '30 s ago']);
+  expect(words(1).slice(4, 7)).toEqual(['1', '1', '1']);
+  expect(cells(1)[7]?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
+  expect(words(1)[7]).toContain('Stale metrics');
+  expect([...document.querySelectorAll('thead th')].map((head) => head.textContent.trim())).toEqual(['Machine', 'Status', 'Hosting readiness', 'Load', 'Applications', 'Models', 'Volumes', 'Latest reading']);
 });
 
 it('HSE-017: a machine that is down is not asked through SSH; its numbers say Not read and why, and its models are still counted', async () => {
   await open();
-  expect(words(0).slice(2, 6)).toEqual(['Waiting for metrics', 'Not read', '0', 'Not read']);
-  expect(words(0)[6]).toContain('No recent reading');
-  expect(words(0)[6]).toContain('Stale metrics');
-  expect(cells(0)[6]?.querySelector('time')).toBeNull();
-  expect(cells(0)[3]?.getAttribute('title')).toBe('The machine is offline, so the hub cannot read it.');
+  expect(words(0).slice(3, 7)).toEqual(['Waiting for metrics', 'Not read', '0', 'Not read']);
+  expect(words(0)[7]).toContain('No recent reading');
+  expect(words(0)[7]).toContain('Stale metrics');
+  expect(cells(0)[7]?.querySelector('time')).toBeNull();
+  expect(cells(0)[4]?.getAttribute('title')).toBe('The machine is offline, so the hub cannot read it.');
   expect(calls.containersAsked).not.toContain('m-mini');
 });
 
 it('HSE-017: a machine whose Docker does not answer gives the words of the hub on its numbers', async () => {
   calls.failing['m-nas'] = 'Docker was not read: the device cannot be reached over SSH.';
   await open();
-  expect(words(1).slice(3, 6)).toEqual(['Not read', '1', 'Not read']);
-  expect(cells(1)[5]?.getAttribute('title')).toBe('Docker was not read: the device cannot be reached over SSH.');
+  expect(words(1).slice(4, 7)).toEqual(['Not read', '1', 'Not read']);
+  expect(cells(1)[6]?.getAttribute('title')).toBe('Docker was not read: the device cannot be reached over SSH.');
 });
 
 it('HSE-016: an empty device inventory says how to add one', async () => {
@@ -123,10 +123,10 @@ it('H68 counts online devices, Docker reads and recent Compose advertisements in
   await open();
   const facts = [...document.querySelectorAll('[aria-label="Hosting readiness"] dd')].map((term) => term.textContent.trim());
   expect(facts).toEqual(['6 of 6', '2', '2']);
-  expect(words(1).at(-1)).toContain('Docker readable');
-  expect(words(1).at(-1)).toContain('No recent advertisement');
-  expect(words(4).at(-1)).toContain('Docker unavailable');
-  expect(words(4).at(-1)).toContain('Recently advertised');
+  expect(words(1)[2]).toContain('Docker readable');
+  expect(words(1)[2]).toContain('No recent advertisement');
+  expect(words(4)[2]).toContain('Docker unavailable');
+  expect(words(4)[2]).toContain('Recently advertised');
   for (const name of ['cedar', 'dune']) {
     const id = scenario.machines.find(({ device }) => device.name === name)?.device.id;
     expect(calls.containersAsked).not.toContain(id);

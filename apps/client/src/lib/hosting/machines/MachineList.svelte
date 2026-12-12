@@ -55,9 +55,9 @@
         <caption>Machines and Hosting readiness</caption>
         <thead>
           <tr>
-            <th scope="col">Machine</th><th scope="col">Status</th><th scope="col">Load</th>
+            <th scope="col">Machine</th><th scope="col">Status</th><th scope="col">Hosting readiness</th><th scope="col">Load</th>
             {#each COUNTS as [, word] (word)}<th scope="col" class="count">{word}</th>{/each}
-            <th scope="col" class="last">Latest reading</th><th scope="col">Hosting readiness</th>
+            <th scope="col" class="last">Latest reading</th>
             {#if cleanUp}<th scope="col"><span class="visually-hidden">Clean up</span></th>{/if}
           </tr>
         </thead>
@@ -66,16 +66,16 @@
             <tr>
               <th scope="row"><a href={resolve('/hosting/machines/[machine]', { machine: machine.id })}>{machine.name}</a></th>
               <td><span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span></td>
+              <td class="readiness-column">
+                <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
+                <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
+              </td>
               <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
               {#each COUNTS as [key, word] (key)}
                 {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
                 <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
               {/each}
               <td class="last"><MachineReport {machine} readAt={store.readAt} /></td>
-              <td>
-                <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
-                <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
-              </td>
               {#if cleanUp}<td>{#if setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
             </tr>
           {/each}
@@ -86,6 +86,8 @@
 {/if}
 
 <style>
+  .readiness-column { min-inline-size: 7.75rem; }
+
   .readiness {
     display: block;
     color: var(--text-secondary);
