@@ -2,16 +2,14 @@
 
 use serde_json::json;
 
-use crate::kit::fake_hub::data;
+use crate::kit::fake_hub::{FakeHub, data};
 use crate::mcp::session::{API_KEY, Desk, hub};
 
 const REPO: &str = "0190a000-0000-7000-8002-000000000086";
 const SHA: &str = "a12d533d5369ed019a41d76ccf0a003f231a4c14";
 const TOOL: &str = "anima_application_repositories";
 
-#[tokio::test]
-async fn h86_agent_and_cli_share_ready_choices_and_exact_branch_evidence() {
-    let hub = hub().await;
+fn seed_repository_choices(hub: &FakeHub) {
     hub.answer("HostingRepositoryChoices", data(json!({
         "projects": {
             "edges": [{ "node": { "repositories": [
@@ -32,6 +30,12 @@ async fn h86_agent_and_cli_share_ready_choices_and_exact_branch_evidence() {
             }
         })),
     );
+}
+
+#[tokio::test]
+async fn h86_agent_and_cli_share_ready_choices_and_exact_branch_evidence() {
+    let hub = hub().await;
+    seed_repository_choices(&hub);
     let desk = Desk::new();
     let (exit, listing, err) = desk
         .run(

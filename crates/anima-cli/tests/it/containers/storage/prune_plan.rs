@@ -7,18 +7,7 @@ const DEVICE: &str = "0190a000-0000-7000-8002-000000000002";
 const READ: &str = "ContainerStorageRead";
 const PREVIEW: &str = "anima_container_prune_plan";
 
-#[tokio::test]
-async fn h106_cli_and_mcp_preview_selected_scope_without_queueing_cleanup() {
-    let hub = hub().await;
-    hub.answer(READ, data(json!({ "containerStorage": {
-        "images": [], "volumes": [], "usage": [
-            { "type": "Containers", "totalCount": 7, "activeCount": 5, "size": "68MB", "reclaimable": "N/A" },
-            { "type": "Images", "totalCount": 6, "activeCount": 6, "size": "200MB", "reclaimable": "0B (0%)" },
-            { "type": "Local Volumes", "totalCount": 3, "activeCount": 1, "size": "80GB", "reclaimable": "60GB (75%)" },
-        ],
-    } })));
-    let desk = Desk::new();
-    desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "off" }));
+async fn cli_preview(desk: &Desk, origin: &str) -> Value {
     let (status, stdout, stderr) = desk
         .run(
             API_KEY,
@@ -34,11 +23,27 @@ async fn h106_cli_and_mcp_preview_selected_scope_without_queueing_cleanup() {
                 "containers",
                 "--json",
                 "--hub",
-                &hub.origin,
+                origin,
             ],
         )
         .await;
     assert_eq!(status, 0, "{stderr}");
+    serde_json::from_str(&stdout).unwrap()
+}
+
+#[tokio::test]
+async fn h106_cli_and_mcp_preview_selected_scope_without_queueing_cleanup() {
+    let hub = hub().await;
+    hub.answer(READ, data(json!({ "containerStorage": {
+        "images": [], "volumes": [], "usage": [
+            { "type": "Containers", "totalCount": 7, "activeCount": 5, "size": "68MB", "reclaimable": "N/A" },
+            { "type": "Images", "totalCount": 6, "activeCount": 6, "size": "200MB", "reclaimable": "0B (0%)" },
+            { "type": "Local Volumes", "totalCount": 3, "activeCount": 1, "size": "80GB", "reclaimable": "60GB (75%)" },
+        ],
+    } })));
+    let desk = Desk::new();
+    desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "off" }));
+    let cli = cli_preview(&desk, &hub.origin).await;
     let observed = json!({ "preview": {
         "deviceId": DEVICE,
         "classes": [
@@ -50,7 +55,7 @@ async fn h106_cli_and_mcp_preview_selected_scope_without_queueing_cleanup() {
         "eligibility": "UNOBSERVED",
         "exclusions": ["VOLUMES", "PROTECTED_RESOURCES", "ADOPTED_CONTAINERS_AND_NETWORKS", "KEPT_IMAGES"],
     } });
-    assert_eq!(serde_json::from_str::<Value>(&stdout).unwrap(), observed);
+    assert_eq!(cli, observed);
 
     let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
     let reply = session

@@ -34,14 +34,18 @@ async fn cli(hub: &FakeHub, application: &str) -> Outcome {
         .await
 }
 
-#[tokio::test]
-async fn h88_cli_and_read_only_mcp_only_report_exact_scoped_removal_evidence() {
-    let hub = hub().await;
+fn seed_removal_plan(hub: &FakeHub) {
     hub.answer("RemovalPlanMembers", members());
     hub.answer("RemovalPlanRoutes", data(json!({ "applicationRoutes": [
         { "id": ROUTE, "name": "photos.example.test", "applicationId": APP, "deviceId": DEVICE, "proofRecordValue": CANARY },
         { "id": OTHER, "name": "other.example.test", "applicationId": APP, "deviceId": OTHER }
     ] })));
+}
+
+#[tokio::test]
+async fn h88_cli_and_read_only_mcp_only_report_exact_scoped_removal_evidence() {
+    let hub = hub().await;
+    seed_removal_plan(&hub);
     let cli = cli(&hub, APP).await;
     assert_eq!(cli.code, 0, "{cli:?}");
     assert!(!cli.stdout.contains(CANARY));

@@ -8,7 +8,7 @@ const EXACT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 const OPERATION: &str = "ContainerVolumeRead";
 const TOOL: &str = "anima_container_volume";
 
-fn one(name: &str, count: Option<i32>, names: &[&str], consumers: Value) -> Value {
+fn one(name: &str, count: Option<i32>, names: &[&str], consumers: &Value) -> Value {
     json!({
         "name": name, "driver": "local", "size": "232.9MB", "containerCount": count,
         "containers": names, "observedConsumers": consumers,
@@ -20,10 +20,10 @@ fn seed(hub: &FakeHub) {
     hub.answer(
         OPERATION,
         data(json!({ "containerStorage": { "volumes": [
-        one("data", Some(2), &["used"], json!([{ "containerId": EXACT, "name": "used" }])),
-        one("empty", Some(0), &[], json!([])),
-        one("unobserved", None, &[], json!([])),
-        one("changed", Some(0), &["changed"], json!([{ "containerId": EXACT, "name": "changed" }])),
+        one("data", Some(2), &["used"], &json!([{ "containerId": EXACT, "name": "used" }])),
+        one("empty", Some(0), &[], &json!([])),
+        one("unobserved", None, &[], &json!([])),
+        one("changed", Some(0), &["changed"], &json!([{ "containerId": EXACT, "name": "changed" }])),
     ] } })),
     );
 }
