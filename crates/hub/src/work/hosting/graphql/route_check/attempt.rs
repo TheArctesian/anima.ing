@@ -1,7 +1,7 @@
 //! Acquire a fresh operator-authorized attempt, observe DNS without a transaction,
 //! and fence and commit the single observation with its receipt.
 
-use std::time::Duration;
+mod run;
 
 use async_graphql::{Context, Result};
 use chrono::{DateTime, TimeDelta, Utc};
@@ -28,8 +28,6 @@ use super::{
 };
 
 const ATTEMPT_LIMIT: TimeDelta = TimeDelta::seconds(10);
-// Reserve time within the attempt for the version-fenced receipt transaction.
-const DNS_LIMIT: Duration = Duration::from_secs(8);
 
 struct Locked {
     request: Request,
@@ -37,6 +35,13 @@ struct Locked {
     device_revision: DateTime<Utc>,
     now: DateTime<Utc>,
     access_deadline: DateTime<Utc>,
+}
+
+struct Attempt {
+    id: Uuid,
+    deadline: DateTime<Utc>,
+    wall_deadline: Instant,
+    dns: Check,
 }
 
 pub(super) async fn approve(
@@ -69,23 +74,7 @@ pub(super) async fn approve(
     if locked.request.expires_at <= locked.now {
         return Err(coded("This route check expired.", ErrorCode::Conflict));
     }
-    let settings = settings(ctx)?;
-    let dns = Check::allowed(config(ctx)?, &settings, &locked.route.name).ok_or_else(|| {
-        coded(
-            "The public DNS check policy is unavailable.",
-            ErrorCode::Unavailable,
-        )
-    })?;
-    let digest = fingerprint(
-        ctx,
-        &settings,
-        &locked.route,
-        locked.device_revision,
-        Some(&dns),
-    )?;
-    if locked.request.fingerprint != digest {
-        return Err(changed());
-    }
+    let dns = authorized_dns(ctx, &locked)?;
 
     let code = Secret::from(input.totp_code);
     let code = std::str::from_utf8(code.expose()).map_err(internal)?;
@@ -105,58 +94,41 @@ pub(super) async fn approve(
     if clock(ctx)?.now() >= deadline {
         return Err(changed());
     }
-    let attempt = Uuid::now_v7();
-    let wall_deadline = Instant::now() + ATTEMPT_LIMIT.to_std().unwrap_or_default();
-
+    let attempt = Attempt {
+        id: Uuid::now_v7(),
+        deadline,
+        wall_deadline: Instant::now() + ATTEMPT_LIMIT.to_std().unwrap_or_default(),
+        dns,
+    };
     store::attempt(
         &mut tx,
         id,
-        (attempt, identity.hosting_requester(), deadline),
+        (attempt.id, identity.hosting_requester(), deadline),
     )
     .await
     .map_err(internal)?;
     tx.commit().await.map_err(internal)?;
-
-    let remaining = (deadline - clock(ctx)?.now()).to_std().unwrap_or_default();
-    if remaining.is_zero() {
-        return current(ctx, identity, id).await;
-    }
-    let budget = DNS_LIMIT
-        .min(remaining)
-        .min(wall_deadline.saturating_duration_since(Instant::now()));
-    if budget.is_zero() {
-        return current(ctx, identity, id).await;
-    }
-    let clock = clock(ctx)?;
-    let active = || clock.now() < deadline && Instant::now() < wall_deadline;
-    let observation = tokio::time::timeout(budget, observe(ctx, &dns, &locked.route, &active))
-        .await
-        .unwrap_or(Read::Failed);
-    match tokio::time::timeout_at(
-        wall_deadline,
-        complete(ctx, identity, (id, attempt), observation),
-    )
-    .await
-    {
-        Ok(result) => result,
-        Err(_) => current(ctx, identity, id).await,
-    }
+    run::execute(ctx, identity, &locked, attempt).await
 }
 
-async fn observe(
-    _ctx: &Context<'_>,
-    dns: &Check,
-    route: &Route,
-    active: &(impl Fn() -> bool + Sync),
-) -> Read {
-    if !active() {
-        return Read::Failed;
+fn authorized_dns(ctx: &Context<'_>, locked: &Locked) -> Result<Check> {
+    let settings = settings(ctx)?;
+    let dns = Check::allowed(config(ctx)?, &settings, &locked.route.name).ok_or_else(|| {
+        coded(
+            "The public DNS check policy is unavailable.",
+            ErrorCode::Unavailable,
+        )
+    })?;
+    let digest = fingerprint(
+        ctx,
+        &settings,
+        (&locked.route, locked.device_revision),
+        Some(&dns),
+    )?;
+    if locked.request.fingerprint != digest {
+        return Err(changed());
     }
-    #[cfg(feature = "test-support")]
-    if let Some(stub) = _ctx.data_opt::<super::TestDns>() {
-        return (stub.0)(route.name.as_str().into()).await;
-    }
-    dns.read(&route.token, active).await
+    Ok(dns)
 }
 
 async fn lock(
@@ -173,14 +145,14 @@ async fn lock(
         .ok_or_else(unavailable)?;
     let who = Requester {
         operator: owner,
-        credential: target.requester_id,
+        credential: target.credential,
     };
     let origin = credential_expires(tx, who).await?;
     let reviewer = browser_expires(tx, identity).await?;
-    let device_revision = devices::lock_hosting_revision(tx, target.device_id)
+    let device_revision = devices::lock_hosting_revision(tx, target.device)
         .await
         .map_err(device_error)?;
-    let route = routes::lock_route(tx, target.route_id)
+    let route = routes::lock_route(tx, target.route)
         .await
         .map_err(route_error)?;
     let clock = clock(ctx)?;
@@ -196,9 +168,9 @@ async fn lock(
     Ok(Locked {
         request,
         route,
+        device_revision,
         now,
         access_deadline,
-        device_revision,
     })
 }
 
@@ -243,24 +215,7 @@ async fn complete(
         ));
     }
 
-    let settings = settings(ctx)?;
-    let dns = Check::allowed(config(ctx)?, &settings, &locked.route.name);
-    let digest = fingerprint(
-        ctx,
-        &settings,
-        &locked.route,
-        locked.device_revision,
-        dns.as_ref(),
-    )?;
-    let checked = if dns.is_some() && locked.request.fingerprint == digest {
-        Some(
-            routes::keep_proof(&mut tx, &locked.route, observation, locked.now)
-                .await
-                .map_err(route_error)?,
-        )
-    } else {
-        None
-    };
+    let checked = keep_observation(ctx, &mut tx, &locked, observation).await?;
     let receipt = checked
         .as_ref()
         .map(|route| HostingRouteCheckReceipt::new(route, locked.now, observation));
@@ -289,6 +244,31 @@ async fn complete(
     }
     tx.commit().await.map_err(internal)?;
     current(ctx, identity, id).await
+}
+
+async fn keep_observation(
+    ctx: &Context<'_>,
+    tx: &mut PgConnection,
+    locked: &Locked,
+    observation: Read,
+) -> Result<Option<Route>> {
+    let settings = settings(ctx)?;
+    let dns = Check::allowed(config(ctx)?, &settings, &locked.route.name);
+    let digest = fingerprint(
+        ctx,
+        &settings,
+        (&locked.route, locked.device_revision),
+        dns.as_ref(),
+    )?;
+    if dns.is_some() && locked.request.fingerprint == digest {
+        Ok(Some(
+            routes::keep_proof(tx, &locked.route, observation, locked.now)
+                .await
+                .map_err(route_error)?,
+        ))
+    } else {
+        Ok(None)
+    }
 }
 
 fn changed() -> async_graphql::Error {

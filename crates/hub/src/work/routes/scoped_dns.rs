@@ -93,8 +93,7 @@ impl Check {
             ProofRule::Token { hub } => {
                 let answer = ask(
                     endpoint,
-                    &self.question,
-                    RecordType::TXT,
+                    (&self.question, RecordType::TXT),
                     &mut budget,
                     active,
                 )
@@ -113,12 +112,16 @@ impl Check {
                 }))
             }
             ProofRule::Address(expected) => {
-                let ipv4 =
-                    ask(endpoint, &self.question, RecordType::A, &mut budget, active).await?;
+                let ipv4 = ask(
+                    endpoint,
+                    (&self.question, RecordType::A),
+                    &mut budget,
+                    active,
+                )
+                .await?;
                 let ipv6 = ask(
                     endpoint,
-                    &self.question,
-                    RecordType::AAAA,
+                    (&self.question, RecordType::AAAA),
                     &mut budget,
                     active,
                 )
@@ -188,8 +191,7 @@ impl Budget {
 
 async fn ask(
     endpoint: SocketAddr,
-    name: &Name,
-    kind: RecordType,
+    (name, kind): (&Name, RecordType),
     budget: &mut Budget,
     active: &(impl Fn() -> bool + Sync),
 ) -> Result<Message, LookupFailed> {

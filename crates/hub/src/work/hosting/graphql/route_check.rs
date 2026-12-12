@@ -24,7 +24,7 @@ use crate::{
         },
         devices,
     },
-    ids::{OperatorId, RouteId},
+    ids::{DeviceId, OperatorId, RouteId, TokenId},
     work::routes::{self, Route, Settings, graphql::settings, scoped_dns::Check},
 };
 
@@ -57,7 +57,7 @@ impl Query {
         id: ID,
     ) -> Result<Option<HostingRouteCheckRequest>> {
         let who = requester(ctx, "hostingRouteCheckRequest")?;
-        read(ctx, &id, who.operator, Some(who), None).await
+        read(ctx, &id, (who.operator, Reader::Requester(who.credential))).await
     }
 
     /// Review this operator's request through a separate same-origin browser session.
@@ -68,7 +68,7 @@ impl Query {
         id: ID,
     ) -> Result<Option<HostingRouteCheckRequest>> {
         let identity = reviewer(ctx, "hostingRouteCheckReview")?;
-        read(ctx, &id, operator(identity)?, None, Some(identity)).await
+        read(ctx, &id, (operator(identity)?, Reader::Reviewer(identity))).await
     }
 }
 
@@ -122,12 +122,11 @@ async fn prepare(ctx: &Context<'_>, id: RouteId) -> Result<HostingRouteCheckRequ
     }
     let settings = settings(ctx)?;
     let dns = Check::allowed(config(ctx)?, &settings, &route.name);
-    let digest = fingerprint(ctx, &settings, &route, device_revision, dns.as_ref())?;
+    let digest = fingerprint(ctx, &settings, (&route, device_revision), dns.as_ref())?;
     let request = store::prepare(
         &mut tx,
         who,
-        Intent::new(&route, &settings.proof),
-        digest,
+        (Intent::new(&route, &settings.proof), digest),
         now,
     )
     .await
@@ -138,12 +137,15 @@ async fn prepare(ctx: &Context<'_>, id: RouteId) -> Result<HostingRouteCheckRequ
     Ok(HostingRouteCheckRequest::new(request, now, blocker))
 }
 
+enum Reader<'a> {
+    Requester(TokenId),
+    Reviewer(&'a Identity),
+}
+
 async fn read(
     ctx: &Context<'_>,
     id: &ID,
-    owner: OperatorId,
-    by_requester: Option<Requester>,
-    by_reviewer: Option<&Identity>,
+    (owner, reader): (OperatorId, Reader<'_>),
 ) -> Result<Option<HostingRouteCheckRequest>> {
     let Ok(id) = id.parse::<Uuid>() else {
         return Ok(None);
@@ -158,16 +160,16 @@ async fn read(
     };
     let who = Requester {
         operator: owner,
-        credential: target.requester_id,
+        credential: target.credential,
     };
-    if by_requester.is_some_and(|origin| origin.credential != who.credential) {
+    if matches!(reader, Reader::Requester(credential) if credential != who.credential) {
         return Ok(None);
     }
 
     let Some(origin) = store::credential(&mut tx, who).await.map_err(internal)? else {
         return Ok(None);
     };
-    let reviewer_expiry = if let Some(identity) = by_reviewer {
+    let reviewer_expiry = if let Reader::Reviewer(identity) = reader {
         let Some(expires) = store::reviewing(&mut tx, (owner, identity.hosting_requester()))
             .await
             .map_err(internal)?
@@ -178,12 +180,12 @@ async fn read(
     } else {
         None
     };
-    let device_revision = match devices::lock_hosting_revision(&mut tx, target.device_id).await {
+    let device_revision = match devices::lock_hosting_revision(&mut tx, target.device).await {
         Ok(revision) => revision,
         Err(devices::Error::NotFound(_)) => return Ok(None),
         Err(error) => return Err(internal(error)),
     };
-    let route = match routes::lock_route(&mut tx, target.route_id).await {
+    let route = match routes::lock_route(&mut tx, target.route).await {
         Ok(route) => route,
         Err(routes::Error::NotFound) => return Ok(None),
         Err(error) => return Err(internal(error)),
@@ -195,16 +197,24 @@ async fn read(
     let Some(request) = store::read(&mut tx, who, id, now).await.map_err(internal)? else {
         return Ok(None);
     };
-    let settings = settings(ctx)?;
-    let dns = Check::allowed(config(ctx)?, &settings, &route.name);
-    let digest = fingerprint(ctx, &settings, &route, device_revision, dns.as_ref())?;
-    let pending = if route.device != target.device_id || request.fingerprint != digest {
-        Blocker::ReviewStale
-    } else {
-        pending_blocker(ctx, dns.as_ref())?
-    };
+    let pending = review_blocker(ctx, (&route, device_revision), (&request, target.device))?;
     tx.commit().await.map_err(internal)?;
     Ok(Some(HostingRouteCheckRequest::new(request, now, pending)))
+}
+
+fn review_blocker(
+    ctx: &Context<'_>,
+    (route, device_revision): (&Route, DateTime<Utc>),
+    (request, device): (&Request, DeviceId),
+) -> Result<Blocker> {
+    let settings = settings(ctx)?;
+    let dns = Check::allowed(config(ctx)?, &settings, &route.name);
+    let digest = fingerprint(ctx, &settings, (route, device_revision), dns.as_ref())?;
+    if route.device != device || request.fingerprint != digest {
+        Ok(Blocker::ReviewStale)
+    } else {
+        pending_blocker(ctx, dns.as_ref())
+    }
 }
 
 fn requester(ctx: &Context<'_>, root: &str) -> Result<Requester> {
@@ -268,8 +278,7 @@ fn expiry(origin: Option<DateTime<Utc>>, reviewer: Option<DateTime<Utc>>) -> Opt
 fn fingerprint(
     ctx: &Context<'_>,
     settings: &Settings,
-    route: &Route,
-    device_revision: DateTime<Utc>,
+    (route, device_revision): (&Route, DateTime<Utc>),
     dns: Option<&Check>,
 ) -> Result<[u8; 32]> {
     let rule = match &settings.proof {
