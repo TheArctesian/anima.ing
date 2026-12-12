@@ -1,0 +1,85 @@
+<script lang="ts">
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import type { Machine } from '../api';
+  import type { MachinePageStore } from '../machines/page.svelte';
+  import { composeAdvertisement, refusalCode, savedSetupText } from './observations';
+
+  const { machine, store }: { machine: Machine; store: MachinePageStore } = $props();
+  const docker = $derived(store.applications.places.find((place) => place.id === machine.id));
+  const tools = $derived(store.tools);
+  const targets = $derived(store.targets);
+</script>
+
+<section aria-labelledby="readiness" class="panel">
+  <header>
+    <h3 id="readiness">Hosting readiness</h3>
+    <FormButton size="sm" tone="ghost" icon="carbon:renew" busy={store.status === 'loading'} onclick={() => void store.load()}>Refresh readiness</FormButton>
+  </header>
+  <dl>
+    <div>
+      <dt>Saved SSH setup</dt>
+      <dd>{savedSetupText(machine.setup)}</dd>
+    </div>
+    <div>
+      <dt>Docker access</dt>
+      {#if store.dockerSetupProblem !== null}<dd>Not checked</dd>
+      {:else if docker?.status === 'ready'}<dd>Docker readable · {docker.containers.length} containers</dd>
+      {:else if docker?.status === 'failed'}<dd>{docker.problemCode} · {docker.problem}</dd>
+      {:else}<dd>Reading Docker…</dd>{/if}
+    </div>
+    <div>
+      <dt>Compose advertisement</dt>
+      <dd>{composeAdvertisement(targets, machine.id)}</dd>
+      {#if targets !== null && !targets.ok}<dd class="secondary">{refusalCode(targets.error)} · {targets.error.message}</dd>{/if}
+    </div>
+    <div>
+      <dt>Work controls</dt>
+      {#if machine.work == null}<dd>No work report</dd>
+      {:else}
+        <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
+        {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
+      {/if}
+    </div>
+    <div>
+      <dt>Daemon tool probe</dt>
+      {#if tools === null}<dd>Reading probe…</dd>
+      {:else if !tools.ok}<dd>{refusalCode(tools.error)} · {tools.error.message}</dd>
+      {:else if tools.value === null}<dd>No tool report</dd>
+      {:else}
+        {#each tools.value.tools as tool (tool.name)}
+          <dd>{tool.name} · {tool.usable ? (tool.version ?? 'Usable') : (tool.reason ?? 'Unusable')}</dd>
+        {:else}<dd>Neither Docker nor Podman reported</dd>{/each}
+        <dd class="secondary"><time datetime={tools.value.foundAt}>{tools.value.foundAt}</time></dd>
+      {/if}
+    </div>
+  </dl>
+</section>
+
+<style>
+  .panel {
+    margin-block: var(--space-4);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
+  }
+
+  h3, dl, dd { margin: 0; }
+  h3 { font-size: var(--text-md); }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
+  dt { margin-block-end: var(--space-1); font-weight: var(--weight-medium); }
+  dd { overflow-wrap: anywhere; }
+  .secondary { color: var(--text-secondary); font-size: var(--text-sm); }
+
+  @media (max-width: 39.99rem) {
+    dl { grid-template-columns: 1fr; }
+  }
+</style>

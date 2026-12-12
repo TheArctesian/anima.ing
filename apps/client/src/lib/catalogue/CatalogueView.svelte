@@ -79,7 +79,9 @@
       <CatalogueList {store} {machines} refresh={!picker} onopen={picker ? undefined : (id, button) => void viewRecipe(id, button)} />
       {#if shown !== null}
         <div class="detail" bind:this={details} tabindex="-1" role="group" aria-label="{shown.name} recipe">
-          <CatalogueEntryPane entry={shown} {machineFits} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
+          {#key shown.id}
+            <CatalogueEntryPane entry={shown} {machineFits} {machines} fixedPlanTarget={installOn} loadPlan={(entry, device) => store.plan(entry, device)} installOn={installTarget(machineFits, installOn)} installs={store.installs} onclose={() => void closeRecipe()} />
+          {/key}
         </div>
       {/if}
     </div>

@@ -1,0 +1,121 @@
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test, type Page } from '@playwright/test';
+import { getOperationAST, parse } from 'graphql';
+import scenario from '../../../../../crates/anima-cli/tests/it/hosting/readiness.json' with { type: 'json' };
+import { HUB_ORIGIN } from '../../synthetic/access';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { HEIGHT, storedSettings, type Mode } from '../shots';
+import { installDesktopShell } from '../threads/desktop-shell';
+import { EVERY_STATE } from '../threads/scenario';
+
+const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h68/', import.meta.url));
+const modes: readonly Mode[] = [
+  { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
+];
+
+const machines = scenario.machines.map(({ device }) => ({ ...device, metricsSource: 'DAEMON', readings: device.name === 'atlas'
+  ? { at: scenario.receivedAt, cpuPercent: 34, memoryPercent: 61, diskPercent: 48, vramPercent: null, vramGpu: null } : null }));
+const targets = scenario.machines.filter((machine) => machine.composeAdvertisement).map(({ device }) => ({ id: device.id, name: device.name }));
+const capabilities = scenario.machines.filter((machine) => machine.tools !== null).map(({ device, tools }) => ({
+  device: { id: device.id }, foundAt: scenario.receivedAt, tools,
+}));
+
+function data(value: object): object { return { data: value }; }
+
+function containers(id: string | undefined): object {
+  const probe = scenario.machines.find(({ device }) => device.id === id)?.docker;
+  if (probe?.state === 'unavailable') return { data: null, errors: [{ message: probe.reason, extensions: { code: probe.code } }] };
+  if (probe?.state !== 'observed') throw new Error(`Unexpected synthetic Docker probe ${String(id)}`);
+  const rows = Array.from({ length: probe.value ?? 0 }, (_, index) => ({
+    id: String(index).padStart(64, 'a'), name: 'paper-web', image: 'example.invalid/paper:1',
+    state: 'RUNNING', status: 'Up 2 hours', health: 'HEALTHY', ports: [], createdAt: null,
+    actionsAvailable: false, managedApplicationId: null, composeProject: null, composeService: null,
+    composeProjectState: null, composeWorkingDir: null, composeFiles: [], composeAdopted: false,
+    composeAdoptedWorkingDir: null, composeAdoptedFiles: [],
+  }));
+  return data({ containers: rows });
+}
+
+const responses: Readonly<Record<string, object>> = {
+  HostingApplyTargets: data({ applicationApplyTargets: targets }),
+  HostingMachineTools: data({ capabilities }),
+  ContainerStorage: data({ containerStorage: { images: [], volumes: [], usage: [] } }),
+  HostingApplies: data({ applicationApplies: [] }),
+  HostingModelCopies: data({ modelCopies: [] }),
+  DeviceMetrics: data({ device: null }),
+  ApplicationRoutes: data({ applicationRoutes: [], devices: { edges: [] } }),
+};
+
+async function attach(page: Page): Promise<string[]> {
+  const hub = await installSyntheticHub(page.context(), {});
+  await hub.signIn();
+  const reads: string[] = [];
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    const request = route.request().postDataJSON() as { query: string; variables?: { deviceId?: string; diagnose?: boolean } };
+    const op = getOperationAST(parse(request.query));
+    const name = op?.name?.value ?? '';
+    const response = responses[name];
+    if (response !== undefined) {
+      await route.fulfill({ json: response });
+      return;
+    }
+    switch (name) {
+      case 'HostingMachines':
+        expect(request.variables?.diagnose).toBe(true);
+        await route.fulfill({ json: data({ devices: { edges: machines.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } }) });
+        return;
+      case 'Containers':
+        reads.push(request.variables?.deviceId ?? 'unknown');
+        await route.fulfill({ json: containers(request.variables?.deviceId) });
+        return;
+      default:
+        expect(op?.operation).not.toBe('mutation');
+        await route.fallback();
+    }
+  });
+  return reads;
+}
+
+for (const mode of modes) {
+  test(`H68 readiness observations at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
+    await page.setViewportSize({ width: mode.width, height: HEIGHT });
+    await page.emulateMedia({ colorScheme: mode.theme });
+    await page.context().addInitScript((settings) => {
+      for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+    }, storedSettings(mode));
+    await installDesktopShell(page.context(), EVERY_STATE);
+    const reads = await attach(page);
+    await page.goto(`${HUB_ORIGIN}/hosting/machines`);
+    const fleet = page.locator('dl[aria-label="Hosting readiness"]');
+    await expect(fleet.locator('dd')).toHaveText(['6 of 6', '2', '2']);
+    const machine = scenario.machines.find(({ device }) => device.name === 'elm');
+    if (machine === undefined) throw new Error('The synthetic scene needs elm.');
+    expect(reads.toSorted()).toEqual(machines.filter((device) => device.ssh.enabled && device.ssh.credentialStored).map((device) => device.id).toSorted());
+    mkdirSync(FOLDER, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
+    const atlas = page.getByRole('row').filter({ has: page.getByRole('link', { name: 'atlas', exact: true }) });
+    const atlasReadiness = atlas.getByText('Docker readable');
+    await expect(atlas.locator('time')).toHaveAttribute('datetime', scenario.receivedAt);
+    for (const visible of [atlasReadiness, atlas.locator('time')]) {
+      expect(await visible.evaluate((node) => {
+        const tablePanel = node.closest('.fleet');
+        return tablePanel !== null && node.getBoundingClientRect().right <= tablePanel.getBoundingClientRect().right;
+      })).toBe(true);
+    }
+    await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fleet.png` });
+
+    reads.length = 0;
+    await page.getByRole('link', { name: machine.device.name, exact: true }).press('Enter');
+    const detail = page.getByRole('region', { name: 'Hosting readiness' });
+    await expect(detail).toContainText('Docker was not read: docker did not succeed on the device.');
+    await expect(detail).toContainText('Recently advertised');
+    await expect(detail).toContainText('Hold until');
+    await expect(detail).toContainText('docker · EXITED');
+    expect(reads).toEqual([machine.device.id]);
+    expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-detail.png` });
+  });
+}

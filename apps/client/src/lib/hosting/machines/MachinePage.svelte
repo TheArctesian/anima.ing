@@ -13,6 +13,7 @@
   import { MACHINE_TONES } from '../list';
   import type { ComputePolicyCalls } from '../policy/api';
   import ComputePolicyPanel from '../policy/ComputePolicyPanel.svelte';
+  import MachineReadiness from '../readiness/MachineReadiness.svelte';
   import VolumeList from '../storage/VolumeList.svelte';
   import HourTiles from './HourTiles.svelte';
   import MachineReport from './MachineReport.svelte';
@@ -25,7 +26,7 @@
   const { store, adder, policy }: { store: MachinePageStore; adder: AddCalls; policy: ComputePolicyCalls } = $props();
   let picking = $state(false);
   let chosen = $state('');
-  const SECTIONS = ['Applications', 'Models', 'Volumes', 'Routes'] as const;
+  const sections = $derived(store.dockerSetupProblem === null ? ['Applications', 'Models', 'Volumes', 'Routes'] as const : ['Models', 'Routes'] as const);
 
   function install(): void {
     chosen = store.id;
@@ -49,9 +50,10 @@
       <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
     </div>
   </header>
+  <MachineReadiness {machine} {store} />
   <HourTiles {store} />
   {#key machine.id}<ComputePolicyPanel deviceId={machine.id} calls={policy} />{/key}
-  {#each SECTIONS as title (title)}
+    {#each sections as title (title)}
     <section aria-labelledby="machine-{title.toLowerCase()}">
       <h3 id="machine-{title.toLowerCase()}">{title}</h3>
       {#if title === 'Applications'}
@@ -65,7 +67,7 @@
       {/if}
     </section>
   {/each}
-  <CataloguePicker store={store.catalogue} machines={store.applications.places} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+  <CataloguePicker store={store.catalogue} machines={store.applications.places.length > 0 ? store.applications.places : [{ ...machine, status: 'failed', problem: store.dockerSetupProblem ?? 'Docker inventory is unavailable.', containers: [] }]} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
 {/if}
 
 <style>
