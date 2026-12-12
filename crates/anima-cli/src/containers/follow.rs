@@ -117,9 +117,9 @@ impl FollowArgs {
                 let mut table = crate::output::Table::record();
                 table.pair("Follow", receipt.follow_id.to_string());
                 table.pair("State", receipt.state.words());
-                table.pair("Expires", &receipt.expires_at);
+                table.pair("Expires", receipt.expires_at.as_str());
                 if let Some(reason) = &receipt.reason {
-                    table.pair("Outcome", reason);
+                    table.pair("Outcome", reason.as_str());
                 }
                 table
             });
