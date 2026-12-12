@@ -4,7 +4,7 @@ use std::{sync::Arc, time::Duration};
 
 use chrono::Utc;
 use daemon_core::wire::{
-    Claim, Free, PublicPort, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType,
+    Claim, DaemonToken, Free, PublicPort, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType,
 };
 use serde_json::Value;
 
@@ -79,12 +79,7 @@ pub(super) async fn poll(
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
-    let configuration = supported
-        .iter()
-        .any(|kind| matches!(kind, WorkType::ApplicationApply | WorkType::ApplicationBack));
-    let answer = hub
-        .claim_work_with_configuration(&token, &claim, configuration)
-        .await;
+    let answer = submit_claim(&hub, &token, &claim, &supported).await;
     if let (Some(hosting), Some(list)) = (hosting.as_mut(), claim.adopted.take()) {
         hosting.adopted_answered(list, &answer);
     }
@@ -102,6 +97,19 @@ pub(super) async fn poll(
         select(owner, &hub, (&token, &item), &offer).await;
     }
     Ok(())
+}
+
+async fn submit_claim(
+    hub: &HubClient,
+    token: &DaemonToken,
+    claim: &Claim,
+    supported: &[WorkType],
+) -> Answer<Option<Value>> {
+    let configuration = supported
+        .iter()
+        .any(|kind| matches!(kind, WorkType::ApplicationApply | WorkType::ApplicationBack));
+    hub.claim_work_with_configuration(token, claim, configuration)
+        .await
 }
 
 /// Add the adopted list to the claim when it is due (K10 Sections 4 and 7).
