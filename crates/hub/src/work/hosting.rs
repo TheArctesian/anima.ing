@@ -2,4 +2,5 @@
 
 mod approval;
 pub mod graphql;
+mod recovery;
 mod store;

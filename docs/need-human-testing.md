@@ -11856,3 +11856,56 @@ publisher mode via `anima model source list`, `anima model source mode` and
 `anima_model_sources`. Check that an agent cannot confirm an unapproved import
 or modify publisher and community settings. Use the test Hub's library and
 job views to compare the approved result with the observed absence of a pull.
+
+## HT-NEW-h110reviewkinds — Review redirects and streams in Nightly (H110)
+
+Status: Open. Related: H110 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly with an authorized disposable Hub and a fixture application
+with recorded TCP and UDP ports. Stop at the review screen for each case.
+
+1. Review a redirect. Compare its name, audience, exact application and
+   machine, and fixed HTTPS destination. Go back, replace the destination,
+   and confirm the next review shows the new value.
+2. Review TCP and UDP streams. Compare both ports, selected protocol and
+   audience. Verify UDP mentions a direct network path and a hosted Hub
+   offers no stream kind.
+3. On an existing test route, compare the CLI and MCP exact-ID transport
+   guidance and saved DNS state. The review and diagnosis do not change
+   route inventory or run DNS checks.
+## HT-NEW-h113handoff — Review and verify a scoped route removal (H113)
+
+Status: Open. Related: H113 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly and a signed-in browser on a test self-hosted Hub. Use a disposable existing route and separately delegated request key. Prepare the exact route in CLI or MCP. Open its review path with the operator session and verify the hostname, route ID, and stored application and machine IDs. Check that a fresh authenticator code is required and that the browser distinguishes a committed receipt from fresh confirmation that the original route ID is absent. Verify that the key can only track its own scoped receipt and that the managed application and peer route remain present.
+
+## HT-NEW-h111scopedroutecheck — Review one scoped DNS check in the browser (H111)
+
+Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly with a disposable self-hosted Hub, one synthetic route and a
+fixture resolver. Keep the feature disabled before running the enabled fixture.
+
+1. Prepare with `route check --prepare` or `anima_route_check` using the opted-in
+   requester. Open the returned browser review as a separately signed-in owner.
+   Confirm the browser explains the disabled policy before offering approval.
+2. Enable the authorized fixture namespace and fixed fixture resolver, prepare
+   again, and open the exact request in the browser. Compare the starting proof,
+   IDs, port, revision and expected proof rule before submitting a fresh code.
+3. Use the fixture outcome to compare the browser receipt with
+   `route check-status` and `anima_route_check_status` from the original
+   requester. Reload and confirm the same receipt. Open the route separately
+   for current serving state.
+## HT-NEW-h77recoverinstall — Recover a Hosting operation after closing the client (H77)
+
+Status: Open. Related: H77 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [managed apply recovery](../contracts/hosting-requests.md#h77-managed-apply-recovery).
+
+Use the approved disposable Hub and test machine of HT-NEW-h65separatebrowser.
+Prepare and approve a test install, then close the clients without carrying
+the operation ID to the next session. Recover it through the scoped CLI or
+MCP view and inspect it through Recover installs in Anima Nightly. Compare the
+operation ID, target, current state and observed health. Use the application,
+machine, state and source filters. Follow the recovered operation and confirm
+that each read preserves the original job count. Use a sibling key to verify
+that it cannot recover the first key's request.

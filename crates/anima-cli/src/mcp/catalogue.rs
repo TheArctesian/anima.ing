@@ -60,6 +60,8 @@ pub enum KeyPermission {
     HostingRouteRequest,
     /// Prepare and read scoped domain connection requests (H115).
     HostingDomainRequest,
+    /// Preparing and reading scoped route removal requests (H113).
+    HostingRouteRemovalRequest,
     /// Scoped work history for verified managed application bindings (H82).
     ApplicationHistory,
 }

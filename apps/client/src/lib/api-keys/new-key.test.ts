@@ -40,6 +40,15 @@ describe('the create form (INT-003, D-23)', () => {
     }
   });
 
+  it('H113 grants route removal preparation and receipt reads separately on a write key', () => {
+    for (const scope of ['READ', 'WRITE'] as const) {
+      const checked = checkNewKey(form({ scope, hostingRouteRemovalRequest: true }), NOW);
+      expect(checked.ok && checked.input.permissions).toEqual(scope === 'WRITE' ? ['HOSTING_ROUTE_REMOVAL_REQUEST'] : undefined);
+    }
+    const unselected = checkNewKey(form({ scope: 'WRITE', hostingRouteRequest: true }), NOW);
+    expect(unselected.ok && unselected.input.permissions).toEqual(['HOSTING_ROUTE_REQUEST']);
+  });
+
   it('LOG-015: a key nobody chose a user for is refused; the operator must set it', () => {
     expect(checkNewKey(form({ madeFor: null }), NOW)).toEqual({ ok: false, problems: [{ field: 'madeFor', message: MADE_FOR_MISSING }] });
     expect(checkNewKey({ ...emptyForm(), name: 'backup-job' }, NOW).ok).toBe(false);

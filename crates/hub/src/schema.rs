@@ -116,6 +116,20 @@ pub struct Dependencies {
 /// API-007).
 #[must_use]
 pub fn build_schema(dependencies: Dependencies) -> HubSchema {
+    schema_builder(dependencies).finish()
+}
+
+/// Install a disposable DNS observation at the H111 boundary.
+#[cfg(feature = "test-support")]
+#[must_use]
+pub fn build_schema_with_route_check_dns(
+    dependencies: Dependencies,
+    dns: crate::work::hosting::graphql::route_check::TestDns,
+) -> HubSchema {
+    schema_builder(dependencies).data(dns).finish()
+}
+
+fn schema_builder(dependencies: Dependencies) -> Builder {
     let Dependencies {
         config,
         clock,
@@ -167,7 +181,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         .data(vpn_broker)
         .data(sources)
         .data(projects::KeyChanges::default());
-    with_shared_records(builder, files, reminders).finish()
+    with_shared_records(builder, files, reminders)
 }
 
 /// The engine's routes beside `/graphql`, logged by their templates only, so that an owner,

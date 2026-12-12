@@ -2,6 +2,34 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Query.hostingRouteReview",
+        "the separate browser owner reviews exact private route preparation while the originating CLI reads scoped status (H109)",
+    ),
+    (
+        "Mutation.approveHostingRouteRequest",
+        "exact private route registration requires browser approval with a fresh factor (H109)",
+    ),
+    (
+        "Query.hostingRouteRemovalCapability",
+        "optional eligibility probe; CLI and MCP prepare the exact removal request or read its retained receipt and blocker (H113)",
+    ),
+    (
+        "Query.hostingRouteRemovalReview",
+        "the separate operator browser reviews the exact route removal while the originating CLI reads its scoped receipt (H113)",
+    ),
+    (
+        "Mutation.approveHostingRouteRemoval",
+        "route removal handoff execution requires the separate self-hosted browser and a fresh factor (H113)",
+    ),
+    (
+        "Query.hostingRouteCheckReview",
+        "the separate operator browser reviews the exact route and policy (H111)",
+    ),
+    (
+        "Mutation.approveHostingRouteCheck",
+        "the separate self-hosted browser operator approves one bounded observation with a fresh factor (H111)",
+    ),
+    (
         "Query.hostingReview",
         "the separate operator browser sees the proposal, while command-line requesters read their scoped status (H65)",
     ),

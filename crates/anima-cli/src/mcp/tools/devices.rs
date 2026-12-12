@@ -65,6 +65,7 @@ pub enum DeviceTool {
     CatalogueShow,
     CatalogueInstall,
     CatalogueProfiles,
+    CataloguePlan,
     Create,
     SiteCreate,
     Wake,
@@ -76,7 +77,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 46] = [
+    pub const ALL: [Self; 47] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -114,6 +115,7 @@ impl DeviceTool {
         Self::CatalogueShow,
         Self::CatalogueInstall,
         Self::CatalogueProfiles,
+        Self::CataloguePlan,
         Self::Create,
         Self::SiteCreate,
         Self::Wake,
@@ -164,7 +166,8 @@ impl DeviceTool {
             Self::CatalogueList
             | Self::CatalogueShow
             | Self::CatalogueInstall
-            | Self::CatalogueProfiles => catalogue_entries::definition_of(self),
+            | Self::CatalogueProfiles
+            | Self::CataloguePlan => catalogue_entries::definition_of(self),
             Self::FleetOverview | Self::Search | Self::Get => read::definition(self),
             other => change::definition(other),
         }
@@ -226,7 +229,8 @@ impl DeviceTool {
             Self::CatalogueList
             | Self::CatalogueShow
             | Self::CatalogueInstall
-            | Self::CatalogueProfiles => catalogue_entries::call(self, hub, arguments).await,
+            | Self::CatalogueProfiles
+            | Self::CataloguePlan => catalogue_entries::call(self, hub, arguments).await,
             other => change::call(other, hub, arguments).await,
         }
     }

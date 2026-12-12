@@ -2,6 +2,7 @@
 
 pub mod add;
 pub mod check;
+pub mod check_request;
 pub(crate) mod diagnosis;
 pub mod documents;
 pub mod list;
@@ -23,9 +24,11 @@ pub enum RouteCommand {
     Add(add::AddArgs),
     /// Read the exact private route request made by this credential.
     RequestStatus(request::StatusArgs),
-    /// Read the proof of a name once (login token only).
+    /// Check proof as an operator, or prepare the exact route for browser review.
     Check(check::CheckArgs),
-    /// Remove a public name (login token only).
+    /// Read a scoped route check request and any retained receipt.
+    CheckStatus(check_request::StatusArgs),
+    /// Remove a route as the operator, or prepare and follow a scoped removal request.
     Remove(remove::RemoveArgs),
 }
 
@@ -41,6 +44,7 @@ impl RouteCommand {
             Self::Add(args) => args.run(invocation).await,
             Self::RequestStatus(args) => args.run(invocation).await,
             Self::Check(args) => args.run(invocation).await,
+            Self::CheckStatus(args) => args.run(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
         }
     }

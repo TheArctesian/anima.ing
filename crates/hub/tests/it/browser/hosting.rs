@@ -1,3 +1,5 @@
+mod removals;
+mod route_check;
 mod routes;
 
 use std::sync::{
@@ -10,6 +12,8 @@ use axum::Router;
 use chrono::{DateTime, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+
+mod recovery;
 
 use super::{PUBLIC, SIGN_IN, browser_hub, browser_hub_with_schema_clock, cookie, post};
 use crate::{
@@ -24,18 +28,27 @@ const APPROVE: &str = "mutation($input: HostingApprovalInput!) {
 
 async fn prepare(pool: &PgPool, secret: &[u8]) -> Value {
     let hub = Hub::new(pool, start());
+    let login = signed_in(&hub, &code(secret, start())).await;
+    prepare_using(&hub, &login).await
+}
+
+async fn signed_in(hub: &Hub, totp: &str) -> String {
     let signed_in = hub
         .post(
             None,
             "mutation($input: LoginInput!) { login(input: $input) { token } }",
             json!({ "input": {
-                "username": USERNAME, "password": PASSWORD, "totpCode": code(secret, start())
+                "username": USERNAME, "password": PASSWORD, "totpCode": totp
             }}),
         )
         .await;
-    let login = signed_in["data"]["login"]["token"]
+    signed_in["data"]["login"]["token"]
         .as_str()
-        .expect("requester login");
+        .expect("requester login")
+        .to_owned()
+}
+
+async fn prepare_using(hub: &Hub, login: &str) -> Value {
     let entry = hub
         .post(
             Some(login),

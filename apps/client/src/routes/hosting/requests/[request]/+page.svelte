@@ -3,6 +3,7 @@
   import { page } from '$app/state';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
+  import InstallReceipt from '$lib/hosting/requests/InstallReceipt.svelte';
   import { reviewApi, type Review } from '$lib/hosting/requests/api';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import { useHub } from '$lib/hub/context';
@@ -74,9 +75,14 @@
   {@const request = view.request}
   <section class="review" aria-labelledby="hosting-review-title">
     <header>
-      <h2 id="hosting-review-title">Review catalogue install</h2>
+      <h2 id="hosting-review-title">{request.state === 'QUEUED' ? 'Catalogue install' : 'Review catalogue install'}</h2>
       <p>{summary(request)}</p>
     </header>
+    {#if request.jobId !== null}
+      {#key request.jobId}
+        <InstallReceipt id={request.jobId} observe={() => calls.install(request)} />
+      {/key}
+    {/if}
     <dl>
       <dt>Catalogue entry</dt><dd>{request.entryName} · {request.entryVersion}<span class="reference">{request.entryId}</span></dd>
       <dt>Machine</dt><dd><a href={resolve('/hosting/machines/[machine]', { machine: request.deviceId })}>{request.deviceName}</a><code class="reference">{request.deviceId}</code></dd>
@@ -86,9 +92,6 @@
       <dt>Recipe revision</dt><dd><code>{request.recipeRevision}</code></dd>
       <dt>Request</dt><dd><code>{request.id}</code></dd>
       <dt>Expires</dt><dd><time datetime={request.expiresAt}>{expiry(request.expiresAt)}</time></dd>
-      {#if request.jobId !== null}
-        <dt>Install job</dt><dd><code>{request.jobId}</code>{request.jobState === null ? '' : ` · ${request.jobState.toLowerCase()}`}</dd>
-      {/if}
     </dl>
     {#if request.state === 'PENDING_REVIEW' && request.blocker === 'OPERATOR_APPROVAL_REQUIRED'}
       <form onsubmit={(event) => void approve(event, request)}>

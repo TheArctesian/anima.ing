@@ -66,18 +66,7 @@ impl AddArgs {
         if self.prepare {
             return self.prepare(invocation).await;
         }
-        let question = if self.access == AccessArg::Public {
-            format!(
-                "Make the application public on the internet as {}? It is then open to each person.",
-                self.name
-            )
-        } else {
-            format!(
-                "Open {} to each node of the network of Anima: each device, machine and container on it?",
-                self.name
-            )
-        };
-        invocation.prompter.confirm(&question)?;
+        invocation.prompter.confirm(&self.question())?;
         let input = route_add::ApplicationRouteInput {
             name: self.name,
             application_id: self.application,
@@ -110,6 +99,55 @@ impl AddArgs {
             );
         }
         Ok(())
+    }
+
+    fn question(&self) -> String {
+        let audience = match self.access {
+            AccessArg::Private => "devices on the Anima network",
+            AccessArg::Public => "the internet",
+        };
+        let target = format!(
+            "application {:?} on device {:?}",
+            self.application, self.device
+        );
+        match self.kind {
+            KindArg::Web => {
+                if self.access == AccessArg::Public {
+                    format!(
+                        "Make the application public on the internet as {}? It is then open to each person.",
+                        self.name
+                    )
+                } else {
+                    format!(
+                        "Open {} to each node of the network of Anima: each device, machine and container on it?",
+                        self.name
+                    )
+                }
+            }
+            KindArg::Redirect => format!(
+                "Register {:?} for {audience} to redirect to {:?}, associated with {target}?",
+                self.name,
+                self.redirect_to.as_deref().unwrap_or("unspecified")
+            ),
+            KindArg::TcpStream | KindArg::UdpStream => {
+                let transport = if self.kind == KindArg::TcpStream {
+                    "TCP"
+                } else {
+                    "UDP"
+                };
+                let port = self
+                    .port
+                    .map_or_else(|| "unspecified".to_owned(), |port| port.to_string());
+                let listen = self
+                    .listen_port
+                    .map_or_else(|| "unspecified".to_owned(), |port| port.to_string());
+                let protocol = self.protocol.as_deref().unwrap_or("unspecified");
+                format!(
+                    "Register {:?} for {audience} as a {transport} stream from Hub port {listen} to port {port} of {target} (protocol {protocol:?})?",
+                    self.name
+                )
+            }
+        }
     }
 
     async fn prepare(self, invocation: &Invocation) -> Result<(), Failure> {

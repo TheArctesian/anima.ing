@@ -117,6 +117,15 @@ impl Vault {
             .expect("HMAC-SHA256 yields 32 bytes")
     }
 
+    /// Authenticate a canonical H113 review under a key derived for this purpose alone.
+    pub(crate) fn route_removal_authenticator(&self, payload: &[u8]) -> ring::hmac::Tag {
+        use ring::hmac::{HMAC_SHA256, Key, sign};
+        let root = Key::new(HMAC_SHA256, self.key.as_slice());
+        let derived = sign(&root, b"anima/hosting/route-removal/review-key/v1");
+        let key = Key::new(HMAC_SHA256, derived.as_ref());
+        sign(&key, payload)
+    }
+
     fn cipher(&self) -> XChaCha20Poly1305 {
         XChaCha20Poly1305::new((&*self.key).into())
     }

@@ -2,11 +2,10 @@
 
 mod documents;
 pub(crate) mod machine;
+mod polling;
+use polling::CatalogueWatchResult;
+pub(crate) use polling::{DEFAULT_WATCH_CHECKS, WatchResult, watch, watch_receipts};
 pub(crate) mod readiness;
-
-use std::time::Duration;
-
-use serde::Serialize;
 
 use documents::{
     HostingCapabilities, HostingCatalogueRevision, HostingPrepare, HostingStatus,
@@ -50,12 +49,12 @@ pub enum HostingCommand {
         /// The request ID returned by Hosting request.
         id: String,
     },
-    /// Repeat the authorized status read until the request changes state or reaches the limit.
+    /// Follow the authorized request and its install until completion or the check limit.
     Watch {
         /// The request ID returned by Hosting request.
         id: String,
         /// Maximum number of checks, one per second.
-        #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(u16).range(1..=120))]
+        #[arg(long, default_value_t = DEFAULT_WATCH_CHECKS, value_parser = clap::value_parser!(u16).range(1..=120))]
         checks: u16,
     },
 }
@@ -84,7 +83,7 @@ impl HostingCommand {
             Self::Status { id } => output.data(&status(&hub, &id).await?, status_table),
             Self::Watch { id, checks } => {
                 let result = watch(&hub, &id, checks).await?;
-                output.data(&result, |watch| status_table(&watch.request))
+                output.data(&result, watch_table)
             }
         }
     }
@@ -146,42 +145,6 @@ pub(crate) async fn status(hub: &Hub, id: &str) -> Result<Status, Failure> {
         })
 }
 
-#[derive(Serialize)]
-pub(crate) struct WatchResult {
-    request: Status,
-    terminal: bool,
-    checks: u16,
-}
-
-pub(crate) async fn watch(hub: &Hub, id: &str, limit: u16) -> Result<WatchResult, Failure> {
-    let limit = limit.clamp(1, 120);
-    let mut checks = 1;
-    let mut request = status(hub, id).await?;
-    while !terminal(&request) && checks < limit {
-        tokio::time::sleep(Duration::from_secs(1)).await;
-        request = status(hub, id).await?;
-        checks += 1;
-    }
-    let terminal = terminal(&request);
-    Ok(WatchResult {
-        request,
-        terminal,
-        checks,
-    })
-}
-
-fn terminal(request: &Status) -> bool {
-    use hosting_status::{HostingRequestState, WorkJobState};
-    match request.state {
-        HostingRequestState::PENDING_REVIEW => false,
-        HostingRequestState::QUEUED => matches!(
-            request.job_state,
-            Some(WorkJobState::DONE | WorkJobState::FAILED | WorkJobState::STOPPED)
-        ),
-        _ => true,
-    }
-}
-
 fn capability_table(rows: &Vec<Capability>) -> Table {
     let mut table = Table::new(vec!["ACTION", "PREPARE", "EXECUTE", "BLOCKER"]);
     for row in rows {
@@ -195,7 +158,7 @@ fn capability_table(rows: &Vec<Capability>) -> Table {
     table
 }
 
-fn prepared_table(item: &Prepared) -> Table {
+pub(crate) fn prepared_table(item: &Prepared) -> Table {
     let mut table = request_table(
         &item.id,
         &enum_name(&item.state),
@@ -231,6 +194,31 @@ fn status_table(item: &Status) -> Table {
     }
     if let Some(application) = &item.application_id {
         table.pair("Application", application.as_str());
+    }
+    table
+}
+
+fn watch_table(watch: &CatalogueWatchResult) -> Table {
+    let mut table = status_table(&watch.watch.request);
+    if let Some(install) = &watch.install {
+        table.pair("Apply state", install.state.unwrap_or("Unavailable"));
+        table.pair(
+            "Observed health",
+            install.observed_health.unwrap_or("Unavailable"),
+        );
+        if let Some(failure) = install.failure {
+            table.pair("Failure", failure);
+            table.pair(
+                "Next step",
+                "Review the failed operation before preparing a new install.",
+            );
+        }
+    }
+    if !watch.watch.terminal {
+        table.pair(
+            "Follow",
+            "Run this watch again with the same request ID to resume.",
+        );
     }
     table
 }

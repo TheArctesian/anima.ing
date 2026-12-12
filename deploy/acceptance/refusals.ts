@@ -94,6 +94,10 @@ export const REFUSED_ROOTS: readonly string[] = [
   "approveHostingRequest",
   "hostingRouteReview",
   "approveHostingRouteRequest",
+  "hostingRouteCheckReview",
+  "approveHostingRouteCheck",
+  "hostingRouteRemovalReview",
+  "approveHostingRouteRemoval",
   "applicationWork",
   "queueAdoptedApply",
   "createLocationIngestToken",
@@ -137,12 +141,18 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
   "hostingRequest",
   "prepareHostingRouteRequest",
   "hostingRouteRequest",
+  "prepareHostingRouteCheck",
+  "hostingRouteCheckRequest",
   "prepareHostingDomainConnection",
   "hostingDomainZones",
   "hostingDomainStatus",
   "prepareHostingDomainIngress",
   "hostingDomainIngress",
   "hostingDomainWildcardPreview",
+  "hostingRouteRemovalCapability",
+  "hostingRouteRemovalRequest",
+  "prepareHostingRouteRemoval",
+  "hostingApplyRecovery",
   "applicationHistorySummary",
 ];
 
@@ -152,7 +162,10 @@ export const QUERY_ROOTS: readonly string[] = [
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
   "hostingCapabilities", "hostingRequest", "hostingReview", "hostingRouteRequest", "hostingRouteReview",
+  "hostingRouteCheckRequest", "hostingRouteCheckReview",
+  "hostingApplyRecovery",
   "hostingDomainZones", "hostingDomainStatus", "hostingDomainIngress", "hostingDomainWildcardPreview",
+  "hostingRouteRemovalCapability", "hostingRouteRemovalRequest", "hostingRouteRemovalReview",
 ];
 
 /** No field has this argument, so the document never reaches a resolver; the guard refuses by root name first. */

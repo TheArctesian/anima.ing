@@ -23,8 +23,8 @@ pub struct CreateArgs {
     /// change made with an agent key as the work of an AI agent. It cannot change later.
     #[arg(long = "for", value_enum)]
     made_for: MadeForArg,
-    /// Optional write-key permission. Repeat for more than one. Grant device-lease and
-    /// Hosting and application-history permissions require a login or browser session.
+    /// Optional write-key permission. Repeat for more than one. A login or browser
+    /// session can grant device-lease, Hosting and application-history permissions.
     #[arg(long = "permission", value_enum)]
     permissions: Vec<PermissionArg>,
     /// One application UUID, machine UUID and expiry, joined by slashes. Repeat up to eight times.
@@ -50,6 +50,7 @@ enum PermissionArg {
     HostingRequest,
     HostingRouteRequest,
     HostingDomainRequest,
+    HostingRouteRemovalRequest,
     ApplicationHistory,
 }
 
@@ -169,6 +170,9 @@ impl PermissionArg {
             Self::HostingRequest => key_create::KeyPermission::HOSTING_REQUEST,
             Self::HostingRouteRequest => key_create::KeyPermission::HOSTING_ROUTE_REQUEST,
             Self::HostingDomainRequest => key_create::KeyPermission::HOSTING_DOMAIN_REQUEST,
+            Self::HostingRouteRemovalRequest => {
+                key_create::KeyPermission::HOSTING_ROUTE_REMOVAL_REQUEST
+            }
             Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
         }
     }

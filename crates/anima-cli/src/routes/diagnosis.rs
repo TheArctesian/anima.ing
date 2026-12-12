@@ -29,6 +29,8 @@ enum Blocker {
 pub(crate) struct Diagnosis {
     dns: Dns,
     next_blocker: Blocker,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    transport_note: Option<&'static str>,
 }
 
 impl Diagnosis {
@@ -54,7 +56,23 @@ impl Diagnosis {
             },
             _ => Blocker::Unknown,
         };
-        Self { dns, next_blocker }
+        let transport_note = match route.get("kind").and_then(Value::as_str) {
+            Some("REDIRECT") => Some(
+                "The Hub uses HTTPS to return the fixed destination. It does not connect to the associated application.",
+            ),
+            Some("TCP_STREAM") => Some(
+                "The Hub forwards TCP from its listen port. The application handles its own encryption and sign-in.",
+            ),
+            Some("UDP_STREAM") => Some(
+                "The Hub forwards UDP from its listen port over its own network. UDP is unavailable through the Link.",
+            ),
+            _ => None,
+        };
+        Self {
+            dns,
+            next_blocker,
+            transport_note,
+        }
     }
 
     pub(crate) fn dns_note(&self) -> &'static str {
@@ -68,6 +86,15 @@ impl Diagnosis {
             Dns::Unknown => "The Hub did not report a recognized proof state.",
         }
     }
+}
+
+pub(super) fn record<T: Serialize>(route: &T) -> crate::output::Table {
+    let mut table = super::shown::record(route);
+    let value = serde_json::to_value(route).unwrap_or_default();
+    if let Some(note) = Diagnosis::read(&value).transport_note {
+        table.pair("Transport", note);
+    }
+    table
 }
 
 pub(crate) fn document<T: Serialize>(route: &T) -> Value {

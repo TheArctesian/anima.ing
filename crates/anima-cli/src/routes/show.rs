@@ -7,7 +7,7 @@ use crate::invocation::Invocation;
 pub struct ShowArgs {
     /// The route's ID (`anima route list`).
     id: String,
-    /// Include the observed DNS state and the Hub's first serving blocker in JSON.
+    /// Include the observed DNS state and the Hub's first serving blocker in JSON and include transport guidance.
     #[arg(long)]
     diagnose: bool,
 }
@@ -30,7 +30,9 @@ impl ShowArgs {
             })?;
         if self.diagnose {
             let result = super::diagnosis::document(&route);
-            return invocation.output.data(&result, |_| shown::record(&route));
+            return invocation
+                .output
+                .data(&result, |_| super::diagnosis::record(&route));
         }
         invocation.output.data(&route, shown::record)
     }

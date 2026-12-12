@@ -10,41 +10,53 @@ import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h108/', import.meta.url));
+const REMOVAL = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h113/', import.meta.url));
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
-async function injectInventory(page: Page): Promise<string[]> {
+async function injectInventory(page: Page, supplied = inventory.routes, removeId?: string): Promise<string[]> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
   const mutations: string[] = [];
+  let rows = supplied;
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
-    const request = route.request().postDataJSON() as { query: string };
+    const request = route.request().postDataJSON() as { query: string; variables?: { id?: string } };
     const operation = getOperationAST(parse(request.query));
     if (operation?.operation === 'mutation') mutations.push(operation.name?.value ?? 'Unknown mutation');
+    if (operation?.name?.value === 'RemoveApplicationRoute' && removeId !== undefined) {
+      expect(request.variables?.id).toBe(removeId);
+      rows = rows.filter((each) => each.id !== removeId);
+      await route.fulfill({ json: { data: { removeApplicationRoute: removeId } } });
+      return;
+    }
     if (operation?.name?.value !== 'ApplicationRoutes') {
       await route.fallback();
       return;
     }
     await route.fulfill({ json: { data: {
-      applicationRoutes: inventory.routes,
+      applicationRoutes: rows,
       devices: { edges: [{ node: inventory.device }] },
     } } });
   });
   return mutations;
 }
 
+async function hostingScreen(page: Page, mode: Mode): Promise<void> {
+  await page.setViewportSize({ width: mode.width, height: HEIGHT });
+  await page.emulateMedia({ colorScheme: mode.theme });
+  await page.clock.setFixedTime(new Date(inventory.now));
+  await page.context().addInitScript((settings) => {
+    for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+  }, storedSettings(mode));
+  await installDesktopShell(page.context(), EVERY_STATE);
+}
+
 for (const mode of MODES) {
   test(`H108 Routes certificates and detail at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
-    await page.setViewportSize({ width: mode.width, height: HEIGHT });
-    await page.emulateMedia({ colorScheme: mode.theme });
-    await page.clock.setFixedTime(new Date(inventory.now));
-    await page.context().addInitScript((settings) => {
-      for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
-    }, storedSettings(mode));
-    await installDesktopShell(page.context(), EVERY_STATE);
+    await hostingScreen(page, mode);
     const mutations = await injectInventory(page);
     await page.goto(`${HUB_ORIGIN}/hosting/routes`);
     await page.getByRole('radio', { name: 'Certificates', exact: true }).click();
@@ -69,5 +81,34 @@ for (const mode of MODES) {
     const identity = page.getByRole('region', { name: 'Route', exact: true });
     await identity.evaluate((region) => { region.scrollIntoView({ block: 'start' }); });
     await page.screenshot({ path: `${FOLDER}${mode.folder}-evidence.png` });
+  });
+
+  test(`H113 removal review and verified receipt at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
+    await hostingScreen(page, mode);
+    const [target, redirect] = inventory.routes;
+    if (target === undefined || redirect === undefined) throw new Error('The fixture needs a web route and redirect');
+    const rows = inventory.routes.map((each) => each.id === redirect.id && each.redirectTo !== null ? { ...each, redirectTo: `https://${target.name}/library` } : each);
+    const mutations = await injectInventory(page, rows, target.id);
+    await page.goto(`${HUB_ORIGIN}/hosting/routes`);
+    const targetRow = page.getByRole('button').filter({ has: page.getByText(target.name, { exact: true }) });
+    await targetRow.press('Enter');
+    await page.getByRole('button', { name: 'Remove route', exact: true }).press('Enter');
+    const dialog = page.getByRole('dialog', { name: `Remove ${target.name}?` });
+    await expect(dialog).toContainText('DNS and tunnel configuration stay in place');
+    await expect(dialog).toContainText(target.applicationId);
+    await expect(dialog).toContainText(redirect.name);
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await expect.poll(() => dialog.evaluate((panel) => getComputedStyle(panel).opacity)).toBe('1');
+    expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual([]);
+    mkdirSync(REMOVAL, { recursive: true });
+    await page.screenshot({ path: `${REMOVAL}${mode.folder}-review.png`, animations: 'disabled' });
+    await dialog.getByRole('button', { name: 'Remove route' }).press('Enter');
+    await expect(page.getByText(`Removed the route for ${target.name} (${target.id}).`, { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: new RegExp(redirect.name) })).toBeVisible();
+    await expect(targetRow).toHaveCount(0);
+    expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual(['RemoveApplicationRoute']);
+    await expect(dialog).toBeHidden();
+    await page.screenshot({ path: `${REMOVAL}${mode.folder}-receipt.png`, animations: 'disabled' });
   });
 }

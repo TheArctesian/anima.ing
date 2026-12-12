@@ -102,6 +102,8 @@ enum KeyPermission {
   HOSTING_ROUTE_REQUEST
   "Prepare and read a scoped Hosting domain connection request (H115)."
   HOSTING_DOMAIN_REQUEST
+  "Prepare and follow this key's own route removal requests (H113)."
+  HOSTING_ROUTE_REMOVAL_REQUEST
   "Read scoped history for verified application installations (H82)."
   APPLICATION_HISTORY
 }
@@ -2133,7 +2135,50 @@ type HardwareProfile {
   notice: String!
 }
 
-"An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
+input HostingApplyRecoveryInput {
+  deviceId: ID
+  applicationId: ID
+  state: WorkJobState
+  source: HostingApplyRecoverySource
+  first: Int = 25
+  after: String
+}
+
+enum HostingApplyRecoverySource {
+  HANDOFF
+  DIRECT
+}
+
+enum HostingApplyRecoveryFailure {
+  APPLY_FAILED
+  APPLY_STOPPED
+}
+
+enum HostingObservedApplyHealth {
+  HEALTHY
+  UNHEALTHY
+  NO_CHECK
+  NOT_WAITED
+  UNKNOWN
+}
+
+type HostingApplyRecovery {
+  operationId: ID!
+  requestId: ID
+  applicationId: ID!
+  deviceId: ID!
+  queuedAt: DateTime!
+  source: HostingApplyRecoverySource!
+  state: WorkJobState!
+  failure: HostingApplyRecoveryFailure
+  observedHealth: HostingObservedApplyHealth
+}
+
+type HostingApplyRecoveryPage {
+  rows: [HostingApplyRecovery!]!
+  nextCursor: String
+}
+
 enum HostingAction {
   CATALOGUE_INSTALL
 }
@@ -2237,6 +2282,84 @@ type HostingRouteRequest {
   waitsFor: ApplicationRouteWait
 }
 
+input HostingRouteRemovalInput {
+  routeId: ID!
+  expectedName: String!
+  applicationId: ID!
+  deviceId: ID!
+}
+
+input HostingRouteRemovalApproval {
+  id: ID!
+  revision: Int!
+  reviewDigest: String!
+  totpCode: String!
+}
+
+enum HostingRouteRemovalState {
+  PENDING_REVIEW
+  REMOVED
+  EXPIRED
+}
+
+enum HostingRouteRemovalBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+}
+
+enum HostingRouteRemovalReviewIssue {
+  TARGET_CHANGED_OR_MISSING
+}
+
+enum HostingRouteLocalRecord {
+  CERTIFICATE_AND_KEY
+  TRAFFIC_COUNTERS
+}
+
+type HostingRouteRemovalCapability {
+  canPrepare: Boolean!
+  canApprove: Boolean!
+  blocker: HostingRouteRemovalBlocker
+}
+
+type HostingRouteRemovalRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  reviewPath: String!
+  state: HostingRouteRemovalState!
+  blocker: HostingRouteRemovalBlocker
+  receipt: HostingRouteRemovalReceipt
+}
+
+type HostingRouteRemovalReceipt {
+  routeId: ID!
+  removedAt: DateTime!
+}
+
+type HostingRouteRemovalReview {
+  request: HostingRouteRemovalRequest!
+  target: HostingRouteRemovalTarget
+  reviewDigest: String
+  issue: HostingRouteRemovalReviewIssue
+}
+
+type HostingRouteRemovalTarget {
+  routeId: ID!
+  name: String!
+  kind: ApplicationRouteKind!
+  access: ApplicationRouteAccess!
+  applicationId: ID!
+  deviceId: ID!
+  port: Int
+  listenPort: Int
+  protocol: String
+  redirectHost: String
+  waitsFor: ApplicationRouteWait
+  localRecords: [HostingRouteLocalRecord!]!
+}
+
+"An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
 type CatalogueEntry {
   "The identifier of the entry, a name of letters, digits, '-' and '_'."
   id: String!
@@ -5627,6 +5750,69 @@ type ProjectBuildPlacement {
   candidates: [ProjectBuildNode!]!
 }
 
+input HostingRouteCheckApprovalInput {
+  id: ID!
+  revision: Int!
+  totpCode: String!
+}
+
+enum HostingRouteCheckState {
+  PENDING_REVIEW
+  CHECKING
+  CHECKED
+  EXPIRED
+  NOT_APPLIED
+  INDETERMINATE
+}
+
+enum HostingRouteCheckBlocker {
+  OPERATOR_APPROVAL_REQUIRED
+  HOSTED_APPROVAL_UNAVAILABLE
+  DNS_POLICY_UNAVAILABLE
+  REVIEW_STALE
+  CHECK_IN_PROGRESS
+  CHECK_OUTCOME_UNAVAILABLE
+}
+
+enum HostingRouteCheckRule {
+  CONFIGURED_PUBLIC_ADDRESS
+  HUB_BOUND_TXT
+}
+
+enum HostingRouteCheckObservation {
+  VERIFIED
+  NOT_VERIFIED
+}
+
+type HostingRouteCheckReceipt {
+  routeId: ID!
+  checkedAt: DateTime!
+  observation: HostingRouteCheckObservation!
+  proof: ApplicationRouteProof!
+  failedReads: Int!
+  waitsFor: ApplicationRouteWait
+}
+
+type HostingRouteCheckRequest {
+  id: ID!
+  revision: Int!
+  expiresAt: DateTime!
+  state: HostingRouteCheckState!
+  blocker: HostingRouteCheckBlocker
+  reviewPath: String!
+  routeId: ID!
+  name: String!
+  kind: ApplicationRouteKind!
+  access: ApplicationRouteAccess!
+  applicationId: ID!
+  deviceId: ID!
+  port: Int
+  listenPort: Int
+  protocol: String
+  rule: HostingRouteCheckRule!
+  receipt: HostingRouteCheckReceipt
+}
+
 type Query {
   "Read a selected zone's manual ingress guidance and a scoped proposal."
   hostingDomainIngress(connectionId: ID!, requestId: ID): HostingDomainIngress
@@ -5836,6 +6022,8 @@ type Query {
   "Each GPU hardware profile of Anima OS, in the order of os/profiles/default.nix (AOS-051). The hub reads the facts from its own program and reaches no machine and no network. Open to a read key."
   hardwareProfiles: [HardwareProfile!]!
 
+  "Recover existing application operation IDs in this credential's scope."
+  hostingApplyRecovery(input: HostingApplyRecoveryInput!): HostingApplyRecoveryPage!
   "The Hosting actions available to this credential."
   hostingCapabilities: [HostingCapability!]!
   "One request created by this principal, or null when it is absent."
@@ -5844,8 +6032,16 @@ type Query {
   hostingReview(id: ID!): HostingRequest
   "Read the exact private route request prepared by this credential."
   hostingRouteRequest(id: ID!): HostingRouteRequest
+  hostingRouteRemovalCapability: HostingRouteRemovalCapability!
+  hostingRouteRemovalRequest(id: ID!): HostingRouteRemovalRequest
+  "Review one exact route removal from a same-origin operator browser, never an API key."
+  hostingRouteRemovalReview(id: ID!): HostingRouteRemovalReview
   "Review one of this operator's private route requests from a signed-in browser, never an API key."
   hostingRouteReview(id: ID!): HostingRouteRequest
+  """Read the exact route check prepared by the current credential."""
+  hostingRouteCheckRequest(id: ID!): HostingRouteCheckRequest
+  """Review this operator's request through a separate same-origin browser session."""
+  hostingRouteCheckReview(id: ID!): HostingRouteCheckRequest
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
   "What happened from `from` up to, not including, `to`, newest first: by start, then by reference, both descending. Entries from the clocks of different machines are in that order only by their recorded instants, not in an exact order (TML-011). categories null: all; empty: none. first is 1 to 200. VALIDATION when to is not after from."
@@ -6368,8 +6564,15 @@ type Mutation {
   approveHostingRequest(input: HostingApprovalInput!): HostingRequest!
   "Prepare one observed private route target for operator review."
   prepareHostingRouteRequest(input: HostingRouteProposalInput!): HostingRouteRequest!
+  prepareHostingRouteRemoval(input: HostingRouteRemovalInput!): HostingRouteRemovalRequest!
+  "Approve the exact route removal with a fresh factor in a self-hosted browser, never an API key."
+  approveHostingRouteRemoval(input: HostingRouteRemovalApproval!): HostingRouteRemovalRequest!
   "Approve the exact private route revision using a fresh authenticator code in a self-hosted browser, never an API key."
   approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
+  """Prepare an exact request without resolving DNS or changing proof."""
+  prepareHostingRouteCheck(routeId: ID!): HostingRouteCheckRequest!
+  """Approve one bounded check or return the existing result."""
+  approveHostingRouteCheck(input: HostingRouteCheckApprovalInput!): HostingRouteCheckRequest!
 
   # The model library (compute plan L1-4; R-343)
   "Reads a Hugging Face repository (organisation/name) and stores its model and its variants with the size and SHA-256 value of each file (LIBM-002 to LIBM-005). name: the model name; default from the repository name. A variant of the same tag is replaced. With modelPublisherApproval BASE_MODEL, the organisation of the base model joins the approved sources when a person adds the model; when an API key or an agent adds it, the organisation stays out and the audit entry says so. VALIDATION on repository for an organisation that is not approved when confirmUntrusted is false (the hub reads nothing then), a private or gated repository, or one with no GGUF, MLX or safetensors files; on name for a bad name or an alias. NOT_FOUND when the repository does not exist; UNAVAILABLE when Hugging Face does not answer. Trust (R-751): a repository of an organisation in approvedModelSources is read at once. A repository of any other organisation needs confirmUntrusted true, which the client sets after a step that says the organisation is not trusted; the model of such a repository never adds its publisher to approvedModelSources, and the audit entry says untrusted. confirmUntrusted true is FORBIDDEN for an API key and an agent: only a person confirms."

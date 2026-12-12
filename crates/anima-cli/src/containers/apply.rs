@@ -24,6 +24,7 @@ pub mod adopted;
 pub mod back;
 pub mod progress;
 pub mod prune;
+mod recovery;
 pub mod removal;
 pub mod source;
 

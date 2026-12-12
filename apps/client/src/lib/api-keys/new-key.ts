@@ -45,6 +45,7 @@ export interface NewKeyForm {
   deviceLease?: boolean;
   hostingRequest?: boolean;
   hostingRouteRequest?: boolean;
+  hostingRouteRemovalRequest?: boolean;
   applicationHistory?: boolean;
   grants?: ApplicationHistoryGrantDraft[];
   madeFor: ApiKeyInput['madeFor'] | null;
@@ -126,6 +127,7 @@ export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
   if (form.scope === 'WRITE' && form.deviceLease === true) permissions.push('DEVICE_LEASE');
   if (form.scope === 'WRITE' && form.hostingRequest === true) permissions.push('HOSTING_REQUEST');
   if (form.scope === 'WRITE' && form.hostingRouteRequest === true) permissions.push('HOSTING_ROUTE_REQUEST');
+  if (form.scope === 'WRITE' && form.hostingRouteRemovalRequest === true) permissions.push('HOSTING_ROUTE_REMOVAL_REQUEST');
   const history = selectedHistory(form, now, expiresAt);
   if (typeof history === 'string') return { ok: false, problems: [{ field: 'history', message: history }] };
   if (history !== null) permissions.push('APPLICATION_HISTORY');

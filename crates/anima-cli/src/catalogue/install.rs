@@ -4,6 +4,7 @@
 use super::documents::{CatalogueInstallAsk, catalogue_install_ask};
 use crate::devices::get::resolve;
 use crate::failure::{Failure, exit};
+use crate::hosting;
 use crate::hub::Hub;
 use crate::invocation::Invocation;
 use crate::output::Table;
@@ -22,6 +23,12 @@ pub struct InstallArgs {
     /// generated entry is installed only when the request names it (OD-HOST-50).
     #[arg(long)]
     digest: Option<String>,
+    /// Prepare the default install for separate operator review. Queues no install.
+    #[arg(long, conflicts_with = "digest")]
+    request: bool,
+    /// Exact recipe revision from `anima catalogue plan`. Omit to read the current revision.
+    #[arg(long, requires = "request")]
+    recipe_revision: Option<String>,
 }
 
 /// The answer of the hub to the install of `entry` on `device` (an ID or an exact name),
@@ -47,13 +54,19 @@ pub async fn ask(
 }
 
 impl InstallArgs {
-    /// Prints the answer, or with `--json` the K1 `CatalogueInstall`.
+    /// Prints the direct-install answer or the scoped operator-review request receipt.
     ///
     /// # Errors
     /// [`Failure::Ended`] with exit status 1 when the hub refuses the install; the errors of
     /// [`ask`].
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let answer = ask(&invocation.hub()?, &self.id, &self.device, self.digest).await?;
+        let hub = invocation.hub()?;
+        if self.request {
+            let request =
+                hosting::prepare(&hub, &self.device, self.id, self.recipe_revision).await?;
+            return invocation.output.data(&request, hosting::prepared_table);
+        }
+        let answer = ask(&hub, &self.id, &self.device, self.digest).await?;
         if invocation.output.json() {
             invocation.output.data(&answer, |_| Table::record())?;
         }

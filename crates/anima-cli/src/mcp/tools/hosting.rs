@@ -94,9 +94,10 @@ impl HostingTool {
             ).returns(&[("request", "object", "Current scoped request and blocker.")]),
             Self::Watch => Definition::new::<WatchInput>(
                 "anima_hosting_watch", READ, Effect::Reads,
-                "Repeat authorized reads of one Hosting request within a bounded number of checks.",
+                "Follow one authorized Hosting request and read its bound install result. Run again with the same request ID to resume. Re-plan a failed install before requesting another.",
             ).returns(&[
                 ("request", "object", "Last observed status."),
+                ("install", "object", "Bound operation ID, apply state, failure code and observed health. Present once an install job exists."),
                 ("checks", "integer", "Number of checks completed."),
                 ("terminal", "boolean", "Whether that status is terminal."),
             ]),

@@ -33,3 +33,10 @@ pub struct HostingPrepare;
     response_derives = "Debug, Serialize"
 )]
 pub struct HostingStatus;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/hosting/apply.graphql"
+)]
+pub struct HostingInstallApply;

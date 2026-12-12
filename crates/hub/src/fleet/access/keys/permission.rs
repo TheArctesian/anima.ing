@@ -23,6 +23,8 @@ pub enum Permission {
     HostingRouteRequest,
     /// Prepare and read a scoped Hosting domain connection request (H115).
     HostingDomainRequest,
+    /// Prepare and follow this key's own route removal requests (H113).
+    HostingRouteRemovalRequest,
     /// Read scoped history for verified application installations (H82).
     ApplicationHistory,
 }
@@ -39,6 +41,8 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         Permission::HostingRouteRequest,
     ),
     ("hostingRouteRequest", Permission::HostingRouteRequest),
+    ("prepareHostingRouteCheck", Permission::HostingRouteRequest),
+    ("hostingRouteCheckRequest", Permission::HostingRouteRequest),
     (
         "prepareHostingDomainConnection",
         Permission::HostingDomainRequest,
@@ -54,6 +58,19 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         "hostingDomainWildcardPreview",
         Permission::HostingDomainRequest,
     ),
+    (
+        "hostingRouteRemovalCapability",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "hostingRouteRemovalRequest",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    (
+        "prepareHostingRouteRemoval",
+        Permission::HostingRouteRemovalRequest,
+    ),
+    ("hostingApplyRecovery", Permission::HostingRequest),
     ("applicationHistorySummary", Permission::ApplicationHistory),
 ];
 
@@ -66,6 +83,7 @@ impl Permission {
             Self::HostingRequest => "HOSTING_REQUEST",
             Self::HostingRouteRequest => "HOSTING_ROUTE_REQUEST",
             Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
+            Self::HostingRouteRemovalRequest => "HOSTING_ROUTE_REMOVAL_REQUEST",
             Self::ApplicationHistory => "APPLICATION_HISTORY",
         }
     }
@@ -78,6 +96,7 @@ impl Permission {
             "HOSTING_REQUEST" => Some(Self::HostingRequest),
             "HOSTING_ROUTE_REQUEST" => Some(Self::HostingRouteRequest),
             "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
+            "HOSTING_ROUTE_REMOVAL_REQUEST" => Some(Self::HostingRouteRemovalRequest),
             "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
             _ => None,
         }
