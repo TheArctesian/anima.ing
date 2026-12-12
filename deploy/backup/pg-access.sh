@@ -21,18 +21,31 @@ fail() {
 
 superuser_sql() { pg_run psql -X -q -v ON_ERROR_STOP=1 -U "$ANIMA_DB_SUPERUSER" -d postgres "$@"; }
 
-# The rows of this table never leave the hub: the sealed copies of the sign-ins of agent programs
-# (THR-264, TH204). The dump keeps the table and leaves out its rows, and the counts skip it.
-NEVER_BACKED_UP="bots.hub_sign_ins"
+# Sealed sign-in copies (THR-264) and disposable threshold authority and observations
+# (H125) stay local to the source Hub. The dump keeps schemas and omits these rows.
+NEVER_BACKED_UP=(
+    bots.hub_sign_ins
+    access.device_threshold_grants
+    checks.threshold_fixture_requests
+    metrics.threshold_fixture_profiles
+    metrics.threshold_sources
+    metrics.threshold_slots
+    notifications.threshold_fixture_destinations
+    notifications.threshold_fixture_intents
+)
 
 # It selects no column, so no row content can reach the output.
 counts_query() {
-    cat <<'SQL'
+    local exclusions='' table
+    for table in "${NEVER_BACKED_UP[@]}"; do
+        exclusions="${exclusions:+$exclusions, }'$table'"
+    done
+    cat <<SQL
 select t || ' ' || (xpath('/row/c/text()',
         query_to_xml(format('select count(*) as c from %s', t), false, true, '')))[1]::text
 from (select format('%I.%I', schemaname, tablename) as t from pg_tables
       where schemaname not in ('pg_catalog', 'information_schema')
-        and (schemaname, tablename) <> ('bots', 'hub_sign_ins')) tables
+        and format('%I.%I', schemaname, tablename) not in ($exclusions)) tables
 order by 1;
 SQL
 }
