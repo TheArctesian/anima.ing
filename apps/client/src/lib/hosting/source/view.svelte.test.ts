@@ -52,20 +52,25 @@ it('H87 ignores old results and refuses an observation for another application',
   const read = vi.fn<SourceCalls['read']>()
     .mockReturnValueOnce(late.promise)
     .mockResolvedValueOnce({ ok: true, value: OBSERVATION })
-    .mockResolvedValueOnce({ ok: true, value: null });
+    .mockResolvedValueOnce({ ok: true, value: null })
+    .mockResolvedValueOnce({ ok: true, value: { ...OBSERVATION, commit: '3'.repeat(40), pending: null, held: null, problem: null } });
   const props = $state({ calls: { read }, applicationId: APP });
   app = mount(ApplicationSource, { target: document.body, props });
   await settle();
   props.applicationId = OTHER;
   await settle();
   expect(text()).toContain('could not verify the saved source');
-  late.resolve({ ok: true, value: OBSERVATION });
-  await settle();
-  expect(text()).not.toContain(QUEUED);
   const retry = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Read source again');
   if (retry === undefined) throw new Error('Missing source retry');
   retry.click();
   await settle();
-  expect(read.mock.calls).toEqual([[APP], [OTHER], [OTHER]]);
   expect(text()).toContain('No repository source is recorded for this application.');
+  props.applicationId = APP;
+  await settle();
+  expect(text()).toContain('3'.repeat(40));
+  late.resolve({ ok: true, value: OBSERVATION });
+  await settle();
+  expect(text()).toContain('3'.repeat(40));
+  expect(text()).not.toContain(QUEUED);
+  expect(read.mock.calls).toEqual([[APP], [OTHER], [OTHER], [APP]]);
 });

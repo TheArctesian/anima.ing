@@ -85,7 +85,7 @@ for (const mode of MODES) {
     expect(mutations).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.evaluate(() => document.fonts.ready);
-    await panel.scrollIntoViewIfNeeded();
+    await panel.evaluate((region) => { region.scrollIntoView({ block: 'center' }); });
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}-source.png` });
   });
