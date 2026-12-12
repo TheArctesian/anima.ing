@@ -140,3 +140,39 @@ async fn h89_diff_discards_unverified_replies_and_equal_values_on_a_new_version(
     }
     session.finish().await;
 }
+
+#[tokio::test]
+async fn h89_diff_absent_policy_and_explicit_no_are_distinct() {
+    let hub = hub_holding(json!(["APPLICATION_CONFIGURATION"])).await;
+    for policy in [Value::Null, json!({"mode": "NO", "failureLimit":null})] {
+        let mut answer = observation((DEVICE, "0"));
+        answer["data"]["managedApplicationConfig"]["recorded"]["services"][0]["restartPolicy"] =
+            policy;
+        hub.answer(QUERY, answer);
+    }
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
+    let candidate = json!({"applicationId":APPLICATION,"deviceId":DEVICE,"version":VERSION,
+        "service":"worker","restart":"NO"});
+    let absent = session.call(DIFF, candidate.clone()).await;
+    assert_eq!(absent["structuredContent"]["changed"], true);
+    assert_eq!(absent["structuredContent"]["before"], Value::Null);
+    let explicit = session.call(DIFF, candidate).await;
+    assert_eq!(explicit["structuredContent"]["changed"], false);
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn h89_diff_needs_the_configuration_permission() {
+    let hub = hub_holding(json!(["APPLICATION_HISTORY"])).await;
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
+    assert!(!session.tool_names().await.iter().any(|name| name == DIFF));
+    assert_eq!(session.call(DIFF, proposal()).await["isError"], true);
+    session.finish().await;
+    assert!(
+        hub.seen()
+            .iter()
+            .all(|call| matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
+    );
+}
