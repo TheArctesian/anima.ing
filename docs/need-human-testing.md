@@ -11622,6 +11622,14 @@ Use a designated test machine for a separately approved deployment.
 
 Status: Open. Related: H88, H105 and H107 of [the Hosting plan](plans/hosted-applications-plan.md).
 
+Evidence (2026-12-11): the applications worker from `40620974a` ran on a disposable Linux
+system Docker engine. Default removal preserved two named volumes, managed bind data and
+an unrelated volume. It removed the retained Compose revision with the application’s private
+files. Purge refused while the machine setting was off. An authorized fixture purge removed
+one dedicated volume and the managed bind folder. The shared volume held by a second container
+and the unrelated volume survived. The worker reported two volumes. The Hub, CLI, MCP and
+installed Nightly receipt check remains open.
+
 Use Anima Nightly, a disposable Hub and a disposable Linux system Docker machine. Use
 test applications and data created for this check. Record the exact application,
 device and removal IDs on all surfaces.
