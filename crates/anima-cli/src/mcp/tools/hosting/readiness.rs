@@ -1,0 +1,37 @@
+use rmcp::model::JsonObject;
+use schemars::JsonSchema;
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::{
+    hosting::readiness,
+    hub::Hub,
+    mcp::{
+        arguments::parse,
+        catalogue::Access,
+        definition::{Definition, Effect},
+        outcome::ToolError,
+    },
+};
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Input {
+    /// The exact machine ID or name.
+    device: String,
+}
+
+pub(super) fn definition() -> Definition {
+    Definition::new::<Input>(
+        "anima_hosting_readiness",
+        Access::Read,
+        Effect::Reads,
+        "Read one machine's monitored state, saved SSH setup, observed Docker access and recent Compose advertisement. Each source can be unavailable independently. The advertisement is not execution authorization.",
+    )
+    .returns(&[("readiness", "object", "The machine identity, monitored state and staleness, SSH setup flags, work controls, and independent Docker, Compose and daemon probe observations.")])
+}
+
+pub(super) async fn call(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let input: Input = parse(arguments)?;
+    Ok(json!({ "readiness": readiness::read(hub, &input.device).await? }))
+}
