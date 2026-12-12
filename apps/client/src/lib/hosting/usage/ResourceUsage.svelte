@@ -5,7 +5,7 @@
 
   const { rows }: { rows: readonly ContainerRow[] } = $props();
   const usage = $derived(usageOf(rows));
-  const ports = $derived(rows.length === 1 ? rows[0]?.publishedPorts ?? [] : []);
+  const ports = $derived(rows.length === 1 ? rows[0]?.reportedPorts.filter((port) => port.includes('->')) ?? [] : []);
   const timestamp = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'medium' });
   const count = (n: number) => `${String(n)} of ${String(usage.members)} readings`;
 </script>

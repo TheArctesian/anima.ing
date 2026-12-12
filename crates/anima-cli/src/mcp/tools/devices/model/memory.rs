@@ -45,10 +45,10 @@ pub(super) fn fit_definition() -> Definition {
         Effect::Reads,
         "Whether each variant of a model (name:tag for one) fits each machine that sent \
          its hardware values, with the memory share of its device policy: state FITS, \
-         REDUCED_CONTEXT (largestContext fits), TOO_LARGE or UNKNOWN (no layer shape); \
-         placement GPU, PARTIAL (part in the system memory, slower) or CPU; the backend, \
-         the context, the sizes in bytes and one sentence. An estimate, not a load. \
-         Next: anima_model_pull.",
+         REDUCED_CONTEXT (largestContext fits), TOO_LARGE or UNKNOWN; placement GPU, \
+         PARTIAL (part in the system memory, slower) or CPU; the backend, evaluated context, \
+         memory amounts in bytes and reason. A selected machine with no reported hardware \
+         has an empty result. This is a read-only estimate. Next: anima_model_pull.",
     )
     .returns(&[("fits", "array", "One fit for each variant on each machine.")])
 }

@@ -6,6 +6,9 @@ mod back;
 mod compose_file;
 mod details;
 mod hosting;
+mod lifecycle;
+mod network_inventory;
+mod routes;
 mod source;
 mod usage;
 

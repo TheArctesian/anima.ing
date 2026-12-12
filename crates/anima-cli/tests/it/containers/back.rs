@@ -118,3 +118,53 @@ async fn k10_6_4_12_an_api_key_may_ask_for_a_way_back_through_the_tool_and_read_
     let (printed, stderr) = session.finish().await;
     assert_protocol_only(&printed, &stderr, API_KEY);
 }
+
+#[tokio::test]
+async fn h91_cli_and_mcp_follow_one_rollback_and_refuse_a_different_receipt() {
+    let hub = hub().await;
+    let initial = back("queued", None, None, None);
+    let ready = back("done", None, Some("healthy"), Some(true));
+    hub.answer(
+        "QueueApplicationBack",
+        data(json!({ "queueApplicationBack": initial })),
+    );
+    let mut different = ready.clone();
+    different["id"] = json!("another-receipt");
+    hub.answer(
+        "ApplicationBackStatus",
+        data(json!({ "applicationBack": ready })),
+    )
+    .answer(
+        "ApplicationBackStatus",
+        data(json!({ "applicationBack": ready })),
+    )
+    .answer(
+        "ApplicationBackStatus",
+        data(json!({ "applicationBack": different })),
+    );
+    let queued = anima(&hub, &["application", "rollback", APPLICATION, "--json"]).await;
+    assert_eq!(queued.code, 0, "{queued:?}");
+    assert_eq!(queued.json()["id"], BACK);
+    let checked = anima(&hub, &["application", "rollback-status", BACK, "--json"]).await;
+    assert_eq!(checked.code, 0, "{checked:?}");
+
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let reply = session
+        .call("anima_application_back_status", json!({ "id": BACK }))
+        .await;
+    assert_eq!(reply["structuredContent"]["back"], checked.json());
+    let refused = session
+        .call("anima_application_back_status", json!({ "id": BACK }))
+        .await;
+    assert_eq!(refused["isError"], true);
+    assert!(refused["structuredContent"].is_null());
+    session.finish().await;
+    assert_eq!(
+        hub.seen()
+            .iter()
+            .filter(|read| read.operation == "QueueApplicationBack")
+            .count(),
+        1
+    );
+}

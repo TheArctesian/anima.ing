@@ -40,7 +40,7 @@ export class VolumeStore {
     this.status = 'ready';
     this.readAt = Date.now();
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
-    this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', volumes: [], usage: [], containers: [] }));
+    this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', volumes: [], images: [], usage: [], containers: [] }));
     await Promise.all(machines.value.map((machine) => this.#read(machine.id, generation)));
   }
 
@@ -49,7 +49,7 @@ export class VolumeStore {
     if (generation !== this.#generation) return;
     // Without the containers a volume names the containers that use it, not their application.
     const change: Partial<VolumePlace> = storage.ok
-      ? { status: 'ready', volumes: storage.value.volumes, usage: storage.value.usage, containers: containers.ok ? containers.value : [] }
+      ? { status: 'ready', volumes: storage.value.volumes, images: storage.value.images, usage: storage.value.usage, containers: containers.ok ? containers.value : [] }
       : { status: 'failed', problem: storage.error.message };
     this.places = this.places.map((place) => (place.id === id ? { ...place, ...change } : place));
   }

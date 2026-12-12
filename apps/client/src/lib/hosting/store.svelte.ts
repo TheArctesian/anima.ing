@@ -1,7 +1,9 @@
 import type { ContainerActionCalls } from '$lib/containers/action/api';
+import type { ContainerCalls } from '$lib/containers/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
+import { matchesApply } from './compose/deployment/receipt';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
 import { KeptSort } from './toolbar/sort.svelte';
@@ -73,6 +75,10 @@ export class HostingStore {
     return this.calls.storage(machineId);
   }
 
+  networks(machineId: string): ReturnType<ContainerCalls['networks']> {
+    return this.calls.machine(machineId).networks();
+  }
+
   applied(id: string): void {
     if (this.places.some((place) => place.id === id)) void this.refreshMachine(id);
   }
@@ -131,13 +137,15 @@ export class HostingStore {
     const answer = await this.calls.apply.status(applyId);
     const install = this.installs.find((each) => each.apply.id === applyId);
     if (install === undefined || !this.#followers.has(applyId)) return;
-    const apply = answer.ok && answer.value !== null ? answer.value : install.apply;
+    const apply = answer.ok && answer.value !== null && matchesApply(answer.value, applyId, install.apply)
+      ? answer.value
+      : install.apply;
     this.installs = this.installs.map((each) => (each.apply.id === applyId ? { ...each, apply } : each));
     this.#followLater(apply);
   }
 
-  async refreshMachine(id: string): Promise<void> {
-    await this.#readContainers(id, this.#generation);
+  async refreshMachine(id: string): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
+    return this.#readContainers(id, this.#generation);
   }
 
   /** Reads the machines, then the containers of each at the same time. An answer to an earlier read is dropped. */
@@ -162,9 +170,11 @@ export class HostingStore {
 
   /** HOST-021: asks the hub for newer images on each machine that answered. Anima updates nothing. */
   async checkUpdates(): Promise<void> {
+    if (this.updatesStatus === 'loading') return;
     const generation = this.#generation;
+    const selected = this.machine;
     this.updatesStatus = 'loading';
-    const ready = this.places.filter((place) => place.status === 'ready');
+    const ready = this.places.filter((place) => place.status === 'ready' && (selected === '' || place.id === selected));
     const answers = await Promise.all(ready.map(async (place) => ({ id: place.id, result: await this.calls.updates(place.id) })));
     if (generation !== this.#generation) return;
     // An old answer beside a failure would read as the answer of this try, so a machine that failed loses its marks.
@@ -209,16 +219,18 @@ export class HostingStore {
     return store;
   }
 
-  async #readContainers(id: string, generation: number): Promise<void> {
+  async #readContainers(id: string, generation: number): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
     const result = await this.calls.containers(id, this.usageVisible);
-    if (generation !== this.#generation) return;
+    if (generation !== this.#generation) return null;
     this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
     if (result.ok) await this.#readInstalls(id, generation);
+    if (generation !== this.#generation) return null;
     const pane = this.pane;
     if (pane !== null && pane.machineId === id && (!result.ok || !result.value.some((container) => container.id === pane.containerId))) {
       pane.store.close();
       this.pane = null;
     }
+    return result;
   }
 
   #change(id: string, change: Partial<Place>): void {
