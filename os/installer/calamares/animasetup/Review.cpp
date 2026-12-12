@@ -84,12 +84,19 @@ static QWidget* summary(const QString& keyboard, QWidget* parent) {
     form->addRow("Graphics", text(graphics(), widget));
     return widget;
 }
-static QWidget* untouched(const QJsonArray& disks, const QVariantList& selected, QWidget* parent) {
+QWidget* disclosure(const QString& title, QWidget* content, QWidget* parent) {
     auto* group = new QWidget(parent); auto* box = new QVBoxLayout(group);
     box->setContentsMargins(0,0,0,0); box->setSpacing(8);
-    auto* toggle = new QToolButton(group); toggle->setObjectName("animaReviewDisclosure");
+    auto* toggle = new QToolButton(group); toggle->setObjectName("animaDisclosure"); toggle->setText(title);
     toggle->setCheckable(true); toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon); toggle->setArrowType(Qt::RightArrow);
-    auto* content = new QWidget(group); auto* list = new QVBoxLayout(content);
+    content->setParent(group); box->addWidget(toggle,0,Qt::AlignLeft); box->addWidget(content); content->hide();
+    QObject::connect(toggle,&QToolButton::toggled,content,[content,toggle](bool open) {
+        content->setVisible(open); toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
+    });
+    return group;
+}
+static QWidget* untouched(const QJsonArray& disks, const QVariantList& selected, QWidget* parent) {
+    auto* content = new QWidget(parent); auto* list = new QVBoxLayout(content);
     list->setContentsMargins(12,0,0,0); list->setSpacing(8); int count = 0;
     for (const auto& value : disks) {
         const auto disk = value.toObject(); const auto type = disk["type"].toString();
@@ -98,11 +105,7 @@ static QWidget* untouched(const QJsonArray& disks, const QVariantList& selected,
         auto* label = text(model.isEmpty() ? path : model + " · " + path, content);
         label->setObjectName("animaMuted"); list->addWidget(label); ++count;
     }
-    toggle->setText(QString("Untouched drives (%1)").arg(count));
-    box->addWidget(toggle,0,Qt::AlignLeft); box->addWidget(content); content->hide();
-    QObject::connect(toggle,&QToolButton::toggled,content,[content,toggle](bool open) {
-        content->setVisible(open); toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
-    });
+    auto* group = disclosure(QString("Untouched drives (%1)").arg(count), content, parent);
     if (!count) group->hide();
     return group;
 }
@@ -110,9 +113,7 @@ QWidget* installationReview(const QJsonArray& disks, const QVariantList& selecte
     auto* content = new QWidget; content->setObjectName("animaReview");
     content->setStyleSheet("QFrame#animaReviewDisk { background:#23262B; border:1px solid #353941; border-radius:4px; }"
                           "QLabel#animaReviewAction { color:#D8B47B; font-weight:500; }"
-                          "QLabel#animaReviewName { font-weight:500; }"
-                          "QToolButton#animaReviewDisclosure { background:transparent; border:none; text-align:left; padding:8px 0; }"
-                          "QToolButton#animaReviewDisclosure:focus { border:1px solid #88C0D0; }");
+                          "QLabel#animaReviewName { font-weight:500; }");
     auto* box = new QVBoxLayout(content); box->setContentsMargins(0,0,0,0); box->setSpacing(12); box->setAlignment(Qt::AlignTop);
     box->addWidget(text(selected.isEmpty() ? "No installation disk selected. Go back to Storage." : "All data on the selected disks below will be erased.",content));
     for (int i = 0; i < selected.size(); ++i) {

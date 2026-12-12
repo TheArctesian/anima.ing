@@ -88,9 +88,10 @@ class SigninWindow(QWidget):
         self.confirmation = QLabel(header)
         self.confirmation.setTextFormat(Qt.TextFormat.PlainText)
         self.confirmation.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.confirmation.hide()
         self.origin = HostLabel()
         self.remote_connections = RemoteConnections()
-        self.alternative = QPushButton('QR / code', header)
+        self.alternative = QPushButton('Use my phone instead', header)
         self.alternative.setAccessibleName('Sign in with a phone or another computer')
         row.addWidget(back)
         row.addWidget(self.alternative)
@@ -201,7 +202,8 @@ class SigninWindow(QWidget):
     def toggle_method(self):
         remote = self.pages.currentIndex() == 0
         self.pages.setCurrentIndex(1 if remote else 0)
-        self.alternative.setText('Sign in here' if remote else 'QR / code')
+        self.alternative.setText('Sign in here' if remote else 'Use my phone instead')
+        self.confirmation.setVisible(remote)
         self.alternative.setAccessibleName('Sign in on this computer' if remote else 'Sign in with a phone or another computer')
         if remote:
             self.fit_code_page()
@@ -215,8 +217,9 @@ class SigninWindow(QWidget):
         self.link.setText(url)
         self.link.setCursorPosition(0)
         self.pages.setCurrentIndex(0)
-        self.alternative.setText('QR / code')
+        self.alternative.setText('Use my phone instead')
         self.alternative.setAccessibleName('Sign in with a phone or another computer')
+        self.confirmation.hide()
         self.web.load(QUrl(url))
         self.showFullScreen()
 

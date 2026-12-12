@@ -137,7 +137,7 @@ void NetworkPage::addNetwork(const WifiNetwork& network) {
     auto* detail = description(QString("%1% signal · %2").arg(network.signal,security),row);
     detail->setObjectName("animaMuted"); detail->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Preferred); labels->addWidget(detail); box->addLayout(labels,1);
     if (network.connected) {
-        auto* connected = description("Connected",row); connected->setObjectName("animaNetworkSection"); box->addWidget(connected);
+        auto* connected = description("Connected",row); connected->setStyleSheet(statusUp); box->addWidget(connected);
     } else {
         auto* button = new QPushButton("Connect",row); button->setAccessibleName("Connect to " + network.name);
         box->addWidget(button); connect(button,&QPushButton::clicked,this,[this,network] { connectNetwork(network); });

@@ -21,6 +21,7 @@ QCheckBox { spacing: 10px; padding: 6px 0; }
 QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #747B86; border-radius: 3px; background: #16181B; }
 QCheckBox::indicator:checked { background: #88C0D0; border-color: #88C0D0; image: url(@checkIcon@); }
 QScrollArea, QGroupBox { border: none; }
+QTabWidget::pane { border: none; }
 QProgressBar { border: 1px solid #3B4048; border-radius: 3px; text-align: center; color: white; }
 QProgressBar::chunk { background: #5E81AC; }
 QToolTip { color: white; background: #23262B; border: 1px solid #88C0D0; }
@@ -38,16 +39,24 @@ QLabel#animaDialogHeading { font-size: 22px; font-weight: 300; }
 
 QPushButton#view-button-back, QPushButton#view-button-next { min-width: 80px; padding: 6px 16px; }
 QPushButton#view-button-next:focus, QPushButton#animaRestart:focus { border: 2px solid #E6E7E9; padding: 5px 15px; }
+QPushButton#view-button-next[animaErase="true"]:enabled { background: #C0656E; border-color: #C0656E; color: #16181B; }
+QPushButton#view-button-next[animaErase="true"]:focus { border: 2px solid #E6E7E9; padding: 5px 15px; }
 QPushButton#view-button-back { background: transparent; border-color: transparent; color: #A4A8B0; }
 QPushButton#view-button-back:hover { border-color: #3B4048; color: #E6E7E9; }
 QPushButton#view-button-back:focus { border: 2px solid #88C0D0; padding: 5px 15px; color: #E6E7E9; }
 QPushButton#animaUtility:focus, QPushButton#aboutButton:focus { border: 2px solid #88C0D0; padding: 2px 6px; }
 QPushButton#animaSettingsButton:focus { border: 2px solid #88C0D0; padding: 3px; }
-QDialog#animaSettings QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
-QDialog#animaSettings QScrollBar::handle:vertical { background: #41464E; min-height: 24px; border-radius: 4px; }
-QDialog#animaSettings QScrollBar::handle:vertical:hover { background: #88C0D0; }
-QDialog#animaSettings QScrollBar::add-line:vertical, QDialog#animaSettings QScrollBar::sub-line:vertical { height: 0; border: none; }
-QDialog#animaSettings QScrollBar::add-page:vertical, QDialog#animaSettings QScrollBar::sub-page:vertical { background: transparent; }
+QPushButton#animaAdvanced { background: transparent; border: none; color: #88C0D0; text-align: left; padding: 4px 0; min-height: 18px; }
+QPushButton#animaAdvanced:hover { color: #E6E7E9; text-decoration: underline; }
+QPushButton#animaAdvanced:focus { border: 2px solid #88C0D0; padding: 2px 6px; }
+QToolButton#animaDisclosure { background: transparent; border: none; color: #A4A8B0; padding: 8px 0; }
+QToolButton#animaDisclosure:hover { color: #E6E7E9; }
+QToolButton#animaDisclosure:focus { border: 2px solid #88C0D0; padding: 6px 4px; }
+QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
+QScrollBar::handle:vertical { background: #41464E; min-height: 24px; border-radius: 4px; }
+QScrollBar::handle:vertical:hover { background: #88C0D0; }
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; border: none; }
+QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: transparent; }
 QDialog#animaSettings QLabel#animaSettingsSection { font-weight: 500; }
 QDialog#animaSettings QWidget#animaSettingsPower { border-top: 1px solid #2C3036; }
 QDialog#animaSettings QPushButton { min-height: 24px; }

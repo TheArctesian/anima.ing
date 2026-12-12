@@ -1,6 +1,8 @@
 """The console and installer scale for real panel sizes (OS3-R18)."""
+import pathlib
+import tempfile
 import unittest
-from scale import scale_for, scaled_pixels
+from scale import kernel_size, scale_for, scaled_pixels
 
 
 class Scale(unittest.TestCase):
@@ -22,6 +24,26 @@ class Scale(unittest.TestCase):
             scaled_pixels(style, 2),
             'QWidget{font:28px "IBM Plex Sans";padding:16px 28px;border:2px solid #353941;}#a2px{width:5px}')
         self.assertEqual(scaled_pixels(style, 1), style)
+
+    def test_the_kernel_reports_the_preferred_mode_of_the_first_connected_panel(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name, status, modes in (('card0-DP-1', 'disconnected', '1920x1080\n'),
+                                        ('card0-HDMI-A-1', 'connected', '3840x2160\n1920x1080\n'),
+                                        ('card1-eDP-1', 'connected', '')):
+                folder = pathlib.Path(root, name)
+                folder.mkdir()
+                (folder / 'status').write_text(status + '\n')
+                (folder / 'modes').write_text(modes)
+            self.assertEqual(kernel_size(root), (3840, 2160))
+
+    def test_no_connected_panel_gives_no_kernel_size(self):
+        with tempfile.TemporaryDirectory() as root:
+            folder = pathlib.Path(root, 'card0-eDP-1')
+            folder.mkdir()
+            (folder / 'status').write_text('connected\n')
+            (folder / 'modes').write_text('')
+            self.assertIsNone(kernel_size(root))
+            self.assertIsNone(kernel_size(pathlib.Path(root, 'missing')))
 
 
 if __name__ == '__main__':

@@ -31,6 +31,13 @@ def check_code(browser, output):
     browser.link.setText(URL)
     browser.confirmation.setText('Confirm code: ABCD-EFGH')
     browser.show()
+    assert browser.alternative.text() == 'Use my phone instead'
+    assert not browser.confirmation.isVisible(), 'The web sign-in page does not show the confirm code'
+    QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
+    assert browser.confirmation.isVisible(), 'The code page shows the confirm code in the header'
+    assert browser.alternative.text() == 'Sign in here'
+    QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
+    assert not browser.confirmation.isVisible(), 'Returning to the web page hides the confirm code again'
     QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
     for width, height in ((1280, 800), (800, 1280), (640, 480)):
         browser.resize(width, height)
@@ -115,6 +122,7 @@ def check_remote_chrome(browser):
                  if isinstance(widget, QWebEngineView) and widget.page().webChannel() is not None)
     bridge = local.page().webChannel().registeredObjects()['console']
     browser.confirmation.setText('Confirm code: ABCD-EFGH')
+    browser.confirmation.show()
     browser.origin.show_host(QUrl('https://identity-provider.example'))
     try:
         for window in (browser, terminal):
@@ -142,6 +150,7 @@ def check_remote_chrome(browser):
             window.hide()
     finally:
         browser.confirmation.clear()
+        browser.confirmation.hide()
         browser.origin.show_host(QUrl())
 
 

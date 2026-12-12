@@ -67,7 +67,8 @@ protected:
         fade.setColorAt(0,QColor("#1B1D21")); fade.setColorAt(.3,QColor(27,29,33,80)); fade.setColorAt(.9,QColor(27,29,33,20)); fade.setColorAt(1,QColor("#1B1D21"));
         painter.fillRect(rect(),fade);
         QLinearGradient bottom(0,0,0,baseHeight);
-        bottom.setColorAt(0,QColor("#1B1D21")); bottom.setColorAt(.15,QColor(27,29,33,0)); bottom.setColorAt(.68,QColor(27,29,33,0)); bottom.setColorAt(.85,QColor("#1B1D21"));
+        // The art's "Anima.ing" caption spans 82-87% of its height: the fade starts below it, so it stays whole.
+        bottom.setColorAt(0,QColor("#1B1D21")); bottom.setColorAt(.15,QColor(27,29,33,0)); bottom.setColorAt(.9,QColor(27,29,33,0)); bottom.setColorAt(1,QColor("#1B1D21"));
         painter.fillRect(rect(),bottom);
     }
 };

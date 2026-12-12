@@ -3824,12 +3824,19 @@ Built on the branch `fix/os-first-install`. A first install of release `20261212
   owner password." with no browser bubble. Only the console part runs in the browser checks.
 - The Wi-Fi password field had no way to show the password. The console and the installer dialogs now have "Show
   password"; the browser checks of the console prove the switch, not a real network.
+- The rest of that review is built: the Review step shows "Erase disks and install" in red; the Account page shows no
+  error before you type, a mismatch only after you type in Confirm password, and "Show password"; each installer page
+  scrolls when the screen is lower than 800 px; Network shows Ethernet and Wi-Fi as cards; Storage hides the data-drive
+  section with one disk and lists excluded drives under "Drives not shown"; the first lock screen says "Welcome to" the
+  computer name; the connect card has one primary action; the sign-in window says "Use my phone instead" and shows the
+  confirm code only on the code page. The Calamares parts were checked with a patch dry run and a C++ syntax check, not
+  in a build; only the console parts run in the browser checks.
 
 Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for example a 1920 × 1080 panel):
 
 1. Install, start the computer and unlock the console. Open Workloads.
    Expected: the Hosting section shows the service as running, with no "Hosting setup required".
-2. Choose Sign in to Anima, then QR / code.
+2. Choose Sign in to Anima, then Use my phone instead.
    Expected: the whole QR is visible with a white margin on each side, and the code below it is shown whole. A phone camera reads the QR.
 3. Sign in and choose Add this computer.
    Expected: the computer is added, or the dialog names the program that stopped and its reason, which is not `No such file or directory`.
@@ -3839,6 +3846,14 @@ Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for 
 5. After the install, open Network in the console. Expected: the same network is connected without a password.
    Choose a different secured network (WPA2, and WPA3 if there is one) and connect.
    Expected: each connects. `journalctl -b -u NetworkManager` shows no `No agents were available`.
+6. Start the installer again on a laptop with a 1366 × 768 panel, or on any panel. On Account, look before you type,
+   then type a password and a different confirm password, then select Show password.
+   Expected: no error before you type; "do not match" only after you type in Confirm password; both fields show the text.
+7. Go to Network, Storage and Review. Expected: Network shows cards; with one disk, Storage has no data-drive section and
+   "Drives not shown (N)" opens the excluded list; on Review the button "Erase disks and install" is red. On a 768 px
+   panel, each page scrolls and no text is cut.
+8. After the install, look at the first lock screen. Expected: "Welcome to anima-node-…", with no line about remote
+   connections. After Add this computer and a lock, it says "Your node keeps working." again.
 
 Result: Open.
 

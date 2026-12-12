@@ -1,6 +1,7 @@
 :root{color-scheme:dark}
 html,body{margin:0;background:var(--surface-base);overflow:hidden}
-#anima-console{font-family:'IBM Plex Sans',sans-serif;color:var(--text);font-size:.875rem;line-height:1.5}
+/* Raised from the generated #7E838C for small text on the sunken surfaces; the source token is in design/tokens. */
+#anima-console{--text-tertiary:#868B94;font-family:'IBM Plex Sans',sans-serif;color:var(--text);font-size:.875rem;line-height:1.5}
 #anima-console *{box-sizing:border-box}
 #anima-console{--measure:68ch;--space:clamp(.75rem,.5rem + .8vw,1.5rem)}
 #anima-console .shell{height:100dvh;min-height:0;padding:clamp(1rem,.6rem + 1.2vw,2rem) clamp(1rem,.4rem + 2.4vw,3rem);display:grid;grid-template-columns:minmax(9rem,11rem) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:0 clamp(1.25rem,.8rem + 1.6vw,3rem);overflow:hidden;position:relative}
@@ -31,7 +32,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console button.primary:disabled{background:var(--surface-raised);color:var(--text-secondary);border-color:var(--border-subtle);opacity:1}
 #anima-console nav button{justify-content:flex-start;text-align:left;background:transparent;border-color:transparent;color:var(--text-secondary);padding:9px 10px}
 #anima-console nav button[aria-current=page]{background:var(--surface-raised);color:var(--text)}
-#anima-console main{position:relative;min-width:0;min-height:0;overflow:auto;overflow-x:hidden;padding:1.75rem .5rem 1.75rem .25rem;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent}
+#anima-console main{position:relative;min-width:0;min-height:0;overflow:auto;overflow-x:hidden;padding:1.75rem .5rem 1.75rem .25rem;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;background:linear-gradient(transparent,var(--surface-base) 70%) bottom/100% 32px no-repeat local,radial-gradient(farthest-side at 50% 100%,rgb(0 0 0/.45),transparent) bottom/100% 14px no-repeat scroll,var(--surface-base)}
 #anima-console main::-webkit-scrollbar{width:6px}
 #anima-console main::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:var(--radius-md)}
 #anima-console .page-content{width:100%;max-width:1080px}
@@ -42,6 +43,8 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .connection{padding:var(--space);background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-md);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space);margin:1.5rem 0 .75rem}
 #anima-console .connection p{margin:0;max-width:480px}
 #anima-console .connection .actions{flex-shrink:0}
+#anima-console .connection button.quiet{color:var(--text-secondary);text-decoration:underline;text-underline-offset:3px;padding-inline:4px;min-height:0}
+#anima-console .connection button.quiet:hover{color:var(--text)}
 #anima-console .actions{display:flex;gap:.625rem;flex-wrap:wrap;align-items:center}
 #anima-console .row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:15px 0;border-bottom:1px solid var(--border-subtle);max-width:880px}
 #anima-console .row:last-child{border-bottom:0}
@@ -50,7 +53,9 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .row-title{display:flex;align-items:center;gap:12px;min-width:0;overflow-wrap:anywhere}
 #anima-console .row-title>.glyph{color:var(--text-secondary)}
 #anima-console .section{margin-top:24px}
-#anima-console .workloads-toolbar{margin-bottom:8px}
+#anima-console .workloads-toolbar{margin-bottom:8px;align-items:center}
+#anima-console .workloads-toolbar .workloads-commands{display:inline-flex;gap:.625rem;align-items:center;flex-wrap:nowrap}
+#anima-console .workloads-toolbar button.quiet{color:var(--text-secondary)}
 #anima-console .workload-filter{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
 #anima-console .workloads-toolbar label{margin:0}
 #anima-console label.inline-choice{flex-direction:row;align-items:center;gap:8px;margin:0}
@@ -59,7 +64,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .workloads-read{font-size:12px;margin:0 0 20px}
 #anima-console .workload-groups{margin:16px 0 20px}
 #anima-console .workload-groups>h3{margin:0;color:var(--text-secondary);font-size:13px;font-weight:500}
-#anima-console [data-hosting-status] code{overflow-wrap:anywhere}
+#anima-console [data-hosting-status] code{display:block;padding:10px 12px;background:var(--surface-sunken);border:1px solid var(--border-subtle);border-radius:var(--radius-md);font:13px/1.5 var(--font-mono);overflow-wrap:anywhere}
 #anima-console .workload-project{border-inline-start:2px solid var(--border-subtle);padding-inline-start:12px;margin-top:14px;overflow-wrap:anywhere}
 #anima-console .workload-project h4{margin:0 0 4px;font-size:15px;font-weight:500}
 #anima-console .workload-project p{margin:0;font-size:13px}

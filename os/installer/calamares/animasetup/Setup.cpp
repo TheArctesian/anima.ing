@@ -8,12 +8,20 @@
 #include <QFile>
 #include <QScrollArea>
 #include <QApplication>
+#include <QStyle>
 
 QLabel* description(const QString& text, QWidget* parent) {
     auto* label = new QLabel(text, parent);
     label->setWordWrap(true);
     label->setTextFormat(Qt::PlainText);
     return label;
+}
+// The footer button that starts the installation looks destructive while the Review step is shown.
+static void markErase(QWidget* page, bool erase) {
+    auto* next = page->window()->findChild<QPushButton*>("view-button-next");
+    if (!next) return;
+    next->setProperty("animaErase", erase);
+    next->style()->unpolish(next); next->style()->polish(next);
 }
 Setup::Setup(QObject* parent) : Calamares::ViewStep(parent) {
     connect(Calamares::JobQueue::instance(), &Calamares::JobQueue::failed, this, [this] { failed = true; });
@@ -60,13 +68,14 @@ void Setup::setConfigurationMap(const QVariantMap& config) {
     }
 }
 void Setup::onActivate() {
-    if (mode == "Review") refreshReview();
+    if (mode == "Review") { refreshReview(); markErase(page, true); }
     if (mode == "Ready" && failed) {
         for (auto* label : page->findChildren<QLabel*>()) label->setText("Installation failed. Open recovery or use Ctrl+Alt+F2 for diagnostics. Selected disks may be partially written; do not assume the system is ready.");
     }
     emit nextStatusChanged(isNextEnabled());
 }
 void Setup::onLeave() {
+    if (mode == "Review") markErase(page, false);
     if (mode == "Review" && isNextEnabled()) {
         auto* gs = Calamares::JobQueue::instance()->globalStorage();
         gs->insert("animaAuthorizedDisks", gs->value("animaSelectedDisks"));

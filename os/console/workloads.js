@@ -165,7 +165,7 @@ window.AnimaWorkloads=(()=>{
   const refresh=action({label:loading?'Refreshing…':'Refresh',action:'workloads-refresh',glyph:null,busy:loading});
   if(!inventory)return html`${heading}${failed?[notice({tone:'warning',title:'Workload information is unavailable.',live:true}),refresh]:AnimaParts.loading({label:'Reading workloads…'})}`;
   const dockerFilters=includes('containers')?[select('health','Health',healthChoices),select('management','Docker ownership',management)]:'';
-  const toolbar=html`<div class="workloads-toolbar actions">${select('view','View',views)}${select('state','State',stateChoices(inventory))}${dockerFilters}${refresh}${action({label:'Legacy Podman inventory',action:'migration-accounts',glyph:null})}</div>`;
+  const toolbar=html`<div class="workloads-toolbar actions">${select('view','View',views)}${select('state','State',stateChoices(inventory))}${dockerFilters}<span class="workloads-commands">${refresh}${action({label:'Legacy Podman inventory',action:'migration-accounts',glyph:null,tone:'quiet'})}</span></div>`;
   const previous=inventory.managed?.admissionReconciled===false?'reconciling':null;
   const observed=Object.hasOwn(inventory,'workAdmission')?inventory.workAdmission:previous;
   const admission=filters.view==='containers'?'':trusted(AnimaWorkAdmission.render(failed?null:observed));

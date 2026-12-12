@@ -18,6 +18,7 @@ struct WifiNetwork {
 };
 
 QStringList networkFields(const QString& line);
+extern const QString statusUp;
 class NetworkPage : public QWidget {
 public:
     NetworkPage();

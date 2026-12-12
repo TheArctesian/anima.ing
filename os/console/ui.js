@@ -60,7 +60,7 @@ const networkLabel=()=>state?.devices?.find(d=>d.state==='connected')?.connectio
 function connectionPanel(){
  if(state?.enrolled)return html`<section class="connection"><div><h2>Enrollment saved</h2><p>Monitoring is ${unitLabel(state.daemon).toLowerCase()}. Hub reachability has not been verified.</p></div>${button('Connection details','connection-details')}</section>`;
  if(signedIn)return html`<section class="connection"><div><h2>Add this computer</h2><p>Signed in as ${email}. Add ${state?.hostname||'this computer'} to your account’s hub.</p></div><div class="actions">${button('Add this computer','add-computer','primary')}${button('Use another account','switch-account')}</div></section><p class="hint">This connects monitoring, SSH and remote desktop through your private hub. Remote sessions require your admin credentials and the hub’s access permissions.</p>`;
- return html`<section class="connection"><div><h2>Connect to Anima</h2><p>Sign in, then confirm that you want to add this computer.</p></div><div class="actions">${button('Sign in to Anima','sign-in','primary')}${button('Connect to your hub','selfhost')}</div></section>`;
+ return html`<section class="connection"><div><h2>Connect this computer to Anima</h2><p>Sign in with your Anima account. You confirm before this computer is added.</p></div><div class="actions">${button('Sign in to Anima','sign-in','primary')}${button('Use your own hub','selfhost','quiet')}</div></section>`;
 }
 const wifiReady=()=>AnimaNetwork.ready(state);
 async function scanNetworks(){
@@ -128,7 +128,7 @@ function lock(heroMotion=true){
  scanState='not-scanned';scanVersion++;enrollment.clear();updates.clear();refreshFailed=false;
  root.querySelector('#node-label').textContent='Anima OS';
  clearInterval(poll);poll=null;
- modal('Local session locked',html`<p class="lock-summary">Your node keeps working.</p><p class="remote-connections" data-remote-connections role="status">${remoteConnectionText()}</p><p class="lock-description">Unlock to manage this computer. Turning off the display leaves applications and remote access running.</p><form id="unlock-form" novalidate><label>Owner password<input type="password" name="password" autocomplete="current-password" aria-describedby="unlock-feedback"></label><p class="message" id="unlock-feedback" role="alert"></p>${action({label:'Unlock',tone:'primary',glyph:'password',submit:true})}</form>`,button('Turn screen off','screen-off'),heroMotion);
+ modal('Local session locked',html`<p class="lock-summary">${AnimaLockWelcome.summary()}</p>${AnimaLockWelcome.remoteLine(remoteConnectionText())}<p class="lock-description">Unlock to manage this computer. Turning off the display leaves applications and remote access running.</p><form id="unlock-form" novalidate><label>Owner password<input type="password" name="password" autocomplete="current-password" aria-describedby="unlock-feedback"></label><p class="message" id="unlock-feedback" role="alert"></p>${action({label:'Unlock',tone:'primary',glyph:'password',submit:true})}</form>`,button('Turn screen off','screen-off'),heroMotion);
 }
 const networkSignature=value=>JSON.stringify([value?.radio,value?.supplicant,(value?.devices||[]).filter(d=>d.type==='wifi').map(d=>d.device).sort()]);
 const attentionPage=()=>page==='Overview'||page==='Activity';
@@ -143,7 +143,7 @@ async function refresh(redraw=true){
  try{
   const next=await call('status');if(locked)return;
   if(networkSignature(state)!==networkSignature(next)){scanVersion++;scanState='not-scanned';available=[];}
-  state=next;refreshFailed=false;
+  state=next;AnimaLockWelcome.remember(next);refreshFailed=false;
  }catch(error){refreshFailed=true;throw error;}
  finally{if(redraw&&!locked){draw();if(page==='Network'&&scanState==='not-scanned')void scanNetworks();}}
 }
@@ -171,7 +171,7 @@ async function busy(op,args,label){
 }
 function signIn(){
  return busy('sign-in',{},'Opening secure sign-in').then(()=>{
-  modal('Continue in your browser','<p>Sign in here, or choose QR / code in the secure sign-in window to use your phone or another computer. Anima will return here automatically.</p>',button('Cancel sign-in','cancel-sign-in'));
+  modal('Continue in your browser','<p>Sign in here, or choose Use my phone instead in the secure sign-in window to use your phone or another computer. Anima will return here automatically.</p>',button('Cancel sign-in','cancel-sign-in'));
   poll=setInterval(async()=>{if(pending||locked)return;try{const result=await call('sign-in-poll');if(result.signedIn){clearInterval(poll);poll=null;signedIn=true;email=result.email;close(true);draw();}}catch(error){clearInterval(poll);poll=null;errorMessage(error);}},1000);
  });
 }
@@ -289,7 +289,7 @@ lock();
 new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
  bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
- bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));bridge.telemetry();
+ bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));bridge.telemetry();bridge.hostname(AnimaLockWelcome.nameNode);
  bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
  bridge.locked.connect(()=>{
   const heroMotion=!screenOffPending;screenOffPending=false;lockEpoch++;
