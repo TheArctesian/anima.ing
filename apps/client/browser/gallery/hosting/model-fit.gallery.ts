@@ -25,10 +25,16 @@ async function fitReads(page: Page, asked: FitVariables[]): Promise<void> {
     const { variables } = route.request().postDataJSON() as { variables: { name: string } };
     return route.fulfill({ json: { data: { libraryModel: MANIFESTS[variables.name] ?? null } } });
   });
-  await onOperations(page, ['DeviceHosts'], (route) => route.fulfill({ json: {
-    data: { devices: { edges: [TARGET, EMPTY].map((id) => ({ node: { id, name: id === TARGET ? 'pop-os' : 'No hardware' } })),
-      pageInfo: { hasNextPage: false, endCursor: null } } },
-  } }));
+  await onOperations(page, ['DeviceNames'], (route) => {
+    const request = route.request().postDataJSON() as { query: string; variables: { after: string | null } };
+    expect(request.query).toMatch(/node\s*\{\s*id\s+name\s*\}/u);
+    const first = request.variables.after === null;
+    if (!first) expect(request.variables.after).toBe('next-device-page');
+    return route.fulfill({ json: { data: { devices: {
+      edges: [{ node: first ? { id: TARGET, name: 'pop-os' } : { id: EMPTY, name: 'No hardware' } }],
+      pageInfo: { hasNextPage: first, endCursor: first ? 'next-device-page' : null },
+    } } } });
+  });
   await onOperations(page, ['HostingModelFits'], (route) => {
     const { variables } = route.request().postDataJSON() as { variables: FitVariables };
     asked.push(variables);

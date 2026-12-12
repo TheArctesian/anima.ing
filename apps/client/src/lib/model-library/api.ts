@@ -1,4 +1,4 @@
-import { readHosts } from '$lib/devices/address/api';
+import { readDeviceNames } from '$lib/devices/address/api';
 import { graphql } from '$lib/hub/generated';
 import type { HostingLibraryQuery, HostingLibraryModelQuery, HostingModelFitsQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
@@ -112,10 +112,7 @@ export function libraryApi(hub: Pick<Hub, 'request'>): LibraryCalls {
       const result = await hub.request(FITS, { model, filter: { contextTokens: context } });
       return result.ok ? { ok: true, value: result.value.modelFits } : result;
     },
-    fitMachines: async () => {
-      const result = await readHosts(hub);
-      return result.ok ? { ok: true, value: result.value.map(({ id, name }) => ({ id, name })) } : result;
-    },
+    fitMachines: () => readDeviceNames(hub),
     compareFit: async ({ address, deviceId, contextTokens }) => {
       const result = await hub.request(FITS, { model: address, filter: { deviceId, contextTokens } });
       if (!result.ok) return result;
