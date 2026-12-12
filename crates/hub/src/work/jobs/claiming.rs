@@ -69,17 +69,14 @@ pub(crate) async fn claim_in(
     {
         return Ok(host);
     }
-    if let Some((follows, signer, enabled)) = dispatch.follow
-        && let Some(host) = follows
-            .offer(
-                conn,
-                (device, &signer),
-                (claim, enabled && !machine.off_by_operator),
-                client,
-            )
-            .await?
+    if let Some(host) = offer_follow(
+        conn,
+        (device, claim, client),
+        (dispatch.follow, machine.off_by_operator),
+    )
+    .await?
     {
-        return Ok(Claimed::Host(Box::new(host)));
+        return Ok(host);
     }
     if work_off && claim.applications == Switch::Off && claim.switch == Switch::On {
         return Ok(Claimed::Off);
@@ -119,6 +116,27 @@ pub(crate) async fn claim_in(
         ),
     )
     .await
+}
+
+async fn offer_follow(
+    conn: &mut PgConnection,
+    (device, claim, client): (DeviceId, &Claim, ClientAddr),
+    (offer, operator_off): (
+        Option<(super::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+        bool,
+    ),
+) -> Result<Option<Claimed>, Error> {
+    let Some((follows, signer, enabled)) = offer else {
+        return Ok(None);
+    };
+    Ok(follows
+        .offer(
+            conn,
+            (device, &signer, client),
+            (claim, enabled && !operator_off),
+        )
+        .await?
+        .map(|host| Claimed::Host(Box::new(host))))
 }
 
 fn without_unconfirmed_overrides(claim: &Claim, confirmed: bool) -> Option<Claim> {

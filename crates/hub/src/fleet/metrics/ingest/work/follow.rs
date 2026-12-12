@@ -103,21 +103,13 @@ pub(super) async fn receive(
         };
     };
     let ordinary_report = if matches!(private, PrivateReport::Absent) {
-        WorkReport::deserialize(ordinary).ok()
+        let Some(report) = existing(&service, ordinary, holder.device).await? else {
+            return Ok(None);
+        };
+        Some(report)
     } else {
         None
     };
-    if matches!(private, PrivateReport::Absent) && ordinary_report.is_none() {
-        return Ok(None);
-    }
-    if let Some(report) = ordinary_report.as_ref()
-        && !service
-            .has_receipt(report.id, holder.device)
-            .await
-            .map_err(|error| failed(error.into()))?
-    {
-        return Ok(None);
-    }
     let (mut tx, _) = match holder.locked(state).await {
         Ok(locked) => locked,
         Err(error) => return Ok(Some(super::remote_threads::response(&error))),
@@ -128,7 +120,7 @@ pub(super) async fn receive(
     {
         return Err(refused(RefusalCode::NotHolder));
     }
-    let authority = (holder.device, signer);
+    let authority = (holder.device, signer, client);
     let result = match private {
         PrivateReport::Chunk {
             id,
@@ -136,7 +128,7 @@ pub(super) async fn receive(
             chunk,
             fingerprint,
         } => service
-            .chunk(&mut tx, authority, (id, chunk, fingerprint), client)
+            .chunk(&mut tx, authority, (id, chunk, fingerprint))
             .await
             .map(Some),
         PrivateReport::Absent => {
@@ -145,7 +137,6 @@ pub(super) async fn receive(
                     &mut tx,
                     authority,
                     &ordinary_report.expect("ordinary report"),
-                    client,
                 )
                 .await
         }
@@ -156,15 +147,35 @@ pub(super) async fn receive(
         return Ok(None);
     };
     tx.commit().await.map_err(|error| failed(error.into()))?;
+    render(answer, holder.device).map(Some)
+}
+
+async fn existing(
+    service: &FollowRegistry,
+    ordinary: &Value,
+    device: crate::ids::DeviceId,
+) -> Result<Option<WorkReport>, Stop> {
+    let Ok(report) = WorkReport::deserialize(ordinary) else {
+        return Ok(None);
+    };
+    let found = service
+        .has_receipt(report.id, device)
+        .await
+        .map_err(|error| failed(error.into()))?;
+    Ok(found.then_some(report))
+}
+
+fn render(answer: FollowAnswer, device: crate::ids::DeviceId) -> Result<Response, Stop> {
+    let refused = |code| Stop::Refused(code, Some(device));
     match answer {
-        FollowAnswer::Accepted(answer) => Ok(Some(refusals::json(StatusCode::OK, &answer))),
-        FollowAnswer::Ended => Ok(Some(refusals::json(
+        FollowAnswer::Accepted(answer) => Ok(refusals::json(StatusCode::OK, &answer)),
+        FollowAnswer::Ended => Ok(refusals::json(
             StatusCode::OK,
             &Accepted {
                 next_source_sequence: 0,
                 remaining_seconds: 0,
             },
-        ))),
+        )),
         FollowAnswer::Refused => Err(refused(RefusalCode::NotHolder)),
         FollowAnswer::Malformed => Err(refused(RefusalCode::Malformed)),
     }

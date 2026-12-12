@@ -100,7 +100,11 @@ impl Ring {
             next: expected.max(oldest),
         };
         let mut bytes = 0;
-        for item in self.items.iter().skip((page.next - oldest) as usize) {
+        for item in self
+            .items
+            .iter()
+            .skip(usize::try_from(page.next - oldest).ok()?)
+        {
             match item {
                 LogMark::Line { text, cut } => {
                     if page.entries.len() == PAGE_ENTRIES || bytes + item.bytes() > PAGE_BYTES {

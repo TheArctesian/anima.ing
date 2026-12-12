@@ -97,14 +97,16 @@ async fn asked<T: DeserializeOwned>(
     let bytes = read_body(state, headers, body, limit)
         .await
         .map_err(refused)?;
-    let signer = device_key::verified(
+    let confirmed_key = device_key::verified(
         state,
         (headers, Subject::Body(&bytes)),
         (device, ("POST", path)),
         now,
     )
     .await?;
-    let signed = signer.as_ref().map_or(Signed::NoKey, |_| Signed::Confirmed);
+    let signed = confirmed_key
+        .as_ref()
+        .map_or(Signed::NoKey, |_| Signed::Confirmed);
     let body_digest = <sha2::Sha256 as sha2::Digest>::digest(&bytes).into();
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
@@ -113,7 +115,7 @@ async fn asked<T: DeserializeOwned>(
         body,
         token,
         signed,
-        signer,
+        signer: confirmed_key,
         raw: bytes,
         body_digest,
         _turn: turn,
@@ -269,8 +271,12 @@ async fn claimed(
         state,
         holder,
         (asked.body, &asked.name),
-        (client, private_output, policy),
-        follow,
+        threads::ClaimDispatch {
+            client,
+            private_output,
+            policy,
+            follow,
+        },
     )
     .await)
 }

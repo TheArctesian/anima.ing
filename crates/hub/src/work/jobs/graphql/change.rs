@@ -20,6 +20,10 @@ pub struct Mutation;
 #[Object(name = "JobsMutation")]
 impl Mutation {
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the approved GraphQL operation has four separate inputs"
+    )]
     async fn start_container_follow(
         &self,
         ctx: &Context<'_>,

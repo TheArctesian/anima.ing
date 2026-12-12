@@ -1,4 +1,8 @@
 //! The only operator surface that copies private follow lines.
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "the GraphQL enum derive generates async trait impls"
+)]
 
 use async_graphql::{Context, Enum, ID, Result, SimpleObject};
 use chrono::{DateTime, Utc};

@@ -164,11 +164,8 @@ impl HostingControl<'_> {
                     || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
                 let deadline = start + Duration::from_secs(item.seconds);
                 if follow_item {
-                    return dispatch::follow_log(
-                        (self.ready, &item.work, deadline),
-                        stream,
-                        &authorized,
-                    );
+                    let source = (self.ready, &item.work, deadline);
+                    return dispatch::follow_log(source, stream, &authorized);
                 }
                 if let Some(reply) = self.application((&item, deadline), stream, &authorized) {
                     return reply;

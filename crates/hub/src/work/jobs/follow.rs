@@ -109,8 +109,7 @@ pub(super) enum Read {
 impl Follows {
     pub(super) fn reserve(
         &self,
-        owner: Owner,
-        receipt: Receipt,
+        (owner, receipt): (Owner, Receipt),
         enrollment: Enrollment,
         now: Now,
     ) -> bool {
@@ -204,8 +203,7 @@ impl Follows {
 
     pub(super) fn ingest(
         &self,
-        id: Uuid,
-        authority: &Holder,
+        (id, authority): (Uuid, &Holder),
         (chunk, fingerprint): (Chunk, [u8; 32]),
         (deadline, time): (DateTime<Utc>, impl FnOnce() -> Now),
     ) -> Result<(u64, u64), End> {

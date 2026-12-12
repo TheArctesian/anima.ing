@@ -124,6 +124,15 @@ impl FollowArgs {
                 table
             });
         }
+        self.show_live(&hub, invocation).await
+    }
+
+    async fn show_live(self, hub: &Hub, invocation: &Invocation) -> Result<(), Failure> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Start {
+            start_container_follow: Receipt,
+        }
         if invocation.output.json() || !std::io::stdout().is_terminal() {
             return Err(Failure::Usage {
                 message: "Follow opens raw logs in an operator terminal.".to_owned(),
@@ -139,16 +148,11 @@ impl FollowArgs {
                 hint: None,
             });
         }
-        let device = crate::devices::get::resolve(&hub, &device).await?;
+        let device = crate::devices::get::resolve(hub, &device).await?;
         let request = Uuid::new_v4();
         invocation
             .output
             .note(&format!("Follow request {request}. Press Ctrl-C to stop."));
-        #[derive(Deserialize)]
-        #[serde(rename_all = "camelCase")]
-        struct Start {
-            start_container_follow: Receipt,
-        }
         let start = body(
             "StartContainerFollow",
             START,
@@ -159,7 +163,7 @@ impl FollowArgs {
         let receipt = match hub.send::<_, Start>(&start).await {
             Ok(started) => started.start_container_follow,
             Err(HubError::Unreachable { .. }) => {
-                status(&hub, request).await?.ok_or_else(unavailable)?
+                status(hub, request).await?.ok_or_else(unavailable)?
             }
             Err(error) => return Err(error.into()),
         };
@@ -169,7 +173,7 @@ impl FollowArgs {
         let interrupted = tokio::signal::ctrl_c();
         let result = tokio::select! {
             _ = interrupted => Ok(()),
-            result = stream(&hub, invocation, &receipt) => result,
+            result = stream(hub, invocation, &receipt) => result,
         };
         let request = body(
             "StopContainerFollow",
@@ -234,17 +238,7 @@ async fn stream(hub: &Hub, invocation: &Invocation, receipt: &Receipt) -> Result
                     };
                     invocation.output.note(message);
                 }
-                for entry in page.entries {
-                    let sequence: u64 = entry.sequence.parse().map_err(|_| unavailable())?;
-                    if sequence > last {
-                        invocation.output.file(&entry.text)?;
-                        if entry.cut {
-                            invocation.output.file(" [line cut]")?;
-                        }
-                        invocation.output.file("\n")?;
-                        last = sequence;
-                    }
-                }
+                write_entries(invocation, page.entries, &mut last)?;
                 cursor = page.next_cursor.or(cursor);
                 if matches!(page.receipt.state, State::Ended | State::Unavailable) {
                     return Err(unavailable());
@@ -256,6 +250,26 @@ async fn stream(hub: &Hub, invocation: &Invocation, receipt: &Receipt) -> Result
         }
         tokio::time::sleep(PAGE_DELAY).await;
     }
+}
+
+fn write_entries(
+    invocation: &Invocation,
+    entries: Vec<Entry>,
+    last: &mut u64,
+) -> Result<(), Failure> {
+    for entry in entries {
+        let sequence = entry.sequence.parse().map_err(|_| unavailable())?;
+        if sequence <= *last {
+            continue;
+        }
+        invocation.output.file(&entry.text)?;
+        if entry.cut {
+            invocation.output.file(" [line cut]")?;
+        }
+        invocation.output.file("\n")?;
+        *last = sequence;
+    }
+    Ok(())
 }
 
 fn body(operation_name: &'static str, query: &'static str, variables: Value) -> QueryBody<Value> {

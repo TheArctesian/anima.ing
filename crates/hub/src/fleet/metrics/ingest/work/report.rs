@@ -62,8 +62,29 @@ pub(super) async fn reported(
         Ok(None) => {}
         Err(error) => return Ok(remote_threads::response(&error)),
     }
-    let report =
-        WorkReport::deserialize(&asked.body).map_err(|_| refused(RefusalCode::Malformed))?;
+    ordinary(
+        state,
+        &holder,
+        (&asked.body, &asked.body_digest),
+        (artifacts, note, client, now),
+    )
+    .await
+}
+
+async fn ordinary(
+    state: &DaemonState,
+    holder: &remote_threads::Holder,
+    (body, digest): (&serde_json::Value, &[u8; 32]),
+    (artifacts, note, client, now): (
+        Option<ArtifactStore>,
+        Option<jobs::ReportNote>,
+        ClientAddr,
+        DateTime<Utc>,
+    ),
+) -> Result<Response, Stop> {
+    let device = holder.device;
+    let refused = |code| Stop::Refused(code, Some(device));
+    let report = WorkReport::deserialize(body).map_err(|_| refused(RefusalCode::Malformed))?;
     #[cfg(unix)]
     let retained = artifact_retained(artifacts.as_ref(), device, &report).await;
     #[cfg(not(unix))]
@@ -78,15 +99,13 @@ pub(super) async fn reported(
     let answer = jobs::report_in(
         &mut tx,
         &state.bus,
-        (device, &report, retained, Some(&asked.body_digest)),
+        (device, &report, retained, Some(digest)),
         (client, state.clock.now()),
     )
     .await
     .map_err(failed)?;
     if let (Reporting::Reported(_), Some(note)) = (&answer, note) {
-        note(&mut tx, device, &asked.body, now)
-            .await
-            .map_err(failed)?;
+        note(&mut tx, device, body, now).await.map_err(failed)?;
     }
     tx.commit().await.map_err(|error| failed(error.into()))?;
     match answer {

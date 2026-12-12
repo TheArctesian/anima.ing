@@ -50,14 +50,20 @@ impl ThreadOffer {
     }
 }
 
+pub(super) struct ClaimDispatch {
+    pub(super) client: ClientAddr,
+    pub(super) private_output: bool,
+    pub(super) policy: Option<jobs::ModelPolicy>,
+    pub(super) follow: Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+}
+
 pub(super) async fn claim(
     state: &DaemonState,
     holder: Holder,
-    (body, name): (Value, &str),
-    request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
-    follow: Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+    request: (Value, &str),
+    dispatch: ClaimDispatch,
 ) -> Response {
-    issue(state, holder, (body, name), request, follow)
+    issue(state, holder, request, dispatch)
         .await
         .unwrap_or_else(|error| remote_threads::response(&error))
 }
@@ -66,8 +72,12 @@ async fn issue(
     state: &DaemonState,
     holder: Holder,
     (body, name): (Value, &str),
-    (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
-    mut follow: Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
+    ClaimDispatch {
+        client,
+        private_output,
+        policy,
+        mut follow,
+    }: ClaimDispatch,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
     let offer: ThreadOffer = parse(body)?;
@@ -84,17 +94,8 @@ async fn issue(
         follow = None;
     }
     let enabled = offer.enabled();
-    if !private_output
-        && base
-            .build_recipes
-            .as_ref()
-            .is_some_and(|recipes| recipes.supports("source_image_v1"))
-    {
-        if base.applications.is_off() {
-            return Ok(super::busy());
-        }
-        base.build_recipes = None;
-        base.free.slots = 0;
+    if !restrict_source_image(&mut base, private_output) {
+        return Ok(super::busy());
     }
     let candidate = offer_thread(&mut tx, &holder, (&base, &offer), at).await?;
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
@@ -133,6 +134,22 @@ async fn issue(
     };
     tx.commit().await?;
     Ok(answer)
+}
+
+fn restrict_source_image(base: &mut Claim, private_output: bool) -> bool {
+    if !private_output
+        && base
+            .build_recipes
+            .as_ref()
+            .is_some_and(|recipes| recipes.supports("source_image_v1"))
+    {
+        if base.applications.is_off() {
+            return false;
+        }
+        base.build_recipes = None;
+        base.free.slots = 0;
+    }
+    true
 }
 
 fn parse<T: serde::de::DeserializeOwned>(body: Value) -> Result<T, Error> {

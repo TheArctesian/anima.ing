@@ -24,6 +24,7 @@ pub(crate) struct RawPage;
 
 const PAGE: &str = include_str!("container-follow.graphql");
 const MAX_IN_FLIGHT: usize = 8;
+static LIMIT: OnceLock<Arc<Semaphore>> = OnceLock::new();
 
 #[derive(Default)]
 pub(super) struct Egress {
@@ -43,7 +44,7 @@ pub(super) fn candidate(identity: &Identity) -> bool {
             .is_some_and(|operator| operator.actor.kind() == ActorKind::User)
 }
 
-pub(super) fn admit(request: &mut Request, candidate: bool) -> Result<Egress, Response> {
+pub(super) fn admit(request: &mut Request, candidate: bool) -> Result<Egress, StatusCode> {
     request.data.insert(HttpPost);
     if request.query.trim() != PAGE.trim()
         || request
@@ -59,23 +60,20 @@ pub(super) fn admit(request: &mut Request, candidate: bool) -> Result<Egress, Re
             permit: None,
         });
     }
-    static LIMIT: OnceLock<Arc<Semaphore>> = OnceLock::new();
     let permit = LIMIT
         .get_or_init(|| Arc::new(Semaphore::new(MAX_IN_FLIGHT)))
         .clone()
         .try_acquire_owned()
-        .map_err(|_| {
-            (
-                StatusCode::TOO_MANY_REQUESTS,
-                [(CACHE_CONTROL, "private, no-store")],
-            )
-                .into_response()
-        })?;
+        .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     request.data.insert(RawPage);
     Ok(Egress {
         private: true,
         permit: Some(permit),
     })
+}
+
+pub(super) fn busy(status: StatusCode) -> Response {
+    (status, [(CACHE_CONTROL, "private, no-store")]).into_response()
 }
 
 pub(super) fn respond(mut response: Response, page: Egress) -> Response {
@@ -115,7 +113,7 @@ mod tests {
             .map(|_| admit(&mut request, true).unwrap().permit.unwrap())
             .collect();
         assert_eq!(
-            admit(&mut request, true).err().unwrap().status(),
+            admit(&mut request, true).err().unwrap(),
             StatusCode::TOO_MANY_REQUESTS
         );
         drop(permits);

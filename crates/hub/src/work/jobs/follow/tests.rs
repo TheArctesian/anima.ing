@@ -13,13 +13,15 @@ fn reserved() -> (Follows, Owner, Uuid, Now) {
     };
     let now = Now(Utc::now(), Instant::now());
     assert!(follows.reserve(
-        owner,
-        Receipt {
-            id,
-            device,
-            container: "a".repeat(64),
-            expires: now.0 + ABSOLUTE,
-        },
+        (
+            owner,
+            Receipt {
+                id,
+                device,
+                container: "a".repeat(64),
+                expires: now.0 + ABSOLUTE,
+            }
+        ),
         Enrollment::verified([5; 32]),
         now,
     ));
@@ -87,8 +89,7 @@ fn h92_expired_holder_cannot_append_or_renew_the_ring() {
     };
     assert!(matches!(
         follows.ingest(
-            id,
-            &holder,
+            (id, &holder),
             (chunk, [0; 32]),
             (later(now, 5).0, || later(now, 6))
         ),

@@ -1,6 +1,6 @@
 use chrono::{DateTime, Utc};
 use daemon_core::wire::ContainerFollow;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::{
@@ -8,8 +8,8 @@ use crate::{
     ids::{DeviceId, TokenId},
 };
 
-use super::super::{ABSOLUTE, End, Read, Receipt};
-use super::{Error, FollowRegistry, Shared, store};
+use super::super::{ABSOLUTE, End, Owner, Read, Receipt};
+use super::{Enrollment, Error, FollowRegistry, Shared, store};
 
 pub(in crate::work::jobs) struct Scope(
     pub(in crate::work::jobs) TokenId,
@@ -61,39 +61,16 @@ impl FollowRegistry {
         let tail = i16::try_from(target.tail).expect("the requested tail is bounded");
         let Some(row) = store::insert(&mut tx, (&receipt, tail, request), owner, now.0).await?
         else {
-            let duplicate =
-                store::by_owner(&mut tx, (scope.0, store::Lookup::Request(request))).await?;
-            let Some(old) = duplicate.filter(|row| row.owner() == owner) else {
-                return Ok(Started::Unavailable);
-            };
-            if old.device_id != receipt.device
-                || old.container != receipt.container
-                || old.tail != tail
-            {
-                return Ok(Started::Conflict);
-            }
-            let saved = if state
-                .follows
-                .enrollment(old.id)
-                .is_some_and(|initial| initial != enrollment)
-            {
-                state
-                    .finish(&mut tx, old.id, End::HolderLost, (Operator::hub(), client))
-                    .await?;
-                ReceiptState {
-                    receipt: old.receipt(),
-                    state: Read::Ended(End::HolderLost),
-                }
-            } else {
-                state.status(&old)
-            };
-            if deadline <= state.clock.now() {
-                return Ok(Started::Unavailable);
-            }
-            tx.commit().await?;
-            return Ok(Started::Receipt(saved));
+            return state
+                .duplicate(
+                    tx,
+                    (request, &receipt, tail),
+                    (owner, enrollment, deadline, client),
+                )
+                .await;
         };
-        if deadline <= state.clock.now() || !state.follows.reserve(owner, receipt, enrollment, now)
+        if deadline <= state.clock.now()
+            || !state.follows.reserve((owner, receipt), enrollment, now)
         {
             return Ok(Started::Unavailable);
         }
@@ -162,7 +139,7 @@ impl FollowRegistry {
         };
         if let Read::Ended(reason) = read {
             state
-                .finish(&mut tx, id, reason, (Operator::hub(), store::HUB_ADDRESS))
+                .finish(&mut tx, (id, reason), (Operator::hub(), store::HUB_ADDRESS))
                 .await?;
             tx.commit().await?;
             if deadline <= state.clock.now() {
@@ -201,7 +178,7 @@ impl FollowRegistry {
             return Ok(Some(status));
         }
         state
-            .finish(&mut tx, id, End::Stopped, (scope.1, client))
+            .finish(&mut tx, (id, End::Stopped), (scope.1, client))
             .await?;
         tx.commit().await?;
         Ok(Some(ReceiptState {
@@ -212,6 +189,46 @@ impl FollowRegistry {
 }
 
 impl Shared {
+    async fn duplicate(
+        &self,
+        mut tx: Transaction<'_, Postgres>,
+        (request, receipt, tail): (Uuid, &Receipt, i16),
+        (owner, enrollment, deadline, client): (Owner, Enrollment, DateTime<Utc>, ClientAddr),
+    ) -> Result<Started, Error> {
+        let duplicate =
+            store::by_owner(&mut tx, (owner.token, store::Lookup::Request(request))).await?;
+        let Some(old) = duplicate.filter(|row| row.owner() == owner) else {
+            return Ok(Started::Unavailable);
+        };
+        if old.device_id != receipt.device || old.container != receipt.container || old.tail != tail
+        {
+            return Ok(Started::Conflict);
+        }
+        let saved = if self
+            .follows
+            .enrollment(old.id)
+            .is_some_and(|initial| initial != enrollment)
+        {
+            self.finish(
+                &mut tx,
+                (old.id, End::HolderLost),
+                (Operator::hub(), client),
+            )
+            .await?;
+            ReceiptState {
+                receipt: old.receipt(),
+                state: Read::Ended(End::HolderLost),
+            }
+        } else {
+            self.status(&old)
+        };
+        if deadline <= self.clock.now() {
+            return Ok(Started::Unavailable);
+        }
+        tx.commit().await?;
+        Ok(Started::Receipt(saved))
+    }
+
     async fn authorized(
         &self,
         conn: &mut PgConnection,
@@ -231,8 +248,7 @@ impl Shared {
         let Some((_, until)) = enrollment.filter(|(_, until)| *until > self.clock.now()) else {
             self.finish(
                 conn,
-                row.id,
-                End::HolderLost,
+                (row.id, End::HolderLost),
                 (Operator::hub(), store::HUB_ADDRESS),
             )
             .await?;

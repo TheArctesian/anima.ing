@@ -37,11 +37,10 @@ impl FollowRegistry {
     pub(crate) async fn offer(
         &self,
         conn: &mut PgConnection,
-        (device, signer): (DeviceId, &KeyId),
+        (device, signer, client): (DeviceId, &KeyId, ClientAddr),
         (claim, capable): (&Claim, bool),
-        client: ClientAddr,
     ) -> Result<Option<HostWork>, sqlx::Error> {
-        self.offer_checked(conn, (device, signer), (claim, capable), client)
+        self.offer_checked(conn, (device, signer, client), (claim, capable))
             .await
             .map_err(database)
     }
@@ -49,9 +48,8 @@ impl FollowRegistry {
     async fn offer_checked(
         &self,
         conn: &mut PgConnection,
-        (device, signer): (DeviceId, &KeyId),
+        (device, signer, client): (DeviceId, &KeyId, ClientAddr),
         (claim, capable): (&Claim, bool),
-        client: ClientAddr,
     ) -> Result<Option<HostWork>, Error> {
         let state = &self.0;
         let now = state.now();
@@ -81,7 +79,7 @@ impl FollowRegistry {
                     .any(|hold| hold.id == row.id && hold.attempt == 1)
             {
                 state
-                    .finish(conn, row.id, End::HolderLost, (Operator::hub(), client))
+                    .finish(conn, (row.id, End::HolderLost), (Operator::hub(), client))
                     .await?;
             }
         }
@@ -92,11 +90,11 @@ impl FollowRegistry {
             return Ok(None);
         };
         let answer = state
-            .offer_row(conn, &row, holder((device, signer), enrollment), expires)
+            .offer_row(conn, &row, (holder((device, signer), enrollment), expires))
             .await?;
         if answer.is_none() {
             state
-                .finish(conn, row.id, End::Unavailable, (Operator::hub(), client))
+                .finish(conn, (row.id, End::Unavailable), (Operator::hub(), client))
                 .await?;
         }
         Ok(answer)
@@ -105,25 +103,25 @@ impl FollowRegistry {
     pub(crate) async fn chunk(
         &self,
         conn: &mut PgConnection,
-        (device, signer): (DeviceId, &KeyId),
+        (device, signer, client): (DeviceId, &KeyId, ClientAddr),
         (id, chunk, fingerprint): (Uuid, Chunk, [u8; 32]),
-        client: ClientAddr,
     ) -> Result<FollowAnswer, sqlx::Error> {
         let state = &self.0;
         let Some(row) = store::by_holder(conn, id, device).await? else {
             return Ok(FollowAnswer::Refused);
         };
         let Some((holder, expires)) = state
-            .authorize_holder(conn, &row, signer, client)
+            .authorize_holder(conn, &row, (signer, client))
             .await
             .map_err(database)?
         else {
             return Ok(FollowAnswer::Refused);
         };
-        let result =
-            state
-                .follows
-                .ingest(id, &holder, (chunk, fingerprint), (expires, || state.now()));
+        let result = state.follows.ingest(
+            (id, &holder),
+            (chunk, fingerprint),
+            (expires, || state.now()),
+        );
         match result {
             Ok((next_source_sequence, remaining_seconds)) => Ok(FollowAnswer::Accepted(Accepted {
                 next_source_sequence,
@@ -132,7 +130,7 @@ impl FollowRegistry {
             Err(End::HolderLost) => Ok(FollowAnswer::Refused),
             Err(reason) => {
                 state
-                    .finish(conn, id, reason, (Operator::hub(), client))
+                    .finish(conn, (id, reason), (Operator::hub(), client))
                     .await
                     .map_err(database)?;
                 Ok(FollowAnswer::Ended)
@@ -143,9 +141,8 @@ impl FollowRegistry {
     pub(crate) async fn worker_ended(
         &self,
         conn: &mut PgConnection,
-        (device, signer): (DeviceId, &KeyId),
+        (device, signer, client): (DeviceId, &KeyId, ClientAddr),
         report: &WorkReport,
-        client: ClientAddr,
     ) -> Result<Option<FollowAnswer>, sqlx::Error> {
         let state = &self.0;
         let Some(row) = store::by_holder(conn, report.id, device).await? else {
@@ -159,7 +156,7 @@ impl FollowRegistry {
             return Ok(Some(FollowAnswer::Malformed));
         }
         let Some(_) = state
-            .authorize_holder(conn, &row, signer, client)
+            .authorize_holder(conn, &row, (signer, client))
             .await
             .map_err(database)?
         else {
@@ -177,7 +174,7 @@ impl FollowRegistry {
             _ => End::Unavailable,
         };
         state
-            .finish(conn, row.id, reason, (Operator::hub(), client))
+            .finish(conn, (row.id, reason), (Operator::hub(), client))
             .await
             .map_err(database)?;
         Ok(Some(FollowAnswer::Ended))
@@ -189,8 +186,7 @@ impl Shared {
         &self,
         conn: &mut PgConnection,
         row: &store::Row,
-        holder: Holder,
-        expires: chrono::DateTime<chrono::Utc>,
+        (holder, expires): (Holder, chrono::DateTime<chrono::Utc>),
     ) -> Result<Option<HostWork>, Error> {
         let owner = row.owner();
         let Some(principal) = self
@@ -223,7 +219,10 @@ impl Shared {
             attempt: 1,
             lease: Lease { until },
             limits: Limits {
-                seconds: (row.expires_at - now.0).num_seconds().clamp(1, 900) as u64,
+                seconds: (row.expires_at - now.0)
+                    .num_seconds()
+                    .clamp(1, 900)
+                    .cast_unsigned(),
                 idle_seconds: 0,
                 memory_bytes: 0,
                 disk_bytes: 0,
@@ -233,7 +232,7 @@ impl Shared {
             secrets: Vec::new(),
             parameters: serde_json::to_value(ContainerFollow {
                 container: row.container.clone(),
-                tail: row.tail as u16,
+                tail: u16::try_from(row.tail).expect("receipt tail is in range"),
             })
             .expect("exact follow target serializes"),
         }))
@@ -243,8 +242,7 @@ impl Shared {
         &self,
         conn: &mut PgConnection,
         row: &store::Row,
-        signer: &KeyId,
-        client: ClientAddr,
+        (signer, client): (&KeyId, ClientAddr),
     ) -> Result<Option<(Holder, chrono::DateTime<chrono::Utc>)>, Error> {
         if row.claimed_at.is_none() || row.reason().is_some() {
             return Ok(None);
@@ -258,7 +256,7 @@ impl Shared {
             .current(conn, row.device_id, (self.clock.now(), Some(expected)))
             .await?;
         let Some((enrollment, expires)) = current else {
-            self.finish(conn, row.id, End::HolderLost, (Operator::hub(), client))
+            self.finish(conn, (row.id, End::HolderLost), (Operator::hub(), client))
                 .await?;
             return Ok(None);
         };
@@ -273,7 +271,7 @@ impl Shared {
             .map(|principal| principal.through(expires))
             .filter(|deadline| *deadline > self.clock.now());
         let Some(expires) = current else {
-            self.finish(conn, row.id, End::Expired, (Operator::hub(), client))
+            self.finish(conn, (row.id, End::Expired), (Operator::hub(), client))
                 .await?;
             return Ok(None);
         };

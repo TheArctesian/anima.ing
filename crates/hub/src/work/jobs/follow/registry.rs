@@ -121,7 +121,7 @@ impl Shared {
 
     async fn finish_expired(&self, id: Uuid, reason: End) -> Result<(), Error> {
         let mut tx = self.db.begin().await?;
-        self.finish(&mut tx, id, reason, (Operator::hub(), store::HUB_ADDRESS))
+        self.finish(&mut tx, (id, reason), (Operator::hub(), store::HUB_ADDRESS))
             .await?;
         tx.commit().await?;
         Ok(())
@@ -130,8 +130,7 @@ impl Shared {
     async fn finish(
         &self,
         conn: &mut PgConnection,
-        id: Uuid,
-        reason: End,
+        (id, reason): (Uuid, End),
         actor: (Operator, ClientAddr),
     ) -> Result<(), Error> {
         self.follows.end(id);
