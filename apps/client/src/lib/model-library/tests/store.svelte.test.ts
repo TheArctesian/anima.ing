@@ -1,4 +1,7 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
+import type { HubResult } from '$lib/hub/hub';
+import type { ModelManifest } from '../api';
+import { MANIFESTS } from '../fixtures/library';
 import { LibraryStore } from '../store.svelte';
 import { fakeLibrary } from './library.fixture';
 
@@ -44,6 +47,23 @@ it('PULL-001: Pull names the machine with the best fit; a refusal keeps the word
   expect([store.refusal, store.pulled]).toEqual(['The machine never asked this hub for work.', '']);
 });
 
+it('H93: an earlier manifest cannot replace the files of the model now selected', async () => {
+  const calls = fakeLibrary();
+  let finishEarlier: ((result: HubResult<ModelManifest | null>) => void) | undefined;
+  const earlier = new Promise<HubResult<ModelManifest | null>>((resolve) => { finishEarlier = resolve; });
+  const show = calls.model;
+  calls.model = (name) => name === 'llama3.3' ? earlier : show(name);
+  const store = new LibraryStore(calls);
+  await store.load();
+  store.select('qwen3');
+  await vi.waitFor(() => expect(store.manifest).toEqual({ status: 'ready', model: MANIFESTS['qwen3'] }));
+
+  finishEarlier?.({ ok: true, value: MANIFESTS['llama3.3'] ?? null });
+  await earlier;
+  expect(store.manifest).toEqual({ status: 'ready', model: MANIFESTS['qwen3'] });
+  expect(store.variant).toBe('qwen3:8b-q4_k_m');
+});
+
 it('H70 filters fit at the Hub and never substitutes a peer target with better fit', async () => {
   const calls = fakeLibrary();
   const store = new LibraryStore(calls, 'm-nas');
@@ -57,6 +77,10 @@ it('H70 filters fit at the Hub and never substitutes a peer target with better f
   if (!peer.ok || peer.value[0] === undefined) throw new Error('expected a peer estimate');
   expect(await store.pull(peer.value[0])).toMatchObject({ ok: false });
   expect(calls.pulls).toEqual([]);
+  const comparison = { address: 'qwen3:8b-q4_k_m', deviceId: 'm-nas', contextTokens: 4096 };
+  expect(await store.compareFit({ ...comparison, deviceId: 'm-pop-os' })).toMatchObject({ ok: false });
+  expect(await store.compareFit(comparison)).toMatchObject({ ok: true, value: { place: { id: 'm-nas' } } });
+  expect(calls.comparisons).toEqual([comparison]);
 
   await store.setContext(32768);
   expect(calls.devices.slice(-2)).toEqual(['m-nas', 'm-nas']);

@@ -3,6 +3,8 @@
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
+  import CopyDetail from './CopyDetail.svelte';
   import PullCopy from './PullCopy.svelte';
   import { copyPills, machineGroups, shownCopies, type CopyRow } from './rows';
   import type { CopiesStore } from './store.svelte';
@@ -17,7 +19,29 @@
 
   const groups = $derived(machineGroups(shownCopies(store.copies, store.search, store.show), store.machine, store.asked, store.sort.value));
   const places = $derived(machineGroups(store.copies, ''));
+  const instance = $props.id();
+  const detailsId = `${instance}-copy-details`;
+  let selected = $state('');
+  const copy = $derived(store.copies.find((entry) => entry.id === selected));
+  let removalCycle = $state(0);
   let removing = $state.raw<{ readonly id: string; readonly address: string; readonly machine: string } | null>(null);
+  const removalCopy = $derived(store.copies.find((entry) => entry.id === removing?.id));
+  const removalMessage = $derived(removalCopy?.origin === 'FOUND'
+    ? 'Anima releases its reference to this copy. The source files and the library entry stay available.'
+    : 'The machine cancels any active download and removes the files of this copy. The library entry and copies on other machines stay available.');
+
+  function closeRemoval(): void {
+    removing = null;
+    removalCycle += 1;
+  }
+
+  async function confirmRemoval() {
+    const target = removing;
+    if (target === null) return { ok: false as const, error: { code: 'NOT_FOUND' as const, message: 'Select a copy to remove.' } };
+    const result = await store.remove(target.id);
+    if (result.ok && removing === target) closeRemoval();
+    return result;
+  }
 </script>
 
 {#if store.status === 'failed'}
@@ -28,6 +52,7 @@
     {#snippet action()}<PullCopy {store} />{/snippet}
   </HostingToolbar>
   {#if store.keepRefusal !== ''}<p class="failure" role="alert">{store.keepRefusal}</p>{/if}
+  {#if store.removalNotice !== ''}<p class="notice" role="status">{store.removalNotice}</p>{/if}
   {#if store.status === 'ready' && store.copies.length === 0}
     <p class="empty">No machine has a model. Pull one: the machine downloads it from its source and checks each file.</p>
   {:else if store.status === 'ready' && groups.length === 0}
@@ -45,7 +70,12 @@
           </tr>
           {#each group.rows as row (row.id)}
             <tr class:wash={row.tone === 'down'} class={row.tone}>
-              <th scope="row"><span class="address">{row.address}</span> <span class="sub">{row.what}</span></th>
+              <th scope="row">
+                <button type="button" class="address" aria-expanded={selected === row.id} aria-controls={selected === row.id ? detailsId : undefined}
+                  aria-label="Details for {row.address} on {group.name}" onclick={() => { selected = selected === row.id ? '' : row.id; }}>
+                  <span>{row.address}</span><Icon name={selected === row.id ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />
+                </button> <span class="sub">{row.what}</span>
+              </th>
               <td>{@render state(row)}</td>
               <td class="action">
                 {#if row.keepable}
@@ -56,6 +86,9 @@
                 {/if}
               </td>
             </tr>
+            {#if copy?.id === row.id}
+              <tr class="detail"><td colspan="3"><CopyDetail {copy} id={detailsId} /></td></tr>
+            {/if}
           {/each}
         </tbody>
       {/each}
@@ -73,18 +106,16 @@
   {#if row.load !== ''}<span class="sub load">{row.load}</span>{/if}
 {/snippet}
 
-<ConfirmModal
-  open={removing !== null}
-  title="Remove {removing?.address ?? ''} from {removing?.machine ?? ''}?"
-  body="A pull that waits stops at once. Else the machine deletes the files of the copy; a pull that runs stops first."
-  confirmLabel="Remove"
-  onConfirm={async () => {
-    const result = await store.remove(removing?.id ?? '');
-    if (result.ok) removing = null;
-    return result;
-  }}
-  onCancel={() => { removing = null; }}
-/>
+{#key removalCycle}
+  <ConfirmModal
+    open={removing !== null}
+    title="Remove {removing?.address ?? ''} from {removing?.machine ?? ''}?"
+    body={removalMessage}
+    confirmLabel="Remove"
+    onConfirm={confirmRemoval}
+    onCancel={closeRemoval}
+  />
+{/key}
 
 <style>
   .empty {
@@ -156,8 +187,31 @@
   }
 
   .address {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    max-inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
     font-family: var(--font-mono);
+    font-size: inherit;
     font-weight: var(--weight-medium);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .address span {
+    overflow-wrap: anywhere;
+  }
+
+  .address:hover span {
+    text-decoration: underline;
+  }
+
+  .detail td {
+    background: var(--surface-sunken);
   }
 
   .sub {
@@ -170,7 +224,8 @@
     color: var(--status-down);
   }
 
-  .failure {
+  .failure,
+  .notice {
     margin: var(--space-3) 0 0;
     font-size: var(--text-sm);
   }
@@ -213,5 +268,20 @@
 
   .warning .dot {
     background: var(--status-warning);
+  }
+  @media (max-width: 540px) {
+    th,
+    td {
+      padding-inline: var(--space-2);
+    }
+
+    thead th:nth-child(3) {
+      inline-size: calc(var(--control-lg) * 2.5);
+    }
+
+    .action,
+    .state {
+      white-space: normal;
+    }
   }
 </style>
