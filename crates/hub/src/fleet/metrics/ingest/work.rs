@@ -55,6 +55,8 @@ type ArtifactStore = ();
 
 /// The body limits of K10 Section 2.
 const CLAIM_LIMIT: usize = 8 * 1024;
+/// A claim with the member `adopted` (K10 version 0.9, Section 2).
+const ADOPTED_CLAIM_LIMIT: usize = 72 * 1024;
 const REPORT_LIMIT: usize = 96 * 1024;
 const SECRET_LIMIT: usize = 4 * 1024;
 
@@ -221,9 +223,14 @@ async fn claimed(
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (CLAIM, CLAIM_LIMIT, now)).await?;
+        asked(state, request, address, (CLAIM, ADOPTED_CLAIM_LIMIT, now)).await?;
     if asked.signed == Signed::NoKey {
         return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    if asked.body.get("adopted").is_none()
+        && serde_json::to_vec(&asked.body).map_or(usize::MAX, |body| body.len()) > CLAIM_LIMIT
+    {
+        return Err(Stop::Refused(RefusalCode::TooLarge, Some(asked.device)));
     }
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     let holder = remote_threads::Holder {

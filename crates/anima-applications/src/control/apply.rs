@@ -1,9 +1,11 @@
 //! Run a managed Compose apply on the authenticated owner socket.
+pub mod adoption;
 #[cfg(target_os = "linux")]
 mod cutover;
-mod health;
+pub(in crate::control) mod health;
 mod images;
 pub(in crate::control) mod observe;
+mod output;
 pub(in crate::control) mod records;
 mod retired;
 
@@ -16,7 +18,7 @@ use anima_applications_wire::Reply;
 
 use crate::{
     Apply, Inventory, PairFile, Records, Refusal,
-    execution::{Executor, Fault, files::Store, hosting},
+    execution::{Executor, Fault, files::Store, hosting, process::TAIL_BYTES},
     forms::project_of,
     settings::Machine,
     startup::Ready,
@@ -81,17 +83,35 @@ pub(super) fn run(
         inputs,
         (deadline, permitted),
     );
+    let tail = executor.tail().take();
     drop(executor);
-    if let Err(failure) = result {
-        return failure.reply();
-    }
-    let folder = ready.paths().application(&apply.application).files();
-    health::report(
+    let services = match result {
+        Ok(services) => services,
+        Err(failure) => return failure.reply_with(stream, &tail, &prepared.environment),
+    };
+    drop((tail, prepared));
+    applied(
+        (ready, &apply.application),
+        stream,
+        (&services, &project),
+        (deadline, authorized),
+    )
+}
+
+fn applied(
+    (ready, application): (&Ready, &str),
+    stream: &mut UnixStream,
+    (services, project): (&[String], &str),
+    (deadline, authorized): (Instant, impl Fn() -> bool),
+) -> Reply {
+    let folder = ready.paths().application(application).files();
+    let health = health::waited(
         (ready.paths(), stream),
-        (prepared, &project, &folder),
+        (services, project, &folder),
         deadline,
         authorized,
-    )
+    );
+    Reply::Applied { health }
 }
 
 /// Remove the images that the apply left unused; a fault leaves them for the next apply.
@@ -168,7 +188,7 @@ fn execute(
     (prepared, project): (&Prepared, &str),
     mut inputs: Inputs,
     (deadline, permitted): (Instant, impl Fn() -> Result<(), Fault>),
-) -> Result<(), Failure> {
+) -> Result<Vec<String>, Failure> {
     let paths = ready.paths();
     let mut digests = Vec::with_capacity(prepared.pulls.len());
     for request in &prepared.pulls {
@@ -179,7 +199,7 @@ fn execute(
             return Err(Refusal::LimitDisk.into());
         }
         permitted()?;
-        let pulled = images::pull(paths, request, deadline)?;
+        let pulled = images::pull(paths, request, (deadline, executor.tail()))?;
         eprintln!(
             "application_apply project={project} image_digest={}",
             pulled.digest
@@ -203,7 +223,7 @@ fn execute(
         (&prepared.application, project),
         deadline,
     );
-    Ok(())
+    Ok(plan.services)
 }
 
 enum Failure {
@@ -212,6 +232,14 @@ enum Failure {
 }
 
 impl Failure {
+    /// The reply of a failed run, after the redacted end of its Docker output (R-819).
+    fn reply_with(self, stream: &mut UnixStream, tail: &[u8], environment: &[u8]) -> Reply {
+        if let Some(text) = output::redacted(tail, environment, tail.len() >= TAIL_BYTES) {
+            let _ = wire::send(stream, &Reply::Output { text });
+        }
+        self.reply()
+    }
+
     fn reply(self) -> Reply {
         match self {
             Self::Fault(fault) => failed(fault),

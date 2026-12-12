@@ -138,6 +138,9 @@ fn runner_claim(device: uuid::Uuid) -> Option<Claim> {
         },
         holds: Vec::new(),
         unclean: false,
+        public_ports: None,
+        // A runner claim never has `applications` on, so it carries no list (K10 Section 7).
+        adopted: None,
     })
 }
 

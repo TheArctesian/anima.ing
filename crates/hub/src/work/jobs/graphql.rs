@@ -98,8 +98,13 @@ impl Query {
     async fn job(&self, ctx: &Context<'_>, id: ID) -> Result<Option<WorkJobDetail>> {
         let id = id.parse::<JobId>().map_err(|_| bad("id"))?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-        let detail = view::detail(&mut tx, id).await?;
+        let mut detail = view::detail(&mut tx, id).await?;
         tx.commit().await.map_err(internal)?;
+        if person_only(ctx).is_err()
+            && let Some(found) = detail.as_mut()
+        {
+            found.hide_apply_log();
+        }
         Ok(detail)
     }
 }

@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
+| HT-392 | An install that runs is a row of its machine group: Waiting, Pulling, Starting or Failed with its log (HSE-025, task H58) | A hub, a machine with Docker and the daemon, and the desktop or web client of a build with task H58 | Open |
 | HT-367 | The handle of each account profile on the By account card, in `anima agents usage` and in the MCP tool, on a second computer too, and the use of tokens of the threads of a profile folder counted once (AU-17, AU-18) | Two computers with the daemon, the runner of threads and the desktop application of the branch `agents/au-17-18-profile-handles`, a hub of that branch, Claude Code with a second account in a profile (HT-365 steps 1 and 2) | Open |
 | HT-365 | Account profiles of Claude Code and Codex on one computer: a second sign-in in its own folder, the Start choice, and one account for each profile (AU-16) | A computer with the daemon, the runner of threads and the desktop application of the branch `agents/au-16-account-profiles`, Claude Code and Codex installed, two Claude accounts | Open |
 | HT-362 | The Claude Code accounts of real computers in "By account" of Agent usage, keyed by their address and organization (AU-15) | Two or more computers with the daemon and the runner of threads of the branch `agents/au-15-account-keys`, Claude Code signed in on each, at least two different Claude accounts, one account on two computers | Open |
@@ -91,8 +92,15 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-190 | Session list updates from native file events (TH7, THR-058) | macOS and Linux desktop builds with this branch; a test OS account | Open |
 | HT-187 | Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and nonlocal client | Open |
 | HT-205 | Clone a Code project from Git URL (TH60B, TC9) | Matching desktop, daemon and CLI on macOS or Linux, and a disposable anonymous HTTPS Git repository | Open |
+| HT-187 | Desktop Code exposes only local Anima-started sessions (TC2L) | Signed desktop trial and ordinary browser | Open |
+| HT-192 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
+| HT-391 | Bring a managed Compose application back to its earlier images (H19, HOST-032, HOST-033) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and two pinned versions of a test image | Open |
 | HT-371 | Migrate Podman data to Docker Hosting | Disposable AnimaOS VM, a previous generation, synthetic rootful and rootless workloads | Open |
 | HT-262 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
+| HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-263 and one application that Anima did not install | Open |
+| HT-390 | Start, stop, restart and update of a Compose project adopted at the machine (H16, HOST-031, R-211) | The client, hub, daemon and applications program from a build of `hosted/h16-adopted`, a disposable machine with Docker and two Compose projects that Anima did not install | Open |
+| HT-263 | Remove a managed Compose application with `anima containers remove` (H6, HOST-014) | Disposable installed AnimaOS VM with managed Hosting, an enrolled daemon, a login of the `anima` command and a pinned test image | Open |
+| HT-191 | Deploy and update a managed Compose application from AnimaOS Hosting | Disposable installed AnimaOS VM, an enrolled daemon and a pinned test image | Open |
 | HT-264 | Remove of an application in Hosting says what it loses (H59, HSE-026) | The desktop application from a build of `hosted/h59-remove-ui`, the VM of HT-262 and one application that Anima did not install | Open |
 | HT-305 | The history of an application in Hosting and the notice of a failed update (H20, HOST-036) | The desktop application from a build of `hosted/h20-history`, the VM of HT-262 with one application that Anima installed, and a notification channel that is on by default | Open |
 | HT-304 | One toolbar for each list of Hosting (H54, HSE-021) | The desktop application from a build of `hosted/h54-toolbar`, a hub with two machines that can host, one model copy and one route | Open |
@@ -5077,6 +5085,48 @@ copy of the setup that you can lose.
 4. When `anima-local-hub` has the option `--link-relay` (HM-T47), run the same steps through it:
    the hub and the link stay up through the switch.
 
+## HT-391 — Bring a managed Compose application back to its earlier images
+
+**State.** Open.
+
+**What was built.** Task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md), branch
+`hosted/h19-rollback`: the work type `application_back` (K10 Section 6.4.9, with `data` false) goes from the hub
+queue (`queueApplicationBack`; a login, a browser session, an API key or an MCP tool) to the daemon and the
+applications program. The program checks the kept Compose file and environment file again under the rules of now,
+starts them with the kept image digests and no pull, deletes the kept version, waits for health and reports `health`
+and `dataNotRestored`. An item with `data` true is refused at the hub, the daemon and the program (task H61). The
+command is `anima containers back <application>`; `anima containers back-status <id>`, the MCP tool
+`anima_application_back` and the read tool `anima_application_back_status` complete it. Hosting shows "Go back to
+earlier images" in the result of an update in Deploy Compose that kept the earlier version (Frame 21 of
+[hosting/index.html](mockup/hosting/index.html)).
+
+**What the tests did not cover.** The tests check the plan of the way back, the report and the result checks of
+the hub with given facts. No test started Docker or Compose on a real machine, and no test reached a daemon.
+
+**Steps.**
+
+1. In Hosting, deploy a disposable test application with a named volume and a health check, image version A,
+   as in HT-191. Note its application ID. Write a file into its volume.
+2. Update it to image version B with "Keep the previous version" on. Write a second file into the volume.
+3. In Hosting, in the result of the update, choose "Go back to earlier images". Wait for the final state.
+4. On the VM, run `docker ps` and `docker inspect` on the container of the application, and list the files of
+   the volume.
+5. Run `anima containers back <application ID>` again.
+6. Update to version B again, then run `anima containers back <application ID>` with an API key.
+7. Update to version B with a health check that always fails, then go back.
+
+**Expected.**
+
+1. The apply is healthy. Its result in Deploy Compose has no "Go back to earlier images", as nothing is kept.
+2. The update is healthy.
+3. The state becomes `done`, the health shows, and the page says that the data in its volumes was not brought
+   back.
+4. The container runs image version A by its digest. Both files are in the volume. No image was pulled.
+5. The way back is refused with the reason `nothing_kept`, and the command tells you what to do.
+6. The hub accepts the API key. The state becomes `done`.
+7. The update ends with the health `unhealthy`, and Anima does not go back by itself. The way back ends
+   `healthy`.
+
 ## HT-305 — The history of an application in Hosting and the notice of a failed update
 
 Status: Open. Requirement: HOST-036, NOT-001 (task H20 of hosted-applications-plan.md; R-691).
@@ -5133,6 +5183,74 @@ desktop application, against a real hub and machine, or with a screen reader.
 5. The dialog says what the machine removed, with the volumes. The row leaves the list. The volume is not in Storage.
 6. The text says that Anima did not install it and how to remove it on the machine, with its folder. There is no Remove.
 7. Focus goes into the dialog, each control can be reached, and Escape puts the focus back on Remove.
+## HT-390 — Start, stop and update of a Compose project adopted at the machine
+
+**State.** Open.
+
+**What was built.** Task H16 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) (HOST-031, R-211),
+branch `hosted/h16-adopted`: the client (`apps/client/src/lib/hosting/adopted/`), the hub (the mutation
+`queueAdoptedApply`, the query `adoptedApply` and the fields `composeAdopted`, `composeAdoptedWorkingDir` and
+`composeAdoptedFiles` of a container), the commands `anima containers adopted` and `adopted-status`, the read tool `anima_adopted_apply_status`, the daemon (the adopted list in a claim, and the run of `adopted_apply` with the wait for health) and the applications program (the work
+`adopted_apply`, K10 Section 6.4.7). In Hosting, Applications, an open Compose project that Anima did not install shows
+"Adopted at the machine" with the recorded folder and files and the actions Start, Stop, Restart and Update, or
+"Adopt it at the machine" with no action. Start and Update first show the two sentences of K10 Section 6.4.7. Mockup
+Frames 22 and 23 of hosting/index.html.
+
+**The step at the machine.** The administrator of the machine adopts a project with the command
+`anima-applications adopt <settings> <docker-config-directory> <application-root> <project> [--record]`
+(`crates/anima-applications/src/control/apply/adoption.rs`). Without `--record` it only shows the two sentences of K10
+Section 6.4.7 and the record that it would write (the folder and the files from the labels of the containers). With
+`--record` it adds the record to `adoptedProjects` of the settings file. It refuses a project whose configuration hash
+changed since its containers were created, a project with no such hash, a project from two folders, and a name that
+starts with `anima-`.
+
+**What the tests did not cover.** The tests give fake answers of the hub to the client. The tests of the adoption command use fake
+containers and a temporary settings file. No test used a real machine with Docker and an adopted project, the adopted list reaching the hub in a claim, a real up, stop, restart or update, the wait
+for the health of the stack, or the refusal `not_adopted` from a real machine.
+
+**Steps.**
+
+1. On a disposable machine with "Manage applications" on, start two Compose projects by hand, `paper` and `other`, each
+   with a service that has a health check. As root, run `/usr/local/libexec/anima/anima-applications adopt
+   /var/lib/anima-applications/settings.json /etc/anima/docker-client /var/lib/anima-applications paper`. Then run the
+   same command with `--record` at the end. Restart the applications program (`systemctl restart anima-applications`)
+   and the daemon.
+2. In the desktop application, open Hosting, Applications, and open the row of `paper`.
+3. Select Stop.
+4. Select Start. Read the dialog, then select Start paper.
+5. Select Restart.
+6. Select Update, then Update paper.
+7. Open the row of `other`.
+8. On the machine, remove the record of `paper` from `adoptedProjects` and restart the daemon. Before the list reads
+   again, select Restart on `paper`.
+9. Turn "Manage applications" off on the machine. Select Restart on `paper`.
+10. Turn "Manage applications" on again and add the record of `paper` again. On a computer with the `anima` command and
+    a login, run `anima containers projects <machine>`, then `anima containers adopted <machine> paper restart`, then
+    `anima containers adopted-status <the request ID>`. Then run `anima containers adopted <machine> paper stop --pull`. Then run
+    `anima containers adopted <machine> paper up --pull` and answer `n`.
+
+**Expected.**
+
+1. The first command shows the two sentences of K10 Section 6.4.7, the folder and the compose file of `paper`, and
+   "Nothing is recorded."; the settings file does not change. The command with `--record` says "Adopted.", and
+   `adoptedProjects` of the settings file holds the record of `paper`. The applications program and the daemon start
+   with no error about the settings file.
+2. The row has "Adopted at the machine", the folder and the file that step 1 recorded, and Start, Stop, Restart and
+   Update. The row has no label Managed.
+3. The line says Queued, then "Stopped." The containers of `paper` stop on the machine.
+4. The dialog shows the two sentences of K10 Section 6.4.7. Nothing is queued before Start paper. The line then says
+   "Started." and the health of the stack. The containers run.
+5. The line says "Restarted. The stack is healthy." after the health check passes.
+6. The machine gets the newest images of the stack and starts them. The line says "Updated." and the health.
+7. The row says "Adopt it at the machine" with one line, and has no action.
+8. The line says that the machine did not adopt the project, and "Adopt it at the machine" shows. Nothing changes on the
+   machine.
+9. The line says that "Manage applications" is off on this machine. Nothing changes on the machine.
+10. The column ADOPTED says `yes` for `paper` and `no` for `other`. The restart is queued, and the status shows the
+    state `done` and the health. The command with `--pull` and `stop` stops with "--pull is permitted only with up." and
+    queues nothing. The command with `up --pull` shows the two sentences of K10 Section 6.4.7 and asks first; after
+    `n` it queues nothing.
+
 ## HT-304 — One toolbar for each list of Hosting
 
 **State.** Open.
@@ -8923,6 +9041,31 @@ machines and ports; they did not read a real machine.
 4. The offline machine says Offline, "The machine is offline, so the hub cannot read it."
 5. In Hosting, select Install from the catalogue on a machine group. The picker has that machine chosen, and Install
    names it, whatever its fit.
+## HT-392 — An install that runs is a row of its machine group
+
+Status: Open. Requirement: HSE-025 (task H58 of hosted-applications-plan.md).
+
+An install that the operator starts from Deploy Compose in Hosting is a row at the top of its machine group until the
+machine reports the application. The tests use fixed applies; they did not reach a real machine.
+
+1. On a machine with Manage applications on, open Hosting > Applications and select Deploy Compose. Paste a Compose
+   file with `name: h58check` and one service, for example `image: nginx:1.27`, choose the machine and queue it.
+2. Close the dialog. At the top of the group of that machine, a row "h58check, Install from Anima" says Waiting…, then
+   Pulling…, then Starting….
+3. When the machine reports the application, the row goes, and the Compose project h58check is a row of the group.
+4. While the row runs, reload the client and open Hosting in a second client: both show the row, named Install and the
+   start of its application ID in the second. Log shows only lines `application_apply step=...` while the install runs.
+5. Queue the same file again on a different machine where the folder of h58check belongs to a different project, or
+   turn the engine off first. The row says Failed with the reason in words, with a red wash, and Dismiss removes it.
+5a. Queue a Compose file with `image: nginx:no-such-tag-h58`, and an environment file with `H58_SECRET=h58-not-shown-1`
+   that the service uses (`environment: [H58_SECRET]`). The row says Failed; Log shows the step lines and lines
+   `application_apply output: ...` with the error of the pull. Then queue a file whose service has a bad option that
+   names `${H58_SECRET}` in its command, so that Compose fails at the start. In no line of Log, of
+   `anima containers apply-log` and of `anima job get`, does `h58-not-shown-1` appear; `[hidden]` can appear.
+6. Run `anima containers applies <machine>` and `anima containers apply-log <apply ID>` with a login: they give the apply
+   and its step lines. With an API key, `apply-log` is refused (FORBIDDEN).
+7. Remove h58check after the check.
+
 ## HT-255 — The load and the numbers of each machine in Hosting > Machines
 
 Built on the branch `hosted/h50-machine-load` (task H50, HSE-017): each row of Hosting > Machines has the meters of the
