@@ -161,3 +161,36 @@ async fn h108_route_detail_keeps_dns_and_destination_case_and_surfaces_a_refusal
     assert!(!message.contains(DENIED));
     session.finish().await;
 }
+
+#[tokio::test]
+async fn h111_agent_diagnosis_reuses_saved_exact_route_evidence_without_a_dns_check() {
+    let mut pending = fixture()["routes"][0].clone();
+    pending["proof"] = json!("WAITING");
+    pending["checkedAt"] = Value::Null;
+    pending["failedReads"] = json!(0);
+    let id = pending["id"].as_str().expect("route id");
+    let hub = hub().await;
+    hub.answer("RouteShow", data(json!({ "applicationRoute": pending })));
+    let read = run(&hub, &["show", id, "--diagnose", "--json"]).await;
+    assert_eq!(read.code, 0, "{read:?}");
+    assert_eq!(
+        read.json()["diagnosis"],
+        json!({
+            "dns": "NOT_CHECKED", "nextBlocker": "PROOF"
+        })
+    );
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let reply = session
+        .call(GET, json!({ "id": id, "diagnose": true }))
+        .await;
+    assert_eq!(*structured(&reply), read.json());
+    session.finish().await;
+    for read in hub.seen() {
+        if matches!(read.operation.as_str(), "Me" | "KeyPermissions") {
+            continue;
+        }
+        assert_eq!(read.operation, "RouteShow");
+        assert_eq!(read.variables, json!({ "id": id }));
+    }
+}

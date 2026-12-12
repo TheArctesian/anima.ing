@@ -11,6 +11,7 @@ use crate::mcp::catalogue::{Access, KeyPermission};
 use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
 use crate::routes::{
+    diagnosis,
     documents::{RouteList, RouteShow, route_list, route_show},
     request,
 };
@@ -35,6 +36,9 @@ pub struct ListInput {
 pub struct GetInput {
     /// The route's id (from `anima_route_list`).
     id: String,
+    /// Explain the last observed proof and current blocker without checking DNS.
+    #[serde(default)]
+    diagnose: bool,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -95,9 +99,13 @@ impl RouteTool {
                 Effect::Reads,
                 "One exact route with its access, target, DNS proof, serving blocker and \
                  counters. A certificate expiry is present only when the hub observed it. \
-                 This result contains neither certificate material nor a key.",
+                 With diagnose, distinguish an unchecked name, a completed check without proof \
+                 and lost proof. This tool reads saved observations. A person can run Check now in Hosting.",
             )
-            .returns(&[("route", "object", ROUTE)]),
+            .returns(&[
+                ("route", "object", ROUTE),
+                ("diagnosis", "object", "When requested, dns is NOT_CHECKED, NOT_VERIFIED, PROVEN, LOST or UNKNOWN. nextBlocker is the Hub's first reported blocker, NONE_REPORTED or UNKNOWN."),
+            ]),
             Self::Add => Definition::new::<PrepareInput>(
                 "anima_route_add",
                 Access::Permitted(KeyPermission::HostingRouteRequest),
@@ -143,6 +151,9 @@ impl RouteTool {
                             "No route has that id. Call anima_route_list.".to_owned(),
                         )
                     })?;
+                if input.diagnose {
+                    return Ok(diagnosis::document(&route));
+                }
                 Ok(Value::Object(object([("route", json(&route))])))
             }
             Self::Add => {
