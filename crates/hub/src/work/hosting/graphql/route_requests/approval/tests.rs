@@ -122,5 +122,8 @@ async fn h109_changed_binding_and_pinned_address_fail_without_a_route(pool: PgPo
     .await;
     assert!(drift.is_err());
     tx.rollback().await.unwrap();
-    assert!(routes::list(&pool, None).await.unwrap().is_empty());
+    assert_eq!(
+        routes::list(&pool, None).await.unwrap(),
+        [] as [routes::Route; 0]
+    );
 }

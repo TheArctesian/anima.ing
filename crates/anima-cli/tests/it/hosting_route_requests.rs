@@ -101,7 +101,10 @@ async fn h109_cli_and_mcp_return_the_same_scoped_request_and_pending_route() {
         "{answer}"
     );
     session.finish().await;
+    assert_exact_proposals(&hub);
+}
 
+fn assert_exact_proposals(hub: &FakeHub) {
     let seen = hub.seen();
     let proposals: Vec<_> = seen
         .iter()

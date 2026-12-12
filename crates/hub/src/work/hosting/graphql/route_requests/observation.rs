@@ -168,8 +168,24 @@ mod tests {
             )
             .is_err()
         );
-        assert!(pick(&[exact.clone()], other, 3000, "10.10.0.21".parse().unwrap()).is_err());
-        assert!(pick(&[exact.clone()], app, 8080, "10.10.0.21".parse().unwrap()).is_err());
+        assert!(
+            pick(
+                std::slice::from_ref(&exact),
+                other,
+                3000,
+                "10.10.0.21".parse().unwrap()
+            )
+            .is_err()
+        );
+        assert!(
+            pick(
+                std::slice::from_ref(&exact),
+                app,
+                8080,
+                "10.10.0.21".parse().unwrap()
+            )
+            .is_err()
+        );
         let picked = pick(&[exact], app, 3000, "10.10.0.21".parse().unwrap()).unwrap();
         assert!(picked.includes("10.10.0.21".parse().unwrap()));
         assert!(picked.includes("2001:db8::1".parse().unwrap()));
