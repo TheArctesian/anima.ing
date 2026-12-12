@@ -294,3 +294,48 @@ it('H85 withholds a different queue receipt and never treats it as the submitted
   expect(button('Queue apply')).toBeTruthy();
   expect(queue).toHaveBeenCalledTimes(1);
 });
+
+it('H86 reads an exact branch and freezes only the selected commit for the existing deployment', async () => {
+  const sha = 'a'.repeat(40);
+  const read = { at: '2026-12-11T20:00:00Z', stale: false, problem: null };
+  const sourceBranches = vi.fn<NonNullable<import('./api').ApplyCalls['sourceBranches']>>()
+    .mockResolvedValueOnce({ ok: true, value: { rows: [{ name: 'main', sha, protected: true, default: true }], next: null, read: { ...read, stale: true } } })
+    .mockResolvedValueOnce({ ok: true, value: { rows: [{ name: 'main', sha, protected: true, default: true }], next: null, read } });
+  const queueFromRepository = vi.fn(async () => ({
+    ok: true as const, value: { id: 'apply-86', applicationId: 'app-86', deviceId: 'm-pop', state: 'queued', reason: null, health: null },
+  }));
+  const calls = { ...fakeHosting().apply, queueFromRepository, sourceBranches };
+  mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
+  button('Deploy Compose').click();
+  await Promise.resolve();
+  flushSync();
+  const source = [...document.querySelectorAll<HTMLInputElement>('input[type=radio]')].find((radio) => radio.parentElement?.textContent.includes('From a repository'));
+  if (source === undefined) throw new Error('Missing repository choice');
+  source.click();
+  flushSync();
+  await Promise.resolve();
+  flushSync();
+  const [reference, path] = document.querySelectorAll<HTMLInputElement>('.grid input');
+  if (reference === undefined || path === undefined) throw new Error('Missing source fields');
+  text(reference, 'main');
+  text(path, 'deploy/compose.yaml');
+  button('Read branch commit').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain('earlier observation');
+  expect(document.querySelector('time')?.dateTime).toBe(read.at);
+  expect(document.body.textContent).not.toContain('Use this commit');
+  button('Read branch commit').click();
+  await Promise.resolve();
+  flushSync();
+  expect(queueFromRepository).not.toHaveBeenCalled();
+  button('Use this commit').click();
+  flushSync();
+  expect(reference.value).toBe(sha);
+  button('Queue apply').click();
+  await Promise.resolve();
+  flushSync();
+  expect(queueFromRepository).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+    repository: 'repo-1', ref: sha, path: 'deploy/compose.yaml', follow: 'PINNED',
+  }));
+});

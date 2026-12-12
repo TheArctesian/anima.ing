@@ -46,7 +46,7 @@ const apply: HostingCalls['apply'] = {
   targets: () => Promise.resolve(ok(MACHINES.map(({ id, name }) => ({ id, name })))),
   queue: (input) => Promise.resolve(ok({ id: 'apply-1', deviceId: input.deviceId, applicationId: 'app-1', state: 'queued', reason: null, health: null })),
   status: () => Promise.resolve(ok({ id: 'apply-1', deviceId: 'm-pop', applicationId: 'app-1', state: 'done', reason: null, health: 'healthy' })),
-  repositories: () => Promise.resolve(ok([{ id: 'repo-1', fullName: 'acme/tracks' }])),
+  repositories: () => Promise.resolve(ok({ choices: [{ id: 'repo-1', fullName: 'acme/tracks' }], next: null })),
   queueFromRepository: (input) => Promise.resolve(ok({ id: 'apply-2', deviceId: input.deviceId, applicationId: 'app-2', state: 'queued', reason: null, health: null })),
   check: () => Promise.resolve(ok({ syntaxValid: true, problems: [], cut: false })),
   fromRun: () => Promise.resolve(ok({ composeFile: 'services:\n  web:\n    image: example/web:1\n', refusal: null, refusedAt: null, notes: [], notConverted: [] })),

@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (370)
+## 4. Checks that only the operator can do (371)
 
 | Check | What |
 | --- | --- |
@@ -562,6 +562,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-NEW-h87recordedsource | Compare saved repository source in Nightly (H87) |
 | HT-NEW-h91rollbackreceipt | Review and follow one image rollback (H91) |
 | HT-NEW-h85directreview | Review and follow one Compose upload (H85) |
+| HT-NEW-h86repositorypin | Select and pin a Compose repository commit (H86) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

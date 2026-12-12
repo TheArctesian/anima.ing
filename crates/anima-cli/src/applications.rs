@@ -2,6 +2,7 @@
 
 mod documents;
 pub(crate) mod reading;
+pub(crate) mod repositories;
 pub(crate) mod rows;
 
 use serde::Serialize;
@@ -26,6 +27,8 @@ pub enum ApplicationCommand {
     List(ListArgs),
     /// Read one exact application selection on one device.
     Show(ShowArgs),
+    /// List repository choices or observe the exact branch SHAs available for a Compose deployment.
+    Repositories(repositories::Repositories),
     /// Queue a managed application to the images kept on its machine. Volumes keep their current data.
     Rollback(back::Back),
     /// Read one image rollback receipt and its observed health. Does not queue another.
@@ -97,6 +100,7 @@ impl ApplicationCommand {
                     .output
                     .data(&Shown { application }, |found| detail(&found.application))
             }
+            Self::Repositories(args) => args.run(invocation).await,
             Self::Rollback(args) => args.run(invocation).await,
             Self::RollbackStatus(args) => args.run(invocation).await,
         }

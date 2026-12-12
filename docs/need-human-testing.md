@@ -11583,3 +11583,19 @@ written by the newer version.
 Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly pointed at a test Hub. Open Deploy Compose from Hosting and select a test machine. Paste a disposable Compose draft and attach a synthetic environment file. Check that Review deployment shows the exact machine and application IDs, image and previous-version choices, and attachment presence. Edit the draft and review it again. With test deployment permission, queue once and confirm the same receipt through a temporary read failure. Verify that retry reads the existing apply and the result reports health separately.
+## HT-NEW-h86repositorypin — Select and pin a Compose repository commit (H86)
+
+Status: Open. Related: H86 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly, a disposable Hub and an authorized test repository.
+Use a designated test machine for a separately approved deployment.
+
+1. List a repository in the CLI and MCP. In the browser, select that
+   exact repository in Deploy Compose. Enter a branch and a Compose path.
+2. Read the branch commit and compare the full SHA with CLI and MCP branch
+   observations. Choose Use this commit. Check that a full SHA replaces the
+   branch, the option remains Pinned and no deployment starts from that choice.
+3. When the operator approves the test deployment, advance the branch after
+   choosing the SHA. Submit that exact SHA through the existing operator flow.
+   Compare the source receipt and requested commit. Check that the provider
+   file was resolved by the full SHA and no environment data came from it.
