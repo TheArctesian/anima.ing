@@ -1,5 +1,7 @@
 //! H68, separate observations for one exact machine. No operation here changes a host.
 
+pub(crate) mod setup;
+
 use graphql_client::GraphQLQuery;
 use serde::Serialize;
 

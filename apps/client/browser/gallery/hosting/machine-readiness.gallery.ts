@@ -10,6 +10,7 @@ import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE } from '../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h68/', import.meta.url));
+const SETUP_FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h69/', import.meta.url));
 const modes: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
@@ -117,5 +118,17 @@ for (const mode of modes) {
     expect(reads).toEqual([machine.device.id]);
     expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-detail.png` });
+
+    const cedar = scenario.machines.find(({ device }) => device.name === 'cedar');
+    if (cedar === undefined) throw new Error('The synthetic scene needs cedar.');
+    reads.length = 0;
+    await page.goto(`${HUB_ORIGIN}/hosting/machines/${cedar.device.id}`);
+    const setup = page.getByRole('region', { name: 'Hosting readiness' });
+    await expect(setup.getByRole('link', { name: 'Open SSH settings' })).toHaveAttribute('href', `/devices/${cedar.device.id}?tab=settings&section=ssh`);
+    await expect(setup).toContainText('Machine owner');
+    await expect(setup).toContainText('Anima holds no SSH credential for this device.');
+    expect(reads).toEqual([]);
+    mkdirSync(SETUP_FOLDER, { recursive: true });
+    await setup.screenshot({ animations: 'disabled', path: `${SETUP_FOLDER}${mode.folder}-setup.png` });
   });
 }

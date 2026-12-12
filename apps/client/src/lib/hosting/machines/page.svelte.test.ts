@@ -215,6 +215,7 @@ it('H68 describes disabled SSH on the exact machine without probing Docker', asy
   await open();
   const readiness = document.querySelector('section[aria-labelledby="readiness"]');
   expect(readiness?.textContent).toContain('SSH is turned off for this device.');
+  expect(readiness?.querySelector('a[href$="/devices/m-pop?tab=settings&section=ssh"]')?.textContent).toBe('Open SSH settings');
   expect(readiness?.textContent).toContain('Not checked');
   expect(readiness?.textContent).toContain('Recently advertised');
   expect(hosting.containersAsked).toEqual([]);
