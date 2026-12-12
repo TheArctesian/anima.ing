@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 
 use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
 use sqlx::PgPool;
+use uuid::Uuid;
 
 use super::{
     Clock, Daemons, PVE_01, configured, configured_rule, device, evaluate_threshold_fixture, feed,
@@ -149,12 +150,13 @@ async fn assert_late_decision_refused(
     );
     assert!(clock.cutoff.load(Ordering::Relaxed) >= 3);
     assert_eq!(intents(pool, rule, "opened").await, 0);
-    let recorded: bool = sqlx::query_scalar(
-        "SELECT collected_at IS NOT NULL FROM checks.threshold_rules WHERE id = $1",
-    )
-    .bind(rule)
-    .fetch_one(pool)
-    .await
-    .unwrap();
-    assert!(!recorded);
+    assert!(!decision_recorded(pool, rule).await);
+}
+
+async fn decision_recorded(pool: &PgPool, rule: Uuid) -> bool {
+    sqlx::query_scalar("SELECT collected_at IS NOT NULL FROM checks.threshold_rules WHERE id = $1")
+        .bind(rule)
+        .fetch_one(pool)
+        .await
+        .unwrap()
 }
