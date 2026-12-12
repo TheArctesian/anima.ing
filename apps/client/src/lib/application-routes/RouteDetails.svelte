@@ -227,4 +227,11 @@
     font-variant-numeric: tabular-nums;
     font-weight: 400;
   }
+
+  @media (max-width: 640px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stats div + div { border-inline-start: 0; }
+    .stats div:nth-child(even) { border-inline-start: var(--border-thin) solid var(--border-subtle); }
+    .stats div:nth-child(n+3) { border-block-start: var(--border-thin) solid var(--border-subtle); }
+  }
 </style>
