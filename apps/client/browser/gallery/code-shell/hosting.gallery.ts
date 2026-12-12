@@ -22,7 +22,10 @@ function withMachineReadings(fixtures: Fixtures): Fixtures {
   const at = new Date(Date.now() - 45_000).toISOString();
   const readings = { at, cpuPercent: 18.5, memoryPercent: 41.2, diskPercent: 63, diskMount: '/', otherDrives: 0, vramPercent: null, vramGpu: null };
   const devices = fixtures.devices.map((device) => {
-    if (device.name === 'gpu-box') return { ...device, metricsSource: 'DAEMON', metricsStale: true, readings };
+    if (device.name === 'gpu-box') return {
+      ...device, metricsSource: 'DAEMON', metricsStale: true, readings,
+      ssh: { enabled: true, credentialStored: true, hostKey: { __typename: 'HostKey' } },
+    };
     if (device.name === 'build-box') return { ...device, metricsSource: 'DAEMON', metricsStale: true, readings: null };
     return device;
   });
@@ -59,13 +62,15 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
         await expect(page.getByRole('heading', { name: each.heading }).first()).toBeVisible();
         if (each.path === '/hosting/routes') await expect(page.locator('main header').getByRole('button', { name: 'Add a route' })).toBeVisible();
         if (each.path === '/hosting/machines') {
-          const table = page.getByRole('table', { name: 'Machines with SSH enabled' });
+          const table = page.getByRole('table', { name: 'Machines and Hosting readiness' });
           const gpu = table.getByRole('row', { name: /gpu-box/u });
           const build = table.getByRole('row', { name: /build-box/u });
           await expect(gpu.locator('time')).toBeVisible();
           await expect(gpu.getByText('Stale metrics')).toBeVisible();
           await expect(build.getByText('No recent reading')).toBeVisible();
-          await expect(table.getByRole('link', { name: 'mac-mini' })).toHaveCount(0);
+          const mini = table.getByRole('row', { name: /mac-mini/u });
+          await expect(mini.getByRole('link', { name: 'mac-mini' })).toBeVisible();
+          await expect(mini.getByRole('button', { name: 'Clean up mac-mini' })).toHaveCount(0);
           const inventory = page.getByRole('region', { name: 'Machine inventory' });
           const cleanup = gpu.getByRole('button', { name: 'Clean up gpu-box' });
           await inventory.evaluate((region) => { region.scrollLeft = region.scrollWidth; });

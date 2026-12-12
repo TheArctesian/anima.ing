@@ -49,7 +49,7 @@ const responses: Readonly<Record<string, object>> = {
   ApplicationRoutes: data({ applicationRoutes: [], devices: { edges: [] } }),
 };
 
-async function attach(page: Page): Promise<string[]> {
+async function attach(page: Page, fleet = machines): Promise<string[]> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
   const reads: string[] = [];
@@ -65,7 +65,7 @@ async function attach(page: Page): Promise<string[]> {
     switch (name) {
       case 'HostingMachines':
         expect(request.variables?.diagnose).toBe(true);
-        await route.fulfill({ json: data({ devices: { edges: machines.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } }) });
+        await route.fulfill({ json: data({ devices: { edges: fleet.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } }) });
         return;
       case 'Containers':
         reads.push(request.variables?.deviceId ?? 'unknown');
@@ -135,5 +135,42 @@ for (const mode of modes) {
     expect(reads).toEqual([]);
     mkdirSync(SETUP_FOLDER, { recursive: true });
     await setup.screenshot({ animations: 'disabled', path: `${SETUP_FOLDER}${mode.folder}-setup.png` });
+  });
+}
+
+for (const mode of modes) {
+  test(`H66 machine identity at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
+    await page.setViewportSize({ width: mode.width, height: HEIGHT });
+    await page.emulateMedia({ colorScheme: mode.theme });
+    await page.context().addInitScript((settings) => {
+      for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
+    }, storedSettings(mode));
+    await installDesktopShell(page.context(), EVERY_STATE);
+    const pair = machines.slice(0, 2).map((device, index) => ({ ...device, name: index === 0 ? 'Atlas' : 'atlas' }));
+    const selected = pair.at(1);
+    if (selected === undefined) throw new Error('Two machines are required.');
+    await attach(page, pair);
+    await page.goto(`${HUB_ORIGIN}/hosting/machines`);
+    const table = page.getByRole('table', { name: 'Machines and Hosting readiness' });
+    await expect(table.locator('tbody code')).toHaveCount(2);
+    await page.evaluate(() => document.fonts.ready);
+    const folder = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h66/', import.meta.url));
+    mkdirSync(folder, { recursive: true });
+    if (mode.width < 768) {
+      const inventory = page.getByRole('region', { name: 'Machine inventory' });
+      await inventory.scrollIntoViewIfNeeded();
+      expect(await inventory.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await expect(table.locator('tbody tr').first().getByRole('button', { name: /Clean up/u })).toBeVisible();
+      await expect(table.locator('tbody tr').first().locator('.count')).toHaveCount(3);
+    }
+    await page.screenshot({ animations: 'disabled', path: `${folder}${mode.folder}-fleet.png` });
+    await page.getByRole('searchbox', { name: 'Find by name or ID' }).fill(selected.id.toUpperCase());
+    await expect(table.locator('tbody tr')).toHaveCount(1);
+    await table.getByRole('link', { name: `atlas ${selected.id}` }).click();
+    await expect(page.locator('header.head code')).toHaveText(selected.id);
+    await expect(page.getByRole('link', { name: 'Device page' })).toHaveAttribute('href', `/devices/${selected.id}`);
+    expect(await page.locator('header.head').evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await page.screenshot({ animations: 'disabled', path: `${folder}${mode.folder}-detail.png` });
   });
 }

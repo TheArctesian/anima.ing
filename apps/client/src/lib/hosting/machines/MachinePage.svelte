@@ -49,7 +49,10 @@
 {:else}
   {@const machine = store.machine}
   <header class="head">
-    <h2>{machine.name}</h2>
+    <div class="identity">
+      <h2>{machine.name}</h2>
+      <span>Device ID <code>{machine.id}</code></span>
+    </div>
     <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
     <MachineReport {machine} readAt={store.readAt} labelled />
     <a href={resolve('/devices/[id]', { id: machine.id })}>Device page</a>
@@ -91,6 +94,21 @@
     align-items: center;
     gap: var(--space-3);
     margin-block-end: var(--space-4);
+  }
+
+  .identity {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .identity span {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    user-select: all;
   }
 
   h2 {
