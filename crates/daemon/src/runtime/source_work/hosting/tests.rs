@@ -271,20 +271,11 @@ async fn on_socket(mut stream: UnixStream, invocations: Arc<AtomicUsize>, execut
         Command::PublicPorts => {
             return write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
         }
-        Command::ProbeApply | Command::Adopted => {
+        Command::ProbeApply | Command::Adopted | Command::ProbeFollow | Command::Follow { .. } => {
             return write_reply(
                 &mut stream,
                 &Reply::Refused {
                     cause: "member_unknown".to_owned(),
-                },
-            )
-            .await;
-        }
-        Command::ProbeFollow | Command::Follow { .. } => {
-            return write_reply(
-                &mut stream,
-                &Reply::Refused {
-                    cause: "type_unknown".to_owned(),
                 },
             )
             .await;
