@@ -7,6 +7,7 @@ use std::{
 };
 
 use chrono::{DateTime, TimeDelta, Utc};
+use daemon_core::wire::application_configuration::Projection;
 use daemon_core::wire::{Held, WorkReport, WorkState};
 use rustix::fs::{FlockOperation, flock};
 use serde::{Deserialize, Serialize};
@@ -29,6 +30,8 @@ pub(super) enum Stage {
     Result {
         report: Box<WorkReport>,
         finishing: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        configuration: Option<Projection>,
     },
     Settled {
         until: DateTime<Utc>,
@@ -105,6 +108,7 @@ impl Journal {
                         0,
                     )),
                     finishing: false,
+                    configuration: None,
                 },
                 _ => continue,
             };
@@ -169,6 +173,29 @@ impl Journal {
     }
 
     pub(super) fn result(&mut self, report: WorkReport) -> io::Result<()> {
+        self.result_with_configuration(report, None)
+    }
+
+    pub(super) fn result_with_configuration(
+        &mut self,
+        report: WorkReport,
+        configuration: Option<Projection>,
+    ) -> io::Result<()> {
+        let ordinary = configuration.is_some().then(|| report.clone());
+        match self.record_result(report, configuration) {
+            Err(error) if error.kind() == io::ErrorKind::FileTooLarge && ordinary.is_some() => {
+                // A bounded private proof is optional. Keep the ordinary completion.
+                self.record_result(ordinary.ok_or(error)?, None)
+            }
+            outcome => outcome,
+        }
+    }
+
+    fn record_result(
+        &mut self,
+        report: WorkReport,
+        configuration: Option<Projection>,
+    ) -> io::Result<()> {
         let item = Held {
             id: report.id,
             attempt: report.attempt,
@@ -177,6 +204,7 @@ impl Journal {
             Stage::Reserved | Stage::Fenced => Some(Stage::Result {
                 report: Box::new(report),
                 finishing: false,
+                configuration,
             }),
             _ => None,
         })
@@ -185,11 +213,21 @@ impl Journal {
     pub(super) fn finished(&mut self, item: Held, report: WorkReport) -> io::Result<()> {
         self.update(item, |stage| match stage {
             Stage::Result {
-                finishing: false, ..
-            } => Some(Stage::Result {
-                report: Box::new(report),
-                finishing: true,
-            }),
+                finishing: false,
+                configuration,
+                ..
+            } => {
+                let configuration = if report.state == WorkState::Done {
+                    configuration.clone()
+                } else {
+                    None
+                };
+                Some(Stage::Result {
+                    report: Box::new(report),
+                    finishing: true,
+                    configuration,
+                })
+            }
             _ => None,
         })
     }
@@ -202,15 +240,22 @@ impl Journal {
         })
     }
 
-    pub(super) fn pending(&self) -> impl Iterator<Item = (Held, WorkReport, bool)> + '_ {
+    pub(super) fn pending(&self) -> impl Iterator<Item = super::Pending> + '_ {
         self.snapshot
             .attempts
             .iter()
             .filter(|attempt| !self.failed && self.belongs(attempt))
             .filter_map(|attempt| match &attempt.stage {
-                Stage::Result { report, finishing } => {
-                    Some((attempt.item, report.as_ref().clone(), *finishing))
-                }
+                Stage::Result {
+                    report,
+                    finishing,
+                    configuration,
+                } => Some((
+                    attempt.item,
+                    report.as_ref().clone(),
+                    *finishing,
+                    configuration.clone(),
+                )),
                 _ => None,
             })
     }

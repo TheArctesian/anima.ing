@@ -27,6 +27,8 @@ pub enum Permission {
     HostingRouteRemovalRequest,
     /// Read scoped history for verified application installations (H82).
     ApplicationHistory,
+    /// Read the recorded configuration of exact granted installations (H89).
+    ApplicationConfiguration,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -72,6 +74,10 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
     ),
     ("hostingApplyRecovery", Permission::HostingRequest),
     ("applicationHistorySummary", Permission::ApplicationHistory),
+    (
+        "managedApplicationConfig",
+        Permission::ApplicationConfiguration,
+    ),
 ];
 
 impl Permission {
@@ -85,6 +91,7 @@ impl Permission {
             Self::HostingDomainRequest => "HOSTING_DOMAIN_REQUEST",
             Self::HostingRouteRemovalRequest => "HOSTING_ROUTE_REMOVAL_REQUEST",
             Self::ApplicationHistory => "APPLICATION_HISTORY",
+            Self::ApplicationConfiguration => "APPLICATION_CONFIGURATION",
         }
     }
 
@@ -98,6 +105,7 @@ impl Permission {
             "HOSTING_DOMAIN_REQUEST" => Some(Self::HostingDomainRequest),
             "HOSTING_ROUTE_REMOVAL_REQUEST" => Some(Self::HostingRouteRemovalRequest),
             "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
+            "APPLICATION_CONFIGURATION" => Some(Self::ApplicationConfiguration),
             _ => None,
         }
     }

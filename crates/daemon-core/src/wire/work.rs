@@ -2,6 +2,7 @@
 //! No body holds a secret but the answer to a secret request, which this file does not type.
 
 mod hosting;
+pub use anima_applications_wire::configuration as application_configuration;
 pub use hosting::{
     AdoptedApply, AdoptedVerb, ApplicationApply, ApplicationBack, ApplicationHealth,
     ApplicationRemove, COMPOSE_FILE, ContainerAction, ContainerVerb, DockerPrune, ENVIRONMENT_FILE,

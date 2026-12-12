@@ -1,18 +1,47 @@
 //! The work routes of model work (K10 Section 2); the daemon asks, the hub never opens a connection.
 
 use daemon_core::wire::{Claim, DaemonToken, Reported};
+use serde::Serialize;
 use serde_json::Value;
 
 use super::answer::Answer;
 use super::{Call, HubClient, json, read_json};
 
+#[derive(Serialize)]
+struct ClaimEnvelope<'a> {
+    #[serde(flatten)]
+    claim: &'a Claim,
+    #[serde(
+        rename = "applicationConfigurationV1",
+        skip_serializing_if = "is_false"
+    )]
+    configuration_v1: bool,
+}
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
 impl HubClient {
     /// The caller checks the item, as it knows the fixed lists.
     pub async fn claim_work(&self, token: &DaemonToken, claim: &Claim) -> Answer<Option<Value>> {
+        self.claim_work_with_configuration(token, claim, false)
+            .await
+    }
+
+    pub(crate) async fn claim_work_with_configuration(
+        &self,
+        token: &DaemonToken,
+        claim: &Claim,
+        configuration_v1: bool,
+    ) -> Answer<Option<Value>> {
         let call = Call {
             route: "work/v1/claim",
             bearer: Some(token),
-            body: json(claim),
+            body: json(&ClaimEnvelope {
+                claim,
+                configuration_v1,
+            }),
             response_limit: super::body::LIMIT,
             ok: &[204, 200],
         };

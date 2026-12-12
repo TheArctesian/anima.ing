@@ -109,6 +109,7 @@ impl Query {
                     && let Some(change) = entry.change.as_object_mut()
                 {
                     change.remove("applicationHistory");
+                    change.remove("applicationConfiguration");
                 }
             }
         }

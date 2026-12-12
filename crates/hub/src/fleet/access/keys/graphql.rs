@@ -14,7 +14,10 @@ use chrono::{DateTime, Utc};
 
 use std::sync::Arc;
 
-use super::{ApiKey, Created, Error, Wanted, create, history, list, revoke};
+use super::{
+    ApiKey, Created, Error, InstallationScopes, Wanted, configuration, create, history, list,
+    revoke,
+};
 use crate::{
     api_errors::{
         ErrorCode, FieldError, begin, coded, commit, internal, invalid, pool, schema_dependency,
@@ -27,7 +30,7 @@ use crate::{
         },
         events::Trail,
     },
-    ids::ApiKeyId,
+    ids::{ApiKeyId, OperatorId, TokenId},
 };
 
 /// K1 `TokenScope`.
@@ -119,6 +122,26 @@ impl ApiKey {
             .await
             .map_err(to_graphql)
     }
+
+    /// Original application configuration scopes granted to this key (H89).
+    async fn application_configuration(
+        &self,
+        ctx: &Context<'_>,
+    ) -> Result<Vec<configuration::ApplicationConfigurationScope>> {
+        if !self
+            .permissions
+            .contains(&Permission::ApplicationConfiguration)
+        {
+            return Ok(Vec::new());
+        }
+        let owner = operator_only(ctx, "apiKeys")?
+            .operator()
+            .ok_or_else(|| AccessError::Unauthenticated.into_graphql())?
+            .id;
+        configuration::scopes(pool(ctx)?, (self.id, owner))
+            .await
+            .map_err(to_graphql)
+    }
 }
 
 /// K1 `ApiKeyCreated`. No `Debug`: it holds the secret.
@@ -149,6 +172,7 @@ pub struct ApiKeyInput {
     permissions: Vec<Permission>,
     /// Exact verified applications and machines for an opted-in agent key (H82).
     application_history: Option<Vec<history::ApplicationHistoryScopeInput>>,
+    application_configuration: Option<Vec<configuration::ApplicationConfigurationScopeInput>>,
     /// Required; at most one year from now (D-23).
     expires_at: DateTime<Utc>,
 }
@@ -177,6 +201,7 @@ pub(in crate::fleet::access) async fn create_api_key(
                 | Permission::HostingDomainRequest
                 | Permission::HostingRouteRemovalRequest
                 | Permission::ApplicationHistory
+                | Permission::ApplicationConfiguration
         )
     }) && !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
     {
@@ -189,34 +214,88 @@ pub(in crate::fleet::access) async fn create_api_key(
         permissions: input.permissions,
         expires_at: input.expires_at,
     };
-    let scopes = history::checked(&wanted, input.application_history).map_err(to_graphql)?;
+    let history = history::checked(&wanted, input.application_history).map_err(to_graphql)?;
+    let configuration =
+        configuration::checked(&wanted, input.application_configuration).map_err(to_graphql)?;
     let trail = Trail::from_context(ctx)?;
     let bytes = login::random().map_err(AccessError::into_graphql)?;
     let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?.as_ref();
     let mut tx = begin(ctx).await?;
     let issuer = (identity.hosting_requester(), trail.operator());
-    if !scopes.is_empty() {
-        if !lock_factor_account(&mut tx, issuer.1)
-            .await
-            .map_err(internal)?
-        {
-            return Err(AccessError::Unauthenticated.into_graphql());
-        }
-        history::lock_issuer(&mut tx, issuer, clock)
-            .await
-            .map_err(to_graphql)?;
-    }
-    let created = create(&mut tx, trail, (&wanted, bytes), (&scopes, clock))
-        .await
-        .map_err(to_graphql)?;
-    if !scopes.is_empty() {
-        history::lock_issuer(&mut tx, issuer, clock)
-            .await
-            .map_err(to_graphql)?;
-        history::check_deadlines(&scopes, wanted.expires_at, clock.now()).map_err(to_graphql)?;
-    }
+    let scopes = (history.as_slice(), configuration.as_slice());
+    let issuer_until = scoped_issuer(&mut tx, issuer, scopes, clock).await?;
+    let created = create(
+        &mut tx,
+        trail,
+        (&wanted, bytes),
+        (
+            InstallationScopes {
+                history: &history,
+                configuration: &configuration,
+                issuer_until,
+            },
+            clock,
+        ),
+    )
+    .await
+    .map_err(to_graphql)?;
+    validate_scope_deadlines(&mut tx, issuer, scopes, (clock, wanted.expires_at)).await?;
     commit(tx).await?;
     Ok(ApiKeyCreated(created))
+}
+
+type CheckedScopes<'a> = (
+    &'a [history::ApplicationHistoryScope],
+    &'a [history::ApplicationHistoryScope],
+);
+
+async fn scoped_issuer(
+    conn: &mut sqlx::PgConnection,
+    issuer: (TokenId, OperatorId),
+    (history, cfg): CheckedScopes<'_>,
+    clock: &dyn Clock,
+) -> Result<Option<DateTime<Utc>>> {
+    if history.is_empty() && cfg.is_empty() {
+        return Ok(None);
+    }
+    if !lock_factor_account(conn, issuer.1)
+        .await
+        .map_err(internal)?
+    {
+        return Err(AccessError::Unauthenticated.into_graphql());
+    }
+    if cfg.is_empty() {
+        history::lock_issuer(conn, issuer, clock)
+            .await
+            .map_err(to_graphql)?;
+        Ok(None)
+    } else {
+        history::lock_issuer_for(conn, issuer, clock, configuration::FIELD)
+            .await
+            .map_err(to_graphql)
+    }
+}
+
+async fn validate_scope_deadlines(
+    conn: &mut sqlx::PgConnection,
+    issuer: (TokenId, OperatorId),
+    (history, cfg): CheckedScopes<'_>,
+    (clock, expiry): (&dyn Clock, DateTime<Utc>),
+) -> Result<()> {
+    if !history.is_empty() {
+        history::lock_issuer(conn, issuer, clock)
+            .await
+            .map_err(to_graphql)?;
+        history::check_deadlines(history, expiry, clock.now()).map_err(to_graphql)?;
+    }
+    if !cfg.is_empty() {
+        let until = history::lock_issuer_for(conn, issuer, clock, configuration::FIELD)
+            .await
+            .map_err(to_graphql)?;
+        configuration::check_deadlines(cfg, expiry.min(until.unwrap_or(expiry)), clock.now())
+            .map_err(to_graphql)?;
+    }
+    Ok(())
 }
 
 /// `revokeApiKey`: deletes the key with its audit entry and event; it stops at once.

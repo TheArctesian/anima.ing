@@ -16,17 +16,17 @@ use super::{Error, MadeFor, Permission, Scope, Wanted};
 
 #[derive(InputObject)]
 pub struct ApplicationHistoryScopeInput {
-    application_id: ID,
-    device_id: ID,
-    expires_at: DateTime<Utc>,
+    pub(super) application_id: ID,
+    pub(super) device_id: ID,
+    pub(super) expires_at: DateTime<Utc>,
 }
 
 #[derive(Clone, FromRow, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct ApplicationHistoryScope {
-    application_id: Uuid,
-    device_id: DeviceId,
-    expires_at: DateTime<Utc>,
+    pub(super) application_id: Uuid,
+    pub(super) device_id: DeviceId,
+    pub(super) expires_at: DateTime<Utc>,
 }
 
 #[Object]
@@ -57,7 +57,20 @@ pub(super) fn checked(
     wanted: &Wanted,
     input: Option<Vec<ApplicationHistoryScopeInput>>,
 ) -> Result<Vec<ApplicationHistoryScope>, Error> {
-    let opted_in = wanted.permissions.contains(&Permission::ApplicationHistory);
+    checked_for(
+        wanted,
+        input,
+        (Permission::ApplicationHistory, "applicationHistory"),
+    )
+}
+
+pub(super) fn checked_for(
+    wanted: &Wanted,
+    input: Option<Vec<ApplicationHistoryScopeInput>>,
+    (permission, field): (Permission, &'static str),
+) -> Result<Vec<ApplicationHistoryScope>, Error> {
+    let invalid = |message| Error::Invalid(vec![FieldError::new(field, message)]);
+    let opted_in = wanted.permissions.contains(&permission);
     let Some(input) = input else {
         return if opted_in {
             Err(invalid("Grant at least one application and machine pair."))
@@ -66,9 +79,12 @@ pub(super) fn checked(
         };
     };
     if !opted_in || wanted.scope != Scope::Write || wanted.made_for != MadeFor::Agent {
-        return Err(invalid(
-            "Choose application history for an opted-in agent WRITE key.",
-        ));
+        let message = if permission == Permission::ApplicationHistory {
+            "Choose application history for an opted-in agent WRITE key."
+        } else {
+            "Choose application configuration for an opted-in agent WRITE key."
+        };
+        return Err(invalid(message));
     }
     if !(1..=8).contains(&input.len()) {
         return Err(invalid("Grant one to eight application and machine pairs."));
@@ -101,6 +117,17 @@ pub(super) async fn lock_issuer(
     (issuer, owner): (TokenId, OperatorId),
     clock: &dyn Clock,
 ) -> Result<(), Error> {
+    lock_issuer_for(conn, (issuer, owner), clock, "applicationHistory")
+        .await
+        .map(|_| ())
+}
+
+pub(super) async fn lock_issuer_for(
+    conn: &mut PgConnection,
+    (issuer, owner): (TokenId, OperatorId),
+    clock: &dyn Clock,
+    field: &'static str,
+) -> Result<Option<DateTime<Utc>>, Error> {
     let active: Option<Option<DateTime<Utc>>> = sqlx::query_scalar(
         "SELECT least(expires_at, last_used_at + idle_seconds * interval '1 second')
          FROM access.api_tokens
@@ -113,10 +140,16 @@ pub(super) async fn lock_issuer(
     .fetch_optional(conn)
     .await
     .map_err(Error::Database)?;
-    if active.is_none_or(|deadline| deadline.is_some_and(|at| at <= clock.now())) {
-        return Err(invalid("Sign in again to grant application history."));
-    }
-    Ok(())
+    active
+        .filter(|deadline| deadline.is_none_or(|at| at > clock.now()))
+        .ok_or_else(|| {
+            let message = if field == "applicationHistory" {
+                "Sign in again to grant application history."
+            } else {
+                "Sign in again to grant application configuration."
+            };
+            Error::Invalid(vec![FieldError::new(field, message)])
+        })
 }
 
 /// Store the exact generation for each pair. Any refusal rolls back the key itself.

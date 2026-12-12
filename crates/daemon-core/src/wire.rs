@@ -72,5 +72,5 @@ pub use work::{
     Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES, MODEL_TYPES, ModelOutcome, ModelState,
     Progress, PruneMember, PublicPort, Removed, Reported, SecretRequest, ServerLoads, StopOrder,
     StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs, WorkReport, WorkRepository,
-    WorkResult, WorkState, WorkType,
+    WorkResult, WorkState, WorkType, application_configuration,
 };

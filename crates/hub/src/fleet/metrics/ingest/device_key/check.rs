@@ -44,7 +44,7 @@ pub(in crate::fleet::metrics::ingest) async fn signed(
 
 /// The identifier of the `confirmed` key that signed the request; `None` when the device has
 /// no `confirmed` key.
-async fn verified(
+pub(in crate::fleet::metrics::ingest) async fn verified(
     state: &DaemonState,
     (headers, subject): (&HeaderMap, Subject<'_>),
     (device, (method, path)): (DeviceId, (&str, &str)),

@@ -33,7 +33,7 @@ use super::{failed, refused, start_failed, wire};
 pub(super) fn run(
     (ready, apply): (&Ready, &Apply),
     stream: &mut UnixStream,
-    deadline: Instant,
+    (deadline, configuration): (Instant, bool),
     authorized: impl Fn() -> bool,
 ) -> Reply {
     if !hosting::available(ready.paths()) {
@@ -83,6 +83,9 @@ pub(super) fn run(
         inputs,
         (deadline, permitted),
     );
+    let recorded = (configuration && result.is_ok())
+        .then(|| super::configuration::recorded(executor.store(), &folders, &project))
+        .flatten();
     let tail = executor.tail().take();
     drop(executor);
     let services = match result {
@@ -94,7 +97,7 @@ pub(super) fn run(
         (ready, &apply.application),
         stream,
         (&services, &project),
-        (deadline, authorized),
+        (deadline, authorized, configuration, recorded),
     )
 }
 
@@ -102,7 +105,12 @@ fn applied(
     (ready, application): (&Ready, &str),
     stream: &mut UnixStream,
     (services, project): (&[String], &str),
-    (deadline, authorized): (Instant, impl Fn() -> bool),
+    (deadline, authorized, configuration, recorded): (
+        Instant,
+        impl Fn() -> bool,
+        bool,
+        Option<anima_applications_wire::configuration::Projection>,
+    ),
 ) -> Reply {
     let folder = ready.paths().application(application).files();
     let health = health::waited(
@@ -111,7 +119,14 @@ fn applied(
         deadline,
         authorized,
     );
-    Reply::Applied { health }
+    if configuration {
+        Reply::AppliedWithConfigurationV1 {
+            health,
+            configuration: recorded,
+        }
+    } else {
+        Reply::Applied { health }
+    }
 }
 
 /// Remove the images that the apply left unused; a fault leaves them for the next apply.

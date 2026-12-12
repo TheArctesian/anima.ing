@@ -73,7 +73,7 @@ Use H82's exact installation lifetime. Stamp Apply, Back and Remove at their exi
 
 Assign each accepted settlement a distinct opaque revision, including Back to an earlier equal declaration. Preserve a current accepted record when ordinary job rows age out. An active unresolved claim is Reconciling. Missing, omitted, downgraded or unconfirmed proof after an ordinary terminal result is Unavailable. An altered or stale replay does not publish. A replay of the same accepted result does not create another revision. Store only the typed service projection and private provenance. No raw source or digest is returned by K1.
 
-Track these data in Jobs-owned private work stamp, current snapshot and grant relations. Add the new permission after the permission migrations that it extends. Keep their already published SQL checksums. The read requires the existing single active Hub topology so every applicable claim uses the new invalidation fence.
+Track these data in Jobs-owned private work stamp, current snapshot and grant relations. Add the new permission after the permission migrations that it extends. Keep their already published SQL checksums. On daemon enrollment replacement or revocation, the existing Metrics transaction calls Jobs to invalidate the exact device’s H89 work stamps, current snapshots and grants. Lock its application bindings in ID order before invalidating; issue a new grant only from current verified configuration. Ordinary token renewal and W7 key rotation preserve the stored enrollment boundary. A settlement is readable only before the acceptance transaction’s current daemon credential deadline and while the device takes its metrics from the daemon. Routine renewal does not extend existing evidence. A later verified settlement can publish a new observation against the renewed credential. The read requires the existing single active Hub topology so every applicable claim uses the new invalidation fence.
 
 ## K10, local owner and W7
 
@@ -83,7 +83,7 @@ Capture the local declared settings inside the current item's private store lock
 
 The daemon can add the typed top-level `applicationConfiguration` member on the exact signed negotiated Apply or Back terminal report. Verify the original signed body before extracting the member. Reject duplicate critical identifiers, duplicate private members and unknown private fields for publication. Validate the enum, canonical retry count, ordering, count and exact attempt. The existing holder bearer, nonce, key signature and lease checks apply. Recheck the same verified KeyId under the daemon-row lock before accepting typed proof. Strip the member before generic routing, reports, notes, persistence and diagnostics. H75's separate custody digest still covers the original signed bytes. Its authorization and replay predicates remain distinct.
 
-Use the existing K3 Metrics ingest to Jobs report interface with an optional validated H89 projection and confirmed signing provenance, in the same authenticated transaction. No new W7 operation or authentication alternative is provided.
+Use the existing K3 Metrics ingest to Jobs report interface with an optional validated H89 projection and confirmed signing provenance, in the same authenticated transaction. Metrics enrollment replacement and revoke may also call the Jobs-private, exact-device invalidation. Jobs takes no lock or read back into Metrics. No new W7 operation or authentication alternative is provided.
 
 ## Clients and verification
 

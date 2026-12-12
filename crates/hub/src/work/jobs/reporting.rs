@@ -1,7 +1,13 @@
 //! A holder's report (K10 Section 7), and the end of leases that ran out and attempts too long.
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Lease, Reported, StopOrder, WorkKind, WorkReport, WorkState, WorkType};
+use daemon_core::{
+    device_key::KeyId,
+    wire::{
+        Lease, Reported, StopOrder, WorkKind, WorkReport, WorkState, WorkType,
+        application_configuration::Projection,
+    },
+};
 use sqlx::PgConnection;
 
 use super::{
@@ -29,18 +35,30 @@ pub async fn report(
     let outcome = report_in(
         &mut tx,
         queue.bus,
-        (device, report, artifact_retained),
+        (device, report, artifact_retained, None),
         (client, now),
     )
     .await;
     ended(tx, outcome).await
 }
 
+/// Private H89 evidence verified against the original body and locked confirmed signer.
+pub(crate) struct ConfigurationReport<'a> {
+    pub confirmed_key: &'a KeyId,
+    pub projection: &'a Projection,
+    pub evidence_until: DateTime<Utc>,
+}
+
 /// Records the report in the caller's transaction, which can also hold daemon authentication locks.
 pub(crate) async fn report_in(
     conn: &mut PgConnection,
     bus: &Bus,
-    (device, report, artifact_retained): (DeviceId, &WorkReport, bool),
+    (device, report, artifact_retained, configuration): (
+        DeviceId,
+        &WorkReport,
+        bool,
+        Option<ConfigurationReport<'_>>,
+    ),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Reporting, Error> {
     let work_off = store::machine_locked(conn, device)
@@ -80,6 +98,11 @@ pub(crate) async fn report_in(
     store::save(conn, &next).await?;
     if next.state == State::Done && job.asked.work_type == WorkType::ApplicationApply {
         application_apply::watch::add(conn, &next, now).await?;
+    }
+    if next.state == State::Done
+        && let Some(configuration) = configuration
+    {
+        store::configuration::settle(conn, &next, (device, configuration), now).await?;
     }
     if report.state == WorkState::Refused {
         if counts_toward_cooldown(job.asked.kind) {

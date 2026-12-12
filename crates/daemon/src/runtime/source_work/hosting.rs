@@ -163,19 +163,28 @@ impl Hosting {
     }
 }
 
-type Pending = (Held, daemon_core::wire::WorkReport, bool);
+type Pending = (
+    Held,
+    daemon_core::wire::WorkReport,
+    bool,
+    Option<daemon_core::wire::application_configuration::Projection>,
+);
 
 async fn drain(state: State, authority: Authority) {
     let pending: Vec<Pending> = match state.lock() {
         Ok(journal) => journal.pending().collect(),
         Err(_) => return,
     };
-    for (held, report, finishing) in pending {
-        deliver(&state, &authority, (held, report, finishing)).await;
+    for result in pending {
+        deliver(&state, &authority, result).await;
     }
 }
 
-async fn deliver(state: &State, authority: &Authority, (held, mut report, finishing): Pending) {
+async fn deliver(
+    state: &State,
+    authority: &Authority,
+    (held, mut report, finishing, mut configuration): Pending,
+) {
     if report.state == WorkState::Done && !finishing {
         let phase = reports::phase(held, WorkState::Finishing);
         match reports::send(&authority.hub, &authority.token, &phase).await {
@@ -183,6 +192,7 @@ async fn deliver(state: &State, authority: &Authority, (held, mut report, finish
                 if let Some(stop) = reply.stop {
                     let seconds = report.result.as_ref().map_or(0, |result| result.seconds);
                     report = reports::stopped(held, stop.reason, seconds);
+                    configuration = None;
                 }
                 if !write(state, |journal| journal.finished(held, report.clone())) {
                     return;
@@ -195,7 +205,13 @@ async fn deliver(state: &State, authority: &Authority, (held, mut report, finish
             _ => return,
         }
     }
-    match reports::send(&authority.hub, &authority.token, &report).await {
+    match reports::send_with_configuration(
+        &authority.hub,
+        &authority.token,
+        (&report, configuration.as_ref()),
+    )
+    .await
+    {
         Answer::Accepted(_) => {
             write(state, |journal| journal.settle(held, Utc::now()));
         }

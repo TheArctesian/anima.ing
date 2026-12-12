@@ -994,3 +994,9 @@ pub async fn served(db: &PgPool, vault: &Vault, now: DateTime<Utc>) -> Result<Ve
 pub async fn target_of(db: &PgPool, application: ApplicationId, now: DateTime<Utc>) -> Result<(DeviceId, SocketAddr), Error>;
 pub async fn count(db: &PgPool, name: &str, traffic: Traffic, now: DateTime<Utc>) -> Result<(), Error>;
 ```
+
+### H89 settlement and enrollment boundary (R-NEW-hostingconfiguration)
+
+Metrics ingest may pass an optional `jobs::ConfigurationReport` in the existing `jobs::report_in` transaction after verifying the untouched signed body and locking the same current confirmed key and bearer deadline. The proof carries the typed service projection, confirmed `KeyId` and the observed bearer deadline. Mutable setup and generic report data never carry that typed member.
+
+During existing exact-device enrollment replacement and revoke, Metrics may call `work::jobs::invalidate_application_configuration(conn: &mut PgConnection, device: DeviceId) -> Result<(), sqlx::Error>`. This retires only H89 provenance and grants in the caller’s transaction. Jobs has no new Metrics read or lock. See [the H89 contract](hosting-application-configuration.md).

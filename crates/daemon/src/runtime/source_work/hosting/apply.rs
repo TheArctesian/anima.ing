@@ -2,9 +2,11 @@
 pub(super) mod adopted;
 pub(super) mod back;
 mod lease;
+mod outcome;
 
 use std::time::Duration;
 
+use anima_applications_wire::configuration::Projection;
 use anima_applications_wire::{Health, Reply};
 use chrono::Utc;
 use daemon_core::wire::{
@@ -37,6 +39,8 @@ enum End {
     Failed(&'static str),
     Applied(Health),
     WentBack(Health, bool),
+    Configured(Health, Option<Projection>),
+    WentBackConfigured(Health, bool, Option<Projection>),
     Stopped(StopReason),
     Expired,
     Lost,
@@ -100,14 +104,17 @@ pub(super) async fn run(
     (held, item): (Held, &Value),
 ) {
     let started = Instant::now();
-    let end = match Work::read(item) {
+    let mut end = match Work::read(item) {
         Some(work) => apply(&state, (client, authority), (held, item), work)
             .await
             .unwrap_or_else(|end| end),
         None => End::Refused("member_unknown"),
     };
+    let configuration = end.configuration();
     if let Some(report) = end.report(held, started.elapsed().as_secs()) {
-        write(&state, |journal| journal.result(report));
+        write(&state, |journal| {
+            journal.result_with_configuration(report, configuration)
+        });
     } else {
         write(&state, |journal| journal.settle(held, Utc::now()));
     }
@@ -153,13 +160,14 @@ async fn started(
     }
     lease.step("pull_and_start");
     let ack = lease.confirm(WorkState::Running).await?;
+    let configured = prepared.configured();
     let stream = time::timeout_at(lease.end(), prepared.start(ack))
         .await
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
-    match observe(stream, lease, owner_deadline, None).await? {
-        End::Applied(_) if back => Err(End::Failed("orphan")),
-        End::WentBack(..) if !back => Err(End::Failed("orphan")),
+    match observe(stream, lease, owner_deadline, (None, configured)).await? {
+        End::Applied(_) | End::Configured(..) if back => Err(End::Failed("orphan")),
+        End::WentBack(..) | End::WentBackConfigured(..) if !back => Err(End::Failed("orphan")),
         end => Ok(end),
     }
 }
@@ -218,9 +226,9 @@ async fn observe(
     mut stream: UnixStream,
     lease: &mut Lease<'_>,
     drain_by: Instant,
-    adopted_action: Option<AdoptedVerb>,
+    options: (Option<AdoptedVerb>, bool),
 ) -> Result<End, End> {
-    let result = result_of(&mut stream, lease, adopted_action).await;
+    let result = result_of(&mut stream, lease, options).await;
     if let Err(end) = result {
         let _ = stream.shutdown().await;
         let drained = time::timeout_at(
@@ -239,7 +247,7 @@ async fn observe(
 async fn result_of(
     stream: &mut UnixStream,
     lease: &mut Lease<'_>,
-    adopted_action: Option<AdoptedVerb>,
+    (adopted_action, configured): (Option<AdoptedVerb>, bool),
 ) -> Result<End, End> {
     let mut phase = WorkState::Running;
     loop {
@@ -264,45 +272,34 @@ async fn result_of(
                 lease.confirm(WorkState::Finishing).await?;
                 return Ok(End::Applied(Health::NotWaited));
             }
-            Reply::Applied { health } if phase == WorkState::Finishing => {
+            Reply::Applied { health } if phase == WorkState::Finishing && !configured => {
                 return Ok(End::Applied(health));
             }
             Reply::WentBack {
                 health,
                 data_not_restored,
-            } if phase == WorkState::Finishing => {
+            } if phase == WorkState::Finishing && !configured => {
                 return Ok(End::WentBack(health, data_not_restored));
+            }
+            Reply::AppliedWithConfigurationV1 {
+                health,
+                configuration,
+            } if phase == WorkState::Finishing && configured => {
+                return Ok(End::Configured(health, configuration));
+            }
+            Reply::WentBackWithConfigurationV1 {
+                health,
+                data_not_restored,
+                configuration,
+            } if phase == WorkState::Finishing && configured => {
+                return Ok(End::WentBackConfigured(
+                    health,
+                    data_not_restored,
+                    configuration,
+                ));
             }
             other @ Reply::Failed { .. } => return Err(End::Failed(apply_failure(other))),
             _ => return Err(End::Failed("orphan")),
-        }
-    }
-}
-
-impl End {
-    fn report(self, held: Held, seconds: u64) -> Option<WorkReport> {
-        match self {
-            Self::Lost => None,
-            Self::Refused(cause) => Some(reports::terminal(
-                held,
-                WorkState::Refused,
-                Some(cause),
-                seconds,
-            )),
-            Self::Failed(cause) => Some(reports::terminal(
-                held,
-                WorkState::Failed,
-                Some(cause),
-                seconds,
-            )),
-            Self::Applied(health) => Some(reports::applied(held, &health, seconds)),
-            Self::WentBack(health, data_not_restored) => Some(reports::went_back(
-                held,
-                (&health, data_not_restored),
-                seconds,
-            )),
-            Self::Stopped(reason) => Some(reports::stopped(held, reason, seconds)),
-            Self::Expired => Some(reports::stopped(held, StopReason::Expired, seconds)),
         }
     }
 }

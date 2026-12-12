@@ -27,7 +27,10 @@ fn entry(
     }
 }
 
-pub(super) fn created(key: &ApiKey, scopes: &[ApplicationHistoryScope]) -> TrailEntry {
+pub(super) fn created(
+    key: &ApiKey,
+    (history, configuration): (&[ApplicationHistoryScope], &[ApplicationHistoryScope]),
+) -> TrailEntry {
     let mut change = json!({
         "name": key.name,
         "scope": key.scope.as_str(),
@@ -35,8 +38,11 @@ pub(super) fn created(key: &ApiKey, scopes: &[ApplicationHistoryScope]) -> Trail
         "permissions": key.permissions.iter().map(|permission| permission.as_str()).collect::<Vec<_>>(),
         "expiresAt": key.expires_at,
     });
-    if !scopes.is_empty() {
-        change["applicationHistory"] = json!(scopes);
+    if !history.is_empty() {
+        change["applicationHistory"] = json!(history);
+    }
+    if !configuration.is_empty() {
+        change["applicationConfiguration"] = json!(configuration);
     }
     entry(
         key.id,
