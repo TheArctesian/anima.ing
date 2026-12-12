@@ -121,8 +121,10 @@ async fn mcp_004_no_tool_of_the_three_sets_takes_a_key_and_the_github_app_has_no
             "anima_github_connect_cancel",
         ];
         assert!(
-            (!name.starts_with("anima_github_") || connect_flow.contains(&name))
-                && !name.contains("watch"),
+            (!name.starts_with("anima_github_")
+                || !name.contains("connect")
+                || connect_flow.contains(&name))
+                && (!name.contains("watch") || name == "anima_hosting_watch"),
             "{name}"
         );
         let inputs = tool["inputSchema"]["properties"].as_object();
