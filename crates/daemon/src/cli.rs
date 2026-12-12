@@ -9,7 +9,7 @@ use zeroize::Zeroizing;
 use crate::config::origin::{Origin, OriginError};
 use crate::units::plan::Target;
 
-pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
+pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [--no-remote-code]
        anima-daemon run [--hosted-hub <data folder>]
        anima-daemon install [--system]
        anima-daemon uninstall
@@ -42,6 +42,7 @@ pub const ARGV_WARNING: &str = "warning: a code on the command line shows in pro
 pub enum Command {
     Enrol {
         code: CodeSource,
+        remote_code: bool,
         hub: Origin,
     },
     /// `hosted_hub` is the data folder of the hosted hub whose container runs this daemon
@@ -295,6 +296,7 @@ fn install(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> 
 
 fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
     let mut code = None;
+    let mut remote_code = true;
     let mut hub = None;
     let mut args = args;
     while let Some(arg) = args.next() {
@@ -302,6 +304,8 @@ fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
             hub = Some(args.next().ok_or(CliError::Usage)?);
         } else if let Some(text) = arg.strip_prefix("--hub=") {
             hub = Some(text.to_owned());
+        } else if arg == "--no-remote-code" && remote_code {
+            remote_code = false;
         } else if code.is_none() && (arg == "-" || !arg.starts_with("--")) {
             code = Some(arg);
         } else {
@@ -316,7 +320,11 @@ fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
         Some(text) => Origin::parse(&text)?,
         None => Origin::default_hub(),
     };
-    Ok(Command::Enrol { code, hub })
+    Ok(Command::Enrol {
+        code,
+        hub,
+        remote_code,
+    })
 }
 
 /// The most bytes read for a code from standard input: a code is under 40.

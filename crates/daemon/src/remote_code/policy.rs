@@ -20,11 +20,11 @@ pub(super) const SETTINGS: &str = "remote-code-settings.json";
 /// its list of folders (THR-129).
 #[derive(Default, Deserialize, Serialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Settings {
-    pub(super) threads: bool,
+pub(crate) struct Settings {
+    pub(crate) threads: bool,
     pub(super) allowed_folders: Vec<PathBuf>,
-    ceiling: Mode,
-    targets: Vec<Target>,
+    pub(super) ceiling: Mode,
+    pub(super) targets: Vec<Target>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -66,6 +66,7 @@ pub struct Target {
 pub struct Policy {
     settings: Settings,
     sharing: Option<UsageSettings>,
+    workspace: Option<PathBuf>,
     roots: Vec<PathBuf>,
     user: PathBuf,
     /// The switch "takes work" (USE-004); a file that does not read counts as off.
@@ -79,10 +80,12 @@ impl Policy {
             ceiling: Mode::Plan,
             ..Settings::default()
         });
-        let sharing = crate::runtime::thread_sync::transcripts_enabled(home)
-            .then(|| UsageSettings::read(home).ok())
-            .flatten()
-            .filter(|settings| !settings.off);
+        let workspace = crate::runtime::thread_sync::workspace(home);
+        let sharing = (workspace.is_some()
+            || crate::runtime::thread_sync::transcripts_enabled(home))
+        .then(|| UsageSettings::read(home).ok())
+        .flatten()
+        .filter(|settings| !settings.off);
         let roots = settings
             .allowed_folders
             .iter()
@@ -92,6 +95,7 @@ impl Policy {
         Self {
             settings,
             sharing,
+            workspace,
             roots,
             user,
             takes_work: crate::work_switch::is_on(home.dir()).unwrap_or(false),
@@ -110,6 +114,9 @@ impl Policy {
 
     #[must_use]
     pub fn publishable(&self, folder: &Path) -> bool {
+        if self.workspace.as_deref().is_some_and(|root| folder != root) {
+            return false;
+        }
         self.sharing
             .as_ref()
             .is_some_and(|settings| shared_repository(&self.user, folder, settings).is_some())
@@ -227,7 +234,7 @@ fn read_settings(home: &Home) -> Option<Settings> {
 ///
 /// # Errors
 /// [`SettingsError`] when the file is not private or does not read as settings.
-pub(super) fn read_file(dir: &Path) -> Result<Settings, SettingsError> {
+pub(crate) fn read_file(dir: &Path) -> Result<Settings, SettingsError> {
     match private_file::read(&dir.join(SETTINGS))? {
         Some(bytes) => serde_json::from_slice(&bytes).map_err(|_| SettingsError::Unreadable),
         None => Ok(Settings::default()),

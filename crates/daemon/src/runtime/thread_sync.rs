@@ -3,7 +3,7 @@ mod transcript;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use transcript::enabled as transcripts_enabled;
+pub(crate) use transcript::{enabled as transcripts_enabled, workspace};
 
 use std::{collections::BTreeMap, path::Path, time::Duration};
 
@@ -249,5 +249,6 @@ pub(crate) fn remote_publishable(home: &Home, row: &ThreadRow) -> bool {
     let Ok(settings) = UsageSettings::read(home) else {
         return false;
     };
-    transcripts_enabled(home) && summary(row, &user, &settings).is_some()
+    (transcripts_enabled(home) || workspace(home).as_ref() == Some(&row.folder))
+        && summary(row, &user, &settings).is_some()
 }

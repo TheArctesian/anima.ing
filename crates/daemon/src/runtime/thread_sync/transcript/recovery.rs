@@ -55,6 +55,12 @@ struct Source {
 }
 
 impl Scan<'_> {
+    pub(super) fn in_folder(&self, id: Uuid, path: &Path) -> bool {
+        self.threads
+            .iter()
+            .any(|thread| thread.id == id && thread.folder == path)
+    }
+
     pub(super) async fn recover(&mut self, row: &ThreadSummary, journal: &mut Journal) {
         // At most one file search per publication tick, off the async executor.
         if self.used || self.tried.contains_key(&row.runner_id) {
