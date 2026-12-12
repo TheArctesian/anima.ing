@@ -145,7 +145,7 @@ fn r820_retains_only_the_256_highest_working_sets_and_skips_oversized_files() {
         let id = format!("{index:064x}");
         values(&load(root, &id), 0, index + 20, "max");
     }
-    let highest = load(root, &format!("{259:064x}"));
+    let highest = load(root, &format!("{:064x}", 259_u64));
     write(&highest, "cpu.stat", &" ".repeat(65_537));
     let sample = Sampler::default()
         .read(root, 10, at(), Instant::now())
