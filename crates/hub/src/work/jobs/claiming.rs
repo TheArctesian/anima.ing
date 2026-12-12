@@ -53,6 +53,9 @@ pub(crate) async fn claim_in(
     (device, name, claim): (DeviceId, &str, &Claim),
     (client, now, dispatch): (ClientAddr, DateTime<Utc>, Dispatch),
 ) -> Result<Claimed, Error> {
+    if let Some(ports) = &claim.public_ports {
+        crate::work::routes::consent::at_claim(conn, bus, (device, ports), (client, now)).await?;
+    }
     let machine = record_offer(conn, bus, (device, name, claim), now).await?;
     let work_off = placement::is_off(&machine, now);
     let slots = reconcile(conn, (device, claim, !work_off), (client, now)).await?;
@@ -123,6 +126,11 @@ async fn record_offer(
     };
     store::save_machine(conn, &machine, now).await?;
     store::save_said(conn, (device, name), claim).await?;
+    if claim.applications == Switch::Off {
+        store::hosting::adopted::forget(conn, device).await?;
+    } else if let Some(list) = &claim.adopted {
+        store::hosting::adopted::save(conn, device, (list, now)).await?;
+    }
     if first_on {
         trail::first_claim(conn, bus, (device, name), now).await?;
     }

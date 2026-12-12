@@ -1,0 +1,11 @@
+query ApplicationBackStatus($id: ID!) {
+  applicationBack(id: $id) {
+    id
+    applicationId
+    deviceId
+    state
+    reason
+    health
+    dataNotRestored
+  }
+}

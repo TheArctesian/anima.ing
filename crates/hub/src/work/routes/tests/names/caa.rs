@@ -1,6 +1,6 @@
 //! The CAA check before a certificate (Section 12.5).
 
-use super::support::{FakeDns, name};
+use super::super::support::{FakeDns, name};
 use crate::work::routes::{
     caa::{CaaRefusal, check},
     certificates::AUTHORITY,

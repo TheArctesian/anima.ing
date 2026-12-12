@@ -3,7 +3,9 @@
 use std::{sync::Arc, time::Duration};
 
 use chrono::Utc;
-use daemon_core::wire::{Claim, Free, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType};
+use daemon_core::wire::{
+    Claim, Free, PublicPort, Switch, WorkArchitecture, WorkKind, WorkOs, WorkType,
+};
 use serde_json::Value;
 
 use crate::{
@@ -12,6 +14,23 @@ use crate::{
 };
 
 use super::{Coordinator, HubTarget, credential, hosting::Hosting};
+
+/// Adds what the applications program offers, its public ports and, when it is due, the
+/// adopted list to the claim (K10 Sections 4 and 7).
+async fn add_hosting(
+    hosting: Option<&mut Hosting>,
+    claim: &mut Claim,
+    supported: &[WorkType],
+    public: Option<Vec<PublicPort>>,
+) {
+    claim.public_ports = public;
+    if !supported.is_empty() {
+        claim.applications = Switch::On;
+        claim.types.extend(supported);
+        claim.kinds.push(WorkKind::Host);
+    }
+    add_adopted(hosting, claim, supported).await;
+}
 
 pub(super) async fn poll(
     source: Option<&mut Coordinator>,
@@ -33,12 +52,15 @@ pub(super) async fn poll(
     if let Some(hosting) = hosting.as_mut() {
         hosting.tick(target, &token);
     }
-    let (offer, supported) = tokio::join!(
+    let (offer, supported, public) = tokio::join!(
         source_offer(source.as_deref()),
-        host_available(hosting.as_deref())
+        host_available(hosting.as_deref()),
+        host_public(hosting.as_deref())
     );
     let Some(mut claim) = offer.as_ref().map(|offer| offer.claim.clone()).or_else(|| {
-        (!supported.is_empty())
+        // While paired, the claim goes at each poll with `publicPorts`, so a withdrawal reaches
+        // the hub at the next poll (K10 Section 4, R-827).
+        (!supported.is_empty() || public.is_some())
             .then(|| empty_claim(target))
             .flatten()
     }) else {
@@ -53,15 +75,15 @@ pub(super) async fn poll(
         claim.switch = Switch::On;
     }
     claim.holds.extend(host_holds);
-    if !supported.is_empty() {
-        claim.applications = Switch::On;
-        claim.types.extend(&supported);
-        claim.kinds.push(WorkKind::Host);
-    }
+    add_hosting(hosting.as_deref_mut(), &mut claim, &supported, public).await;
     let hub = source
         .as_deref()
         .map_or_else(|| Ok(target.hub.clone()), |owner| owner.hub(&target.hub))?;
-    let Answer::Accepted(Some(item)) = hub.claim_work(&token, &claim).await else {
+    let answer = hub.claim_work(&token, &claim).await;
+    if let (Some(hosting), Some(list)) = (hosting.as_mut(), claim.adopted.take()) {
+        hosting.adopted_answered(list, &answer);
+    }
+    let Answer::Accepted(Some(item)) = answer else {
         return Ok(());
     };
     if item["kind"] == "host" {
@@ -77,6 +99,16 @@ pub(super) async fn poll(
     Ok(())
 }
 
+/// Add the adopted list to the claim when it is due (K10 Sections 4 and 7).
+async fn add_adopted(hosting: Option<&mut Hosting>, claim: &mut Claim, supported: &[WorkType]) {
+    let Some(hosting) = hosting else { return };
+    if supported.is_empty() {
+        hosting.adopted_off();
+    } else {
+        claim.adopted = hosting.adopted_due().await;
+    }
+}
+
 async fn source_offer(source: Option<&Coordinator>) -> Option<SourceOffer> {
     tokio::time::timeout(Duration::from_secs(3), source?.source_offer())
         .await
@@ -89,6 +121,12 @@ async fn host_available(hosting: Option<&Hosting>) -> Vec<WorkType> {
         Some(hosting) => hosting.available().await,
         None => Vec::new(),
     }
+}
+
+/// `Some` only when this daemon has a current pair with the applications program: the claim
+/// then carries the consent at the machine, an empty list included (K10 Section 4).
+async fn host_public(hosting: Option<&Hosting>) -> Option<Vec<PublicPort>> {
+    Some(hosting?.public_ports().await)
 }
 
 fn empty_claim(target: &HubTarget) -> Option<Claim> {
@@ -113,6 +151,8 @@ fn empty_claim(target: &HubTarget) -> Option<Claim> {
         },
         holds: Vec::new(),
         unclean: false,
+        public_ports: None,
+        adopted: None,
     })
 }
 

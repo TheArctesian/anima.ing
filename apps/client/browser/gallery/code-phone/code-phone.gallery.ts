@@ -6,7 +6,7 @@ import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { storedSettings, type ThemeName } from '../shots';
 import { installDesktopShell } from '../threads/desktop-shell';
 import { EVERY_STATE } from '../threads/scenario';
-import { installCodeAnswers } from './answers';
+import { installCodeAnswers, THREAD } from './answers';
 
 // The Code screens of TH223 and TH225 at the width of a phone and of a narrow window (TH226). Runs with `GALLERY_CODE_PHONE=1`.
 
@@ -164,6 +164,59 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
     open: async (page) => {
       await page.getByRole('list', { name: 'Bots' }).getByRole('button', { name: /triage/ }).click();
       await expect(page.getByRole('dialog', { name: 'triage' })).toBeVisible();
+    },
+  },
+  {
+    name: 'phone-conversation',
+    open: async (page) => {
+      await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
+      await expect(page.getByRole('list', { name: 'Recent messages' }).getByRole('listitem')).toHaveCount(4);
+      const details = page.locator('.conversation-heading summary');
+      await details.click();
+      await expect(page.getByText('studio-mac · storefront', { exact: true })).toBeVisible();
+      await details.click();
+      await page.getByRole('button', { name: 'Run tests', exact: true }).click();
+      const draft = page.getByRole('textbox', { name: 'Follow-up' });
+      await expect(draft).toHaveValue('Run tests');
+      await draft.fill('');
+      await draft.blur();
+      await expect(page.getByRole('button', { name: 'Send follow-up' })).toBeDisabled();
+    },
+  },
+  {
+    name: 'phone-schedule',
+    open: async (page) => {
+      await page.getByRole('list', { name: 'Bots' }).getByRole('button', { name: /triage/ }).click();
+      await page.getByRole('button', { name: 'Edit bot' }).click();
+      const days = page.getByRole('group', { name: 'Days', exact: true });
+      await days.scrollIntoViewIfNeeded();
+      const buttons = days.getByRole('button');
+      await expect(buttons).toHaveCount(7);
+      await expect(buttons.last()).toBeInViewport({ ratio: 1 });
+      expect(await days.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+      await buttons.last().click();
+      await expect(buttons.last()).toHaveAttribute('aria-pressed', 'true');
+    },
+  },
+  {
+    name: 'phone-history-jump',
+    open: async (page) => {
+      const entries = Array.from({ length: 24 }, (_, i) => ({ ...THREAD.entries[i % 4], sequence: String(i + 1) }));
+      await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+        if (!route.request().postData()?.includes('MobileThreadSnapshot')) return route.fallback();
+        await route.fulfill({ json: { data: { agentThread: { ...THREAD, entries, lastSequence: '24' } } } });
+      });
+      await page.goto(`${HUB_ORIGIN}/code?thread=attention`);
+      const list = page.getByRole('list', { name: 'Recent messages' });
+      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      const jump = page.getByRole('button', { name: /Jump to latest message/ });
+      await jump.click();
+      await expect(list.getByRole('listitem').last()).toBeInViewport();
+      await expect(jump).toBeHidden();
+      await list.getByRole('listitem').first().scrollIntoViewIfNeeded();
+      await expect(jump).toBeVisible();
+      const bottom = await jump.evaluate((node) => node.getBoundingClientRect().bottom);
+      expect(bottom).toBeLessThanOrEqual(await list.evaluate((node) => node.getBoundingClientRect().top));
     },
   },
 ];

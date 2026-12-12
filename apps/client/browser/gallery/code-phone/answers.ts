@@ -32,6 +32,17 @@ function bot(change: Record<string, unknown>): Record<string, unknown> {
   };
 }
 
+export const THREAD = {
+  summary: { id: 'attention', deviceId: 'dev-1', onHub: false, program: 'codex', state: 'idle', title: 'Review checkout changes before release', activityAt: new Date().toISOString(), repository: 'storefront', question: null },
+  entries: [
+    { sequence: '1', content: { change: 'prompt', text: 'Can you check the checkout flow on mobile?' } },
+    { sequence: '2', content: { change: 'said', event: { kind: 'message', text: 'I found a layout issue in **Order summary**. The total wraps when a discount is applied.\n\nI adjusted `Checkout.svelte` and checked both phone sizes.' } } },
+    { sequence: '3', content: { change: 'prompt', text: 'Did the tests pass?' } },
+    { sequence: '4', content: { change: 'said', event: { kind: 'message', text: '**12 tests passed.** The total stays on one line at 390 and 720 px.' } } },
+  ],
+  lastSequence: '4',
+};
+
 const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
   CodeBots: {
     bots: [
@@ -59,6 +70,9 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
   CodeInboxNodes: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
   DeviceHosts: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
   PhoneCodeAttention: { agentThreads: { nodes: [{ id: 'attention' }] } },
+  MobileThreadSnapshot: { agentThread: THREAD },
+  MobileThreadSummaryRefresh: { agentThread: THREAD },
+  MobileRemoteControl: { agentThreadControl: { thread: 'attention', offer: { process: 'p1', revision: 1, actions: ['prompt'], requests: [], stopTargets: [] } } },
   MobileRemoteOperator: { me: { id: 'operator-a' } },
   MobileRemoteTargets: { agentThreadStartTargets: TARGETS },
   CodeBotImportPreview: {
