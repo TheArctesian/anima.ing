@@ -102,15 +102,16 @@ export function deviceView(state: HubState, source: Row): Row {
   const id = String(row.id);
   const site = state.fixtures.sites.find((found) => found.id === row.siteId);
   const gpus = (row.gpus ?? []) as Row[];
+  const defaults = row.metricsSource === 'SSH' ? { ...READINGS, vramGpu: gpus[0] ?? null } : null;
   return {
     ...row,
     site: site ?? { id: row.siteId, name: 'site', subnet: '10.0.0.0/24' },
     status: row.status ?? 'UP',
-    metricsStale: false,
+    metricsStale: row.metricsStale ?? false,
     daemonVersion: row.daemonVersion ?? null,
     daemonNeed: row.daemonNeed ?? null,
     sessionLimit: row.sessionLimit ?? null,
-    readings: row.metricsSource === 'SSH' ? { ...READINGS, vramGpu: gpus[0] ?? null } : null,
+    readings: row.readings === undefined ? defaults : row.readings,
     gpus,
     checks: () => state.fixtures.checks.filter((found) => found.deviceId === id).map((found) => checkView(state, found)),
     metrics: ({ range }: { range: string }) => seriesOf(state, id, range),

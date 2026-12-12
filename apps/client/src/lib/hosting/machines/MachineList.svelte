@@ -9,9 +9,10 @@
   import CleanUpDialog from '../cleanup/CleanUpDialog.svelte';
   import type { CleanUpCalls } from '../cleanup/api';
   import HostingToolbar from '../toolbar/HostingToolbar.svelte';
+  import MachineReport from './MachineReport.svelte';
   import { machinePills, shownMachines } from './shown';
   import type { MachineStore } from './store.svelte';
-  import { meterSlots, readText, tallyText, type Tally } from './tallies';
+  import { meterSlots, tallyText, type Tally } from './tallies';
 
   /**
    * HSE-016 and HSE-017: the machines that can host, read only, each with the status that the Devices page shows and a
@@ -39,36 +40,39 @@
 {:else}
   <HostingToolbar find="Find a machine" bind:search={store.search} pills={machinePills(store.machines)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
     readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
-  <p class="note">Each device with SSH on, so that Anima can read its Docker. The meters are those of the Devices list. The room that each machine has for a new thing is not shown yet.</p>
+  <p class="note">Shows devices with SSH enabled. Docker inventory is read separately.</p>
   {#if store.status === 'ready' && store.machines.length === 0}
-    <EmptyState title="No machine can host yet" line="Turn on SSH for a device on its page in Devices, and it is listed here." />
+    <EmptyState title="No devices with SSH enabled" line="To list a device here, turn on SSH on its device page." />
   {:else}
-    <table>
-      <caption>The machines that can host</caption>
-      <thead>
-        <tr>
-          <th scope="col">Machine</th><th scope="col">Status</th><th scope="col">Load</th>
-          {#each COUNTS as [, word] (word)}<th scope="col" class="count">{word}</th>{/each}
-          <th scope="col" class="last">Last read</th>
-          {#if cleanUp}<th scope="col"><span class="visually-hidden">Clean up</span></th>{/if}
-        </tr>
-      </thead>
-      <tbody>
-        {#each shown as machine (machine.id)}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard focus lets the operator scroll the table in a narrow window.) -->
+    <div class="fleet" role="region" aria-label="Machine inventory" tabindex="0">
+      <table>
+        <caption>Machines with SSH enabled</caption>
+        <thead>
           <tr>
-            <th scope="row"><a href={resolve('/hosting/machines/[machine]', { machine: machine.id })}>{machine.name}</a></th>
-            <td><span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span></td>
-            <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
-            {#each COUNTS as [key, word] (key)}
-              {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
-              <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
-            {/each}
-            <td class="last quiet">{readText(machine.readings, store.readAt)}</td>
-            {#if cleanUp}<td><FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton></td>{/if}
+            <th scope="col">Machine</th><th scope="col">Status</th><th scope="col">Load</th>
+            {#each COUNTS as [, word] (word)}<th scope="col" class="count">{word}</th>{/each}
+            <th scope="col" class="last">Latest reading</th>
+            {#if cleanUp}<th scope="col"><span class="visually-hidden">Clean up</span></th>{/if}
           </tr>
-        {/each}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {#each shown as machine (machine.id)}
+            <tr>
+              <th scope="row"><a href={resolve('/hosting/machines/[machine]', { machine: machine.id })}>{machine.name}</a></th>
+              <td><span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span></td>
+              <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
+              {#each COUNTS as [key, word] (key)}
+                {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
+                <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
+              {/each}
+              <td class="last"><MachineReport {machine} readAt={store.readAt} /></td>
+              {#if cleanUp}<td><FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton></td>{/if}
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
   {/if}
 {/if}
 
@@ -77,6 +81,11 @@
     margin: var(--space-2) 0;
     color: var(--text-secondary);
     font-size: var(--text-sm);
+  }
+
+  .fleet {
+    min-inline-size: 0;
+    overflow-x: auto;
   }
 
   table {
@@ -88,7 +97,8 @@
     font-size: var(--text-sm);
   }
 
-  caption {
+  caption,
+  .visually-hidden {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -99,7 +109,7 @@
   th,
   td {
     box-sizing: border-box;
-    padding: var(--space-2) var(--space-3);
+    padding: var(--space-2);
     border-block-end: var(--border-thin) solid var(--border-subtle);
     font-weight: var(--weight-regular);
     text-align: start;
@@ -112,11 +122,15 @@
   }
 
   thead th:nth-child(2) {
-    inline-size: 9rem;
+    inline-size: 7rem;
   }
 
   .load {
-    min-inline-size: 16rem;
+    min-inline-size: 13rem;
+  }
+
+  .last {
+    min-inline-size: 7rem;
   }
 
   .count {
