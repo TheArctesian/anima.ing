@@ -1,5 +1,6 @@
 //! CMD-031, CMD-004.
 
+mod hosting;
 mod k1_exceptions;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -85,10 +86,10 @@ fn used_fields() -> BTreeMap<String, Vec<String>> {
             };
             for field in field_names(selection, &document.definitions) {
                 let name = path
-                    .file_name()
-                    .expect("a name")
+                    .strip_prefix(crate_source())
+                    .expect("a file under the CLI source")
                     .to_string_lossy()
-                    .into_owned();
+                    .replace('\\', "/");
                 used.entry(format!("{root}.{field}"))
                     .or_default()
                     .push(name);
