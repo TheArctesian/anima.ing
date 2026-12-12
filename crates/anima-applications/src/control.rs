@@ -155,10 +155,7 @@ impl HostingControl<'_> {
             return self.probe_follow();
         }
         if public_ask {
-            let entries = startup::public_ports_now(self.settings).unwrap_or_default();
-            return Reply::PublicPorts {
-                ports: public::reported(self.ready.paths(), &entries),
-            };
+            return self.public_ports();
         }
         item.map_or_else(
             || self.probe(list, apply_probe),
@@ -183,6 +180,13 @@ impl HostingControl<'_> {
                 })
             },
         )
+    }
+
+    fn public_ports(&self) -> Reply {
+        let entries = startup::public_ports_now(self.settings).unwrap_or_default();
+        Reply::PublicPorts {
+            ports: public::reported(self.ready.paths(), &entries),
+        }
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {

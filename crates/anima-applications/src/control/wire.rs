@@ -209,6 +209,6 @@ mod tests {
         drop(write);
         let mut body = Vec::new();
         read.read_to_end(&mut body).unwrap();
-        assert!(body.is_empty());
+        assert_eq!(body.len(), 0);
     }
 }

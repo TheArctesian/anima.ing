@@ -4,7 +4,7 @@ mod engine;
 mod lines;
 
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     io,
     os::unix::net::UnixStream,
     path::Path,
@@ -95,17 +95,17 @@ fn stream_logs(
     }
     let gate = recipient.try_clone().ok();
     let mut check_at = Instant::now();
-    let mut reason = FollowEnd::SourceReset;
+    let reason = Cell::new(FollowEnd::SourceReset);
     let current = RefCell::new(|publishing| {
         if Instant::now() >= deadline || !allowed() || !gate.as_ref().is_some_and(wire::connected) {
-            reason = FollowEnd::Stopped;
+            reason.set(FollowEnd::Stopped);
             return false;
         }
         if !container.alive()
             || !engine.current()
             || (publishing && eligible(ready, id, seen.container()).is_err())
         {
-            reason = FollowEnd::TargetLost;
+            reason.set(FollowEnd::TargetLost);
             return false;
         }
         if Instant::now() < check_at {
@@ -115,7 +115,7 @@ fn stream_logs(
         if !container.current((engine, path), (id, deadline))
             || eligible(ready, id, seen.container()).is_err()
         {
-            reason = FollowEnd::TargetLost;
+            reason.set(FollowEnd::TargetLost);
             return false;
         }
         true
@@ -126,11 +126,16 @@ fn stream_logs(
                 wire::send_follow(recipient, &frame, (deadline, || current.borrow_mut()(true)))
             })
         });
-    drop(current);
     if result.is_err() && !wire::connected(recipient) {
         return failed(Fault::CommandFailed);
     }
-    let _ = wire::send_follow(recipient, &FollowFrame::End { reason }, (deadline, || true));
+    let _ = wire::send_follow(
+        recipient,
+        &FollowFrame::End {
+            reason: reason.get(),
+        },
+        (deadline, || true),
+    );
     Reply::Succeeded
 }
 
