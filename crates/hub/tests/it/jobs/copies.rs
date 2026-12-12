@@ -3,6 +3,8 @@
 //! machine in the queue, the daemon of that machine claims and reports it, and `modelCopies`
 //! shows its state and progress; `removeModelCopy` asks for a `copy_delete`.
 
+mod lifecycle;
+
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
@@ -59,7 +61,11 @@ pub(super) async fn copies(work: &Work) -> Vec<Value> {
 }
 
 pub(super) async fn pull(work: &Work, model: &str) -> Value {
-    let variables = json!({ "deviceId": PVE_01, "model": model });
+    pull_for(work, PVE_01, model).await
+}
+
+async fn pull_for(work: &Work, device: &str, model: &str) -> Value {
+    let variables = json!({ "deviceId": device, "model": model });
     work.daemons.operate(PULL, variables).await
 }
 

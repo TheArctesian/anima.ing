@@ -3,6 +3,12 @@ query ModelCopies {
   modelCopies {
     id
     address
+    origin
+    format
+    quantisation
+    repository
+    fileCount
+    createdAt
     state
     reason
     sizeBytes

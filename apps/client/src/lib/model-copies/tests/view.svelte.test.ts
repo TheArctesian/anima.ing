@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import CopyList from '../CopyList.svelte';
 import FoundList from '../FoundList.svelte';
@@ -51,6 +51,15 @@ it('PULL-009: Remove asks first, then the row says Removing and offers no second
   expect(calls.removals).toEqual(['c-pop-gemma']);
   expect(text('tbody td:nth-of-type(1)').some((cell) => cell.startsWith('Removing'))).toBe(true);
   expect(document.querySelector('button[aria-label="Remove gemma3:4b-q8_0 from pop-os"]')).toBeNull();
+
+  await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
+  document.querySelector<HTMLButtonElement>('button[aria-label="Remove qwen3:8b-q4_k_m from nas"]')?.click();
+  flushSync();
+  const second = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')]
+    .find((button) => button.textContent.trim() === 'Remove');
+  expect(second?.getAttribute('aria-disabled')).toBe('false');
+  second?.click();
+  await vi.waitFor(() => expect(calls.removals).toEqual(['c-pop-gemma', 'c-nas-qwen']));
 });
 
 it('FIT-023: Pin on a copy that the machine has asks the hub, and the button then offers Unpin', async () => {
@@ -89,4 +98,31 @@ it('PULL-012: each found model says where it is, a GGUF model has Use, and Use a
   flushSync();
   expect(calls.uses).toEqual([['m-pop', 'a'.repeat(64)]]);
   expect(text('tbody th[scope="row"]')).toEqual(['Qwen/Qwen3-8B/model.safetensors Hugging Face · SAFETENSORS · 1 file · 5.0 GiB']);
+});
+
+it('H97: details follow one copy and removal waits for its separate confirmation', async () => {
+  await open();
+  const nas = document.querySelector<HTMLButtonElement>('button[aria-label="Details for qwen3:8b-q4_k_m on nas"]');
+  const pop = document.querySelector<HTMLButtonElement>('button[aria-label="Details for qwen3:8b-q4_k_m on pop-os"]');
+  if (nas === null || pop === null) throw new Error('The same variant appears on two machines');
+
+  pop.click();
+  flushSync();
+  expect(pop.getAttribute('aria-expanded')).toBe('true');
+  expect(text('tr.detail')).toEqual([expect.stringContaining('c-pop-qwen')]);
+  expect(text('tr.detail')[0]).toContain('2.0 GiB of 5.0 GiB');
+
+  nas.click();
+  flushSync();
+  expect(pop.getAttribute('aria-expanded')).toBe('false');
+  expect(text('tr.detail')).toEqual([expect.stringContaining('c-nas-qwen')]);
+  expect(text('tr.detail')[0]).toContain('A file did not match its SHA-256 value.');
+  expect(text('tr.detail')[0]).not.toContain('Transferred');
+  expect(calls.removals).toEqual([]);
+
+  document.querySelector<HTMLButtonElement>('button[aria-label="Remove qwen3:8b-q4_k_m from nas"]')?.click();
+  flushSync();
+  const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
+  expect(dialog?.textContent).toContain('Remove qwen3:8b-q4_k_m from nas?');
+  expect(calls.removals).toEqual([]);
 });
