@@ -24,11 +24,6 @@ export async function seedThresholdRows(): Promise<void> {
            'anima_test01', 'agent', ARRAY['DEVICE_THRESHOLD_REQUEST']
     FROM access.operators;
 
-    INSERT INTO access.device_threshold_grants
-        (credential_id, operator_id, device_id, expires_at)
-    SELECT id, operator_id, '00000000-0000-0000-0000-0000000000a1', now() + interval '1 hour'
-    FROM access.api_tokens WHERE name = 'fixture threshold';
-
     UPDATE devices.devices SET metrics_source = 'daemon'
     WHERE id = '00000000-0000-0000-0000-0000000000a1';
 
@@ -39,6 +34,12 @@ export async function seedThresholdRows(): Promise<void> {
         (device_id, generation, device_generation, enrollment_generation, admitted_at)
     SELECT d.id, gen_random_uuid(), d.threshold_source_generation, a.threshold_enrollment_generation, now()
     FROM devices.devices AS d JOIN metrics.daemons AS a ON a.device_id = d.id;
+
+    INSERT INTO access.device_threshold_grants
+        (credential_id, operator_id, device_id, profile_generation, expires_at)
+    SELECT t.id, t.operator_id, p.device_id, p.generation, now() + interval '1 hour'
+    FROM access.api_tokens AS t CROSS JOIN metrics.threshold_fixture_profiles AS p
+    WHERE t.name = 'fixture threshold';
 
     INSERT INTO metrics.threshold_sources
         (device_id, kind, generation, device_generation, enrollment_generation, profile,

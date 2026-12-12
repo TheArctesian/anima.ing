@@ -19,6 +19,27 @@ pub(in crate::fleet::access) struct DeviceThresholdScopeInput {
     expires_at: DateTime<Utc>,
 }
 
+/// A live profile returned by the Metrics owner in the issuer transaction.
+pub(crate) struct ThresholdProfileBinding {
+    pub(crate) generation: Uuid,
+    pub(crate) expires_at: DateTime<Utc>,
+}
+
+#[async_graphql::async_trait::async_trait]
+pub(crate) trait ThresholdProfileAdmission: Send + Sync {
+    async fn lock_current_profile(
+        &self,
+        conn: &mut PgConnection,
+        device: DeviceId,
+    ) -> Result<Option<ThresholdProfileBinding>, sqlx::Error>;
+}
+
+#[derive(sqlx::FromRow)]
+pub(crate) struct LiveGrant {
+    pub(crate) expires_at: DateTime<Utc>,
+    pub(crate) profile_generation: Uuid,
+}
+
 pub(super) struct DeviceThresholdScope {
     pub(super) device: DeviceId,
     pub(super) expires_at: DateTime<Utc>,
@@ -79,16 +100,18 @@ impl DeviceThresholdScope {
     pub(super) async fn insert(
         &self,
         conn: &mut PgConnection,
-        (key, owner): (ApiKeyId, OperatorId),
+        (key, owner, profile): (ApiKeyId, OperatorId, Uuid),
     ) -> Result<(), Error> {
         sqlx::query(
-            "INSERT INTO access.device_threshold_grants (credential_id, operator_id, device_id, expires_at)
-             VALUES ($1, $2, $3, $4)",
+            "INSERT INTO access.device_threshold_grants
+                (credential_id, operator_id, device_id, expires_at, profile_generation)
+             VALUES ($1, $2, $3, $4, $5)",
         )
         .bind(key)
         .bind(owner)
         .bind(self.device)
         .bind(self.expires_at)
+        .bind(profile)
         .execute(conn)
         .await
         .map_err(Error::Database)?;
@@ -100,12 +123,12 @@ impl DeviceThresholdScope {
 pub(crate) async fn lock_device_threshold_grant(
     conn: &mut PgConnection,
     (credential, owner, device): (TokenId, OperatorId, DeviceId),
-) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
+) -> Result<Option<LiveGrant>, sqlx::Error> {
     if !cfg!(any(test, feature = "test-support")) {
         return Ok(None);
     }
-    sqlx::query_scalar(
-        "SELECT least(t.expires_at, g.expires_at)
+    sqlx::query_as(
+        "SELECT least(t.expires_at, g.expires_at) AS expires_at, g.profile_generation
          FROM access.api_tokens AS t JOIN access.device_threshold_grants AS g
            ON g.credential_id = t.id AND g.operator_id = t.operator_id
          WHERE t.id = $1 AND t.operator_id = $2 AND g.device_id = $3
@@ -140,17 +163,71 @@ pub(crate) async fn lock_threshold_operator_session(
     let Some(owner) = identity.operator() else {
         return Ok(None);
     };
+    let credential = identity.hosting_requester();
+    if identity.kind() == TokenKind::CommandLine {
+        if !identity.linked_command_line() {
+            return Ok(None);
+        }
+        return lock_linked_deadline(conn, (credential, owner.id)).await;
+    }
     sqlx::query_scalar(
         "SELECT least(expires_at, last_used_at + idle_seconds * interval '1 second') AS deadline
          FROM access.api_tokens
          WHERE id = $1 AND operator_id = $2 AND scope = 'write'
-           AND kind IN ('login', 'browser', 'command_line')
+           AND kind IN ('login', 'browser') AND expires_at IS NOT NULL
            AND (idle_seconds IS NULL OR last_used_at IS NOT NULL)
-           AND (expires_at IS NOT NULL OR idle_seconds IS NOT NULL)
          FOR SHARE",
     )
-    .bind(identity.hosting_requester())
+    .bind(credential)
     .bind(owner.id)
     .fetch_optional(conn)
     .await
+}
+
+/// Match the exact current parent before locking the child, as link and revocation do.
+pub(super) async fn lock_linked_deadline(
+    conn: &mut PgConnection,
+    (child, owner): (TokenId, OperatorId),
+) -> Result<Option<DateTime<Utc>>, sqlx::Error> {
+    let parent: Option<TokenId> = sqlx::query_scalar(
+        "SELECT parent_id FROM access.api_tokens
+         WHERE id = $1 AND operator_id = $2 AND kind = 'command_line'
+           AND parent_id IS NOT NULL",
+    )
+    .bind(child)
+    .bind(owner)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(parent) = parent else {
+        return Ok(None);
+    };
+    let parent_deadline: Option<DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT least(expires_at, last_used_at + idle_seconds * interval '1 second')
+         FROM access.api_tokens
+         WHERE id = $1 AND operator_id = $2 AND scope = 'write'
+           AND kind IN ('login', 'browser') AND expires_at IS NOT NULL
+           AND (idle_seconds IS NULL OR last_used_at IS NOT NULL)
+         FOR SHARE",
+    )
+    .bind(parent)
+    .bind(owner)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(parent_deadline) = parent_deadline else {
+        return Ok(None);
+    };
+    let child_deadline: Option<DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT least(expires_at, last_used_at + idle_seconds * interval '1 second')
+         FROM access.api_tokens
+         WHERE id = $1 AND operator_id = $2 AND parent_id = $3
+           AND kind = 'command_line' AND scope = 'write' AND expires_at IS NOT NULL
+           AND (idle_seconds IS NULL OR last_used_at IS NOT NULL)
+         FOR SHARE",
+    )
+    .bind(child)
+    .bind(owner)
+    .bind(parent)
+    .fetch_optional(conn)
+    .await?;
+    Ok(child_deadline.map(|deadline| deadline.min(parent_deadline)))
 }

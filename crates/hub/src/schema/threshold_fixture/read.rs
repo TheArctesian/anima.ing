@@ -7,7 +7,7 @@
 use async_graphql::{Context, Enum, ID, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 
-use super::authority;
+use super::{authority, limits};
 use crate::{
     api_errors::{internal, invalid, pool},
     fleet::{
@@ -119,16 +119,20 @@ impl DeviceThresholdAlert {
 }
 
 #[derive(Default)]
-pub struct Query;
+pub struct DeviceThresholdAlertsQuery;
 
 #[Object]
-impl Query {
+impl DeviceThresholdAlertsQuery {
     #[graphql(guard = "Authenticated")]
     async fn device_threshold_alerts(
         &self,
         ctx: &Context<'_>,
         device_id: ID,
     ) -> Result<Vec<DeviceThresholdAlert>> {
+        if !cfg!(any(test, feature = "test-support")) {
+            return Err(authority::unavailable());
+        }
+        let _permit = limits::projection(ctx)?;
         let device = device_id
             .parse::<uuid::Uuid>()
             .ok()

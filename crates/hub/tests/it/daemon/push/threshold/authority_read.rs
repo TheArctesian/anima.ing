@@ -13,6 +13,9 @@ use super::{
 };
 use crate::{daemon::harness::DOCKER_HOST, hub::error};
 
+mod bounds;
+mod linked;
+
 const CREATE: &str = "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { secret } }";
 const READ: &str = "query($id: ID!) {
     deviceThresholdAlerts(deviceId: $id) {
@@ -82,6 +85,7 @@ async fn k8_threshold_read_marker_and_scope_must_be_issued_together(pool: PgPool
     let daemons = Daemons::at(&pool, pushing_now(&pool).await).await;
     assert_eq!(error(&create(&daemons, true, false).await).1, "VALIDATION");
     assert_eq!(error(&create(&daemons, false, true).await).1, "VALIDATION");
+    assert_eq!(error(&create(&daemons, true, true).await).1, "VALIDATION");
     let plain = create(&daemons, false, false).await;
     let key = plain["data"]["createApiKey"]["secret"].as_str().unwrap();
     let refused = daemons
@@ -101,6 +105,36 @@ async fn k8_threshold_read_marker_and_scope_must_be_issued_together(pool: PgPool
         .graphql(Some(key), READ, json!({ "id": PVE_01 }))
         .await;
     assert_eq!(error(&without_grant).1, "NOT_FOUND");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn k8_threshold_scoped_read_does_not_outlive_its_profile_incarnation(pool: PgPool) {
+    let start = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, start).await;
+    daemons.token_for(PVE_01).await;
+    let source = configured(&pool, start).await;
+    bind_profile(&pool, source).await;
+    let issued = create(&daemons, true, true).await;
+    let token = issued["data"]["createApiKey"]["secret"].as_str().unwrap();
+    let before = daemons
+        .graphql(Some(token), READ, json!({ "id": PVE_01 }))
+        .await;
+    assert_eq!(before["data"]["deviceThresholdAlerts"], json!([]));
+
+    sqlx::query("DELETE FROM metrics.threshold_fixture_profiles WHERE device_id = $1")
+        .bind(device())
+        .execute(&pool)
+        .await
+        .unwrap();
+    let replacement = configured(&pool, start).await;
+    bind_profile(&pool, replacement).await;
+    let refused = daemons
+        .graphql(Some(token), READ, json!({ "id": PVE_01 }))
+        .await;
+    assert_eq!(error(&refused).1, "NOT_FOUND");
 }
 
 async fn create(daemons: &Daemons, marker: bool, grant: bool) -> Value {

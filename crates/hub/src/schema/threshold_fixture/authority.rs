@@ -46,7 +46,7 @@ pub(super) async fn lock(
         .ok_or_else(|| coded("Sign in to this Hub.", ErrorCode::Unauthenticated))?;
     let operator = identity.operator().ok_or_else(unavailable)?.id;
     let credential = identity.hosting_requester();
-    let expiry = if identity.kind() == TokenKind::ApiKey {
+    let (expiry, grant_profile) = if identity.kind() == TokenKind::ApiKey {
         if !identity
             .permissions()
             .contains(&Permission::DeviceThresholdRequest)
@@ -56,9 +56,11 @@ pub(super) async fn lock(
                 ErrorCode::Forbidden,
             ));
         }
-        lock_device_threshold_grant(conn, (credential, operator, device))
+        let grant = lock_device_threshold_grant(conn, (credential, operator, device))
             .await
             .map_err(internal)?
+            .ok_or_else(unavailable)?;
+        (grant.expires_at, Some(grant.profile_generation))
     } else {
         if identity.kind() == TokenKind::Browser && ctx.data_opt::<SameOrigin>().is_none() {
             return Err(coded(
@@ -66,15 +68,22 @@ pub(super) async fn lock(
                 ErrorCode::Forbidden,
             ));
         }
-        lock_threshold_operator_session(conn, identity)
+        let expires = lock_threshold_operator_session(conn, identity)
             .await
             .map_err(internal)?
+            .ok_or_else(unavailable)?;
+        (expires, None)
+    };
+    if expiry <= clock(ctx)?.now() {
+        return Err(unavailable());
     }
-    .ok_or_else(unavailable)?;
     let profile = lock_fixture_profile(conn, device)
         .await
         .map_err(internal)?
         .ok_or_else(unavailable)?;
+    if grant_profile.is_some_and(|expected| expected != profile.generation) {
+        return Err(unavailable());
+    }
     Ok(BoundScope {
         device,
         credential_expiry: expiry,

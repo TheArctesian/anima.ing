@@ -268,6 +268,9 @@ pub fn harden<Q, M, S>(
     production: bool,
 ) -> SchemaBuilder<Q, M, S> {
     let builder = builder
+        .data(threshold_fixture::issuer())
+        .data(threshold_fixture::ProjectionBudget::new())
+        .extension(threshold_fixture::Limits)
         .limit_depth(MAX_DEPTH)
         .limit_complexity(MAX_COMPLEXITY)
         .extension(RequestSpan)

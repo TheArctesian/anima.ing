@@ -1,12 +1,17 @@
 //! Serializes issuance with the actual signed-in issuer and bounds linked scopes.
 
-use async_graphql::Result;
+use std::sync::Arc;
+
+use async_graphql::{Context, Result};
 use chrono::{DateTime, Utc};
 
 use crate::{
-    api_errors::internal,
+    api_errors::{FieldError, internal, invalid, schema_dependency},
     clock::Clock,
-    fleet::access::{Error as AccessError, Permission, TokenKind, lock_factor_account},
+    fleet::access::{
+        Error as AccessError, Permission, ThresholdProfileAdmission, ThresholdProfileBinding,
+        TokenKind, lock_factor_account,
+    },
     ids::{OperatorId, TokenId},
 };
 
@@ -54,6 +59,27 @@ pub(super) async fn threshold_issuer(
     history::lock_issuer_for(conn, issuer, clock, device_threshold::FIELD)
         .await
         .map_err(to_graphql)
+}
+
+pub(super) async fn threshold_profile(
+    ctx: &Context<'_>,
+    conn: &mut sqlx::PgConnection,
+    scope: Option<&device_threshold::DeviceThresholdScope>,
+) -> Result<Option<ThresholdProfileBinding>> {
+    let Some(scope) = scope else {
+        return Ok(None);
+    };
+    let admission = schema_dependency::<Arc<dyn ThresholdProfileAdmission>>(ctx)?;
+    let profile = admission
+        .lock_current_profile(conn, scope.device)
+        .await
+        .map_err(internal)?;
+    profile.map(Some).ok_or_else(|| {
+        invalid(&[FieldError::new(
+            device_threshold::FIELD,
+            "Choose a device with a current approved disposable profile.",
+        )])
+    })
 }
 
 type CheckedScopes<'a> = (
@@ -105,6 +131,26 @@ pub(super) async fn validate_scope_deadlines(
             .await
             .map_err(to_graphql)?;
         configuration::check_deadlines(cfg, expiry.min(until.unwrap_or(expiry)), clock.now())
+            .map_err(to_graphql)?;
+    }
+    Ok(())
+}
+
+pub(super) fn validate_threshold_deadline(
+    grant: Option<(
+        device_threshold::DeviceThresholdScope,
+        ThresholdProfileBinding,
+    )>,
+    clock: &dyn Clock,
+    key_expiry: DateTime<Utc>,
+    issuer_expiry: Option<DateTime<Utc>>,
+) -> Result<()> {
+    if let Some((grant, binding)) = grant {
+        let deadline = key_expiry
+            .min(issuer_expiry.unwrap_or(key_expiry))
+            .min(binding.expires_at);
+        grant
+            .verify_expiry((clock.now(), deadline))
             .map_err(to_graphql)?;
     }
     Ok(())

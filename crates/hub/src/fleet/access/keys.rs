@@ -17,7 +17,10 @@ use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgExecutor};
 use zeroize::Zeroizing;
 
-pub(crate) use device_threshold::{lock_device_threshold_grant, lock_threshold_operator_session};
+pub(crate) use device_threshold::{
+    ThresholdProfileAdmission, ThresholdProfileBinding, lock_device_threshold_grant,
+    lock_threshold_operator_session,
+};
 pub(super) use graphql::{ApiKeyCreated, ApiKeyInput, api_keys, create_api_key, revoke_api_key};
 pub use permission::Permission;
 

@@ -6116,7 +6116,7 @@ type Query {
   sites: [Site!]!
   device(id: ID!): Device
   devices(filter: DeviceFilter, sort: DeviceSort = NAME, first: Int = 50, after: String): DeviceConnection!
-  "R-NEW-hostingthresholds. At most two current rule summaries for one exact disposable device. An opted-in Agent WRITE key also needs its active immutable device grant."
+  "R-NEW-hostingthresholds. At most two current rule summaries for one exact disposable device. An opted-in Agent WRITE key also needs its active immutable device and profile grant. Select this as the sole operation root without fragments."
   deviceThresholdAlerts(deviceId: ID!): [DeviceThresholdAlert!]!
   tags: [String!]!
 

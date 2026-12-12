@@ -8,7 +8,7 @@
 
 mod issuer;
 
-use issuer::{scoped_issuer, threshold_issuer, validate_scope_deadlines};
+use issuer::{scoped_issuer, threshold_issuer, threshold_profile, validate_scope_deadlines};
 
 use async_graphql::{
     Context, Enum, Error as GraphQlError, ErrorExtensions as _, ID, InputObject, Object, Result,
@@ -217,6 +217,8 @@ pub(in crate::fleet::access) async fn create_api_key(
     let issuer_until = scoped_issuer(&mut tx, issuer, scopes, clock).await?;
     let threshold_issuer_until =
         threshold_issuer(&mut tx, issuer, (threshold.as_ref(), issuer_until), clock).await?;
+    let threshold_binding = threshold_profile(ctx, &mut tx, threshold.as_ref()).await?;
+    let threshold = threshold.zip(threshold_binding);
     let created = create(
         &mut tx,
         trail,
@@ -232,23 +234,19 @@ pub(in crate::fleet::access) async fn create_api_key(
     )
     .await
     .map_err(to_graphql)?;
-    if let Some(ref grant) = threshold {
+    if let Some((ref grant, ref binding)) = threshold {
         grant
-            .insert(&mut tx, (created.key.id, issuer.1))
+            .insert(&mut tx, (created.key.id, issuer.1, binding.generation))
             .await
             .map_err(to_graphql)?;
     }
     validate_scope_deadlines(&mut tx, issuer, scopes, (clock, wanted.expires_at)).await?;
-    if let Some(grant) = threshold {
-        grant
-            .verify_expiry((
-                clock.now(),
-                wanted
-                    .expires_at
-                    .min(threshold_issuer_until.unwrap_or(wanted.expires_at)),
-            ))
-            .map_err(to_graphql)?;
-    }
+    issuer::validate_threshold_deadline(
+        threshold,
+        clock,
+        wanted.expires_at,
+        threshold_issuer_until,
+    )?;
     commit(tx).await?;
     Ok(ApiKeyCreated(created))
 }

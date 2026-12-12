@@ -11,5 +11,6 @@ CREATE TABLE access.device_threshold_grants (
     credential_id uuid PRIMARY KEY REFERENCES access.api_tokens(id) ON DELETE CASCADE,
     operator_id uuid NOT NULL REFERENCES access.operators(id) ON DELETE CASCADE,
     device_id uuid NOT NULL,
+    profile_generation uuid NOT NULL,
     expires_at timestamptz NOT NULL
 );
