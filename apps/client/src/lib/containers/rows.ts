@@ -20,6 +20,7 @@ export interface ContainerRow {
   readonly tone: Tone;
   readonly status: string;
   readonly ports: string;
+  readonly reportedPorts: readonly string[];
   readonly service: string;
   /** HOST-021: `null` until the operator asked the hub to look for newer images. */
   readonly update: UpdateMark | null;
@@ -27,6 +28,7 @@ export interface ContainerRow {
 
 export interface UpdateMark {
   readonly newer: boolean;
+  readonly state: ImageUpdate['state'];
   readonly words: string;
 }
 
@@ -52,7 +54,7 @@ const STATE_WORDS: Readonly<Record<Container['state'], string>> = {
 type ProjectState = NonNullable<Container['composeProjectState']>;
 
 /** HOST-019: the hub makes the state by one rule; the client only gives it words and a colour. */
-const PROJECT_STATES: Readonly<Record<ProjectState, readonly [string, Tone]>> = {
+export const PROJECT_STATES: Readonly<Record<ProjectState, readonly [string, Tone]>> = {
   RUNNING: ['Running', 'up'],
   UNHEALTHY: ['Unhealthy', 'down'],
   PARTLY_RUNNING: ['Partly running', 'warning'],
@@ -72,9 +74,9 @@ const NOT_KNOWN: Readonly<Record<NonNullable<ImageUpdate['reason']>, string>> = 
 };
 
 export function updateMark(update: ImageUpdate): UpdateMark {
-  if (update.state === 'NEWER_IMAGE') return { newer: true, words: 'Newer image' };
-  if (update.state === 'UP_TO_DATE') return { newer: false, words: 'Up to date' };
-  return { newer: false, words: update.reason == null ? 'Not known' : NOT_KNOWN[update.reason] };
+  if (update.state === 'NEWER_IMAGE') return { newer: true, state: update.state, words: 'Newer image' };
+  if (update.state === 'UP_TO_DATE') return { newer: false, state: update.state, words: 'Up to date' };
+  return { newer: false, state: update.state, words: update.reason == null ? 'Not known' : NOT_KNOWN[update.reason] };
 }
 
 /** The colour of a state is never its only sign: the word is always beside it (MAT-005). */
@@ -104,6 +106,7 @@ function row(container: Container, updates: ReadonlyMap<string, ImageUpdate>): C
     tone: tone(container),
     status: container.status,
     ports: container.ports.join(', '),
+    reportedPorts: container.ports,
     service: container.composeService ?? '',
     update: update === undefined ? null : updateMark(update),
   };

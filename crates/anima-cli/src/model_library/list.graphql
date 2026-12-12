@@ -7,11 +7,15 @@ query ModelList {
     contextLength
     capabilities
     licence
+    publisher
+    sourceRepositories
     aliases
     variants {
       address
+      tag
       format
       quantisation
+      sourceRepository
       sizeBytes
     }
   }
