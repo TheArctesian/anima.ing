@@ -20,6 +20,7 @@ use super::super::documents::{
 use super::{Apply, LARGEST_ENVIRONMENT, record, text};
 
 mod applied;
+pub(crate) use applied::read as read_applied;
 
 const AUTO_WARNING: &str = "AUTO applies each new commit of the branch without a person. Anyone who can push to the branch controls what this machine runs. A force-push, a refused rule or a new variable still waits for you.";
 

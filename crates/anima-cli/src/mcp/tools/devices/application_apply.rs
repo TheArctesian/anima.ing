@@ -47,6 +47,8 @@ struct Removal {
 struct Source {
     /// The application ID.
     application_id: String,
+    /// Request the applied commit for this exact machine UUID.
+    device_id: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -62,8 +64,11 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_application_source",
             Access::Read,
             Effect::Reads,
-            "Read where a managed application's Compose file comes from: the repository ID, the path, the branch, the last queued commit, follow policy, saved check time and a commit that waits or is held. Completion is separate from the source record. No file text is returned. Changing the source belongs to the signed-in operator.",
-        ).returns(&[("source", "object", "The stored source metadata, or null when no repository source is recorded. commit is the last queued SHA. A pending SHA can be retained when problem is present.")])
+            "Read the saved source and last queued commit. Supply the exact device UUID to read just the applied Git commit and settlement time for the matching saved source. The applied evidence can be unavailable. Changing the source belongs to the signed-in operator.",
+        ).returns(&[
+            ("source", "object", "Without device_id, the stored source metadata or null. commit is the last queued SHA."),
+            ("appliedSource", "object", "With device_id, only the applied commit and settlement time, or null."),
+        ])
     } else if tool == DeviceTool::ApplicationBack {
         Definition::new::<Application>(
             "anima_application_back",
@@ -132,6 +137,11 @@ pub(super) async fn call(
 ) -> Result<Value, ToolError> {
     if tool == DeviceTool::ApplicationSource {
         let requested: Source = parse(arguments)?;
+        if let Some(device) = requested.device_id {
+            return Ok(
+                json!({"appliedSource": source::read_applied(hub, (requested.application_id, device)).await?}),
+            );
+        }
         Ok(json!({ "source": source::read(hub, requested.application_id).await? }))
     } else if tool == DeviceTool::ApplicationBack {
         let requested: Application = parse(arguments)?;
