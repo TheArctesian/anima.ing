@@ -63,7 +63,7 @@
       {:else if title === 'Applications'}
         <HostingList store={store.applications} showConnections oninstall={install} />
       {:else if title === 'Models'}
-        <CopyList store={store.models} />
+        <CopyList store={store.models} machineDetail />
       {:else if title === 'Volumes'}
         <VolumeList store={store.volumes} machineDetail />
       {:else}

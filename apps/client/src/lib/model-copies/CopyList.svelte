@@ -16,7 +16,7 @@
    * (HSE-014). A row has its state, the progress of a pull that runs (PULL-007), the reason of a failure, and Remove
    * (PULL-009). The selected copy's details show its observed load and memory policy controls (FIT-022, FIT-023).
    */
-  const { store }: { store: CopiesStore } = $props();
+  const { store, machineDetail = false }: { store: CopiesStore; machineDetail?: boolean } = $props();
 
   const groups = $derived(machineGroups(shownCopies(store.copies, store.search, store.show), store.machine, store.sort.value));
   const places = $derived(machineGroups(store.copies, ''));
@@ -48,14 +48,14 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <HostingToolbar find="Find a model" bind:search={store.search} pills={copyPills(store.copies)} bind:pill={store.show} machines={places} bind:machine={store.machine}
+  <HostingToolbar find="Find a model" bind:search={store.search} pills={copyPills(store.copies)} bind:pill={store.show} machines={machineDetail ? undefined : places} bind:machine={store.machine}
     sorts={store.sort.choices} bind:sort={store.sort.value} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
-    {#snippet action()}<PullCopy {store} />{/snippet}
+    {#snippet action()}{#if !machineDetail}<PullCopy {store} />{/if}{/snippet}
   </HostingToolbar>
   {#if store.keepRefusal !== ''}<p class="failure" role="alert">{store.keepRefusal}</p>{/if}
   {#if store.removalNotice !== ''}<p class="notice" role="status">{store.removalNotice}</p>{/if}
   {#if store.status === 'ready' && store.copies.length === 0}
-    <p class="empty">No machine has a model. Pull one: the machine downloads it from its source and checks each file.</p>
+    <p class="empty">{machineDetail ? 'This machine has no model copies.' : 'No machine has a model. Pull one: the machine downloads it from its source and checks each file.'}</p>
   {:else if store.status === 'ready' && groups.length === 0}
     <p class="empty">No model matches the search and the choice.</p>
   {:else}

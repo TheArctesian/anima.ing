@@ -146,6 +146,11 @@ for (const mode of modes) {
     await page.goto(`${HUB_ORIGIN}/hosting/machines/${target.id}`);
     const workloads = page.getByRole('navigation', { name: 'Workloads' });
     await expect(workloads.locator('strong')).toHaveText(['4', '1', withStorage ? '1' : 'Unavailable', '1']);
+    const models = page.getByRole('region', { name: 'Models', exact: true });
+    const volumes = page.getByRole('region', { name: 'Volumes', exact: true });
+    await expect(models.getByRole('combobox', { name: 'Machine', exact: true })).toHaveCount(0);
+    await expect(volumes.getByRole('combobox', { name: 'Machine', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Pull a model/ })).toHaveText('Pull a model here');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
