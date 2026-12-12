@@ -1,0 +1,18 @@
+query HostingReadinessDevice($id: ID!) {
+  device(id: $id) {
+    id
+    name
+    status
+    metricsStale
+    ssh {
+      enabled
+      credentialStored
+      hostKey { __typename }
+    }
+    work {
+      onAtMachine
+      onInHub
+      heldOffUntil
+    }
+  }
+}

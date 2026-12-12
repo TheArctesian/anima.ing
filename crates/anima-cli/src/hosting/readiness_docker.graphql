@@ -1,0 +1,3 @@
+query HostingReadinessDocker($deviceId: ID!) {
+  containers(deviceId: $deviceId) { id }
+}
