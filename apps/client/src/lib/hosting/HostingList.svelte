@@ -7,6 +7,7 @@
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
+  import ApplicationPlacement from './ApplicationPlacement.svelte';
   import ApplicationEvidence from './source/ApplicationEvidence.svelte';
   import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
   import ComposeApply from './compose/ComposeApply.svelte';
@@ -123,17 +124,8 @@
             </tr>
             {#if opens && open}
               {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
-                <!-- HOST-030: where the project was started from, as Docker says; read only. -->
                 <tr class="inner started">
-                  <th scope="row" colspan="4"><span class="line">
-                    {#if store.only === null}<span class="path">Selection ID <code>{row.selectionId}</code></span>
-                    {:else if row.managedApplicationId !== null}<span class="path">Application ID <code>{row.managedApplicationId}</code></span>{/if}
-                    {#if row.folder !== null || row.files.length > 0}
-                      <span class="sub">Started by Compose</span>
-                      {#if row.folder !== null}<span class="path">in <code>{row.folder}</code></span>{/if}
-                      {#if row.files.length > 0}<span class="path">from <code>{row.files.join(', ')}</code></span>{/if}
-                    {/if}
-                  </span></th>
+                  <th scope="row" colspan="4"><ApplicationPlacement {row} selectedMachine={store.only !== null} /></th>
                 </tr>
               {/if}
               {#if row.managedApplicationId !== null}
@@ -263,23 +255,6 @@
 
   .inner th {
     padding-inline-start: var(--space-6);
-  }
-
-  .started .line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
-    color: var(--text-secondary);
-  }
-
-  .started .sub {
-    display: inline;
-  }
-
-  code {
-    color: var(--text);
-    font-family: var(--font-mono);
-    overflow-wrap: anywhere;
   }
 
   .sub {
