@@ -29,7 +29,8 @@
   let converted = $state.raw<ComposeFromRun | null>(null);
   let checking = $state(false);
   let converting = $state(false);
-  let problem = $state('');
+  let syntaxProblem = $state('');
+  let conversionProblem = $state('');
   let composeField: HTMLTextAreaElement | undefined = $state();
 
   const lineNumbers = $derived(Array.from({ length: Math.max(lineCount(compose), 1) }, (_, index) => index + 1));
@@ -43,13 +44,13 @@
   async function checkSyntax(): Promise<void> {
     if (checking || compose.trim() === '' || tooLarge) return;
     checking = true;
-    problem = '';
+    syntaxProblem = '';
     const file = compose;
     const answer = await calls.check(file);
     checking = false;
     if (compose !== file) return;
     if (answer.ok) syntax = answer.value;
-    else problem = answer.error.message;
+    else syntaxProblem = answer.error.message;
   }
 
   function goTo(line: number, column: number): void {
@@ -62,17 +63,20 @@
   async function convert(): Promise<void> {
     if (converting || command.trim() === '') return;
     converting = true;
-    problem = '';
-    const answer = await calls.fromRun(command);
+    conversionProblem = '';
+    const submitted = command;
+    const answer = await calls.fromRun(submitted);
     converting = false;
+    if (command !== submitted) return;
     if (answer.ok) converted = answer.value;
-    else problem = answer.error.message;
+    else conversionProblem = answer.error.message;
   }
 
   function useConverted(): void {
     if (converted?.composeFile == null) return;
     compose = converted.composeFile;
     syntax = null;
+    syntaxProblem = '';
     converted = null;
     command = '';
     pane = 'compose';
@@ -80,19 +84,21 @@
 </script>
 
 <div class="editor">
-  <Segmented label="File" size="sm" {options} bind:value={pane} />
+  <div class="file-tabs"><Segmented label="File" size="sm" {options} bind:value={pane} /></div>
 
   <div class="pane" hidden={pane !== 'compose'}>
     <label class="field">Compose file
       <span class="code">
         <span class="gutter" aria-hidden="true">{#each lineNumbers as number (number)}<span>{number}</span>{/each}</span>
-        <textarea rows="12" wrap="off" spellcheck={false} autocapitalize="none" bind:this={composeField} bind:value={compose} oninput={() => { syntax = null; }}></textarea>
+        <textarea rows="12" wrap="off" spellcheck={false} autocapitalize="none" bind:this={composeField} bind:value={compose} oninput={() => { syntax = null; syntaxProblem = ''; }}></textarea>
       </span>
     </label>
+    <p class="hint">Use variable references for secret values. The hub reads this draft to check syntax.</p>
     <div class="row">
       <FormButton size="sm" busy={checking} aria-disabled={compose.trim() === '' || tooLarge} onclick={() => void checkSyntax()}>Check syntax</FormButton>
       {#if syntax !== null}<span role="status">{checkSummary(syntax)}</span>{/if}
     </div>
+    {#if syntaxProblem !== ''}<p class="error" role="alert">{syntaxProblem}</p>{/if}
     {#if syntax !== null && syntax.problems.length > 0}
       <ul class="problems" aria-label="Compose syntax problems">
         {#each syntax.problems as entry, index (index)}
@@ -116,12 +122,14 @@
 
   <div class="pane" hidden={pane !== 'run'}>
     <label class="field">docker run command
-      <textarea rows="4" placeholder="docker run -d -p 8080:80 nginx:1.27" spellcheck={false} autocapitalize="none" autocomplete="off" bind:value={command} oninput={() => { converted = null; }}></textarea>
+      <textarea rows="4" placeholder="docker run -d -p 8080:80 nginx:1.27" spellcheck={false} autocapitalize="none" autocomplete="off" bind:value={command} oninput={() => { converted = null; conversionProblem = ''; }}></textarea>
     </label>
+    <p class="hint">Use variable references for secret values. The hub converts the text without running it.</p>
     <div class="row">
       <FormButton size="sm" busy={converting} aria-disabled={command.trim() === ''} onclick={() => void convert()}>Convert</FormButton>
       {#if converted !== null}<span role="status">{conversionSummary(converted)}</span>{/if}
     </div>
+    {#if conversionProblem !== ''}<p class="error" role="alert">{conversionProblem}</p>{/if}
     {#if converted !== null}
       {#if conversionDetails(converted).length > 0}
         <ul class="problems" aria-label="Conversion notes">
@@ -135,7 +143,6 @@
     {/if}
   </div>
 
-  {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
 </div>
 
 <style>
@@ -143,8 +150,19 @@
   .pane,
   .field {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     min-inline-size: 0;
+  }
+
+  .file-tabs :global([role="radiogroup"]) {
+    flex-wrap: wrap;
+    block-size: auto;
+    max-inline-size: 100%;
+  }
+
+  .file-tabs :global([role="radio"]) {
+    min-block-size: calc(var(--control-sm) - var(--space-2));
   }
 
   .pane[hidden] {

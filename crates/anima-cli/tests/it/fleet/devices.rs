@@ -17,7 +17,8 @@ pub fn fixture_devices() -> Vec<Value> {
     let devices = fixtures["devices"].as_array().expect("devices");
     devices
         .iter()
-        .map(|device| {
+        .enumerate()
+        .map(|(index, device)| {
             let site = sites
                 .iter()
                 .find(|site| site["id"] == device["siteId"])
@@ -27,6 +28,9 @@ pub fn fixture_devices() -> Vec<Value> {
                 "ip": device["ip"], "kind": device["kind"], "os": device["os"],
                 "status": device["expectedStatus"], "tags": device["tags"],
                 "maintenance": device["maintenance"],
+                "metricsSource": if index == 0 { "DAEMON" } else { "SSH" },
+                "metricsStale": index == 0,
+                "readings": (index == 0).then(|| json!({ "at": "2026-11-13T09:00:00Z" })),
                 "site": { "id": site["id"], "name": site["name"] },
             })
         })
@@ -48,8 +52,8 @@ pub fn page(nodes: &[Value], next: Option<&str>, total: usize) -> Value {
 pub fn detail(node: &Value) -> Value {
     let mut device = node.clone();
     let extra = json!({
-        "distribution": "debian", "macAddress": null, "metricsSource": "SSH",
-        "metricsStale": false, "daemonVersion": null, "sessionLimit": null, "accessWarnings": [],
+        "distribution": "debian", "macAddress": null,
+        "daemonVersion": null, "sessionLimit": null, "accessWarnings": [],
         "ssh": { "enabled": true, "port": 22, "username": "operator", "credentialStored": true,
                  "hostKey": { "algorithm": "ssh-ed25519", "fingerprintSha256": "SHA256:abc" } },
         "rdp": { "enabled": false, "port": 3389, "username": "", "credentialStored": false },
@@ -117,6 +121,13 @@ async fn cmd_020_device_list_json_keeps_the_k1_field_names() {
         json!({ "hasNextPage": true, "endCursor": "next-1" })
     );
     assert_eq!(json["edges"][0]["node"]["name"], devices[0]["name"]);
+    let first = &json["edges"][0]["node"];
+    let second = &json["edges"][1]["node"];
+    assert_eq!(first["metricsSource"], "DAEMON");
+    assert_eq!(first["metricsStale"], true);
+    assert_eq!(first["readings"]["at"], "2026-11-13T09:00:00Z");
+    assert_eq!(second["metricsStale"], false);
+    assert_eq!(second.get("readings"), Some(&Value::Null));
     assert_eq!(
         json["edges"][1]["node"]["site"]["name"],
         devices[1]["site"]["name"]

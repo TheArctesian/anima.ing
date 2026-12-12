@@ -258,9 +258,11 @@ pub async fn status(
     hub: &Hub,
     id: String,
 ) -> Result<application_apply_status::ApplicationApplyStatusApplicationApply, Failure> {
-    hub.run::<ApplicationApplyStatus>(application_apply_status::Variables { id })
+    let id = uuid::Uuid::parse_str(&id).map_or(id, |uuid| uuid.to_string());
+    hub.run::<ApplicationApplyStatus>(application_apply_status::Variables { id: id.clone() })
         .await?
         .application_apply
+        .filter(|response| response.id == id)
         .ok_or_else(|| Failure::NotFound {
             message: "No Compose apply has that ID.".to_owned(),
             hint: None,

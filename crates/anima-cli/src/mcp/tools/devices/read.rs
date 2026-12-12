@@ -9,6 +9,7 @@ use crate::devices::documents::{DeviceGet, device_get, device_list};
 use crate::devices::get::{battery, resolve};
 use crate::devices::list::{Query, fetch, site_id};
 use crate::hub::Hub;
+use crate::hub::scalars::DateTime;
 use crate::mcp::arguments::{Page, json, object, parse, short};
 use crate::mcp::catalogue::Access;
 use crate::mcp::definition::{Definition, Effect};
@@ -65,7 +66,7 @@ pub struct SearchInput {
 pub struct GetInput {
     /// The device's id or exact name.
     device: String,
-    /// Add the SSH, RDP and VNC settings, metrics source, agent version and dates.
+    /// Add the SSH, RDP and VNC settings, agent version and device record dates.
     #[serde(default)]
     detail: bool,
 }
@@ -78,7 +79,8 @@ pub fn definition(tool: DeviceTool) -> Definition {
             Access::Read,
             Effect::Reads,
             "Finds devices by part of the name, status, tag or site. Returns for each \
-             device its id, name, status, site, tags and daemonNeed (KEYCHAIN: its daemon \
+             device its id, name, status, metrics source and staleness, latest reading time \
+             (null when no recent reading), site, tags and daemonNeed (KEYCHAIN: its daemon \
              waits for a person to allow it in the macOS Keychain; null: nothing) (detail \
              adds host, ip, kind, os). \
              Use it to turn a name into an id. Next: anima_device_get.",
@@ -96,7 +98,8 @@ pub fn definition(tool: DeviceTool) -> Definition {
             "anima_device_get",
             Access::Read,
             Effect::Reads,
-            "One device by id or exact name: status, site, host, tags, maintenance, its \
+            "One device by id or exact name: status, metrics source and staleness, latest \
+             reading time (null when no recent reading), site, host, tags, maintenance, its \
              checks (id, name, type, status) with uptime of the last 24 hours, its \
              batteries (name, chargePercent, state; empty for a device with none), its web \
              interfaces, access warnings, daemonNeed (KEYCHAIN or null) and work (onAtMachine, \
@@ -122,7 +125,8 @@ fn overview_definition() -> Definition {
         Effect::Reads,
         "Start here. Returns how many devices the Anima.ing hub watches, how many are UP, \
          DOWN, DEGRADED, in MAINTENANCE or UNKNOWN, the devices that are DOWN or \
-         DEGRADED (name, id, site) and the sites. Next: anima_device_get for one \
+         DEGRADED (name, id, status, metrics source, staleness, latest reading time and site), \
+         and the sites. Next: anima_device_get for one \
          device, anima_events_search for what happened.",
     )
     .returns(&[
@@ -136,11 +140,24 @@ fn overview_definition() -> Definition {
     ])
 }
 
-const SEARCH_KEYS: [&str; 6] = ["id", "name", "status", "site", "tags", "daemonNeed"];
-const GET_KEYS: [&str; 14] = [
+const SEARCH_KEYS: [&str; 9] = [
     "id",
     "name",
     "status",
+    "metricsSource",
+    "metricsStale",
+    "readings",
+    "site",
+    "tags",
+    "daemonNeed",
+];
+const GET_KEYS: [&str; 17] = [
+    "id",
+    "name",
+    "status",
+    "metricsSource",
+    "metricsStale",
+    "readings",
     "site",
     "host",
     "kind",

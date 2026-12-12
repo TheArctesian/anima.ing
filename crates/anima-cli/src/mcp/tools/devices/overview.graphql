@@ -25,6 +25,11 @@ query FleetOverview {
         id
         name
         status
+        metricsSource
+        metricsStale
+        readings {
+          at
+        }
         site {
           id
           name
