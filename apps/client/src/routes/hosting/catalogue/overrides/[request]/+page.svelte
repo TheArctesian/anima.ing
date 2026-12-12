@@ -131,8 +131,8 @@
       <p role="status">{exact.admission.state === 'CHECKED' && !fresh ? 'Check expired' : enumWords(exact.admission.state)}
         {#if exact.admission.reason !== null} · {enumWords(exact.admission.reason)}{/if}
       </p>
-      {#if exact.admission.readAt !== null}<p>Observed <time datetime={exact.admission.readAt}>{timestamp(exact.admission.readAt)}</time></p>{/if}
-      {#if exact.admission.expiresAt !== null}<p>Valid until <time datetime={exact.admission.expiresAt}>{timestamp(exact.admission.expiresAt)}</time></p>{/if}
+      {#if exact.admission.readAt !== null}<p>Observed <time datetime={exact.admission.readAt}>{timestamp(exact.admission.readAt, 'medium')}</time></p>{/if}
+      {#if exact.admission.expiresAt !== null}<p>Valid until <time datetime={exact.admission.expiresAt}>{timestamp(exact.admission.expiresAt, 'medium')}</time></p>{/if}
       {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED' && exact.admission.state !== 'CHECKING'}
         <FormButton tone="secondary" {busy} onclick={() => void check(exact)}>Check machine</FormButton>
       {/if}

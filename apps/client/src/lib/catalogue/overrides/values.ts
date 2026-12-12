@@ -43,7 +43,7 @@ export function sameReview(left: Review, right: Review): boolean {
     && (left.jobId === null || right.jobId === left.jobId);
 }
 
-export function timestamp(value: string): string {
+export function timestamp(value: string, timeStyle: 'short' | 'medium' = 'short'): string {
   const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? 'Unavailable' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+  return Number.isNaN(date.valueOf()) ? 'Unavailable' : new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle }).format(date);
 }

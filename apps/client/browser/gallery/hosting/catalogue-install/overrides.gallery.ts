@@ -42,6 +42,7 @@ const PLAN = {
     { slot: 'display-enabled', label: 'Display details', default: flag(false), effective: flag(true) },
   ],
 };
+const ADMISSION_TIME = Date.parse('2026-12-11T20:10:05.000Z');
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
@@ -52,7 +53,7 @@ async function fixture(page: Page) {
   let checkedAt = 0;
   let approved = false;
   const pending = {
-    id: REQUEST, revision: 1, expiresAt: new Date(Date.now() + 600_000).toISOString(), state: 'PENDING_REVIEW',
+    id: REQUEST, revision: 1, expiresAt: new Date(ADMISSION_TIME + 600_000).toISOString(), state: 'PENDING_REVIEW',
     blocker: 'OPERATOR_APPROVAL_REQUIRED', reviewPath: PATH, applicationId: APPLICATION, plan: PLAN,
     jobId: null, jobState: null, health: null, outcome: null,
   };
@@ -86,7 +87,7 @@ async function fixture(page: Page) {
     } else if (body.query.includes('mutation CheckCatalogueOverride')) {
       operations.push('check');
       expect(body.variables).toEqual({ id: REQUEST, revision: 1 });
-      checkedAt = Date.now();
+      checkedAt = ADMISSION_TIME;
       await route.fulfill({ json: { data: { checkCatalogueOverrideAdmission: current() } } });
     } else if (body.query.includes('mutation ApproveCatalogueOverride')) {
       operations.push('approve');
@@ -103,6 +104,7 @@ async function fixture(page: Page) {
 for (const mode of MODES) {
   test(`H75 reviews typed Catalogue settings at ${mode.width} px`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
+    await page.clock.setFixedTime(ADMISSION_TIME);
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
     await page.context().addInitScript((settings) => {
@@ -134,6 +136,9 @@ for (const mode of MODES) {
     await expect(page.getByLabel('Authenticator code')).toBeHidden();
     await page.getByRole('button', { name: 'Check machine' }).click();
     await expect(page.getByText('Checked', { exact: true })).toBeVisible();
+    const admissionTimes = page.getByRole('region', { name: 'Machine admission' }).locator('time');
+    await expect(admissionTimes).toHaveCount(2);
+    expect(await admissionTimes.first().innerText()).not.toBe(await admissionTimes.last().innerText());
     await expect(page.getByLabel('Authenticator code')).toBeVisible();
     if (mode.width < 560) {
       await page.getByLabel('Authenticator code').evaluate((input) => input.scrollIntoView({ block: 'center' }));
