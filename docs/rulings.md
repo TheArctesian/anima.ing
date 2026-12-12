@@ -8852,3 +8852,16 @@ Build manual verification first. Enable read-only provider enrollment only after
 security review accepts evidence of scope limited to the selected zone. An opted-in
 agent can prepare and read its own request. The operator enrolls the credential.
 Live provider changes and public route consent each require their separate approval.
+
+## R-NEW-hostingroutecheck — Approve one scoped route DNS check
+
+On 2026-12-11 (America/Los_Angeles), the operator chose “Approve the reviewed
+H111 contract and disposable tests” in the coordinating session. This
+approves the [scoped route DNS check](../contracts/hosting-route-check.md)
+under CON-001. The execution policy starts disabled. Enabling it requires an
+operator-configured public namespace and fixed external resolver. A reviewed
+approval may run one bounded check. A retry returns its scoped receipt and
+all proof writers share the version fence. The existing
+`HOSTING_ROUTE_REQUEST` opt-in covers preparation and exact requester reads.
+The separate current self-hosted browser operator approves with fresh TOTP.
+Live DNS checks require separate authorization.
