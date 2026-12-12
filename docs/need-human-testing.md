@@ -11347,3 +11347,20 @@ Use the reserved DNS name `example.test` and stop at the pending proof screen.
    to check the request ID and pending proof state.
 
 Result: Open.
+
+## HT-NEW-h116manualingress — Manual domain ingress from Anima Nightly (H116)
+
+Status: Open. Related: H116 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) and
+[Hosting requests](../contracts/hosting-requests.md).
+
+Use Anima Nightly and a system browser with separate sessions on an isolated Hub running H116.
+Use the reserved zone `example.test` from the H115 check. Leave the test Hub's public address unset.
+
+1. From Hosting › Routes, open the selected test zone and choose Configure ingress. Confirm the
+   Nightly sidebar stays visible. Choose Prepare manual ingress.
+2. Open Review in browser. Check that the signed-in browser shows the same Hub, the exact zone and
+   Manual DNS with Target unconfigured. Confirm the proposed manual guidance.
+3. Check that DNS proof says Pending and that origin reachability, certificate and serving each
+   say Unknown. Return to the ingress page and verify the selected guidance is listed.
+
+Result: Open.

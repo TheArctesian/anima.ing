@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (361)
+## 4. Checks that only the operator can do (362)
 
 | Check | What |
 | --- | --- |
@@ -553,6 +553,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-376 | The triggers Issue opened and PR opened on a real repository, and the one-line hub warning (TH225) |
 | HT-389 | Mobile Code projects, drafts and requests (M2-10) |
 | HT-NEW-h115manualconnection | Manual domain selection from Anima Nightly (H115) |
+| HT-NEW-h116manualingress | Manual domain ingress from Anima Nightly (H116) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
