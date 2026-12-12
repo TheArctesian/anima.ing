@@ -68,7 +68,20 @@ fn search_definition() -> Definition {
     )])
 }
 
-pub(super) async fn search(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+pub(super) async fn call(
+    tool: ModelTool,
+    hub: &Hub,
+    arguments: Option<JsonObject>,
+) -> Result<Value, ToolError> {
+    match tool {
+        ModelTool::Search => search(hub, arguments).await,
+        ModelTool::Featured => featured(hub, arguments).await,
+        ModelTool::SearchSettings => settings(hub, arguments).await,
+        _ => unreachable!("only the tools for provider discovery"),
+    }
+}
+
+async fn search(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
     let input: SearchInput = parse(arguments)?;
     let sort = match input.sort {
         SearchSort::Downloads => Sort::Downloads,
@@ -109,13 +122,13 @@ fn settings_definition() -> Definition {
     )])
 }
 
-pub(super) async fn featured(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+async fn featured(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
     let _: ListInput = parse(arguments)?;
     let repositories = model_search::featured(hub).await?;
     Ok(json!({ "repositories": repositories }))
 }
 
-pub(super) async fn settings(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+async fn settings(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
     let _: ListInput = parse(arguments)?;
     let enabled = model_search::community_enabled(hub).await?;
     Ok(json!({ "communityEnabled": enabled }))

@@ -23,7 +23,6 @@ mod search;
 mod validation;
 
 use memory::{fit, fit_definition, keep, keep_definition};
-use search::{featured, search, settings};
 use validation::{combinations, combinations_definition, validate, validate_definition};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -229,9 +228,9 @@ impl ModelTool {
             Self::Keep => keep(hub, arguments).await,
             Self::Validate => validate(hub, arguments).await,
             Self::Combinations => combinations(hub, arguments).await,
-            Self::Search => search(hub, arguments).await,
-            Self::Featured => featured(hub, arguments).await,
-            Self::SearchSettings => settings(hub, arguments).await,
+            Self::Search | Self::Featured | Self::SearchSettings => {
+                search::call(self, hub, arguments).await
+            }
         }
     }
 }
