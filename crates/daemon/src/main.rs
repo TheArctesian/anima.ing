@@ -309,6 +309,13 @@ async fn stop() {
 
 /// The system unit and a hosted hub start no agent (THR-128).
 async fn run(home: &Home, hosted_hub: Option<std::path::PathBuf>) -> ExitCode {
+    #[cfg(all(target_os = "linux", feature = "disposable-follow"))]
+    {
+        use rustix::process::{DumpableBehavior, set_dumpable_behavior};
+        if let Err(error) = set_dumpable_behavior(DumpableBehavior::NotDumpable) {
+            return failure(&error);
+        }
+    }
     // SF-259: a newer unit restarts this daemon here. The daemon of a hosted hub has no unit.
     #[cfg(unix)]
     if hosted_hub.is_none() {

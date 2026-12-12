@@ -73,3 +73,41 @@ async fn h92_reenrollment_retires_the_old_ring_and_cannot_requeue_the_request(po
         "NOT_HOLDER"
     );
 }
+
+#[sqlx::test(
+    migrations = "./migrations",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h92_signed_claim_without_the_live_hold_discards_buffered_pages(pool: PgPool) {
+    let hub = Daemons::served(&pool, start()).await;
+    let daemon = hub.token_for(PVE_01).await;
+    let (_, receipt) = started(&hub).await;
+    let id = &receipt["followId"];
+    claim(&hub, &daemon).await;
+    let body = chunk(id).to_string();
+    assert_eq!(
+        work_post(&hub, "report", &daemon, &body, true).await.0,
+        StatusCode::OK
+    );
+    let page = hub.operate(GQL_PAGE, json!({"followId": id})).await;
+    assert!(page.to_string().contains(CANARY));
+
+    let replaced = json!({
+        "device": PVE_01, "os": "linux", "architecture": "x86_64", "switch": "off",
+        "applications": "on", "types": ["container_follow"], "kinds": ["host"],
+        "free": { "memoryBytes": 0, "diskBytes": 0, "slots": 0 }, "holds": [],
+        "containerFollowV1": true,
+    });
+    let reply = work_post(&hub, "claim", &daemon, &replaced.to_string(), true).await;
+    assert_eq!(reply.0, StatusCode::NO_CONTENT, "{:?}", reply.1);
+    let read = hub.operate(GQL_PAGE, json!({"followId": id})).await;
+    assert_eq!(
+        read["data"]["pageContainerFollow"]["receipt"]["reason"],
+        "HOLDER_LOST"
+    );
+    assert!(!read.to_string().contains(CANARY));
+    assert_eq!(
+        work_post(&hub, "report", &daemon, &body, true).await.1["error"],
+        "NOT_HOLDER"
+    );
+}

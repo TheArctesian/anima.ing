@@ -27,7 +27,8 @@ const SLOTS: usize = 2;
 
 pub(super) fn private_process() -> bool {
     use rustix::process::{DumpableBehavior, dumpable_behavior};
-    dumpable_behavior().ok() == Some(DumpableBehavior::NotDumpable)
+    cfg!(feature = "disposable-follow")
+        && dumpable_behavior().ok() == Some(DumpableBehavior::NotDumpable)
 }
 
 #[derive(Default)]
