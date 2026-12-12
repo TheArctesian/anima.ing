@@ -142,8 +142,8 @@ fn assert_selection(source: &str) {
     let [id, name, usage] = root.selection_set.items.as_slice() else {
         panic!("expected only identity and current usage");
     };
-    assert!(field(id, "id").selection_set.items.is_empty());
-    assert!(field(name, "name").selection_set.items.is_empty());
+    assert_eq!(field(id, "id").selection_set.items.as_slice(), &[]);
+    assert_eq!(field(name, "name").selection_set.items.as_slice(), &[]);
     let usage = field(usage, "use");
     assert_eq!(usage.alias.as_deref(), Some("usage"));
     let [cpu, memory, limit, at] = usage.selection_set.items.as_slice() else {
@@ -155,7 +155,7 @@ fn assert_selection(source: &str) {
         (limit, "memoryLimitBytes"),
         (at, "at"),
     ] {
-        assert!(field(child, expected).selection_set.items.is_empty());
+        assert_eq!(field(child, expected).selection_set.items.as_slice(), &[]);
     }
 }
 
