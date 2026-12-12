@@ -34,7 +34,7 @@ struct ConnectInput {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct StatusInput {
-    /// The opaque request ID returned by anima_domain_connect.
+    /// The opaque request ID returned by `anima_domain_connect`.
     id: String,
 }
 
