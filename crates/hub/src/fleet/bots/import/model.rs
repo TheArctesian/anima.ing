@@ -34,6 +34,14 @@ pub enum Source {
     Anima,
 }
 
+/// Whether `path` ends with the whole segments of `tail`.
+fn ends_with_segments(path: &str, tail: &str) -> bool {
+    path == tail
+        || path
+            .strip_suffix(tail)
+            .is_some_and(|head| head.ends_with('/'))
+}
+
 impl Source {
     /// The folder of a repository that the hub reads for this source, at its default branch:
     /// the agent folder, the workflows, or the root for a profile, a package or a bot file.
@@ -58,6 +66,37 @@ impl Source {
             Self::Hermes | Self::Openclaw => &["", "cron"],
             Self::Orca => &["", "dev.orca.bot-sharing"],
             _ => &[""],
+        }
+    }
+
+    /// Whether an API key may read `path` of a repository for this source, a file when `file` is
+    /// set and else a folder (R-NEW-importfolders, OD-THR161): for an agent or a workflow, only its
+    /// folder (`.claude/agents` and the others, at the root or under a folder) and a file of the
+    /// source directly in it; for a profile or a package, a folder (the hub reads only its fixed
+    /// files there) or one of its fixed files. An Anima bot file has no fixed place, so a key reads
+    /// none from a repository. `codeFile` refuses a key each other file (PRJ-033).
+    #[must_use]
+    pub fn key_may_read(self, path: &str, file: bool) -> bool {
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let fixed = |names: &[&str], tails: &[&str]| {
+            !file
+                || names.contains(&name)
+                || tails.iter().any(|tail| ends_with_segments(path, tail))
+        };
+        match self {
+            Self::Anima => false,
+            Self::Hermes => fixed(&["SOUL.md"], &["cron/jobs.json"]),
+            Self::Openclaw => fixed(&["SOUL.md", "IDENTITY.md"], &["cron/jobs.json"]),
+            Self::Orca => fixed(&["SOUL.md"], &["dev.orca.bot-sharing/bot.json"]),
+            _ => {
+                let folder = if file {
+                    path.rsplit_once('/').map_or("", |(parent, _)| parent)
+                } else {
+                    path
+                };
+                ends_with_segments(folder, self.folder())
+                    && (!file || super::readers::wants(self, path))
+            }
         }
     }
 }

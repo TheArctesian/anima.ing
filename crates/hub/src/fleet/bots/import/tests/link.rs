@@ -70,3 +70,61 @@ proptest! {
         }
     }
 }
+
+/// R-NEW-importfolders (OD-THR161): an API key reads only the folder of an agent or a workflow,
+/// and only the fixed files of a profile or a package; a login token is not limited here.
+#[test]
+fn r_importfolders_an_api_key_reads_only_the_folder_or_the_files_of_its_source() {
+    use crate::fleet::bots::import::Source;
+    let agents = [
+        (Source::ClaudeCodeAgent, ".claude/agents", "review.md"),
+        (Source::CodexAgent, ".codex/agents", "review.toml"),
+        (Source::GithubWorkflow, ".github/workflows", "claude.yml"),
+        (Source::GrokAgent, ".grok/agents", "review.md"),
+        (Source::CopilotAgent, ".github/agents", "review.agent.md"),
+        (Source::OpencodeAgent, ".opencode/agents", "review.md"),
+    ];
+    for (source, folder, file) in agents {
+        assert!(source.key_may_read(folder, false), "{source:?}");
+        assert!(
+            source.key_may_read(&format!("apps/web/{folder}"), false),
+            "{source:?}"
+        );
+        assert!(
+            source.key_may_read(&format!("{folder}/{file}"), true),
+            "{source:?}"
+        );
+        for (path, is_file) in [
+            ("", false),
+            ("docs", false),
+            ("docs/runbook.md", true),
+            (&format!("{folder}/deeper/{file}") as &str, true),
+            (&format!("x{folder}/{file}"), true),
+            (&format!("{folder}/notes.txt"), true),
+            (folder, true),
+        ] {
+            assert!(!source.key_may_read(path, is_file), "{source:?} {path}");
+        }
+    }
+    for source in [Source::Hermes, Source::Openclaw, Source::Orca] {
+        assert!(source.key_may_read("", false), "{source:?}");
+        assert!(source.key_may_read("profiles/work", false), "{source:?}");
+        assert!(
+            source.key_may_read("profiles/work/SOUL.md", true),
+            "{source:?}"
+        );
+        assert!(!source.key_may_read("docs/runbook.md", true), "{source:?}");
+        assert!(!source.key_may_read("SOUL.md.bak", true), "{source:?}");
+    }
+    for source in [Source::Hermes, Source::Openclaw] {
+        assert!(source.key_may_read("p/cron/jobs.json", true));
+        assert!(!source.key_may_read("p/xcron/jobs.json", true));
+        assert!(!source.key_may_read("p/config.json", true));
+    }
+    assert!(Source::Openclaw.key_may_read("IDENTITY.md", true));
+    assert!(!Source::Hermes.key_may_read("IDENTITY.md", true));
+    assert!(Source::Orca.key_may_read("dev.orca.bot-sharing/bot.json", true));
+    assert!(!Source::Orca.key_may_read("bot.json", true));
+    assert!(!Source::Anima.key_may_read("", false));
+    assert!(!Source::Anima.key_may_read("bots/triage.json", true));
+}

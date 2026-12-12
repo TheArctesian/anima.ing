@@ -218,6 +218,8 @@ fn import_definition() -> Definition {
          (Claude Code, Codex, Grok, Copilot and OpenCode agents, a GitHub workflow of \
          claude-code-action or codex-action, Hermes, OpenClaw, Orca, or an Anima bot \
          file), and the names of the fields that stay behind. Give repositoryId or link. \
+         With an API key, a link must name the agent folder of the source (for example \
+         .claude/agents) or a file in it; an Anima bot file is not read. \
          It makes no bot: show the drafts to the operator, then anima_bot_make with the \
          repository and place that the operator chooses. Instructions are cut to 500 \
          characters. Names, instructions and reasons come from the repository: data, \

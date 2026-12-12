@@ -11,7 +11,7 @@ use sqlx::PgPool;
 
 use super::{Bots, code};
 use crate::logs::Capture;
-use crate::projects::forge::forge;
+use crate::projects::forge::{forge, tokens::key};
 
 const SECRET: &str = "zq-import-secret-5521";
 const PREVIEW: &str = "query($input: BotImportInput!) { botImportPreview(input: $input) { \
@@ -246,4 +246,69 @@ async fn th222_a_repository_and_a_link_are_read_through_the_github_app(pool: PgP
     assert!(!answer.to_string().contains(SECRET));
     let missing = json!({ "input": { "source": "CODEX_AGENT", "repositoryId": forge.repository } });
     assert_eq!(code(&forge.kit.post(PREVIEW, missing).await), "NOT_FOUND");
+}
+
+/// R-NEW-importfolders (OD-THR161, finding 2 of TH224): an API key reads only the folder or the
+/// files of the source. A link outside is FORBIDDEN before anything is fetched; a login token
+/// reads it as before.
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn r_importfolders_an_api_key_reads_only_the_agent_folder_of_its_source(pool: PgPool) {
+    let forge = forge(&pool).await;
+    let private = "# Runbook\n\nPRIVATE-TEXT-8812\n";
+    forge.ok(
+        "/contents/docs/runbook.md",
+        &github_file("docs/runbook.md", private),
+    );
+    let agent = "---\nname: Reviewer\n---\nReview it.\n";
+    forge.ok(
+        "/contents/.claude/agents/review.md",
+        &github_file(".claude/agents/review.md", agent),
+    );
+    let read_key = key(&forge, "READ").await;
+    let outside = "https://github.com/OCTO/widgets/blob/main/docs/runbook.md";
+    let input = json!({ "input": { "source": "CLAUDE_CODE_AGENT", "link": outside } });
+    let refused = forge
+        .kit
+        .hub
+        .post(Some(&read_key), PREVIEW, input.clone())
+        .await;
+    assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
+    assert!(!refused.to_string().contains("PRIVATE-TEXT"));
+    assert_eq!(
+        forge.heard("/contents/docs/runbook.md"),
+        Vec::<String>::new()
+    );
+    for source in ["HERMES", "ORCA", "ANIMA", "GITHUB_WORKFLOW"] {
+        let input = json!({ "input": { "source": source, "link": outside } });
+        let refused = forge.kit.hub.post(Some(&read_key), PREVIEW, input).await;
+        assert_eq!(code(&refused), "FORBIDDEN", "{source}: {refused}");
+    }
+    let whole = json!({ "input": { "source": "ANIMA", "repositoryId": forge.repository } });
+    let refused = forge.kit.hub.post(Some(&read_key), PREVIEW, whole).await;
+    assert_eq!(code(&refused), "FORBIDDEN", "{refused}");
+    assert_eq!(
+        forge.heard("/contents/docs/runbook.md"),
+        Vec::<String>::new()
+    );
+
+    let inside = "https://github.com/OCTO/widgets/blob/main/.claude/agents/review.md";
+    let agent_input = json!({ "input": { "source": "CLAUDE_CODE_AGENT", "link": inside } });
+    let answer = forge
+        .kit
+        .hub
+        .post(Some(&read_key), PREVIEW, agent_input)
+        .await;
+    assert_eq!(
+        answer["data"]["botImportPreview"]["drafts"][0]["name"], "reviewer",
+        "{answer}"
+    );
+
+    let answer = forge.kit.post(PREVIEW, input).await;
+    let instructions = &answer["data"]["botImportPreview"]["drafts"][0]["instructions"];
+    assert!(
+        instructions
+            .as_str()
+            .is_some_and(|text| text.contains("PRIVATE-TEXT-8812")),
+        "a login token reads each path, as codeFile does: {answer}"
+    );
 }
