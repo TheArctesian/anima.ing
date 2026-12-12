@@ -1,5 +1,6 @@
 //! Scoped Hosting request tools. A browser operator owns any restricted action.
 
+mod machine;
 mod readiness;
 
 use rmcp::model::JsonObject;
@@ -23,6 +24,7 @@ const WRITE: Access = Access::Permitted(KeyPermission::HostingRequest);
 pub enum HostingTool {
     Capabilities,
     Readiness,
+    Machine,
     Request,
     Status,
     Watch,
@@ -60,9 +62,10 @@ struct WatchInput {
 }
 
 impl HostingTool {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Capabilities,
         Self::Readiness,
+        Self::Machine,
         Self::Request,
         Self::Status,
         Self::Watch,
@@ -72,6 +75,7 @@ impl HostingTool {
     pub fn definition(self) -> Definition {
         match self {
             Self::Readiness => readiness::definition(),
+            Self::Machine => machine::definition(),
             Self::Capabilities => Definition::new::<Empty>(
                 "anima_hosting_capabilities", READ, Effect::Reads,
                 "Reports which Hosting requests this credential can prepare and the current blocker.",
@@ -100,6 +104,7 @@ impl HostingTool {
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
             Self::Readiness => readiness::call(hub, arguments).await,
+            Self::Machine => machine::call(hub, arguments).await,
             Self::Capabilities => {
                 let Empty {} = parse(arguments)?;
                 Ok(json!({ "capabilities": hosting::capabilities(hub).await? }))

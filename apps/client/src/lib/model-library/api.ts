@@ -58,8 +58,8 @@ export type ModelFit = HostingModelFitsQuery['modelFits'][number];
 export interface LibraryCalls {
   /** The models of the library, in name order. */
   models(): Promise<HubResult<readonly LibraryModel[]>>;
-  /** The fit of each variant of `model` on each machine, at `context` tokens or the default. */
-  fits(model: string, context: number | null): Promise<HubResult<readonly ModelFit[]>>;
+  /** The fit of each variant of `model` on each machine, at `context` tokens or the default, optionally for one machine. */
+  fits(model: string, context: number | null, deviceId?: string): Promise<HubResult<readonly ModelFit[]>>;
   /** Asks one machine to download one variant name:tag (PULL-001). */
   pull(deviceId: string, address: string): Promise<HubResult<unknown>>;
 }
@@ -72,8 +72,8 @@ export function libraryApi(hub: Pick<Hub, 'request'>): LibraryCalls {
       const result = await hub.request(LIBRARY, {});
       return result.ok ? { ok: true, value: result.value.libraryModels } : result;
     },
-    fits: async (model, context) => {
-      const result = await hub.request(FITS, { model, filter: { contextTokens: context } });
+    fits: async (model, context, deviceId) => {
+      const result = await hub.request(FITS, { model, filter: { contextTokens: context, ...(deviceId === undefined ? {} : { deviceId }) } });
       return result.ok ? { ok: true, value: result.value.modelFits } : result;
     },
     pull: async (deviceId, address) => copies.pull(deviceId, address),

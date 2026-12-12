@@ -1,6 +1,7 @@
 //! Hosting request preparation and status use the same Hub documents as MCP (H65).
 
 mod documents;
+pub(crate) mod machine;
 pub(crate) mod readiness;
 
 use std::time::Duration;
@@ -30,6 +31,8 @@ pub enum HostingCommand {
     Capabilities,
     /// Read one machine’s SSH, Docker, daemon and Compose readiness observations.
     Readiness(readiness::Args),
+    /// Read the applications, model copies, volumes and routes of one machine.
+    Machine(machine::Args),
     /// Prepare a catalogue install for a separate operator review.
     Request {
         /// Target device ID or exact name.
@@ -65,6 +68,7 @@ impl HostingCommand {
         let output = &invocation.output;
         match self {
             Self::Readiness(args) => args.run(&hub, output).await,
+            Self::Machine(args) => args.run(&hub, output).await,
             Self::Capabilities => output.data(&capabilities(&hub).await?, capability_table),
             Self::Request {
                 device,

@@ -11490,3 +11490,22 @@ tested catalogue recipe and only the network settings approved for that test.
 4. Try a second request after changing the target's settings. Check that the
    old request cannot queue work. Use an ordinary key and check that it cannot
    prepare a request or read the scoped receipt.
+
+## HT-NEW-h70machineworkloads — Trace one machine's workloads in Anima Nightly (H70)
+
+Status: Open. Related: H70 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a disposable Hub with two distinct machines that have similarly named workloads.
+Open the selected machine from Hosting, then compare its inventory with
+`anima hosting machine <device> --json` and `anima_hosting_machine`. Check
+the application selection and application ID, model copy ID, the Docker volume
+name on that device and the route ID. Confirm a denied Docker or volume read
+shows unavailable while other readable sections remain present.
+
+Use the keyboard to open each workload section. Follow Check model fit here
+and confirm the estimate and any pull offered name the selected machine, including
+when no hardware estimate exists. Return to the machine. Open Install here
+and Deploy Compose and compare the chosen device. With a disposable recorded
+apply, check that a receipt on the other device cannot expose the earlier-images
+action. Check that the action for an exact receipt on this machine names its
+own application. Stop before queuing either an apply or a rollback.

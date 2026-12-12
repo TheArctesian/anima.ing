@@ -67,11 +67,13 @@ const FITS: Readonly<Record<string, readonly ModelFit[]>> = {
 export function fakeLibrary() {
   const calls = {
     contexts: [] as (number | null)[],
+    devices: [] as (string | undefined)[],
     pulls: [] as [string, string][],
     pullFails: null as HubError | null,
     models: (): Promise<HubResult<readonly LibraryModel[]>> => Promise.resolve({ ok: true, value: [LLAMA, QWEN] }),
-    fits: (model: string, context: number | null): Promise<HubResult<readonly ModelFit[]>> => {
+    fits: (model: string, context: number | null, deviceId?: string): Promise<HubResult<readonly ModelFit[]>> => {
       calls.contexts.push(context);
+      calls.devices.push(deviceId);
       return Promise.resolve({ ok: true, value: FITS[model] ?? [] });
     },
     pull: (deviceId: string, address: string): Promise<HubResult<unknown>> => {
