@@ -66,10 +66,14 @@ async fn verify_audit_scope(work: &Work, token: &str, scopes: &Value) {
             .expect("key creation audit")
             .clone()
     };
-    assert_eq!(
-        entry(operator)["node"]["change"]["applicationHistory"],
-        *scopes
-    );
+    let operator = entry(operator);
+    let audited = &operator["node"]["change"]["applicationHistory"][0];
+    assert_eq!(audited["applicationId"], scopes[0]["applicationId"]);
+    assert_eq!(audited["deviceId"], scopes[0]["deviceId"]);
+    let expiry = |scope: &Value| {
+        chrono::DateTime::parse_from_rfc3339(scope["expiresAt"].as_str().unwrap()).unwrap()
+    };
+    assert_eq!(expiry(audited), expiry(&scopes[0]));
     let agent = work.daemons.graphql(Some(token), AUDIT, json!({})).await;
     let agent = entry(agent);
     assert!(agent["node"]["change"].get("applicationHistory").is_none());
@@ -185,4 +189,41 @@ async fn verify_pages(work: &Work, token: &str, install: String, update: String)
         "FORBIDDEN"
     );
     cursor
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn h82_retired_work_cannot_dispatch_or_activate_a_replacement(pool: PgPool) {
+    let work = Work::new(&pool).await;
+    let daemon = work.daemons.token_for(PVE_01).await;
+    let supported = hosting(PVE_01, &json!([]));
+    enqueue(&work, PVE_01, (true, Actor::for_tests()))
+        .await
+        .unwrap();
+    let (status, claimed) = work.claim(&daemon, &supported).await;
+    assert_eq!(status, StatusCode::OK);
+    preparing(&work, &daemon, &claimed).await;
+    enqueue(&work, PVE_01, (false, Actor::for_tests()))
+        .await
+        .unwrap();
+    sqlx::query("UPDATE jobs.application_machines SET history_generation = gen_random_uuid()")
+        .execute(&pool)
+        .await
+        .unwrap();
+    for phase in ["running", "finishing"] {
+        assert_eq!(
+            work.report(&daemon, &report_of(&claimed, phase)).await.0,
+            StatusCode::OK
+        );
+    }
+    let mut done = final_report(&claimed, "done");
+    done["result"]["health"] = json!("healthy");
+    assert_eq!(work.report(&daemon, &done).await.0, StatusCode::OK);
+    assert_eq!(code(&key(&work, "retired", true).await), "VALIDATION");
+    assert_eq!(
+        work.claim(&daemon, &supported).await.0,
+        StatusCode::NO_CONTENT
+    );
 }

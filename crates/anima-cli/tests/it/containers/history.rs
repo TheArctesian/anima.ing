@@ -7,7 +7,7 @@ use crate::kit::{
     Anima, Outcome,
     fake_hub::{FakeHub, data, refusal},
 };
-use crate::mcp::session::{API_KEY, LOGIN_TOKEN};
+use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, hub_holding};
 
 const APPLICATION: &str = "0190a000-0000-7000-8002-000000000011";
 const FIRST: &str = "0190a000-0000-7000-8002-000000000022";
@@ -164,4 +164,60 @@ async fn h82_an_unmanaged_selection_cannot_open_history() {
         .await;
     assert_ne!(invalid.code, 0, "{invalid:?}");
     assert_eq!(hub.seen().len(), 0);
+}
+
+#[tokio::test]
+async fn h82_scoped_cli_and_mcp_select_the_same_page_without_fallback() {
+    const DEVICE: &str = "0190a000-0000-7000-8002-000000000101";
+    const SCOPED: &str = "anima_application_history";
+    let hub = hub_holding(json!(["APPLICATION_HISTORY"])).await;
+    hub.answer(
+        "ApplicationHistorySummary",
+        data(json!({"applicationHistorySummary":{
+            "nodes":[{
+                "id":"ah82_synthetic", "kind":"UPDATE", "state":"FAILED", "reason":"limit_disk",
+                "queuedAt":"2026-12-11T12:00:00Z", "endedAt":"2026-12-11T12:00:45Z",
+                "actorName":ACTOR, "log":LOG
+            }],
+            "pageInfo":{"endCursor":null,"hasNextPage":false}
+        }})),
+    );
+    let flags = [
+        "--device",
+        DEVICE,
+        "--limit",
+        "1",
+        "--after",
+        "opaque-cursor",
+    ];
+    let output = cli(&hub, API_KEY, &flags).await;
+    assert_eq!(output.code, 0, "{output:?}");
+    assert!(!output.stdout.contains(ACTOR) && !output.stdout.contains(LOG));
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
+    assert!(session.tool_names().await.iter().any(|tool| tool == SCOPED));
+    let result = session
+        .call(
+            SCOPED,
+            json!({"applicationId":APPLICATION,"deviceId":DEVICE,"first":1,"after":"opaque-cursor"}),
+        )
+        .await;
+    assert_eq!(result["isError"], false, "{result}");
+    assert_eq!(result["structuredContent"], output.json());
+    session.finish().await;
+    let calls = hub.seen();
+    let history: Vec<_> = calls
+        .iter()
+        .filter(|call| call.operation == "ApplicationHistorySummary")
+        .collect();
+    assert_eq!(history.len(), 2);
+    for call in history {
+        assert_eq!(
+            call.variables,
+            json!({
+                "applicationId":APPLICATION,"deviceId":DEVICE,"first":1,"after":"opaque-cursor"
+            })
+        );
+        assert!(!call.query.contains("actorName") && !call.query.contains("applicationWork"));
+    }
 }
