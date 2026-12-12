@@ -21,12 +21,21 @@ pub(in crate::work::jobs) async fn replay(
     };
     let acknowledged: Option<DateTime<Utc>> = sqlx::query_scalar(
         "select acknowledged_at from hosting.catalogue_override_reports
-         where job_id = $1 and device_id = $2 and attempt = $3 and body_digest = $4",
+         where job_id = $1 and device_id = $2 and attempt = $3 and body_digest = $4
+           and (not $5 or exists (
+             select 1 from hosting.catalogue_override_checks c
+             where c.job_id = $1 and c.device_id = $2
+               and not exists (
+                 select 1 from hosting.catalogue_override_checks newer
+                 where newer.request_id = c.request_id and newer.sequence > c.sequence
+               )
+           ))",
     )
     .bind(job.id)
     .bind(device)
     .bind(i32::try_from(job.attempt).map_err(|_| Error::Unreadable)?)
     .bind(&digest[..])
+    .bind(job.asked.work_type == WorkType::ApplicationAdmission)
     .fetch_optional(conn)
     .await?;
     Ok(acknowledged.map(|at| Reported {

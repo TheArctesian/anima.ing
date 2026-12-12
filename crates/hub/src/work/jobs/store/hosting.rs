@@ -72,7 +72,10 @@ pub(in crate::work::jobs) async fn next(
          AND ($3 OR (work_type = 'container_action' AND parameters->>'action' = 'stop'))
          AND work_type = ANY($4)
          AND ($6 OR work_type NOT IN ('application_admission', 'catalogue_override_apply'))
-         AND (work_type <> 'application_admission' OR created_at > $5)
+         AND (work_type <> 'application_admission' OR (created_at > $5 AND EXISTS (
+            SELECT 1 FROM hosting.catalogue_override_checks c
+            WHERE c.job_id = queued.id AND c.device_id = queued.machine_id AND c.enqueued_until > $7
+         )))
          AND (work_type <> 'catalogue_override_apply' OR EXISTS (
             SELECT 1 FROM hosting.catalogue_override_requests r
             JOIN hosting.catalogue_override_checks c ON c.request_id = r.id

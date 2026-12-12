@@ -74,6 +74,7 @@ async fn probe_is_current(
          join devices.devices d on d.id = r.device_id
          where c.job_id = $1 and r.id = $2 and r.revision = $3 and r.application_id = $4
            and r.device_id = $5 and r.queued_job_id is null and r.expires_at > $6
+           and c.enqueued_until > $6
            and r.intent->>'digest' = $7 and d.updated_at = (r.intent->>'deviceRevision')::timestamptz
            and t.scope = 'write' and (t.expires_at is null or t.expires_at > $6)
            and (t.idle_seconds is null or t.last_used_at + t.idle_seconds * interval '1 second' > $6)
