@@ -237,7 +237,7 @@ async fn seal(
          SET sealed_through = GREATEST(sealed_through, $6), clock_floor = $7
          WHERE device_id = $1 AND kind = $2 AND generation = $3
            AND device_generation = $4 AND enrollment_generation = $5
-           AND clock_floor <= $7 AND $6 - interval '3 minutes' >= enabled_at
+           AND clock_floor <= $7 AND $6::timestamptz - interval '3 minutes' >= enabled_at
            AND EXISTS (SELECT 1 FROM metrics.daemons WHERE device_id = $1 AND expires_at > $7)
            AND EXISTS (SELECT 1 FROM metrics.device_keys WHERE device_id = $1 AND state = 'confirmed')",
     )
