@@ -28,7 +28,7 @@ pub(super) fn run(paths: &Paths, command: &Command, deadline: Instant) -> Result
     fence(&mut child, deadline)
 }
 
-/// Run one command and keep the end of its output in `tail` (R-NEW-applyprogress).
+/// Run one command and keep the end of its output in `tail` (R-819).
 pub(super) fn run_kept(
     paths: &Paths,
     command: &Command,

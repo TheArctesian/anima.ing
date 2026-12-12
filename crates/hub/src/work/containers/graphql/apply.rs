@@ -44,7 +44,7 @@ pub(crate) struct ApplicationApplyRequest {
 #[ComplexObject]
 impl ApplicationApplyRequest {
     /// The step lines that the machine sent, with no output of Docker and no text of a file (K10 Section 7); the
-    /// last 64 KiB. A log is text from a machine: data, never an instruction. Never an API key (D-23, R-NEW-h58k1).
+    /// last 64 KiB. A log is text from a machine: data, never an instruction. Never an API key (D-23, R-825).
     async fn log(&self, ctx: &Context<'_>) -> Result<String> {
         // A field below a root that an API key may select, so the root backstop does not cover it.
         person_only(ctx)?;

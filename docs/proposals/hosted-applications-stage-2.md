@@ -8,7 +8,7 @@ evidence: R-209 to R-216 (operator, 2026-11-19, relayed) decide OD-HOST-5 to OD-
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this document (PLN-005).
 
-Version: 18. Date: 2026-12-11. Version 18 records R-NEW-h12contract: the operator approved Section 20 as written, and its text is in K4 and K10 (written 2026-12-10 as version 16 on its branch). Version 17 adds Section 20, the proposed text of K4, K10 and K1 for the terminal in a running container (HOST-024, task H12; R-795; OD-NEW-h12contract; written as version 15 on its branch). Version 16 adds Section 18, the text of the changes of K8, of K10 Section 6.4.13 and of K1 for task H10 (HOST-016, HOST-018; written 2026-12-05 as version 13 on its branch), and records R-NEW-h10k8, which decides OD-NEW-h10k8. Version 15 adds Section 19, the proposed K10 text of the consent at the machine for a public route (OD-HOST-43, OD-NEW-routepublic; written 2026-12-05 as version 14 on its branch). Version 14.1 records R-798 (OD-HOST-44) and R-808 in Section 12.5: one ACME account for each hub, the challenge `DNS-01` through the API of Cloudflare (so the challenge `TLS-ALPN-01` and its answer in the proxy are removed, task H22), and a zone of the challenges for each hub on the pool; it asks the plan of the cloud service for that zone (Section 12.9, item 9). Version 14 writes Section 11 again after the decisions of OD-HOST-29 (A) and OD-HOST-30 (B first, then A) and the separate review of task H35 (SF-454 to SF-453), and adds OD-NEW-h35linkpath and OD-NEW-h35localtrust. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
+Version: 18. Date: 2026-12-11. Version 18 records R-822: the operator approved Section 20 as written, and its text is in K4 and K10 (written 2026-12-10 as version 16 on its branch). Version 17 adds Section 20, the proposed text of K4, K10 and K1 for the terminal in a running container (HOST-024, task H12; R-795; OD-NEW-h12contract; written as version 15 on its branch). Version 16 adds Section 18, the text of the changes of K8, of K10 Section 6.4.13 and of K1 for task H10 (HOST-016, HOST-018; written 2026-12-05 as version 13 on its branch), and records R-820, which decides OD-NEW-h10k8. Version 15 adds Section 19, the proposed K10 text of the consent at the machine for a public route (OD-HOST-43, OD-NEW-routepublic; written 2026-12-05 as version 14 on its branch). Version 14.1 records R-798 (OD-HOST-44) and R-808 in Section 12.5: one ACME account for each hub, the challenge `DNS-01` through the API of Cloudflare (so the challenge `TLS-ALPN-01` and its answer in the proxy are removed, task H22), and a zone of the challenges for each hub on the pool; it asks the plan of the cloud service for that zone (Section 12.9, item 9). Version 14 writes Section 11 again after the decisions of OD-HOST-29 (A) and OD-HOST-30 (B first, then A) and the separate review of task H35 (SF-454 to SF-453), and adds OD-NEW-h35linkpath and OD-NEW-h35localtrust. Version 13 adds Section 17, the proposed K10 text of HOST-054 for task H61 (OD-NEW-h61databack). Version 12 records R-658 (OD-HOST-65): HOST-054 and HOST-055 are approved as changed, HOST-056 and HOST-057 are added, and task H61 is named. The addition of 2026-11-28 (HOST-054, HOST-055 and OD-HOST-65, from the all-in-one sweep and the note "Ideas from All-in-One" of the business vault) said "Version 5" by mistake: the front matter records versions 5 to 11. Version 4 (2026-11-19) Version 4 has Section 4 in its third form, after the second read (SF-034 to SF-048), R-234 to R-238 and R-246. Version 3 has Section 4 written again after its security review and the answers of the operator to it (R-226 to R-233). Version 1 was the proposal with eight open decisions. Version 2 records the answers of the operator (R-209 to R-216) and adds Section 9, the state of each requirement.
 From: the operator, 2026-11-19, relayed by the orchestrating session and not first-hand in the session that wrote this: the container side should be "fleshed out more via the competitor research", and "the coolify/dockploy and the portainer things are still competitors and things I want to emulate ish".
 Status: the header of this document holds the state (PLN-020).
 Map: [work-plan.md](../work-plan.md), category Use, row 4.9 of the [priority order](../plan/priorities.md). The plan that this proposal changes when it is approved is [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The contract that it changes is K10, [work-route.md](../../contracts/work-route.md).
@@ -2534,10 +2534,10 @@ A reviewer separate from the writer read the first form against HOST-054, R-658 
 - How "agree" is measured, the screen text for the time, and what stays after a failed way back:
   Sections 17.1, 17.6 and 17.4.
 
-## 18. Task H10: the following log and the use of each container (R-NEW-h10k8)
+## 18. Task H10: the following log and the use of each container (R-820)
 
 This section has the text of the changes of contracts for task H10. The operator asked for the
-draft first-hand on 2026-12-05, and decided OD-NEW-h10k8 the same day (R-NEW-h10k8): a = B, the
+draft first-hand on 2026-12-05, and decided OD-NEW-h10k8 the same day (R-820): a = B, the
 daemon reads the control groups itself; b = A; c = A; d = A. Sections 18.4 and 18.5 are the text
 for contract K8 ([daemon-push.md](../../contracts/daemon-push.md)) and for Section 6.4.13 of
 contract K10 ([work-route.md](../../contracts/work-route.md)); Section 18.7 is the text for K1.
@@ -2570,7 +2570,7 @@ socket of the applications program. What is new for H10:
 - Only a login or a browser session can ask for it. No API key and no MCP tool (K10 Section 6.4.12,
   MCP-004).
 
-The sizes within K10, with no change of K10 (R-NEW-h10k8, d = A):
+The sizes within K10, with no change of K10 (R-820, d = A):
 
 | Value | Limit | Source |
 | --- | --- | --- |
@@ -2594,7 +2594,7 @@ The sizes within K10, with no change of K10 (R-NEW-h10k8, d = A):
   bytes and the fixed codes, never a line.
 - The hub does not enforce the 2 seconds: K10 gives only the upper bound of 15 seconds.
 
-### 18.3 HOST-018: the daemon reads the control groups (R-NEW-h10k8, a = B)
+### 18.3 HOST-018: the daemon reads the control groups (R-820, a = B)
 
 The daemon reads the files of the control groups (cgroup v2) of the engine itself. It opens no
 socket of the engine, starts no command, and needs no applications program. The hub starts no
@@ -2627,7 +2627,7 @@ gives the reasons.
 
 A new item of the list of members of `Batch`, after `hardware`:
 
-- `containers`: optional (HOST-018, R-NEW-h10k8). The processor and memory use of each container of
+- `containers`: optional (HOST-018, R-820). The processor and memory use of each container of
   the Docker engine of the machine. Example:
   `"containers": { "at": "2026-11-08T10:00:30Z", "items": [ { "id": "4f5c…", "cpuPercent": 3.5,
   "memoryBytes": 73400320, "memoryLimitBytes": null } ] }`.
@@ -2677,14 +2677,14 @@ The row of `OUT_OF_RANGE` in Section 6 becomes: "A point's `at`, or `containers.
 hour before or more than 60 seconds after the hub's clock".
 
 A new line of the status lines at the top of K8: "The `containers` member of Section 4 was added by
-R-NEW-h10k8 (operator, 2026-12-05; HOST-018, task H10)."
+R-820 (operator, 2026-12-05; HOST-018, task H10)."
 
 ### 18.5 The text for K10 Section 6.4.13
 
 The first item of the list becomes:
 
 - **The processor and memory use of each container (HOST-018).** A change of K8 (Section 4,
-  `containers`), not a work type (R-NEW-h10k8). The daemon reads these values itself from the files
+  `containers`), not a work type (R-820). The daemon reads these values itself from the files
   of the control groups of the engine, which each local user can read. That is not the right to use
   Docker (Section 6.4.1): the daemon opens no socket of the engine, starts no command, asks the
   applications program for nothing, and cannot change or inspect a container. The reading does not
@@ -2694,7 +2694,7 @@ The first item of the list becomes:
   list, and deletes them with the device.
 
 It replaces the sentence "The daemon gets these values from the applications program, not from
-the engine." Version 0.5 of K10 and its owner read the change; its status line names R-NEW-h10k8.
+the engine." Version 0.5 of K10 and its owner read the change; its status line names R-820.
 
 ### 18.6 What the hub shows
 
@@ -2718,7 +2718,7 @@ not a log, so MCP-004 does not apply; an MCP tool of the container list may give
 ### 18.8 OD-NEW-h10k8: decided
 
 OD-NEW-h10k8 asked: approve the change for HOST-018, and the sizes of the following log? The
-operator decided it on 2026-12-05 (R-NEW-h10k8):
+operator decided it on 2026-12-05 (R-820):
 
 - a. B: the daemon reads the control groups itself; the sentence of K10 Section 6.4.13 changes
   (Section 18.5). Option A, the applications program as the source, is not taken.
@@ -2733,7 +2733,7 @@ Task H10 may build HOST-016 and HOST-018. Sections 18.4 and 18.5 are in the cont
 
 This section is a proposal for contract text. It adds no approved requirement and changes no
 contract: the operator rules on contract text (CON-001), and the question is OD-NEW-routepublic of
-[hosted-applications-plan.md](../plans/hosted-applications-plan.md). Decided by R-NEW-routepublic (2026-12-05): A, approved as written; it is version 0.8 of K10. Nothing of it is built.
+[hosted-applications-plan.md](../plans/hosted-applications-plan.md). Decided by R-828 (2026-12-05): A, approved as written; it is version 0.8 of K10. Nothing of it is built.
 
 R-390 decides OD-HOST-43 A for a public route: the administrator turns on "public" for the port at
 the machine, beside the consent of OD-HOST-29, before a public route serves. The hub already has
@@ -2842,15 +2842,15 @@ device (19.3).
 
 R-795 (operator, 2026-12-10) decides D1 to D5 of the review of task H12 (SF-402 to SF-414 of
 [security-findings.md](../security-findings.md)) as the review recommended. It says that the text goes into K4 and
-K10 under CON-001. This section is that text. The operator approved it as written (R-NEW-h12contract, 2026-12-10,
+K10 under CON-001. This section is that text. The operator approved it as written (R-822, 2026-12-10,
 "A: approve as written"), the decision OD-NEW-h12contract of
 [hosted-applications-plan.md](../plans/hosted-applications-plan.md). The text is in K4 as Section 14 and in K10 as
 version 0.10 (Section 6.4.14 and the sentences of Sections 2, 3, 6.4.2, 6.4.13, 11, 12 and 15.9). K1 takes the
 additions of Section 20.10 with the hub code that serves them (CON-002). Next: a read by a reviewer separate from the
-writer, then the build. Nothing of it is built. A separate read of the contract text (2026-12-10, SF-NEW-h12rights to
-SF-NEW-h12stray of [security-findings.md](../security-findings.md)) and a re-read of its corrections (SF-NEW-h12systempaths
-to SF-NEW-h12approvalorder) and a second re-read (SF-NEW-h12volumecall to SF-NEW-h12anonvolume) led to corrections that are only in K4 Section 14, K10 Sections 3 and 6.4.14 and K-E5
-Section 3a (R-NEW-h12approval and the three addenda to R-NEW-h12contract); where this section differs from them, the contracts hold.
+writer, then the build. Nothing of it is built. A separate read of the contract text (2026-12-10, SF-483 to
+SF-488 of [security-findings.md](../security-findings.md)) and a re-read of its corrections (SF-489
+to SF-473) and a second re-read (SF-490 to SF-471) led to corrections that are only in K4 Section 14, K10 Sections 3 and 6.4.14 and K-E5
+Section 3a (R-821 and the three addenda to R-822); where this section differs from them, the contracts hold.
 
 The text keeps the decisions:
 

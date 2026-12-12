@@ -1,5 +1,5 @@
 //! The last bytes that one Docker command wrote, kept for the log of a failed apply
-//! (R-NEW-applyprogress). The bytes stay in this program until the apply owner redacts them.
+//! (R-819). The bytes stay in this program until the apply owner redacts them.
 use std::{
     io::Read,
     sync::{Arc, Mutex, PoisonError},

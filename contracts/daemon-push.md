@@ -49,7 +49,7 @@ Section 14 (the copy of a sign-in from a node: the member `signIns` of `Batch` a
 approved by R-770 (operator, 2026-12-08; CON-001; THR-264; OD-THR145 B, OD-THR146 A, OD-THR147 A) in
 [agent-sign-in-copy.md](agent-sign-in-copy.md), and task TH205 moved it here. Its members are optional and its routes
 are new, so it needs no new version of this contract. The hub side is built by TH205; the daemon side by TH206.
-The `containers` member of Section 4 was added by R-NEW-h10k8 (operator, 2026-12-05; HOST-018, task H10; CON-001).
+The `containers` member of Section 4 was added by R-820 (operator, 2026-12-05; HOST-018, task H10; CON-001).
 It is an optional member, so it needs no new version of this contract (Section 1).
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
@@ -386,7 +386,7 @@ Request:
   limit. The hub drops a backend of a name it does not know and reads a `state` it does not know as `failed`, and a
   `usableMemory.source`, `powerSource` or `thermalState` it does not know as absent, so a newer daemon can talk to
   an older hub. A batch whose `hardware` breaks one of these rules is `MALFORMED`.
-- `containers`: optional (HOST-018, R-NEW-h10k8). The processor and memory use of each container of
+- `containers`: optional (HOST-018, R-820). The processor and memory use of each container of
   the Docker engine of the machine. Example:
   `"containers": { "at": "2026-11-08T10:00:30Z", "items": [ { "id": "4f5c…", "cpuPercent": 3.5,
   "memoryBytes": 73400320, "memoryLimitBytes": null } ] }`.

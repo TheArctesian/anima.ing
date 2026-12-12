@@ -1,4 +1,4 @@
-//! The installs of one device that run, and the step lines of one apply (HSE-025, R-NEW-h58k1).
+//! The installs of one device that run, and the step lines of one apply (HSE-025, R-825).
 use crate::{
     devices::get::resolve, failure::Failure, hub::Hub, invocation::Invocation, output::Table,
 };

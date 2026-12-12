@@ -1,4 +1,4 @@
-# K1 amendment accepted under R-NEW-host025 (operator, 2026-12-05, option B of OD-HOST-NEW-host025; CON-001).
+# K1 amendment accepted under R-826 (operator, 2026-12-05, option B of OD-HOST-NEW-host025; CON-001).
 # Compose with schema.graphql. Task H7 moves these definitions into the served schema with the hub, the
 # anima command and the MCP tool, and then deletes this file. Until then the hub does not serve them.
 # The rules (the fetch, the rules of a pasted Compose file of Section 4.5, tags, the person at the install)

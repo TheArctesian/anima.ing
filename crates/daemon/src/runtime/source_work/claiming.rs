@@ -59,7 +59,7 @@ pub(super) async fn poll(
     );
     let Some(mut claim) = offer.as_ref().map(|offer| offer.claim.clone()).or_else(|| {
         // While paired, the claim goes at each poll with `publicPorts`, so a withdrawal reaches
-        // the hub at the next poll (K10 Section 4, R-NEW-routeabsent).
+        // the hub at the next poll (K10 Section 4, R-827).
         (!supported.is_empty() || public.is_some())
             .then(|| empty_claim(target))
             .flatten()

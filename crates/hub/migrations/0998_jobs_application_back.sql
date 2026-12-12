@@ -13,7 +13,7 @@
 -- one runs. 0999 must also hold the clause of `application_back`, because it runs after this one.
 -- `0997_jobs_device_work` (task TH133) also replaces the constraint: the branch that lands after a
 -- different one gives its migration a number above the migration of that one, and its constraint is
--- the union of both (SF-NEW-h19shape). The hub test
+-- the union of both (SF-501). The hub test
 -- `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each type and fails when a
 -- clause is lost.
 --

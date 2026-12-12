@@ -1,6 +1,6 @@
 # K4 — Remote access tunnel
 
-Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-NEW-h12contract (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-NEW-h12contract and R-NEW-h12approval) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-NEW-h12contract: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet.
+Status: **frozen for Phase 3** (change only through a programme ruling, CON-001). R-062 split SSH onto the terminal tunnel and added Section 8. Phase 2 additions are marked (Phase 2); Section 9 is new. Phase 3 additions are marked (Phase 3); Sections 10 to 12 are new. R-432 approves a change of behaviour in Section 8.6 for holder-backed SSH sessions on enrolled machines; the exact sentences come with tasks TH128 and TH126. R-822 (operator, 2026-12-10, CON-001; R-795) adds Section 14, the container terminal tunnel (HOST-024, task H12); the text is Section 20 of [hosted-applications-stage-2.md](../docs/proposals/hosted-applications-stage-2.md), with the corrections of the separate read of 2026-12-10 ("Read of the contract text (2026-12-10)" in [security-findings.md](../docs/security-findings.md); the addendum to R-822 and R-821) and of the re-read of those corrections ("Re-read of the corrections (2026-12-10)"; the second addendum to R-822: the approval is checked last, and on a hosted hub no automatic reconnect). Nothing of it is built yet.
 
 The remote access stream does not use GraphQL (API-009). The client gets a ticket from the `startSession` mutation (K1), then opens one WebSocket to the hub. Owners: hub side WP-10 (`sessions`), protocol codec WP-08 (`guac-protocol`), client side WP-14; the terminal tunnel WP-18.
 
@@ -323,16 +323,16 @@ The `/device-screen` path uses the existing hub access listener and Section 1’
 single-use ticket. The ticket also binds the account, token identity, lease generation, enrolled
 node, and scope. The hub and node check the lease and observation before accepting input.
 
-## 14. Container terminal tunnel (HOST-024, R-NEW-h12contract)
+## 14. Container terminal tunnel (HOST-024, R-822)
 
 The hub does not connect to the machine. The daemon of the machine opens the leg to the hub (K10 Section 6.4.14),
 and the applications program of the machine starts the shell (K10 Section 6.4.14). No SSH connection and no `guacd`
 is used. The hub never runs `docker` and never sends a command to a device for this tunnel.
 
-Scope (read of 2026-12-10, SF-NEW-h12scope): Sections 1 and 5 apply to this tunnel as this section changes them. Section
+Scope (read of 2026-12-10, SF-485): Sections 1 and 5 apply to this tunnel as this section changes them. Section
 6 (host keys) does not apply. Of Section 8, only the parts that this section names apply.
 
-### 14.0 Start (SF-NEW-h12hubchecks)
+### 14.0 Start (SF-476)
 
 `startContainerTerminal` (K1) does these checks in this order. The first that fails gives its error, and the hub makes
 no session row, no ticket and no opening.
@@ -352,12 +352,12 @@ no session row, no ticket and no opening.
    machine (`CONFLICT` with `reason` `TERMINAL_LIMIT`); 6 starts in each minute for each operator and for each machine
    (`CONFLICT` with `reason` `TOO_MANY_STARTS`). The hub counts under the transaction advisory lock of the device, as
    Section 1 says, with a clock that it takes as a parameter.
-6. On a hosted hub, last (SF-NEW-h12approvalorder): the request carries `approval`, the identifier of an approved device approval of the kind
+6. On a hosted hub, last (SF-473): the request carries `approval`, the identifier of an approved device approval of the kind
    `container_terminal.open` (K-E5 Section 3a), for this device and this container. With no `approval`, and only when steps 1 to 5 pass, the hub makes
    the request and answers `FORBIDDEN` with `reason` `APPROVAL_REQUIRED` (R-795, D5). The approval is used one time,
-   only by the token that asked (R-NEW-h12approval), so each open needs a new one. Until K-E5 Section 3a is built,
+   only by the token that asked (R-821), so each open needs a new one. Until K-E5 Section 3a is built,
    `startContainerTerminal` answers `UNAVAILABLE` on a hosted hub. A hub that a person hosts asks for no approval in
-   this version. Residual (R-NEW-h12approval): a stolen session of an account with no approval key can enrol the first
+   this version. Residual (R-821): a stolen session of an account with no approval key can enrol the first
    key of the account and approve its own request (K-E5 Section 3a, APR-NEW-enrol); the enrolment shows on each other
    device and in the audit log.
    When the request carries `approval`, the hub does steps 1 to 5 again, and then uses the approval in the same
@@ -434,7 +434,7 @@ sends `end` before the close; it waits at most 2 seconds for each peer), with th
 The client never connects again by itself after `IDLE`, `SIGNED_OUT` or `REFUSED_BY_MACHINE` (RA-054); with no `end`
 message it reads 4004, 4005 and 4006 as these reasons. On a hosted hub the client never connects a container terminal
 again by itself, after any end: each open needs a new device approval (Section 14.0 step 6), so it shows the Reconnect
-button of RA-007 and starts again only when the person presses it (SF-NEW-h12reconnect). On each end the hub sends `end` on the daemon leg, closes both sockets, and writes the row, the event and the audit
+button of RA-007 and starts again only when the person presses it (SF-481). On each end the hub sends `end` on the daemon leg, closes both sockets, and writes the row, the event and the audit
 entry (Section 5). The event messages are fixed sentences, with no text of the machine.
 
 ### 14.6 Idle limit

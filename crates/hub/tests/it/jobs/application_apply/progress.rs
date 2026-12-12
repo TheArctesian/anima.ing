@@ -1,4 +1,4 @@
-//! HSE-025, R-NEW-h58k1: the installs of a device that run, and the step lines of one, closed to an API key.
+//! HSE-025, R-825: the installs of a device that run, and the step lines of one, closed to an API key.
 use super::{COMPOSE, ENVIRONMENT, PVE_01, PgPool, StatusCode, Work, hosting, json, report_of};
 
 #[sqlx::test(
