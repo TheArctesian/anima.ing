@@ -25,6 +25,9 @@ pub use crate::device_key::messages::{
 };
 pub use agent_usage::{BatchAccount, BatchAgentUsage, BatchLimit, BatchModel, BatchSessionDay};
 pub use anima_applications_wire::{AdoptedList, AdoptedProject};
+pub use batch::container_usage::{
+    ContainerCpu, ContainerUsage, ContainerUsageBatch, MAX_CONTAINER_MEMORY, MAX_CONTAINER_USAGE,
+};
 pub use batch::{
     Announcements, Batch, BatchDrive, BatchGpu, BatchPoint, BatchSeries, DriveKind, GpuVendor,
 };

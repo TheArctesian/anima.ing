@@ -10,6 +10,7 @@ mod lifecycle;
 mod network_inventory;
 mod routes;
 mod source;
+mod usage;
 
 use serde_json::{Value, json};
 

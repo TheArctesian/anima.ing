@@ -1,5 +1,6 @@
 mod batteries;
 mod chart;
+pub(super) mod container_usage;
 mod drives;
 mod gpus;
 mod hardware;
