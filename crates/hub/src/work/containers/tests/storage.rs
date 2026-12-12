@@ -168,7 +168,10 @@ fn h105_volume_consumers_use_full_ids_from_the_same_exact_mount_rows() {
     };
     assert_eq!(observed.container_id, exact);
     assert_eq!(observed.name, "app");
-    assert!(read.volumes[1].observed_consumers.is_empty());
+    assert_eq!(
+        read.volumes[1].observed_consumers,
+        [] as [storage::VolumeConsumer; 0]
+    );
 }
 
 #[test]
