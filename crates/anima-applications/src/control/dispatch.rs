@@ -210,7 +210,7 @@ impl HostingControl<'_> {
 mod tests {
     use super::*;
 
-    fn item(work_type: &str, parameters: serde_json::Value) -> String {
+    fn item(work_type: &str, parameters: &serde_json::Value) -> String {
         serde_json::json!({
             "id": "019acb59-4070-7924-b258-9cc9c7c364f0",
             "type": work_type, "kind": "host", "attempt": 1,
@@ -225,11 +225,11 @@ mod tests {
     fn each_private_socket_command_refuses_the_other_work_type() {
         let follow = item(
             "container_follow",
-            serde_json::json!({"container": "a".repeat(64), "tail": 0}),
+            &serde_json::json!({"container": "a".repeat(64), "tail": 0}),
         );
         let back = item(
             "application_back",
-            serde_json::json!({"application":"019acb59-4070-7924-b258-9cc9c7c364f0"}),
+            &serde_json::json!({"application":"019acb59-4070-7924-b258-9cc9c7c364f0"}),
         );
         assert!(matches!(
             read_item(Command::Follow {
