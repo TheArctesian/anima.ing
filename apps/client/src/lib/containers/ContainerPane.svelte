@@ -79,6 +79,17 @@
     white-space: nowrap;
   }
 
+  .detail .bar {
+    flex-wrap: wrap;
+  }
+
+  .detail h3 {
+    flex: 1 1 12rem;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
   /* The pane of the selected container is one raised card under the list, for its log and for its details (R-224). */
   .below {
     display: flex;

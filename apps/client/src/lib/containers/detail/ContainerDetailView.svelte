@@ -84,7 +84,7 @@
 <style>
   .detail {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: var(--space-4);
     padding: var(--space-3);
     border: var(--border-thin) solid var(--border-subtle);

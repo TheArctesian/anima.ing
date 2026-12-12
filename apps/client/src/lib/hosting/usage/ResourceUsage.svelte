@@ -95,7 +95,8 @@
     background: var(--accent);
   }
 
-  .ports {
+  .ports code {
+    display: block;
     overflow-wrap: anywhere;
   }
 </style>

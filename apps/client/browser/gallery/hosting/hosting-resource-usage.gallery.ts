@@ -138,10 +138,19 @@ for (const mode of modes) {
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: `${SHOTS}${mode.folder}.png` });
 
+    const port = web.getByText('0.0.0.0:8080->80/tcp', { exact: true });
+    await port.scrollIntoViewIfNeeded();
+    await expect(port).toBeInViewport();
+    await page.screenshot({ path: `${SHOTS}${mode.folder}-member.png` });
+
     await page.getByRole('button', { name: 'Details of mosaic-web' }).click();
     const detail = page.getByRole('region', { name: 'Details of mosaic-web' });
-    await expect(detail.getByText('Uptime at read', { exact: true })).toBeVisible();
-    await expect(detail.getByText('Restarts', { exact: true })).toBeVisible();
+    await expect(detail.getByRole('heading', { name: 'Details of mosaic-web' })).toBeVisible();
+    await expect(detail.locator('dt').filter({ hasText: /^Started$/ }).locator('+ dd')).not.toHaveText('Never');
+    await expect(detail.locator('dt').filter({ hasText: /^Uptime at read$/ }).locator('+ dd')).toHaveText('60 min');
+    await expect(detail.locator('dt').filter({ hasText: /^Restarts$/ }).locator('+ dd')).toHaveText('2');
+    const fits = await detail.evaluate((panel) => panel.scrollWidth <= panel.clientWidth);
+    expect(fits).toBe(true);
     await detail.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${SHOTS}${mode.folder}-uptime.png` });
     expect(traffic).toEqual({ inventory: 1, usage: 1, inspect: 1 });
