@@ -182,10 +182,7 @@
   }
 
   onMount(() => {
-    if (!localProject || newOff !== null) return;
-    newThread();
-    draft?.withoutProject();
-    draft?.newProject();
+    if (localProject && newOff === null) { newThread(); draft?.withoutProject(); draft?.newProject(); }
   });
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
