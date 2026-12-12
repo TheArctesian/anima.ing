@@ -44,8 +44,12 @@ pub enum DeviceTool {
     ContainerActionStatus,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
+    ApplicationApplies,
     ApplicationRemoveStatus,
     ApplicationSource,
+    ApplicationBack,
+    ApplicationBackStatus,
+    AdoptedApplyStatus,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
@@ -63,7 +67,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 38] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -81,8 +85,12 @@ impl DeviceTool {
         Self::ContainerActionStatus,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
+        Self::ApplicationApplies,
         Self::ApplicationRemoveStatus,
         Self::ApplicationSource,
+        Self::ApplicationBack,
+        Self::ApplicationBackStatus,
+        Self::AdoptedApplyStatus,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
@@ -121,8 +129,12 @@ impl DeviceTool {
             | Self::ContainerActionStatus => containers::definition_of(self),
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
+            | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::definition_of(self),
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus
+            | Self::AdoptedApplyStatus => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList
             | Self::CatalogueShow
@@ -169,8 +181,12 @@ impl DeviceTool {
             | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
+            | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::call(self, hub, arguments).await,
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus
+            | Self::AdoptedApplyStatus => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }
