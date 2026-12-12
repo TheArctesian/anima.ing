@@ -66,11 +66,13 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
       await expect(model).toBeVisible();
       await model.press('Enter');
       const group = page.getByRole('group', { name: 'qwen3 details' });
+      await expect(group.getByText('Compare fit on a machine', { exact: true })).toBeAttached();
       const summary = group.getByText('Model endpoint', { exact: true });
       await expect(summary).toBeAttached();
       expect(setup.lists).toBe(0);
       await summary.press('Enter');
-      const picker = group.getByRole('combobox', { name: 'Machine', exact: true });
+      const panel = summary.locator('..');
+      const picker = panel.getByRole('combobox', { name: 'Machine', exact: true });
       await expect(picker).toBeEnabled();
       expect(endpoints).toEqual([]);
       await picker.selectOption(MACHINES[0].id);
@@ -78,7 +80,6 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
       await expect(group.locator('dd').getByText('ready', { exact: true })).toBeVisible();
       await expect(group.getByText('Aliases for qwen3', { exact: true })).toBeVisible();
       expect(endpoints).toEqual([{ device: MACHINES[0].id, target: ADDRESS }]);
-      const panel = summary.locator('..');
       await panel.evaluate((node) => node.scrollIntoView({ block: 'center' }));
       expect(await panel.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
       await page.evaluate(() => document.fonts.ready);
