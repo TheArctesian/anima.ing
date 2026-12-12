@@ -68,22 +68,7 @@ pub(super) fn table(report: &Plan) -> Table {
             }
         }),
     );
-    if let Some(requirements) = &report.requirements {
-        let ports: Vec<_> = requirements
-            .published_ports
-            .iter()
-            .map(ToString::to_string)
-            .collect();
-        table.pair("Declared published ports", names(&ports));
-        table.pair("Declared volumes", names(&requirements.volumes));
-        table.pair(
-            "Declared bind mounts",
-            requirements.bind_mount_count.to_string(),
-        );
-    } else {
-        table.pair("Recipe requirements", "Unknown · RECIPE_SHAPE");
-    }
-    table.pair("Environment binding names", names(&report.binding_names));
+    declared_requirements(&mut table, report);
     table.pair(
         "Docker published-port overlap",
         report.published_port_overlap.show(port_summary),
@@ -112,6 +97,25 @@ pub(super) fn table(report: &Plan) -> Table {
     );
     table.pair("Scope", report.scope);
     table
+}
+
+fn declared_requirements(table: &mut Table, report: &Plan) {
+    if let Some(requirements) = &report.requirements {
+        let ports: Vec<_> = requirements
+            .published_ports
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        table.pair("Declared published ports", names(&ports));
+        table.pair("Declared volumes", names(&requirements.volumes));
+        table.pair(
+            "Declared bind mounts",
+            requirements.bind_mount_count.to_string(),
+        );
+    } else {
+        table.pair("Recipe requirements", "Unknown · RECIPE_SHAPE");
+    }
+    table.pair("Environment binding names", names(&report.binding_names));
 }
 
 fn names(values: &[String]) -> String {

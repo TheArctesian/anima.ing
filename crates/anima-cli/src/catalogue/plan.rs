@@ -103,8 +103,7 @@ impl<T> Observation<T> {
         }
     }
 
-    fn failed(failure: Failure) -> Self {
-        let code = failure.code();
+    fn failed(code: &'static str) -> Self {
         if matches!(code, "FORBIDDEN" | "UNAUTHENTICATED") {
             Self::Refused {
                 read_at: now(),
@@ -186,7 +185,7 @@ pub(crate) async fn read(hub: &Hub, entry: &str, device: &str) -> Result<Plan, F
 async fn advertised(hub: &Hub, id: &str) -> Observation<bool> {
     match apply::list_targets(hub).await {
         Ok(targets) => Observation::observed(targets.iter().any(|target| target.id == id)),
-        Err(error) => Observation::failed(error),
+        Err(error) => Observation::failed(error.code()),
     }
 }
 
@@ -207,7 +206,7 @@ async fn docker(
     };
     let rows = match hub.run::<CataloguePlanInventory>(variables).await {
         Ok(data) => data.containers,
-        Err(error) => return Observation::failed(error.into()),
+        Err(error) => return Observation::failed(error.code().as_str()),
     };
     let mut overlaps = BTreeSet::new();
     let mut complete = true;
