@@ -97,7 +97,7 @@ async fn h115_keys_without_permission_cannot_discover_or_call_domain_tools() {
         "anima_domain_status",
     ] {
         assert!(!names.iter().any(|name| name == tool));
-        assert_eq!(mcp.call(tool, json!({}))["isError"], true);
+        assert_eq!(mcp.call(tool, json!({})).await["isError"], true);
     }
     mcp.finish().await;
     assert!(
