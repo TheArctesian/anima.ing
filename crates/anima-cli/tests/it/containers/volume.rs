@@ -83,7 +83,7 @@ async fn h105_cli_and_mcp_share_exact_ids_and_report_disagreeing_evidence() {
     let reads: Vec<_> = hub
         .seen()
         .into_iter()
-        .filter(|seen| seen.operation != "Me")
+        .filter(|seen| !matches!(seen.operation.as_str(), "Me" | "KeyPermissions"))
         .collect();
     assert_eq!(reads.len(), 6);
     for read in reads {
