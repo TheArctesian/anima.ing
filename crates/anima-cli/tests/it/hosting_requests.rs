@@ -42,7 +42,7 @@ fn reply_with_receipt(hub: &FakeHub, pending: &Value) {
     hub.answer("HostingStatus", data(json!({ "hostingRequest": finished })));
 }
 
-fn apply(device: &str, state: &str, health: Value) -> Value {
+fn apply(device: &str, state: &str, health: Option<&str>) -> Value {
     data(json!({
         "applicationApply": {
             "id": "queued-job", "applicationId": APPLICATION, "deviceId": device,
@@ -52,13 +52,26 @@ fn apply(device: &str, state: &str, health: Value) -> Value {
     }))
 }
 
+fn assert_install_reads_are_scoped(hub: &FakeHub, expected_reads: usize) {
+    let reads: Vec<_> = hub
+        .seen()
+        .into_iter()
+        .filter(|call| call.operation == "HostingInstallApply")
+        .collect();
+    assert_eq!(reads.len(), expected_reads);
+    for call in reads {
+        assert_eq!(call.variables, json!({ "id": "queued-job" }));
+        assert!(!call.query.contains("reason") && !call.query.contains("log"));
+    }
+}
+
 #[tokio::test]
 async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
     let hub = hub().await;
     reply_with_receipt(&hub, &request());
     hub.answer(
         "HostingInstallApply",
-        apply(DEVICE, "done", json!("unhealthy")),
+        apply(DEVICE, "done", Some("unhealthy")),
     );
 
     let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
@@ -75,16 +88,7 @@ async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
         .await;
     assert_eq!(prepared.code, 0, "{prepared:?}");
     let watched = anima
-        .run(&[
-            "hosting",
-            "watch",
-            REQUEST,
-            "--checks",
-            "2",
-            "--hub",
-            &hub.origin,
-            "--json",
-        ])
+        .run(&["hosting", "watch", REQUEST, "--hub", &hub.origin, "--json"])
         .await;
     assert_eq!(watched.code, 0, "{watched:?}");
     assert_eq!(watched.json()["terminal"], true);
@@ -117,14 +121,7 @@ async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
             .iter()
             .all(|call| call.operation != "ApproveHostingReview")
     );
-    for call in hub
-        .seen()
-        .iter()
-        .filter(|call| call.operation == "HostingInstallApply")
-    {
-        assert_eq!(call.variables, json!({ "id": "queued-job" }));
-        assert!(!call.query.contains("reason") && !call.query.contains("log"));
-    }
+    assert_install_reads_are_scoped(&hub, 2);
 }
 
 #[tokio::test]
@@ -137,9 +134,9 @@ async fn h76_watch_resumes_the_same_read_after_refusal_and_discards_unbound_data
     );
     hub.answer(
         "HostingInstallApply",
-        apply("different-device", "done", json!("healthy")),
+        apply("different-device", "done", Some("healthy")),
     );
-    hub.answer("HostingInstallApply", apply(DEVICE, "failed", Value::Null));
+    hub.answer("HostingInstallApply", apply(DEVICE, "failed", None));
     let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
     let args = [
         "hosting",
@@ -171,6 +168,7 @@ async fn h76_watch_resumes_the_same_read_after_refusal_and_discards_unbound_data
         call.operation.as_str(),
         "HostingStatus" | "HostingInstallApply"
     )));
+    assert_install_reads_are_scoped(&hub, 3);
 }
 
 #[tokio::test]
