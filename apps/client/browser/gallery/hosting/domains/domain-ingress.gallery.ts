@@ -1,16 +1,16 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
 
 const ZONE_ID = '193f1cef-4f9e-4dbf-9f3a-698c57d8a92b';
 const PROPOSAL_ID = '7b764a2e-acd7-4cf1-bd6b-b94be3923420';
 const DOMAIN = `/hosting/routes/domain/${ZONE_ID}`;
 const REVIEW = `${DOMAIN}/ingress/${PROPOSAL_ID}`;
 const DIGEST = '1'.repeat(64);
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/hosting/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/hosting/', import.meta.url));
 
 async function ingressFixture(context: BrowserContext): Promise<() => void> {
   const hub = await installSyntheticHub(context);

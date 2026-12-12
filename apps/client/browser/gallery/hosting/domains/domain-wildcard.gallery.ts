@@ -1,14 +1,14 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type BrowserContext } from '@playwright/test';
-import { HUB_ORIGIN } from '../../synthetic/access';
-import { installSyntheticHub } from '../../synthetic/synthetic-hub';
-import { HEIGHT, MODES, storedSettings } from '../shots';
+import { HUB_ORIGIN } from '../../../synthetic/access';
+import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../../shots';
 
 const CONNECTION = '193f1cef-4f9e-4dbf-9f3a-698c57d8a92b';
 const INGRESS = `/hosting/routes/domain/${CONNECTION}/ingress`;
 const REVIEW = `${INGRESS}/preview`;
-const FOLDER = fileURLToPath(new URL('../../../gallery-shots/hosting/', import.meta.url));
+const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/hosting/', import.meta.url));
 
 async function manualFixture(context: BrowserContext): Promise<() => void> {
   const hub = await installSyntheticHub(context);
