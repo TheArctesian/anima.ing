@@ -8,6 +8,7 @@ use daemon_core::{
     hardware::Hardware,
     inventory::Inventory,
     readings::Drive,
+    wire::ContainerUsageBatch,
     wire::{
         RefusalCode, SessionReferences, SessionReferencesReceipt, SignIns, SignInsReceipt,
         ThreadSummaries, ThreadSummariesReceipt, TokenHash,
@@ -54,6 +55,7 @@ pub(super) struct Push<'a> {
     pub(super) distribution: Option<&'a Distribution>,
     /// `None`: the hardware values are unchanged; `Some`: they replace the stored ones (CAP-032).
     pub(super) hardware: Option<&'a Hardware>,
+    pub(super) containers: Option<&'a ContainerUsageBatch>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
     pub(super) daemon_version: Option<&'a str>,
     /// `None`: nothing new; `Some`: its state and session days are stored (R-135, AIS-020).
@@ -159,6 +161,9 @@ async fn write_announcements(
         metrics_store::write_batteries(&mut *tx, push.device, batteries, now).await?;
     }
     let changed = write_machine(tx, push, now).await?;
+    if let Some(sample) = push.containers {
+        metrics_store::container_usage::write(tx, push.device, sample, now).await?;
+    }
     if let Some(usage) = push.agent_usage {
         agent_usage::record(&mut *tx, push.device, usage, now).await?;
     }
