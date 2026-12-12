@@ -11530,3 +11530,20 @@ Use Anima Nightly and a disposable Hub with a designated pending route.
 3. Verify a read key can inspect the saved observation and still receives
    a refusal for the direct check mutation. Confirm that the agent read
    leaves the existing check timestamp unchanged.
+
+## HT-NEW-h110reviewkinds — Review redirects and streams in Nightly (H110)
+
+Status: Open. Related: H110 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly with an authorized disposable Hub and a fixture application
+with recorded TCP and UDP ports. Stop at the review screen for each case.
+
+1. Review a redirect. Compare its name, audience, exact application and
+   machine, and fixed HTTPS destination. Go back, replace the destination,
+   and confirm the next review shows the new value.
+2. Review TCP and UDP streams. Compare both ports, selected protocol and
+   audience. Verify UDP mentions a direct network path and a hosted Hub
+   offers no stream kind.
+3. On an existing test route, compare the CLI and MCP exact-ID transport
+   guidance and saved DNS state. The review and diagnosis do not change
+   route inventory or run DNS checks.
