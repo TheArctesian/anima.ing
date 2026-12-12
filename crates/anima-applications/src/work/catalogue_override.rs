@@ -10,6 +10,8 @@ use std::{
 
 use sha2::{Digest as _, Sha256};
 
+use super::apply::Files;
+
 mod files;
 
 #[cfg(test)]
@@ -68,11 +70,6 @@ pub struct Generation {
 
 pub struct Inventory {
     pub generation: Generation,
-    /// The provider proved the complete Linux system Docker and network-policy profile.
-    pub profile_verified: bool,
-    pub managed: bool,
-    /// False also covers an ambiguous IPv6, proxy or alternate namespace reading.
-    pub complete: bool,
     pub project_absent: bool,
     /// Include overlapping wildcard, applicable dual-stack, and other allocations.
     pub conflicting_ports: BTreeSet<u16>,
@@ -92,7 +89,7 @@ pub struct Inspected {
     pub volumes_absent: bool,
     pub never_started: bool,
     /// Verified network identity, policy and attachments for every candidate container.
-    pub network_verified: bool,
+    pub verified_network: Option<String>,
     /// Complete socket/allocation read excluding only these exact candidate IDs.
     pub bindings_uncontested: bool,
     pub images: Vec<Image>,
@@ -127,7 +124,8 @@ pub trait DisposableProvider {
     /// Read one coherent, complete snapshot without changing resources.
     ///
     /// # Errors
-    /// The full local profile and inventory could not be determined before the deadline.
+    /// Refuse an unsupported Linux Docker profile, management off, or incomplete inventory
+    /// (including ambiguous IPv6, proxy or alternate namespace readings).
     fn observe(&mut self, target: &Target, deadline: Instant) -> Result<Inventory, Refusal>;
 
     /// Durably record ownership of the exact attempt before any engine effect.
@@ -187,8 +185,7 @@ impl Admission {
         &mut self,
         provider: &mut impl DisposableProvider,
         target: Target,
-        admission_id: [u8; 16],
-        started: Instant,
+        (admission_id, started): ([u8; 16], Instant),
     ) -> Result<(), Refusal> {
         self.proof = None;
         let snapshot = provider.observe(&target, started + PROBE_LIMIT)?;
@@ -212,8 +209,7 @@ impl Admission {
     pub fn apply(
         &mut self,
         provider: &mut impl DisposableProvider,
-        approved: &Approved,
-        files: (&[u8], Option<&[u8]>),
+        (approved, files): (&Approved, Files<'_>),
         (attempt, lease_end): ([u8; 16], Instant),
     ) -> Result<(), Refusal> {
         let proof = self
@@ -229,7 +225,7 @@ impl Admission {
         if attempt == [0; 16] || attempt == approved.admission_id {
             return Err(Refusal::OutcomeUnconfirmed);
         }
-        files::checked(approved, files)?;
+        files::checked(approved, (files.compose, files.environment))?;
         let deadline = proof.expires.min(lease_end);
         let generation = proof.generation.clone();
         validate_again(provider, &approved.target, &generation, deadline)?;
@@ -266,15 +262,6 @@ fn validate_again(
 }
 
 fn validate(inventory: &Inventory, target: &Target) -> Result<(), Refusal> {
-    if !inventory.profile_verified {
-        return Err(Refusal::UnsupportedMachine);
-    }
-    if !inventory.managed {
-        return Err(Refusal::ManagementDisabled);
-    }
-    if !inventory.complete {
-        return Err(Refusal::InventoryIncomplete);
-    }
     if !inventory.project_absent {
         return Err(Refusal::ProjectExists);
     }
@@ -307,7 +294,7 @@ fn verify(
         || inspected.application != approved.target.application
         || !inspected.volumes_absent
         || !inspected.never_started
-        || !inspected.network_verified
+        || inspected.verified_network.as_deref() != Some(created.network_id.as_str())
         || !inspected.bindings_uncontested
         || inspected.images != approved.images
         || inspected.complete_ports != approved.target.ports

@@ -64,9 +64,6 @@ impl DisposableProvider for Engine {
         }
         Ok(Inventory {
             generation,
-            profile_verified: true,
-            managed: true,
-            complete: true,
             project_absent: true,
             conflicting_ports: if (changed && self.change == Change::Collision)
                 || (self.observed_count > 2 && self.change == Change::LateCollision)
@@ -119,7 +116,7 @@ impl DisposableProvider for Engine {
             application: APPLICATION.to_owned(),
             volumes_absent: self.change != Change::Mount,
             never_started: self.change != Change::AlreadyRunning,
-            network_verified: true,
+            verified_network: Some(ids.network_id.clone()),
             bindings_uncontested: self.change != Change::ConflictingStart,
             images: images(),
             complete_ports: ports,

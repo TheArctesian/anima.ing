@@ -3,6 +3,13 @@ mod fixture;
 use super::*;
 use fixture::{ADMISSION, ATTEMPT, Change, Engine, approved, compose, created, target};
 
+fn files<'a>(compose: &'a str, environment: &'a [u8]) -> Files<'a> {
+    Files {
+        compose: compose.as_bytes(),
+        environment: Some(environment),
+    }
+}
+
 #[test]
 fn h75_disposable_launch_checks_the_final_file_and_starts_exactly_once() {
     let mut proof = Admission::default();
@@ -12,14 +19,13 @@ fn h75_disposable_launch_checks_the_final_file_and_starts_exactly_once() {
     let approval = approved(&compose, env);
     let started = Instant::now();
     proof
-        .check(&mut engine, target(), ADMISSION, started)
+        .check(&mut engine, target(), (ADMISSION, started))
         .unwrap();
     let lease = started + Duration::from_secs(90);
     proof
         .apply(
             &mut engine,
-            &approval,
-            (compose.as_bytes(), Some(env)),
+            (&approval, files(&compose, env)),
             (ATTEMPT, lease),
         )
         .unwrap();
@@ -38,8 +44,7 @@ fn h75_disposable_launch_checks_the_final_file_and_starts_exactly_once() {
     assert_eq!(engine.started_ids, created().containers);
     let retry = proof.apply(
         &mut engine,
-        &approval,
-        (compose.as_bytes(), Some(env)),
+        (&approval, files(&compose, env)),
         (ATTEMPT, lease),
     );
     assert_eq!(retry, Err(Refusal::CheckExpired));
@@ -96,13 +101,12 @@ fn h75_disposable_launch_does_not_start_on_unconfirmed_identity_or_retry_ambiguo
         let mut engine = Engine::with(change);
         let started = Instant::now();
         proof
-            .check(&mut engine, target(), ADMISSION, started)
+            .check(&mut engine, target(), (ADMISSION, started))
             .unwrap();
         let lease = started + Duration::from_secs(90);
         let result = proof.apply(
             &mut engine,
-            &approval,
-            (compose.as_bytes(), Some(env)),
+            (&approval, files(&compose, env)),
             (ATTEMPT, lease),
         );
         assert_eq!(result, Err(refusal), "{change:?}");
@@ -112,8 +116,7 @@ fn h75_disposable_launch_does_not_start_on_unconfirmed_identity_or_retry_ambiguo
             let steps = engine.trace.len();
             let retry = proof.apply(
                 &mut engine,
-                &approval,
-                (compose.as_bytes(), Some(env)),
+                (&approval, files(&compose, env)),
                 (ATTEMPT, lease),
             );
             assert_eq!(retry, Err(Refusal::CheckExpired));
@@ -131,13 +134,12 @@ fn h75_disposable_recheck_refuses_changed_files_and_stale_probe() {
     let env = b"CARD_DEBUG=true\n";
     let approval = approved(&compose, env);
     proof
-        .check(&mut engine, target(), ADMISSION, start)
+        .check(&mut engine, target(), (ADMISSION, start))
         .unwrap();
     assert_eq!(
         proof.apply(
             &mut engine,
-            &approval,
-            (compose.as_bytes(), Some(b"CARD_DEBUG=false\n")),
+            (&approval, files(&compose, b"CARD_DEBUG=false\n")),
             (ATTEMPT, start + WINDOW)
         ),
         Err(Refusal::FileMismatch)
@@ -146,8 +148,7 @@ fn h75_disposable_recheck_refuses_changed_files_and_stale_probe() {
     assert_eq!(
         proof.apply(
             &mut engine,
-            &approval,
-            (compose.as_bytes(), Some(env)),
+            (&approval, files(&compose, env)),
             (ATTEMPT, start + WINDOW)
         ),
         Err(Refusal::CheckExpired)
