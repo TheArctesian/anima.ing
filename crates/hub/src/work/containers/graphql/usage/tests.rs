@@ -89,15 +89,18 @@ async fn hosting_use_joins_exact_inventory_through_the_receipt_deadline(pool: Pg
     assert_eq!(observed, sample);
     assert_eq!(observation[1], absent[1]);
 
-    sqlx::query(
-        "UPDATE metrics.container_usage SET received_at = received_at - interval '1 microsecond'
-         WHERE device_id = $1",
-    )
-    .bind(selected)
-    .execute(&pool)
-    .await
-    .unwrap();
-    assert_eq!(read().await, absent);
+    for off_clock in [
+        received - TimeDelta::microseconds(1),
+        now() + TimeDelta::microseconds(1),
+    ] {
+        sqlx::query("UPDATE metrics.container_usage SET received_at = $2 WHERE device_id = $1")
+            .bind(selected)
+            .bind(off_clock)
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(read().await, absent);
+    }
 }
 
 fn item(id: &str, memory: u32) -> Value {

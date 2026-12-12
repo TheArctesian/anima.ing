@@ -8798,8 +8798,8 @@ A newer empty sample replaces the previous set. Device deletion cascades to the 
 
 For the existing authenticated K1 container inventory, the Hub joins the current observation to rows already
 returned for that device by exact full container ID. The Hub receipt time makes it current through 90 seconds
-after receipt. An expired observation, a missing observation, and an inventory row without a matching reading
-each give null for `Container.use`. The published `at` remains the daemon's sample time. This change adds no
+after receipt. The Hub treats a saved receipt time in its apparent future as unavailable. An expired or missing
+observation and an inventory row without a matching reading each give null for `Container.use`. The published `at` remains the daemon's sample time. This change adds no
 history, K1 root, log access, provider operation, or K10 permission.
 
 ## R-829 — Paid hubs start as containers, and Cloudflare sends the automated emails (OD-OFR37, OD-OFR47)

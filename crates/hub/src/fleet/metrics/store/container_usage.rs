@@ -40,10 +40,11 @@ pub(crate) async fn current(
 ) -> Result<Option<ContainerUsageBatch>, Error> {
     let row: Option<(DateTime<Utc>, Json<Vec<ContainerUsage>>)> = sqlx::query_as(
         "SELECT sample_at, items FROM metrics.container_usage
-         WHERE device_id = $1 AND received_at >= $2",
+         WHERE device_id = $1 AND received_at BETWEEN $2 AND $3",
     )
     .bind(device)
     .bind(now - CURRENT_FOR)
+    .bind(now)
     .fetch_optional(db)
     .await?;
     Ok(row.map(|(at, Json(items))| ContainerUsageBatch { at, items }))
