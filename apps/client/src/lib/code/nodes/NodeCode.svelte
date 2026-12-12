@@ -24,7 +24,7 @@
   import '../kit/code.css';
   import './nodes.css';
 
-  const { onlocal, returnLabel = 'Code on this computer', startOn = '' }: { onlocal?: () => void; returnLabel?: string; /** The device to show first, from the node chooser of a new thread (TH182). */ startOn?: string } = $props();
+  const { oncreatehere, onlocal, returnLabel = 'Code on this computer', startOn = '' }: { oncreatehere?: (() => void) | undefined; onlocal?: () => void; returnLabel?: string; /** The device to show first, from the node chooser of a new thread (TH182). */ startOn?: string } = $props();
   const hub = useHub();
   const api = nodeCodeApi(hub);
   const transcriptApi = mobileCodeApi(hub);
@@ -164,7 +164,7 @@
       <label>Workspace<select bind:value={chosen} onchange={() => (requestedWorkspace = '')} disabled={choices.length === 0}><option value="" disabled>Choose a workspace</option>{#each choices as row (row.workspace)}<option value={row.workspace}>Workspace {row.workspace.slice(0,8)}</option>{/each}</select></label>
       {#if device}{#key device}
         <MobileInventory {hub} {device} />
-        <Workspaces {api} {device} origin={hub.address.origin} {storage} devices={machines} preferred={requestedWorkspace} {selectedPreview}
+        <Workspaces {oncreatehere} {api} {device} origin={hub.address.origin} {storage} devices={machines} preferred={requestedWorkspace} {selectedPreview}
           onuse={(id) => { if (id !== chosen) { chosen = ''; requestedWorkspace = id; void refresh(); } }}
           onmoved={followMove} />
       {/key}{/if}

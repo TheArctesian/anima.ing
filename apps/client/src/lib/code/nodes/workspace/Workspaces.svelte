@@ -14,7 +14,8 @@
   import type { PreviewSelection } from '../preview/grants';
   import './workspace.css';
 
-  const { api, device, origin, storage, devices = [], preferred = '', selectedPreview, onuse, onmoved }: {
+  const { oncreatehere, api, device, origin, storage, devices = [], preferred = '', selectedPreview, onuse, onmoved }: {
+    oncreatehere?: (() => void) | undefined;
     api: NodeCodeApi; device: string; origin: string; storage: Storage | null;
     devices?: { id: string; name: string }[]; preferred?: string;
     selectedPreview?: PreviewSelection | null;
@@ -24,7 +25,7 @@
   let held = $state<Intent | null>(untrack(() => readIntent(storage, key, device)));
   let rows = $state<Row[]>([]);
   let retainedSources = $state<RetainedSource[]>([]);
-  let available = $state(false);
+  let available = $state<boolean | null>(null);
   let privateCheckout = $state(false);
   let capacity = $state<Capacity | null>(null);
   let busy = $state(false);
@@ -174,11 +175,17 @@
 
 <details class="workspace-panel" open={Boolean(preferred)}>
   <summary><CodeIcon name="folder-tree" />Manage workspaces</summary>
-  <div class="workspace-heading"><span class="node-muted">{available ? 'Node connected' : 'Workspace owner unavailable'}</span>
+  <div class="workspace-heading"><span class="node-muted">{available === null ? 'Checking workspaces…' : available ? 'Node connected' : 'Managed workspaces unavailable'}</span>
     <Tooltip text="New workspace"><IconButton label="New workspace" icon="plus" disabled={busy || !available || held !== null} onclick={() => { creating = !creating; stopping = null; removing = null; }} /></Tooltip>
     <Tooltip text="Refresh workspaces"><IconButton label="Refresh workspaces" icon="refresh-cw" disabled={busy} onclick={() => void refresh()} /></Tooltip>
   </div>
-  {#if creating}
+  {#if available === false && held === null}
+    <p class="node-muted">Choose a node with a connected workspace service or refresh after it reconnects.</p>
+    {#if oncreatehere}
+      <button {@attach press()} type="button" class="node-secondary" onclick={oncreatehere}>New project on this computer</button>
+    {/if}
+  {/if}
+  {#if creating && available}
     <form transition:fade class="workspace-fields" onsubmit={(event) => { event.preventDefault(); prepare(); }}>
       <label>Storage limit<select bind:value={storageGiB}><option value={1}>1 GiB</option><option value={2}>2 GiB</option><option value={4}>4 GiB</option><option value={8}>8 GiB</option><option value={16}>16 GiB</option><option value={32}>32 GiB</option><option value={64}>64 GiB</option></select></label>
       <WorkspaceSource {api} {privateCheckout} bind:draft />

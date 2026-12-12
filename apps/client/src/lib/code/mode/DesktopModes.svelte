@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import type { ThreadsStore } from '$lib/agent-threads/store.svelte';
   import { isMac } from '$lib/platform/mac';
   import EmptyState from '$lib/states/EmptyState.svelte';
@@ -11,12 +11,12 @@
   import PlainChat from './plain/PlainChat.svelte';
   import { saveWindowMode, windowMode, type CodeMode } from './preference';
 
-  const { store, onnodes }: { store: ThreadsStore; onnodes: () => void } = $props();
+  const { store, onnodes, localProject = false }: { localProject?: boolean; store: ThreadsStore; onnodes: () => void } = $props();
   const mac = isMac(navigator.userAgent);
   const supported = mac || /\bLinux\b/.test(navigator.userAgent);
   const chord = parseChord(MODE_SHORTCUT);
   const shortcut = chord === null ? '' : chordText(chord, mac);
-  const initialMode = windowMode();
+  const initialMode = untrack(() => localProject ? 'code' : windowMode());
   let mode = $state<CodeMode>(initialMode);
   let chatOpened = $state(initialMode === 'chat');
   let control: HTMLDivElement;
@@ -55,7 +55,7 @@
     </Tooltip>
   </div>
   <div class:inactive={mode === 'chat'} inert={mode === 'chat'} aria-hidden={mode === 'chat'}>
-    <CodePage {store} {onnodes} active={mode === 'code'} onModeSwitch={toggle} />
+    <CodePage {localProject} {store} {onnodes} active={mode === 'code'} onModeSwitch={toggle} />
   </div>
   {#if chatOpened}
     <section class="chat" aria-label="Chat" hidden={mode !== 'chat'}>

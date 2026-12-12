@@ -14,7 +14,7 @@
   import ProjectForm from '../add-project/ProjectForm.svelte';
   import type { LocalProject } from '$lib/agent-threads/projects/projects';
   import AddProject from '../add-project/AddProject.svelte';
-  import { startFolder, type ProjectFormSource } from '../add-project/sources';
+  import { startFolder } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
   import { accountWords, type ThreadDraft } from './thread-draft.svelte';
 
@@ -35,7 +35,6 @@
   let models = $state<DraftModels>(MODELS_WAITING);
   /** A folder the person added from the picker, listed until a thread of it is. */
   let added = $state<string | null>(null);
-  let projectForm = $state<ProjectFormSource | null>(null);
   let registered = $state<readonly LocalProject[]>([]);
   let projectProblem = $state<string | null>(null);
   let projectAsk = 0;
@@ -67,12 +66,14 @@
 
   $effect(() => {
     untrack(loadModels);
-    untrack(loadProjects);
   });
 
   // The account profiles (R-784): a draft whose runner cannot list them offers no choice, and its start uses the default.
   $effect(() => {
     const target = draft;
+    // Code can replace the draft without remounting this component.
+    added = null;
+    untrack(loadProjects);
     untrack(() => {
       void live.call({ call: 'profiles' }).then((answer) => {
         if (answer.ok && answer.outcome.outcome === 'profiles') target.profiles = answer.outcome.profiles;
@@ -94,7 +95,7 @@
     projectAsk += 1;
     registered = projects;
     projectProblem = null;
-    projectForm = null;
+    draft.projectForm = null;
     choose(folder);
   }
 
@@ -137,6 +138,7 @@
         {:else}
           <button type="button" class="quiet" onclick={() => draft.withoutProject()}>or start without a project</button>
         {/if}
+        <button type="button" class="quiet" onclick={() => draft.newProject()}>New project</button>
       </p>
       {#if draft.accounts.length > 0}
         <!-- A program with more than its usual folder: the person chooses the account of the thread (R-784). -->
@@ -166,8 +168,8 @@
   </div>
 </div>
 
-<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} onForm={(source) => { projectForm = source; }} />
-{#if projectForm !== null}<ProjectForm source={projectForm} start={startFolder(known)} call={(action) => live.call(action)} onClose={() => { projectForm = null; }} onCreated={created} />{/if}
+<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} onForm={(source) => { draft.projectForm = source; }} />
+{#if draft.projectForm !== null}<ProjectForm source={draft.projectForm} start={startFolder(known)} call={(action) => live.call(action)} onClose={() => { draft.projectForm = null; }} onCreated={created} />{/if}
 
 <style>
   /* The composer in the middle of the canvas, low when the window is short (T3: items-center, items-end under 34rem). */
@@ -229,6 +231,8 @@
   }
 
   .sub {
+    gap: var(--space-3);
+    flex-wrap: wrap;
     display: flex;
     justify-content: center;
     min-block-size: var(--space-6);

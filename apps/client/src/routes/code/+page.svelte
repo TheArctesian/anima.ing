@@ -43,10 +43,19 @@
   provideNodes(nodesRead(hub, () => thisComputerDevice.id));
   provideBots(new BotsState(botsApi(hub)));
   provideSessions(new SessionsState(sessionsApi(hub)));
+  let localProject = $state(false);
+  function showNodes(): void {
+    localProject = false;
+    remote = true;
+  }
+  function createHere(): void {
+    localProject = true;
+    remote = false;
+  }
   let remote = $state(!here && !mobile);
   /** The node that the start question chose; the node view opens on it (TH182). */
   let startOn = $state('');
-  provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; remote = true; } });
+  provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; showNodes(); } });
   let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
 </script>
@@ -54,12 +63,12 @@
 <svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
-  <NodeCode {startOn} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
+  <NodeCode {startOn} oncreatehere={here && store.live !== null && store.live.linked !== false ? createHere : undefined} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
 {:else if here}
   {#if chatEnabled}
-    <DesktopModes {store} onnodes={() => (remote = true)} />
+    <DesktopModes {store} {localProject} onnodes={showNodes} />
   {:else}
-    <CodePage {store} onnodes={() => (remote = true)} />
+    <CodePage {store} {localProject} onnodes={showNodes} />
   {/if}
 {:else if phone}
   <MobileCode onnodes={() => (remote = true)} />
