@@ -7640,6 +7640,11 @@ installed daemon of the operator; set `ANIMA_DAEMON_HOME` to a new test folder.
    Expected: each row says Removing, then goes; the folders of each copy in `copies/` and `partial/` are gone, and the
    download process has ended (`pgrep -f __model-pull` gives nothing).
 
+H97 adds a separate copy detail in Nightly. Use a test Hub with two synthetic copies of one variant on different
+machines. Open both rows and check the selected machine, copy ID, file count, reported integrity and transfer state.
+Open Remove on one row and cancel. The dialog names that machine and variant and both copies stay listed. On a disposable
+test Hub, `anima model remove` asks for confirmation and `anima_model_remove` takes the exact reviewed copy ID.
+
 ### HT-217: the fit of each variant on each machine, and the Library of Hosting > Models
 
 Result: Closed by the operator on 2026-12-10, with no run recorded (chat, 2026-12-10).

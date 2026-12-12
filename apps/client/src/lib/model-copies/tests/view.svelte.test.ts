@@ -90,3 +90,30 @@ it('PULL-012: each found model says where it is, a GGUF model has Use, and Use a
   expect(calls.uses).toEqual([['m-pop', 'a'.repeat(64)]]);
   expect(text('tbody th[scope="row"]')).toEqual(['Qwen/Qwen3-8B/model.safetensors Hugging Face · SAFETENSORS · 1 file · 5.0 GiB']);
 });
+
+it('H97: details follow one copy and removal waits for its separate confirmation', async () => {
+  await open();
+  const nas = document.querySelector<HTMLButtonElement>('button[aria-label="Details for qwen3:8b-q4_k_m on nas"]');
+  const pop = document.querySelector<HTMLButtonElement>('button[aria-label="Details for qwen3:8b-q4_k_m on pop-os"]');
+  if (nas === null || pop === null) throw new Error('The same variant appears on two machines');
+
+  pop.click();
+  flushSync();
+  expect(pop.getAttribute('aria-expanded')).toBe('true');
+  expect(text('tr.detail')).toEqual([expect.stringContaining('c-pop-qwen')]);
+  expect(text('tr.detail')[0]).toContain('2.0 GiB of 5.0 GiB');
+
+  nas.click();
+  flushSync();
+  expect(pop.getAttribute('aria-expanded')).toBe('false');
+  expect(text('tr.detail')).toEqual([expect.stringContaining('c-nas-qwen')]);
+  expect(text('tr.detail')[0]).toContain('A file did not match its SHA-256 value.');
+  expect(text('tr.detail')[0]).not.toContain('Transferred');
+  expect(calls.removals).toEqual([]);
+
+  document.querySelector<HTMLButtonElement>('button[aria-label="Remove qwen3:8b-q4_k_m from nas"]')?.click();
+  flushSync();
+  const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
+  expect(dialog?.textContent).toContain('Remove qwen3:8b-q4_k_m from nas?');
+  expect(calls.removals).toEqual([]);
+});
