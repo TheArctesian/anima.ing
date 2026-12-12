@@ -7,6 +7,9 @@
 | Method | Six public first-person descriptions, selected for concrete workflows. This sample measures no market share. No services were installed. |
 | Baseline | Anima catalogue at `2925c3d32`. Recipe presence alone proves neither installation nor integration. |
 
+The [research council](#research-council) ranks twelve additional ideas. It uses a wider set of first-person reports and a community survey.
+The six setups and the original shortlist below remain a separate sample.
+
 ## Six published setups
 
 | Operator | What runs together | Implication for Anima |
@@ -54,3 +57,78 @@ A meaningful acceptance test follows one file from transfer to import to playbac
 | [Raycast development](https://developers.raycast.com/basics/create-your-first-extension) | Templates and a local preview shorten the path to the first command. | Test the same grant checks in preview and installation. |
 | [Nextcloud external apps](https://docs.nextcloud.com/server/stable/developer_manual/exapp_development/faq/GpuSupport.html) and [Open WebUI providers](https://docs.openwebui.com/getting-started/quick-start/connect-a-provider/) | A service can need a GPU or access a separately configured model. | Distinguish direct hardware access from permission to call a model. |
 | [SkyPilot CLI](https://docs.skypilot.co/en/v0.10.2/reference/cli.html) | Preview a launch and report estimated usage costs. | Separate one-time setup from ongoing charges. An idle rented node can outlive its extension. |
+
+## Research council
+
+**11 December 2026.** The question was which new jobs people already do with self-hosted software that Anima could make easier.
+Three reviewers examined household setups, work and creative tools, and package maintenance.
+The final ranking combines their reports with a review of social events, music, offline libraries, survey data and Anima's current code.
+It recommends experiments only. We read published accounts and did not run the services.
+
+**How to read the order.** Prefer a repeated need, a clear benefit from combining Anima features and a useful first test with little new infrastructure.
+A high position reflects product fit. It does not predict the number of users.
+The first three choices each have multiple independent examples. The first two can start privately with existing data.
+Gatherings has a strong fit with People, but the evidence comes from weddings. Test whether the same work recurs for smaller events.
+
+### Twelve new ideas
+
+| Rank | Idea and form | What people already do | First useful test in Anima |
+| --- | --- | --- | --- |
+| 1 | **Trips** · Native view in History and Map | [A Prague trip diary](https://www.androidauthority.com/self-hosted-travel-app-3572353/) uses AdventureLog. [Harriet Harrison](https://hharrison.uk/blog/unraid-compose-adventurelog) runs it on Unraid. [Emphyrio](https://emphyrio.io/whats-in-my-homelab-a-complete-hardware-services-tour/) syncs location history to Dawarich at home. | Select a weekend, confirm stops and attach a note. Open selected photos in Immich. Keep planned stops and observed visits distinct. |
+| 2 | **Belongings** · Homebox connection | [Jean-Charles Noirot Ferrand](https://jcnf.me/posts/my_homelab_setup.html) tracks appliances and PC parts. [Victor Da Luz](https://vdaluz.com/blog/deploying-homebox-home-inventory-in-the-homelab) describes a gap between printing labels and looking up an item by scan. | Find a spare drive by room and shelf. Link it to the machine that uses it and schedule a warranty reminder. Verify lookup on the installed version before offering scanning. |
+| 3 | **Gatherings** · Private app using People and Messages | [Aaron Jordan](https://aaronjordan.me/) built a guest site with RSVPs. [Aquiles Carattino](https://notes.aquiles.me/my_wedding_website) managed multilingual invitations, plus-ones and guest responses. | Choose a few people for dinner, draft individual invitations and record replies. Show who still needs a follow-up. Keep the guest list private. |
+| 4 | **Meeting follow-ups** · Native action with optional transcription | [David Curlewis](https://curlewis.co.nz/posts/i-built-a-thing-to-transcribe-my-meetings/) combines a recording, local Whisper and timestamps to extract actions. | Start with a permitted transcript. Review one suggested action at its timestamp and save it to Reminders. Offer a separate handoff to Code for a technical task. |
+| 5 | **Repository mirrors** · Projects connection | [Jan-Piet Mens](https://jpmens.net/2019/04/15/i-mirror-my-github-repositories-to-gitea/) mirrors repositories into Gitea or Forgejo. [Igor Kulman](https://blog.kulman.sk/self-hosted-gitea-backup/) keeps copies in Gitea. | Compare default branch commits, show the last successful pull and open a disposable checkout in Code with the upstream offline. Flag missing large files. A mirror can propagate a deletion. |
+| 6 | **Listening history** · Library and History connection | [Zblesk](https://blog.zblesk.net/adding-stats-to-my-music-stack/) combines Navidrome and Maloja through a listening event collector. [CHHS](https://chhs1.github.io/blog/2026/01/22/self-hosted-discovery-playlists.html) uses ListenBrainz for discovery playlists. | Open a day in History and replay a track in its original player. Deduplicate the same play across feeds. Keep sending listening data to external services optional. |
+| 7 | **Publish from Writing** · Private app template | [Josh Noll](https://joshrnoll.com/automating-my-notes-with-gitea-actions/) selects Obsidian notes for publication with Hugo and Gitea Actions. | Export one saved revision as Markdown and open a private Hosting preview. Prove a linked private note and its attachments stay out. Ask separately before publication. |
+| 8 | **Offline reference library** · Kiwix package | [An operator at It's FOSS](https://itsfoss.com/self-host-web-archives-kiwix/) put wiki archives on a Raspberry Pi. [Digitaal Noodpakket](https://github.com/a-almaleeh/digitaal-noodpakket) combines offline references and maps. | Choose an archive that fits on a device. Open it from a second device on the same LAN with the internet disconnected. Show the edition and the space needed to update it. |
+| 9 | **Garage** · LubeLogger connection | [Kittsteiner](https://kittsteiner.blog/self-hosting/) records vehicle work. [Scott Wheeler](https://scott-wheeler.com/blog/building-and-organizing-my-homelab/) runs LubeLogger in an LXC container. | Show a repair, receipt and next service reminder. Leave mileage-based estimates unknown until a current reading arrives. Check for duplicate reminders. |
+| 10 | **Game Worlds** · Hosting bundle | [RealFin](https://realfin.dev/blog/valheim-dedicated-server-docker/) updates a Valheim world only when idle. [Will Ho](https://ikarus.sg/valheim-server-rock-pi-x/) backs up during play and reports status to friends. | Start with a reachable server. Verify a player can join, defer an update during play and restore a saved world to a separate instance. |
+| 11 | **Kitchen display** · Private app template | [Billington Works](https://billingtonworks.com/work/family-hub) combines a calendar, chores and Home Assistant on a wall display. | Preview a selected calendar and chores with sample records. Test a revocable read-only display session that cannot open private messages or the full operator account. |
+| 12 | **Page changes** · Projects action | [A small VPS setup](https://www.htgsd.com/information-technology/cloud/self-hosting-changedetection-io-on-a-tiny-vps-digitalocean-512mb/) runs changedetection.io with push alerts. | Link a watched release notice to a project. Show one relevant change, ignore a cosmetic edit and suppress repeat alerts. Keep uptime and image updates in their existing tools. |
+
+### Three experiments to run first
+
+1. **Trips tests a native app.** Use a day that crosses midnight, a location gap and a photo with no location.
+   Anima already [ingests Dawarich points](../../../crates/hub/src/engine/locations/dawarich.rs). The proposed view still needs History and Map.
+   [Dawarich already displays Immich photos](https://dawarich.app/integrations/). The additional value is a reviewed trip linked to notes, people and events.
+   Start without a new server. A missing fix stays unknown under MAP-002. Revoke photo access and check that only the photo links disappear.
+2. **Belongings tests an independent service.** Connect one existing Homebox instance with read access and select one inventory record.
+   Keep purchase details in Homebox. Store the link to Devices separately from Anima's hardware inventory.
+   Change a location at the source. Check that the link survives the move and disconnect leaves the original record intact.
+3. **Gatherings tests a custom app.** Prototype a private event using the [proposed author tools](../../plans/extensions-plan.md#35-extensions-page).
+   Use sample contacts from two networks. Verify each draft names its recipient and sending account. Start with manual RSVP updates.
+   No sending, guest-facing route or automatic reading of private conversations is needed to test the idea.
+   Compare the follow-up list with the conversation history after an event. A message alone is not an acceptance.
+
+### Checks against wider use
+
+The [2026 selfh.st survey](https://selfh.st/survey/2026-results/) received 6,221 completed responses.
+Counts below come from the [published chart data](https://r2.selfh.st/surveys/annual/2026.json), under Software.
+Respondents selected themselves. Categories can overlap. Platform use does not establish demand for an Anima integration.
+
+| Survey question | Responses | Implication for the ranking |
+| --- | --- | --- |
+| File Storage and Syncing | Network protocols 2,745, Nextcloud 1,682, Syncthing 1,614 | Give an existing share a place in the Drive design. [One phone scanner setup](https://lemmy.digitalfall.net/post/4282273) feeds Paperless via Syncthing. Test this as a Document Inbox input. Avoid tying personal files to the shared project folder of AXT-056. |
+| Git | Forgejo 1,686, Gitea 1,057 | Check both providers for mirrors. The [Gitea catalogue entry](../../../crates/catalogue/entries/gitea/entry.json) is a starting point for a lab test. |
+| Media Streaming | Navidrome 1,593, Audiobookshelf 1,518 | Offer separate music and audiobook inputs in Library. Playback does not require the full Arr bundle. |
+| Game Servers | 2,035 of 6,221 respondents host games. Of those, 1,572 selected Minecraft and 350 selected Valheim. | The two Valheim reports explain operations. Compare Minecraft for reach. Network support and saved-world recovery put this behind simpler connections. |
+
+### What could change the order
+
+- **Meetings** moves up if the [Models plan](../../plans/compute-plan.md#7-model-selection-for-a-job) has a permitted speech route on the target device. A capability label alone cannot transcribe a recording.
+- **Publishing** can start with WRT-005 and WRT-007. Code can edit a theme in its own workspace. Hosting can serve a preview after a build. Never write into the original vault.
+- **Game Worlds** depends on the network path. [Hosting](../../plans/hosted-applications-plan.md) OD-HOST-48 defers UDP through the link. A working web panel gives no evidence a player can join.
+- **Kitchen display** moves up if the single-operator model can offer a restricted screen with independent revocation. A shared tablet with full operator access would expose unrelated records.
+
+### What the package review changed
+
+The platform review favours an existing connection before a managed install when recovery or upgrades remain uncertain.
+These are suggested tests for [EXT-P3 and EXT-P4](../../plans/extensions-plan.md#55-package-delivery-checks).
+
+| Risk | Evidence and test |
+| --- | --- |
+| A working component hides a broken bundle | [YunoHost](https://doc.yunohost.org/en/dev/packaging/test/) separates package tests. Record fresh install, upgrade, restore and one complete user action for each supported combination. |
+| A new recipe overwrites a working setup | [Coolify](https://coolify.io/docs/services/operations/update-service) distinguishes an existing service from its template. Compare the original recipe, local edits and the target release. Show conflicts before updating. |
+| The old image cannot read migrated data | [Nextcloud](https://docs.nextcloud.com/server/latest/admin_manual/maintenance/upgrade.html) documents ordered upgrades. [Immich](https://docs.immich.app/administration/backup-and-restore/) needs both original files and database state. Test recovery separately from image rollback. Hosting tracks these in H19, H61 and H122. |
+| The deployment type lacks a feature | [Home Assistant](https://www.home-assistant.io/installation/) distinguishes OS and Container installations. Test each promised workflow against the selected deployment type and hardware before offering it. |
