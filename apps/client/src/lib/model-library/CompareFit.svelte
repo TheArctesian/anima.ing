@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { SvelteMap } from 'svelte/reactivity';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
@@ -20,7 +21,7 @@
   let generation = 0;
 
   const nameCounts = $derived.by(() => {
-    const counts = new Map<string, number>();
+    const counts = new SvelteMap<string, number>();
     for (const machine of machines?.ok ? machines.value : []) {
       counts.set(machine.name, (counts.get(machine.name) ?? 0) + 1);
     }

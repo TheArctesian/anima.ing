@@ -11337,7 +11337,7 @@ registered machine without a hardware report. The steps use reads.
 2. Choose the reporting machine and type a context value between the preset sizes. Select Estimate. Run
    `anima model fit <model>:<tag> --device <machine> --context <tokens> --json` and the `anima_model_fit` read tool
    with the same variant, machine and context. Compare the evaluated context, placement and fit reason in each result.
-3. Choose the machine without a report and estimate again. Expected: the selected target has no hardware estimate. Its
+3. Choose the machine without a report and estimate again. The selected target has no hardware estimate. Its
    display clears the previous decision and both command surfaces return an empty fit array.
 4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
    new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
