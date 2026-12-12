@@ -72,14 +72,14 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_application_back",
             Access::Write,
             Effect::Acts,
-            "Queue the way back of a managed application to the images of its kept version, with no pull. It does not bring back data: a volume keeps the data of the newer version. A queued request is not completion. Use anima_application_back_status with the returned ID; it gives the health after the wait.",
+            "Roll back one managed application to the earlier images kept on its machine, with no pull. Volumes keep their current data, which can be incompatible with the earlier application. Use anima_application_back_status with the returned ID to follow the same request and read its reported health.",
         ).returns(&[("back", "object", "The ID, application ID, device ID, state and reason.")])
     } else if tool == DeviceTool::ApplicationBackStatus {
         Definition::new::<Status>(
             "anima_application_back_status",
             Access::Read,
             Effect::Reads,
-            "Read the state of a way back of a managed application by its ID, its health after the wait, and whether data was not brought back.",
+            "Read the exact image rollback receipt by ID. The result reports operation state, observed health and whether data was restored. This is a read. Retry it with the same ID if unavailable.",
         ).returns(&[("back", "object", "The ID, application ID, device ID, state, reason, health and dataNotRestored.")])
     } else if tool == DeviceTool::AdoptedApplyStatus {
         Definition::new::<Removal>(
