@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{daemon::harness::DOCKER_HOST, hub::error};
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod approval;
 mod bounds;
 mod linked;

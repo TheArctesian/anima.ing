@@ -12,6 +12,7 @@ pub(in crate::schema) use time::ReviewTime;
 
 use async_graphql::{Context, ID, Object, Result};
 use ring::digest::SHA256;
+use sqlx::PgConnection;
 use subtle::ConstantTimeEq as _;
 
 use super::{input::canonical_uuid, limits, prepare::DeviceThresholdRequest};
@@ -32,6 +33,10 @@ pub struct DeviceThresholdApprovalMutation;
 #[Object]
 impl DeviceThresholdApprovalMutation {
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the reviewed GraphQL root exposes three independent fields"
+    )]
     async fn approve_device_threshold_change(
         &self,
         ctx: &Context<'_>,
@@ -69,43 +74,63 @@ impl DeviceThresholdApprovalMutation {
             }
             return Ok(DeviceThresholdRequest::of(scope.request, checked));
         }
-        if now >= scope.request.expires_at {
+        if now >= scope.request.expires_at
+            || scope
+                .request
+                .retired_at_restart(&ReviewTime::fingerprint(ctx)?)
+        {
             return Err(changed());
         }
-        let snapshot = review_snapshot::capture(&mut tx, &scope, now).await?;
-        let mut window = intent::verify(
-            schema_dependency::<Vault>(ctx)?,
-            &review::binding(ctx, reviewer, &scope, &snapshot.digest)?,
-            &approval_intent,
+        let receipt = apply_review(
+            ctx,
+            (&mut tx, &scope),
+            (reviewer, &approval_intent, &submitted),
+            now,
         )
-        .map_err(internal)?
-        .ok_or_else(changed)?;
-        window.ends_at = window
-            .ends_at
-            .min(scope.request.expires_at)
-            .min(scope.expires_at);
-        if let Some(cutoff) = snapshot.deadline(&scope.request.proposal.0.change)? {
-            window.ends_at = window.ends_at.min(cutoff);
-        }
-
-        let confirmed = ReviewTime::sample(ctx)?;
-        require_window(confirmed, &window)?;
-        let applied = apply::change(&mut tx, &scope, &snapshot, confirmed.wall).await?;
-        let recorded = ReviewTime::sample(ctx)?;
-        require_window(recorded, &window)?;
-        let receipt = requests::complete(
-            &mut tx,
-            (request, revision),
-            applied,
-            (recorded.wall, &submitted),
-        )
-        .await
-        .map_err(internal)?
-        .ok_or_else(changed)?;
-        require_window(ReviewTime::sample(ctx)?, &window)?;
+        .await?;
         tx.commit().await.map_err(internal)?;
-        Ok(DeviceThresholdRequest::of(receipt, recorded.wall))
+        Ok(DeviceThresholdRequest::of(receipt, now))
     }
+}
+
+async fn apply_review(
+    ctx: &Context<'_>,
+    (conn, scope): (&mut PgConnection, &review_authority::Session),
+    (reviewer, submitted_intent, submitted): (&Identity, &str, &[u8; 32]),
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<requests::Request> {
+    let snapshot = review_snapshot::capture(conn, scope, now).await?;
+    let mut window = intent::verify(
+        schema_dependency::<Vault>(ctx)?,
+        &review::binding(ctx, reviewer, scope, &snapshot.digest)?,
+        submitted_intent,
+    )
+    .map_err(internal)?
+    .ok_or_else(changed)?;
+    window.ends_at = window
+        .ends_at
+        .min(scope.request.expires_at)
+        .min(scope.expires_at);
+    if let Some(cutoff) = snapshot.deadline(&scope.request.proposal.0.change)? {
+        window.ends_at = window.ends_at.min(cutoff);
+    }
+
+    let confirmed = ReviewTime::sample(ctx)?;
+    require_window(confirmed, &window)?;
+    let applied = apply::change(conn, scope, &snapshot, confirmed.wall).await?;
+    let recorded = ReviewTime::sample(ctx)?;
+    require_window(recorded, &window)?;
+    let receipt = requests::complete(
+        conn,
+        (scope.request.id, scope.request.revision),
+        applied,
+        (recorded.wall, submitted),
+    )
+    .await
+    .map_err(internal)?
+    .ok_or_else(changed)?;
+    require_window(ReviewTime::sample(ctx)?, &window)?;
+    Ok(receipt)
 }
 
 fn submitted_digest(reviewer: &Identity, intent: &str) -> Option<[u8; 32]> {
@@ -128,4 +153,41 @@ fn require_window(now: Stamp, window: &intent::Window) -> Result<()> {
         return Err(changed());
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::{DateTime, TimeDelta, Utc};
+
+    use super::{Stamp, intent::Window, require_window};
+
+    #[test]
+    fn threshold_approval_elapsed_deadline_expires_without_a_wall_change() {
+        let wall = DateTime::<Utc>::UNIX_EPOCH + TimeDelta::seconds(1);
+        let window = Window {
+            starts_at: wall,
+            ends_at: wall + TimeDelta::minutes(2),
+            deadline_millis: 100,
+        };
+        assert!(
+            require_window(
+                Stamp {
+                    wall,
+                    elapsed_millis: 99
+                },
+                &window
+            )
+            .is_ok()
+        );
+        assert!(
+            require_window(
+                Stamp {
+                    wall,
+                    elapsed_millis: 100
+                },
+                &window
+            )
+            .is_err()
+        );
+    }
 }

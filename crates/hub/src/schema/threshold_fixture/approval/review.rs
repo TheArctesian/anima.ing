@@ -48,10 +48,17 @@ impl DeviceThresholdReviewQuery {
         let scope = review_authority::lock(&mut tx, reviewer, id).await?;
         let now = ReviewTime::sample(ctx)?.wall;
         scope.confirm(now)?;
-        if scope.request.approved_at.is_some() || now >= scope.request.expires_at {
+        let retired = scope
+            .request
+            .retired_at_restart(&ReviewTime::fingerprint(ctx)?);
+        if retired || scope.request.approved_at.is_some() || now >= scope.request.expires_at {
             tx.commit().await.map_err(internal)?;
             scope.confirm(ReviewTime::sample(ctx)?.wall)?;
-            return Ok(view(scope, None, None, now));
+            let mut reviewed = view(scope, None, None, now);
+            if retired {
+                reviewed.request = reviewed.request.ineligible();
+            }
+            return Ok(reviewed);
         }
         let snapshot = review_snapshot::capture(&mut tx, &scope, now).await?;
         let current = ReviewTime::sample(ctx)?;
@@ -76,7 +83,7 @@ impl DeviceThresholdReviewQuery {
         if checked >= deadline {
             return Err(review_snapshot::changed());
         }
-        Ok(view(scope, Some(snapshot), approval, checked))
+        Ok(view(scope, Some(&snapshot), approval, checked))
     }
 }
 
@@ -101,13 +108,11 @@ pub(super) fn binding<'a>(
 
 fn view(
     scope: review_authority::Session,
-    snapshot: Option<review_snapshot::Snapshot>,
+    snapshot: Option<&review_snapshot::Snapshot>,
     approval_intent: Option<String>,
     now: DateTime<Utc>,
 ) -> DeviceThresholdReview {
-    let current = snapshot
-        .as_ref()
-        .and_then(|snapshot| snapshot.rule.as_ref());
+    let current = snapshot.and_then(|snapshot| snapshot.rule.as_ref());
     let requested = &scope.request.proposal.0.change;
     let (metric, criteria, proposed_mute_until) = match requested {
         Change::Create { metric, criteria } => (Some(*metric), Some(criteria), None),

@@ -26,8 +26,8 @@ pub(super) struct Mutations(
     approval::DeviceThresholdApprovalMutation,
 );
 
+pub(super) use approval::ReviewTime;
 #[cfg(any(test, feature = "test-support"))]
 pub use evaluating::{FixtureThresholdError, evaluate_threshold_fixture};
-pub(super) use approval::ReviewTime;
 pub(super) use issuance::issuer;
 pub(super) use limits::{Limits, ProjectionBudget};

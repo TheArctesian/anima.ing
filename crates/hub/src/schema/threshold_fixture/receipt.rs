@@ -2,7 +2,9 @@
 
 use async_graphql::{Context, ID, Object, Result};
 
-use super::{authority, input::canonical_uuid, limits, prepare::DeviceThresholdRequest};
+use super::{
+    ReviewTime, authority, input::canonical_uuid, limits, prepare::DeviceThresholdRequest,
+};
 use crate::{
     api_errors::{ErrorCode, coded, internal, invalid, pool},
     fleet::{
@@ -62,6 +64,12 @@ impl DeviceThresholdReceiptQuery {
         if now < expected {
             return Err(authority::unavailable());
         }
-        Ok(DeviceThresholdRequest::of(receipt, now))
+        let retired = receipt.retired_at_restart(&ReviewTime::fingerprint(ctx)?);
+        let projected = DeviceThresholdRequest::of(receipt, now);
+        Ok(if retired {
+            projected.ineligible()
+        } else {
+            projected
+        })
     }
 }

@@ -7,6 +7,7 @@ CREATE TABLE checks.threshold_fixture_requests (
     caller_request_id uuid NOT NULL,
     revision uuid NOT NULL,
     source_profile uuid NOT NULL,
+    preparation_boot bytea NOT NULL CHECK (octet_length(preparation_boot) = 32),
     proposal jsonb NOT NULL CHECK (jsonb_typeof(proposal) = 'object' AND pg_column_size(proposal) <= 16384),
     proposal_digest bytea NOT NULL CHECK (octet_length(proposal_digest) = 32),
     created_at timestamptz NOT NULL,

@@ -15,10 +15,9 @@ const REQUEST_TTL: TimeDelta = TimeDelta::minutes(15);
 #[derive(sqlx::FromRow)]
 pub(crate) struct Request {
     pub(crate) id: Uuid,
-    pub(crate) credential_id: TokenId,
-    pub(crate) operator_id: OperatorId,
     pub(crate) device_id: DeviceId,
     pub(crate) source_profile: Uuid,
+    preparation_boot: Vec<u8>,
     pub(crate) revision: Uuid,
     pub(crate) proposal: Json<Proposal>,
     pub(crate) proposal_digest: Vec<u8>,
@@ -29,11 +28,18 @@ pub(crate) struct Request {
     pub(crate) approved_rule_revision: Option<Uuid>,
 }
 
+impl Request {
+    pub(crate) fn retired_at_restart(&self, current_boot: &[u8; 32]) -> bool {
+        self.approved_at.is_none() && self.preparation_boot.as_slice() != current_boot
+    }
+}
+
 pub(crate) struct Requester {
     pub(crate) credential: TokenId,
     pub(crate) operator: OperatorId,
     pub(crate) device: DeviceId,
     pub(crate) valid_until: DateTime<Utc>,
+    pub(crate) preparation_boot: [u8; 32],
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -77,6 +83,7 @@ pub(crate) async fn prepare(
         if old.device_id != scope.device
             || old.proposal_digest != signature.as_ref()
             || old.source_profile != profile
+            || old.retired_at_restart(&scope.preparation_boot)
         {
             return Err(PrepareError::Changed);
         }
@@ -93,10 +100,10 @@ pub(crate) async fn prepare(
     if fresh < now || fresh >= scope.valid_until {
         return Err(PrepareError::Unavailable);
     }
-    if let Change::Mute { until, .. } = &proposal.change {
-        if *until <= fresh || *until > fresh + TimeDelta::hours(24) {
-            return Err(PrepareError::InvalidMute);
-        }
+    if let Change::Mute { until, .. } = &proposal.change
+        && (*until <= fresh || *until > fresh + TimeDelta::hours(24))
+    {
+        return Err(PrepareError::InvalidMute);
     }
     insert(conn, scope, (proposal, profile, signature.as_ref()), fresh).await
 }
@@ -108,11 +115,13 @@ async fn at_capacity(
 ) -> Result<bool, sqlx::Error> {
     let (all, exact): (i64, i64) = sqlx::query_as(
         "SELECT count(*), count(*) FILTER (WHERE credential_id = $1 AND device_id = $2)
-         FROM checks.threshold_fixture_requests WHERE approved_at IS NULL AND expires_at > $3",
+         FROM checks.threshold_fixture_requests
+         WHERE approved_at IS NULL AND expires_at > $3 AND preparation_boot = $4",
     )
     .bind(scope.credential)
     .bind(scope.device)
     .bind(now)
+    .bind(scope.preparation_boot.as_slice())
     .fetch_one(conn)
     .await?;
     Ok(all >= PENDING_PER_HUB || exact >= PENDING_PER_DEVICE_AND_CREDENTIAL)
@@ -125,7 +134,7 @@ async fn replayable(
 ) -> Result<Option<Request>, sqlx::Error> {
     sqlx::query_as(
         "SELECT
-            id, credential_id, operator_id, device_id, source_profile, revision, proposal,
+            id, device_id, source_profile, preparation_boot, revision, proposal,
             proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision
          FROM checks.threshold_fixture_requests
          WHERE credential_id = $1 AND operator_id = $2 AND caller_request_id = $3 FOR UPDATE",
@@ -160,9 +169,9 @@ async fn insert(
     Ok(sqlx::query_as(
         "INSERT INTO checks.threshold_fixture_requests
             (id, credential_id, operator_id, device_id, caller_request_id, revision, source_profile,
-             proposal, proposal_digest, created_at, expires_at)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, gen_random_uuid(), $5, $6, $7, $8, $9)
-         RETURNING id, credential_id, operator_id, device_id, source_profile, revision, proposal,
+             preparation_boot, proposal, proposal_digest, created_at, expires_at)
+         VALUES (gen_random_uuid(), $1, $2, $3, $4, gen_random_uuid(), $5, $6, $7, $8, $9, $10)
+         RETURNING id, device_id, source_profile, preparation_boot, revision, proposal,
              proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision",
     )
     .bind(scope.credential)
@@ -170,6 +179,7 @@ async fn insert(
     .bind(scope.device)
     .bind(proposal.caller_request_id)
     .bind(profile)
+    .bind(scope.preparation_boot.as_slice())
     .bind(Json(proposal))
     .bind(signature)
     .bind(now)
@@ -204,7 +214,7 @@ pub(crate) async fn lock_reviewed(
     target: &OwnedTarget,
 ) -> Result<Option<Request>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT id, credential_id, operator_id, device_id, source_profile, revision,
+        "SELECT id, device_id, source_profile, preparation_boot, revision,
                 proposal, proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision
          FROM checks.threshold_fixture_requests
          WHERE id = $1 AND operator_id = $2 AND credential_id = $3 AND device_id = $4
@@ -230,7 +240,7 @@ pub(crate) async fn complete(
          SET approved_at = $3, approved_rule_id = $4, approved_rule_revision = $5,
              approved_intent_digest = $6
          WHERE id = $1 AND revision = $2 AND approved_at IS NULL AND expires_at > $3
-         RETURNING id, credential_id, operator_id, device_id, source_profile, revision,
+         RETURNING id, device_id, source_profile, preparation_boot, revision,
              proposal, proposal_digest, expires_at, approved_at, approved_intent_digest, approved_rule_id, approved_rule_revision",
     )
     .bind(request)

@@ -57,11 +57,11 @@ impl DeviceThresholdProposalInput {
         let change = match self.change {
             DeviceThresholdChangeInput::Create(input) => Change::Create {
                 metric: input.metric,
-                criteria: criteria(input.threshold_basis_points, input.destination_ids)?,
+                criteria: criteria(input.threshold_basis_points, &input.destination_ids)?,
             },
             DeviceThresholdChangeInput::Update(input) => Change::Update {
                 rule: input.rule.canonical()?,
-                criteria: criteria(input.threshold_basis_points, input.destination_ids)?,
+                criteria: criteria(input.threshold_basis_points, &input.destination_ids)?,
             },
             DeviceThresholdChangeInput::Mute(input) => Change::Mute {
                 rule: input.rule.canonical()?,
@@ -94,7 +94,7 @@ pub(super) fn canonical_uuid(value: &ID, field: &'static str) -> Result<Uuid, Fi
         .ok_or_else(|| FieldError::new(field, "Enter an exact UUID."))
 }
 
-fn criteria(threshold_basis_points: i32, destination_ids: Vec<ID>) -> Result<Criteria, FieldError> {
+fn criteria(threshold_basis_points: i32, destination_ids: &[ID]) -> Result<Criteria, FieldError> {
     if !(1..=10_000).contains(&threshold_basis_points) {
         return Err(FieldError::new(
             "thresholdBasisPoints",

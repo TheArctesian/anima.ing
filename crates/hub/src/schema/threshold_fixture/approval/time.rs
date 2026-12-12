@@ -1,18 +1,23 @@
 //! The disposable Browser intent belongs to one trusted boot and cannot recover after a rewind.
 
-use std::{sync::Mutex, time::Instant};
+use std::sync::Mutex;
 
 use async_graphql::{Context, Result};
 use chrono::{DateTime, Utc};
+use ring::digest::{SHA256, digest};
 
-use crate::{api_errors::schema_dependency, fleet::access};
+use crate::{api_errors::schema_dependency, clock::continuous_tick, fleet::access};
 
 use super::{super::authority, review_snapshot::changed};
 
 pub(in crate::schema) struct ReviewTime {
-    boot: Option<[u8; 32]>,
-    started_at: Instant,
+    boot: Option<Boot>,
     observed: Mutex<Option<DateTime<Utc>>>,
+}
+
+struct Boot {
+    nonce: [u8; 32],
+    started_at: i64,
 }
 
 #[derive(Clone, Copy)]
@@ -24,13 +29,15 @@ pub(super) struct Stamp {
 impl ReviewTime {
     pub(in crate::schema) fn new() -> Self {
         let boot = if cfg!(any(test, feature = "test-support")) {
-            access::random_bytes().ok()
+            access::random_bytes()
+                .ok()
+                .zip(continuous_tick())
+                .map(|(nonce, started_at)| Boot { nonce, started_at })
         } else {
             None
         };
         Self {
             boot,
-            started_at: Instant::now(),
             observed: Mutex::new(None),
         }
     }
@@ -39,12 +46,16 @@ impl ReviewTime {
         let time = schema_dependency::<Self>(ctx)?;
         let mut observed = time.observed.lock().map_err(|_| changed())?;
         let wall = authority::clock(ctx)?.now();
-        if time.boot.is_none() || observed.is_some_and(|previous| wall < previous) {
+        let boot = time.boot.as_ref().ok_or_else(changed)?;
+        if observed.is_some_and(|previous| wall < previous) {
             return Err(changed());
         }
         *observed = Some(wall);
-        let elapsed_millis =
-            u64::try_from(time.started_at.elapsed().as_millis()).map_err(|_| changed())?;
+        let ticks = continuous_tick()
+            .and_then(|current| current.checked_sub(boot.started_at))
+            .and_then(|difference| u64::try_from(difference).ok())
+            .ok_or_else(changed)?;
+        let elapsed_millis = ticks / 1_000_000;
         Ok(Stamp {
             wall,
             elapsed_millis,
@@ -55,6 +66,13 @@ impl ReviewTime {
         schema_dependency::<Self>(ctx)?
             .boot
             .as_ref()
+            .map(|boot| &boot.nonce)
             .ok_or_else(changed)
+    }
+    pub(in crate::schema) fn fingerprint(ctx: &Context<'_>) -> Result<[u8; 32]> {
+        digest(&SHA256, Self::boot(ctx)?)
+            .as_ref()
+            .try_into()
+            .map_err(|_| changed())
     }
 }

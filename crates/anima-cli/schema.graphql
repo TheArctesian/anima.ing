@@ -383,6 +383,7 @@ enum DeviceThresholdRequestState {
   PENDING
   APPROVED
   EXPIRED
+  INELIGIBLE
 }
 
 type DeviceThresholdRequest {

@@ -54,11 +54,12 @@ async fn k8_threshold_prepare_is_inert_and_one_browser_intent_commits_one_exact_
     bind_profile(&pool, generation).await;
     let key = create(&hub, true, true).await;
     let agent = key["data"]["createApiKey"]["secret"].as_str().unwrap();
+    let web = browser(&pool, &hub);
     let proposal = prepare_input(Uuid::new_v4(), 7_500);
-    let draft = hub.graphql(Some(agent), PREPARE, proposal.clone()).await;
+    let draft = agent_post(&web, agent, PREPARE, proposal.clone()).await;
     assert_eq!(
         draft,
-        hub.graphql(Some(agent), PREPARE, proposal).await,
+        agent_post(&web, agent, PREPARE, proposal).await,
         "{draft}"
     );
     let request = &draft["data"]["prepareDeviceThresholdChange"];
@@ -66,7 +67,6 @@ async fn k8_threshold_prepare_is_inert_and_one_browser_intent_commits_one_exact_
     let counts = counts(&pool).await;
     assert_eq!(counts, (1, 0, 0));
 
-    let web = browser(&pool, &hub);
     let first = sign_in(&web).await;
     let second = sign_in(&web).await;
     assert_ne!(first, second);
@@ -105,7 +105,12 @@ async fn k8_threshold_prepare_is_inert_and_one_browser_intent_commits_one_exact_
     let approved = &left.1["data"]["approveDeviceThresholdChange"];
     assert_eq!(approved["state"], "APPROVED", "{}", left.1);
     assert_eq!(self::counts(&pool).await, (1, 1, 0));
-    let receipt = hub.graphql(Some(agent), RECEIPT, json!({ "id": id })).await;
+    let restarted = browser(&pool, &hub);
+    let recovered = post(&restarted, APPROVE, payload.clone(), Some(&first), ORIGIN)
+        .await
+        .1;
+    assert_eq!(&recovered["data"]["approveDeviceThresholdChange"], approved);
+    let receipt = agent_post(&restarted, agent, RECEIPT, json!({ "id": id })).await;
     assert_eq!(&receipt["data"]["deviceThresholdChange"], approved);
     races::refuse_expired_consumed_replay(&pool, &hub, &web, &first, payload).await;
 }
@@ -167,11 +172,34 @@ async fn post(
     cookie: Option<&str>,
     origin: &str,
 ) -> (Option<String>, Value) {
-    let mut request = Request::post("/graphql")
-        .header(header::CONTENT_TYPE, "application/json")
-        .header(header::ORIGIN, origin);
-    if let Some(cookie) = cookie {
-        request = request.header(header::COOKIE, cookie);
+    let headers = cookie.map(|cookie| (header::COOKIE, cookie));
+    post_with(web, query, variables, (headers, Some(origin))).await
+}
+
+async fn agent_post(web: &Router, key: &str, query: &str, variables: Value) -> Value {
+    let authorization = format!("Bearer {key}");
+    post_with(
+        web,
+        query,
+        variables,
+        (Some((header::AUTHORIZATION, &authorization)), None),
+    )
+    .await
+    .1
+}
+
+async fn post_with(
+    web: &Router,
+    query: &str,
+    variables: Value,
+    (credential, origin): (Option<(header::HeaderName, &str)>, Option<&str>),
+) -> (Option<String>, Value) {
+    let mut request = Request::post("/graphql").header(header::CONTENT_TYPE, "application/json");
+    if let Some(origin) = origin {
+        request = request.header(header::ORIGIN, origin);
+    }
+    if let Some((name, value)) = credential {
+        request = request.header(name, value);
     }
     let mut request = request
         .body(Body::from(

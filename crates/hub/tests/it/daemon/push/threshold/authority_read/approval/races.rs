@@ -12,8 +12,8 @@ use uuid::Uuid;
 use super::super::super::{decisions::feed, device};
 
 use super::{
-    APPROVE, Daemons, ORIGIN, PREPARE, PVE_01, REVIEW, bind_profile, browser, configured, counts,
-    create, error, post, prepare_input, pushing_now, sign_in,
+    APPROVE, Daemons, ORIGIN, PREPARE, PVE_01, REVIEW, agent_post, bind_profile, browser,
+    configured, counts, create, error, post, prepare_input, pushing_now, sign_in,
 };
 
 pub(super) async fn refuse_expired_consumed_replay(
@@ -62,9 +62,9 @@ async fn k8_threshold_approval_refuses_saved_intent_when_same_destination_is_reg
     let destination = seed_destination(&pool).await;
     let mut proposal = prepare_input(Uuid::new_v4(), 7_500);
     proposal["input"]["change"]["create"]["destinationIds"] = json!([destination]);
-    let draft = hub.graphql(Some(agent), PREPARE, proposal).await;
-    let request = &draft["data"]["prepareDeviceThresholdChange"];
     let web = browser(&pool, &hub);
+    let draft = agent_post(&web, agent, PREPARE, proposal).await;
+    let request = &draft["data"]["prepareDeviceThresholdChange"];
     let cookie = sign_in(&web).await;
     let first = post(
         &web,

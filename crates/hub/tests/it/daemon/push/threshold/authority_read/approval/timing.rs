@@ -9,9 +9,9 @@ use uuid::Uuid;
 
 use super::super::super::decisions::configured_rule;
 use super::{
-    APPROVE, Daemons, ORIGIN, PREPARE, PVE_01, REVIEW, bind_profile, browser, browser_with_hosting,
-    configured, counts, create, error, post, prepare_input, pushing_now, races::until_waiting,
-    sign_in,
+    APPROVE, Daemons, ORIGIN, PREPARE, PVE_01, RECEIPT, REVIEW, agent_post, bind_profile, browser,
+    browser_with_hosting, configured, counts, error, post, prepare_input, pushing_now,
+    races::until_waiting, sign_in,
 };
 
 #[sqlx::test(
@@ -20,11 +20,10 @@ use super::{
 )]
 async fn k8_threshold_expired_browser_intent_stays_expired_across_rewind_and_restart(pool: PgPool) {
     let (hub, agent, _) = seed(&pool).await;
-    let draft = hub
-        .graphql(Some(&agent), PREPARE, prepare_input(Uuid::new_v4(), 7_500))
-        .await;
-    let request = &draft["data"]["prepareDeviceThresholdChange"];
     let same_boot = browser(&pool, &hub);
+    let proposal = prepare_input(Uuid::new_v4(), 7_500);
+    let draft = agent_post(&same_boot, &agent, PREPARE, proposal.clone()).await;
+    let request = &draft["data"]["prepareDeviceThresholdChange"];
     let cookie = sign_in(&same_boot).await;
     let payload = action(&same_boot, &cookie, request).await;
 
@@ -39,17 +38,63 @@ async fn k8_threshold_expired_browser_intent_stays_expired_across_rewind_and_res
         .await
         .1;
     assert_eq!(error(&invalidated).1, "CONFLICT");
-    hub.clock.advance(TimeDelta::seconds(31));
+    hub.clock.advance(TimeDelta::seconds(-1));
+    assert_restarted_pending(&restarted, (&agent, &cookie), (request, proposal)).await;
+    hub.clock.advance(TimeDelta::seconds(1));
+    hub.clock.advance(TimeDelta::seconds(121));
     let expired = post(&same_boot, APPROVE, payload.clone(), Some(&cookie), ORIGIN)
         .await
         .1;
-    assert_eq!(error(&expired).1, "NOT_FOUND");
-    hub.clock.advance(TimeDelta::seconds(-29));
+    assert_eq!(error(&expired).1, "CONFLICT");
+    let still_authorized =
+        agent_post(&same_boot, &agent, RECEIPT, json!({ "id": request["id"] })).await;
+    assert_eq!(
+        still_authorized["data"]["deviceThresholdChange"]["state"],
+        "PENDING"
+    );
+    hub.clock.advance(TimeDelta::seconds(-119));
     let rewound = post(&same_boot, APPROVE, payload, Some(&cookie), ORIGIN)
         .await
         .1;
     assert_eq!(error(&rewound).1, "CONFLICT");
-    assert_eq!(counts(&pool).await, (1, 0, 0));
+    assert_eq!(counts(&pool).await, (2, 0, 0));
+}
+
+async fn assert_restarted_pending(
+    restarted: &Router,
+    (agent, cookie): (&str, &str),
+    (request, proposal): (&Value, Value),
+) {
+    let retired = agent_post(restarted, agent, RECEIPT, json!({ "id": request["id"] })).await;
+    assert_eq!(
+        retired["data"]["deviceThresholdChange"]["state"],
+        "INELIGIBLE"
+    );
+    let review = post(
+        restarted,
+        REVIEW,
+        json!({ "id": request["id"] }),
+        Some(cookie),
+        ORIGIN,
+    )
+    .await
+    .1;
+    assert!(
+        review["data"]["deviceThresholdReview"]["approvalIntent"].is_null(),
+        "{review}"
+    );
+    let duplicate = agent_post(restarted, agent, PREPARE, proposal).await;
+    assert_eq!(error(&duplicate).1, "CONFLICT");
+    let new = agent_post(
+        restarted,
+        agent,
+        PREPARE,
+        prepare_input(Uuid::new_v4(), 7_500),
+    )
+    .await;
+    let fresh = &new["data"]["prepareDeviceThresholdChange"];
+    assert_eq!(fresh["state"], "PENDING", "{new}");
+    assert_ne!(fresh["id"], request["id"]);
 }
 
 #[sqlx::test(
@@ -71,9 +116,9 @@ async fn k8_threshold_mute_deadline_fences_final_receipt_write_and_inert_retry(p
         "change": { "mute": { "rule": { "ruleId": rule, "expectedRevision": initial_revision },
             "until": until } },
     }});
-    let draft = hub.graphql(Some(&agent), PREPARE, proposal.clone()).await;
-    let request = &draft["data"]["prepareDeviceThresholdChange"];
     let web = browser(&pool, &hub);
+    let draft = agent_post(&web, &agent, PREPARE, proposal.clone()).await;
+    let request = &draft["data"]["prepareDeviceThresholdChange"];
     let cookie = sign_in(&web).await;
     let payload = action(&web, &cookie, request).await;
 
@@ -94,7 +139,7 @@ async fn k8_threshold_mute_deadline_fences_final_receipt_write_and_inert_retry(p
             .await
             .unwrap();
     assert_eq!(state, (initial_revision, None));
-    let retry = hub.graphql(Some(&agent), PREPARE, proposal).await;
+    let retry = agent_post(&web, &agent, PREPARE, proposal).await;
     assert_eq!(retry, draft);
 }
 
@@ -104,7 +149,13 @@ async fn seed(pool: &PgPool) -> (Daemons, String, Uuid) {
     hub.token_for(PVE_01).await;
     let generation = configured(pool, now).await;
     bind_profile(pool, generation).await;
-    let key = create(&hub, true, true).await;
+    let key = hub.operate(
+        super::super::CREATE,
+        json!({ "input": { "name": "timing fixture", "scope": "WRITE", "madeFor": "AGENT",
+            "permissions": ["DEVICE_THRESHOLD_REQUEST"], "expiresAt": now + TimeDelta::hours(1),
+            "deviceThresholdScope": { "deviceId": PVE_01, "expiresAt": now + TimeDelta::minutes(10) },
+        } }),
+    ).await;
     let agent = key["data"]["createApiKey"]["secret"]
         .as_str()
         .unwrap()

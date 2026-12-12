@@ -1,9 +1,13 @@
 //! The agent-facing mutation records one inert typed request.
+#![expect(
+    clippy::unused_async_trait_impl,
+    reason = "async-graphql Enum derive generates async trait implementations"
+)]
 
 use async_graphql::{Context, Enum, ID, Object, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 
-use super::{authority, input::DeviceThresholdProposalInput, limits};
+use super::{ReviewTime, authority, input::DeviceThresholdProposalInput, limits};
 use crate::{
     api_errors::{ErrorCode, coded, internal, invalid, pool},
     fleet::{
@@ -31,6 +35,7 @@ enum DeviceThresholdRequestState {
     Pending,
     Approved,
     Expired,
+    Ineligible,
 }
 
 #[derive(SimpleObject)]
@@ -46,6 +51,11 @@ pub(super) struct DeviceThresholdRequest {
 }
 
 impl DeviceThresholdRequest {
+    pub(super) fn ineligible(mut self) -> Self {
+        self.state = DeviceThresholdRequestState::Ineligible;
+        self
+    }
+
     pub(super) fn of(request: Request, now: DateTime<Utc>) -> Self {
         let (operation, target) = match request.proposal.0.change {
             Change::Create { .. } => (DeviceThresholdOperation::Create, None),
@@ -108,6 +118,7 @@ impl DeviceThresholdPrepareMutation {
             operator: identity.operator().ok_or_else(authority::unavailable)?.id,
             device: scope.device,
             valid_until: scope.credential_expiry.min(scope.profile.token_expires),
+            preparation_boot: ReviewTime::fingerprint(ctx)?,
         };
         let request = requests::prepare(
             &mut tx,
