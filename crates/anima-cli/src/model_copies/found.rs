@@ -75,11 +75,11 @@ pub async fn find(hub: &Hub, device: &str) -> Result<String, Failure> {
 /// The hub's refusal, or [`Failure::NotFound`] for an unknown or unrelated job.
 pub async fn review(hub: &Hub, id: String) -> Result<ScanReview, Failure> {
     let scan = hub
-        .run::<ModelScan>(model_scan::Variables { id })
+        .run::<ModelScan>(model_scan::Variables { id: id.clone() })
         .await?
         .job
         .map(|detail| detail.job)
-        .filter(|job| job.type_ == "model_report")
+        .filter(|job| job.id == id && job.type_ == "model_report")
         .ok_or_else(|| Failure::NotFound {
             message: "No such model scan.".to_owned(),
             hint: None,

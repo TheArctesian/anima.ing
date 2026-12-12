@@ -9,13 +9,14 @@ use super::anima;
 
 const MACHINE: &str = "0190a000-0000-7000-8002-000000000002";
 const JOB: &str = "0190a000-0000-7000-8003-000000000003";
+const OTHER_JOB: &str = "0190a000-0000-7000-8003-000000000004";
 const COPY: &str = "0190a000-0000-7000-8004-000000000004";
 const AT: &str = "2026-12-11T10:00:00Z";
 
-fn scan(kind: &str, state: &str) -> Value {
+fn scan(id: &str, kind: &str, state: &str) -> Value {
     let ended = (state == "DONE").then_some(AT);
     data(
-        json!({ "job": { "job": { "id": JOB, "type": kind, "state": state, "endedAt": ended },
+        json!({ "job": { "job": { "id": id, "type": kind, "state": state, "endedAt": ended },
         "log": "This job log must not be selected." } }),
     )
 }
@@ -39,8 +40,8 @@ async fn h98_scan_state_and_use_in_place_agree_across_transports() {
     let copy = json!({ "id": COPY, "address": "qwen3:8b", "origin": "FOUND", "state": "QUEUED",
         "sizeBytes": 100.0, "place": place() });
     hub.answer("FindModels", data(json!({ "findModels": JOB })))
-        .answer("ModelScan", scan("model_report", "QUEUED"))
-        .answer("ModelScan", scan("model_report", "DONE"))
+        .answer("ModelScan", scan(JOB, "model_report", "QUEUED"))
+        .answer("ModelScan", scan(JOB, "model_report", "DONE"))
         .answer("FoundModels", data(json!({ "foundModels": models })))
         .answer("UseFoundModel", data(json!({ "useFoundModel": copy })));
 
@@ -96,11 +97,16 @@ async fn h98_scan_state_and_use_in_place_agree_across_transports() {
 #[tokio::test]
 async fn h98_scan_review_refuses_other_work_and_use_keeps_the_hub_refusal() {
     let hub = hub().await;
-    hub.answer("ModelScan", scan("model_pull", "DONE"))
+    hub.answer("ModelScan", scan(JOB, "model_pull", "DONE"))
+        .answer("ModelScan", scan(OTHER_JOB, "model_report", "DONE"))
         .answer("FoundModels", data(json!({ "foundModels": [discovery('b', "source.safetensors", "SAFETENSORS", false)] })))
         .answer("UseFoundModel", refusal("VALIDATION", "Only a GGUF model can be used where it is."));
     let unrelated = anima(&hub, &["model", "found", "--scan", JOB, "--json"]).await;
     assert_ne!(unrelated.code, 0, "{unrelated:?}");
+    assert!(
+        unrelated.stderr.contains("No such model scan."),
+        "{unrelated:?}"
+    );
     let (mut session, _) = Desk::new()
         .start(&hub, LOGIN_TOKEN, &["--allow-write"])
         .await;
@@ -108,6 +114,10 @@ async fn h98_scan_review_refuses_other_work_and_use_keeps_the_hub_refusal() {
         .call("anima_model_found", json!({ "scan": JOB }))
         .await;
     assert_eq!(missing["isError"], true, "{missing}");
+    assert!(
+        missing.to_string().contains("No such model scan."),
+        "{missing}"
+    );
     assert!(
         hub.seen()
             .iter()
