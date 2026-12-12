@@ -26,6 +26,14 @@ fn the_packaged_schema_is_k1() {
     );
 }
 
+#[test]
+fn the_private_follow_page_matches_the_hub_document() {
+    assert_eq!(
+        include_str!("../../src/containers/follow/page.graphql"),
+        include_str!("../../../hub/src/routing/graphql/container-follow.graphql"),
+    );
+}
+
 fn root_fields() -> BTreeSet<String> {
     let document = schema::parse_schema::<String>(SCHEMA).expect("K1 parses");
     let mut fields = BTreeSet::new();

@@ -268,14 +268,3 @@ fn unavailable() -> Failure {
         status: exit::UNAVAILABLE,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn page_matches_the_hub_private_document() {
-        assert_eq!(
-            super::container_follow_page::QUERY,
-            include_str!("../../../hub/src/routing/graphql/container-follow.graphql"),
-        );
-    }
-}
