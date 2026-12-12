@@ -81,7 +81,7 @@ impl Runner {
         self.publish(root, change);
         let event = DriveEvent::Notice {
             text: format!(
-                "The agents of this tree wait for you: {why}. Let it go on with `anima agents release <thread>`."
+                "The agents of this tree wait for you: {why}. Let it go on with `anima agents tree release <thread>`."
             ),
         };
         self.publish(root, Change::Said { event });

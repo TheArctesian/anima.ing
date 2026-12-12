@@ -94,6 +94,13 @@ pub enum AgentCommand {
     /// List the threads that the runner of this computer started, with their state.
     #[cfg(unix)]
     Running,
+    /// Show the trees of threads of this computer and the letters between their agents, and
+    /// let a tree that waits for you go on (TH82).
+    #[cfg(unix)]
+    Tree {
+        #[command(subcommand)]
+        command: drive::tree::TreeCommand,
+    },
     /// Show the updates of the threads of this computer as they happen.
     #[cfg(unix)]
     Watch(drive::WatchArgs),
@@ -196,6 +203,7 @@ impl AgentCommand {
             Self::Stop(args) => drive::stop(args, invocation).await,
             Self::Watch(args) => drive::watch(args, invocation).await,
             Self::RaiseLimit => drive::raise_limit(invocation).await,
+            Self::Tree { command } => command.run(invocation).await,
             other => other.run_read(invocation).await,
         }
     }
