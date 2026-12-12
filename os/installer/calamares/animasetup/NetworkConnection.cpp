@@ -8,7 +8,13 @@
 #include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QTimer>
+#include <QCheckBox>
+#include <QFile>
+#include <QUuid>
 #include <algorithm>
+#include <QRegularExpression>
+#include <fcntl.h>
+#include <unistd.h>
 
 QLabel* description(const QString& text, QWidget* parent);
 class NetworkName : public QLabel {
@@ -25,15 +31,66 @@ protected:
 private:
     QString fullName;
 };
+// NetworkManager asked a secret agent for the password of `nmcli --ask`, and the installer has
+// none ("no secrets: No agents were available"). The password goes in the profile instead: a
+// keyfile owned by root with mode 0600, which the installed system copies with its profiles.
+enum class KeyManagement { Open, WpaPsk, Sae, Unsupported };
+static KeyManagement keyManagement(const QString& security) {
+    const auto words = security.split(' ',Qt::SkipEmptyParts);
+    if (words.isEmpty() || words == QStringList{"--"}) return KeyManagement::Open;
+    if (words.contains("802.1X") || words.contains("WEP")) return KeyManagement::Unsupported;
+    if (words.contains("WPA3") && !words.contains("WPA1") && !words.contains("WPA2")) return KeyManagement::Sae;
+    return KeyManagement::WpaPsk;
+}
+static bool acceptsPassword(KeyManagement key, const QString& password) {
+    if (key == KeyManagement::Sae) return !password.isEmpty();
+    static const QRegularExpression hex("^[0-9A-Fa-f]{64}$");
+    return (password.size() >= 8 && password.size() <= 63) || hex.match(password).hasMatch();
+}
+static QString keyfileValue(const QString& value) {
+    QString text;
+    for (qsizetype i = 0; i < value.size(); ++i) {
+        const auto c = value[i];
+        if (c == '\\') text += "\\\\";
+        else if (c == '\n') text += "\\n";
+        else if (c == '\t') text += "\\t";
+        else if (c == '\r') text += "\\r";
+        else if (c == ' ' && i == 0) text += "\\s";
+        else text += c;
+    }
+    return text;
+}
+static QByteArray keyfile(const QString& uuid, const WifiNetwork& network, KeyManagement key, const QString& password) {
+    QString ssid;
+    for (const auto byte : network.name.toUtf8()) ssid += QString::number(static_cast<unsigned char>(byte)) + ';';
+    QString text = "[connection]\nid=" + keyfileValue(network.name) + "\nuuid=" + uuid + "\ntype=wifi\ninterface-name=" + network.device
+        + "\n\n[wifi]\nmode=infrastructure\nssid=" + ssid + "\n\n[wifi-security]\nkey-mgmt=" + (key == KeyManagement::Sae ? "sae" : "wpa-psk")
+        + "\npsk=" + keyfileValue(password) + "\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n";
+    auto bytes = text.toUtf8(); text.fill(QChar(0)); return bytes;
+}
+static bool writePrivate(const QString& path, QByteArray& text) {
+    const auto name = QFile::encodeName(path);
+    const int file = ::open(name.constData(),O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
+    bool written = file >= 0;
+    for (qsizetype done = 0; written && done < text.size();) {
+        const auto count = ::write(file,text.constData()+done,text.size()-done);
+        written = count > 0; done += count;
+    }
+    if (file >= 0) { written = ::fsync(file) == 0 && written; ::close(file); }
+    if (!written) ::unlink(name.constData());
+    text.fill(0); return written;
+}
 static QString askPassword(QWidget* page, const QString& name, bool& accepted) {
     QDialog dialog(page,Qt::Dialog|Qt::FramelessWindowHint); dialog.setObjectName("animaNetworkDialog");
-    dialog.resize(qMin(440,page->width()),240);
+    dialog.resize(qMin(440,page->width()),280);
     auto* form = new QVBoxLayout(&dialog); form->setContentsMargins(24,24,24,24); form->setSpacing(16);
     auto* heading = description("Connect to Wi-Fi",&dialog); heading->setObjectName("animaDialogHeading"); form->addWidget(heading);
     form->addWidget(description(name,&dialog));
     auto* label = description("Password",&dialog); form->addWidget(label);
     auto* password = new QLineEdit(&dialog); password->setEchoMode(QLineEdit::Password);
     password->setAccessibleName("Wi-Fi password"); label->setBuddy(password); form->addWidget(password);
+    auto* reveal = new QCheckBox("Show password",&dialog); form->addWidget(reveal);
+    QObject::connect(reveal,&QCheckBox::toggled,password,[password](bool shown) { password->setEchoMode(shown ? QLineEdit::Normal : QLineEdit::Password); });
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel|QDialogButtonBox::Ok,&dialog);
     buttons->button(QDialogButtonBox::Ok)->setText("Connect"); buttons->button(QDialogButtonBox::Ok)->setObjectName("view-button-next"); form->addWidget(buttons);
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);
@@ -89,18 +146,42 @@ void NetworkPage::addNetwork(const WifiNetwork& network) {
 }
 void NetworkPage::connectNetwork(const WifiNetwork& network) {
     if (connecting) return;
-    const bool secured = !network.security.isEmpty() && network.security != "--";
-    bool accepted = !secured; QString secret;
-    if (secured) secret = askPassword(this,network.name,accepted);
+    const auto key = keyManagement(network.security);
+    if (key == KeyManagement::Unsupported) {
+        message->setText("This network needs enterprise or WEP settings. Use advanced settings."); message->show(); return;
+    }
+    bool accepted = key == KeyManagement::Open; QString secret;
+    if (!accepted) secret = askPassword(this,network.name,accepted);
     if (!accepted) { secret.fill(QChar(0)); return; }
+    if (key != KeyManagement::Open && !acceptsPassword(key,secret)) {
+        secret.fill(QChar(0)); message->setText("A WPA password has 8 to 63 characters."); message->show(); return;
+    }
     connecting = true; refresh->setEnabled(false); networks->setEnabled(false);
     message->setText("Connecting to " + network.name + "…"); message->show();
-    connection->start("nmcli", {"--wait","30","--ask","device","wifi","connect",network.bssid,"ifname",network.device});
-    // Keep the password out of process arguments and installer logs.
-    connection->write(secret.toUtf8()+"\n"); connection->closeWriteChannel(); secret.fill(QChar(0));
+    if (key == KeyManagement::Open) {
+        connection->start("nmcli", {"--wait","30","device","wifi","connect",network.bssid,"ifname",network.device});
+        return;
+    }
+    profileUuid = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    profilePath = "/etc/NetworkManager/system-connections/anima-" + profileUuid + ".nmconnection";
+    auto text = keyfile(profileUuid,network,key,secret); secret.fill(QChar(0));
+    if (!writePrivate(profilePath,text)) {
+        profileUuid.clear(); profilePath.clear(); connecting = false; networks->setEnabled(true); refresh->setEnabled(true);
+        message->setText("Couldn't save the network settings. Try again."); return;
+    }
+    loadingProfile = true;
+    connection->start("nmcli", {"connection","load",profilePath});
 }
 void NetworkPage::connectionFinished(int code) {
     connection->readAllStandardOutput(); connection->readAllStandardError();
+    if (loadingProfile) {
+        loadingProfile = false;
+        if (code == 0) { connection->start("nmcli", {"--wait","30","connection","up","uuid",profileUuid}); return; }
+        QFile::remove(profilePath);
+    } else if (code != 0 && !profileUuid.isEmpty()) {
+        QProcess::startDetached("nmcli", {"connection","delete","uuid",profileUuid});
+    }
+    profileUuid.clear(); profilePath.clear();
     connecting = false; networks->setEnabled(true); refresh->setEnabled(true);
     if (code != 0) {
         message->setText("Couldn't connect. Check the password and try again. Enterprise networks use advanced settings."); message->show();

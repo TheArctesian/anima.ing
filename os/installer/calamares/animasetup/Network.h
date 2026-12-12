@@ -33,6 +33,9 @@ private:
     QProcess* scan;
     QProcess* connection;
     QString wifiSignature;
+    QString profileUuid;
+    QString profilePath;
+    bool loadingProfile = false;
     bool wifiAvailable = false;
     bool radioEnabled = false;
     bool connecting = false;

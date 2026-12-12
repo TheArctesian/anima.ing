@@ -3812,8 +3812,13 @@ Built on the branch `fix/os-first-install`. A first install of release `20261212
   `test_signin_layout.py` checks scales 1.25 and 2 with the offscreen Qt platform, not on a panel.
 - "Add this computer" stopped with `runuser: failed to execute anima-link: No such file or directory`: `runuser` sets its
   own `PATH`. The session now starts `anima-link` and `anima-daemon` by their full path. No test enrolls a real computer.
-- The Wi-Fi password field had no way to show the password. The console dialog now has "Show password"; the browser
-  checks of the console prove the switch, not a real network.
+- A secured Wi-Fi network never connected, in the installer and in the console: NetworkManager logged
+  `no secrets: No agents were available for this request`, because `nmcli --ask` gives the password through a secret
+  agent and neither program has one. Both now write the profile with its password as a keyfile owned by root with mode
+  0600 in `/etc/NetworkManager/system-connections`, load it and connect it (WPA3-only networks use SAE). The installed
+  system copies that profile. Unit tests check the keyfile text; no test has a real access point.
+- The Wi-Fi password field had no way to show the password. The console and the installer dialogs now have "Show
+  password"; the browser checks of the console prove the switch, not a real network.
 
 Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for example a 1920 × 1080 panel):
 
@@ -3823,8 +3828,12 @@ Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for 
    Expected: the whole QR is visible with a white margin on each side, and the code below it is shown whole. A phone camera reads the QR.
 3. Sign in and choose Add this computer.
    Expected: the computer is added, or the dialog names the program that stopped and its reason, which is not `No such file or directory`.
-4. Open Network, choose a secured network and type a password. Select Show password, then clear it.
-   Expected: the password is shown while Show password is selected, and hidden again after.
+4. In the installer, on the Network page, connect to a secured WPA2 network. Type the password, select Show password,
+   then clear it.
+   Expected: the password is shown while Show password is selected, and hidden again after. The computer connects.
+5. After the install, open Network in the console. Expected: the same network is connected without a password.
+   Choose a different secured network (WPA2, and WPA3 if there is one) and connect.
+   Expected: each connects. `journalctl -b -u NetworkManager` shows no `No agents were available`.
 
 Result: Open.
 
