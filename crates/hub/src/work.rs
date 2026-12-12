@@ -5,6 +5,7 @@ pub mod artifacts;
 pub mod catalogue;
 pub mod checkout;
 pub mod containers;
+pub mod domains;
 pub mod jobs;
 pub mod projects;
 pub mod routes;
