@@ -29,6 +29,11 @@
     gap: var(--space-3);
   }
 
+  .who > span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
   .open,
   .lone {
     padding: 0;
