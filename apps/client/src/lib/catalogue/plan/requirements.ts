@@ -46,37 +46,51 @@ export function portName(port: Port): string {
   return `${String(port.port)}/${port.protocol}`;
 }
 
+function recipeDocument(file: string): Readonly<Record<string, unknown>> | undefined {
+  if (new TextEncoder().encode(file).length > 256 * 1024) return undefined;
+  const yaml = parseDocument(file);
+  if (yaml.errors.length > 0 || yaml.warnings.length > 0) return undefined;
+  try {
+    return map(yaml.toJS({ maxAliasCount: 0 }));
+  } catch {
+    return undefined;
+  }
+}
+
+function serviceRequirements(entry: unknown): { readonly ports: readonly Port[]; readonly binds: number } | null {
+  const service = map(entry);
+  if (service === undefined) return null;
+  const bindings = list(service.ports);
+  const mounts = list(service.volumes);
+  if (bindings === undefined || mounts === undefined) return null;
+  const ports: Port[] = [];
+  let binds = 0;
+  for (const binding of bindings) {
+    const port = published(binding);
+    if (port === undefined) return null;
+    if (port !== null) ports.push(port);
+  }
+  for (const mount of mounts) {
+    const kind = map(mount)?.type;
+    if (kind === 'bind') binds += 1;
+    else if (kind !== 'volume' && kind !== 'tmpfs') return null;
+  }
+  return { ports, binds };
+}
+
 /** A projection of public Catalogue recipes already checked by the Hub. No values are substituted or displayed. */
 export function requirements(file: string): Requirements | null {
-  if (new TextEncoder().encode(file).length > 256 * 1024) return null;
-  const yaml = parseDocument(file);
-  if (yaml.errors.length > 0 || yaml.warnings.length > 0) return null;
-  let document: Readonly<Record<string, unknown>> | undefined;
-  try {
-    document = map(yaml.toJS({ maxAliasCount: 0 }));
-  } catch {
-    return null;
-  }
+  const document = recipeDocument(file);
   const services = map(document?.services);
-  const volumes = document?.volumes === undefined || document.volumes === null ? {} : map(document.volumes);
+  const volumes = document?.volumes == null ? {} : map(document.volumes);
   if (services === undefined || volumes === undefined) return null;
   const ports = new Map<string, Port>();
   let bindMountCount = 0;
   for (const entry of Object.values(services)) {
-    const service = map(entry);
-    const bindings = list(service?.ports);
-    const mounts = list(service?.volumes);
-    if (service === undefined || bindings === undefined || mounts === undefined) return null;
-    for (const binding of bindings) {
-      const port = published(binding);
-      if (port === undefined) return null;
-      if (port !== null) ports.set(portName(port), port);
-    }
-    for (const mount of mounts) {
-      const kind = map(mount)?.type;
-      if (kind === 'bind') bindMountCount += 1;
-      else if (kind !== 'volume' && kind !== 'tmpfs') return null;
-    }
+    const selected = serviceRequirements(entry);
+    if (selected === null) return null;
+    bindMountCount += selected.binds;
+    for (const port of selected.ports) ports.set(portName(port), port);
   }
   return {
     publishedPorts: [...ports.values()].sort((a, b) => a.port - b.port || PROTOCOLS.indexOf(a.protocol) - PROTOCOLS.indexOf(b.protocol)),

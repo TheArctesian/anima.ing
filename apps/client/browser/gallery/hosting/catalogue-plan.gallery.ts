@@ -21,6 +21,14 @@ const machines = [fixture.machine, fixture.refused].map((node) => ({ node: { ...
 const targets = [{ id: fixture.machine.id, name: fixture.machine.name }];
 const refused = { data: null, errors: [{ message: 'Synthetic inventory refusal.', extensions: { code: 'FORBIDDEN' } }] };
 const data = (value: object): object => ({ data: value });
+const fixed: Readonly<Record<string, object>> = {
+  CatalogueEntries: data({ catalogueEntries: [entry] }),
+  HostingMachines: data({ devices: { edges: machines, pageInfo: { hasNextPage: false, endCursor: null } } }),
+  Containers: data({ containers: [] }),
+  HostingApplies: data({ applicationApplies: [] }),
+  CataloguePlanTargets: data({ applicationApplyTargets: targets }),
+};
+
 
 async function attach(page: Page): Promise<string[]> {
   const hub = await installSyntheticHub(page.context(), {});
@@ -30,20 +38,12 @@ async function attach(page: Page): Promise<string[]> {
     const wire = route.request().postDataJSON() as { query: string; variables: { id?: string; deviceId?: string } };
     const operation = getOperationAST(parse(wire.query));
     expect(operation?.operation).not.toBe('mutation');
-    const name = operation?.name?.value;
+    const name = operation?.name?.value ?? '';
+    if (fixed[name] !== undefined) {
+      await route.fulfill({ json: fixed[name] });
+      return;
+    }
     switch (name) {
-      case 'CatalogueEntries':
-        await route.fulfill({ json: data({ catalogueEntries: [entry] }) });
-        return;
-      case 'HostingMachines':
-        await route.fulfill({ json: data({ devices: { edges: machines, pageInfo: { hasNextPage: false, endCursor: null } } }) });
-        return;
-      case 'Containers':
-        await route.fulfill({ json: data({ containers: [] }) });
-        return;
-      case 'HostingApplies':
-        await route.fulfill({ json: data({ applicationApplies: [] }) });
-        return;
       case 'CataloguePlanRecipe':
         expect(wire.variables.id).toBe(entry.id);
         await route.fulfill({ json: data({ catalogueEntry: entry }) });
@@ -54,9 +54,6 @@ async function attach(page: Page): Promise<string[]> {
       case 'CataloguePlanInventory':
         reads.push(wire.variables.deviceId ?? '');
         await route.fulfill({ json: wire.variables.deviceId === fixture.refused.id ? refused : data({ containers: fixture.containers }) });
-        return;
-      case 'CataloguePlanTargets':
-        await route.fulfill({ json: data({ applicationApplyTargets: targets }) });
         return;
       default:
         await route.fallback();

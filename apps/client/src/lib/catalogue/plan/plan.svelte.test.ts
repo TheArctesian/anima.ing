@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { buildSchema, getOperationAST, GraphQLError, graphqlSync, Kind, parse, visit } from 'graphql';
+import { buildSchema, getOperationAST, GraphQLError, graphqlSync, Kind, parse, visit, type OperationDefinitionNode } from 'graphql';
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
@@ -18,6 +18,21 @@ const machines: readonly CatalogueMachine[] = [fixture.machine, fixture.refused]
   id: machine.id, name: machine.name, state: machine.status, status: 'ready', problem: '', containers: [],
 }));
 
+function assertBinding(name: string, operation: OperationDefinitionNode | null): void {
+  const expectedArgs: Readonly<Record<string, string>> = {
+    CataloguePlanRecipe: 'id',
+    CataloguePlanMachine: 'id',
+    CataloguePlanInventory: 'deviceId',
+  };
+  const expected = expectedArgs[name];
+  if (expected !== undefined) {
+    const [root] = operation?.selectionSet.selections ?? [];
+    const [argument] = root?.kind === Kind.FIELD ? (root.arguments ?? []) : [];
+    expect(argument?.name.value).toBe(expected);
+    expect(argument?.value.kind === Kind.VARIABLE ? argument.value.name.value : null).toBe(expected);
+  }
+}
+
 function syntheticHub() {
   const schema = buildSchema(schemaText);
   const seen: [string, Record<string, unknown>][] = [];
@@ -29,18 +44,7 @@ function syntheticHub() {
     expect(operation?.operation).toBe('query');
     const name = operation?.name?.value ?? '';
     seen.push([name, wire.variables]);
-    const expectedArgs: Readonly<Record<string, string>> = {
-      CataloguePlanRecipe: 'id',
-      CataloguePlanMachine: 'id',
-      CataloguePlanInventory: 'deviceId',
-    };
-    const expected = expectedArgs[name];
-    if (expected !== undefined) {
-      const [root] = operation?.selectionSet.selections ?? [];
-      const [argument] = root?.kind === Kind.FIELD ? (root.arguments ?? []) : [];
-      expect(argument?.name.value).toBe(expected);
-      expect(argument?.value.kind === Kind.VARIABLE ? argument.value.name.value : null).toBe(expected);
-    }
+    assertBinding(name, operation);
     const rootValue = {
       catalogueEntries: () => [entry],
       catalogueEntry: ({ id }: { id: string }) => id === entry.id ? entry : null,
