@@ -41,8 +41,8 @@ pub(super) async fn show(invocation: &Invocation, target: (String, String)) -> R
     invocation.output.data(&applied, |proof| {
         let mut table = Table::record();
         if let Some(proof) = proof {
-            table.pair("Applied repository commit", &proof.commit);
-            table.pair("Settled at", &proof.settled_at);
+            table.pair("Applied repository commit", proof.commit.as_str());
+            table.pair("Settled at", proof.settled_at.as_str());
         } else {
             table.pair("Applied repository commit", "Unavailable");
         }
