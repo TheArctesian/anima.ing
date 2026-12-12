@@ -7,6 +7,7 @@ import ComposeApply from './ComposeApply.svelte';
 import type { ApplyStatus, BackCalls, BackStatus } from './api';
 
 let mounted: ReturnType<typeof mount> | undefined;
+const APPLICATION = '0190a000-0000-7000-8009-000000000002';
 
 beforeEach(installAnimations);
 
@@ -31,8 +32,11 @@ function text(field: HTMLTextAreaElement | HTMLInputElement, value: string): voi
 
 it('queues once on the selected device, exposes secret_failed, and opens a fresh form bound to the same application', async () => {
   vi.useFakeTimers();
-  const apply: ApplyStatus = { id: 'attempt-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'queued', reason: null, health: null };
-  const queue = vi.fn(async () => ({ ok: true as const, value: apply }));
+  const apply: ApplyStatus = { id: 'attempt-1', applicationId: APPLICATION, deviceId: 'm-pop', state: 'queued', reason: null, health: null };
+  const queue = vi.fn(async (input: Parameters<ReturnType<typeof fakeHosting>['apply']['queue']>[0]) => {
+    apply.applicationId = input.applicationId ?? APPLICATION;
+    return { ok: true as const, value: apply };
+  });
   const status = vi.fn(async () => ({ ok: true as const, value: { ...apply, state: 'failed', reason: 'secret_failed' } }));
   const calls = { ...fakeHosting().apply, queue, status };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
@@ -46,6 +50,12 @@ it('queues once on the selected device, exposes secret_failed, and opens a fresh
   if (composeFile === undefined || environmentFile === undefined) throw new Error('Missing apply editors');
   text(composeFile, 'services:\n  web:\n    image: example/web:1');
   text(environmentFile, 'TOKEN=synthetic');
+  button('Review deployment').click();
+  flushSync();
+  expect(queue).not.toHaveBeenCalled();
+  expect(document.body.textContent).toContain('New application');
+  expect(document.body.textContent).toContain('Attached');
+  expect(document.body.textContent).not.toContain('TOKEN=synthetic');
   button('Queue apply').click();
   await Promise.resolve();
   flushSync();
@@ -59,7 +69,7 @@ it('queues once on the selected device, exposes secret_failed, and opens a fresh
   button('Prepare fresh apply').click();
   await Promise.resolve();
   flushSync();
-  expect(document.querySelector<HTMLInputElement>('input[type=text]')?.value).toBe('app-1');
+  expect(document.querySelector<HTMLInputElement>('input[type=text]')?.value).toBe(apply.applicationId);
   expect(document.querySelectorAll<HTMLTextAreaElement>('textarea')[1]?.value).toBe('');
   expect(queue).toHaveBeenCalledTimes(1);
 });
@@ -129,8 +139,11 @@ it('converts a docker run command and puts the file in the Compose editor', asyn
 });
 
 async function applied(applicationId: string, keep: boolean, readBack: BackCalls['status'] = vi.fn()) {
-  const apply: ApplyStatus = { id: 'apply-3', applicationId: applicationId === '' ? 'app-3' : applicationId, deviceId: 'm-pop', state: 'done', reason: null, health: 'healthy' };
-  const queue = vi.fn(async () => ({ ok: true as const, value: apply }));
+  const apply: ApplyStatus = { id: 'apply-3', applicationId, deviceId: 'm-pop', state: 'done', reason: null, health: 'healthy' };
+  const queue = vi.fn(async (input: Parameters<ReturnType<typeof fakeHosting>['apply']['queue']>[0]) => {
+    apply.applicationId = input.applicationId ?? APPLICATION;
+    return { ok: true as const, value: apply };
+  });
   const goBack = vi.fn(async () => ({ ok: true as const, value: { id: 'back-1', applicationId: apply.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, health: null, dataNotRestored: null } }));
   const calls = { ...fakeHosting().apply, queue, back: { queue: goBack, status: readBack } };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
@@ -150,6 +163,8 @@ async function applied(applicationId: string, keep: boolean, readBack: BackCalls
     keepBox.click();
     flushSync();
   }
+  button('Review deployment').click();
+  flushSync();
   button('Queue apply').click();
   await Promise.resolve();
   flushSync();
@@ -157,7 +172,7 @@ async function applied(applicationId: string, keep: boolean, readBack: BackCalls
 }
 
 it('offers the way back after an update that kept the earlier version, and says that data does not come back (HOST-032)', async () => {
-  const goBack = await applied('app-9', true);
+  const goBack = await applied(APPLICATION, true);
   expect(document.body.textContent).toContain('This does not bring back data');
   button('Go back to earlier images').click();
   await Promise.resolve();
@@ -167,7 +182,7 @@ it('offers the way back after an update that kept the earlier version, and says 
   button('Queue image rollback').click();
   await Promise.resolve();
   flushSync();
-  expect(goBack).toHaveBeenCalledExactlyOnceWith('app-9');
+  expect(goBack).toHaveBeenCalledExactlyOnceWith(APPLICATION);
 });
 
 it('does not offer the way back after a first install or an update that kept nothing (HOST-032)', async () => {
@@ -176,20 +191,20 @@ it('does not offer the way back after a first install or an update that kept not
   if (mounted !== undefined) await unmount(mounted);
   mounted = undefined;
   document.body.replaceChildren();
-  await applied('app-9', false);
+  await applied(APPLICATION, false);
   expect(document.body.textContent).not.toContain('Go back to earlier images');
 });
 
 it('H91: reads the same rollback receipt after a temporary refusal and rejects another device', async () => {
   const finished: BackStatus = {
-    id: 'back-1', applicationId: 'app-9', deviceId: 'm-pop', state: 'done',
+    id: 'back-1', applicationId: APPLICATION, deviceId: 'm-pop', state: 'done',
     reason: null, health: 'healthy', dataNotRestored: true,
   };
   const status = vi.fn<BackCalls['status']>()
     .mockResolvedValueOnce({ ok: false, error: { code: 'UNAVAILABLE', message: 'No answer' } })
     .mockResolvedValueOnce({ ok: true, value: { ...finished, deviceId: 'wrong-device' } })
     .mockResolvedValueOnce({ ok: true, value: finished });
-  const queued = await applied('app-9', true, status);
+  const queued = await applied(APPLICATION, true, status);
   button('Go back to earlier images').click();
   flushSync();
   button('Queue image rollback').click();
@@ -209,13 +224,13 @@ it('H91: reads the same rollback receipt after a temporary refusal and rejects a
   expect(document.body.textContent).toContain('The application is healthy.');
   expect(document.body.textContent).toContain('The data in its volumes was not brought back.');
   expect(status.mock.calls).toEqual([['back-1'], ['back-1'], ['back-1']]);
-  expect(queued).toHaveBeenCalledExactlyOnceWith('app-9');
+  expect(queued).toHaveBeenCalledExactlyOnceWith(APPLICATION);
 });
 
 it('H91: does not offer a second queue after an unbound acknowledgement', async () => {
-  const queued = await applied('app-9', true);
+  const queued = await applied(APPLICATION, true);
   queued.mockResolvedValueOnce({ ok: true, value: {
-    id: 'incorrect', applicationId: 'app-9', deviceId: 'different-device', state: 'queued',
+    id: 'incorrect', applicationId: APPLICATION, deviceId: 'different-device', state: 'queued',
     reason: null, health: null, dataNotRestored: null,
   } });
   button('Go back to earlier images').click();
@@ -225,5 +240,33 @@ it('H91: does not offer a second queue after an unbound acknowledgement', async 
   flushSync();
   expect(document.body.textContent).toContain('Check the application before trying again.');
   button('Queue image rollback').click();
-  expect(queued).toHaveBeenCalledExactlyOnceWith('app-9');
+  expect(queued).toHaveBeenCalledExactlyOnceWith(APPLICATION);
+});
+
+it('H85 withholds a different queue receipt and never treats it as the submitted app', async () => {
+  const unbound: ApplyStatus = { id: 'unbound', applicationId: APPLICATION, deviceId: 'wrong-device', state: 'done', reason: null, health: 'healthy' };
+  const queue = vi.fn(async () => ({ ok: true as const, value: unbound }));
+  const status = vi.fn();
+  const onApplied = vi.fn();
+  const calls = { ...fakeHosting().apply, queue, status };
+  mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied } });
+
+  button('Deploy Compose').click();
+  await Promise.resolve();
+  flushSync();
+  const [composeFile] = document.querySelectorAll<HTMLTextAreaElement>('textarea');
+  if (composeFile === undefined) throw new Error('Missing the Compose editor');
+  text(composeFile, 'services:\n  web:\n    image: example.invalid/web:1');
+  button('Review deployment').click();
+  flushSync();
+  button('Queue apply').click();
+  await Promise.resolve();
+  flushSync();
+
+  expect(document.body.textContent).toContain('The Hub did not confirm this deployment.');
+  expect(document.body.textContent).not.toContain('unbound');
+  expect([...document.querySelectorAll('button')].some((node) => node.textContent.trim() === 'Queue apply')).toBe(false);
+  expect(status).not.toHaveBeenCalled();
+  expect(onApplied).not.toHaveBeenCalled();
+  expect(queue).toHaveBeenCalledTimes(1);
 });

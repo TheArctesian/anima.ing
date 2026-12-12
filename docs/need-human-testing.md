@@ -11503,3 +11503,9 @@ written by the newer version.
    and reported health with `application rollback-status` and
    `anima_application_back_status`. Confirm there was one job and the data
    written by the newer version remains in the test volume.
+
+## HT-NEW-h85directreview — Review and follow one Compose upload (H85)
+
+Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly pointed at a test Hub. Open Deploy Compose from Hosting and select a test machine. Paste a disposable Compose draft and attach a synthetic environment file. Check that Review deployment shows the exact machine and application IDs, image and previous-version choices, and attachment presence. Edit the draft and review it again. With test deployment permission, queue once and confirm the same receipt through a temporary read failure. Verify that retry reads the existing apply and the result reports health separately.

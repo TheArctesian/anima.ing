@@ -259,10 +259,15 @@ it('H78 opens the managed selection without taking unrelated members of the same
 
 it('HSE-025: a queued install is a row at the top of its machine group until the machine reports the application', async () => {
   vi.useFakeTimers();
-  const states = ['running', 'done'];
-  const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, status: () => Promise.resolve({ ok: true, value: { id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: states.shift() ?? 'done', reason: null, health: 'healthy' } }) } };
+  const base = { id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', reason: null, health: 'healthy' };
+  const statuses = [{ ...base, id: 'other-apply', state: 'done' }, { ...base, state: 'running' }, { ...base, state: 'done' }];
+  const status = vi.fn(async () => ({ ok: true as const, value: statuses.shift() ?? null }));
+  const hosting: FakeHosting = { ...calls, apply: { ...calls.apply, status } };
   const store = await open(hosting);
   store.follow({ id: 'apply-1', deviceId: 'm-nas', applicationId: 'app-1', state: 'queued', reason: null, health: null }, 'tracks');
+  flushSync();
+  expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting…', 'Log']);
+  await vi.advanceTimersByTimeAsync(2500);
   flushSync();
   expect(text('tr.install > *').filter(Boolean)).toEqual(['tracks Install from Anima', 'Waiting…', 'Log']);
   await vi.advanceTimersByTimeAsync(2500);
