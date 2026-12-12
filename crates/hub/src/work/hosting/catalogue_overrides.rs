@@ -218,6 +218,7 @@ fn prepare_error(error: PrepareError) -> async_graphql::Error {
         PrepareError::Conflict | PrepareError::Quota => {
             coded(error.to_string(), ErrorCode::Conflict)
         }
+        PrepareError::Requester => coded(error.to_string(), ErrorCode::Forbidden),
         error @ PrepareError::Database(_) => internal(error),
     }
 }
