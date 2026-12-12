@@ -102,10 +102,7 @@
           {@const single = row.containers[0]}
           {@const open = store.open.includes(row.key)}
           <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class={row.tone} data-selection-id={row.selectionId}>
-            <th scope="row">
-              <ApplicationName {row} {open} ontoggle={() => { store.toggle(row.key); }} />
-              {#if canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
-            </th>
+            <th scope="row"><ApplicationName {row} {open} showUsage={canReadUsage && store.usageVisible} ontoggle={() => { store.toggle(row.key); }} /></th>
             <td>
               <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
               {#if row.grouped}<span class="sub member-count">{row.runningCount} of {row.containers.length} running</span>{/if}
@@ -140,8 +137,7 @@
             {/if}
             {#each row.containers as container (container.id)}
               <tr class="inner">
-                <th scope="row">
-                  {container.name} <span class="sub">Container of {row.name}</span>
+                <th scope="row">{container.name} <span class="sub">Container of {row.name}</span>
                   {#if canReadUsage && store.usageVisible}<ResourceUsage rows={[container]} />{/if}
                 </th>
                 <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
