@@ -35,7 +35,9 @@ struct HostingReadinessDocker;
 )]
 struct HostingReadinessTools;
 
-use hosting_readiness_device::{HostingReadinessDeviceDeviceWork, Status};
+use hosting_readiness_device::{
+    HostingReadinessDeviceDevice, HostingReadinessDeviceDeviceWork, Status,
+};
 use hosting_readiness_tools::{HostingReadinessToolsCapabilities, NotUsableReason};
 
 #[derive(Debug, clap::Args)]
@@ -71,14 +73,26 @@ pub struct Readiness {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Ssh {
+pub(crate) struct Ssh {
     enabled: bool,
     credential_stored: bool,
     accepted_host_key: bool,
 }
 
 impl Ssh {
-    const fn blocked(&self) -> Option<&'static str> {
+    pub(crate) const fn block_code(&self) -> Option<&'static str> {
+        if !self.enabled {
+            Some("SSH_DISABLED")
+        } else if !self.credential_stored {
+            Some("SSH_CREDENTIAL_MISSING")
+        } else if !self.accepted_host_key {
+            Some("SSH_HOST_KEY_NOT_ACCEPTED")
+        } else {
+            None
+        }
+    }
+
+    pub(crate) const fn blocked(&self) -> Option<&'static str> {
         if !self.enabled {
             Some("SSH is turned off for this device.")
         } else if !self.credential_stored {
@@ -138,11 +152,10 @@ struct Tool {
     reason: Option<NotUsableReason>,
 }
 
-/// Read the selected device and independently preserve each secondary result.
-///
-/// # Errors
-/// The target is ambiguous or missing, or the device lookup itself did not answer.
-pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
+pub(crate) async fn read_device(
+    hub: &Hub,
+    target: &str,
+) -> Result<(HostingReadinessDeviceDevice, Ssh), Failure> {
     let id = resolve(hub, target).await?;
     let id = uuid::Uuid::parse_str(&id).map_or(id, |uuid| uuid.to_string());
     let answer = hub
@@ -160,6 +173,15 @@ pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
         credential_stored: device.ssh.credential_stored,
         accepted_host_key: device.ssh.host_key.is_some(),
     };
+    Ok((device, ssh))
+}
+
+/// Read the selected device and independently preserve each secondary result.
+///
+/// # Errors
+/// The target is ambiguous or missing, or the device lookup itself did not answer.
+pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
+    let (device, ssh) = read_device(hub, target).await?;
     let (docker, compose_advertisement, daemon_tools) = tokio::join!(
         docker(hub, &device.id, &ssh),
         compose_advertisement(hub, &device.id),

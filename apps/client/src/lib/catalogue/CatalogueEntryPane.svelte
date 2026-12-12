@@ -3,8 +3,9 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Switch from '$lib/forms/switch/Switch.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import type { CatalogueEntry } from './api';
-  import type { Fit } from './runs';
+  import type { CatalogueCalls, CatalogueEntry } from './api';
+  import CataloguePlan from './plan/CataloguePlan.svelte';
+  import type { CatalogueMachine, Fit } from './runs';
   import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, machineTest, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
 
@@ -15,9 +16,12 @@
    * entry needs beyond an application that Anima tested. Task H56 (HSE-023): one row for each machine says whether the
    * entry can run there and why not.
    */
-  const { entry, machineFits = [], installOn = null, installs = null, onclose }: {
+  const { entry, machineFits = [], machines = [], fixedPlanTarget = null, loadPlan, installOn = null, installs = null, onclose }: {
     entry: CatalogueEntry;
+    loadPlan: CatalogueCalls['plan'];
     machineFits?: readonly Fit[];
+    machines?: readonly CatalogueMachine[];
+    fixedPlanTarget?: { readonly id: string; readonly name: string } | null;
     installOn?: { readonly id: string; readonly name: string } | null;
     installs?: Installs | null;
     onclose: () => void;
@@ -54,6 +58,11 @@
   {/if}
   {#if entry.install.needsOpenToNetwork}
     <p class="reason">It needs the setting Open to the network at the machine.</p>
+  {/if}
+  {#if machines.length > 0}
+    {#key entry.id + (fixedPlanTarget?.id ?? '')}
+      <CataloguePlan entryId={entry.id} {machines} fixed={fixedPlanTarget} load={loadPlan} />
+    {/key}
   {/if}
   <p class="description">{entry.description}</p>
   <dl class="facts">
@@ -95,7 +104,7 @@
     <dd><a href={entry.documentationUrl} target="_blank" rel="noopener noreferrer">{entry.documentationUrl}</a></dd>
   </dl>
   {#if machineFits.length > 0}
-    <h4>{entry.name} on the machines</h4>
+    <h4>Docker and published-port fit</h4>
     <ul class="fits">
       {#each machineFits as fit (fit.id)}
         <li><b class="mono">{fit.machine}</b><span class="why">{fit.reason}</span><span class="word {TONES[fit.word]}">{fit.word}</span></li>

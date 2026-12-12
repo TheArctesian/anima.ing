@@ -25,6 +25,10 @@ export class CatalogueStore {
     this.installs = new Installs(calls);
   }
 
+  plan(entryId: string, deviceId: string): ReturnType<CatalogueCalls['plan']> {
+    return this.calls.plan(entryId, deviceId);
+  }
+
   get shown(): CatalogueEntry | null {
     return this.entries.find((entry) => entry.id === this.selected) ?? null;
   }

@@ -144,6 +144,7 @@ export function fakeCalls(containers: readonly Container[] = CONTAINERS): FakeCa
       calls.updatesAsked += 1;
       return answer(UPDATES);
     },
+    plan: () => Promise.resolve({ ok: false, error: { code: 'NOT_FOUND', message: 'No fixture plan.' } }),
     entries: () => {
       calls.entriesAsked += 1;
       return answer(ENTRIES);
