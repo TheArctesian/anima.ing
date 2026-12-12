@@ -154,14 +154,16 @@ pub(super) fn snapshot(root: &Path) -> BTreeMap<PathBuf, Snapshot> {
                     .map(|entry| entry.expect("entry").path()),
             );
         }
+        let checksum = meta
+            .is_file()
+            .then(|| sha(&std::fs::read(&path).expect("fixture file")));
         seen.insert(
-            path.clone(),
+            path,
             (
                 meta.len(),
                 meta.mode(),
                 meta.mtime_nsec() + meta.mtime() * 1_000_000_000,
-                meta.is_file()
-                    .then(|| sha(&std::fs::read(&path).expect("fixture file"))),
+                checksum,
             ),
         );
     }
