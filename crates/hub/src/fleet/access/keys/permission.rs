@@ -52,6 +52,7 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         "hostingDomainWildcardPreview",
         Permission::HostingDomainRequest,
     ),
+    ("hostingApplyRecovery", Permission::HostingRequest),
 ];
 
 impl Permission {

@@ -1808,5 +1808,37 @@ application_apply output: Error response from daemon: pull access denied for wik
 </div>
 <figcaption>Frame 25, dark, 1280 px (H76). The approved request opens with the current install progress. The accepted queue receipt, apply state and observed health are separate. The operator can retry an unavailable read with the same ID. The review details are below the result.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 680px;">
+<main class="page">
+  <div class="body" style="padding-top: var(--space-8)">
+    <section class="pane" aria-label="Recover installs" style="padding: var(--space-5)">
+      <p><a href="#applications">Back to Applications</a></p>
+      <h2 class="title">Recover installs</h2>
+      <p class="note">Find an operation you started and follow its current result.</p>
+      <div class="toolbar" aria-label="Filter install history">
+        <label>Machine <select><option>Atlas</option></select></label>
+        <label>Application ID <input placeholder="Any application"></label>
+        <label>State <select><option>Any state</option></select></label>
+        <label>Source <select><option>Any source</option></select></label>
+        <button class="btn" type="button">Refresh results</button>
+      </div>
+      <table>
+        <thead><tr><th>Operation</th><th>Result</th><th>Source</th><th>Inspect</th></tr></thead>
+        <tbody>
+          <tr><td>Atlas<br><code>0190a000-0000-7000-8002-000000000013</code></td><td>Running<br>Health unavailable</td><td>Reviewed handoff</td><td><a href="#receipt">Open receipt</a></td></tr>
+          <tr><td>Atlas<br><code>0190a000-0000-7000-8002-000000000014</code></td><td>Completed<br>Unhealthy</td><td>Direct submission</td><td><button class="btn" type="button">Inspect operation</button></td></tr>
+        </tbody>
+      </table>
+      <section class="pane" aria-label="Install progress" style="padding: var(--space-4); margin-block-start: var(--space-4)">
+        <h3>Install progress</h3>
+        <dl><dt>Queue receipt</dt><dd>Accepted</dd><dt>Apply state</dt><dd>Completed</dd><dt>Observed health</dt><dd>Unhealthy</dd></dl>
+      </section>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 26, dark, 1280 px (H77). The history filters by machine, application, current state and authorized source. The handoff opens its existing review receipt. Inspect operation opens the same bounded status panel for a directly submitted operation. The mobile layout stacks each record and focuses the chosen result.</figcaption>
+</figure>
 </body>
 </html>

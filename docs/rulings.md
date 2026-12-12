@@ -8733,26 +8733,6 @@ of [hosted-applications-plan.md](plans/hosted-applications-plan.md), as decided 
 3. R-815 governs the existing refusals and keeps raw logs with the operator. This ruling
    records the design decision. The current access rules apply until the reviewed contract
    is implemented.
-
-## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
-
-The operator chose “Approve the reviewed handoff contract” on a question card in the
-coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
-[the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
-An opted-in agent may prepare a typed request and read its own scoped result.
-Self-hosted execution requires the separate signed-in browser, an exact revision, a
-fresh one-use TOTP code and an atomic action receipt. Review each real executor and
-result before enabling it. Hosted execution awaits approved action-bound approval.
-
-## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
-
-The operator chose “Approve manual first and require scope evidence” on a question card
-in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115
-part of [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
-Build manual verification first. Enable read-only provider enrollment only after the
-security review accepts evidence of scope limited to the selected zone. An opted-in
-agent can prepare and read its own request. The operator enrolls the credential.
-Live provider changes and public route consent each require their separate approval.
 ## R-826 — The lists of recipes at an address are contract K1, with the rules of a pasted Compose file (HOST-025)
 
 Operator, 2026-12-05, first-hand in the session of the orchestrator, which put OD-HOST-NEW-host025 of
@@ -8878,6 +8858,9 @@ public route, consent and live DNS authorization rules.
 
 ## R-831 — Scoped Hosting handoff contract
 
+
+## R-NEW-hostinghandoffcontract — Scoped Hosting handoff contract
+
 The operator chose “Approve the reviewed handoff contract” on a question card in the
 coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H65 part of
 [the Hosting requests contract](../contracts/hosting-requests.md) under CON-001.
@@ -8888,6 +8871,19 @@ result before enabling it. Hosted execution awaits approved action-bound approva
 
 ## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
 ## R-830 — Manual verification and Cloudflare provider scope
+## R-NEW-hostingapplyrecovery — Recover a managed install by its scoped operation
+
+The operator chose “Approve scoped recovery, including same-operator Login
+metadata” on 2026-12-11 (America/Los_Angeles). This approves the H77 read in
+[Hosting requests](../contracts/hosting-requests.md#h77-managed-apply-recovery)
+under CON-001 after independent review. An opted-in key can recover only
+its own approved installs with an extant receipt and active credential.
+The owning browser operator or bearer Login can also recover that operator's
+direct applies from the stable audit owner ID. The bounded read provides
+operation metadata and no actor names, files, logs or action authority.
+The existing H65 retention rule still applies.
+
+## R-NEW-hostingdomainscope — Manual verification and Cloudflare provider scope
 
 The operator chose “Approve manual first and require scope evidence” on a question card
 in the coordinating session on 2026-12-11 (America/Los_Angeles). This approves the H115

@@ -2094,7 +2094,50 @@ type HardwareProfile {
   notice: String!
 }
 
-"An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
+input HostingApplyRecoveryInput {
+  deviceId: ID
+  applicationId: ID
+  state: WorkJobState
+  source: HostingApplyRecoverySource
+  first: Int = 25
+  after: String
+}
+
+enum HostingApplyRecoverySource {
+  HANDOFF
+  DIRECT
+}
+
+enum HostingApplyRecoveryFailure {
+  APPLY_FAILED
+  APPLY_STOPPED
+}
+
+enum HostingObservedApplyHealth {
+  HEALTHY
+  UNHEALTHY
+  NO_CHECK
+  NOT_WAITED
+  UNKNOWN
+}
+
+type HostingApplyRecovery {
+  operationId: ID!
+  requestId: ID
+  applicationId: ID!
+  deviceId: ID!
+  queuedAt: DateTime!
+  source: HostingApplyRecoverySource!
+  state: WorkJobState!
+  failure: HostingApplyRecoveryFailure
+  observedHealth: HostingObservedApplyHealth
+}
+
+type HostingApplyRecoveryPage {
+  rows: [HostingApplyRecovery!]!
+  nextCursor: String
+}
+
 enum HostingAction {
   CATALOGUE_INSTALL
 }
@@ -2198,6 +2241,7 @@ type HostingRouteRequest {
   waitsFor: ApplicationRouteWait
 }
 
+"An entry of the catalogue that ships with Anima (HOST-047, R-300). The recipes are built into the hub, and the hub lists only those that pass the static test of task H36."
 type CatalogueEntry {
   "The identifier of the entry, a name of letters, digits, '-' and '_'."
   id: String!
@@ -5795,6 +5839,8 @@ type Query {
   "Each GPU hardware profile of Anima OS, in the order of os/profiles/default.nix (AOS-051). The hub reads the facts from its own program and reaches no machine and no network. Open to a read key."
   hardwareProfiles: [HardwareProfile!]!
 
+  "Recover existing application operation IDs in this credential's scope."
+  hostingApplyRecovery(input: HostingApplyRecoveryInput!): HostingApplyRecoveryPage!
   "The Hosting actions available to this credential."
   hostingCapabilities: [HostingCapability!]!
   "One request created by this principal, or null when it is absent."

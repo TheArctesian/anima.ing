@@ -11610,3 +11610,16 @@ HT-NEW-h116manualingress. Leave the test Hub's public routing address unset.
    `anima domain plan` or `anima_domain_plan` for the same review. Return using Back to ingress.
 
 Result: Open.
+## HT-NEW-h77recoverinstall — Recover a Hosting operation after closing the client (H77)
+
+Status: Open. Related: H77 of [the Hosting plan](plans/hosted-applications-plan.md)
+and [managed apply recovery](../contracts/hosting-requests.md#h77-managed-apply-recovery).
+
+Use the approved disposable Hub and test machine of HT-NEW-h65separatebrowser.
+Prepare and approve a test install, then close the clients without carrying
+the operation ID to the next session. Recover it through the scoped CLI or
+MCP view and inspect it through Recover installs in Anima Nightly. Compare the
+operation ID, target, current state and observed health. Use the application,
+machine, state and source filters. Follow the recovered operation and confirm
+that each read preserves the original job count. Use a sibling key to verify
+that it cannot recover the first key's request.

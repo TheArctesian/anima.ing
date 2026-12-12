@@ -51,6 +51,85 @@ and `anima_hosting_watch` use those Hub operations. Watch repeats authorized
 reads within a client limit. The graphical screen uses the same ID, revision
 and receipt. The separate browser review owns the restricted handoff.
 
+## H77 managed apply recovery
+
+R-NEW-hostingapplyrecovery approves this additional K1 read. The existing
+known-ID apply read and the H58 per-device feed keep their current contract.
+
+```graphql
+extend type Query {
+  hostingApplyRecovery(input: HostingApplyRecoveryInput!): HostingApplyRecoveryPage!
+}
+
+input HostingApplyRecoveryInput {
+  deviceId: ID
+  applicationId: ID
+  state: WorkJobState
+  source: HostingApplyRecoverySource
+  first: Int = 25
+  after: String
+}
+
+enum HostingApplyRecoverySource { HANDOFF DIRECT }
+
+enum HostingApplyRecoveryFailure { APPLY_FAILED APPLY_STOPPED }
+
+enum HostingObservedApplyHealth { HEALTHY UNHEALTHY NO_CHECK NOT_WAITED UNKNOWN }
+
+type HostingApplyRecovery {
+  operationId: ID!
+  requestId: ID
+  applicationId: ID!
+  deviceId: ID!
+  queuedAt: DateTime!
+  source: HostingApplyRecoverySource!
+  state: WorkJobState!
+  failure: HostingApplyRecoveryFailure
+  observedHealth: HostingObservedApplyHealth
+}
+
+type HostingApplyRecoveryPage {
+  rows: [HostingApplyRecovery!]!
+  nextCursor: String
+}
+```
+
+Authorize every page within the Hub. A key needs write scope and
+`HOSTING_REQUEST`. Keys, Login and CommandLine credentials can recover
+HANDOFF rows for their exact originating credential. An eligible same-origin
+operator browser can recover HANDOFF rows for its own operator. An extant
+approved H65 request, active originating credential and exact queued
+job/application/device match are required. The existing receipt cleanup still
+applies. A read does not change retention or recreate a receipt.
+
+A same-origin signed-in operator browser or bearer Login can read DIRECT
+rows for its own stable operator ID. Use the exact job create audit record
+with a User actor and Login or Browser token kind. A bearer Login can be an
+agent credential and confers only the specified metadata authority. Exclude
+jobs with an H65 receipt or its accept audit marker, even after deletion of
+the request. An absent owner record gives no result. Hub-followed jobs and
+other operators' jobs stay outside this read. An API key or CommandLine
+credential requesting DIRECT receives a fixed refusal. The source filter
+narrows the authorized set.
+
+Filter by device, application, current job state and source before paging.
+Include active operations and terminal operations from the past 30 days,
+subject to the existing source record retention. Order by immutable queue
+time and job ID descending. Accept 1 to 50 rows per page. Authenticate the
+bounded cursor with the Hub vault in a dedicated context bound to the
+normalized filters and the current authorization. Carry the initial upper
+bound, anchor and expiry in the sealed cursor. Reject expired, tampered and
+mismatched cursors with a fixed validation error. Recheck the underlying
+ownership on every page. The job state is a current observation.
+
+The result contains no actor identity, files, environment, logs or machine
+error text. Health remains null when no observation exists. Use
+`containers applies --recover` and the existing
+`anima_application_applies` with `recover: true` for this read, and preserve
+their existing per-device mode. The browser uses the same projection. Follow
+a HANDOFF with its request ID through H65/H76, or a DIRECT operation through
+the existing apply status. Recovery and resumption never submit a new job.
+
 ## H115 domain connection
 
 The Hub exposes `prepareHostingDomainConnection`, `hostingDomainZones`
