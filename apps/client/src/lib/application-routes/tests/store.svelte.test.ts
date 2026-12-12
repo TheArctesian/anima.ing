@@ -93,9 +93,9 @@ it('H113: only a fresh read confirms that the exact route was removed', async ()
   expect(calls.listAsked).toBe(2);
   expect(store.pendingRemovals.has('route-vault')).toBe(true);
   expect(store.removalNote).toContain('still lists vault.example.com');
-  calls.routes = calls.routes.filter((route) => route.id !== 'route-vault');
+  calls.routes = [...calls.routes.filter((route) => route.id !== 'route-vault'), route({ id: 'route-replacement' })];
   await store.load();
   expect(store.pendingRemovals.has('route-vault')).toBe(false);
-  expect(store.removalNote).toBe('Removed vault.example.com from this Hub.');
-  expect(store.routes.map((route) => route.id)).toContain('route-tracks');
+  expect(store.removalNote).toBe('Removed the route for vault.example.com (route-vault).');
+  expect(store.routes.map((route) => route.id)).toEqual(expect.arrayContaining(['route-tracks', 'route-replacement']));
 });

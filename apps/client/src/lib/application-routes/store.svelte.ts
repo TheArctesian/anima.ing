@@ -139,7 +139,8 @@ export class RoutesStore {
         continue;
       }
       this.pendingRemovals.delete(id);
-      this.removalNote = pending.submitted ? `Removed ${pending.name} from this Hub.` : `${pending.name} was already absent from this Hub.`;
+      const identity = `${pending.name} (${id})`;
+      this.removalNote = pending.submitted ? `Removed the route for ${identity}.` : `The route for ${identity} was already absent.`;
     }
   }
 }

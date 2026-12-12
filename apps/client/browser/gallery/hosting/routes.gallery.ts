@@ -102,7 +102,7 @@ for (const mode of MODES) {
     mkdirSync(REMOVAL, { recursive: true });
     await page.screenshot({ path: `${REMOVAL}${mode.folder}-review.png`, animations: 'disabled' });
     await dialog.getByRole('button', { name: 'Remove route' }).press('Enter');
-    await expect(page.getByText(`Removed ${target.name} from this Hub.`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`Removed the route for ${target.name} (${target.id}).`, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(redirect.name) })).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(target.name) })).toHaveCount(0);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual(['RemoveApplicationRoute']);
