@@ -17,9 +17,6 @@ CREATE TABLE jobs.application_repository_source (
     repository_id uuid NOT NULL,
     path text NOT NULL CHECK (octet_length(path) BETWEEN 1 AND 1024),
     commit_sha text NOT NULL CHECK (commit_sha ~ '^[0-9a-f]{40}$'),
-    settled_at timestamptz,
-    evidence_until timestamptz,
-    CHECK ((settled_at IS NULL AND evidence_until IS NULL)
-        OR (settled_at IS NOT NULL AND evidence_until IS NOT NULL AND evidence_until > settled_at))
+    settled_at timestamptz
 );
 CREATE INDEX application_repository_source_device ON jobs.application_repository_source (device_id);

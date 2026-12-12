@@ -20,16 +20,28 @@ pub(in crate::work) struct RepositoryApply<'a> {
     pub(in crate::work) commit: &'a str,
 }
 
-pub(crate) struct SourceConfirmation<'a> {
-    pub(crate) expiry: DateTime<Utc>,
-    pub(crate) clock: &'a dyn Clock,
+pub(crate) struct SourceConfirmation {
+    expiry: DateTime<Utc>,
+    accepted: Option<(JobId, u32)>,
+}
+
+impl SourceConfirmation {
+    pub(crate) fn new(expiry: DateTime<Utc>) -> Self {
+        Self {
+            expiry,
+            accepted: None,
+        }
+    }
+
+    pub(super) fn accept(&mut self, job: &Job) {
+        self.accepted = Some((job.id, job.attempt));
+    }
 }
 
 #[derive(sqlx::FromRow)]
 pub(in crate::work) struct AppliedRepositorySource {
     pub(in crate::work) commit_sha: String,
     pub(in crate::work) settled_at: DateTime<Utc>,
-    pub(in crate::work) evidence_until: DateTime<Utc>,
 }
 
 pub(super) async fn stamp(
@@ -103,26 +115,44 @@ pub(super) async fn claimed(
     Ok(())
 }
 
-pub(super) async fn settle(
+pub(crate) async fn settle(
     conn: &mut PgConnection,
-    job: &Job,
     device: DeviceId,
-    proof: SourceConfirmation<'_>,
+    proof: SourceConfirmation,
+    clock: &dyn Clock,
 ) -> Result<(), sqlx::Error> {
-    let now = proof.clock.now();
-    if !ENABLED || job.asked.work_type != WorkType::ApplicationApply || now >= proof.expiry {
+    let Some((job, attempt)) = proof.accepted else {
+        return Ok(());
+    };
+    let now = clock.now();
+    if now >= proof.expiry {
         return Ok(());
     }
-    sqlx::query(
-        "UPDATE jobs.application_repository_source AS source SET settled_at = $4, evidence_until = $5
+    let saved = sqlx::query(
+        "UPDATE jobs.application_repository_source AS source SET settled_at = $4
          FROM jobs.application_machines AS binding
          WHERE source.job_id = $1 AND source.device_id = $2 AND source.attempt = $3
            AND source.settled_at IS NULL AND binding.application_id = source.application_id
            AND binding.device_id = source.device_id AND binding.history_installed
            AND binding.history_generation = source.generation",
     )
-    .bind(job.id).bind(device).bind(i64::from(job.attempt)).bind(now).bind(proof.expiry)
-    .execute(conn).await?;
+    .bind(job)
+    .bind(device)
+    .bind(i64::from(attempt))
+    .bind(now)
+    .execute(&mut *conn)
+    .await?;
+    if saved.rows_affected() == 1 && clock.now() >= proof.expiry {
+        sqlx::query(
+            "UPDATE jobs.application_repository_source SET settled_at = NULL
+                     WHERE job_id = $1 AND device_id = $2 AND attempt = $3",
+        )
+        .bind(job)
+        .bind(device)
+        .bind(i64::from(attempt))
+        .execute(conn)
+        .await?;
+    }
     Ok(())
 }
 
@@ -149,7 +179,7 @@ pub(in crate::work) async fn read(
     (repository, path): (RepositoryId, &str),
 ) -> Result<Option<AppliedRepositorySource>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT source.commit_sha, source.settled_at, source.evidence_until
+        "SELECT source.commit_sha, source.settled_at
          FROM jobs.application_repository_source AS source
          JOIN jobs.application_machines AS binding USING (application_id, device_id)
          WHERE source.application_id = $1 AND source.device_id = $2 AND source.repository_id = $3

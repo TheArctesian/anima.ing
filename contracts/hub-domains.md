@@ -1035,5 +1035,6 @@ acceptance deadline through the existing Jobs report interface. Jobs publishes
 only for a verified Done repository Apply of the latest exact claim. Explicit
 enrollment replacement or revoke retires H87 evidence in the same transaction
 as existing H89 cleanup. Other version-changing claims invalidate the former
-record before dispatch. An exact old replay cannot publish it. The proof
-expires at the accepted bearer deadline. This change is disposable only.
+record before dispatch. An exact old replay cannot publish it. The bearer
+deadline fences initial acceptance, and routine renewal keeps an accepted
+settlement within the same installed lifetime. This change is disposable only.

@@ -1,9 +1,13 @@
 //! H87 exact transport verification using a synthetic repository and signed K10 reports.
 
+mod fences;
+
+use anima_hub::clock::Clock as _;
 use axum::{
     body::Body,
     http::{Request, StatusCode, header},
 };
+use chrono::TimeDelta;
 use sqlx::PgPool;
 
 use super::{
@@ -61,16 +65,28 @@ impl Fixture {
     }
 
     async fn start(&self, kind: &str) -> Value {
-        let (status, item) = self.post("claim", json!({
+        self.start_with_configuration(kind, false).await
+    }
+
+    async fn start_with_configuration(&self, kind: &str, configuration: bool) -> Value {
+        let mut claim = json!({
             "device": PVE_01, "switch": "off", "applications": "on", "types": [kind],
             "kinds": ["host"], "os": "linux", "architecture": "x86_64",
             "free": {"slots":0,"memoryBytes":0,"diskBytes":0}, "holds": [], "unclean": false,
-        })).await;
+        });
+        if configuration {
+            claim["applicationConfigurationV1"] = json!(true);
+        }
+        let (status, item) = self.post("claim", claim).await;
         assert_eq!(status, StatusCode::OK, "{item}");
         assert_eq!(item["type"], kind);
         assert!(item["parameters"].get("repository").is_none());
         assert!(item["parameters"].get("commitSha").is_none());
-        assert!(item.get("applicationConfigurationV1").is_none());
+        assert_eq!(
+            item.get("applicationConfigurationV1")
+                .and_then(Value::as_bool),
+            configuration.then_some(true)
+        );
         let preparing = self
             .post("report", report(&item, "preparing", Value::Null))
             .await;
@@ -158,9 +174,19 @@ async fn h87_only_the_current_exact_repository_apply_publishes_source(pool: PgPo
         .await;
     assert_eq!(application(&queued), app);
     assert_eq!(fixture.read(&app, PVE_01, None).await, first);
-    let newer = fixture.start("application_apply").await;
+    let newer = fixture
+        .start_with_configuration("application_apply", true)
+        .await;
     assert!(fixture.read(&app, PVE_01, None).await.is_null());
-    fixture.done(&newer).await;
+    let mut both = done(&newer);
+    both["applicationConfiguration"] = json!({"services":[{"service":"web","restartPolicy":{"mode":"always","failureLimit":null}}]});
+    let result = fixture.post("report", both).await;
+    assert_eq!(result.0, StatusCode::OK, "{result:?}");
+    let settings = forge.kit.post("query($app: ID!, $device: ID!) { managedApplicationConfig(applicationId:$app, deviceId:$device) { state } }", json!({"app":app,"device":PVE_01})).await;
+    assert_eq!(
+        settings["data"]["managedApplicationConfig"]["state"], "RECORDED",
+        "{settings}"
+    );
     let replay = fixture.post("report", terminal).await;
     assert_eq!(replay.0, StatusCode::OK, "{replay:?}");
     assert_eq!(fixture.read(&app, PVE_01, None).await["commit"], sha(8));
@@ -211,8 +237,20 @@ async fn h87_same_basename_and_replaced_enrollment_cannot_prove_source(pool: PgP
     stage(forge, &sha(8), COMPOSE);
     let app = application(&queue(forge, "main", "PINNED").await);
     let item = fixture.start("application_apply").await;
+    sqlx::query("UPDATE metrics.daemons SET expires_at = $2 WHERE device_id = $1::uuid")
+        .bind(PVE_01)
+        .bind(fixture.daemons.clock.now() + TimeDelta::seconds(15))
+        .execute(&pool)
+        .await
+        .unwrap();
     fixture.done(&item).await;
-    assert_eq!(fixture.read(&app, PVE_01, None).await["commit"], sha(8));
+    let recorded = fixture.read(&app, PVE_01, None).await;
+    assert_eq!(recorded["commit"], sha(8));
+    let renewed = fixture.daemons.renewed(&fixture.token).await;
+    assert_eq!(fixture.daemons.renew(&renewed).await.0, StatusCode::OK);
+    fixture.daemons.clock.advance(TimeDelta::seconds(20));
+    forge.clock.advance(20);
+    assert_eq!(fixture.read(&app, PVE_01, None).await, recorded);
     let code = forge
         .kit
         .post(
@@ -233,52 +271,4 @@ async fn h87_same_basename_and_replaced_enrollment_cannot_prove_source(pool: PgP
         fixture.post("report", done(&item)).await.0,
         StatusCode::UNAUTHORIZED
     );
-}
-
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../../../fixtures", scripts("devices"))
-)]
-async fn h87_direct_apply_and_ambiguous_signed_report_never_inherit_a_source(pool: PgPool) {
-    let fixture = Fixture::new(&pool).await;
-    let forge = &fixture.forge;
-    stage(forge, &sha(7), COMPOSE);
-    let app = application(&queue(forge, "main", "PINNED").await);
-    let item = fixture.start("application_apply").await;
-    fixture.done(&item).await;
-    assert_eq!(fixture.read(&app, PVE_01, None).await["commit"], sha(7));
-
-    let direct = forge.kit.post(
-        "mutation($input: ApplicationApplyInput!) { queueApplicationApply(input: $input) { id } }",
-        json!({"input": {"applicationId": app, "deviceId": PVE_01, "composeFile": COMPOSE, "environmentFile": ENVIRONMENT}}),
-    ).await;
-    assert!(
-        direct["data"]["queueApplicationApply"]["id"].is_string(),
-        "{direct}"
-    );
-    let direct = fixture.start("application_apply").await;
-    assert!(fixture.read(&app, PVE_01, None).await.is_null());
-    fixture.done(&direct).await;
-    assert!(fixture.read(&app, PVE_01, None).await.is_null());
-
-    stage(forge, &sha(8), COMPOSE);
-    let queued = forge
-        .kit
-        .post(
-            QUEUE,
-            json!({"input": {"applicationId":app, "deviceId":PVE_01,
-        "repository":forge.repository,"path":"deploy/compose.yaml","ref":sha(8),"follow":"PINNED",
-        "environmentFile": ENVIRONMENT}}),
-        )
-        .await;
-    assert_eq!(application(&queued), app);
-    let item = fixture.start("application_apply").await;
-    let terminal = done(&item);
-    let raw = terminal.to_string().replacen('{', "{\"attempt\":0,", 1);
-    let ordinary = fixture.post_bytes("report", raw).await;
-    assert_eq!(ordinary.0, StatusCode::OK, "{ordinary:?}");
-    assert!(fixture.read(&app, PVE_01, None).await.is_null());
-    let replay = fixture.post("report", terminal).await;
-    assert_eq!(replay.0, StatusCode::OK, "{replay:?}");
-    assert!(fixture.read(&app, PVE_01, None).await.is_null());
 }

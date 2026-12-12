@@ -11,12 +11,12 @@ use crate::work::jobs::{APPLIED_SOURCE_DISPOSABLE, SourceConfirmation};
 use super::super::super::store;
 use super::super::{DaemonState, Stop, configuration, failed, remote_threads::Holder};
 
-pub(super) async fn confirmed<'a>(
-    state: &'a DaemonState,
+pub(super) async fn confirmed(
+    state: &DaemonState,
     conn: &mut PgConnection,
     holder: &Holder,
     (signer, raw, report): (Option<&KeyId>, &[u8], &WorkReport),
-) -> Result<Option<SourceConfirmation<'a>>, Stop> {
+) -> Result<Option<SourceConfirmation>, Stop> {
     if !APPLIED_SOURCE_DISPOSABLE || report.state != WorkState::Done || !unambiguous(raw, report) {
         return Ok(None);
     }
@@ -30,7 +30,7 @@ pub(super) async fn confirmed<'a>(
     let expiry = store::lock_token_until(conn, holder.device, holder.token.hash(), clock.now())
         .await
         .map_err(|error| failed(error.into()))?;
-    Ok(expiry.map(|expiry| SourceConfirmation { expiry, clock }))
+    Ok(expiry.map(SourceConfirmation::new))
 }
 
 // A Value collapses duplicate keys. Preserve ordinary handling, but require the strict typed

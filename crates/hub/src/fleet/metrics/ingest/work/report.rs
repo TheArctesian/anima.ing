@@ -148,7 +148,7 @@ async fn ordinary(
     )
     .await
     .map_err(|error| failed(error.into()))?;
-    let source_confirmation =
+    let mut source_confirmation =
         source::confirmed(state, &mut tx, holder, (signer, raw, &report)).await?;
     let answer = jobs::report_in(
         &mut tx,
@@ -160,7 +160,7 @@ async fn ordinary(
             jobs::ReportEvidence {
                 digest: Some(digest),
                 configuration,
-                source_confirmation,
+                source_confirmation: source_confirmation.as_mut(),
             },
         ),
         (client, state.clock.now()),
@@ -169,6 +169,11 @@ async fn ordinary(
     .map_err(failed)?;
     if let (Reporting::Reported(_), Some(note)) = (&answer, note) {
         note(&mut tx, device, stripped, now).await.map_err(failed)?;
+    }
+    if let Some(proof) = source_confirmation {
+        jobs::settle_repository_source(&mut tx, device, proof, state.clock.as_ref())
+            .await
+            .map_err(|error| failed(error.into()))?;
     }
     tx.commit().await.map_err(|error| failed(error.into()))?;
     match answer {

@@ -1,15 +1,11 @@
 //! Read the saved source and Jobs evidence from one consistent snapshot.
 
-use std::sync::Arc;
-
 use async_graphql::{Context, ID, Result, SimpleObject};
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use super::{bad, internal, on};
 use crate::{
-    api_errors::schema_dependency,
-    clock::Clock,
     ids::DeviceId,
     work::{
         jobs::{APPLIED_SOURCE_DISPOSABLE, repository_source},
@@ -39,7 +35,6 @@ pub(super) async fn read(
     }
     let app = exact(&app, "applicationId")?;
     let device = DeviceId::from(exact(&device, "deviceId")?);
-    let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?;
     let mut tx = on(ctx).await?.begin().await.map_err(internal)?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
         .execute(&mut *tx)
@@ -55,11 +50,8 @@ pub(super) async fn read(
         .await
         .map_err(internal)?;
     tx.commit().await.map_err(internal)?;
-    let now = clock.now();
-    Ok(applied
-        .filter(|proof| proof.settled_at <= now && now < proof.evidence_until)
-        .map(|proof| AppliedSource {
-            commit: proof.commit_sha,
-            settled_at: proof.settled_at,
-        }))
+    Ok(applied.map(|proof| AppliedSource {
+        commit: proof.commit_sha,
+        settled_at: proof.settled_at,
+    }))
 }

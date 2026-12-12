@@ -61,7 +61,9 @@ pub use placement::{Unfit, Verdict};
 pub use reasons::Decision;
 pub(crate) use reporting::{ConfigurationReport, ReportEvidence, report_in};
 pub use reporting::{end_lost, report};
-pub(crate) use repository_source::{ENABLED as APPLIED_SOURCE_DISPOSABLE, SourceConfirmation};
+pub(crate) use repository_source::{
+    ENABLED as APPLIED_SOURCE_DISPOSABLE, SourceConfirmation, settle as settle_repository_source,
+};
 pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
 use crate::{

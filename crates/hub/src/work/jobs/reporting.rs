@@ -15,7 +15,7 @@ use super::{
     lifecycle::{self, Refusal},
     model::{Fault, Job, State},
     placement,
-    repository_source::{self, SourceConfirmation},
+    repository_source::SourceConfirmation,
     results, store, trail,
 };
 use crate::{
@@ -56,7 +56,7 @@ pub(crate) struct ConfigurationReport<'a> {
 pub(crate) struct ReportEvidence<'a> {
     pub digest: Option<&'a [u8; 32]>,
     pub configuration: Option<ConfigurationReport<'a>>,
-    pub source_confirmation: Option<SourceConfirmation<'a>>,
+    pub source_confirmation: Option<&'a mut SourceConfirmation>,
 }
 
 /// Records the report in the caller's transaction, which can also hold daemon authentication locks.
@@ -166,10 +166,11 @@ async fn save_report(
     }
     record_end(conn, bus, (device, job, &next, report.state), (client, now)).await?;
     if next.state == State::Done
-        && next.stop.is_none()
+        && job.stop.is_none()
+        && job.asked.work_type == WorkType::ApplicationApply
         && let Some(proof) = evidence.source_confirmation
     {
-        repository_source::settle(conn, &next, device, proof).await?;
+        proof.accept(&next);
     }
     Ok(Reporting::Reported(Reported {
         lease: Lease {
