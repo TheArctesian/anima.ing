@@ -128,9 +128,19 @@ async fn h91_cli_and_mcp_follow_one_rollback_and_refuse_a_different_receipt() {
         "QueueApplicationBack",
         data(json!({ "queueApplicationBack": initial })),
     );
+    let mut different = ready.clone();
+    different["id"] = json!("another-receipt");
     hub.answer(
         "ApplicationBackStatus",
         data(json!({ "applicationBack": ready })),
+    )
+    .answer(
+        "ApplicationBackStatus",
+        data(json!({ "applicationBack": ready })),
+    )
+    .answer(
+        "ApplicationBackStatus",
+        data(json!({ "applicationBack": different })),
     );
     let queued = anima(&hub, &["application", "rollback", APPLICATION, "--json"]).await;
     assert_eq!(queued.code, 0, "{queued:?}");
@@ -144,12 +154,6 @@ async fn h91_cli_and_mcp_follow_one_rollback_and_refuse_a_different_receipt() {
         .call("anima_application_back_status", json!({ "id": BACK }))
         .await;
     assert_eq!(reply["structuredContent"]["back"], checked.json());
-    let mut different = ready;
-    different["id"] = json!("another-receipt");
-    hub.answer(
-        "ApplicationBackStatus",
-        data(json!({ "applicationBack": different })),
-    );
     let refused = session
         .call("anima_application_back_status", json!({ "id": BACK }))
         .await;

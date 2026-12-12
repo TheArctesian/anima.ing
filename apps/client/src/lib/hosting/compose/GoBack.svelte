@@ -1,16 +1,21 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { backEnded, backMessage, type BackCalls, type BackStatus } from './api';
 
   interface Props {
     calls: BackCalls;
     applicationId: string;
+    deviceId: string;
+    onRestored: (deviceId: string) => void;
   }
 
-  const { calls, applicationId }: Props = $props();
+  const { calls, applicationId, deviceId, onRestored }: Props = $props();
+  let reviewing = $state(false);
+  let reviewHeading = $state<HTMLElement>();
   let back = $state.raw<BackStatus | null>(null);
   let sending = $state(false);
+  let reading = $state(false);
   let problem = $state('');
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gone = false;
@@ -20,8 +25,18 @@
     clearTimeout(timer);
   });
 
+  async function review(): Promise<void> {
+    reviewing = true;
+    await tick();
+    reviewHeading?.focus();
+  }
+
+  function matches(target: BackStatus): boolean {
+    return target.id !== '' && target.applicationId === applicationId && target.deviceId === deviceId;
+  }
+
   async function goBack(): Promise<void> {
-    if (sending || back !== null) return;
+    if (!reviewing || sending || back !== null) return;
     sending = true;
     problem = '';
     const answer = await calls.queue(applicationId);
@@ -31,7 +46,17 @@
       problem = answer.error.message;
       return;
     }
-    back = answer.value;
+    if (!matches(answer.value)) {
+      problem = 'The Hub returned a different rollback receipt. Check the application before trying again.';
+      return;
+    }
+    reviewing = false;
+    show(answer.value);
+  }
+
+  function show(value: BackStatus): void {
+    back = value;
+    if (value.state === 'done') onRestored(value.deviceId);
     later();
   }
 
@@ -44,23 +69,46 @@
   }
 
   async function read(id: string): Promise<void> {
+    if (reading || back?.id !== id || backEnded(back)) return;
+    clearTimeout(timer);
+    reading = true;
     const answer = await calls.status(id);
+    reading = false;
     if (gone) return;
     if (!answer.ok || answer.value === null) {
-      problem = answer.ok ? 'The hub no longer has this way back.' : answer.error.message;
+      problem = 'The rollback status is unavailable. Read the same receipt again.';
       return;
     }
-    back = answer.value;
-    later();
+    if (answer.value.id !== id || !matches(answer.value)) {
+      problem = 'The Hub returned a different rollback receipt.';
+      return;
+    }
+    problem = '';
+    show(answer.value);
   }
 </script>
 
 <section class="back" aria-label="Earlier images">
   {#if back === null}
-    <p>Go back to the images of the version before this update. This does not bring back data: volumes keep what the newer version wrote.</p>
-    <FormButton size="sm" busy={sending} onclick={() => void goBack()}>Go back to earlier images</FormButton>
+    {#if reviewing}
+      <h3 tabindex="-1" bind:this={reviewHeading}>Roll back images for this application?</h3>
+      <p>Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
+      <div class="actions">
+        <FormButton size="sm" disabled={sending} onclick={() => { reviewing = false; problem = ''; }}>Cancel rollback</FormButton>
+        <FormButton size="sm" tone="primary" busy={sending} onclick={() => void goBack()}>Queue image rollback</FormButton>
+      </div>
+    {:else}
+      <p>Go back to earlier images. This does not bring back data.</p>
+      <FormButton size="sm" onclick={() => void review()}>Go back to earlier images</FormButton>
+    {/if}
   {:else}
     <p role="status">{backMessage(back)}</p>
+    <div class="actions">
+      <p>Rollback ID <code>{back.id}</code></p>
+      {#if !backEnded(back)}
+        <FormButton size="sm" busy={reading} onclick={() => void read(back?.id ?? '')}>{problem === '' ? 'Read rollback status' : 'Read rollback status again'}</FormButton>
+      {/if}
+    </div>
   {/if}
   {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
 </section>
@@ -73,8 +121,20 @@
     margin-block-start: var(--space-3);
   }
 
-  p {
+  h3, p {
     margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  h3 {
+    font-size: var(--text-md);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
   }
 
   .error {

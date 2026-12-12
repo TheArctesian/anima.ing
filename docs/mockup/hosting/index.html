@@ -1619,16 +1619,21 @@ application_apply output: Error response from daemon: pull access denied for wik
     <dt>Apply ID</dt><dd><code>0192f6aa-0000-7000-8000-000000000001</code></dd>
   </dl>
   <section aria-label="Earlier images" style="display: grid; justify-items: start; gap: var(--space-2)">
-    <p style="margin: 0">Go back to the images of the version before this update. This does not bring back data: volumes keep what the newer version wrote.</p>
-    <button class="btn sm" type="button">Go back to earlier images</button>
+    <h2 class="title" style="margin: 0">Roll back images for this application?</h2>
+    <p style="margin: 0">Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
+    <div class="toolbar">
+      <button class="btn sm" type="button">Cancel rollback</button>
+      <button class="btn sm primary" type="button">Queue image rollback</button>
+    </div>
   </section>
   <section aria-label="Earlier images, after the way back" style="display: grid; justify-items: start; gap: var(--space-2)">
     <p role="status" style="margin: 0">Back on the earlier images. The application is healthy. The data in its volumes was not brought back.</p>
+    <p style="margin: 0">Rollback ID <code>0192f6aa-0000-7000-8000-000000000021</code></p>
   </section>
   <div class="foot"><button class="btn" type="button">Close</button></div>
 </div>
 </div>
-<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result keeps the device and the two IDs, and adds the section Earlier images: one sentence says that the way back does not bring back data, and the button Go back to earlier images queues it. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
+<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result keeps the device and the two IDs, and adds the section Earlier images: Go back to earlier images opens the review. The operator can cancel or queue the image rollback. The receipt supports a read retry using the same ID. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; padding: var(--space-6); background: var(--surface-base)">
