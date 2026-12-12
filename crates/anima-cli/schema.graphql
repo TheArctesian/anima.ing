@@ -5587,7 +5587,7 @@ type Query {
   hostingCapabilities: [HostingCapability!]!
   "One request created by this principal, or null when it is absent."
   hostingRequest(id: ID!): HostingRequest
-  "Review one of this operator's requests from an independent browser session."
+  "Review one of this operator's requests from an independent browser session, never an API key."
   hostingReview(id: ID!): HostingRequest
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
@@ -6099,7 +6099,7 @@ type Mutation {
 
   "Prepare an exact proposal for operator review."
   prepareHostingRequest(input: HostingRequestInput!): HostingRequest!
-  "Approve the reviewed revision using a fresh authenticator code in a self-hosted browser."
+  "Approve the reviewed revision using a fresh authenticator code in a self-hosted browser, never an API key."
   approveHostingRequest(input: HostingApprovalInput!): HostingRequest!
 
   # The model library (compute plan L1-4; R-343)
