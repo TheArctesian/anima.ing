@@ -6242,7 +6242,7 @@ type Query {
   hostingRouteReview(id: ID!): HostingRouteRequest
   """Read the exact route check prepared by the current credential."""
   hostingRouteCheckRequest(id: ID!): HostingRouteCheckRequest
-  """Review this operator's request through a separate same-origin browser session."""
+  """Review this operator's request through a separate same-origin browser session, never an API key."""
   hostingRouteCheckReview(id: ID!): HostingRouteCheckRequest
 
   # Timeline and record links (operator, 2026-11-16; ruling number to be assigned; K-E3, K-E4)
@@ -6779,7 +6779,7 @@ type Mutation {
   approveHostingRouteRequest(input: HostingRouteApprovalInput!): HostingRouteRequest!
   """Prepare an exact request without resolving DNS or changing proof."""
   prepareHostingRouteCheck(routeId: ID!): HostingRouteCheckRequest!
-  """Approve one bounded check or return the existing result."""
+  """Approve one bounded check or return the existing result through a separate same-origin browser session, never an API key."""
   approveHostingRouteCheck(input: HostingRouteCheckApprovalInput!): HostingRouteCheckRequest!
 
   # The model library (compute plan L1-4; R-343)
