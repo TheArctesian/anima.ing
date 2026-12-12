@@ -1,0 +1,3 @@
+mutation LinkAndroid($key: String!, $action: String!) {
+  androidApplications(key: $key, action: $action) { active installed bundled paused }
+}

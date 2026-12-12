@@ -16,9 +16,11 @@ import app.tauri.plugin.JSObject
 import java.io.File
 import java.util.concurrent.Executors
 
-internal data class Run(val state: String, val name: String = "", val completed: Int = 0) {
+internal data class Run(val state: String, val name: String = "", val completed: Int = 0, val remoteApp: String = "") {
     fun json(context: Context) = JSObject().also {
         it.put("linuxAvailable", LinuxJobs.available(context))
+        it.put("remoteAvailable", ProotApp.bundled(context).isNotEmpty())
+        it.put("remoteApp", remoteApp)
         it.put("state", state)
         it.put("name", name)
         it.put("completed", completed)
@@ -55,7 +57,8 @@ class WorkloadService : Service() {
                     context.stopService(intent)
                     return Run("stopped")
                 }
-                "store", "sha256", "linux", "valkey", "caddy" -> {
+                "store", "sha256", "linux", "remote", "valkey", "caddy" -> {
+                    check(name != "remote" || ProotApp.bundled(context).isNotEmpty())
                     check(args.action != "linux" || LinuxJobs.available(context))
                     check(current.state in setOf("stopped", "failed"))
                     val start = intent.putExtra("name", name).putExtra("socket", args.socket)
@@ -126,6 +129,7 @@ class WorkloadService : Service() {
             .setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("Anima server").setContentText(when (name) {
+                "remote" -> "Remote deployments enabled"
                 "valkey" -> "Valkey"
                 "caddy" -> "Caddy"
                 "store" -> "SQLite store"
@@ -164,7 +168,7 @@ class WorkloadService : Service() {
         while (!stopping && System.currentTimeMillis() < expires) {
             check(workload.alive())
             val paused = constrained()
-            publish(Run(if (paused) "paused" else "running", name, completed))
+            publish(Run(if (paused) "paused" else "running", name, completed, workload.remoteApp))
             if (Os.poll(arrayOf(poll), 1000) == 0 || stopping) continue
             listener.accept().use { client ->
                 try {

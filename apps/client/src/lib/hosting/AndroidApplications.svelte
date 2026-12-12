@@ -54,7 +54,10 @@
   <section aria-label="Android applications">
     <h2>On this Android device</h2>
     <p>Run one PRoot service at a time. The paired hub can send up to 64 KiB per request on port 47102.</p>
-    {#if active}<p role="status">{active} · {run.state} · {run.completed} completed</p>{/if}
+    {#if active}<p role="status">{active === 'remote' ? 'Remote deployments' : active}{#if run.remoteApp} · {run.remoteApp}{/if} · {run.state} · {run.completed} completed</p>{/if}
+    {#if active === 'remote'}
+      <FormButton disabled={busy || run.state === 'stopping'} onclick={() => update('stop')}>Stop remote deployments</FormButton>
+    {/if}
     {#if run.state === 'failed'}<p role="alert">{run.name} failed. Check device resources and try again.</p>{/if}
     {#if error}<p role="alert">{error}</p>{/if}
     {#each rows as name (name)}

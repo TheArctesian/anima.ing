@@ -46,3 +46,22 @@ On the enrolled Android device, open Hosting → Catalogue → On this Android d
 Only one workload runs at a time. Both servers listen on private Unix sockets. The link accepts fixed operations only. Power and thermal pauses block requests while the child stays resident. PRoot sees its own memory map for the ARM64 Valkey safety check. This build provides local installation, without remote scheduling, arbitrary Compose input, public routes or boot persistence.
 
 Use the instrumentation argument `servers=required` to require both recipes in the deployment test. Use `servers=disabled` to check that a build without the assets rejects both deployment commands.
+
+## Remote deployments (M6-6)
+
+Use the same optional build on the phone, with both server assets. Update the hub, its link helper and the client together. Enroll the phone on that hub and choose Settings → Runner capabilities → Start Remote deployments. This foreground mode occupies the single workload slot and requires a fresh acknowledgment from the enrolled hub. The Android notification's Stop action ends remote control and stops the current service. To delete data, stop remote control and remove the installation locally.
+
+From another signed-in client open Hosting → Catalogue → Paired Android devices. Choose the phone by its link fingerprint and refresh its status. The picker lists link peers, including machines without an Android runtime. Only a responding Android node can offer recipes. Review the install, confirm the device and choose Install and start. Use Hosting → Applications → Paired Android devices to stop or resume installed services.
+
+The same operations are available to a signed-in operator through the CLI. Use the public key from `anima link devices --json`.
+
+```sh
+anima link android "$key" status
+anima link android "$key" deploy-valkey
+anima link android "$key" stop-valkey
+anima link android "$key" start-valkey
+```
+
+Caddy uses the same actions with `caddy` in place of `valkey`. Commands are synchronous and never queued. If the link drops before the receipt arrives, refresh status before deciding what to do. A duplicate install, starting an uninstalled recipe and stopping the wrong application all fail without replacing the active service. The phone checks availability and power constraints before starting. Local shutdown, credential expiry and Android process termination end the session.
+
+The operator-only GraphQL field `androidApplications` uses the owner-only link control verb `android.apps`. The hub identifies the device by its permitted public key. The phone accepts management frames only in remote mode over private link port 47103. The ordinary dial socket refuses this port. Data requests use the separate HTTP path on 47102. No command arguments, downloads, remote removal, public routes or TCP listeners are enabled. Successful changes through GraphQL write a link audit entry with the name, fingerprint and action. Direct use of the owner socket bypasses GraphQL auditing.

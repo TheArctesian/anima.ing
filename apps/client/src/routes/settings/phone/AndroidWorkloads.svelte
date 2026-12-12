@@ -8,6 +8,7 @@
   const apps = {
     store: { title: 'SQLite store', detail: 'Use GET, PUT or DELETE at /v1/store/{key} for up to 256 keys. Each value can hold 64 KiB. Stopping keeps the data on this device.' },
     sha256: { title: 'SHA-256 checksums', detail: 'POST up to 64 KiB to /v1/sha256. The service keeps no input data.' },
+    remote: { title: 'Remote deployments', detail: 'Allow this paired hub to install, start and stop bundled applications. Stop ends remote access and the active service. Saved data stays on this device.' },
     linux: { title: 'Alpine Linux jobs', detail: 'POST data to /v1/linux/gzip, /v1/linux/lines or /v1/linux/sort. Each PRoot job accepts and returns up to 64 KiB.' },
   } as const;
   let run = $state<Run>();
@@ -59,7 +60,7 @@
   {/snippet}
   <span role="status">
     {#if active && run}
-      {active === 'valkey' ? 'Valkey' : active === 'caddy' ? 'Caddy' : apps[active].title} · {run.state} · {run.completed} completed
+      {active === 'valkey' ? 'Valkey' : active === 'caddy' ? 'Caddy' : apps[active].title}{#if run.remoteApp} · {run.remoteApp}{/if} · {run.state} · {run.completed} completed
     {:else if run}
       Stopped
     {:else}
@@ -74,7 +75,7 @@
     {#if error}<p role="alert">{error}</p>{/if}
   {/snippet}
 </SettingRow>
-{#each Object.entries(apps).filter(([key]) => key !== 'linux' || run?.linuxAvailable) as [name, app] (name)}
+{#each Object.entries(apps).filter(([key]) => (key !== 'linux' || run?.linuxAvailable) && (key !== 'remote' || run?.remoteAvailable)) as [name, app] (name)}
   <SettingRow label={app.title} stacked>
     {#snippet hint()}<p class="hint">{app.detail}</p>{/snippet}
     {#if name === active}

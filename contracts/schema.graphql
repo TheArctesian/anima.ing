@@ -3943,6 +3943,14 @@ type LinkRelay {
   moveStartedAt: DateTime
 }
 
+"""The bundled PRoot services reported by a paired Android node (M6-6)."""
+type AndroidAppState {
+  active: String!
+  installed: [String!]!
+  bundled: [String!]!
+  paused: Boolean!
+}
+
 """A device the link permits (LNK-004)."""
 type LinkDevice {
   "The device's public key, as revokeLinkDevice takes it."
@@ -6843,6 +6851,8 @@ type Mutation {
   createLinkInvite(name: String!): LinkInvite!
   "Removes the device with this key from the link and closes its streams; returns how many it closed (LNK-004). NOT_FOUND when the link does not list the key. Writes an audit entry. Login or browser token only (D-23)."
   revokeLinkDevice(key: String!): Int!
+  "Inspect, deploy, start or stop a bundled Android service by link key. Operator only. The phone must enable remote deployments."
+  androidApplications(key: String!, action: String!): AndroidAppState!
   # The hosted mode: the Anima.ing account is the only way in (hosted-mode.md HMD-037, R-129)
   "An invite and a one-time claim for the device named name, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key. The response is no-store."
   hostedDeviceInvite(cloudKey: String!, name: String!): HostedDeviceInvite!

@@ -13,16 +13,22 @@ import (
 // nodePort exists only in the authenticated device link. No Android socket is bound.
 const nodePort = 47101
 
+// AndroidControlPort is reserved for the paired hub operator. It is never a TCP listener.
+const AndroidControlPort = 47103
+
 // EnableAndroidNode offers health and active workloads only over the private link.
 func EnableAndroidNode(config *Config) {
 	path := workloadPath(config.DaemonSocket)
 	config.PermitPort = func(port uint16) context.Context {
-		if port != nodePort && !(port == workloadPort && path != "") {
+		if port != nodePort && !((port == workloadPort || port == AndroidControlPort) && path != "") {
 			return nil
 		}
 		return context.Background()
 	}
 	config.Service = func(port uint16) (net.Conn, error) {
+		if port == AndroidControlPort && path != "" {
+			return net.DialTimeout("unix", path, time.Second)
+		}
 		if port == workloadPort && path != "" {
 			return openWorkload(path)
 		}

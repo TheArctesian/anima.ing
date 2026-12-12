@@ -18,7 +18,7 @@ pub async fn android_workload(
 ) -> Result<serde_json::Value, &'static str> {
     let args = match action.as_str() {
         "status" | "stop" => serde_json::json!({"action": action}),
-        "store" | "sha256" | "linux" | "apps" | "deploy-valkey" | "deploy-caddy"
+        "store" | "sha256" | "linux" | "remote" | "apps" | "deploy-valkey" | "deploy-caddy"
         | "start-valkey" | "start-caddy" | "remove-valkey" | "remove-caddy" => {
             super::metrics::workload_start(&webview, &origin, &action)
                 .await

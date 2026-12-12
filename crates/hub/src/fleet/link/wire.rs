@@ -12,6 +12,7 @@ pub(super) const MAX_LINE: usize = 1 << 20;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Request<'a> {
     DevicesList,
+    AndroidApps { key: &'a str, action: &'a str },
     DevicesRevoke { key: &'a str },
     InvitesMake { name: &'a str },
     InvitesList,
@@ -24,6 +25,9 @@ impl Request<'_> {
     /// A verb with no arguments sends none: the link refuses an argument field it does not know.
     pub fn line(self) -> Vec<u8> {
         let request: Value = match self {
+            Self::AndroidApps { key, action } => {
+                json!({"verb":"android.apps","args":{"key":key,"action":action}})
+            }
             Self::DevicesList => json!({ "verb": "devices.list" }),
             Self::DevicesRevoke { key } => {
                 json!({ "verb": "devices.revoke", "args": { "key": key } })

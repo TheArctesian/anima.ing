@@ -1,0 +1,99 @@
+<script lang="ts">
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import type { LinkDevice } from '$lib/link/api';
+  import type { remoteApps } from './remote/api';
+
+  type Api = ReturnType<typeof remoteApps>;
+  let { api, catalogue = false }: { api: Api; catalogue?: boolean } = $props();
+  let devices = $state<readonly LinkDevice[]>([]);
+  let key = $state('');
+  let status = $state<Awaited<ReturnType<Api['command']>>>();
+  let busy = $state(false);
+  let message = $state('');
+  let review = $state('');
+  const selected = $derived(devices.find((device) => device.key === key));
+  const recipes = ['valkey', 'caddy'];
+  const rows = $derived(recipes.filter((name) => (catalogue ? status?.bundled : status?.installed)?.includes(name)));
+
+  async function load() {
+    if (busy) return;
+    busy = true;
+    key = review = message = '';
+    status = undefined;
+    devices = [];
+    try {
+      const result = await api.devices();
+      if (result.ok) devices = result.value;
+      if (!devices.length) message = result.ok ? 'No paired devices.' : 'Could not read the paired devices.';
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function run(action: string) {
+    if (!selected || busy) return;
+    busy = true;
+    review = message = '';
+    try {
+      status = await api.command(key, action);
+      if (!status) message = 'No confirmed result. Check remote permission and refresh the status before trying again.';
+    } finally {
+      busy = false;
+    }
+  }
+</script>
+
+<details ontoggle={(event) => { if (event.currentTarget.open) void load(); }}>
+  <summary>Paired Android devices</summary>
+  <p>On the phone, open Settings → Runner capabilities and start Remote deployments. Select its matching link fingerprint below.</p>
+  {#if devices.length}
+    <label>Paired device
+      <select disabled={busy} bind:value={key} onchange={() => { status = undefined; review = message = ''; }}>
+        <option value="">Choose a device</option>
+        {#each devices as device (device.key)}
+          <option value={device.key}>{device.name} · {device.fingerprint}</option>
+        {/each}
+      </select>
+    </label>
+    <FormButton disabled={busy || !key} onclick={() => run('status')}>Refresh status</FormButton>
+  {:else}
+    <FormButton disabled={busy} onclick={load}>Refresh devices</FormButton>
+  {/if}
+  <div role="status">
+    {#if busy}Waiting for the hub…{:else if message}{message}
+    {:else if status}
+      {status.active || 'No service running'}{status.paused ? ' · Paused for device resources' : ''}
+    {/if}
+  </div>
+  {#if status && selected}
+    {#each rows as name (name)}
+      {@const active = status.active === name}
+      {@const installed = status.installed.includes(name)}
+      {@const title = name === 'valkey' ? 'Valkey' : 'Caddy'}
+      {@const action = active ? 'stop' : installed ? 'start' : 'deploy'}
+      <div class="recipe">
+        <strong>{title}</strong>
+        <span>{name === 'valkey' ? 'Private key-value store' : 'Private single-file server'}</span>
+        {#if review === name}
+          <span>Install and start {title} on {selected.name} ({selected.fingerprint})? Data stays on the device after stopping.</span>
+          <FormButton onclick={() => review = ''}>Cancel</FormButton>
+          <FormButton tone="primary" disabled={busy} onclick={() => run(`deploy-${name}`)}>Install and start</FormButton>
+        {:else}
+          <FormButton disabled={busy || (!active && (!!status.active || status.paused))}
+            onclick={() => { if (action === 'deploy') review = name; else void run(`${action}-${name}`); }}>
+            {active ? 'Stop' : installed ? 'Start' : 'Review install'}
+          </FormButton>
+        {/if}
+      </div>
+    {:else}
+      <p>{catalogue ? 'No bundled recipes available.' : 'No installations. Open Catalogue to deploy a bundled service.'}</p>
+    {/each}
+  {/if}
+</details>
+
+<style>
+  details { padding: var(--space-4); }
+  summary { cursor: pointer; }
+  select { max-inline-size: 100%; min-block-size: var(--target-min-touch); }
+  .recipe { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding-block: var(--space-2); }
+</style>

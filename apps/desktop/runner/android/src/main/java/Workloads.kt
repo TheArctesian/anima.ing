@@ -15,8 +15,43 @@ internal const val MAX_KEYS = 256
 internal val keyPattern = Regex("[a-zA-Z0-9_-]{1,64}")
 
 // One serialized request per private connection. Only the app's own link can submit work.
-internal class Workloads(context: Context, private val name: String, file: File, id: java.util.UUID) : Closeable {
-    private val app = if (name in ProotApp.recipes) ProotApp(context, id, name) else null
+internal class Workloads(private val context: Context, private val name: String, file: File, private val id: java.util.UUID) : Closeable {
+    private var app = if (name in ProotApp.recipes) ProotApp(context, id, name) else null
+    var remoteApp = ""
+        private set
+
+    // Serialized with data requests and local shutdown. Never delete from the hub.
+    private fun manage(action: String, paused: () -> Boolean): Pair<Int, ByteArray?> {
+        val bundled = ProotApp.bundled(context)
+        if (action != "status") {
+            val recipe = action.substringAfter('-')
+            if (recipe !in bundled) return 404 to null
+            when (action) {
+                "stop-$recipe" -> {
+                    if (remoteApp != recipe) return 409 to null
+                    app?.close()
+                    app = null
+                    remoteApp = ""
+                }
+                "deploy-$recipe", "start-$recipe" -> {
+                    if (paused()) return 503 to null
+                    val installed = ProotApp.installed(context, id, recipe)
+                    if (app != null || installed != action.startsWith("start-")) return 409 to null
+                    app = ProotApp(context, id, recipe)
+                    remoteApp = recipe
+                }
+                else -> return 404 to null
+            }
+        }
+        val installed = ProotApp.recipes.filter { ProotApp.installed(context, id, it) }
+        val result = org.json.JSONObject()
+            .put("active", remoteApp)
+            .put("paused", paused())
+            .put("bundled", org.json.JSONArray(bundled))
+            .put("installed", org.json.JSONArray(installed))
+        return 200 to result.toString().toByteArray()
+    }
+
     fun alive() = app?.alive() != false
     private val linux = if (name == "linux") LinuxJobs(context) else null
     private val db = if (name == "store") {
@@ -41,9 +76,11 @@ internal class Workloads(context: Context, private val name: String, file: File,
         require(keySize <= 64 && length in 0..MAX_BYTES)
         val key = ByteArray(keySize).also(input::readFully).toString(Charsets.US_ASCII)
         val payload = ByteArray(length).also(input::readFully)
+        val active = app
         val (status, result) = when {
+            op == 'M' && name == "remote" && length == 0 -> manage(key, paused)
             paused() -> 503 to null
-            app != null -> app.handle(op, key, payload)
+            active != null -> active.handle(op, key, payload)
             linux != null && key.isEmpty() -> linux.run(op, payload, paused)
             else -> execute(op, key, payload)
         }

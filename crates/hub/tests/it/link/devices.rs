@@ -66,3 +66,38 @@ async fn lnk_004_a_key_the_link_does_not_list_is_not_found_and_nothing_is_sent(p
     assert_eq!(link.changes(), Vec::<Value>::new());
     assert_eq!(written(&pool).await, before);
 }
+
+const APPS: &str = "mutation($key: String!, $action: String!) { androidApplications(key: $key, action: $action) { active installed bundled paused } }";
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn m6_remote_commands_check_permissions_and_audit_without_keys(pool: PgPool) {
+    let link = FakeLink::start(|request| match request["verb"].as_str() {
+        Some("android.apps") => {
+            ok(&json!({"active":"caddy","installed":["caddy"],"bundled":["caddy"],"paused":false}))
+        }
+        _ => one_device(),
+    });
+    let (hub, token) = hub_over(&pool, &link).await;
+    let read = api_key(&hub, &token, "READ").await;
+    let deploy = json!({"key":KEY,"action":"deploy-caddy"});
+    let denied = hub.post(Some(&read), APPS, deploy.clone()).await;
+    assert_eq!(code(&denied), "FORBIDDEN");
+    let invalid = hub
+        .post(
+            Some(&token),
+            APPS,
+            json!({"key":KEY,"action":"remove-caddy"}),
+        )
+        .await;
+    assert_eq!(code(&invalid), "VALIDATION");
+    assert!(link.changes().is_empty());
+    let state = data(&hub, &token, APPS, deploy.clone()).await;
+    assert_eq!(state["androidApplications"]["active"], "caddy");
+    assert_eq!(
+        link.changes(),
+        [json!({"verb":"android.apps","args":deploy})]
+    );
+    let stored = written(&pool).await;
+    assert!(stored.contains("deploy-caddy"));
+    assert!(!stored.contains(KEY));
+}

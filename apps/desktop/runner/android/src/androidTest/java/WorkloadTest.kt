@@ -123,6 +123,40 @@ class WorkloadTest {
         }
     }
 
+    @Test fun remoteControlRequiresOptIn() {
+        command("store")
+        await("running")
+        request('M', "deploy-valkey", expected = 404)
+        command("stop")
+        await("stopped")
+        if (ProotApp.bundled(context).isEmpty()) {
+            check(runCatching { command("remote") }.isFailure)
+            return
+        }
+        command("remote")
+        await("running")
+        request('M', "remove-valkey", expected = 404)
+        request('M', "deploy-unknown", expected = 404)
+        request('M', "start-valkey", expected = 409)
+        request('M', "deploy-valkey", byteArrayOf(0), 404)
+        val state = request('M', "deploy-valkey", expected = 200)
+        check(org.json.JSONObject(state.decodeToString()).getString("active") == "valkey")
+        request('M', "deploy-caddy", expected = 409)
+        request('M', "stop-caddy", expected = 409)
+        request('P', "saved", byteArrayOf(42))
+        command("stop")
+        await("stopped")
+        command("remote")
+        await("running")
+        request('M', "start-valkey", expected = 200)
+        check(request('G', "saved", expected = 200).contentEquals(byteArrayOf(42)))
+        request('M', "stop-valkey", expected = 200)
+        request('G', "saved", expected = 404)
+        command("stop")
+        await("stopped")
+        command("remove-valkey")
+    }
+
     @Test fun alpineJobs() {
         val mode = InstrumentationRegistry.getArguments().getString("linux")
         if (mode == "disabled" || (mode != "required" && !LinuxJobs.available(context))) {
