@@ -37,7 +37,8 @@
     if (!matchMedia('(max-width: 900.98px)').matches) return;
     returnTo = control;
     await tick();
-    detail?.focus();
+    detail?.focus({ preventScroll: true });
+    detail?.scrollIntoView({ block: 'start' });
   }
 
   function back(): void {
@@ -58,13 +59,12 @@
 <div class="split">
   <section class="pane" aria-label="Models on Hugging Face">
     <form class="tools" role="search" bind:this={form} onsubmit={submit}>
-      <h2>Hugging Face</h2>
       <div class="query">
         <Input icon="carbon:search" type="search" maxlength={80} placeholder="Model or repository name" aria-label="Search Hugging Face" bind:value={store.text} />
         <FormButton tone="primary" type="submit" size="sm" disabled={!store.settingsLoaded}>Search</FormButton>
       </div>
       <div class="filters">
-        <label>
+        <label class="scope">
           <span>Search scope</span>
           <Select bind:value={store.scope}>
             <option value="APPROVED">Approved publishers</option>
@@ -77,7 +77,7 @@
             {#each SORTS as sort (sort.value)}<option value={sort.value}>{sort.label}</option>{/each}
           </Select>
         </label>
-        <label class="limit">
+        <label>
           <span>Limit</span>
           <Input type="number" bind:value={first} min={1} max={50} step={1} required />
         </label>
@@ -141,11 +141,6 @@
     padding: var(--space-4);
   }
 
-  h2 {
-    margin: 0;
-    font-size: var(--text-md);
-  }
-
   .query {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -154,9 +149,13 @@
   }
 
   .filters {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5rem;
     gap: var(--space-2);
+  }
+
+  .scope {
+    grid-column: 1 / -1;
   }
 
   label {
@@ -166,12 +165,9 @@
     font-size: var(--text-xs);
   }
 
-  .limit {
-    inline-size: 5rem;
-  }
-
   .selected {
     display: grid;
+    scroll-margin-block-start: var(--space-4);
     gap: var(--space-2);
     min-inline-size: 0;
   }
