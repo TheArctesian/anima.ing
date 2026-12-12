@@ -57,31 +57,29 @@ struct RequestResponse {
 
 pub(crate) async fn proposal(
     hub: &Hub,
-    entry: &str,
+    (entry, revision): (&str, Option<String>),
     device: &str,
-    revision: Option<String>,
     changes: Vec<Change>,
 ) -> Result<Proposal, Failure> {
     validate(&changes)?;
     let device_id = Uuid::parse_str(&resolve(hub, device).await?).map_err(|_| invalid_receipt())?;
-    let recipe_revision = match revision {
-        Some(revision) => revision,
-        None => {
-            let response: RevisionResponse = send(
-                hub,
-                ("CatalogueOverrideRevision", REVISION),
-                json!({ "id": entry }),
-            )
-            .await?;
-            response
-                .catalogue_entry
-                .filter(|recipe| recipe.id == entry)
-                .ok_or_else(|| Failure::NotFound {
-                    message: "That exact Catalogue entry is unavailable.".to_owned(),
-                    hint: None,
-                })?
-                .hosting_revision
-        }
+    let recipe_revision = if let Some(revision) = revision {
+        revision
+    } else {
+        let response: RevisionResponse = send(
+            hub,
+            ("CatalogueOverrideRevision", REVISION),
+            json!({ "id": entry }),
+        )
+        .await?;
+        response
+            .catalogue_entry
+            .filter(|recipe| recipe.id == entry)
+            .ok_or_else(|| Failure::NotFound {
+                message: "That exact Catalogue entry is unavailable.".to_owned(),
+                hint: None,
+            })?
+            .hosting_revision
     };
     if !digest(&recipe_revision) {
         return Err(usage(

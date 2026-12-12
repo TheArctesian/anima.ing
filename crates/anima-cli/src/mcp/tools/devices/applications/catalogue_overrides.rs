@@ -30,7 +30,7 @@ struct ApplyInput {
     /// One to sixteen typed settings used in that plan.
     #[schemars(length(min = 1, max = 16))]
     overrides: Vec<Change>,
-    /// Exact plan digest returned by anima_catalogue_plan.
+    /// Exact plan digest returned by `anima_catalogue_plan`.
     plan_digest: String,
     /// Random UUID v4. Retry an ambiguous response with the same UUID and input.
     idempotency_key: String,
@@ -39,7 +39,7 @@ struct ApplyInput {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct StatusInput {
-    /// Exact request ID returned by anima_catalogue_apply.
+    /// Exact request ID returned by `anima_catalogue_apply`.
     id: String,
 }
 
@@ -76,9 +76,8 @@ pub(super) async fn prepare(hub: &Hub, arguments: Option<JsonObject>) -> Result<
     }
     let proposal = api::proposal(
         hub,
-        &input.entry,
+        (&input.entry, Some(input.recipe_revision)),
         &input.device,
-        Some(input.recipe_revision),
         input.overrides,
     )
     .await?;
@@ -124,9 +123,8 @@ pub(super) async fn read_plan(
     if let Some(changes) = input.overrides {
         let proposal = api::proposal(
             hub,
-            &input.entry,
+            (&input.entry, input.recipe_revision),
             &input.device,
-            input.recipe_revision,
             changes,
         )
         .await?;

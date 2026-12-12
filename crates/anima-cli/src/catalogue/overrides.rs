@@ -20,7 +20,7 @@ pub(crate) struct SettingsArgs {
     /// Set a reviewed integer environment slot as SLOT=NUMBER.
     #[arg(long, value_parser = integer)]
     integer: Vec<Change>,
-    /// Set a reviewed environment choice as SLOT=CHOICE_ID.
+    /// Set a reviewed environment choice as `SLOT=CHOICE_ID`.
     #[arg(long, value_parser = choice)]
     choice: Vec<Change>,
     /// Exact reviewed recipe revision. A preview can read the current revision.
@@ -82,7 +82,7 @@ impl ApplyArgs {
             ));
         }
         let hub = invocation.hub()?;
-        let proposal = api::proposal(&hub, &self.entry, &self.device, revision, changes).await?;
+        let proposal = api::proposal(&hub, (&self.entry, revision), &self.device, changes).await?;
         let key = self.idempotency_key.unwrap_or_else(Uuid::new_v4);
         invocation
             .output
@@ -113,7 +113,7 @@ pub(super) async fn preview(
 ) -> Result<(), Failure> {
     let (revision, changes) = settings.settings();
     let hub = invocation.hub()?;
-    let proposal = api::proposal(&hub, entry, device, revision, changes).await?;
+    let proposal = api::proposal(&hub, (entry, revision), device, changes).await?;
     let planned = api::preview(&hub, &proposal).await?;
     invocation.output.data(&planned, plan_table)
 }
