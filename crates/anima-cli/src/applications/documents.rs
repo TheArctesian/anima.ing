@@ -55,3 +55,12 @@ pub struct ApplicationHistory;
     variables_derives = "Debug"
 )]
 pub struct ApplicationHistorySummary;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/applications/configuration.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub(super) struct ApplicationConfiguration;

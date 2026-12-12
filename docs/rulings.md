@@ -8994,6 +8994,11 @@ completed removal result preserved on socket-activated or ambiguous engines.
 This approves the H107 measurement in [K10 Section 7](../contracts/work-route.md#7-report-log-and-stop)
 under CON-001, with disposable tests. The existing removal request, machine
 approval, actions and receipt shape remain the authority.
+## R-NEW-hostingconfiguration — Recorded application configuration
+
+The operator approved the exact H89 read and its disposable implementation on 2026-12-11, including the additive K10 offer, local message and private report, the W7 same-confirmed-key recheck and the narrow K3 Metrics-to-Jobs report interface. [Recorded application configuration](../contracts/hosting-application-configuration.md) defines these additions and the K1 and K2 bindings. The read returns only the recorded restart declaration of each service for one exact installed application and machine. The signed-in operator or an explicitly granted agent can read it. The grant is independent of scoped History. H89 in this ruling adds no settings writer, draft sharing, Docker command or new W7 authority. Disposable verification is approved. Production activation is a separate decision.
+
+Preserve the same-enrollment fence through the existing Metrics enrollment replacement and revoke transactions. They retire the exact device’s H89 work stamps, current configurations and grants together with the credential change, using the Jobs-private invalidation. This adds no Metrics storage, no Jobs-to-Metrics read and no change to ordinary token renewal.
 
 
 ## R-NEW-hostingthresholds — Exact-device threshold alerts in a disposable Hub

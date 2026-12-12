@@ -29,6 +29,8 @@ pub enum Permission {
     ApplicationHistory,
     /// Prepare and follow this key's own Catalogue override requests (H75).
     CatalogueOverrideRequest,
+    /// Read the recorded configuration of exact granted installations (H89).
+    ApplicationConfiguration,
 }
 
 /// The root fields that an API key may select only when it holds the permission. Any other key
@@ -86,6 +88,10 @@ const GATED_ROOTS: &[(&str, Permission)] = &[
         "catalogueOverrideRequest",
         Permission::CatalogueOverrideRequest,
     ),
+    (
+        "managedApplicationConfig",
+        Permission::ApplicationConfiguration,
+    ),
 ];
 
 impl Permission {
@@ -100,6 +106,7 @@ impl Permission {
             Self::HostingRouteRemovalRequest => "HOSTING_ROUTE_REMOVAL_REQUEST",
             Self::ApplicationHistory => "APPLICATION_HISTORY",
             Self::CatalogueOverrideRequest => "CATALOGUE_OVERRIDE_REQUEST",
+            Self::ApplicationConfiguration => "APPLICATION_CONFIGURATION",
         }
     }
 
@@ -114,6 +121,7 @@ impl Permission {
             "HOSTING_ROUTE_REMOVAL_REQUEST" => Some(Self::HostingRouteRemovalRequest),
             "APPLICATION_HISTORY" => Some(Self::ApplicationHistory),
             "CATALOGUE_OVERRIDE_REQUEST" => Some(Self::CatalogueOverrideRequest),
+            "APPLICATION_CONFIGURATION" => Some(Self::ApplicationConfiguration),
             _ => None,
         }
     }

@@ -54,14 +54,25 @@ pub(crate) use pinning::{SourceBuildPlacement, SourceNode, set_source_pin, sourc
 pub use pinning::{exclude, pin_project, placement_reason, unpin_project};
 pub use placement::{Unfit, Verdict};
 pub use reasons::Decision;
-pub(crate) use reporting::report_in;
+pub(crate) use reporting::{ConfigurationReport, ReportEvidence, report_in};
 pub use reporting::{end_lost, report};
 pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
 use crate::{
     fleet::events::{self, Bus, ClientAddr, Operator},
-    ids::JobId,
+    ids::{DeviceId, JobId},
 };
+
+/// Retire that device's H89 stamps and grants with the daemon's enrollment change.
+///
+/// # Errors
+/// A transaction or database error leaves the enrollment change unapplied too.
+pub(crate) async fn invalidate_application_configuration(
+    conn: &mut PgConnection,
+    device: DeviceId,
+) -> Result<(), sqlx::Error> {
+    store::configuration::invalidate(conn, device).await
+}
 
 /// Read-only projection of a source build, scoped to the source recipe.
 ///

@@ -53,10 +53,10 @@ impl ThreadOffer {
 pub(super) async fn claim(
     state: &DaemonState,
     holder: Holder,
-    (body, name): (Value, &str),
+    item: (Value, &str, Option<&daemon_core::device_key::KeyId>),
     request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
 ) -> Response {
-    issue(state, holder, (body, name), request)
+    issue(state, holder, item, request)
         .await
         .unwrap_or_else(|error| remote_threads::response(&error))
 }
@@ -64,7 +64,7 @@ pub(super) async fn claim(
 async fn issue(
     state: &DaemonState,
     holder: Holder,
-    (body, name): (Value, &str),
+    (body, name, configuration): (Value, &str, Option<&daemon_core::device_key::KeyId>),
     (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
@@ -77,20 +77,13 @@ async fn issue(
     }
     let (mut tx, at) = holder.locked(state).await?;
     let enabled = offer.enabled();
-    if !private_output
-        && base
-            .build_recipes
-            .as_ref()
-            .is_some_and(|recipes| recipes.supports("source_image_v1"))
-    {
-        if base.applications.is_off() {
-            return Ok(super::busy());
-        }
-        base.build_recipes = None;
-        base.free.slots = 0;
+    if !allows_build_claims(&mut base, private_output) {
+        return Ok(super::busy());
     }
     let candidate = offer_thread(&mut tx, &holder, (&base, &offer), at).await?;
     let thread_at = candidate.map(|(_, _, timestamp)| timestamp);
+    let configuration_v1 =
+        super::configuration::capable(&mut tx, holder.device, configuration).await?;
     let regular = if offer.runner_only(&base) {
         Claimed::Nothing
     } else {
@@ -106,6 +99,7 @@ async fn issue(
                     threads_on: offer.threads == Some(Switch::On),
                     model_policy: policy,
                     confirmed_device: true,
+                    configuration_v1,
                 },
             ),
         )
@@ -125,6 +119,23 @@ async fn issue(
     };
     tx.commit().await?;
     Ok(answer)
+}
+
+fn allows_build_claims(claim: &mut Claim, private_output: bool) -> bool {
+    if private_output
+        || !claim
+            .build_recipes
+            .as_ref()
+            .is_some_and(|recipes| recipes.supports("source_image_v1"))
+    {
+        return true;
+    }
+    if claim.applications.is_off() {
+        return false;
+    }
+    claim.build_recipes = None;
+    claim.free.slots = 0;
+    true
 }
 
 fn parse<T: serde::de::DeserializeOwned>(body: Value) -> Result<T, Error> {

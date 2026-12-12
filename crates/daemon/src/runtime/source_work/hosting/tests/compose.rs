@@ -58,8 +58,10 @@ async fn a_complete_apply_reaches_the_owner_and_reports_the_health_phase() {
         json!([
             "container_action",
             "application_apply",
+            "application_back",
             "application_remove",
-            "docker_prune"
+            "docker_prune",
+            "adopted_apply"
         ])
     );
     let states: Vec<_> = events
@@ -70,6 +72,19 @@ async fn a_complete_apply_reaches_the_owner_and_reports_the_health_phase() {
     let end = events.last().unwrap();
     assert_eq!(end["state"], "done");
     assert_eq!(end["result"]["health"], "healthy");
+}
+
+#[tokio::test]
+#[ignore = "requires a root-owned disposable Linux container with no applications socket"]
+async fn apply_remains_available_when_the_owner_does_not_support_configuration() {
+    let (events, applications, probe_closed) =
+        exchange(ApplyFixture::OlderConfigurationOwner).await;
+    assert_eq!(applications, 1);
+    assert!(probe_closed);
+    let end = events.last().unwrap();
+    assert_eq!(end["state"], "done");
+    assert_eq!(end["result"]["health"], "healthy");
+    assert!(end.get("applicationConfiguration").is_none());
 }
 
 #[tokio::test]
@@ -112,7 +127,10 @@ async fn exchange(fixture: ApplyFixture) -> (Vec<Value>, usize, bool) {
         (invocations.clone(), closed.clone()),
         fixture,
     ));
-    let item = requested_apply();
+    let mut item = requested_apply();
+    if fixture == ApplyFixture::OlderConfigurationOwner {
+        item["applicationConfigurationV1"] = json!(true);
+    }
     let (target, mut events) = hub(&home, (device, &origin), item, fixture).await;
     let mut hosting = Hosting::open(&home, &target).await.unwrap();
 
@@ -175,6 +193,14 @@ async fn one(
     match message.command {
         Command::Probe => write_reply(&mut stream, &Reply::Paired).await,
         Command::ProbeApply => write_reply(&mut stream, &Reply::ApplyAvailable).await,
+        Command::ProbeConfigurationV1 => {
+            assert!(fixture == ApplyFixture::OlderConfigurationOwner);
+            // An older owner closes the probe connection without a recognized reply.
+            closed.store(true, Ordering::SeqCst);
+        }
+        Command::ItemWithConfigurationV1 { .. } => {
+            panic!("an older owner received a new work command")
+        }
         Command::PublicPorts => {
             write_reply(&mut stream, &Reply::PublicPorts { ports: Vec::new() }).await;
         }
@@ -185,6 +211,7 @@ async fn one(
         Command::Item { json } => {
             let item: Value = serde_json::from_str(&json).unwrap();
             assert_eq!(item["type"], "application_apply");
+            assert!(item.get("applicationConfigurationV1").is_none());
             invocations.fetch_add(1, Ordering::SeqCst);
             apply(&mut stream, &closed, fixture).await;
         }

@@ -3,6 +3,7 @@ mod adopted;
 pub mod applications;
 mod apply;
 mod back;
+mod configuration;
 mod container;
 mod dispatch;
 mod pairing;
@@ -31,7 +32,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anima_applications_wire::{Command, Message, Reply};
+use anima_applications_wire::Reply;
 
 use crate::{
     Pair, Plan, Refusal, Work,
@@ -112,58 +113,6 @@ impl HostingControl<'_> {
             Err(_) => refused(Refusal::MemberUnknown),
         };
         let _ = wire::send(&mut stream, &reply);
-    }
-
-    fn handle(&self, stream: &mut UnixStream, message: Message) -> Reply {
-        let start = Instant::now();
-        if !self.enabled() {
-            return refused(Refusal::ApplicationsOff);
-        }
-        let Some(pair) = Pair::of(&message.origin, &message.device) else {
-            return refused(Refusal::MemberUnknown);
-        };
-        let apply_probe = matches!(message.command, Command::ProbeApply);
-        let public_ask = matches!(message.command, Command::PublicPorts);
-        let list = matches!(message.command, Command::Adopted);
-        let item = match message.command {
-            Command::Probe | Command::ProbeApply | Command::PublicPorts | Command::Adopted => None,
-            Command::Item { json } => match request::read(&json) {
-                Ok(item) => Some(item),
-                Err(cause) => return refused(cause),
-            },
-        };
-        let Some(managed) = self.ready.settings().managed.as_ref() else {
-            return refused(Refusal::ApplicationsOff);
-        };
-        if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
-            return refused(cause);
-        }
-        if public_ask {
-            let entries = startup::public_ports_now(self.settings).unwrap_or_default();
-            return Reply::PublicPorts {
-                ports: public::reported(self.ready.paths(), &entries),
-            };
-        }
-        item.map_or_else(
-            || self.probe(list, apply_probe),
-            |item| {
-                let authorized =
-                    || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
-                let deadline = start + Duration::from_secs(item.seconds);
-                if let Some(reply) = self.application((&item, deadline), stream, &authorized) {
-                    return reply;
-                }
-                self.run(&item, start, |deadline| {
-                    wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
-                    wire::await_start(stream, deadline)
-                        .map_err(|error| start_failed(error.kind()))?;
-                    if !authorized() {
-                        return Err(failed(Fault::CommandFailed));
-                    }
-                    Ok(())
-                })
-            },
-        )
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {

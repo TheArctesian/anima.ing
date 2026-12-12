@@ -2,6 +2,7 @@ import { adoptedApi, type AdoptedCalls } from './adopted/api';
 import { composeApplyApi, type ApplyCalls } from './compose/api';
 import { historyApi, type HistoryCalls } from './history/api';
 import { sourceApi, type SourceCalls } from './source/api';
+import { configurationApi, type ConfigurationCalls } from './configuration/api';
 import { removalApi, type RemovalCalls } from './removal/api';
 import { containerActionApi, type ContainerActionCalls } from '$lib/containers/action/api';
 import type { SavedSetup } from './readiness/observations';
@@ -67,6 +68,7 @@ export interface HostingCalls {
   /** Task H20 (HOST-036): the result of each item of work of an application. */
   readonly history: HistoryCalls;
   readonly source?: SourceCalls;
+  readonly configuration?: ConfigurationCalls;
   /** Task H16 (HOST-031): start, stop, restart or update of a Compose project adopted at the machine. */
   readonly adopted: AdoptedCalls;
   /** The SSH-enabled inventory, or the full device cohort for setup diagnosis. */
@@ -88,6 +90,7 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
     removal: removalApi(hub),
     history: historyApi(hub),
     source: sourceApi(hub),
+    configuration: configurationApi(hub),
     adopted: adoptedApi(hub),
     machines: async (diagnose = false) => {
       const machines: Machine[] = [];

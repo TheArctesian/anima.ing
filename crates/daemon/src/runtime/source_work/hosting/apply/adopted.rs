@@ -89,7 +89,7 @@ async fn adopted(
         .map_err(|_| End::Failed("orphan"))?
         .map_err(|_| End::Failed("orphan"))?;
     // An adopted project never goes back to kept images (K10 Section 6.4.7).
-    match observe(stream, &mut lease, owner_deadline, Some(action)).await? {
+    match observe(stream, &mut lease, owner_deadline, (Some(action), false)).await? {
         End::Applied(health) => Ok(health),
         _ => Err(End::Failed("orphan")),
     }

@@ -108,6 +108,7 @@ enum KeyPermission {
   APPLICATION_HISTORY
   "Prepare and follow this key's own Catalogue override requests (H75)."
   CATALOGUE_OVERRIDE_REQUEST
+  APPLICATION_CONFIGURATION
 }
 
 input ApplicationHistoryScopeInput {
@@ -296,6 +297,7 @@ type ApiKey {
   lastUsedAt: DateTime
   "Original application and device scopes granted to this key (H82)."
   applicationHistory: [ApplicationHistoryScope!]!
+  applicationConfiguration: [ApplicationConfigurationScope!]!
 }
 
 type ApiKeyCreated {
@@ -319,6 +321,7 @@ input ApiKeyInput {
   permissions: [KeyPermission!]! = []
   "Exact verified applications and machines for an opted-in agent key (H82)."
   applicationHistory: [ApplicationHistoryScopeInput!]
+  applicationConfiguration: [ApplicationConfigurationScopeInput!]
   "Required; at most one year from now (D-23)."
   expiresAt: DateTime!
 }
@@ -6189,6 +6192,7 @@ type Query {
   applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
   "The bounded history of a currently granted application and machine pair (H82)."
   applicationHistorySummary(applicationId: ID!, deviceId: ID!, first: Int = 20, after: String): ApplicationHistorySummaryConnection
+  managedApplicationConfig(applicationId: ID!, deviceId: ID!): ManagedApplicationConfig
   "The status of one adopted_apply. Null for an unknown ID."
   adoptedApply(id: ID!): AdoptedApplyRequest
   "The last lines of the log of one container (HOST-001). containerId is 12 to 64 lower-case hexadecimal characters; lines is 1 to 1000, default 200. The errors of containers apply; NOT_FOUND also when the device has no such container. A log can hold a secret: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
@@ -7248,4 +7252,52 @@ type ModelAddressModel {
 type IssuedModelAddressCredential {
   device: ID!
   value: String!
+}
+
+input ApplicationConfigurationScopeInput {
+  applicationId: ID!
+  deviceId: ID!
+  expiresAt: DateTime!
+}
+
+type ApplicationConfigurationScope {
+  applicationId: ID!
+  deviceId: ID!
+  expiresAt: DateTime!
+}
+
+enum ManagedApplicationConfigState {
+  RECORDED
+  UNAVAILABLE
+  RECONCILING
+}
+
+enum ManagedApplicationRestartMode {
+  NO
+  ALWAYS
+  UNLESS_STOPPED
+  ON_FAILURE
+}
+
+type ManagedApplicationRestartPolicy {
+  mode: ManagedApplicationRestartMode!
+  failureLimit: String
+}
+
+type ManagedApplicationServiceConfig {
+  service: String!
+  restartPolicy: ManagedApplicationRestartPolicy
+}
+
+type ManagedApplicationConfigVersion {
+  version: ID!
+  recordedAt: DateTime!
+  services: [ManagedApplicationServiceConfig!]!
+}
+
+type ManagedApplicationConfig {
+  applicationId: ID!
+  deviceId: ID!
+  state: ManagedApplicationConfigState!
+  recorded: ManagedApplicationConfigVersion
 }

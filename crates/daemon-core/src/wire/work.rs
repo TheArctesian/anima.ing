@@ -2,6 +2,7 @@
 //! No body holds a secret but the answer to a secret request, which this file does not type.
 
 mod hosting;
+pub use anima_applications_wire::configuration as application_configuration;
 pub use hosting::{
     ADMISSION_HUB_SECONDS, ADMISSION_LOCAL_SECONDS, ADMISSION_PARAMETER_BYTES,
     ADMISSION_QUEUE_SECONDS, ADMISSION_REPORT_SECONDS, ADMISSION_WORK_SECONDS, AdmissionPort,

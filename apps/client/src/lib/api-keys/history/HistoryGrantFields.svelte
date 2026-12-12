@@ -7,11 +7,17 @@
     enabled: boolean;
     rows: readonly ApplicationHistoryGrantDraft[];
     problem: string;
+    title?: string;
+    choice?: string;
+    help?: string;
     onToggle: (enabled: boolean) => void;
     onRows: (rows: ApplicationHistoryGrantDraft[]) => void;
   }
 
-  const { id, enabled, rows, problem, onToggle, onRows }: Props = $props();
+  const { id, enabled, rows, problem, onToggle, onRows,
+    title = 'Application history', choice = 'Grant scoped history',
+    help = 'Read job state and timestamps for selected installations. Each grant expires separately and ends if the app is reinstalled.',
+  }: Props = $props();
 
   function add(): void {
     const next = Math.max(0, ...rows.map((row) => row.rowId)) + 1;
@@ -24,12 +30,12 @@
 </script>
 
 <fieldset aria-describedby="{id}-about {id}-problem">
-  <legend>Application history</legend>
+  <legend>{title}</legend>
   <label class="choice">
     <input {id} type="checkbox" checked={enabled} onchange={(event) => onToggle(event.currentTarget.checked)} />
-    Grant scoped history
+    {choice}
   </label>
-  <small id="{id}-about">Read job state and timestamps for selected installations. Each grant expires separately and ends if the app is reinstalled.</small>
+  <small id="{id}-about">{help}</small>
   {#if enabled}
     {#each rows as row, index (row.rowId)}
       <fieldset class="pair">

@@ -8,7 +8,9 @@
 
 #[cfg(unix)]
 mod artifact_upload;
+mod configuration;
 mod remote_threads;
+mod report;
 mod secret_response;
 mod secret_route;
 mod workspace_secret;
@@ -26,10 +28,12 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
-use daemon_core::device_key::Subject;
-use daemon_core::wire::{DaemonToken, RefusalCode, WorkReport};
-use serde::{Deserialize, de::DeserializeOwned};
+use daemon_core::device_key::{KeyId, Subject};
+use daemon_core::wire::{DaemonToken, RefusalCode};
+use serde::de::DeserializeOwned;
+use zeroize::Zeroizing;
 
+use self::report::reported;
 use self::secret_route::serve as secret;
 use self::workspace_secret::serve as workspace_credential;
 use super::{
@@ -42,11 +46,7 @@ use super::{
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
 };
-use crate::{
-    fleet::events::{ClientAddr, Operator},
-    ids::DeviceId,
-    work::jobs::{self, Reporting},
-};
+use crate::{fleet::events::ClientAddr, ids::DeviceId, work::jobs};
 
 #[cfg(unix)]
 type ArtifactStore = crate::work::artifacts::Store;
@@ -76,6 +76,8 @@ struct Asked<T> {
     /// What the `Anima-Signature` of the request says (K10 Section 15.8).
     signed: Signed,
     body_digest: [u8; 32],
+    signing_key: Option<KeyId>,
+    raw: Zeroizing<Vec<u8>>,
     /// The turn of the device, held until the answer is made (K8 Section 6).
     _turn: Turn<DeviceId>,
 }
@@ -95,8 +97,16 @@ async fn asked<T: DeserializeOwned>(
     let bytes = read_body(state, headers, body, limit)
         .await
         .map_err(refused)?;
-    let signed =
-        device_key::signed(state, (headers, Subject::Body(&bytes)), (device, path), now).await?;
+    let signing_key = device_key::verified(
+        state,
+        (headers, Subject::Body(&bytes)),
+        (device, ("POST", path)),
+        now,
+    )
+    .await?;
+    let signed = signing_key
+        .as_ref()
+        .map_or(Signed::NoKey, |_| Signed::Confirmed);
     let body_digest = <sha2::Sha256 as sha2::Digest>::digest(&bytes).into();
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
@@ -106,6 +116,8 @@ async fn asked<T: DeserializeOwned>(
         token,
         signed,
         body_digest,
+        signing_key,
+        raw: bytes,
         _turn: turn,
     })
 }
@@ -243,87 +255,14 @@ async fn claimed(
     Ok(threads::claim(
         state,
         holder,
-        (asked.body, &asked.name),
+        (
+            asked.body,
+            &asked.name,
+            configuration::advertised(&asked.raw)
+                .then_some(asked.signing_key.as_ref())
+                .flatten(),
+        ),
         (client, private_output, policy),
     )
     .await)
-}
-
-async fn reported(
-    state: &DaemonState,
-    request: (&HeaderMap, Body),
-    (address, client, artifacts, note): (
-        Turn<IpAddr>,
-        ClientAddr,
-        Option<ArtifactStore>,
-        Option<jobs::ReportNote>,
-    ),
-    now: DateTime<Utc>,
-) -> Result<Response, Stop> {
-    let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (REPORT, REPORT_LIMIT, now)).await?;
-    let device = asked.device;
-    let refused = |code| Stop::Refused(code, Some(device));
-    if asked.signed == Signed::NoKey {
-        return Err(refused(RefusalCode::NotHolder));
-    }
-    let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-    let holder = remote_threads::Holder {
-        device,
-        token: asked.token,
-    };
-    match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
-        Ok(Some(response)) => return Ok(response),
-        Ok(None) => {}
-        Err(error) => return Ok(remote_threads::response(&error)),
-    }
-    let report =
-        WorkReport::deserialize(&asked.body).map_err(|_| refused(RefusalCode::Malformed))?;
-    #[cfg(unix)]
-    let retained = artifact_retained(artifacts.as_ref(), device, &report).await;
-    #[cfg(not(unix))]
-    let retained = {
-        let _ = artifacts;
-        false
-    };
-    let (mut tx, _) = match holder.locked(state).await {
-        Ok(locked) => locked,
-        Err(error) => return Ok(remote_threads::response(&error)),
-    };
-    let answer = jobs::report_in(
-        &mut tx,
-        &state.bus,
-        (device, &report, retained, Some(&asked.body_digest)),
-        (client, state.clock.now()),
-    )
-    .await
-    .map_err(failed)?;
-    if let (Reporting::Reported(_), Some(note)) = (&answer, note) {
-        note(&mut tx, device, &asked.body, now)
-            .await
-            .map_err(failed)?;
-    }
-    tx.commit().await.map_err(|error| failed(error.into()))?;
-    match answer {
-        Reporting::Reported(answer) => Ok(refusals::json(StatusCode::OK, &answer)),
-        Reporting::NotHolder => Err(refused(RefusalCode::NotHolder)),
-        Reporting::Malformed => Err(refused(RefusalCode::Malformed)),
-        Reporting::Off => Err(refused(RefusalCode::WorkOff)),
-    }
-}
-
-#[cfg(unix)]
-async fn artifact_retained(
-    store: Option<&ArtifactStore>,
-    device: DeviceId,
-    report: &WorkReport,
-) -> bool {
-    if report.state == daemon_core::wire::WorkState::Done
-        && let Some(store) = store
-    {
-        return store
-            .confirms_retention(device.into(), report.id, report.attempt)
-            .await;
-    }
-    false
 }

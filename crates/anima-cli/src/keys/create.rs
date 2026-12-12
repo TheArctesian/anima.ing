@@ -30,6 +30,9 @@ pub struct CreateArgs {
     /// One application UUID, machine UUID and expiry, joined by slashes. Repeat up to eight times.
     #[arg(long, value_name = "APP/DEVICE/RFC3339", value_parser = history_scope)]
     history_scope: Vec<HistoryScope>,
+    /// Grant one exact configuration tuple with a Login or Browser credential. Repeat up to eight times.
+    #[arg(long, value_name = "APP/DEVICE/RFC3339", value_parser = history_scope)]
+    configuration_scope: Vec<HistoryScope>,
     /// When the key stops working: a number of days (90d) or a time (2027-01-31T00:00:00Z),
     /// at most a year from now.
     #[arg(long)]
@@ -53,6 +56,7 @@ enum PermissionArg {
     HostingRouteRemovalRequest,
     ApplicationHistory,
     CatalogueOverrideRequest,
+    ApplicationConfiguration,
 }
 
 #[derive(Clone, Debug)]
@@ -103,23 +107,7 @@ impl CreateArgs {
                 hint: None,
             })?;
         let hub = invocation.hub()?;
-        let input = key_create::ApiKeyInput {
-            name: self.name,
-            scope: self.scope.k1(),
-            made_for: self.made_for.k1(),
-            permissions: self.permissions.iter().map(|p| p.k1()).collect(),
-            application_history: (!self.history_scope.is_empty()).then(|| {
-                self.history_scope
-                    .into_iter()
-                    .map(|scope| key_create::ApplicationHistoryScopeInput {
-                        application_id: scope.application_id.to_string(),
-                        device_id: scope.device_id.to_string(),
-                        expires_at: scope.expires_at.to_rfc3339(),
-                    })
-                    .collect()
-            }),
-            expires_at,
-        };
+        let input = self.input(expires_at);
         let created = hub
             .run::<KeyCreate>(key_create::Variables { input })
             .await?
@@ -152,6 +140,36 @@ impl CreateArgs {
         };
         show_once(invocation, &secret, public)
     }
+
+    fn input(self, expires_at: String) -> key_create::ApiKeyInput {
+        key_create::ApiKeyInput {
+            name: self.name,
+            scope: self.scope.k1(),
+            made_for: self.made_for.k1(),
+            permissions: self.permissions.iter().map(|p| p.k1()).collect(),
+            application_history: (!self.history_scope.is_empty()).then(|| {
+                self.history_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationHistoryScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
+            application_configuration: (!self.configuration_scope.is_empty()).then(|| {
+                self.configuration_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationConfigurationScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
+            expires_at,
+        }
+    }
 }
 
 /// ", with `DEVICE_POLICY`" for a key that holds a permission; nothing for a key that holds none.
@@ -176,6 +194,7 @@ impl PermissionArg {
             }
             Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
             Self::CatalogueOverrideRequest => key_create::KeyPermission::CATALOGUE_OVERRIDE_REQUEST,
+            Self::ApplicationConfiguration => key_create::KeyPermission::APPLICATION_CONFIGURATION,
         }
     }
 }

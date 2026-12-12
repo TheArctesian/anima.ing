@@ -9,6 +9,7 @@
 //! `Failed` (contract K10 Section 7, container types).
 
 mod adopted;
+pub mod configuration;
 
 pub use adopted::{
     AdoptedList, AdoptedProject, MAX_ADOPTED_BYTES, MAX_ADOPTED_FILES, MAX_ADOPTED_PATH_BYTES,
@@ -44,12 +45,16 @@ pub struct Message {
 pub enum Command {
     Probe,
     ProbeApply,
+    ProbeConfigurationV1,
     /// The ports that the administrator made public, as the program reports them (K10
     /// Section 6.4.2, "Public ports").
     PublicPorts,
     /// The list of adopted projects, from the settings at the machine.
     Adopted,
     Item {
+        json: String,
+    },
+    ItemWithConfigurationV1 {
         json: String,
     },
 }
@@ -65,6 +70,7 @@ pub enum Decision {
 pub enum Reply {
     Paired,
     ApplyAvailable,
+    ConfigurationV1Available,
     PublicPorts {
         ports: Vec<PublicPort>,
     },
@@ -83,11 +89,20 @@ pub enum Reply {
     Applied {
         health: Health,
     },
+    AppliedWithConfigurationV1 {
+        health: Health,
+        configuration: Option<configuration::Projection>,
+    },
     /// The end of an `application_back` (contract K10 Section 6.4.9): the health after the wait,
     /// and true when the project has a volume, whose data the way back does not bring back.
     WentBack {
         health: Health,
         data_not_restored: bool,
+    },
+    WentBackWithConfigurationV1 {
+        health: Health,
+        data_not_restored: bool,
+        configuration: Option<configuration::Projection>,
     },
     /// The end of an `application_remove` (contract K10 Section 6.4.8).
     Removed {

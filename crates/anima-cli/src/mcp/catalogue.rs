@@ -66,6 +66,8 @@ pub enum KeyPermission {
     ApplicationHistory,
     /// Prepare and follow an exact Catalogue override (H75).
     CatalogueOverrideRequest,
+    /// Recorded declarations for exact managed installations (H89).
+    ApplicationConfiguration,
 }
 
 /// Whether a tool reads or changes things; each kind has its own default state (MCP-002).

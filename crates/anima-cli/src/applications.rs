@@ -1,5 +1,6 @@
 //! Read application inventory and operator-scoped work history (H78, H82, CMD-030).
 
+pub(crate) mod configuration;
 mod documents;
 pub(crate) mod history;
 pub(crate) mod reading;
@@ -39,6 +40,8 @@ pub enum ApplicationCommand {
     RemovePlan(removal::Args),
     /// Read a managed application’s install, update and removal history with operator authority.
     History(history::Args),
+    /// Read the recorded restart declarations of one managed installation.
+    Config(configuration::Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -81,6 +84,7 @@ impl ApplicationCommand {
     /// Invalid filters or target, a missing application, or a hub refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Config(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::RemovePlan(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::List(args) => {
                 let hub = invocation.hub()?;
