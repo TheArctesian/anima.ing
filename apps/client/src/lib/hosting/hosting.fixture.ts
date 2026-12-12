@@ -55,6 +55,11 @@ const apply: HostingCalls['apply'] = {
 };
 
 const removal: HostingCalls['removal'] = {
+  review: () => Promise.resolve(ok({
+    containers: [{ id: 'a'.repeat(64), name: 'immich-server', observedImage: 'ghcr.io/anima-fixture/immich:1' }],
+    routeReferences: [{ id: 'route-1', name: 'photos.example.test' }],
+    routeRead: 'observed',
+  })),
   queue: (input) => Promise.resolve(ok({ id: 'removal-1', applicationId: input.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, volumes: input.volumes ?? false, images: input.images ?? false, removed: null })),
   status: () => Promise.resolve(ok({ id: 'removal-1', applicationId: 'app-1', deviceId: 'm-pop', state: 'done', reason: null, volumes: false, images: false, removed: { containers: { count: 2 }, networks: { count: 1 }, volumes: null, images: null } })),
 };
@@ -94,7 +99,7 @@ export function fakeHosting(updates: readonly ImageUpdate[] = []): FakeHosting {
   const fake: FakeHosting = {
     actions,
     apply,
-    removal,
+    removal: { ...removal },
     history,
     adopted,
     containersAsked: [],

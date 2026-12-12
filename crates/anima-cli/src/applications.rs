@@ -2,6 +2,7 @@
 
 mod documents;
 pub(crate) mod reading;
+pub(crate) mod removal;
 pub(crate) mod rows;
 
 use serde::Serialize;
@@ -25,6 +26,8 @@ pub enum ApplicationCommand {
     List(ListArgs),
     /// Read one exact application selection on one device.
     Show(ShowArgs),
+    /// Read the removal impact for a managed application. Changes nothing.
+    RemovePlan(removal::Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -68,6 +71,7 @@ impl ApplicationCommand {
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         let hub = invocation.hub()?;
         match self {
+            Self::RemovePlan(args) => args.run(&hub, invocation.output).await,
             Self::List(args) => {
                 let filter = Filter {
                     device: args.device,

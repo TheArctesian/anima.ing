@@ -1315,20 +1315,25 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm-title">
   <h2 id="rm-title">Remove Tracks from nas</h2>
-  <p>Anima installed Tracks. Its containers and networks are removed from nas. You cannot undo this.</p>
-  <dl class="loss">
-    <dt>Goes</dt><dd>2 containers: tracks-app, tracks-db. The networks of the project.</dd>
-    <dt>Goes</dt><dd class="gone">Volumes and their data: tracks_db, tracks_media. The bind folders of the application.</dd>
-    <dt>Stays</dt><dd>The images, which a later install can use again.</dd>
+  <p>Anima installed Tracks on nas. Review the observed impact. The Hub uses the application’s current machine when you confirm.</p>
+  <dl aria-label="Removal impact">
+    <dt>Containers and networks</dt>
+    <dd>The application's containers, project networks and application files are removed.</dd>
+    <dd>tracks-app <code>aaaaaaaaaaaa</code> · registry.example.test/tracks:1</dd>
+    <dd>tracks-db <code>bbbbbbbbbbbb</code> · postgres:17</dd>
+    <dt>Referenced routes</dt>
+    <dd>tracks.example.test <code style="overflow-wrap: anywhere">0190a000-0000-7000-8500-000000000088</code></dd>
+    <dt>Volumes, bind data and images</dt>
+    <dd>Volumes, bind data, retained copies and images stay by default. Exact purge ownership is unknown.</dd>
   </dl>
-  <label class="opt"><input type="checkbox" checked> <span>Also delete its volumes and their data<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
+  <label class="opt"><input type="checkbox"> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
   <label class="opt"><input type="checkbox"> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
   <label style="display: grid; gap: var(--space-2)">Type Tracks to remove it
     <span class="field"><input value="Tracks" aria-label="Name of the application"></span></label>
   <div class="foot"><button class="btn" type="button">Cancel</button><button class="btn go" type="button">Remove Tracks</button></div>
 </div>
 </div>
-<figcaption>Frame 11, dark: Remove of an application that Anima installed (HSE-026, task H59, R-453), from Remove on its row in Frame 1. It opens over the list; the frame draws the dialog alone. It says what goes and what stays: the containers by name, the networks, and, when the operator asks for them, the volumes by name with their data and the images. A volume goes when Compose made it for the project. The name must be typed before Remove is on. After Remove, the dialog follows the removal (Queued, Removing) and then says what the machine removed. The machine refuses to delete volumes when its setting "The hub may delete volumes" is off, and the dialog says so. The names and the machine are examples.</figcaption>
+<figcaption>Frame 11, dark: Remove of an application that Anima installed (HSE-026, task H59, R-453), from Remove on its row in Frame 1. It opens over the list; the frame draws the dialog alone. It shows the observed container IDs and image references for the exact managed application and machine, plus the matching route references. Exact purge ownership is unknown. Volumes, bind data, retained copies and images stay by default. The operator types the application name; each purge option is separate. The machine still refuses data purge unless its local permission is on. The receipt retains the machine’s reported counts and lets the operator read an unavailable status again. The names and the machine are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
@@ -1336,7 +1341,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <h2 id="rm2-title">Remove watchtower from nas</h2>
   <p>Anima did not install watchtower, so Anima cannot remove it. Nothing is removed from here.</p>
   <dl class="loss">
-    <dt>To remove it</dt><dd>On nas, stop and remove it with the program that started it, for example <code>docker compose down</code> in its folder. Its volumes stay unless you name them.</dd>
+    <dt>To remove it</dt><dd>On nas, stop and remove it with the program that started it, for example <code>docker compose down</code> in its project folder. Its volumes stay unless you name them.</dd>
   </dl>
   <div class="foot"><button class="btn" type="button">Close</button></div>
 </div>

@@ -35,38 +35,42 @@ async fn hosting_marks_only_the_completed_apply_on_the_observed_device(pool: PgP
         .data(policy())
         .data(Arc::new(FixedClock(now())) as Arc<dyn Clock>)
         .finish();
-    let request = || {
+    let request = |read_key| {
         let operator = Operator {
             id: "0190a000-0000-7000-8000-000000000001".parse().unwrap(),
             name: "operator".to_owned(),
             actor: Actor::for_tests(),
         };
         let query = format!(
-            r#"{{ containers(deviceId:"{}") {{ name managedApplicationId }} }}"#,
+            r#"{{ containers(deviceId:"{}") {{ id name image managedApplicationId }} }}"#,
             bench.device.id
         );
-        Identity::for_tests(operator, now() + chrono::TimeDelta::days(1))
-            .attach(Request::new(query))
+        let expires = now() + chrono::TimeDelta::days(1);
+        let identity = if read_key {
+            Identity::api_key_for_tests(operator, expires)
+        } else {
+            Identity::for_tests(operator, expires)
+        };
+        identity.attach(Request::new(query))
     };
-    let observed = async || {
-        let response = schema.execute(request()).await;
+    let observed = async |read_key| {
+        let response = schema.execute(request(read_key)).await;
         assert!(response.errors.is_empty(), "{:?}", response.errors);
         response.data.into_json().unwrap()["containers"].clone()
     };
 
     let other = OTHER_NODE.parse().unwrap();
     completed_apply(&pool, other).await;
-    let foreign = observed().await;
+    let foreign = observed(false).await;
     assert!(foreign.as_array().unwrap().iter().all(unmanaged));
 
     completed_apply(&pool, bench.device.id).await;
-    assert_eq!(
-        observed().await,
-        json!([
-            {"name": "dawarich_app", "managedApplicationId": APP},
-            {"name": "other-folder", "managedApplicationId": null}
-        ])
-    );
+    let expected = json!([
+        {"id": ID, "name": "dawarich_app", "image": "freikin/dawarich:latest", "managedApplicationId": APP},
+        {"id": "b".repeat(64), "name": "other-folder", "image": "freikin/dawarich:latest", "managedApplicationId": null}
+    ]);
+    assert_eq!(observed(false).await, expected);
+    assert_eq!(observed(true).await, expected);
 }
 
 fn unmanaged(container: &Value) -> bool {
