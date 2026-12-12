@@ -122,3 +122,47 @@ pub(in crate::work::jobs) fn url(host: &str, port: u64) -> String {
         format!("http://{host}:{port}/")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use daemon_core::wire::{ApplicationApply, CatalogueOverrideApply, WorkType};
+    use uuid::Uuid;
+
+    use super::application;
+
+    #[test]
+    fn h75_watch_reads_the_exact_application_from_each_versioned_apply() {
+        let application_id = Uuid::from_u128(42);
+        let hash = "a".repeat(64);
+        let legacy = ApplicationApply {
+            application: application_id,
+            file_sha256: hash.clone(),
+            environment_sha256: None,
+            pull: true,
+            keep: 1,
+        };
+        let override_apply = CatalogueOverrideApply {
+            version: 1,
+            request_id: Uuid::from_u128(7),
+            request_revision: 1,
+            plan_digest: hash.clone(),
+            application: application_id,
+            admission_id: Uuid::parse_str("00000000-0000-4000-8000-000000000003").unwrap(),
+            file_sha256: hash,
+            environment_sha256: None,
+            pull: true,
+            keep: 1,
+        };
+        let ordinary = serde_json::to_value(legacy).unwrap();
+        let exact = serde_json::to_value(override_apply).unwrap();
+        assert_eq!(
+            application(WorkType::ApplicationApply, &ordinary).unwrap(),
+            application_id
+        );
+        assert_eq!(
+            application(WorkType::CatalogueOverrideApply, &exact).unwrap(),
+            application_id
+        );
+        assert!(application(WorkType::CatalogueOverrideApply, &ordinary).is_err());
+    }
+}

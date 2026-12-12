@@ -325,8 +325,8 @@ pub fn read(
         | ApplicationRemove
         | DockerPrune
         | AdoptedApply
-        | ApplicationAdmission
-        | CatalogueOverrideApply
+        | WorkType::ApplicationAdmission
+        | WorkType::CatalogueOverrideApply
         | Unknown => Err(Cause::TypeUnknown),
     }
 }
