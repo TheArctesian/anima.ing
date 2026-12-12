@@ -3817,6 +3817,8 @@ Built on the branch `fix/os-first-install`. A first install of release `20261212
   agent and neither program has one. Both now write the profile with its password as a keyfile owned by root with mode
   0600 in `/etc/NetworkManager/system-connections`, load it and connect it (WPA3-only networks use SAE). The installed
   system copies that profile. Unit tests check the keyfile text; no test has a real access point.
+- The installer drew its drop-down lists with heavy white bars and grew the "I authorize erasing these disks" box when
+  it was checked. Both are styled now (seen in a VM at 1280 × 800). With one eligible disk, Storage chooses it.
 - The Wi-Fi password field had no way to show the password. The console and the installer dialogs now have "Show
   password"; the browser checks of the console prove the switch, not a real network.
 

@@ -3,7 +3,11 @@ QLabel { background: transparent; }
 QLabel#animaHeading { font-size: 36px; font-weight: 200; padding-bottom: 0px; }
 QWidget#sidebarApp { border-right: 1px solid #2C3036; }
 QPushButton, QComboBox { background: #23262B; border: 1px solid #3B4048; border-radius: 4px; padding: 6px 12px; min-height: 22px; }
-QComboBox { border-color: #6B737E; }
+QComboBox { border-color: #6B737E; combobox-popup: 0; padding-right: 32px; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: 32px; border: none; background: transparent; }
+QComboBox::down-arrow { image: url(@chevronIcon@); width: 14px; height: 14px; }
+QComboBox QAbstractItemView { background: #23262B; border: 1px solid #3B4048; padding: 4px; outline: 0; }
+QComboBox QAbstractItemView::item { min-height: 28px; padding: 0 8px; }
 QPushButton:hover { border-color: #88C0D0; }
 QPushButton:focus, QLineEdit:focus, QComboBox:focus { border: 1px solid #88C0D0; }
 QPushButton:disabled { color: #747B86; }
@@ -12,7 +16,7 @@ QLineEdit { color: #FFFFFF; background: #16181B; border: 1px solid #6B737E; bord
 QAbstractItemView { color: #E6E7E9; background: #1B1D21; selection-background-color: #30434B; selection-color: white; border: none; }
 QCheckBox { spacing: 10px; padding: 6px 0; }
 QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #747B86; border-radius: 3px; background: #16181B; }
-QCheckBox::indicator:checked { background: #88C0D0; border: 3px solid #E6E7E9; }
+QCheckBox::indicator:checked { background: #88C0D0; border-color: #88C0D0; image: url(@checkIcon@); }
 QScrollArea, QGroupBox { border: none; }
 QProgressBar { border: 1px solid #3B4048; border-radius: 3px; text-align: center; color: white; }
 QProgressBar::chunk { background: #5E81AC; }

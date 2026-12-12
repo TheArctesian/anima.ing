@@ -88,7 +88,7 @@ QWidget* heroPage(const QString& heading,const QString& body) {
         QFile inventory("/run/anima-installer-disks.json"); inventory.open(QIODevice::ReadOnly);
         int count=0;
         for(const auto& disk: QJsonDocument::fromJson(inventory.readAll()).array()) if(disk.toObject()["eligible"].toBool()) ++count;
-        auto* facts=description(QString("%1 · %2 GiB RAM · %3 available drives").arg(QSysInfo::currentCpuArchitecture()).arg(match.captured(1).toDouble()/1048576.0,0,'f',1).arg(count),page);
+        auto* facts=description(QString("%1 · %2 GiB RAM · %3 available %4").arg(QSysInfo::currentCpuArchitecture()).arg(match.captured(1).toDouble()/1048576.0,0,'f',1).arg(count).arg(count == 1 ? "drive" : "drives"),page);
         facts->setMaximumWidth(560); facts->setObjectName("animaMuted"); box->addWidget(facts);
     }
     box->addStretch();

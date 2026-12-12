@@ -71,6 +71,12 @@ void Setup::storage() {
         }
         selectionChanged();
     });
+    if (systemDisk->count() == 2) {
+        for (const auto& value : disks) {
+            const auto disk = value.toObject();
+            if (disk["path"].toString() == systemDisk->itemData(1).toString() && !needsRelease(disk)) systemDisk->setCurrentIndex(1);
+        }
+    }
     selectionChanged();
 }
 void Setup::selectionChanged() {
