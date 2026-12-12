@@ -11469,3 +11469,20 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-NEW-h80logsnapshot — Operator container log snapshot from Anima Nightly (H80)
+
+Status: Open. Related: H80 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+Use the H80 build of Anima Nightly with an isolated test Hub, an operator sign-in and a
+disposable container that emits synthetic log messages.
+
+1. Open Hosting > Applications and select Log on the container. Check the snapshot size
+   and receipt time, the oldest-first lines and the original event timestamps.
+2. Enter a literal search, choose a level and change Wrap and Timestamps. Confirm these
+   work on the received lines. Download the visible synthetic lines as text and remove
+   the test download when finished.
+3. Choose a different line limit and refresh. Switch to Details during a refresh,
+   then reopen Log. Confirm that the old response does not reappear.
+4. At a narrow window width, check that Search, Refresh and Download are reachable
+   by keyboard and that long lines scroll inside the log when wrapping is off.
