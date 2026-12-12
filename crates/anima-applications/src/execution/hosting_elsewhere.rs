@@ -4,7 +4,10 @@ use std::time::Instant;
 
 use crate::{Command, Paths};
 
-use super::{Fault, process};
+use super::{
+    Fault,
+    process::{self, Tail},
+};
 
 /// The command that a dispatch of `AnimaOS` would name; only Linux records it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,7 +25,10 @@ pub(super) fn run(
     paths: &Paths,
     _operation: Operation,
     command: &Command,
-    deadline: Instant,
+    (deadline, tail): (Instant, Option<&Tail>),
 ) -> Result<(), Fault> {
-    process::run(paths, command, deadline)
+    match tail {
+        Some(tail) => process::run_kept(paths, command, deadline, tail),
+        None => process::run(paths, command, deadline),
+    }
 }

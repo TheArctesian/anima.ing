@@ -8,7 +8,7 @@ use std::{
 
 use rustix::fs::{self, OFlags};
 
-use super::{Command, Fault, Paths, fence, prepared, terminate};
+use super::{Command, Fault, Paths, Tail, fence, prepared, terminate};
 
 pub(crate) fn read(paths: &Paths, command: &Command, deadline: Instant) -> Result<Vec<u8>, Fault> {
     bounded(paths, command, deadline, 1024)
@@ -23,10 +23,33 @@ pub(crate) fn bounded(
     program(prepared(paths, command)?, deadline, limit)
 }
 
-pub(crate) fn program(
+/// As [`bounded`], and keep the end of what the command writes to its error output in `tail`.
+pub(crate) fn bounded_kept(
+    paths: &Paths,
+    command: &Command,
+    (deadline, limit): (Instant, usize),
+    tail: &Tail,
+) -> Result<Vec<u8>, Fault> {
+    tail.clear();
+    let mut program = prepared(paths, command)?;
+    program.stderr(Stdio::piped());
+    let mut readers = Vec::new();
+    let bytes = run(program, deadline, limit, |child| {
+        readers.extend(child.stderr.take().map(|output| tail.follow(output)));
+    });
+    Tail::settle(readers);
+    bytes
+}
+
+pub(crate) fn program(program: Program, deadline: Instant, limit: usize) -> Result<Vec<u8>, Fault> {
+    run(program, deadline, limit, |_| ())
+}
+
+fn run(
     mut program: Program,
     deadline: Instant,
     limit: usize,
+    spawned: impl FnOnce(&mut std::process::Child),
 ) -> Result<Vec<u8>, Fault> {
     if Instant::now() >= deadline {
         return Err(Fault::LimitSeconds);
@@ -35,6 +58,7 @@ pub(crate) fn program(
         .stdout(Stdio::piped())
         .spawn()
         .map_err(|error| Fault::Spawn(error.kind()))?;
+    spawned(&mut child);
     let collected = child
         .stdout
         .take()

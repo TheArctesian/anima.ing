@@ -1,0 +1,11 @@
+mutation QueueApplicationBack($applicationId: ID!) {
+  queueApplicationBack(applicationId: $applicationId) {
+    id
+    applicationId
+    deviceId
+    state
+    reason
+    health
+    dataNotRestored
+  }
+}

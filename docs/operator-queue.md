@@ -29,7 +29,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.4 | The engine (E0) | Agent: E0-6 T8 (one sign-in and the thread tokens) of extensions-plan.md Section 5.1 ("Tasks of E0-5, E0-6 and E0-7"); T1 to T4 of E0-7, E0-6 T3 and E0-5 T7 are built. Operator: HT-034, HT-035, HT-040, HT-043, HT-063 and HT-200. OD-E16 is decided (R-704): task T10 of E0-4 in extensions-plan.md builds TML-013 and MET-036 when OD-E34 is decided. Operator: OD-E34 (MET-036 and TML-013 give a different limit and text for the clock warning). OD-E17 is decided (R-731). OD-E4 is decided (R-743: the extraction uses no model of a different provider). OD-E7 is decided (R-716: Health reads Garmin through the Garmin bridge). OD-E33 is decided (R-705: the hub keeps a route for cloud models only). The launch briefs of XP-01 to XP-14 wait for E0-7 (R-156) |
 | 4.6 | Projects | Operator: HT-368 of PL3. Agent: nothing free now: PL4 has a claim, and PL5 of projects-and-builds-plan.md waits for PL4 and the address of a site. The parts that are not built wait for later plans: a hosting provider as a source (PRO-005, Q1), the Operations area of the project page (PRO-006, Q2) and a second forge (PRO-007, Q4); task W1 (PRO-006, Q3) is Done (R-209); see projects-and-builds-plan.md, "Results of task P0" |
 | 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: RT0 and RT2 in jobs.md, "Tasks of routing"; RT3 follows RT2, because W3 is in `dev`. HT-065 is Passed (2026-11-23), so W4 does not wait for it. The work item C7 (fine-tuning) is Not started. |
-| 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker; OD-HOST-66 (the design of task H30). OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246). Agent: hosted-applications-plan.md, tasks H10 and H37 (Not started); H57 follows H10, and H61 follows H19. H16, H19 and H58 have claims. Agent: Hosted applications, H63 (contract tests) and H64 (access design), both Not started. After H63 take H66, H72, H78, H84, H93, H104 or H108, then follow the Needs column through H121 and H127. H122 to H126 stay deferred. |
+| 4.9 | Hosted applications | Operator: the checks HT-032, HT-038, HT-039 and HT-042 on a machine that runs Docker; OD-HOST-66 (the design of task H30). OD-HOST-13 is decided (R-445). The choices of the two reads and the design for a Mac are decided (R-226 to R-238, R-246). Agent: hosted-applications-plan.md, tasks H10 and H37 (Not started); H57 follows H10, and H61 follows H19. H16, H19 and H58 are built and wait for HT-390, HT-391 and HT-392. Agent: Hosted applications, H63 (contract tests) and H64 (access design), both Not started. After H63 take H66, H72, H78, H84, H93, H104 or H108, then follow the Needs column through H121 and H127. H122 to H126 stay deferred. |
 | 4.10 | Standby copies of the coordinator database | Operator: the check HT-030 in need-human-testing.md. The standbys: the hosted launch. Nothing for an agent |
 | 4.11 | Bulk data on the operator's machines | Agent: BDP1 in bulk-data-placement-plan.md. Operator: nothing. E0-5 does not wait for it (R-145) |
 | 4.20 | The terminal screen (`anima tui`) | Operator: R8d, the first formula and the first crate version (HT-041), after R8a to R8c. OD-24 and OD-26 are decided (R-217, R-218), so no open decision blocks R8b and R8c. Agent: nothing until R8d is Done; then TU2 to TU10 of cli-mcp-plan.md Section 11.8 |
@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (361)
+## 4. Checks that only the operator can do (364)
 
 | Check | What |
 | --- | --- |
@@ -367,8 +367,10 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-262 | Remove a managed Compose application |
 | HT-233 | A relay of two nodes on two servers |
 | HT-234 | A hub that moves to a new relay by itself |
+| HT-391 | Bring a managed Compose application back to its earlier images |
 | HT-305 | The history of an application in Hosting and the notice of a failed update |
 | HT-264 | Remove of an application in Hosting |
+| HT-390 | Start, stop and update of a Compose project adopted at the machine |
 | HT-304 | One toolbar for each list of Hosting |
 | HT-285 | The relay that a real link uses, in the command and in the client |
 | HT-256 | A device that missed a move takes the new address of its hub |
@@ -481,6 +483,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-232 | Switch between the installed desktop channels |
 | HT-308 | The Hosting page of one machine |
 | HT-261 | The fit of a catalogue entry on each machine |
+| HT-392 | An install that runs is a row of its machine group |
 | HT-255 | The load and the numbers of each machine in Hosting > Machines |
 | HT-316 | Clean up a machine |
 | HT-310 | The route proxy serves a private route on a real hub |

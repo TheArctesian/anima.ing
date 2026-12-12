@@ -118,6 +118,15 @@ pub(super) struct WorkJobDetail {
     log: String,
 }
 
+impl WorkJobDetail {
+    /// Empties the log of an install: only a person token reads it (D-23, R-825).
+    pub(super) fn hide_apply_log(&mut self) {
+        if self.job.work_type == "application_apply" {
+            self.log.clear();
+        }
+    }
+}
+
 pub(super) fn cursor(encoded: &str) -> Result<(DateTime<Utc>, JobId)> {
     let fault = || super::bad("after");
     let (at, id) = encoded.split_once('/').ok_or_else(fault)?;

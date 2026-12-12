@@ -52,6 +52,7 @@ pub fn report(id: Uuid, attempt: u32, cause: Cause) -> WorkReport {
             seconds: 0,
             health: None,
             removed: None,
+            data_not_restored: None,
             cleanup: Cleanup {
                 isolation: none(),
                 checkout: none(),
