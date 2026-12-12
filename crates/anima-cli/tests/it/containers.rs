@@ -173,6 +173,8 @@ async fn h80_contains_filters_only_the_local_snapshot_and_keeps_truncation() {
             APP,
             "--contains",
             "  LISteNing ",
+            "--lines",
+            "100",
             "--json",
             "--hub",
             &hub.origin,
@@ -190,7 +192,7 @@ async fn h80_contains_filters_only_the_local_snapshot_and_keeps_truncation() {
     assert_eq!(sent.operation, "ContainerLogRead");
     assert_eq!(
         sent.variables,
-        json!({ "deviceId": DEVICE, "containerId": APP, "lines": null })
+        json!({ "deviceId": DEVICE, "containerId": APP, "lines": 100 })
     );
 }
 
