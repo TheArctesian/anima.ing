@@ -95,7 +95,7 @@ pub enum AgentCommand {
     #[cfg(unix)]
     Running,
     /// Show the trees of threads of this computer and the letters between their agents, and
-    /// let a tree that waits for you go on (TH82).
+    /// answer a tree that waits for you (TH82 to TH84).
     #[cfg(unix)]
     Tree {
         #[command(subcommand)]

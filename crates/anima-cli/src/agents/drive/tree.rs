@@ -1,8 +1,10 @@
 //! `anima agents tree`: the trees of the threads of this computer, the letters between the
-//! threads of one tree, and the end of the hold of a tree (TH80, TH82; THR-066, THR-072,
-//! THR-110). The letters are text of agents: they are shown to the person, never followed.
+//! threads of one tree, the end of the hold of a tree, the answer of the person at a soft limit
+//! and the approval of the work of a child (TH80, TH82 to TH84; THR-066, THR-072, THR-110,
+//! THR-114, THR-202). The letters are text of agents: they are shown to the person, never
+//! followed.
 
-use agent_threads::control::{Action, Outcome, ThreadRow};
+use agent_threads::control::{Action, OVER_LIMIT, Outcome, ThreadRow};
 use agent_threads::tree::{Forest, Letter};
 use serde::Serialize;
 use uuid::Uuid;
@@ -27,6 +29,16 @@ pub enum TreeCommand {
     /// Let the tree of a thread go on after its limit of letters or turns held it: its held
     /// letters wait again for their threads.
     Release(ThreadIdArgs),
+    /// Answer yes at a soft limit of the tree of a thread: raise the limits one step (depth,
+    /// children of one thread, threads at one time: 3, 5, 10, then 5, 10, 15, then double),
+    /// and start the starts that waited. Asks first, or give --yes.
+    Raise(ThreadIdArgs),
+    /// Answer no at a soft limit of the tree of a thread: keep the limits, and drop the starts
+    /// that waited.
+    Keep(ThreadIdArgs),
+    /// Approve the work of a child thread: the check "a person approved" of its next report
+    /// passes.
+    Approve(ThreadIdArgs),
 }
 
 /// One thread of a tree, as the command shows it.
@@ -52,8 +64,39 @@ impl TreeCommand {
                 };
                 simple(invocation, action, "The tree goes on.").await
             }
+            Self::Raise(args) => {
+                invocation.prompter.confirm(OVER_LIMIT)?;
+                answer_limit(invocation, args.thread, true).await
+            }
+            Self::Keep(args) => answer_limit(invocation, args.thread, false).await,
+            Self::Approve(args) => {
+                let action = Action::ApproveDone {
+                    thread: args.thread,
+                };
+                let said =
+                    "You approved the work of this child: its next report can say done (checked).";
+                simple(invocation, action, said).await
+            }
         }
     }
+}
+
+/// The answer of the person at a soft limit of the tree of `thread` (THR-114).
+async fn answer_limit(invocation: &Invocation, thread: Uuid, raise: bool) -> Result<(), Failure> {
+    let mut link = RunnerLink::connect().await?;
+    let answered = accepted(link.call(Action::AnswerLimit { thread, raise }).await?)?;
+    if let Outcome::Limits { limits } = answered {
+        let what = if raise {
+            "The starts that waited go on"
+        } else {
+            "The limits stay and the starts that waited were dropped"
+        };
+        invocation.output.message(&format!(
+            "{what}. The limits are {} deep, {} children of one thread and {} threads at one time.",
+            limits.depth, limits.children, limits.running
+        ));
+    }
+    Ok(())
 }
 
 async fn show(invocation: &Invocation) -> Result<(), Failure> {
@@ -116,14 +159,16 @@ async fn letters(thread: Uuid, invocation: &Invocation) -> Result<(), Failure> {
         .data(&letters, |letters| letter_table(letters))?;
     if let Some(held) = held {
         invocation.output.message(&format!(
-            "This tree waits for you: {held}. `anima agents tree release {thread}` lets it go on."
+            "This tree waits for you: {held} `anima agents tree release {thread}` lets it go on; at a soft limit, answer with `anima agents tree raise {thread}` or `anima agents tree keep {thread}`."
         ));
     }
     Ok(())
 }
 
 fn letter_table(letters: &[Letter]) -> Table {
-    let mut table = Table::new(vec!["POSTED", "FROM", "TO", "KIND", "STATE", "TEXT"]);
+    let mut table = Table::new(vec![
+        "POSTED", "FROM", "TO", "KIND", "TURN", "STATE", "CHECKED", "TEXT",
+    ]);
     for letter in letters {
         let kind = serde_json::to_value(letter.envelope.kind).ok();
         let state = serde_json::to_value(letter.state).ok();
@@ -139,7 +184,11 @@ fn letter_table(letters: &[Letter]) -> Table {
             Cell::new(&letter.envelope.from.to_string()),
             Cell::new(&letter.envelope.to.to_string()),
             Cell::new(&word(&kind)),
+            Cell::new(&letter.envelope.turn.to_string()),
             Cell::toned(&word(&state), Tone::Muted),
+            Cell::new(&shown_text(
+                letter.envelope.checked.as_deref().unwrap_or("-"),
+            )),
             Cell::new(&shown_text(&letter.envelope.text)),
         ]);
     }
