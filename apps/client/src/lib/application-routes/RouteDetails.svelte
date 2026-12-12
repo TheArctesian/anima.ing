@@ -25,7 +25,7 @@
     <span aria-hidden="true">/</span>
     <h3 class="mono">{route.name}</h3>
   </nav>
-  <StatusWord tone={servingNow.tone} label={servingNow.label} />
+  <StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} />
   <span class="grow"></span>
   <FormButton busy={store.checking.has(route.id)} onclick={() => void store.check(route.id)}>Check now</FormButton>
 </div>

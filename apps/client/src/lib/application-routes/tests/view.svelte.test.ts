@@ -213,4 +213,17 @@ it('H108 groups observed expiry without treating a stream or an unissued route a
   button('Routes')?.click();
   flushSync();
   expect(document.querySelector('ul[aria-label="Expired certificates"]')).not.toBeNull();
+  expect(text()).toContain('0 serving, 2 waiting');
+});
+
+
+it('H108 an unavailable route selection never substitutes another route detail', async () => {
+  const store = await open();
+  store.select('opaque-unavailable-route');
+  flushSync();
+  expect(text()).toContain('Route unavailable');
+  expect(document.querySelector('[aria-label="Target identifiers"]')).toBeNull();
+  button('Back to routes')?.click();
+  flushSync();
+  expect(row('vault.example.com')).toBeDefined();
 });

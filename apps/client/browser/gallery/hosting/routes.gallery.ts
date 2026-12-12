@@ -65,5 +65,8 @@ for (const mode of MODES) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual([]);
     await page.screenshot({ path: `${FOLDER}${mode.folder}-detail.png` });
+    const identity = page.getByRole('region', { name: 'Route', exact: true });
+    await identity.evaluate((region) => { region.scrollIntoView({ block: 'start' }); });
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-evidence.png` });
   });
 }

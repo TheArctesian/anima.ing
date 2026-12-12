@@ -23,17 +23,16 @@
     { value: 'redirects', label: 'Redirects' },
     { value: 'certificates', label: 'Certificates' },
   ];
-  const routes = $derived(store.view === 'redirects' ? store.visible.filter((route) => route.kind === 'REDIRECT') : store.visible);
   const certificates = $derived(certificateGroups(store.visible, now()));
 </script>
 
-<Segmented label="Route view" size="sm" options={views} bind:value={store.view} />
+<div><Segmented label="Route view" size="sm" options={views} bind:value={store.view} /></div>
 
 <HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
   {#snippet extra()}<FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>{/snippet}
   {#snippet action()}<AddRoute onadd={() => { store.adding = true; }} />{/snippet}
 </HostingToolbar>
-<p class="note">{summary(store.routes)}</p>
+<p class="note">{summary(store.viewRoutes)}</p>
 
 {#snippet rows(list: readonly ApplicationRoute[], label: string)}
   <ul class="table" aria-label={label}>
@@ -67,7 +66,7 @@
     <p class="note">No certificate status matches this choice.</p>
   {/each}
 {:else}
-  {@render rows(routes, 'Routes')}
+  {@render rows(store.visible, 'Routes')}
 {/if}
 
 <style>

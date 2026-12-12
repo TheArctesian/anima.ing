@@ -2,7 +2,7 @@ import type { HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
 import type { Added } from './adding/api';
 import { matches } from '$lib/hosting/toolbar/toolbar';
-import { filterCounts, filtered, isNotLinux, type RouteFilter, type RouteView } from './route';
+import { filterCounts, filtered, isNotLinux, isStream, type RouteFilter, type RouteView } from './route';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 
@@ -43,12 +43,20 @@ export class RoutesStore {
     return this.routes.find((route) => route.id === this.selected) ?? null;
   }
 
+  get viewRoutes(): readonly ApplicationRoute[] {
+    switch (this.view) {
+      case 'routes': return this.routes;
+      case 'redirects': return this.routes.filter((route) => route.kind === 'REDIRECT');
+      case 'certificates': return this.routes.filter((route) => !isStream(route.kind));
+    }
+  }
+
   get visible(): ApplicationRoute[] {
-    return filtered(this.routes, this.filter, this.now()).filter((route) => matches(this.search, route.name));
+    return filtered(this.viewRoutes, this.filter, this.now()).filter((route) => matches(this.search, route.name));
   }
 
   get counts(): Record<RouteFilter, number> {
-    return filterCounts(this.routes, this.now());
+    return filterCounts(this.viewRoutes, this.now());
   }
 
   async load(): Promise<void> {
