@@ -130,6 +130,7 @@ async fn h82_scoped_history_paginates_one_generation_and_never_follows_reinstall
         .unwrap();
     finish(&work, &daemon, ("application_apply", "failed")).await;
     let cursor = verify_pages(&work, token, install.id.to_string(), update.id.to_string()).await;
+    verify_scope_denials(&work, token, &cursor).await;
 
     let removed = work.daemons.operate(
         "mutation($input: ApplicationRemoveInput!) { queueApplicationRemove(input: $input) { id } }",
@@ -176,6 +177,10 @@ async fn verify_pages(work: &Work, token: &str, install: String, update: String)
     let more = summary(work, token, (PVE_01, cursor.clone())).await;
     assert_eq!(more["data"]["chosen"]["nodes"][0]["kind"], "INSTALL");
     assert!(!more.to_string().contains(&install));
+    cursor
+}
+
+async fn verify_scope_denials(work: &Work, token: &str, cursor: &Value) {
     let wrong = summary(work, token, (super::DOCKER_HOST, json!("malformed"))).await;
     assert_eq!(wrong, json!({"data":{"chosen":null}}));
     let sibling = key(work, "sibling-scope", true).await;
@@ -188,7 +193,6 @@ async fn verify_pages(work: &Work, token: &str, install: String, update: String)
         code(&summary(work, bearer(&ordinary), (PVE_01, Value::Null)).await),
         "FORBIDDEN"
     );
-    cursor
 }
 
 #[sqlx::test(
