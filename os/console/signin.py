@@ -1,7 +1,7 @@
 """Separate, off-record sign-in browser with compact native navigation."""
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QApplication, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
 from PySide6.QtWebEngineWidgets import QWebEngineView
 import qrcode
@@ -69,6 +69,7 @@ class HostLabel(QLabel):
 class SigninWindow(QWidget):
     def __init__(self):
         super().__init__()
+        self.scale = 1.0
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
         self.setStyleSheet('QWidget{background:#1B1D21;color:#E6E7E9;font:14px "IBM Plex Sans";}QWidget#signinHeader{border-bottom:1px solid #2C3036;}QLabel{border:0;}QPushButton{padding:8px 14px;border:1px solid #353941;border-radius:4px;}QPushButton:hover,QPushButton:focus{border-color:#88C0D0;}')
         layout = QVBoxLayout(self)
@@ -114,9 +115,11 @@ class SigninWindow(QWidget):
 
     def set_scale(self, scale):
         """Zoom the sign-in page and scale the header with the panel."""
+        self.scale = scale
         self.web.setZoomFactor(scale)
         self.header.setFixedHeight(round(HEADER_HEIGHT * scale))
         apply_style_scale(self, scale)
+        self.fit_code_page()
 
     def code_page(self):
         scroll = QScrollArea(self)
@@ -150,17 +153,19 @@ class SigninWindow(QWidget):
         self.link.setReadOnly(True)
         self.link.setAccessibleName('Sign-in link for another device')
         self.link.setCursorPosition(0)
-        actions = QGridLayout()
+        # The code and the link each take the whole width, so that a larger panel scale never
+        # cuts the code; the copy buttons share one row below them.
+        actions = QHBoxLayout()
         actions.setSpacing(8)
-        actions.setColumnStretch(0, 1)
-        for row, (label, field) in enumerate((('Copy code', self.code), ('Copy link', self.link))):
+        for label, field in (('Copy code', self.code), ('Copy link', self.link)):
             button = QPushButton(label)
             button.clicked.connect(lambda checked=False, field=field: QApplication.clipboard().setText(field.text()))
-            actions.addWidget(field, row, 0)
-            actions.addWidget(button, row, 1)
+            actions.addWidget(button, 1)
         column.addWidget(title)
         column.addWidget(note)
         column.addWidget(self.qr, 0, Qt.AlignmentFlag.AlignHCenter)
+        column.addWidget(self.code)
+        column.addWidget(self.link)
         column.addLayout(actions)
         outer.addStretch()
         outer.addWidget(self.code_content, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -170,15 +175,28 @@ class SigninWindow(QWidget):
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self.fit_code_page()
+
+    def fit_code_page(self):
+        """Size the QR and the card for the window and the panel scale.
+
+        The title and the note wrap at a larger scale, and a layout that centres the card
+        gives it the height of its unwrapped hint, so the card gets its height for its width.
+        Qt applies the scaled style sheets of the hidden code page only when it shows the page,
+        so `toggle_method` fits the card again when it shows it.
+        """
         margins = self.code_scroll.widget().layout().contentsMargins()
-        width = max(264, min(560, self.width() - margins.left() - margins.right()))
+        width = max(264, min(round(560 * self.scale), self.width() - margins.left() - margins.right()))
         column = self.code_content.layout()
-        controls_height = column.totalHeightForWidth(width) - self.qr.minimumHeight()
+        self.code_content.setFixedWidth(width)
+        column.invalidate()
+        controls_height = column.totalHeightForWidth(width) - self.qr.height()
         available_height = self.height() - self.pages.y() - margins.top() - margins.bottom()
         available_width = width - column.contentsMargins().left() - column.contentsMargins().right()
-        size = max(192, min(360, available_width, available_height - controls_height))
-        self.code_content.setFixedWidth(width)
+        size = max(192, min(round(360 * self.scale), available_width, available_height - controls_height))
         self.qr.setFixedSize(size, size)
+        column.invalidate()
+        self.code_content.setFixedHeight(column.totalHeightForWidth(width))
 
     def toggle_method(self):
         remote = self.pages.currentIndex() == 0
@@ -186,6 +204,7 @@ class SigninWindow(QWidget):
         self.alternative.setText('Sign in here' if remote else 'QR / code')
         self.alternative.setAccessibleName('Sign in on this computer' if remote else 'Sign in with a phone or another computer')
         if remote:
+            self.fit_code_page()
             self.code_scroll.setFocus()
             self.code_scroll.verticalScrollBar().setValue(0)
 

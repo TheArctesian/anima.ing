@@ -78,7 +78,7 @@ function wifiDialog(network){
  selected=network;if(!selected)return;
  const security=AnimaNetwork.security(selected),name=selected.ssid||'Hidden network';
  if(security==='Enterprise network'){modal('Enterprise Wi-Fi',html`<p>${name}</p><p>This network requires advanced configuration. Open Settings → Diagnostics & recovery for recovery options.</p>`,button('Close','close'));return;}
- const field=security==='Open network'?html`<p>This is an open network. No password is required.</p>`:html`<label>Network password<input name="password" type="password" autocomplete="off"></label>`;
+ const field=security==='Open network'?html`<p>This is an open network. No password is required.</p>`:html`<label>Network password<input name="password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label class="reveal-password"><input type="checkbox" data-reveal-password> Show password</label>`;
  modal('Connect to Wi-Fi',html`<p class="wifi-dialog-name">${name}</p><form id="wifi-form">${field}${action({label:'Connect',tone:'primary',glyph:'checkmark',submit:true})}</form>`,button('Cancel','close'));
 }
 function draw(){
@@ -282,6 +282,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&e.key.toLowerCas
 root.addEventListener('change',e=>{
  if(e.target.dataset.workloadFilter&&!locked&&page==='Workloads'&&AnimaWorkloads.selectFilter(e.target.dataset.workloadFilter,e.target.value))draw();
  if(e.target.matches('#display-form [name=output]'))display.select(e.target.value);
+ if(e.target.matches('[data-reveal-password]')){const field=e.target.form?.elements.password;if(field)field.type=e.target.checked?'text':'password';}
  if(e.target.id==='motion-choice'){motionChoice=e.target.value;localStorage.setItem('motion',motionChoice);syncMotion();}
 });
 root.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)for(const child of e.target.children)if(child.tagName!=='SUMMARY')animate(child,[{opacity:0},{opacity:1}]);},true);

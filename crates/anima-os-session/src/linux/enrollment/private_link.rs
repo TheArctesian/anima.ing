@@ -4,6 +4,8 @@ use std::{path::Path, time::Duration};
 use zeroize::Zeroizing;
 
 pub(super) const ORIGIN: &str = "unix:/var/lib/anima-daemon/link.sock";
+/// `runuser` sets its own `PATH`, which does not hold the programs of the system profile.
+const LINK: &str = "/run/current-system/sw/bin/anima-link";
 
 pub(super) fn paired() -> bool {
     Path::new("/var/lib/anima-link/device.json").exists()
@@ -17,7 +19,7 @@ pub(super) async fn join(invite: &str) -> Result<()> {
             "-u",
             "anima-daemon",
             "--",
-            "anima-link",
+            LINK,
             "join",
             "-state",
             "/var/lib/anima-link",
@@ -39,7 +41,7 @@ pub(super) async fn offer(address: &str) -> Result<()> {
             "-u",
             "anima-daemon",
             "--",
-            "anima-link",
+            LINK,
             "hub-address",
             "-state",
             "/var/lib/anima-link",

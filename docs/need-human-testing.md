@@ -3799,6 +3799,35 @@ the screen was not run on this computer. No test used a real hub, a real DNS or 
 
 Result: Open.
 
+## HT-NEW-firstinstall — A first install of Anima OS on a laptop (OS3-R25)
+
+Status: Open. Related: OS3-R25 of [the OS proposal](proposals/spare-computer-os.md).
+
+Built on the branch `fix/os-first-install`. A first install of release `20261212075027` on a laptop found four faults:
+
+- Hosting was off until the administrator ran `sudo anima-enable-hosting --enable`. Now the unit
+  `anima-hosting-setup` (`os/modules/containers.nix`) writes the same settings at the first start of a node that has
+  no settings and no pairing of an earlier hub. The VM check `enable_installed_hosting` proves it in a VM, not on a laptop.
+- In the sign-in window (`os/console/signin.py`), the code and the copy buttons covered the QR at a panel scale above 1.
+  `test_signin_layout.py` checks scales 1.25 and 2 with the offscreen Qt platform, not on a panel.
+- "Add this computer" stopped with `runuser: failed to execute anima-link: No such file or directory`: `runuser` sets its
+  own `PATH`. The session now starts `anima-link` and `anima-daemon` by their full path. No test enrolls a real computer.
+- The Wi-Fi password field had no way to show the password. The console dialog now has "Show password"; the browser
+  checks of the console prove the switch, not a real network.
+
+Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for example a 1920 × 1080 panel):
+
+1. Install, start the computer and unlock the console. Open Workloads.
+   Expected: the Hosting section shows the service as running, with no "Hosting setup required".
+2. Choose Sign in to Anima, then QR / code.
+   Expected: the whole QR is visible with a white margin on each side, and the code below it is shown whole. A phone camera reads the QR.
+3. Sign in and choose Add this computer.
+   Expected: the computer is added, or the dialog names the program that stopped and its reason, which is not `No such file or directory`.
+4. Open Network, choose a secured network and type a password. Select Show password, then clear it.
+   Expected: the password is shown while Show password is selected, and hidden again after.
+
+Result: Open.
+
 ## HT-243 — Stripe in live mode for the hosted plans
 
 Status: Open. Requirement: OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058 (private site plan, HUB-OF2).
@@ -5387,6 +5416,7 @@ The operator deferred these fifteen checks on 2026-11-18 (R-169: "Approve the so
 | HT-017 | "This machine" with the Anima VPN and NetBird together | A computer of a hosted hub has a link address and no VPN address | Entry below |
 | HT-019 | The VPN role `daemon` on the VPS | The policy of the VPN that the operator leaves | Entry below |
 | HT-024 | A hub restored on a second server from its backup | The operator starts fresh on the hosted hub (R-140). Row 4.2 of the priorities waits for nothing because of this ruling | Entry below |
+| HT-NEW-firstinstall | A first install of Anima OS on a laptop: Hosting on, the sign-in QR, Add this computer and the Wi-Fi password (OS3-R25) | See the entry | Open |
 | O-1, O-2 | RDP | A hosted hub has no RDP session yet (HM-T14) | "Phase 2" above |
 | O-5 | Wake-on-LAN through the site relay | Not possible for a computer of the link (HT-031) | "Phase 2" above |
 | P-1 to P-6 | The deployed image, the T4 probe, and the web client in a browser | The hub on the VPS and its VPN | "Phase 3" above |

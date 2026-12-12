@@ -78,6 +78,7 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .notice.warning{border-color:var(--status-warning-text);color:var(--status-warning-text)}
 #anima-console .empty-state{padding:20px 0;margin:0}
 #anima-console label{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;font-size:13px;max-width:620px}
+#anima-console label.reveal-password{flex-direction:row;align-items:center;margin-top:-12px}
 #anima-console input,#anima-console select{color:var(--text);background:var(--surface-sunken);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:10px 12px;width:100%;min-width:0;min-height:44px}
 #anima-console form{max-width:620px;margin-top:24px}
 #anima-console .hint{font-size:12px;color:var(--text-secondary)}
