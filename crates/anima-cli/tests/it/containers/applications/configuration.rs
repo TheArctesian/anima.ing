@@ -143,21 +143,21 @@ async fn h89_cli_and_mcp_share_the_exact_read_and_hide_private_fields() {
 #[tokio::test]
 async fn h89_cli_preserves_unavailable_and_refuses_other_machines() {
     let hub = FakeHub::start().await;
-    hub.answer(QUERY, data(json!({"managedApplicationConfig":null})));
+    hub.answer(QUERY, data(json!({"managedApplicationConfig":null})))
+        .answer(QUERY, observation(OTHER))
+        .answer(
+            QUERY,
+            refusal(
+                "FORBIDDEN",
+                "This credential cannot read application configuration.",
+            ),
+        );
     let unavailable = cli(&hub, LOGIN_TOKEN).await;
     assert_eq!(unavailable.code, 0, "{unavailable:?}");
     assert!(unavailable.json()["configuration"].is_null());
-    hub.answer(QUERY, observation(OTHER));
     let wrong = cli(&hub, LOGIN_TOKEN).await;
     assert_ne!(wrong.code, 0, "{wrong:?}");
     assert!(!wrong.stdout.contains(CANARY));
-    hub.answer(
-        QUERY,
-        refusal(
-            "FORBIDDEN",
-            "This credential cannot read application configuration.",
-        ),
-    );
     let denied = cli(&hub, API_KEY).await;
     assert_eq!(denied.code, 5, "{denied:?}");
     let calls = hub.seen();
