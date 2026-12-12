@@ -115,6 +115,27 @@ it('PRO-074: a custom social preview shows in its box and folder, read once; an 
   expect(hub.sent.filter((each) => each.startsWith('ProjectPreview')).toSorted()).toEqual(['ProjectPreview:bot', 'ProjectPreview:notes', 'ProjectPreview:site']);
 });
 
+it('PRO-074: a hub older than the previews lists the projects with their logos and keeps leave out working', async () => {
+  const hub = fakeHub([
+    { ...PROJECTS[0], repositories: [repository('r1', 'me/site', { primaryLanguage: 'TypeScript', preview: { mediaType: 'image/png', byteSize: 9 } })] },
+    ...PROJECTS.slice(1),
+  ]);
+  hub.older = true;
+  const store = new ProjectsStore(projectsApi(hub));
+  await store.load();
+  app = mount(ProjectsScreen, { target: document.body, props: { store, projectGroups: new ProjectGroups(localStorage, () => 'g1') } });
+  await settle();
+  expect(desk()).toEqual(['bot', 'notes', 'site']);
+  expect(document.querySelector('[role="alert"]')).toBeNull();
+  expect([chip('site').querySelector('.mark img'), chip('site').querySelector('.mark svg') !== null]).toEqual([null, true]);
+  await store.leaveOut('r1');
+  await settle();
+  expect(desk()).toEqual(['bot', 'notes']);
+  expect(hub.sent).toEqual(['LeaveOutRepositoryPlain:r1']);
+  // The first load asks for both lists at once, so each is refused once; nothing after it asks for the sizes.
+  expect(hub.refused).toEqual(['Projects', 'Projects']);
+});
+
 it('PRO-073: a box dropped on a box makes a group of the two, with its name selected to type over', async () => {
   await openDesk();
   await dragOnto(chip('bot'), chip('site'));
