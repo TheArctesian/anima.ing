@@ -44,12 +44,7 @@ fn revision(parts: [&str; 3]) -> String {
         );
         hash.update(part.as_bytes());
     }
-    use std::fmt::Write as _;
-    let mut encoded = String::with_capacity(64);
-    for byte in hash.finalize() {
-        let _ = write!(encoded, "{byte:02x}");
-    }
-    encoded
+    format!("{:x}", hash.finalize())
 }
 
 /// A recipe with a finding is not listed (HOST-047).

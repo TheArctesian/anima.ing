@@ -96,7 +96,7 @@ pub(super) async fn approve(
         .expires_at
         .min(session_expires)
         .min(now + TimeDelta::seconds(30));
-    let result = queue(ctx, &mut tx, reviewer, request, now).await?;
+    let result = queue(ctx, &mut tx, (reviewer, now), request).await?;
     if clock.now() >= deadline {
         return Err(coded(
             "The approval expired during the submission.",
@@ -136,9 +136,8 @@ async fn lock_approval(
 async fn queue(
     ctx: &Context<'_>,
     conn: &mut PgConnection,
-    reviewer: &Identity,
+    (reviewer, now): (&Identity, DateTime<Utc>),
     request: Request,
-    now: DateTime<Utc>,
 ) -> Result<Request> {
     let intent = &request.intent;
     let files = reviewed_files(conn, intent).await?;
