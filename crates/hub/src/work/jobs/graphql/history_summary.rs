@@ -48,35 +48,7 @@ pub(super) async fn read(
     (application, device): (ID, ID),
     (first, after): (Option<i32>, Option<String>),
 ) -> Result<Option<ApplicationHistorySummaryConnection>> {
-    let identity = operator_only(ctx, "applicationHistorySummary")?;
-    let token = identity
-        .api_key()
-        .filter(|_| {
-            identity.scope() == Scope::Write
-                && identity
-                    .permissions()
-                    .contains(&Permission::ApplicationHistory)
-        })
-        .ok_or_else(|| {
-            coded(
-                "This credential cannot read scoped application history.",
-                ErrorCode::Forbidden,
-            )
-        })?;
-    let subject = Subject {
-        token,
-        owner: identity
-            .operator()
-            .ok_or_else(|| {
-                coded(
-                    "This credential cannot read scoped application history.",
-                    ErrorCode::Forbidden,
-                )
-            })?
-            .id,
-        application: canonical(&application).ok_or_else(|| bad("applicationId"))?,
-        device: DeviceId::from(canonical(&device).ok_or_else(|| bad("deviceId"))?),
-    };
+    let subject = authorized_subject(ctx, (application, device))?;
     let first = first.unwrap_or(20);
     let limit = usize::try_from(first)
         .ok()
@@ -122,10 +94,36 @@ pub(super) async fn read(
     .await
     .map_err(internal)?;
     tx.commit().await.map_err(internal)?;
-    if clock.now() >= grant.expires() || clock.now() >= expires {
+    if clock.now() >= grant.expires().min(expires) {
         return Ok(None);
     }
     page(&bound, rows, limit, (high_water, expires)).map(Some)
+}
+
+fn authorized_subject(ctx: &Context<'_>, (application, device): (ID, ID)) -> Result<Subject> {
+    let identity = operator_only(ctx, "applicationHistorySummary")?;
+    let token = identity
+        .api_key()
+        .filter(|_| {
+            identity.scope() == Scope::Write
+                && identity
+                    .permissions()
+                    .contains(&Permission::ApplicationHistory)
+        })
+        .ok_or_else(forbidden)?;
+    Ok(Subject {
+        token,
+        owner: identity.operator().ok_or_else(forbidden)?.id,
+        application: canonical(&application).ok_or_else(|| bad("applicationId"))?,
+        device: DeviceId::from(canonical(&device).ok_or_else(|| bad("deviceId"))?),
+    })
+}
+
+fn forbidden() -> async_graphql::Error {
+    coded(
+        "This credential cannot read scoped application history.",
+        ErrorCode::Forbidden,
+    )
 }
 
 fn canonical(id: &ID) -> Option<Uuid> {
