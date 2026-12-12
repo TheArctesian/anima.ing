@@ -20,6 +20,7 @@ const machines: readonly CatalogueMachine[] = [fixture.machine, fixture.refused]
 
 function assertBinding(name: string, operation: OperationDefinitionNode | null | undefined): void {
   const expectedArgs: Readonly<Record<string, string>> = {
+    CatalogueOverrideDiscovery: 'id',
     CataloguePlanRecipe: 'id',
     CataloguePlanMachine: 'id',
     CataloguePlanInventory: 'deviceId',
@@ -47,7 +48,7 @@ function syntheticHub() {
     assertBinding(name, operation);
     const rootValue = {
       catalogueEntries: () => [entry],
-      catalogueEntry: ({ id }: { id: string }) => id === entry.id ? entry : null,
+      catalogueEntry: ({ id }: { id: string }) => id === entry.id ? { ...entry, overrideSlots: [] } : null,
       device: ({ id }: { id: string }) => [fixture.machine, fixture.refused].find((machine) => machine.id === id) ?? null,
       containers: ({ deviceId }: { deviceId: string }) => {
         const fields: string[] = [];
@@ -117,7 +118,8 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     expect(plan.textContent).toContain('Required · machine setting unchecked');
     expect(plan.textContent).not.toContain('synthetic-bind-canary');
     expect(plan.querySelectorAll('time')).toHaveLength(4);
-    expect(seen.slice(1)).toEqual(requests(fixture.machine.id));
+    expect(seen.slice(1)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
+    expect(document.querySelector('a[href*="catalogue/settings"]')).toBeNull();
 
     choose(select, fixture.refused.id);
     expect(plan.textContent).not.toContain('8081/tcp is reported by reader');
@@ -129,7 +131,7 @@ it('H73: the selected recipe and machine read observed ports separately from Ins
     });
     expect(plan.textContent).toContain('FORBIDDEN');
     expect(plan.textContent).not.toContain('No matching Docker-published port');
-    expect(seen.slice(5)).toEqual(requests(fixture.refused.id));
+    expect(seen.slice(6)).toEqual(requests(fixture.refused.id));
   } finally {
     await unmount(view);
   }

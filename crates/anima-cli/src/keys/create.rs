@@ -52,6 +52,7 @@ enum PermissionArg {
     HostingDomainRequest,
     HostingRouteRemovalRequest,
     ApplicationHistory,
+    CatalogueOverrideRequest,
 }
 
 #[derive(Clone, Debug)]
@@ -174,6 +175,7 @@ impl PermissionArg {
                 key_create::KeyPermission::HOSTING_ROUTE_REMOVAL_REQUEST
             }
             Self::ApplicationHistory => key_create::KeyPermission::APPLICATION_HISTORY,
+            Self::CatalogueOverrideRequest => key_create::KeyPermission::CATALOGUE_OVERRIDE_REQUEST,
         }
     }
 }

@@ -41,6 +41,7 @@ fn ended(health: Option<ApplicationHealth>, data_not_restored: Option<bool>) -> 
         health,
         removed: None,
         data_not_restored,
+        admission: None,
         cleanup: Cleanup {
             isolation: "none".to_owned(),
             checkout: "none".to_owned(),

@@ -42,6 +42,9 @@ pub async fn held(hub: &Hub) -> Result<Vec<KeyPermission>, HubError> {
             key_permissions::KeyPermission::APPLICATION_HISTORY => {
                 Some(KeyPermission::ApplicationHistory)
             }
+            key_permissions::KeyPermission::CATALOGUE_OVERRIDE_REQUEST => {
+                Some(KeyPermission::CatalogueOverrideRequest)
+            }
             key_permissions::KeyPermission::Other(_) => None,
         })
         .collect())

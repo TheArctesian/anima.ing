@@ -14,7 +14,9 @@
     page.route.id === '/hosting/requests/[request]'
     || page.route.id === '/hosting/install-history'
     || page.route.id === '/hosting/routes/requests/[request]'
-    || page.route.id === '/hosting/route-removals/[request]',
+    || page.route.id === '/hosting/route-removals/[request]'
+    || page.route.id === '/hosting/catalogue/settings/[entry]'
+    || page.route.id === '/hosting/catalogue/overrides/[request]',
   );
   const head = provideHead();
 </script>

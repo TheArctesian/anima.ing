@@ -128,6 +128,20 @@ impl Installed {
 
 #[Object(name = "CatalogueEntry")]
 impl Listed {
+    /// Recipe-approved settings for separate Catalogue override review.
+    async fn override_slots(&self) -> Vec<super::overrides::CatalogueOverrideSlot> {
+        if self.tested_with_its_images() {
+            self.entry
+                .anima
+                .override_slots
+                .iter()
+                .map(Into::into)
+                .collect()
+        } else {
+            Vec::new()
+        }
+    }
+
     async fn id(&self) -> &str {
         &self.entry.id
     }

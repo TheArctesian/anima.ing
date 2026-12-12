@@ -1,6 +1,7 @@
 //! `anima catalogue` and its MCP tools (task H38, CMD-030, R-234), and the hardware profiles of
 //! Anima OS (AOS-051).
 
+mod overrides;
 mod parity;
 mod plan;
 

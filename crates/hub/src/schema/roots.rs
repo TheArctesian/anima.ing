@@ -80,6 +80,7 @@ struct DevicesToProjectsQuery(
 #[derive(MergedObject, Default)]
 struct JobsToVpnQuery(
     hosting::graphql::Query,
+    hosting::catalogue_overrides::Query,
     hosting::graphql::RouteRequestQuery,
     hosting::graphql::RouteRemovalQuery,
     hosting::graphql::route_check::Query,
@@ -161,6 +162,7 @@ struct ContainersToLinksMutation(
 #[derive(MergedObject, Default)]
 struct MaintenanceToSessionsMutation(
     hosting::graphql::Mutation,
+    hosting::catalogue_overrides::Mutation,
     hosting::graphql::RouteRequestMutation,
     hosting::graphql::RouteRemovalMutation,
     hosting::graphql::route_check::Mutation,

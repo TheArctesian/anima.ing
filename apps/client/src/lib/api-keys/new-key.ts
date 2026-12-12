@@ -48,6 +48,7 @@ export interface NewKeyForm {
   hostingRouteRemovalRequest?: boolean;
   applicationHistory?: boolean;
   grants?: ApplicationHistoryGrantDraft[];
+  catalogueOverrideRequest?: boolean;
   madeFor: ApiKeyInput['madeFor'] | null;
   expiry: ExpiryChoice;
   date: string;
@@ -129,6 +130,7 @@ export function checkNewKey(form: NewKeyForm, now: Date): NewKeyCheck {
     if (form.hostingRequest === true) permissions.push('HOSTING_REQUEST');
     if (form.hostingRouteRequest === true) permissions.push('HOSTING_ROUTE_REQUEST');
     if (form.hostingRouteRemovalRequest === true) permissions.push('HOSTING_ROUTE_REMOVAL_REQUEST');
+    if (form.catalogueOverrideRequest === true) permissions.push('CATALOGUE_OVERRIDE_REQUEST');
   }
   const history = selectedHistory(form, now, expiresAt);
   if (typeof history === 'string') return { ok: false, problems: [{ field: 'history', message: history }] };

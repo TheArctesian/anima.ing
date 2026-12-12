@@ -128,7 +128,9 @@ async fn enqueue(
     ended(tx, outcome).await
 }
 
-async fn checked(files: ApplicationFiles) -> Result<(ApplicationFiles, Published), Error> {
+pub(in crate::work::jobs) async fn checked(
+    files: ApplicationFiles,
+) -> Result<(ApplicationFiles, Published), Error> {
     let compose_len = files.compose.expose().len();
     let environment_len = files
         .environment
@@ -162,7 +164,7 @@ fn utf8(value: &Secret) -> Result<&str, Error> {
         .map_err(|_| Error::Invalid("an application file must be UTF-8"))
 }
 
-fn hash(value: &Secret) -> String {
+pub(in crate::work::jobs) fn hash(value: &Secret) -> String {
     use std::fmt::Write as _;
     let mut text = String::with_capacity(64);
     for byte in Sha256::digest(value.expose()) {
@@ -196,7 +198,7 @@ fn wanted(device: DeviceId, parameters: &ApplicationApply) -> Result<NewJob, Err
     })
 }
 
-fn seal(
+pub(in crate::work::jobs) fn seal(
     vault: &Vault,
     job: JobId,
     device: DeviceId,
@@ -255,8 +257,10 @@ async fn take(
     let Some(job) = store::job_locked(conn, id).await? else {
         return Ok(None);
     };
-    if job.asked.work_type != WorkType::ApplicationApply
-        || job.asked.machine != Some(device)
+    if !matches!(
+        job.asked.work_type,
+        WorkType::ApplicationApply | WorkType::CatalogueOverrideApply
+    ) || job.asked.machine != Some(device)
         || job.holder != Some(device)
         || job.attempt != request.attempt
         || job.stop.is_some()
@@ -265,14 +269,25 @@ async fn take(
     {
         return Ok(None);
     }
-    let parameters: ApplicationApply =
-        serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
-    if !application_files::bound(conn, parameters.application, device).await? {
-        return Ok(None);
-    }
-    let Some(expires_at) = expires(&job, clock.now()) else {
+    let now = clock.now();
+    let Some(lease) = expires(&job, now) else {
         return Ok(None);
     };
+    let (application, expires_at) = if job.asked.work_type == WorkType::CatalogueOverrideApply {
+        let Some((application, deadline)) =
+            super::catalogue_overrides::locks_file(conn, &job, now).await?
+        else {
+            return Ok(None);
+        };
+        (application, deadline.min(lease))
+    } else {
+        let parameters: ApplicationApply =
+            serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
+        (parameters.application, lease)
+    };
+    if !application_files::bound(conn, application, device).await? || clock.now() >= expires_at {
+        return Ok(None);
+    }
     let Some(sealed) = application_files::take(conn, id, &request.purpose).await? else {
         return Ok(None);
     };

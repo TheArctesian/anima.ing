@@ -45,10 +45,21 @@ pub struct Args {
     entry: String,
     /// Exact machine ID or name.
     device: String,
+    #[command(flatten)]
+    overrides: super::overrides::SettingsArgs,
 }
 
 impl Args {
     pub(crate) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        if self.overrides.requested() {
+            return super::overrides::preview(
+                invocation,
+                &self.entry,
+                &self.device,
+                self.overrides,
+            )
+            .await;
+        }
         let report = read(&invocation.hub()?, &self.entry, &self.device).await?;
         invocation.output.data(&report, text::table)
     }

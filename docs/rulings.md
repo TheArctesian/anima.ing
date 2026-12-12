@@ -8956,3 +8956,14 @@ all proof writers share the version fence. The existing
 `HOSTING_ROUTE_REQUEST` opt-in covers preparation and exact requester reads.
 The separate current self-hosted browser operator approves with fresh TOTP.
 Live DNS checks require separate authorization.
+
+
+## R-NEW-h75overridecontract — Catalogue port and environment overrides
+
+On 2026-12-11 (America/Los_Angeles), the operator chose “Approve the reviewed
+port and environment contract for disposable implementation” under CON-001.
+The [H75 contract](../contracts/catalogue-overrides.md) covers recipe-approved
+loopback TCP ports, typed environment values, a bounded machine admission
+check and an exact worker recheck. Fresh-volume choices remain unavailable
+until the worker can prove ownership of the exact volume through attachment.
+Each actual recipe and machine profile needs independent enablement evidence.

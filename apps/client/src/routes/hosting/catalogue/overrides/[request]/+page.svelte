@@ -1,0 +1,186 @@
+<script lang="ts">
+  import { resolve } from '$app/paths';
+  import { page } from '$app/state';
+  import { untrack } from 'svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import Input from '$lib/forms/input/Input.svelte';
+  import { overrideApi, type Review } from '$lib/catalogue/overrides/api';
+  import PlanDetails from '$lib/catalogue/overrides/PlanDetails.svelte';
+  import { sameReview, timestamp } from '$lib/catalogue/overrides/values';
+  import { enumWords } from '$lib/catalogue/entry';
+  import { useHub } from '$lib/hub/context';
+  import LoadingState from '$lib/states/LoadingState.svelte';
+
+  const api = overrideApi(useHub());
+  let request = $state.raw<Review | null>(null);
+  let loading = $state(true);
+  let busy = $state(false);
+  let code = $state<string | number | null>('');
+  let failure = $state('');
+  let readbackRequired = $state(false);
+  let clock = $state(Date.now());
+  let generation = 0;
+  const fresh = $derived(request?.admission.state === 'CHECKED' && request.admission.expiresAt !== null
+    && new Date(request.admission.expiresAt).valueOf() > clock);
+
+  $effect(() => {
+    const id = page.params['request'] ?? '';
+    const active = ++generation;
+    request = null;
+    code = '';
+    loading = true;
+    busy = false;
+    failure = '';
+    readbackRequired = false;
+    untrack(() => { void read(id, active); });
+    const timer = setInterval(() => {
+      clock = Date.now();
+      if (!busy && request?.admission.state === 'CHECKING') void read(id, active);
+    }, 2000);
+    return () => { generation += 1; clearInterval(timer); };
+  });
+
+  async function read(id: string, active: number): Promise<void> {
+    if (busy) return;
+    busy = true;
+    try {
+      const result = await api.review(id);
+      if (active !== generation) return;
+      const next = result.ok ? result.value.catalogueOverrideReview : null;
+      if (next?.id !== id || (request !== null && !sameReview(request, next))) {
+        failure = 'The Hub could not confirm the exact review. Try reading it again.';
+        return;
+      }
+      request = next;
+      readbackRequired = false;
+      failure = '';
+    } finally {
+      if (active === generation) { loading = false; busy = false; }
+    }
+  }
+
+  async function check(current: Review): Promise<void> {
+    if (busy || current.state !== 'PENDING_REVIEW' || current.blocker !== 'OPERATOR_APPROVAL_REQUIRED') return;
+    const active = generation;
+    busy = true;
+    failure = '';
+    try {
+      const answer = await api.check(current.id, current.revision);
+      if (active !== generation) return;
+      const next = answer.ok ? answer.value.checkCatalogueOverrideAdmission : null;
+      if (next !== null && sameReview(current, next)) request = next;
+      else failure = 'The check could not be confirmed. Read the review before checking again.';
+    } finally {
+      if (active === generation) busy = false;
+    }
+  }
+
+  async function approve(event: SubmitEvent, current: Review): Promise<void> {
+    event.preventDefault();
+    if (!fresh || readbackRequired || busy || typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) return;
+    const active = generation;
+    const totpCode = code;
+    code = '';
+    busy = true;
+    failure = '';
+    try {
+      const answer = await api.approve({ id: current.id, revision: current.revision, planDigest: current.plan.digest, totpCode });
+      if (active !== generation) return;
+      const next = answer.ok ? answer.value.approveCatalogueOverride : null;
+      if (next !== null && sameReview(current, next) && next.jobId !== null && next.state === 'QUEUED') request = next;
+      else {
+        readbackRequired = true;
+        failure = 'Approval could not be confirmed. Read the exact request before trying again.';
+      }
+    } finally {
+      if (active === generation) busy = false;
+    }
+  }
+</script>
+
+<a href={resolve('/hosting/catalogue')}>Back to Catalogue</a>
+{#if loading}
+  <LoadingState label="Reading Catalogue override request" />
+{:else if request === null}
+  <section class="card">
+    <h2>Review unavailable</h2>
+    <p>Open this request in the separate browser session signed in to its operator.</p>
+    <FormButton tone="secondary" {busy} onclick={() => void read(page.params['request'] ?? '', generation)}>Read request again</FormButton>
+  </section>
+{:else}
+  {@const exact = request}
+  <section class="card" aria-labelledby="catalogue-override-heading">
+    <header>
+      <h2 id="catalogue-override-heading">Review {exact.plan.entryName} configuration</h2>
+      <p>{exact.plan.entryVersion} · {enumWords(exact.state)}</p>
+    </header>
+    <PlanDetails plan={exact.plan} />
+    <dl class="receipt" aria-label="Request receipt">
+      <dt>Application ID</dt><dd><code>{exact.applicationId}</code></dd>
+      <dt>Request ID</dt><dd><code>{exact.id}</code></dd>
+      <dt>Request expires</dt><dd><time datetime={exact.expiresAt}>{timestamp(exact.expiresAt)}</time></dd>
+      {#if exact.jobId !== null}
+        <dt>Apply job</dt><dd><code>{exact.jobId}</code></dd>
+        <dt>Apply state</dt><dd>{exact.jobState === null ? 'Waiting for status' : enumWords(exact.jobState)}</dd>
+        <dt>Observed health</dt><dd>{exact.health === null ? 'Waiting for observation' : enumWords(exact.health)}</dd>
+        {#if exact.outcome !== null}<dt>Outcome</dt><dd>{enumWords(exact.outcome)}</dd>{/if}
+      {/if}
+    </dl>
+    <section class="admission" aria-labelledby="override-admission-title">
+      <h3 id="override-admission-title">Machine admission</h3>
+      <p role="status">{exact.admission.state === 'CHECKED' && !fresh ? 'Check expired' : enumWords(exact.admission.state)}
+        {#if exact.admission.reason !== null} · {enumWords(exact.admission.reason)}{/if}
+      </p>
+      {#if exact.admission.readAt !== null}<p>Observed <time datetime={exact.admission.readAt}>{timestamp(exact.admission.readAt)}</time></p>{/if}
+      {#if exact.admission.expiresAt !== null}<p>Valid until <time datetime={exact.admission.expiresAt}>{timestamp(exact.admission.expiresAt)}</time></p>{/if}
+      {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED' && exact.admission.state !== 'CHECKING'}
+        <FormButton tone="secondary" {busy} onclick={() => void check(exact)}>Check machine</FormButton>
+      {/if}
+    </section>
+    {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED' && fresh && !readbackRequired}
+      <form onsubmit={(event) => void approve(event, exact)}>
+        <label for="override-totp">Authenticator code</label>
+        <Input id="override-totp" type="text" autocomplete="one-time-code" inputmode="numeric" pattern={'[0-9]{6}'} maxlength={6} bind:value={code} required mono />
+        <FormButton tone="primary" type="submit" {busy}>Approve and queue apply</FormButton>
+      </form>
+    {:else if exact.blocker === 'HOSTED_APPROVAL_UNAVAILABLE'}
+      <p>Hosted Hubs can track this request. Machine admission and approval require a self-hosted Hub.</p>
+    {/if}
+    {#if failure !== ''}<p role="alert">{failure}</p>{/if}
+    <FormButton tone="ghost" {busy} onclick={() => void read(exact.id, generation)}>Refresh status</FormButton>
+  </section>
+{/if}
+
+<style>
+  .card {
+    display: grid;
+    gap: var(--space-4);
+    margin-block-start: var(--space-3);
+    padding: var(--space-5);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+  }
+
+  h2, h3, p, dl, dd { margin: 0; }
+  a { color: var(--accent); }
+  p, dt { color: var(--text-secondary); }
+  code { overflow-wrap: anywhere; }
+  form, .admission { display: grid; justify-items: start; gap: var(--space-2); }
+  .card :global(button) { justify-self: start; }
+
+  .receipt {
+    display: grid;
+    grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr);
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .admission {
+    padding-block: var(--space-3);
+    border-block: var(--border-thin) solid var(--border-subtle);
+  }
+
+  @media (max-width: 560px) {
+    .card { padding: var(--space-4); }
+  }
+</style>

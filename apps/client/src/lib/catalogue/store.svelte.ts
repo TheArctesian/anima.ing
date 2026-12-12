@@ -25,6 +25,10 @@ export class CatalogueStore {
     this.installs = new Installs(calls);
   }
 
+  overrideAvailable(entryId: string): Promise<boolean> | undefined {
+    return this.calls.overrides?.(entryId);
+  }
+
   plan(entryId: string, deviceId: string): ReturnType<CatalogueCalls['plan']> {
     return this.calls.plan(entryId, deviceId);
   }

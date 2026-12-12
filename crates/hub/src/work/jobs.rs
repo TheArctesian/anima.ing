@@ -3,6 +3,7 @@
 
 mod application_apply;
 mod artifacts;
+pub(in crate::work) mod catalogue_overrides;
 mod claiming;
 mod device_work;
 mod enqueue;

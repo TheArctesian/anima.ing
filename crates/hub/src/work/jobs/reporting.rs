@@ -1,11 +1,13 @@
 //! A holder's report (K10 Section 7), and the end of leases that ran out and attempts too long.
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Lease, Reported, StopOrder, WorkKind, WorkReport, WorkState, WorkType};
+use daemon_core::wire::{
+    Lease, Reported, StopOrder, StopReason, WorkKind, WorkReport, WorkState, WorkType,
+};
 use sqlx::PgConnection;
 
 use super::{
-    Error, Queue, Reporting, application_apply, ended,
+    Error, Queue, Reporting, application_apply, catalogue_overrides, ended,
     lifecycle::{self, Refusal},
     model::{Fault, Job, State},
     placement, results, store, trail,
@@ -29,7 +31,7 @@ pub async fn report(
     let outcome = report_in(
         &mut tx,
         queue.bus,
-        (device, report, artifact_retained),
+        (device, report, artifact_retained, None),
         (client, now),
     )
     .await;
@@ -40,7 +42,12 @@ pub async fn report(
 pub(crate) async fn report_in(
     conn: &mut PgConnection,
     bus: &Bus,
-    (device, report, artifact_retained): (DeviceId, &WorkReport, bool),
+    (device, report, artifact_retained, report_digest): (
+        DeviceId,
+        &WorkReport,
+        bool,
+        Option<&[u8; 32]>,
+    ),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Reporting, Error> {
     let work_off = store::machine_locked(conn, device)
@@ -57,10 +64,20 @@ pub(crate) async fn report_in(
     if work_off && !host {
         return Ok(Reporting::Off);
     }
-    if let Some(answer) = final_replay(&job, device, report) {
+    let is_override = job.asked.work_type.is_catalogue_override();
+    if is_override {
+        if report_digest.is_none() {
+            return Ok(Reporting::NotHolder);
+        }
+        if let Some(answer) =
+            catalogue_overrides::replay(conn, &job, device, (report, report_digest)).await?
+        {
+            return Ok(Reporting::Reported(answer));
+        }
+    } else if let Some(answer) = final_replay(&job, device, report) {
         return Ok(Reporting::Reported(answer));
     }
-    let mut next = match lifecycle::reported(&job, device, report, now) {
+    let next = match lifecycle::reported(&job, device, report, now) {
         Ok(next) => next,
         Err(Refusal::NotHolder) => return Ok(Reporting::NotHolder),
         Err(Refusal::Malformed) => return Ok(Reporting::Malformed),
@@ -71,24 +88,57 @@ pub(crate) async fn report_in(
     {
         return Ok(Reporting::Malformed);
     }
+    save_report(
+        conn,
+        bus,
+        (device, &job, next, report, report_digest),
+        (client, now),
+    )
+    .await
+}
+
+async fn save_report(
+    conn: &mut PgConnection,
+    bus: &Bus,
+    (device, job, mut next, report, report_digest): (
+        DeviceId,
+        &Job,
+        Job,
+        &WorkReport,
+        Option<&[u8; 32]>,
+    ),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<Reporting, Error> {
     if let Some(part) = &report.log
-        && lifecycle::log_fits(&job, part.from, part.text.len())
+        && lifecycle::log_fits(job, part.from, part.text.len())
     {
         store::append_log(conn, job.id, part.from, &trail::clean_log(&part.text)).await?;
         next.log_end = job.log_end + part.text.len() as u64;
     }
+    if job.asked.work_type == WorkType::CatalogueOverrideApply
+        && !next.state.is_final()
+        && next.stop.is_none()
+        && !catalogue_overrides::still_authorized(conn, job, now).await?
+    {
+        next.stop = Some(StopReason::Superseded);
+    }
+    if job.asked.work_type.is_catalogue_override()
+        && let Some(digest) = report_digest
+        && !catalogue_overrides::record(conn, (device, job), (&mut next, report, digest), now)
+            .await?
+    {
+        return Ok(Reporting::Malformed);
+    }
     store::save(conn, &next).await?;
-    if next.state == State::Done && job.asked.work_type == WorkType::ApplicationApply {
+    if next.state == State::Done
+        && matches!(
+            job.asked.work_type,
+            WorkType::ApplicationApply | WorkType::CatalogueOverrideApply
+        )
+    {
         application_apply::watch::add(conn, &next, now).await?;
     }
-    if report.state == WorkState::Refused {
-        if counts_toward_cooldown(job.asked.kind) {
-            fault(conn, bus, (device, Fault::Refused), now).await?;
-        }
-        trail::attempt_ended(conn, &next, (device, "refused"), (client, now)).await?;
-    } else if next.state.is_final() {
-        trail::attempt_ended(conn, &next, (device, next.state.as_str()), (client, now)).await?;
-    }
+    record_end(conn, bus, (device, job, &next, report.state), (client, now)).await?;
     Ok(Reporting::Reported(Reported {
         lease: Lease {
             until: next.lease_ends_at.unwrap_or(now),
@@ -96,6 +146,23 @@ pub(crate) async fn report_in(
         stop: next.stop.map(|reason| StopOrder { reason }),
         log_end: Some(next.log_end),
     }))
+}
+
+async fn record_end(
+    conn: &mut PgConnection,
+    bus: &Bus,
+    (device, job, next, reported): (DeviceId, &Job, &Job, WorkState),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<(), Error> {
+    if reported == WorkState::Refused {
+        if counts_toward_cooldown(job.asked.kind) {
+            fault(conn, bus, (device, Fault::Refused), now).await?;
+        }
+        trail::attempt_ended(conn, next, (device, "refused"), (client, now)).await?;
+    } else if next.state.is_final() {
+        trail::attempt_ended(conn, next, (device, next.state.as_str()), (client, now)).await?;
+    }
+    Ok(())
 }
 
 fn counts_toward_cooldown(kind: WorkKind) -> bool {
