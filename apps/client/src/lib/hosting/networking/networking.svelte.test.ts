@@ -26,7 +26,8 @@ it('H83 discovers only the selected machine and joins its reported network names
     .mockResolvedValueOnce({ ok: false, error: { code: 'CONFLICT', message: 'Synthetic network read refusal.' } })
     .mockResolvedValue({ ok: true, value: inventory.networks });
   const store = new HostingStore({
-    ...calls, updates, networks,
+    ...calls, updates,
+    machine: (id) => ({ ...calls.logs, networks: () => networks(id) }),
     machines: () => Promise.resolve({ ok: true, value: inventory.machines.map((machine) => ({ ...machine, state: 'UP' })) }),
     containers: (id) => Promise.resolve({ ok: true, value: id === target.id ? inventory.containers as Container[] : [] }),
   });
@@ -56,5 +57,6 @@ it('H83 discovers only the selected machine and joins its reported network names
   expect(dialog?.textContent).toContain('0.0.0.0:8080->80/tcp');
   expect(dialog?.textContent).toContain('paper_front');
   expect(dialog?.textContent).not.toContain('paper_shadow');
-  expect(calls.logMachines).toEqual([]);
+  expect(calls.logs.detailsAsked).toEqual([]);
+  expect(calls.logs.logsAsked).toEqual([]);
 });

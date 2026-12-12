@@ -1,4 +1,5 @@
 import type { ContainerActionCalls } from '$lib/containers/action/api';
+import type { ContainerCalls } from '$lib/containers/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
@@ -58,8 +59,8 @@ export class HostingStore {
     return this.calls.storage(machineId);
   }
 
-  networks(machineId: string): ReturnType<HostingCalls['networks']> {
-    return this.calls.networks(machineId);
+  networks(machineId: string): ReturnType<ContainerCalls['networks']> {
+    return this.calls.machine(machineId).networks();
   }
 
   applied(id: string): void {
