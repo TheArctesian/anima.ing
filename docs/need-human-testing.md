@@ -11530,3 +11530,21 @@ Use Anima Nightly and a disposable Hub with a designated pending route.
 3. Verify a read key can inspect the saved observation and still receives
    a refusal for the direct check mutation. Confirm that the agent read
    leaves the existing check timestamp unchanged.
+
+## HT-NEW-h111scopedroutecheck — Review one scoped DNS check in the browser (H111)
+
+Status: Open. Related: H111 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly with a disposable self-hosted Hub, one synthetic route and a
+fixture resolver. Keep the feature disabled before running the enabled fixture.
+
+1. Prepare with `route check --prepare` or `anima_route_check` using the opted-in
+   requester. Open the returned browser review as a separately signed-in owner.
+   Confirm the browser explains the disabled policy before offering approval.
+2. Enable the authorized fixture namespace and fixed fixture resolver, prepare
+   again, and open the exact request in the browser. Compare the starting proof,
+   IDs, port, revision and expected proof rule before submitting a fresh code.
+3. Use the fixture outcome to compare the browser receipt with
+   `route check-status` and `anima_route_check_status` from the original
+   requester. Reload and confirm the same receipt. Open the route separately
+   for current serving state.

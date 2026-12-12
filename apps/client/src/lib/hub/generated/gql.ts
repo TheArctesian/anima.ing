@@ -35,6 +35,10 @@ type Documents = {
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": typeof types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": typeof types.CheckApplicationRouteDocument,
     "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n": typeof types.RemoveApplicationRouteDocument,
+    "fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}": typeof types.HostingRouteCheckReviewFieldsFragmentDoc,
+    "query ReviewHostingRouteCheck($id: ID!) {\n  hostingRouteCheckReview(id: $id) { ...HostingRouteCheckReviewFields }\n}": typeof types.ReviewHostingRouteCheckDocument,
+    "query SavedProofForReview($id: ID!) {\n  applicationRoute(id: $id) {\n    id name kind access applicationId deviceId port listenPort protocol proof checkedAt\n  }\n}": typeof types.SavedProofForReviewDocument,
+    "mutation ApproveHostingRouteCheck($input: HostingRouteCheckApprovalInput!) {\n  approveHostingRouteCheck(input: $input) { ...HostingRouteCheckReviewFields }\n}": typeof types.ApproveHostingRouteCheckDocument,
     "fragment HostingRouteRequestReviewFields on HostingRouteRequest {\n  id revision expiresAt state blocker name applicationId deviceId deviceName\n  publishedPort access sameSiteAsHub routeId waitsFor\n}": typeof types.HostingRouteRequestReviewFieldsFragmentDoc,
     "query ReviewPrivateHostingRoute($id: ID!) {\n  hostingRouteReview(id: $id) { ...HostingRouteRequestReviewFields }\n}": typeof types.ReviewPrivateHostingRouteDocument,
     "mutation RegisterPrivateHostingRoute($input: HostingRouteApprovalInput!) {\n  approveHostingRouteRequest(input: $input) { ...HostingRouteRequestReviewFields }\n}": typeof types.RegisterPrivateHostingRouteDocument,
@@ -353,6 +357,10 @@ const documents: Documents = {
     "\n  query ApplicationRoutes {\n    applicationRoutes {\n      ...RouteFields\n    }\n    devices(first: 200) {\n      edges {\n        node {\n          id\n          name\n        }\n      }\n    }\n  }\n": types.ApplicationRoutesDocument,
     "\n  mutation CheckApplicationRoute($id: ID!) {\n    checkApplicationRoute(id: $id) {\n      ...RouteFields\n    }\n  }\n": types.CheckApplicationRouteDocument,
     "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n": types.RemoveApplicationRouteDocument,
+    "fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}": types.HostingRouteCheckReviewFieldsFragmentDoc,
+    "query ReviewHostingRouteCheck($id: ID!) {\n  hostingRouteCheckReview(id: $id) { ...HostingRouteCheckReviewFields }\n}": types.ReviewHostingRouteCheckDocument,
+    "query SavedProofForReview($id: ID!) {\n  applicationRoute(id: $id) {\n    id name kind access applicationId deviceId port listenPort protocol proof checkedAt\n  }\n}": types.SavedProofForReviewDocument,
+    "mutation ApproveHostingRouteCheck($input: HostingRouteCheckApprovalInput!) {\n  approveHostingRouteCheck(input: $input) { ...HostingRouteCheckReviewFields }\n}": types.ApproveHostingRouteCheckDocument,
     "fragment HostingRouteRequestReviewFields on HostingRouteRequest {\n  id revision expiresAt state blocker name applicationId deviceId deviceName\n  publishedPort access sameSiteAsHub routeId waitsFor\n}": types.HostingRouteRequestReviewFieldsFragmentDoc,
     "query ReviewPrivateHostingRoute($id: ID!) {\n  hostingRouteReview(id: $id) { ...HostingRouteRequestReviewFields }\n}": types.ReviewPrivateHostingRouteDocument,
     "mutation RegisterPrivateHostingRoute($input: HostingRouteApprovalInput!) {\n  approveHostingRouteRequest(input: $input) { ...HostingRouteRequestReviewFields }\n}": types.RegisterPrivateHostingRouteDocument,
@@ -748,6 +756,22 @@ export function graphql(source: "\n  mutation CheckApplicationRoute($id: ID!) {\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n"): (typeof documents)["\n  mutation RemoveApplicationRoute($id: ID!) {\n    removeApplicationRoute(id: $id)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}"): (typeof documents)["fragment HostingRouteCheckReviewFields on HostingRouteCheckRequest {\n  id revision expiresAt state blocker routeId name kind access applicationId deviceId\n  port listenPort protocol rule\n  receipt { routeId checkedAt observation proof failedReads waitsFor }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query ReviewHostingRouteCheck($id: ID!) {\n  hostingRouteCheckReview(id: $id) { ...HostingRouteCheckReviewFields }\n}"): (typeof documents)["query ReviewHostingRouteCheck($id: ID!) {\n  hostingRouteCheckReview(id: $id) { ...HostingRouteCheckReviewFields }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "query SavedProofForReview($id: ID!) {\n  applicationRoute(id: $id) {\n    id name kind access applicationId deviceId port listenPort protocol proof checkedAt\n  }\n}"): (typeof documents)["query SavedProofForReview($id: ID!) {\n  applicationRoute(id: $id) {\n    id name kind access applicationId deviceId port listenPort protocol proof checkedAt\n  }\n}"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation ApproveHostingRouteCheck($input: HostingRouteCheckApprovalInput!) {\n  approveHostingRouteCheck(input: $input) { ...HostingRouteCheckReviewFields }\n}"): (typeof documents)["mutation ApproveHostingRouteCheck($input: HostingRouteCheckApprovalInput!) {\n  approveHostingRouteCheck(input: $input) { ...HostingRouteCheckReviewFields }\n}"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
