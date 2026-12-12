@@ -25,8 +25,9 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 800, 1280].i
       const hub = await installSyntheticHub(page.context());
       await onOperations(page, ['HostingLibrary'], (route) => route.fulfill({ json: { data: { libraryModels: LIBRARY } } }));
       await onOperations(page, ['HostingLibraryModel'], (route) => {
-        const variables = route.request().postDataJSON() as { variables: { name: string } };
-        return route.fulfill({ json: { data: { libraryModel: MANIFESTS[variables.variables.name] ?? null } } });
+        const request = route.request().postDataJSON() as { query: string; variables: { name: string } };
+        expect(request.query).toContain('sourceRepository');
+        return route.fulfill({ json: { data: { libraryModel: MANIFESTS[request.variables.name] ?? null } } });
       });
       await onOperations(page, ['HostingModelFits'], (route) => {
         const variables = route.request().postDataJSON() as { variables: { model: string } };
@@ -49,6 +50,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 800, 1280].i
       const pull = detail.getByRole('button', { name: 'Pull to pop-os' });
       expect(await pull.evaluate((button) => button.scrollWidth - button.clientWidth)).toBe(0);
       const files = detail.getByRole('region', { name: 'Files for qwen3:8b-q4_k_m' });
+      await expect(files.getByText('unsloth/Qwen3-8B-GGUF', { exact: true })).toBeVisible();
       await expect(files.getByText('2'.repeat(64), { exact: true })).toBeVisible();
       expect(await detail.evaluate((pane) => pane.scrollWidth - pane.clientWidth)).toBe(0);
       await page.evaluate(() => document.fonts.ready);
