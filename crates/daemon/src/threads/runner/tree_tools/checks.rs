@@ -87,7 +87,10 @@ async fn git_fact(place: &Place, fact: Fact<'_>, no: &str) -> Found {
 }
 
 /// Whether the file `path` inside `folder` holds `text`. A path that leaves the folder, also by
-/// a link, is a fail; only the first [`MOST_READ`] bytes are read.
+/// a link, is a fail; so is a file with a second name, which can be a hard link to a file
+/// outside. The folder is checked again on the file that was opened, so a link swapped in after
+/// the first look cannot lead outside; a pipe or a device is never waited on. Only the first
+/// [`MOST_READ`] bytes are read.
 fn file_holds(folder: &Path, path: &str, text: &[u8]) -> Found {
     if text.is_empty() || !agent_threads::tree::path_ok(path) {
         // The parse refuses both; a record written by hand must not reach `windows(0)`.
@@ -98,18 +101,10 @@ fn file_holds(folder: &Path, path: &str, text: &[u8]) -> Found {
     let Ok(folder) = std::fs::canonicalize(folder) else {
         return Found::NotChecked("the folder of the child is not there".to_owned());
     };
-    let Ok(file) = std::fs::canonicalize(folder.join(path)) else {
-        return Found::Failed("the file is not there".to_owned());
+    let opened = match open_inside(&folder, path) {
+        Ok(opened) => opened,
+        Err(found) => return found,
     };
-    if !file.starts_with(&folder) {
-        return Found::Failed("the path leaves the folder of the child".to_owned());
-    }
-    let Ok(opened) = std::fs::File::open(&file) else {
-        return Found::Failed("the file cannot be read".to_owned());
-    };
-    if !opened.metadata().is_ok_and(|meta| meta.is_file()) {
-        return Found::Failed("it is not a file".to_owned());
-    }
     let mut bytes = Vec::new();
     if opened.take(MOST_READ + 1).read_to_end(&mut bytes).is_err() {
         return Found::Failed("the file cannot be read".to_owned());
@@ -121,6 +116,65 @@ fn file_holds(folder: &Path, path: &str, text: &[u8]) -> Found {
         Found::Passed
     } else {
         Found::Failed("the file does not hold the text".to_owned())
+    }
+}
+
+/// The file `path` inside the real folder `folder`, opened for its read: a file with one name
+/// whose opened path is inside the folder; else what the check found.
+fn open_inside(folder: &Path, path: &str) -> Result<std::fs::File, Found> {
+    use std::os::unix::fs::{MetadataExt as _, OpenOptionsExt as _};
+    let failed = |why: &str| Err(Found::Failed(why.to_owned()));
+    // A first look, so that nothing outside is opened when no link is swapped in.
+    let Ok(file) = std::fs::canonicalize(folder.join(path)) else {
+        return failed("the file is not there");
+    };
+    if !file.starts_with(folder) {
+        return failed("the path leaves the folder of the child");
+    }
+    let flags = rustix::fs::OFlags::NONBLOCK | rustix::fs::OFlags::NOCTTY;
+    let opened = std::fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(flags.bits().cast_signed())
+        .open(&file);
+    let Ok(opened) = opened else {
+        return failed("the file is not there");
+    };
+    let Ok(meta) = opened.metadata() else {
+        return failed("the file cannot be read");
+    };
+    if !meta.is_file() {
+        return failed("it is not a file");
+    }
+    match opened_path(&opened) {
+        Some(file) if file.starts_with(folder) => {}
+        Some(_) => return failed("the path leaves the folder of the child"),
+        None => return Err(Found::NotChecked("the file could not be placed".to_owned())),
+    }
+    if meta.nlink() > 1 {
+        return failed("the file has more than one name");
+    }
+    Ok(opened)
+}
+
+/// The real path of the file that `file` opened, as the system keeps it.
+fn opened_path(file: &std::fs::File) -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        use std::os::fd::AsRawFd as _;
+        std::fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd())).ok()
+    }
+    #[cfg(target_vendor = "apple")]
+    {
+        use std::os::unix::ffi::OsStringExt as _;
+        let path = rustix::fs::getpath(file).ok()?;
+        Some(PathBuf::from(std::ffi::OsString::from_vec(
+            path.into_bytes(),
+        )))
+    }
+    #[cfg(not(any(target_os = "linux", target_vendor = "apple")))]
+    {
+        let _ = file;
+        None
     }
 }
 
@@ -159,5 +213,37 @@ mod tests {
             file_holds(&child, "../secret", b"hello"),
             Found::NotChecked(_)
         ));
+    }
+
+    #[test]
+    fn th84s_a_pipe_in_the_folder_of_the_child_never_stops_the_check() {
+        let root = tempfile::tempdir().expect("a folder");
+        let child = root.path().to_owned();
+        let made = std::process::Command::new("mkfifo")
+            .arg(child.join("pipe"))
+            .status()
+            .expect("mkfifo runs");
+        assert!(made.success());
+        let (sent, got) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = sent.send(file_holds(&child, "pipe", b"x"));
+        });
+        let found = got
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("the check of a pipe with no writer ends at once");
+        assert!(matches!(found, Found::Failed(_)), "{found:?}");
+    }
+
+    #[test]
+    fn th84s_a_second_name_of_a_file_outside_the_folder_is_not_read() {
+        let root = tempfile::tempdir().expect("a folder");
+        let child = root.path().join("child");
+        std::fs::create_dir_all(&child).expect("the child");
+        std::fs::write(root.path().join("secret"), "hello").expect("a file outside");
+        std::fs::hard_link(root.path().join("secret"), child.join("named")).expect("a link");
+        assert_eq!(
+            file_holds(&child, "named", b"hello"),
+            Found::Failed("the file has more than one name".to_owned())
+        );
     }
 }

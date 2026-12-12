@@ -4,7 +4,9 @@
 
 use agent_threads::control::{Action, Change, Guidance, Outcome, Refusal, RunState};
 use agent_threads::drive::{DriveEvent, Mode};
-use agent_threads::tree::{Delivery, Envelope, Letter, LetterKind, Route, Target, route};
+use agent_threads::tree::{
+    Delivery, Envelope, Letter, LetterKind, MOST_TREE_LETTERS, Route, Target, route,
+};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -31,6 +33,11 @@ impl Runner {
             return Err("A report goes to your parent by itself at the end of each of your turns: end your last message with the form of your brief.".to_owned());
         }
         let root = forest.root(actor);
+        if self.tree.mail.waiting_for(&forest.members(root)) >= MOST_TREE_LETTERS {
+            return Err(format!(
+                "{MOST_TREE_LETTERS} letters already wait for the threads of your tree: wait until they are read, or until the person lets the tree go on."
+            ));
+        }
         // The turn that runs now: one more than the turns that ended, whose count the record
         // keeps across a restart (TH84).
         let turn = self

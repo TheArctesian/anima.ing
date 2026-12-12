@@ -12,6 +12,10 @@ use crate::control::RunState;
 /// The most letters that the runner keeps; the oldest settled letters go first.
 pub const MOST_LETTERS: usize = 256;
 
+/// The most letters that wait for the threads of one tree, so that one tree never fills the
+/// mailbox of the others: an eighth of [`MOST_LETTERS`].
+pub const MOST_TREE_LETTERS: usize = MOST_LETTERS / 8;
+
 /// The state of one letter (THR-201).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -129,6 +133,15 @@ impl Mailbox {
         self.letters
             .iter()
             .find(|letter| letter.envelope.to == to && !letter.state.settled())
+    }
+
+    /// How many letters wait, queued or held, for one of `threads`.
+    #[must_use]
+    pub fn waiting_for(&self, threads: &[Uuid]) -> usize {
+        self.letters
+            .iter()
+            .filter(|letter| !letter.state.settled() && threads.contains(&letter.envelope.to))
+            .count()
     }
 
     /// Takes the letter `id` for its write: it is delivered from now on, and only the first

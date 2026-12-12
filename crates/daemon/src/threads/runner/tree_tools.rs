@@ -297,7 +297,7 @@ impl Runner {
 
 /// A short, fixed line of the log for a refusal; the words of the agent are never logged.
 fn refusal_line(words: &str) -> &'static str {
-    if words.contains("tree") {
+    if words == OUTSIDE {
         "a tool of a tree named a thread outside its tree"
     } else {
         "a tool of a tree was refused"

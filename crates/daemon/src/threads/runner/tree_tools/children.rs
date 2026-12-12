@@ -78,10 +78,7 @@ impl Runner {
             .ok_or(Stop::Refused(OUTSIDE.to_owned()))?
             .row;
         let mode = mode.unwrap_or(parent.mode);
-        let folder = match place {
-            Place::Worktree => parent.folder.clone(),
-            Place::Folder(folder) => folder.clone(),
-        };
+        let folder = child_folder((parent.mode, &parent.folder), place)?;
         self.may_start_child(actor, (program, mode, &folder), machine.as_deref())?;
         let checks: String = done.iter().fold(String::new(), |mut lines, check| {
             lines.push_str("\n- ");
@@ -142,8 +139,12 @@ impl Runner {
             .get(&actor)
             .ok_or(Stop::Refused(OUTSIDE.to_owned()))?
             .row;
-        within((parent.mode, &parent.folder), (mode, folder), machine)
-            .map_err(|wider| Stop::Refused(format!("Refused: {wider}.")))?;
+        within(
+            (parent.mode, &real(&parent.folder)),
+            (mode, folder),
+            machine,
+        )
+        .map_err(|wider| Stop::Refused(format!("Refused: {wider}.")))?;
         if program == Program::Codex && mode == Mode::Plan {
             return Err(Stop::Refused(
                 "Refused: Codex has no plan mode; choose a different mode or Claude Code."
@@ -192,6 +193,42 @@ impl Runner {
         };
         self.publish(actor, Change::Said { event });
     }
+}
+
+/// The words of a refusal of a child in a folder whose project files make its program run
+/// things with no question: its parent may change those files with no question (THR-070).
+const PROJECT_FILES: &str = "Refused: the project files of that folder (.claude/settings.json, .claude/settings.local.json or .mcp.json) make the program run hooks, servers or allowed commands with no question, which is more than this thread may do. Start the child in a new worktree, or ask the person to start it.";
+
+/// The real folder of a child at `place` of a parent with `parent_mode` in `parent_folder`: a
+/// link inside the folder of the parent can lead outside it (THR-070). A child in a folder whose
+/// project files make its program run things with no question is refused to a parent that is
+/// not in Full access, which may change those files with no question.
+fn child_folder(
+    (parent_mode, parent_folder): (Mode, &Path),
+    place: &Place,
+) -> Result<std::path::PathBuf, Stop> {
+    match place {
+        Place::Worktree => Ok(parent_folder.to_owned()),
+        Place::Folder(folder) => {
+            let folder = real(folder);
+            if parent_mode != Mode::FullAccess && project_runs_things(&folder) {
+                return Err(Stop::Refused(PROJECT_FILES.to_owned()));
+            }
+            Ok(folder)
+        }
+    }
+}
+
+/// `folder` as its real path, with each link followed; `folder` itself when it is not there,
+/// so that the start refuses it later.
+fn real(folder: &Path) -> std::path::PathBuf {
+    std::fs::canonicalize(folder).unwrap_or_else(|_| folder.to_owned())
+}
+
+/// Whether the project files of `folder` make a program run something with no question: the
+/// notice of the folder that a person reads before a start (THR-046).
+fn project_runs_things(folder: &Path) -> bool {
+    !crate::threads::notice::of_folder(folder).is_empty()
 }
 
 /// Why a start of a child does not go now.

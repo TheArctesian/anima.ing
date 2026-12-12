@@ -15,6 +15,7 @@ mod scope;
 mod tree_limits;
 mod tree_messages;
 mod tree_reports;
+mod tree_security;
 mod tree_tools;
 mod usage;
 
@@ -154,6 +155,11 @@ async fn ended(watch: &mut Client, thread: Uuid, source: &str) {
 }
 
 async fn parent(kit: &Kit, calls: &mut Client, watch: &mut Client) -> Uuid {
+    parent_in(kit, (calls, watch), Mode::FullAccess).await
+}
+
+/// A root thread of synthetic Codex in `mode`, in the folder `work`, idle after two turns.
+async fn parent_in(kit: &Kit, (calls, watch): (&mut Client, &mut Client), mode: Mode) -> Uuid {
     assert_eq!(call(watch, Action::Watch).await, Outcome::Ok);
     let start = call(
         calls,
@@ -161,7 +167,7 @@ async fn parent(kit: &Kit, calls: &mut Client, watch: &mut Client) -> Uuid {
             provider_address: None,
             program: Program::Codex,
             folder: kit.path("work"),
-            mode: Mode::FullAccess,
+            mode,
             model: Some(MODEL.to_owned()),
             effort: None,
             speed: None,
