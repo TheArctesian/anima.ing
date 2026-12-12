@@ -30,6 +30,7 @@
   let problem = $state('');
   let sending = $state(false);
   let checking = $state(false);
+  let readingHealth = $state(false);
   let observation = $state.raw<Observation | null>(null);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
@@ -40,6 +41,7 @@
   });
 
   function checkLater(): void {
+    clearTimeout(timer);
     timer = setTimeout(() => void read(), 2500);
   }
 
@@ -64,9 +66,11 @@
   }
 
   async function readHealth(): Promise<void> {
-    observation = null;
+    if (closed || readingHealth) return;
+    readingHealth = true;
     const result = await observe();
     if (closed) return;
+    readingHealth = false;
     if (result === null || !result.ok) {
       observation = { problem: result?.error.message ?? 'The latest container health could not be confirmed.' };
       return;
@@ -77,6 +81,8 @@
 
   async function read(): Promise<void> {
     if (status === null || checking || actionEnded(status)) return;
+    clearTimeout(timer);
+    timer = undefined;
     checking = true;
     const id = status.id;
     const answer = await calls.status(id);
@@ -113,7 +119,7 @@
     {#if actionEnded(status)}
       <section aria-label="Current container health">
         <h3>Current container health</h3>
-        {#if observation === null}<p role="status">Reading {deviceName}…</p>
+        {#if readingHealth || observation === null}<p role="status">Reading {deviceName}…</p>
         {:else if 'container' in observation}
           <p><b>{HEALTH[observation.container.health]}</b> <span class="note">· {observation.container.status}</span></p>
         {:else if 'missing' in observation}
@@ -135,7 +141,7 @@
     {:else if problem !== ''}
       <FormButton busy={checking} onclick={() => void read()}>Check status</FormButton>
     {:else if observation !== null && 'problem' in observation}
-      <FormButton onclick={() => void readHealth()}>Read health again</FormButton>
+      <FormButton busy={readingHealth} onclick={() => void readHealth()}>Read health again</FormButton>
     {/if}
   {/snippet}
 </Modal>

@@ -198,7 +198,12 @@ it('H81 retains the receipt through a refused health read and an absent exact co
   expect(dialog?.querySelector('[role="alert"]')?.textContent).toContain('The device could not be reached.');
 
   delete calls.failing['m-pop'];
-  actionButton('Read health again')?.click();
+  const retry = actionButton('Read health again');
+  retry?.click();
+  retry?.click();
+  flushSync();
+  expect(retry?.getAttribute('aria-busy')).toBe('true');
+  expect(calls.containersAsked.filter((id) => id === 'm-pop')).toHaveLength(3);
   await vi.advanceTimersByTimeAsync(0);
   flushSync();
   expect(dialog?.textContent).toContain('The device no longer lists this container ID.');
