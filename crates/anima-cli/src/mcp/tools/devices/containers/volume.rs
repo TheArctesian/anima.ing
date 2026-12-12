@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::{
-    containers::volume::{ResultRow, read},
+    containers::storage::volume::{ResultRow, read},
     hub::Hub,
     mcp::{
         arguments::parse,

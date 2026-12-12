@@ -12,7 +12,7 @@ use crate::{
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
-    query_path = "src/containers/volume.graphql",
+    query_path = "src/containers/storage/volume.graphql",
     response_derives = "Debug, Serialize"
 )]
 pub struct ContainerVolumeRead;

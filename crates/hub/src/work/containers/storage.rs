@@ -2,11 +2,11 @@
 //!
 //! A size is the text that Docker writes (`13.6MB`): Docker gives no exact number here.
 
-use std::collections::BTreeMap;
+mod consumers;
 
 use serde::Deserialize;
 
-use super::{Error, docker::failure, model::ContainerId};
+use super::{Error, docker::failure};
 use crate::fleet::ssh::{CommandOutput, FixedCommand};
 
 const DETAILED_FORMAT: &str = concat!(
@@ -305,29 +305,6 @@ fn using(users: &[User], wanted: impl Fn(&User) -> bool) -> Vec<String> {
         .collect()
 }
 
-/// Index the same rows that reported the mounts. Conflicting duplicates cannot identify a consumer.
-fn identified_users(users: &[User]) -> BTreeMap<&str, Option<&User>> {
-    let mut identified = BTreeMap::new();
-    for user in users {
-        let Some(id) = user
-            .id
-            .as_deref()
-            .filter(|id| id.len() == 64 && ContainerId::parse(id).is_ok())
-        else {
-            continue;
-        };
-        identified
-            .entry(id)
-            .and_modify(|seen: &mut Option<&User>| {
-                if seen.is_some_and(|row| row != user) {
-                    *seen = None;
-                }
-            })
-            .or_insert(Some(user));
-    }
-    identified
-}
-
 /// # Errors
 /// `Unreadable` for cut or unexpected output; `NoDocker` or `DockerFailed` for a failed command.
 pub(super) fn storage(output: &CommandOutput) -> Result<Storage, Error> {
@@ -349,20 +326,7 @@ pub(super) fn storage(output: &CommandOutput) -> Result<Storage, Error> {
     for image in &mut read.images {
         image.containers = using(&users, |user| user.runs(image));
     }
-    let identified = identified_users(&users);
-    for volume in &mut read.volumes {
-        volume.containers = using(&users, |user| User::lists(&user.mounts, &volume.name));
-        volume.observed_consumers = identified
-            .iter()
-            .filter_map(|(&id, user)| {
-                user.filter(|user| User::lists(&user.mounts, &volume.name))
-                    .map(|user| VolumeConsumer {
-                        container_id: id.to_owned(),
-                        name: user.name(),
-                    })
-            })
-            .collect();
-    }
+    consumers::correlate(&mut read.volumes, &users);
     Ok(read)
 }
 
