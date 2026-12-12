@@ -11485,3 +11485,28 @@ registered machine without a hardware report. The steps use reads.
    display clears the previous decision and both command surfaces return an empty fit array.
 4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
    new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
+
+
+## HT-NEW-h107storageretention — Check removal storage on a disposable Linux machine (H107)
+
+Status: Open. Related: H88, H105 and H107 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly, a disposable Hub and a disposable Linux system Docker machine. Use
+test applications and data created for this check. Record the exact application,
+device and removal IDs on all surfaces.
+
+1. Install a managed Compose application with an app-owned named volume, a managed
+   bind folder and a retained copy. Write a distinct sentinel to each. Put a second
+   sentinel in an unrelated volume. Make a separate test container keep a live
+   reference to one of the first application's named volumes.
+2. Remove the application with the default retain-data option. Read its exact
+   receipt through the CLI, MCP and Hosting. Inspect the named volume, managed bind
+   data and retained copy on the test machine. Check the unrelated volume too.
+3. Reinstall the fixture. Check that a deletion request fails while the machine's
+   volume-deletion setting is off. An operator must enable the test machine setting
+   and explicitly select data deletion before submitting a fresh removal.
+4. Inspect the exact named volumes, bind folder, retained copy and unrelated volume
+   on the machine after the authorized deletion. Check that a volume still referenced
+   by the second container remains available, including its sentinel. Record the
+   machine outcome and any difference between the reported count and observed storage.
+   Confirm Docker cleanup offers no independent volume deletion.

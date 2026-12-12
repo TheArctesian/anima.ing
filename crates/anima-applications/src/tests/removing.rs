@@ -168,7 +168,14 @@ fn k10_6_4_8_when_the_folder_is_gone_the_removal_is_by_the_project_label() {
     );
     world.settings.hub_may_delete_volumes = true;
     let plan = removed(&removal(true, false), &world.facts()).expect("by the label");
-    assert_eq!(verbs(&plan)[2], "volume rm -- anima-store");
+    assert_eq!(
+        verbs(&plan),
+        [
+            format!("container rm --force -- {OF_ANIMA}"),
+            "network rm -- anima-net".to_owned(),
+            "volume rm -- anima-store".to_owned(),
+        ]
+    );
 }
 
 #[test]
