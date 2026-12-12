@@ -1458,7 +1458,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <ul aria-label="Compose syntax problems" style="margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1)">
       <li><button class="btn bare sm" type="button">Line 10, column 5 · Warning · unknown service key</button></li>
     </ul>
-    <div style="display: flex; gap: var(--space-2); justify-content: flex-end"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Queue apply</button></div>
+    <div style="display: flex; gap: var(--space-2); justify-content: flex-end"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Review deployment</button></div>
   </div>
 </div>
 </div>
@@ -1480,6 +1480,23 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
   </div>
   <figcaption>Frame 15b, dark: converting an example command returns a local Compose preview and names omitted options. Using the preview replaces only the text in the Compose editor. The file choices wrap on narrow screens. The operator can inspect syntax and choose whether to apply separately.</figcaption>
+</figure>
+<figure>
+  <div class="v2" data-theme="dark" style="display: block; width: min(700px, 100%); height: auto; box-sizing: border-box; padding: var(--space-5)">
+    <h3 style="margin: 0 0 var(--space-4); font-size: var(--text-lg)">Review deployment</h3>
+    <dl style="display: grid; grid-template-columns: minmax(7rem, 30%) minmax(0, 1fr); gap: var(--space-3); margin: 0; border-block: 1px solid var(--border-subtle); padding-block: var(--space-3)">
+      <dt class="sec">Target machine</dt><dd style="margin: 0; overflow-wrap: anywhere"><b>atlas</b><br><code>0190a000-0000-7000-8002-000000000085</code></dd>
+      <dt class="sec">Application</dt><dd style="margin: 0; overflow-wrap: anywhere"><b>Requested application ID</b><br><code>0190a000-0000-7000-8006-000000000085</code></dd>
+      <dt class="sec">Images</dt><dd style="margin: 0">Reuse recorded image digests</dd>
+      <dt class="sec">Previous version</dt><dd style="margin: 0">Discard</dd>
+      <dt class="sec">Environment file</dt><dd style="margin: 0">Attached</dd>
+    </dl>
+    <p class="note">The target checks the submitted files before applying them.</p>
+    <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2)">
+      <button type="button" class="btn">Close</button><button type="button" class="btn">Edit draft</button><button type="button" class="btn primary">Queue apply</button>
+    </div>
+  </div>
+  <figcaption>Frame 15c, dark: the signed-in operator reviews a pasted Compose deployment. The selected machine and application ID, pull and retention choices, and attachment presence identify the draft that Queue apply submits. Labels stack above values on a phone. The separate status view follows the returned apply ID. If the Hub cannot confirm the submission, the operator can track a recovered ID or review a different application or machine.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="position: relative; width: 1280px; height: 560px; background: var(--surface-base)">
@@ -1619,16 +1636,21 @@ application_apply output: Error response from daemon: pull access denied for wik
     <dt>Apply ID</dt><dd><code>0192f6aa-0000-7000-8000-000000000001</code></dd>
   </dl>
   <section aria-label="Earlier images" style="display: grid; justify-items: start; gap: var(--space-2)">
-    <p style="margin: 0">Go back to the images of the version before this update. This does not bring back data: volumes keep what the newer version wrote.</p>
-    <button class="btn sm" type="button">Go back to earlier images</button>
+    <h2 class="title" style="margin: 0">Roll back images for this application?</h2>
+    <p style="margin: 0">Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
+    <div class="toolbar">
+      <button class="btn sm" type="button">Cancel rollback</button>
+      <button class="btn sm primary" type="button">Queue image rollback</button>
+    </div>
   </section>
   <section aria-label="Earlier images, after the way back" style="display: grid; justify-items: start; gap: var(--space-2)">
     <p role="status" style="margin: 0">Back on the earlier images. The application is healthy. The data in its volumes was not brought back.</p>
+    <p style="margin: 0">Rollback ID <code>0192f6aa-0000-7000-8000-000000000021</code></p>
   </section>
   <div class="foot"><button class="btn" type="button">Close</button></div>
 </div>
 </div>
-<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result keeps the device and the two IDs, and adds the section Earlier images: one sentence says that the way back does not bring back data, and the button Go back to earlier images queues it. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
+<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result keeps the device and the two IDs, and adds the section Earlier images: Go back to earlier images opens the review. The operator can cancel or queue the image rollback. The receipt supports a read retry using the same ID. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; padding: var(--space-6); background: var(--surface-base)">

@@ -26,7 +26,7 @@
     {"task": "H88", "hub": ["Mutation.queueApplicationRemove", "Query.applicationRemove"], "cli": ["containers remove", "containers remove-status"], "mcp": ["anima_application_remove_status"], "ui": "Application Remove confirmation", "state": "discovery", "gap": "Restricted removal needs typed impact review and data retention verification"},
     {"task": "H89", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Approved saved-configuration and review flow pending"},
     {"task": "H90", "hub": ["Query.containers", "Mutation.queueAdoptedApply", "Query.adoptedApply"], "cli": ["application list", "application show", "containers adopted", "containers adopted-status"], "mcp": ["anima_application_list", "anima_application_get", "anima_adopted_apply_status"], "ui": "Adopted Compose observation and exact action status retry", "state": "discovery", "gap": "Adoption stays with the machine owner and control stays with the operator. Agent control has no approved executor."},
-    {"task": "H91", "hub": ["Query.applicationApply"], "cli": [], "mcp": [], "ui": "Deploy Compose and observed apply health", "state": "discovery", "gap": "Reconcile H19 kept-version image rollback and compare health"},
+    {"task": "H91", "hub": ["Query.applicationApply"], "cli": [], "mcp": [], "ui": "Deploy Compose and observed apply health", "state": "discovery", "gap": "Existing reviewed H19 rollback and exact receipt are available. K1 does not provide an expected digest for an atomic preview."},
     {"task": "H92", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Bounded log follow and application resource history pending"},
     {"task": "H93", "hub": ["Query.libraryModels", "Query.libraryModel"], "cli": ["model list", "model show"], "mcp": ["anima_model_list", "anima_model_show"], "ui": "Models Library and variant detail", "state": "discovery", "gap": "Compare model publisher, license, hashes, sizes and variants"},
     {"task": "H94", "hub": ["Query.modelHubSearch", "Query.featuredModelRepositories", "Query.modelHubCommunitySearch"], "cli": ["model search", "model featured", "model community"], "mcp": ["anima_model_search"], "ui": "Hugging Face search and featured", "state": "discovery", "gap": "Featured and policy metadata missing from MCP; verify discovery filters"},
@@ -65,7 +65,7 @@
   ],
   "pending": [
     {"task": "H77", "hub": ["Query.applicationApplies"], "cli": ["containers applies", "containers apply-log"], "mcp": ["anima_application_applies"]},
-    {"task": "H91", "hub": ["Mutation.queueApplicationBack", "Query.applicationBack"], "cli": ["containers back", "containers back-status"], "mcp": ["anima_application_back", "anima_application_back_status"]}
+    {"task": "H91", "hub": ["Mutation.queueApplicationBack", "Query.applicationBack"], "cli": ["containers back", "containers back-status", "application rollback", "application rollback-status"], "mcp": ["anima_application_back", "anima_application_back_status"]}
   ],
   "sharedExclusions": {
     "cli": {

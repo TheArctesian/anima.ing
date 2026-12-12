@@ -11484,7 +11484,7 @@ fail in the test setup. Confirm the row retains the same request ID, device,
 project and observed progress. Read that receipt again and compare the
 terminal result through the CLI and MCP. Confirm Stop did not report running
 stack health and the status retry created no second action.
-## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
+## HT-393 — Compare a model variant on one machine in Anima Nightly
 
 Status: Open. Requirement: H96, FIT-004 and FIT-005.
 
@@ -11499,3 +11499,27 @@ registered machine without a hardware report. The steps use reads.
    display clears the previous decision and both command surfaces return an empty fit array.
 4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
    new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
+
+## HT-394 — Review and follow one image rollback (H91)
+
+Status: Open. Related: H91 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly, a disposable Hub and a designated test application whose
+operator has approved an image-only rollback. Keep a test volume with data
+written by the newer version.
+
+1. Open the exact update receipt in Deploy Compose. Open the rollback review
+   and cancel it. Check the target and confirm that no rollback job appeared.
+2. Review and queue one rollback under the existing H19 authority. Check that
+   the current data risk is visible. Record the returned receipt ID. Simulate
+   one temporary read failure and select Read rollback status again.
+3. Compare that same ID, the application and device, final operation state
+   and reported health with `application rollback-status` and
+   `anima_application_back_status`. Confirm there was one job and the data
+   written by the newer version remains in the test volume.
+
+## HT-395 — Review and follow one Compose upload (H85)
+
+Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use Anima Nightly pointed at a test Hub. Open Deploy Compose from Hosting and select a test machine. Paste a disposable Compose draft and attach a synthetic environment file. Check that Review deployment shows the exact machine and application IDs, image and previous-version choices, and attachment presence. Edit the draft and review it again. With test deployment permission, queue once and confirm the same receipt through a temporary read failure. Verify that retry reads the existing apply and the result reports health separately.
