@@ -37,15 +37,20 @@ async fn hosting_use_joins_exact_inventory_through_the_receipt_deadline(pool: Pg
     let sample = now() - TimeDelta::seconds(120);
     let received = now() - TimeDelta::seconds(90);
     let foreign = "0190a000-0000-7000-8002-000000000001".parse().unwrap();
-    put(&pool, foreign, sample, received, json!([item(&exact, 13)])).await;
+    put(
+        &pool,
+        foreign,
+        (sample, received),
+        json!([item(&exact, 13)]),
+    )
+    .await;
     assert_eq!(read().await, absent);
 
     let missing_from_docker = "c".repeat(64);
     put(
         &pool,
         selected,
-        sample,
-        received,
+        (sample, received),
         json!([item(&exact, 23), item(&missing_from_docker, 37)]),
     )
     .await;
@@ -124,8 +129,7 @@ fn item(id: &str, memory: u32) -> Value {
 async fn put(
     pool: &PgPool,
     device: DeviceId,
-    sample: DateTime<Utc>,
-    receipt: DateTime<Utc>,
+    (sample, receipt): (DateTime<Utc>, DateTime<Utc>),
     items: Value,
 ) {
     sqlx::query(

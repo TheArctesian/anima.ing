@@ -18,7 +18,7 @@ pub(in crate::runtime) async fn sample(events: mpsc::Sender<Event>) {
     loop {
         ticks.tick().await;
         let Ok((next, sample)) = tokio::task::spawn_blocking(move || {
-            let sample = sampler.read(Path::new("/"), uid, Utc::now(), std::time::Instant::now());
+            let sample = sampler.read(Path::new("/"), uid, (Utc::now(), std::time::Instant::now()));
             (sampler, sample)
         })
         .await

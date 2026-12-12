@@ -62,10 +62,9 @@ impl Sampler {
         &mut self,
         root: &Path,
         uid: u32,
-        at: DateTime<Utc>,
-        now: Instant,
+        (at, now): (DateTime<Utc>, Instant),
     ) -> Option<ContainerUsageBatch> {
-        let result = self.read_supported(root, uid, at, now);
+        let result = self.read_supported(root, uid, (at, now));
         if result.is_none() {
             self.previous.clear();
         }
@@ -76,8 +75,7 @@ impl Sampler {
         &mut self,
         root: &Path,
         uid: u32,
-        at: DateTime<Utc>,
-        now: Instant,
+        (at, now): (DateTime<Utc>, Instant),
     ) -> Option<ContainerUsageBatch> {
         let root = open(root, DIRECTORY, Mode::empty()).ok()?;
         let groups = directory(&root, "sys/fs/cgroup")?;
