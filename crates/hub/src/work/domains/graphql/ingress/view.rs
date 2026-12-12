@@ -3,13 +3,14 @@ use std::net::IpAddr;
 use async_graphql::ID;
 
 use super::{
-    super::super::super::ingress::{
-        guidance::Guidance,
-        store::{self, Proposal},
-    },
     HostingDomainIngressMode, HostingIngressAvailabilityReason, HostingIngressGuidanceState,
     HostingIngressModeAvailability, HostingIngressProposal, HostingIngressRecord,
     HostingIngressRecordKind, HostingIngressState,
+};
+
+use crate::work::domains::ingress::{
+    guidance::Guidance,
+    store::{self, Proposal},
 };
 
 pub(super) fn view(row: Proposal, zone: &str, ctx: &store::Context<'_>) -> HostingIngressProposal {

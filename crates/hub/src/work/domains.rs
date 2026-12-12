@@ -2,5 +2,5 @@
 
 mod credentials;
 pub mod graphql;
-pub mod ingress;
+mod ingress;
 mod store;
