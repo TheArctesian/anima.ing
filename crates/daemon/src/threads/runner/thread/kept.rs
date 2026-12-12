@@ -10,7 +10,7 @@ use super::{KEPT, KEPT_BYTES, Thread};
 
 impl Thread {
     /// The updates the runner keeps, for a client that starts to watch.
-    pub fn kept(&self) -> impl Iterator<Item = &Update> {
+    pub fn kept(&self) -> impl DoubleEndedIterator<Item = &Update> {
         self.kept.iter().map(|(update, _)| update)
     }
 

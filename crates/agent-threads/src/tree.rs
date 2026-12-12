@@ -5,14 +5,17 @@
 //! Pure: time and the random token of a fence are parameters. The runner of the daemon does the
 //! I/O (the socket, the record, the program).
 
+mod done;
 mod envelope;
 mod frame;
 mod mail;
 mod rate;
 mod reach;
+mod report;
 mod shape;
 mod tools;
 
+pub use done::{DoneCheck, Found, MOST_CHECKS, branch_ok, path_ok, verdict};
 pub use envelope::{Envelope, Fence, LetterKind, MOST_TEXT, clean};
 pub use frame::{
     FrameError, MOST_CALL_BYTES, MOST_REPLY_BYTES, TOKEN_BYTES, Token, call_frame, length,
@@ -21,5 +24,6 @@ pub use frame::{
 pub use mail::{Delivery, Full, Letter, MOST_LETTERS, Mailbox, Route, Target, route};
 pub use rate::{Over, RATE, Rate, Rates};
 pub use reach::{Wider, within};
+pub use report::{FORM, Report};
 pub use shape::Forest;
 pub use tools::{BadCall, MOST_BRIEF, Place, TOOL_PREFIX, TreeCall, list as tool_list};

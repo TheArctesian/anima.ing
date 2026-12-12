@@ -31,7 +31,12 @@ impl Runner {
                 json!({ "id": child, "state": state(child), "letters_waiting": waiting })
             })
             .collect();
-        json!({ "thread": { "id": actor, "state": state(actor) }, "children": children })
+        let waiting = self.waiting_of(actor);
+        if waiting.is_empty() {
+            json!({ "thread": { "id": actor, "state": state(actor) }, "children": children })
+        } else {
+            json!({ "thread": { "id": actor, "state": state(actor) }, "children": children, "starts_waiting": waiting })
+        }
     }
 
     /// The state and the last report of `thread`, a thread of the tree of `actor`. The report is

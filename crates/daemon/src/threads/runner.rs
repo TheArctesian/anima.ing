@@ -235,7 +235,7 @@ pub async fn run(
         rights,
         git: gits,
         git_reads: git_reads::Reads::default(),
-        tree: tree_tools::Tree::restored(saved.mail),
+        tree: tree_tools::Tree::restored(saved.mail, saved.tree),
         remote: remote_code::Remote::default(),
     };
     runner.restore(saved.threads);

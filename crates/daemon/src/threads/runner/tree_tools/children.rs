@@ -3,11 +3,11 @@
 //! thread that started it. A start or a stop that the runner refuses is shown on the thread that
 //! asked for it.
 
-use agent_threads::control::{Change, Limits, OVER_LIMIT, Outcome, Reply};
+use agent_threads::control::{Change, Guidance, Outcome, Reply};
 use std::path::Path;
 
 use agent_threads::drive::{DriveEvent, Mode, Program};
-use agent_threads::tree::{Place, TreeCall, within};
+use agent_threads::tree::{FORM, Place, TreeCall, within};
 use serde_json::json;
 use tokio::sync::{mpsc, oneshot};
 use uuid::Uuid;
@@ -28,9 +28,13 @@ impl Runner {
         start: TreeCall,
         answer: oneshot::Sender<thread_mcp::Answer>,
     ) {
-        let new = match self.child_of(actor, start) {
+        let new = match self.child_of(actor, &start) {
             Ok(new) => new,
-            Err(words) => {
+            Err(Stop::AtLimit(limit)) => {
+                let _ = answer.send(self.wait_at_limit(actor, &start, limit));
+                return;
+            }
+            Err(Stop::Refused(words)) => {
                 self.show_refused(actor, &words);
                 let _ = answer.send(Err(words));
                 return;
@@ -52,8 +56,9 @@ impl Runner {
     }
 
     /// The new thread of a start of `actor`, checked against its reach (THR-070), the soft
-    /// limits of its tree (THR-114) and the hold of its tree (THR-110).
-    fn child_of(&mut self, actor: Uuid, start: TreeCall) -> Result<NewThread, String> {
+    /// limits of its tree (THR-114) and the hold of its tree (THR-110). Its brief ends with the
+    /// form of its report (THR-068).
+    fn child_of(&mut self, actor: Uuid, start: &TreeCall) -> Result<NewThread, Stop> {
         let TreeCall::Start {
             brief,
             program,
@@ -61,17 +66,36 @@ impl Runner {
             mode,
             place,
             machine,
+            done,
         } = start
         else {
-            return Err(OUTSIDE.to_owned());
+            return Err(Stop::Refused(OUTSIDE.to_owned()));
         };
-        let parent = &self.threads.get(&actor).ok_or(OUTSIDE)?.row;
+        let (program, model) = (*program, model.clone());
+        let parent = &self
+            .threads
+            .get(&actor)
+            .ok_or(Stop::Refused(OUTSIDE.to_owned()))?
+            .row;
         let mode = mode.unwrap_or(parent.mode);
-        let folder = match &place {
+        let folder = match place {
             Place::Worktree => parent.folder.clone(),
             Place::Folder(folder) => folder.clone(),
         };
         self.may_start_child(actor, (program, mode, &folder), machine.as_deref())?;
+        let checks: String = done.iter().fold(String::new(), |mut lines, check| {
+            lines.push_str("\n- ");
+            lines.push_str(&check.words());
+            lines
+        });
+        let prompt = if checks.is_empty() {
+            format!("{}\n\n{FORM}", agent_threads::tree::clean(brief))
+        } else {
+            format!(
+                "{}\n\n{FORM}\nAnima says that you are done only when each of these passes:{checks}",
+                agent_threads::tree::clean(brief)
+            )
+        };
         Ok(NewThread {
             managed_id: None,
             side_chat: None,
@@ -79,6 +103,7 @@ impl Runner {
             tree: TreeStart {
                 parent: Some(actor),
                 mcp_config: None,
+                done: done.clone(),
             },
             program,
             provider_address: None,
@@ -87,7 +112,7 @@ impl Runner {
             model,
             effort: None,
             speed: None,
-            prompt: agent_threads::tree::clean(&brief),
+            prompt,
             program_path: None,
             draft: None,
             attachments: Vec::new(),
@@ -104,33 +129,41 @@ impl Runner {
         actor: Uuid,
         (program, mode, folder): (Program, Mode, &Path),
         machine: Option<&str>,
-    ) -> Result<(), String> {
+    ) -> Result<(), Stop> {
         let forest = self.forest();
         let root = forest.root(actor);
         if let Some(held) = self.tree_hold(root) {
-            return Err(format!("This tree waits for the person: {held}."));
+            return Err(Stop::Refused(format!(
+                "This tree waits for the person: {held}."
+            )));
         }
-        let parent = &self.threads.get(&actor).ok_or(OUTSIDE)?.row;
+        let parent = &self
+            .threads
+            .get(&actor)
+            .ok_or(Stop::Refused(OUTSIDE.to_owned()))?
+            .row;
         within((parent.mode, &parent.folder), (mode, folder), machine)
-            .map_err(|wider| format!("Refused: {wider}."))?;
+            .map_err(|wider| Stop::Refused(format!("Refused: {wider}.")))?;
         if program == Program::Codex && mode == Mode::Plan {
-            return Err(
+            return Err(Stop::Refused(
                 "Refused: Codex has no plan mode; choose a different mode or Claude Code."
                     .to_owned(),
-            );
+            ));
         }
-        over_limits(
-            self.limits,
-            forest.depth(actor) + 1,
-            forest.children(actor).len(),
-        )?;
+        let depth = forest.depth(actor) + 1;
+        if let Some(limit) =
+            self.limits
+                .passed_by(depth, forest.children(actor).len(), self.counted())
+        {
+            return Err(Stop::AtLimit(limit));
+        }
         self.tree
             .rates
             .turn(root, chrono::Utc::now())
             .map_err(|over| {
                 let words = over.to_string();
-                self.hold_tree(root, &words);
-                format!("This tree waits for the person: {words}.")
+                self.hold_tree(root, &words, None);
+                Stop::Refused(format!("This tree waits for the person: {words}."))
             })
     }
 
@@ -161,18 +194,12 @@ impl Runner {
     }
 }
 
-/// A start past the soft limit of the depth of a tree or of the children of one thread is
-/// refused; only the person raises a limit (THR-114).
-fn over_limits(limits: Limits, depth: usize, children: usize) -> Result<(), String> {
-    let depth_over = u32::try_from(depth).map_or(true, |depth| depth > limits.depth);
-    let children_over = u32::try_from(children).map_or(true, |count| count >= limits.children);
-    if depth_over || children_over {
-        return Err(format!(
-            "{OVER_LIMIT} The person raises the limit; an agent cannot (depth {}, children of one thread {}).",
-            limits.depth, limits.children
-        ));
-    }
-    Ok(())
+/// Why a start of a child does not go now.
+enum Stop {
+    /// It is refused: the words say why.
+    Refused(String),
+    /// It would pass a soft limit: it waits for the person (THR-114).
+    AtLimit(Guidance),
 }
 
 /// Answers the start with the ID of the child when the runner started its program.
@@ -197,21 +224,4 @@ async fn answer_started(
         _ => Err("The start did not answer.".to_owned()),
     };
     let _ = answer.send(result);
-}
-
-#[cfg(test)]
-mod tests {
-    use super::over_limits;
-    use agent_threads::control::Limits;
-
-    #[test]
-    fn thr_114_a_child_past_the_depth_or_the_children_of_one_thread_is_refused() {
-        let limits = Limits::FIRST;
-        assert!(over_limits(limits, 3, 4).is_ok());
-        assert!(over_limits(limits, 4, 0).is_err(), "depth 3 is the most");
-        assert!(
-            over_limits(limits, 1, 5).is_err(),
-            "5 children are the most"
-        );
-    }
 }

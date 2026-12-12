@@ -2,7 +2,7 @@
 //! posted in its envelope, goes to the program of its thread at most once, as the next turn of
 //! that thread and never as an interrupt, and waits for the person at the rate of its tree.
 
-use agent_threads::control::{Action, Change, Outcome, Refusal, RunState};
+use agent_threads::control::{Action, Change, Guidance, Outcome, Refusal, RunState};
 use agent_threads::drive::{DriveEvent, Mode};
 use agent_threads::tree::{Delivery, Envelope, Letter, LetterKind, Route, Target, route};
 use serde_json::json;
@@ -27,8 +27,20 @@ impl Runner {
         if to == actor || !forest.same_tree(actor, to) {
             return Err(OUTSIDE.to_owned());
         }
+        if kind == LetterKind::Report {
+            return Err("A report goes to your parent by itself at the end of each of your turns: end your last message with the form of your brief.".to_owned());
+        }
         let root = forest.root(actor);
-        let turn = self.tree.turns.get(&actor).copied().unwrap_or_default() + 1;
+        // The turn that runs now: one more than the turns that ended, whose count the record
+        // keeps across a restart (TH84).
+        let turn = self
+            .tree
+            .saved
+            .turns
+            .get(&actor)
+            .copied()
+            .unwrap_or_default()
+            + 1;
         let now = chrono::Utc::now();
         let mut letter = Letter {
             id: Uuid::now_v7(),
@@ -41,7 +53,7 @@ impl Runner {
             letter.state = Delivery::Held;
             letter.why = Some(held);
         } else if let Err(over) = self.tree.rates.letter(root, (actor, to), now) {
-            self.hold_tree(root, &over.to_string());
+            self.hold_tree(root, &over.to_string(), None);
             letter.state = Delivery::Held;
             letter.why = Some(over.to_string());
         }
@@ -65,24 +77,31 @@ impl Runner {
     }
 
     /// The tree of `root` waits for the person: its root says why, and its root goes to "Needs
-    /// you" in the list (THR-066, THR-110).
-    pub(super) fn hold_tree(&mut self, root: Uuid, why: &str) {
+    /// you" in the list (THR-066, THR-110). At a soft limit, `limit` names it (THR-114).
+    pub(super) fn hold_tree(&mut self, root: Uuid, why: &str, limit: Option<Guidance>) {
         let Some(thread) = self.threads.get_mut(&root) else {
             return;
         };
-        if thread.row.tree_held.is_some() {
+        let named = limit.is_some() && thread.row.tree_limit.is_none();
+        if thread.row.tree_held.is_some() && !named {
             return;
         }
-        thread.row.tree_held = Some(why.to_owned());
+        if thread.row.tree_held.is_none() {
+            thread.row.tree_held = Some(why.to_owned());
+        }
+        thread.row.tree_limit = thread.row.tree_limit.or(limit);
         let change = Change::State {
             state: thread.row.state,
             row: Box::new(thread.row.clone()),
         };
         self.publish(root, change);
+        let answer = if limit.is_some() {
+            "Answer with `anima agents tree raise <thread>` or `anima agents tree keep <thread>`."
+        } else {
+            "Let it go on with `anima agents tree release <thread>`."
+        };
         let event = DriveEvent::Notice {
-            text: format!(
-                "The agents of this tree wait for you: {why}. Let it go on with `anima agents tree release <thread>`."
-            ),
+            text: format!("The agents of this tree wait for you: {why} {answer}"),
         };
         self.publish(root, Change::Said { event });
         self.note_from(
@@ -131,7 +150,7 @@ impl Runner {
 
     async fn deliver_letter(&mut self, letter: Uuid, (to, root): (Uuid, Uuid)) {
         if let Err(over) = self.tree.rates.turn(root, chrono::Utc::now()) {
-            self.hold_tree(root, &over.to_string());
+            self.hold_tree(root, &over.to_string(), None);
             return;
         }
         let Some(envelope) = self.tree.mail.take(letter) else {
@@ -175,6 +194,7 @@ impl Runner {
             };
         };
         row.tree_held = None;
+        row.tree_limit = None;
         let change = Change::State {
             state: row.state,
             row: Box::new(row.clone()),
@@ -192,6 +212,11 @@ impl Runner {
             .collect();
         self.tree.mail.release(&running);
         self.note(Kind::Answer, Some(root), "the person let the tree go on");
+        // A start that waits at a soft limit keeps its question: only an answer ends it.
+        if let Some(limit) = self.waiting_in(root) {
+            let words = super::limits::limit_words(self.limits, limit);
+            self.hold_tree(root, &words, Some(limit));
+        }
         self.save();
         Outcome::Ok
     }

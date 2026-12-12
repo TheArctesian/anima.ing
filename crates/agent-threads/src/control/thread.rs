@@ -62,6 +62,10 @@ pub struct ThreadRow {
     /// only, and cleared only by the person.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tree_held: Option<String>,
+    /// The soft limit at which the tree of this root waits for the answer of the person
+    /// (THR-114); set with `tree_held`, on the root only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree_limit: Option<super::Guidance>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub side_chat_capable: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

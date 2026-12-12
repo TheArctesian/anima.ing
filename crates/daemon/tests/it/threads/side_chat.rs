@@ -12,7 +12,9 @@ use super::runner::{CLAUDE, Client, Kit, change};
 
 mod refusals;
 mod scope;
+mod tree_limits;
 mod tree_messages;
+mod tree_reports;
 mod tree_tools;
 mod usage;
 
@@ -66,6 +68,12 @@ while (my $line = <STDIN>) {
             my $input = $session eq $parent ? $count * 100 : 9000;
             note('thread/tokenUsage/updated', {threadId => $for, turnId => $turn,
                 tokenUsage => {total => {inputTokens => $input, outputTokens => 12}}});
+        }
+        if (-f 'say-report') {
+            open my $said, '<', 'say-report' or die $!;
+            my $text = do { local $/; <$said> };
+            close $said or die $!;
+            note('item/completed', {threadId => $session, turnId => $turn, item => {type => 'agentMessage', id => "said-$turn", text => $text}});
         }
         note('turn/completed', {threadId => $session, turn => {id => $turn, status => 'completed'}});
     } elsif ($method eq 'config/read') {

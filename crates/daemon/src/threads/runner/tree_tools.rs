@@ -2,18 +2,24 @@
 //! program of each local thread that it started, bound to that thread by its credential. A call
 //! can name only a thread of its own tree; a stop, only a thread below it.
 
+mod checks;
 mod children;
 mod letters;
+mod limits;
 mod reads;
+mod reports;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::Path;
 
 use agent_threads::control::{Action, Outcome, Refusal, RunState, ThreadRow};
 use agent_threads::drive::Program;
-use agent_threads::tree::{Forest, Mailbox, Rates, TreeCall};
+use agent_threads::tree::{DoneCheck, Forest, Mailbox, Rates, TreeCall};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use super::{
@@ -27,29 +33,98 @@ use super::{
 /// What the log of the runner names as the source of a call of a tool of a tree (THR-044).
 const SOURCE: &str = "tool of a tree";
 
+pub(super) use reports::Checked;
+pub use reports::DueReport;
+
+/// The most reports whose checks run at one time, one for each child: the room of the channel
+/// of their ends.
+const CHECKS_AT_ONCE: usize = 16;
+
+/// What the record keeps of the trees besides their letters (TH83, TH84).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Saved {
+    /// The starts of agents that wait for the person at a soft limit (THR-114).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting: Vec<limits::WaitingStart>,
+    /// The turns that ended of each thread: kept, so that a report after a restart never takes
+    /// the number of a turn before it (TH84).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub turns: BTreeMap<Uuid, u64>,
+    /// The checks of "done" that the brief of each child names (THR-202).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub done: BTreeMap<Uuid, Vec<DoneCheck>>,
+    /// The reports that wait for their checks, oldest first.
+    #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
+    pub due: VecDeque<DueReport>,
+    /// When the person last approved the work of each child.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub approved: BTreeMap<Uuid, DateTime<Utc>>,
+    /// When each child last made a report.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reported: BTreeMap<Uuid, DateTime<Utc>>,
+}
+
+impl Saved {
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self == &Self::default()
+    }
+
+    /// This record with each entry of a thread that the runner no longer keeps let go.
+    #[must_use]
+    pub(super) fn of_known(&self, known: &BTreeSet<Uuid>) -> Self {
+        let mut kept = self.clone();
+        kept.waiting.retain(|start| known.contains(&start.parent));
+        kept.turns.retain(|id, _| known.contains(id));
+        kept.done.retain(|id, _| known.contains(id));
+        kept.due.retain(|due| known.contains(&due.child));
+        kept.approved.retain(|id, _| known.contains(id));
+        kept.reported.retain(|id, _| known.contains(id));
+        kept
+    }
+}
+
 /// The state of the trees of the runner: the broker of the credentials, the letters between
-/// threads and the rate of each tree.
-#[derive(Default)]
+/// threads, the rate of each tree, what the record keeps of them, and the checks of reports
+/// that run. The tasks of the checks end with the runner.
 pub(super) struct Tree {
     pub broker: Option<thread_mcp::Broker>,
     pub mail: Mailbox,
     rates: Rates,
-    /// The turns that ended of each thread since the runner started, for the envelope.
-    turns: BTreeMap<Uuid, u64>,
+    saved: Saved,
+    /// The children whose report is being checked now.
+    checking: BTreeSet<Uuid>,
+    checked: mpsc::Sender<Checked>,
+    /// The ends of the checks of reports, for the loop of the runner.
+    pub checks_done: mpsc::Receiver<Checked>,
+    tasks: tokio::task::JoinSet<()>,
 }
 
 impl Tree {
-    /// The trees of a record: its letters; the rate starts again.
-    pub(super) fn restored(mail: Mailbox) -> Self {
+    /// The trees of a record: its letters and what it keeps; the rate starts again.
+    pub(super) fn restored(mail: Mailbox, saved: Saved) -> Self {
+        let (checked, checks_done) = mpsc::channel(CHECKS_AT_ONCE);
         Self {
+            broker: None,
             mail,
-            ..Self::default()
+            rates: Rates::default(),
+            saved,
+            checking: BTreeSet::new(),
+            checked,
+            checks_done,
+            tasks: tokio::task::JoinSet::new(),
         }
     }
 
-    /// A turn of `thread` ended.
-    pub(super) fn turn_ended(&mut self, thread: Uuid) {
-        *self.turns.entry(thread).or_default() += 1;
+    /// What the record keeps of the trees of the threads in `known`.
+    pub(super) fn saved(&self, known: &BTreeSet<Uuid>) -> Saved {
+        self.saved.of_known(known)
+    }
+}
+
+impl Default for Tree {
+    fn default() -> Self {
+        Self::restored(Mailbox::default(), Saved::default())
     }
 }
 
@@ -150,17 +225,27 @@ impl Runner {
         }
     }
 
+    /// Keeps the checks of "done" of the brief of the new child `id` (THR-202).
+    pub(super) fn tree_start_kept(&mut self, id: Uuid, tree: &super::start::TreeStart) {
+        if !tree.done.is_empty() {
+            self.tree.saved.done.insert(id, tree.done.clone());
+        }
+    }
+
     pub(super) fn revoke_tree_mcp(&mut self, id: Uuid) {
         if let Some(broker) = &mut self.tree.broker {
             broker.revoke(id);
         }
     }
 
-    /// A call of the person on a tree: its letters, or the end of its hold.
-    pub(super) fn tree_call(&mut self, action: &Action) -> Outcome {
+    /// A call of the person on a tree: its letters, the end of its hold, the answer at a soft
+    /// limit, or the approval of the work of a child.
+    pub(super) async fn tree_call(&mut self, action: &Action) -> Outcome {
         match action {
             Action::Letters { thread } => self.letters_of(*thread),
             Action::ReleaseTree { thread } => self.release_call(*thread),
+            Action::AnswerLimit { thread, raise } => self.answer_limit(*thread, *raise).await,
+            Action::ApproveDone { thread } => self.approve_done(*thread),
             _ => Outcome::Refused {
                 why: Refusal::BadValue,
             },

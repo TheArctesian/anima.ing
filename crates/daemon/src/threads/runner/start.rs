@@ -208,6 +208,14 @@ impl Runner {
         u32::try_from(count).unwrap_or(u32::MAX)
     }
 
+    /// The threads that count against the soft limit of threads at one time: the running ones
+    /// and the starts that wait for an answer (THR-114).
+    pub(super) fn counted(&self) -> u32 {
+        let asking = self.asks.open.len() + self.asks.making.len();
+        self.running()
+            .saturating_add(u32::try_from(asking).unwrap_or(u32::MAX))
+    }
+
     /// Whether a new thread may start now: a holder that fits (THR-113), and fewer than the soft
     /// limit of running threads with the `asking` starts that wait for an answer (THR-114).
     pub(super) fn may_start(&self, asking: u32) -> Result<(), Refusal> {
@@ -269,6 +277,7 @@ impl Runner {
         let codex = self.codex_for_start(&row, &new, &path);
         self.silence.started(id, new.program, path);
         self.threads.insert(id, thread_for_start(&new, row, codex));
+        self.tree_start_kept(id, &new.tree);
         // The hold of the Git engine counts the roots of this thread before its agent starts,
         // and no root of its sandbox is shared with a different running thread (THR-050).
         self.rights_now();

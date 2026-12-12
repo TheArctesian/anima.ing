@@ -101,7 +101,7 @@ async fn daemon(args: Vec<String>) -> ExitCode {
     };
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
-        Command::Threads => threads(home.dir().to_owned()).await,
+        Command::Threads => Box::pin(threads(home.dir().to_owned())).await,
         #[cfg(target_os = "linux")]
         Command::WorkspaceAuthCodex | Command::WorkspaceAuthClaude | Command::SourceArtifact => {
             ExitCode::FAILURE

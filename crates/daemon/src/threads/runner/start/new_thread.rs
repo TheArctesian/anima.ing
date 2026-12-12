@@ -73,6 +73,8 @@ pub(in crate::threads::runner) struct TreeStart {
     /// The file of the MCP server of the tree of a Claude Code thread; the runner sets it just
     /// before the start.
     pub mcp_config: Option<PathBuf>,
+    /// The checks of "done" that the brief of the child names (THR-202).
+    pub done: Vec<agent_threads::tree::DoneCheck>,
 }
 
 /// The worktree of a new thread.
@@ -188,6 +190,7 @@ impl Runner {
             lineage: new.side_chat.as_ref().map(|side| side.lineage.clone()),
             parent: new.tree.parent,
             tree_held: None,
+            tree_limit: None,
             side_chat_capable: new.side_chat_capable,
             local_terminal_capable: new.managed_id.is_none()
                 && new.side_chat.is_none()

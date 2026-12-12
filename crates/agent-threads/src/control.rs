@@ -23,7 +23,7 @@ pub mod terminal;
 mod thread;
 pub mod workflow;
 mod workspace;
-pub use limits::{Limits, OVER_LIMIT};
+pub use limits::{Guidance, Limits, OVER_LIMIT};
 pub use listing::{BadChange, BadTitle, Listing, ListingChange, MAX_TITLE};
 pub use outcome::Outcome;
 pub use programs::{
@@ -325,6 +325,18 @@ pub enum Action {
     /// The person lets the tree of `thread` go on after its limit of letters or turns held it
     /// (THR-110): its held letters are queued again.
     ReleaseTree {
+        thread: Uuid,
+    },
+    /// The answer of the person to the question at a soft limit of the tree of `thread`
+    /// (THR-114): a yes raises the limits one step and starts each start that waited and now
+    /// fits; a no keeps the limits and drops the starts that waited.
+    AnswerLimit {
+        thread: Uuid,
+        raise: bool,
+    },
+    /// The person approves the work of the child `thread`: the check "a person approved" of its
+    /// next report passes (THR-202).
+    ApproveDone {
         thread: Uuid,
     },
     /// The version of the daemon of the runner (HMD-055). A runner from before this call closes
