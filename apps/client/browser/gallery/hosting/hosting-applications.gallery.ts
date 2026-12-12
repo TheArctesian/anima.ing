@@ -23,7 +23,9 @@ function containers() {
   }));
 }
 
-async function injectInventory(page: Page, withAdoptedProject = false): Promise<void> {
+interface AdoptedFixture { stopped: boolean }
+
+async function injectInventory(page: Page, adopted?: AdoptedFixture): Promise<void> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
@@ -41,7 +43,7 @@ async function injectInventory(page: Page, withAdoptedProject = false): Promise<
         break;
       case 'Containers':
         await route.fulfill({ json: device === inventory.readable.id
-          ? { data: { containers: withAdoptedProject ? adoptedInventory() : containers() } }
+          ? { data: { containers: adopted === undefined ? containers() : adoptedInventory(adopted) } }
           : { data: null, errors: [{ message: refusal, extensions: { code: 'CONFLICT' } }] },
         });
         break;
@@ -60,15 +62,16 @@ async function injectInventory(page: Page, withAdoptedProject = false): Promise<
   });
 }
 
-function adoptedInventory() {
+function adoptedInventory({ stopped }: AdoptedFixture) {
   const rows = containers();
   const seed = rows[0];
   if (seed === undefined) throw new Error('The synthetic inventory needs a template row.');
   return [...rows, { ...seed, id: 'e'.repeat(64), name: 'paper-web', managedApplicationId: null,
-    composeProject: 'paper', composeProjectState: 'RUNNING', composeAdopted: true }];
+    composeProject: 'paper', state: stopped ? 'EXITED' : 'RUNNING', composeProjectState: stopped ? 'STOPPED' : 'RUNNING',
+    health: stopped ? 'NONE' : 'HEALTHY', composeAdopted: true }];
 }
 
-async function scriptAdoptedAction(page: Page): Promise<{ reads: string[]; queues: unknown[] }> {
+async function scriptAdoptedAction(page: Page, adopted: AdoptedFixture): Promise<{ reads: string[]; queues: unknown[] }> {
   const reads: string[] = [];
   const queues: unknown[] = [];
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
@@ -81,6 +84,7 @@ async function scriptAdoptedAction(page: Page): Promise<{ reads: string[]; queue
       const id = request.variables.id;
       expect(id).toBe(adoptedReceipt.id);
       reads.push(id ?? '');
+      adopted.stopped = reads.length > 1;
       const json = reads.length === 1
         ? { data: null, errors: [{ message: 'This receipt cannot be read yet.', extensions: { code: 'UNAVAILABLE' } }] }
         : { data: { adoptedApply: { ...adoptedReceipt, state: 'done', health: 'not_waited' } } };
@@ -160,11 +164,13 @@ for (const mode of cases) {
       for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
     }, storedSettings(mode));
     await installDesktopShell(page.context(), EVERY_STATE);
-    await injectInventory(page, true);
-    const { reads, queues } = await scriptAdoptedAction(page);
+    const adopted = { stopped: false };
+    await injectInventory(page, adopted);
+    const { reads, queues } = await scriptAdoptedAction(page, adopted);
     await page.goto(`${HUB_ORIGIN}/hosting`);
 
-    await page.locator('tr[data-selection-id="project:paper"]').getByRole('button', { name: 'paper', exact: true }).press('Enter');
+    const paper = page.locator('tr[data-selection-id="project:paper"]');
+    await paper.getByRole('button', { name: 'paper', exact: true }).press('Enter');
     const detail = page.locator('div.adopted').filter({ has: page.getByRole('group', { name: 'Actions for paper' }) });
     await expect(detail.getByText('Adopted at the machine')).toBeVisible();
     await detail.getByRole('button', { name: 'Stop', exact: true }).press('Enter');
@@ -174,12 +180,14 @@ for (const mode of cases) {
     await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(ADOPTED_FOLDER, { recursive: true });
-    await detail.scrollIntoViewIfNeeded();
+    await detail.evaluate((panel) => { panel.scrollIntoView({ block: 'center' }); });
     await page.screenshot({ animations: 'disabled', path: `${ADOPTED_FOLDER}${mode.folder}-retry.png` });
 
     await detail.getByRole('button', { name: 'Read status again', exact: true }).press('Enter');
     await expect(detail.getByRole('status')).toHaveText('Stopped. Anima did not wait for its health.');
     await expect(detail.getByRole('status')).toBeFocused();
+    await expect(paper.getByText('Stopped', { exact: true })).toBeVisible();
+    await detail.evaluate((panel) => { panel.scrollIntoView({ block: 'center' }); });
     expect(reads).toEqual([adoptedReceipt.id, adoptedReceipt.id]);
     expect(queues).toEqual([{ deviceId: inventory.readable.id, project: 'paper', action: 'STOP', pull: false }]);
     await page.screenshot({ animations: 'disabled', path: `${ADOPTED_FOLDER}${mode.folder}-result.png` });
