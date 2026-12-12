@@ -14,7 +14,7 @@ use crate::{
     ids::DeviceId,
     routing::{HttpPost, RawPage},
     work::jobs::{
-        FollowService,
+        FollowRegistry,
         follow::{End, Read, Receipt, ReceiptState, Scope, Started, ring::Gap},
     },
 };
@@ -152,7 +152,7 @@ pub(super) async fn stop(ctx: &Context<'_>, id: ID) -> Result<Option<ContainerFo
         .map(metadata))
 }
 
-fn authorized<'a>(ctx: &Context<'a>) -> Result<(&'a FollowService, Scope)> {
+fn authorized<'a>(ctx: &Context<'a>) -> Result<(&'a FollowRegistry, Scope)> {
     let identity = person_only(ctx)?;
     let operator = identity
         .operator()
@@ -166,7 +166,7 @@ fn authorized<'a>(ctx: &Context<'a>) -> Result<(&'a FollowService, Scope)> {
         return Err(forbidden());
     }
     ctx.insert_http_header("cache-control", "private, no-store");
-    let service = ctx.data_opt::<FollowService>().ok_or_else(unavailable)?;
+    let service = ctx.data_opt::<FollowRegistry>().ok_or_else(unavailable)?;
     Ok((
         service,
         Scope(identity.hosting_requester(), operator.clone()),

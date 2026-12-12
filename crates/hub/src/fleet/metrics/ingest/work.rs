@@ -161,7 +161,7 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
     #[cfg(not(unix))]
     let private_output = false;
     let policy = request.extensions().get::<jobs::ModelPolicy>().copied();
-    let follow = request.extensions().get::<jobs::FollowService>().cloned();
+    let follow = request.extensions().get::<jobs::FollowRegistry>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
         served!(
@@ -184,7 +184,7 @@ async fn report(State(state): State<DaemonState>, request: Request) -> Response 
     #[cfg(not(unix))]
     let artifacts = None;
     let note = request.extensions().get::<jobs::ReportNote>().copied();
-    let follow = request.extensions().get::<jobs::FollowService>().cloned();
+    let follow = request.extensions().get::<jobs::FollowRegistry>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
         served!(
@@ -243,7 +243,7 @@ async fn claimed(
         ClientAddr,
         bool,
         Option<jobs::ModelPolicy>,
-        Option<jobs::FollowService>,
+        Option<jobs::FollowRegistry>,
     ),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {

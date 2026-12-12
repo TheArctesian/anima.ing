@@ -46,7 +46,7 @@ pub(crate) trait EnrollmentCheck: Send + Sync {
 }
 
 #[derive(Clone)]
-pub(crate) struct FollowService(Arc<Shared>);
+pub(crate) struct FollowRegistry(Arc<Shared>);
 
 struct Shared {
     db: PgPool,
@@ -74,7 +74,7 @@ pub(in crate::work::jobs) enum Error {
     Audit(#[from] events::Error),
 }
 
-impl FollowService {
+impl FollowRegistry {
     pub(crate) fn new(
         (db, clock): (PgPool, Arc<dyn Clock>),
         enrollments: Arc<dyn EnrollmentCheck>,

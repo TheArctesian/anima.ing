@@ -15,7 +15,7 @@ use crate::{
 };
 
 use super::super::{End, Holder};
-use super::{Enrollment, Error, FollowService, Shared, store};
+use super::{Enrollment, Error, FollowRegistry, Shared, store};
 
 pub(crate) enum FollowAnswer {
     Accepted(Accepted),
@@ -24,7 +24,7 @@ pub(crate) enum FollowAnswer {
     Malformed,
 }
 
-impl FollowService {
+impl FollowRegistry {
     pub(crate) async fn has_receipt(
         &self,
         id: Uuid,

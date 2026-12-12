@@ -9,7 +9,7 @@ mod device_work;
 mod enqueue;
 mod follow;
 pub(crate) use follow::{
-    Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowService,
+    Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowRegistry,
 };
 pub mod graphql;
 mod hosting;

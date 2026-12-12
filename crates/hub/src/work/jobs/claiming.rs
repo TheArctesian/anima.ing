@@ -41,7 +41,7 @@ pub(crate) struct Dispatch {
     pub thread_at: Option<DateTime<Utc>>,
     pub threads_on: bool,
     pub model_policy: Option<super::ModelPolicy>,
-    pub follow: Option<(super::FollowService, daemon_core::device_key::KeyId, bool)>,
+    pub follow: Option<(super::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
     pub confirmed_device: bool,
 }
 

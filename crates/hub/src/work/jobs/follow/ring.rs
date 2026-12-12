@@ -9,14 +9,14 @@ const PAGE_ENTRIES: usize = 200;
 const PAGE_BYTES: usize = 64 * 1024;
 
 pub(super) struct Ring {
-    items: VecDeque<Item>,
+    items: VecDeque<LogMark>,
     bytes: usize,
     next: u64,
     next_source: u64,
     last: Option<(u64, [u8; 32])>,
 }
 
-enum Item {
+enum LogMark {
     Line { text: Zeroizing<String>, cut: bool },
     SourceGap,
 }
@@ -69,17 +69,17 @@ impl Ring {
             }
             self.next_source += entries.len() as u64;
             for line in entries {
-                self.append(Item::line(line));
+                self.append(LogMark::line(line));
             }
         } else if let Some(gap) = chunk.source_gap {
             self.next_source = gap.next_sequence;
-            self.append(Item::SourceGap);
+            self.append(LogMark::SourceGap);
         }
         self.last = Some((first, identity));
         Some(self.next_source)
     }
 
-    fn append(&mut self, item: Item) {
+    fn append(&mut self, item: LogMark) {
         self.bytes += item.bytes();
         self.items.push_back(item);
         self.next += 1;
@@ -102,7 +102,7 @@ impl Ring {
         let mut bytes = 0;
         for item in self.items.iter().skip((page.next - oldest) as usize) {
             match item {
-                Item::Line { text, cut } => {
+                LogMark::Line { text, cut } => {
                     if page.entries.len() == PAGE_ENTRIES || bytes + item.bytes() > PAGE_BYTES {
                         break;
                     }
@@ -113,7 +113,7 @@ impl Ring {
                     });
                     bytes += item.bytes();
                 }
-                Item::SourceGap => {
+                LogMark::SourceGap => {
                     if page.gap.is_some() || !page.entries.is_empty() {
                         break;
                     }
@@ -126,7 +126,7 @@ impl Ring {
     }
 }
 
-impl Item {
+impl LogMark {
     fn line(line: Line) -> Self {
         let mut text = Zeroizing::new(line.text);
         text.retain(|ch| !crate::text::is_invisible(ch));

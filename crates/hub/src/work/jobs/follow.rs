@@ -2,13 +2,13 @@
 
 mod active;
 mod cursor;
+mod registry;
 pub(super) mod ring;
-mod service;
 
-pub(crate) use service::{
-    Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowService,
+pub(crate) use registry::{
+    Enrollment, EnrollmentCheck, EnrollmentResult, FollowAnswer, FollowRegistry,
 };
-pub(super) use service::{ReceiptState, Scope, Started};
+pub(super) use registry::{ReceiptState, Scope, Started};
 
 use std::{
     collections::{HashMap, VecDeque},

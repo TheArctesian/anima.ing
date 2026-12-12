@@ -170,7 +170,7 @@ async fn h92_signed_follow_keeps_raw_bytes_in_the_exact_operator_post(pool: PgPo
     assert!(!generic[0].contains(page["nextCursor"].as_str().unwrap()));
     let generic_job = hub
         .operate(
-            "query($id: ID!) { job(id:$id) { id } }",
+            "query($id: ID!) { job(id:$id) { job { id } log } }",
             json!({ "id": follow_id }),
         )
         .await;

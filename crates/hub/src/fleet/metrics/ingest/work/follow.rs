@@ -15,7 +15,7 @@ use uuid::Uuid;
 
 use crate::{
     fleet::events::ClientAddr,
-    work::jobs::{FollowAnswer, FollowService},
+    work::jobs::{FollowAnswer, FollowRegistry},
 };
 
 use super::{DaemonState, Stop, failed, refusals, remote_threads::Holder};
@@ -89,7 +89,7 @@ pub(super) async fn receive(
     state: &DaemonState,
     holder: &Holder,
     (ordinary, private): (&Value, PrivateReport),
-    (service, signer, client): (Option<FollowService>, Option<&KeyId>, ClientAddr),
+    (service, signer, client): (Option<FollowRegistry>, Option<&KeyId>, ClientAddr),
 ) -> Result<Option<Response>, Stop> {
     let refused = |code| Stop::Refused(code, Some(holder.device));
     if matches!(private, PrivateReport::Malformed) {

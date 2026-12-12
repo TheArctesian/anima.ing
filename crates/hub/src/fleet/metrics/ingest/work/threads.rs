@@ -55,7 +55,7 @@ pub(super) async fn claim(
     holder: Holder,
     (body, name): (Value, &str),
     request: (ClientAddr, bool, Option<jobs::ModelPolicy>),
-    follow: Option<(jobs::FollowService, daemon_core::device_key::KeyId, bool)>,
+    follow: Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
 ) -> Response {
     issue(state, holder, (body, name), request, follow)
         .await
@@ -67,7 +67,7 @@ async fn issue(
     holder: Holder,
     (body, name): (Value, &str),
     (client, private_output, policy): (ClientAddr, bool, Option<jobs::ModelPolicy>),
-    mut follow: Option<(jobs::FollowService, daemon_core::device_key::KeyId, bool)>,
+    mut follow: Option<(jobs::FollowRegistry, daemon_core::device_key::KeyId, bool)>,
 ) -> Result<Response, Error> {
     let mut base: Claim = parse(body.clone())?;
     let offer: ThreadOffer = parse(body)?;

@@ -122,7 +122,7 @@ fn all_routes_with_devices(
     let beside = beside_graphql(&dependencies, &origin, devices);
     // The exact reviewed H92 implementation currently runs only in disposable test builds.
     let disposable = cfg!(feature = "test-support").then(|| {
-        let service = work::jobs::FollowService::new(
+        let service = work::jobs::FollowRegistry::new(
             (dependencies.pool.clone(), dependencies.clock.clone()),
             Arc::new(fleet::metrics::FollowEnrollments::default()),
         );

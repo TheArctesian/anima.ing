@@ -9,7 +9,7 @@ use crate::{
 };
 
 use super::super::{ABSOLUTE, End, Read, Receipt};
-use super::{Error, FollowService, Shared, store};
+use super::{Error, FollowRegistry, Shared, store};
 
 pub(in crate::work::jobs) struct Scope(
     pub(in crate::work::jobs) TokenId,
@@ -27,7 +27,7 @@ pub(in crate::work::jobs) struct ReceiptState {
     pub(in crate::work::jobs) state: Read,
 }
 
-impl FollowService {
+impl FollowRegistry {
     pub(in crate::work::jobs) async fn start(
         &self,
         scope: Scope,

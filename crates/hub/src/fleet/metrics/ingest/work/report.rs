@@ -30,7 +30,7 @@ pub(super) async fn reported(
         ClientAddr,
         Option<ArtifactStore>,
         Option<jobs::ReportNote>,
-        Option<jobs::FollowService>,
+        Option<jobs::FollowRegistry>,
     ),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {

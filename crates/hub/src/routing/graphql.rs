@@ -173,7 +173,7 @@ async fn graphql(
     if let Some(client) = fleet::access::client_addr(&extensions) {
         request = request.data(client);
     }
-    if let Some(service) = extensions.get::<crate::work::jobs::FollowService>() {
+    if let Some(service) = extensions.get::<crate::work::jobs::FollowRegistry>() {
         request = request.data(service.clone());
     }
     // For a sign-in, which has no identity yet to carry it (LOG-016).
