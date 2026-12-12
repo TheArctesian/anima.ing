@@ -6,6 +6,7 @@ mod capabilities;
 mod change;
 mod compose_file;
 mod compute_policy;
+mod container_summary;
 mod containers;
 mod daemon;
 mod metrics;
@@ -37,7 +38,9 @@ pub enum DeviceTool {
     AgentUsage,
     AgentSessions,
     ContainerList,
+    ContainerInspect,
     ContainerStorage,
+    ContainerVolume,
     ContainerNetworks,
     ContainerUpdates,
     ContainerAction,
@@ -69,7 +72,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 40] = [
+    pub const ALL: [Self; 42] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -80,7 +83,9 @@ impl DeviceTool {
         Self::AgentUsage,
         Self::AgentSessions,
         Self::ContainerList,
+        Self::ContainerInspect,
         Self::ContainerStorage,
+        Self::ContainerVolume,
         Self::ContainerNetworks,
         Self::ContainerUpdates,
         Self::ContainerAction,
@@ -116,6 +121,7 @@ impl DeviceTool {
     pub fn definition(self) -> Definition {
         match self {
             Self::OsUpdate => os_update::definition(),
+            Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
             Self::CapabilityList => capabilities::definition(),
             Self::ComputePolicyList | Self::ComputePolicySet => compute_policy::definition_of(self),
@@ -127,6 +133,7 @@ impl DeviceTool {
             Self::AgentSessions => agent_sessions::definition(),
             Self::ContainerList
             | Self::ContainerStorage
+            | Self::ContainerVolume
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
@@ -155,6 +162,7 @@ impl DeviceTool {
     /// [`ToolError`] for wrong arguments or the hub's refusal.
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
+            Self::ContainerInspect => container_summary::read(hub, arguments).await,
             Self::OsUpdate => os_update::call(hub, arguments).await,
             Self::FleetOverview => read::overview(hub).await,
             Self::Search => read::search(hub, arguments).await,
@@ -181,6 +189,7 @@ impl DeviceTool {
         match self {
             Self::ContainerList
             | Self::ContainerStorage
+            | Self::ContainerVolume
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction

@@ -1623,6 +1623,13 @@ type ContainerVolume {
   "How many containers use the volume, as Docker counts them; null when Docker gives no number."
   containerCount: Int
   containers: [String!]!
+  "Identified consumers from the same read; possibly incomplete."
+  observedConsumers: [ContainerVolumeConsumer!]!
+}
+
+type ContainerVolumeConsumer {
+  containerId: String!
+  name: String!
 }
 
 "The space of one type of thing that Docker keeps on a device, and what a clean-up can free (HOST-020)."

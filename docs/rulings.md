@@ -8851,3 +8851,20 @@ zone. A signed-in operator confirms the exact proposal in a same-origin
 browser without a fresh TOTP. The Hub derives record guidance from its routing
 configuration. This step makes zero outbound connections and leaves DNS
 verification, public route consent and serving on their approved paths.
+## R-NEW-hostingvolumeids — Docker volume consumer identifiers from the storage read
+
+Hosting coordinating session, 2026-12-11. The programme approved this read projection
+after independent contract review for H105 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+CON-001, CMD-030, H104, H79.
+
+1. K1 adds `ContainerVolume.observedConsumers: [ContainerVolumeConsumer!]!`. Each
+   `ContainerVolumeConsumer` has `containerId: String!` and `name: String!`. The existing
+   `containerStorage(deviceId: ID!)` caller authority and the existing volume fields carry over.
+2. The full Docker ID and name come from the same fixed `docker ps -a --no-trunc` row that
+   associates the volume by exact reported mount name. An absent, abbreviated, malformed or
+   ambiguous ID contributes no identified consumer. A later name lookup gives no association.
+3. The identified consumers and Docker's nullable reference count remain separate observations.
+   Their discrepancies are visible in the clients. A zero count with no observed name means
+   Docker reported unused during the read. The storage read is sequential and confers no deletion authority.
+4. The ordinary projection exposes no path, mount destination or configuration. Existing
+   operator-authorized container Details is the separate source for protected mounts.

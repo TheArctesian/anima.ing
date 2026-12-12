@@ -1,5 +1,7 @@
 //! `anima containers storage`, `images` and `volumes` read Docker disk usage (HOST-020, H104).
 
+pub mod volume;
+
 use super::documents::{ContainerStorageRead, container_storage_read};
 use crate::devices::get::resolve;
 use crate::failure::Failure;

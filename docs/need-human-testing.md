@@ -11494,3 +11494,37 @@ registered machine without a hardware report. The steps use reads.
    display clears the previous decision and both command surfaces return an empty fit array.
 4. Switch variants, repeat the estimate in a narrow window and check that the machine and token controls fit and that the
    new result reports the selected variant. Check that the comparison leaves the Library’s Pull settings untouched.
+## HT-NEW-h79inventorysummary — Container inventory from Anima Nightly (H79)
+
+Status: Open. Related: H79 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+Use Anima Nightly with the H79 client and an isolated matching test Hub. Use a disposable
+container that is already present in Docker inventory. Give it a known image and published port.
+
+1. In Hosting open Applications and select the exact container name. Expected: the normal sidebar
+   stays available and the summary shows the observed state, health, creation time and reported port.
+2. Open Container references and compare the full container ID and device ID to the ordinary
+   inventory. Compare the summary with `containers inspect --summary` and `anima_container_inspect`.
+3. Use Back to machine. Expected: the existing Details action is still in its usual row location.
+   For a fixture key, verify a full-detail request still receives the existing refusal.
+
+Result: Open.
+
+## HT-NEW-h105volumeinventory — Volume details in Anima Nightly (H105)
+
+Status: Open. Related: H105 of [hosted-applications-plan.md](plans/hosted-applications-plan.md).
+
+Use an isolated test Hub and a matching Anima Nightly build with disposable
+synthetic fixtures for an attached named volume, an unused volume and unavailable
+consumer evidence.
+
+1. Open Hosting > Storage and follow a volume name. Repeat from the machine's
+   Volumes section. Check the machine link, driver, size and reference count.
+2. Follow the identified consumer link. Check that the inventory opens for the
+   same machine and full container ID. Repeat with a replacement container of the
+   same name in the fixture and check that the old link reports no current match.
+3. Compare the attached, reported unused and unknown results. Check that the
+   unused filter includes only an explicit zero with no observed consumer.
+4. Sign in as the operator to inspect synthetic mount details through the
+   existing container Details action. Compare the ordinary CLI and MCP volume
+   projection with the graphical volume page. Leave the fixture volumes in place.

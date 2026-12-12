@@ -544,7 +544,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 
 | Set | Read | Change |
 | --- | --- | --- |
-| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_storage`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_profiles` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
+| `devices` | `anima_fleet_overview`, `anima_devices_search`, `anima_device_get`, `anima_device_metrics`, `anima_capability_list`, `anima_compute_policy_list`, `anima_agents_usage`, `anima_agents_sessions`, `anima_container_list`, `anima_container_inspect` (H79 ordinary inventory summary), `anima_container_storage`, `anima_container_volume`, `anima_container_networks`, `anima_container_updates`, `anima_compose_check`, `anima_compose_from_run`, `anima_catalogue_list`, `anima_catalogue_show`, `anima_catalogue_profiles` | `anima_catalogue_install`, `anima_device_create`, `anima_site_create`, `anima_device_wake`, `anima_device_update` L, `anima_device_delete` L, `anima_compute_policy_set` L (R-335, task L1-5b of the compute plan: an API key sees it only when the key holds the permission `DEVICE_POLICY`; it sets no switch, so MCP-005 does not stop it), `anima_daemon_set_need` L (R-364; it takes no secret and makes no trust decision: it changes only what the device page says), `anima_screen_sharing_set_up` L (LVS-010; the daemon makes the VNC password and sends it to the hub, so the tool takes and returns no secret, MCP-004), and the read tool `anima_screen_sharing_get` (the setup and the VNC settings, never the password) |
 | `checks` | `anima_check_get` (with heartbeats and uptime) | `anima_check_create`, `anima_check_update`, `anima_check_set_paused`, `anima_check_delete` |
 | `maintenance` | `anima_maintenance_list` | `anima_maintenance_create`, `anima_maintenance_update`, `anima_maintenance_delete`, `anima_maintenance_set_active` |
 | `events` | `anima_events_search`, `anima_audit_list`, `anima_audit_verify` (R-138), `anima_settings_history` (SET-007, R-647; not built) | |
@@ -578,6 +578,12 @@ The model key (L1-9, [model-request Section 3.1](../../contracts/compute/model-r
 `anima_container_list` (read, tool set `devices`) gives the Docker containers of one device
 (HOST-001, R-149). No tool returns the log of a container: a log can hold a secret (MCP-004), so
 `containerLog` is closed to every API key and only `anima containers logs` reads it.
+`anima containers volume <device> <volume> --json` and `anima_container_volume` (H105, read,
+`devices`) agree on the exact reported volume and its consumer IDs. The nullable `volume`
+contains Docker's reported fields plus `useState` and `consumerEvidence`. The count and
+identified consumers are reported separately when they disagree. Full container Details
+keeps its existing operator authorization for mounts.
+
 `anima_container_storage` and `anima_container_networks` (read, tool set `devices`) give the images,
 volumes, Docker disk usage and networks of one device (HOST-020, R-150). The storage tool and
 `anima containers storage <device> --json` give the original `images`, `volumes` and `usage` lists plus

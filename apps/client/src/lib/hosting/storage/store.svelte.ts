@@ -47,7 +47,7 @@ export class VolumeStore {
   async #read(id: string, generation: number): Promise<void> {
     const [storage, containers] = await Promise.all([this.calls.storage(id), this.calls.containers(id)]);
     if (generation !== this.#generation) return;
-    // Without the containers a volume names the containers that use it, not their application.
+    // Container names may supply display labels for the overview. Volume details read stable identities separately.
     const change: Partial<VolumePlace> = storage.ok
       ? { status: 'ready', volumes: storage.value.volumes, images: storage.value.images, usage: storage.value.usage, containers: containers.ok ? containers.value : [] }
       : { status: 'failed', problem: storage.error.message };
