@@ -18,7 +18,7 @@ use crate::{
         events, link, maintenance, metrics, notifications, os_updates, retention, sessions, trust,
         vpn, web_interfaces,
     },
-    work::{catalogue, containers, jobs, projects, routes},
+    work::{catalogue, containers, hosting, jobs, projects, routes},
 };
 
 #[derive(MergedObject, Default)]
@@ -77,6 +77,8 @@ struct DevicesToProjectsQuery(
 
 #[derive(MergedObject, Default)]
 struct JobsToVpnQuery(
+    hosting::graphql::Query,
+    hosting::graphql::RouteRequestQuery,
     jobs::graphql::Query,
     routes::graphql::Query,
     retention::graphql::Query,
@@ -152,6 +154,8 @@ struct ContainersToLinksMutation(
 
 #[derive(MergedObject, Default)]
 struct MaintenanceToSessionsMutation(
+    hosting::graphql::Mutation,
+    hosting::graphql::RouteRequestMutation,
     maintenance::graphql::Mutation,
     metrics::graphql::device_keys::DaemonCredentialMutation,
     TokenRevocation,
