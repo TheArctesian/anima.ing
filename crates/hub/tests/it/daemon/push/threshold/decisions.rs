@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::{Daemons, PVE_01, configured, device, push, pushing_now};
 
 mod fence;
+mod mute_episode;
 
 #[sqlx::test(
     migrator = "anima_hub::MIGRATIONS",

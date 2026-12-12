@@ -115,10 +115,11 @@ pub(super) async fn advance(
         decided.change,
         Change::Current { .. } | Change::Recover { .. } | Change::Open { notice: true }
     );
+    let opened_while_muted = matches!(decided.change, Change::Open { notice: false });
     sqlx::query(
         "UPDATE checks.threshold_rules
          SET collected_at = $2, window_end = $3, observation = $4,
-             current_notice_pending = current_notice_pending AND NOT $5,
+             current_notice_pending = $8 OR (current_notice_pending AND NOT $5),
              observed_slots = $6, minute_sums = $7
          WHERE id = $1",
     )
@@ -129,6 +130,7 @@ pub(super) async fn advance(
     .bind(consume)
     .bind(i16::from(decided.observed_slots))
     .bind(decided.minute_sums.as_slice())
+    .bind(opened_while_muted)
     .execute(conn)
     .await?;
     Ok(())
