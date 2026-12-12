@@ -1,6 +1,7 @@
 //! Bounded frame reads for the applications listener.
 use std::{
     io::{self, Read as _, Write as _},
+    net::Shutdown,
     os::unix::net::UnixStream,
     time::{Duration, Instant},
 };
@@ -142,8 +143,13 @@ pub(super) fn send_follow(
     }
     let length = u32::try_from(body.len()).map_err(|_| io::ErrorKind::InvalidData)?;
     let until = deadline.min(Instant::now() + std::time::Duration::from_millis(250));
-    send_before(stream, &length.to_be_bytes(), until, &mut current)?;
-    send_before(stream, &body, until, &mut current)
+    let result = send_before(stream, &length.to_be_bytes(), until, &mut current)
+        .and_then(|()| send_before(stream, &body, until, &mut current));
+    if result.is_err() {
+        // A partial frame cannot be followed by an End or an ordinary reply.
+        let _ = stream.shutdown(Shutdown::Both);
+    }
+    result
 }
 
 fn send_before(
@@ -192,6 +198,7 @@ mod tests {
             }),
         );
         assert_eq!(result.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+        assert!(send(&mut write, &Reply::Succeeded).is_err());
         drop(write);
         let mut body = Vec::new();
         read.read_to_end(&mut body).unwrap();
