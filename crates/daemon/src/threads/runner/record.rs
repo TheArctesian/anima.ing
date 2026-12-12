@@ -2,6 +2,8 @@
 //! the soft limits, in a file of mode 0600, so that a runner that starts again finds them and
 //! resumes only its own threads.
 
+pub(super) mod transcript;
+
 use std::io::Write as _;
 use std::path::Path;
 
@@ -164,6 +166,7 @@ impl Runner {
             let daemon = self.dir.parent().unwrap_or(&self.dir);
             let codex = super::codex::Codex::for_row(&saved.row, saved.effort, daemon);
             let mut thread = Thread::restore(saved, codex);
+            transcript::restore(&self.dir, &mut thread);
             // A thread of a record from before TH112 learns where it works; the branch is read
             // again at the end of its next turn.
             thread.row.local_terminal_capable = self
@@ -247,6 +250,7 @@ impl Runner {
         let over = stopped.len().saturating_sub(super::STOPPED_KEPT);
         for (_, id) in stopped.into_iter().take(over) {
             self.threads.remove(&id);
+            transcript::forget(&self.dir, id);
             self.terminals.close_thread(id);
             self.read_up_to.remove(&id);
             // No prompt can go to it again: its files go with it (TH111).

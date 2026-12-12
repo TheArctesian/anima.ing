@@ -61,6 +61,7 @@ enum CatalogueOverridePortProtocol {
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum, Deserialize, Serialize)]
 enum CatalogueOverrideBindScope {
+    #[graphql(name = "LOOPBACK_IPV4")]
     LoopbackIpv4,
 }
 
