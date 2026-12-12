@@ -1,8 +1,4 @@
 //! H92 through disposable PostgreSQL, a signed fake producer and the real HTTP operator route.
-#![allow(
-    clippy::large_stack_arrays,
-    reason = "the SQLx test attribute generates the disposable test allocation"
-)]
 
 mod authority;
 
@@ -105,7 +101,7 @@ fn chunk(id: &Value) -> Value {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h92_signed_follow_keeps_raw_bytes_in_the_exact_operator_post(pool: PgPool) {
@@ -195,7 +191,7 @@ async fn assert_metadata_only(hub: &Daemons, pool: &PgPool, follow_id: &Value, c
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h92_stop_and_expiry_refuse_previous_holder_chunks(pool: PgPool) {
@@ -229,7 +225,7 @@ async fn h92_stop_and_expiry_refuse_previous_holder_chunks(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h92_page_checks_expiry_after_the_last_receipt_lock(pool: PgPool) {
@@ -268,7 +264,7 @@ async fn h92_page_checks_expiry_after_the_last_receipt_lock(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../fixtures", scripts("devices"))
 )]
 async fn h92_start_expiry_while_inserting_cannot_leave_a_receipt(pool: PgPool) {

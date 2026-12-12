@@ -1,7 +1,7 @@
 use super::*;
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn h92_linked_cli_reads_its_own_ring_only_while_linked(pool: PgPool) {
@@ -44,7 +44,7 @@ async fn h92_linked_cli_reads_its_own_ring_only_while_linked(pool: PgPool) {
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn h92_reenrollment_retires_the_old_ring_and_cannot_requeue_the_request(pool: PgPool) {
@@ -75,7 +75,7 @@ async fn h92_reenrollment_retires_the_old_ring_and_cannot_requeue_the_request(po
 }
 
 #[sqlx::test(
-    migrations = "./migrations",
+    migrator = "anima_hub::MIGRATIONS",
     fixtures(path = "../../../fixtures", scripts("devices"))
 )]
 async fn h92_signed_claim_without_the_live_hold_discards_buffered_pages(pool: PgPool) {
