@@ -3,7 +3,7 @@
 
 use chrono::{DateTime, Utc};
 use compose_rules::published::{Port, Published};
-use daemon_core::wire::ApplicationApply;
+use daemon_core::wire::{ApplicationApply, CatalogueOverrideApply, WorkType};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 
@@ -50,9 +50,7 @@ pub(in crate::work::jobs) async fn add(
     let Some((services, ports)) = application_files::watch(conn, job.id).await? else {
         return Ok(());
     };
-    let parameters: ApplicationApply =
-        serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
-    let project = project(parameters.application);
+    let project = project(application(job.asked.work_type, &job.asked.parameters)?);
     for service in &services {
         checks::containers::add_container_check(conn, device, &container(&project, service))
             .await
@@ -63,6 +61,20 @@ pub(in crate::work::jobs) async fn add(
         add_entries(conn, device, entries, now).await?;
     }
     Ok(())
+}
+
+fn application(kind: WorkType, parameters: &Value) -> Result<uuid::Uuid, Error> {
+    if kind == WorkType::CatalogueOverrideApply {
+        let input: CatalogueOverrideApply =
+            serde_json::from_value(parameters.clone()).map_err(|_| Error::Unreadable)?;
+        if !input.sound() {
+            return Err(Error::Unreadable);
+        }
+        return Ok(input.application);
+    }
+    let input: ApplicationApply =
+        serde_json::from_value(parameters.clone()).map_err(|_| Error::Unreadable)?;
+    Ok(input.application)
 }
 
 async fn add_entries(

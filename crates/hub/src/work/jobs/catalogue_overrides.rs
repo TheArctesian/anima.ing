@@ -4,7 +4,7 @@ mod placement;
 mod reports;
 
 pub(in crate::work) use placement::recent_offer;
-pub(super) use placement::{capability, fit_claim, locks_file};
+pub(super) use placement::{capability, fit_claim, locks_file, still_authorized};
 pub(super) use reports::{record, replay};
 
 use chrono::{DateTime, Utc};

@@ -70,7 +70,7 @@ pub(in crate::work::hosting::catalogue_overrides) async fn bind_apply(
     conn: &mut PgConnection,
     request: Uuid,
     (probe, apply): (JobId, JobId),
-    (reviewer, now): (TokenId, DateTime<Utc>),
+    (reviewer, now, approved_until): (TokenId, DateTime<Utc>, DateTime<Utc>),
 ) -> Result<Request, sqlx::Error> {
     sqlx::query(
         "update hosting.catalogue_override_checks set consumed_at = $1
@@ -84,14 +84,15 @@ pub(in crate::work::hosting::catalogue_overrides) async fn bind_apply(
     .await?;
     sqlx::query_as(
         "update hosting.catalogue_override_requests
-          set queued_job_id = $1, approved_at = $2, approved_by = $3
-         where id = $4 and queued_job_id is null
+          set queued_job_id = $1, approved_at = $2, approved_by = $3, approved_until = $4
+         where id = $5 and queued_job_id is null
          returning id, revision, expires_at, application_id, proposal_digest, intent, projection,
                    queued_job_id, approved_by",
     )
     .bind(apply)
     .bind(now)
     .bind(reviewer)
+    .bind(approved_until)
     .bind(request)
     .fetch_one(conn)
     .await

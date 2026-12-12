@@ -14,12 +14,13 @@ create table hosting.catalogue_override_requests (
     expires_at timestamptz not null check (expires_at > created_at),
     queued_job_id uuid unique,
     approved_at timestamptz,
+    approved_until timestamptz,
     approved_by uuid,
     unique (operator_id, requester_id, idempotency_key),
     check (
-        (queued_job_id is null and approved_at is null and approved_by is null)
+        (queued_job_id is null and approved_at is null and approved_until is null and approved_by is null)
         or (queued_job_id is not null and approved_at is not null and approved_by is not null
-            and approved_at >= created_at and approved_at < expires_at)
+            and approved_at >= created_at and approved_at < approved_until and approved_until <= expires_at)
     )
 );
 

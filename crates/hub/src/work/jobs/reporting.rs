@@ -1,7 +1,9 @@
 //! A holder's report (K10 Section 7), and the end of leases that ran out and attempts too long.
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Lease, Reported, StopOrder, WorkKind, WorkReport, WorkState, WorkType};
+use daemon_core::wire::{
+    Lease, Reported, StopOrder, StopReason, WorkKind, WorkReport, WorkState, WorkType,
+};
 use sqlx::PgConnection;
 
 use super::{
@@ -91,6 +93,13 @@ pub(crate) async fn report_in(
     {
         store::append_log(conn, job.id, part.from, &trail::clean_log(&part.text)).await?;
         next.log_end = job.log_end + part.text.len() as u64;
+    }
+    if job.asked.work_type == WorkType::CatalogueOverrideApply
+        && !next.state.is_final()
+        && next.stop.is_none()
+        && !catalogue_overrides::still_authorized(conn, &job, now).await?
+    {
+        next.stop = Some(StopReason::Superseded);
     }
     if is_override
         && let Some(digest) = report_digest

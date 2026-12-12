@@ -317,7 +317,16 @@ pub fn read(
                 .ok_or(Cause::MemberUnknown)?;
             Ok(Parameters::Drain { seconds })
         }
-        Build | Runner | ContainerAction | ApplicationApply | ApplicationBack
-        | ApplicationRemove | DockerPrune | AdoptedApply | Unknown => Err(Cause::TypeUnknown),
+        Build
+        | Runner
+        | ContainerAction
+        | ApplicationApply
+        | ApplicationBack
+        | ApplicationRemove
+        | DockerPrune
+        | AdoptedApply
+        | ApplicationAdmission
+        | CatalogueOverrideApply
+        | Unknown => Err(Cause::TypeUnknown),
     }
 }

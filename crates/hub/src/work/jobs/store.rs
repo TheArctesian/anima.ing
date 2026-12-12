@@ -234,7 +234,11 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
     .bind(job.progress.map(|progress| serde_json::json!(progress)))
     .execute(&mut *conn)
     .await?;
-    if job.asked.work_type == WorkType::ApplicationApply && job.state.is_final() {
+    if matches!(
+        job.asked.work_type,
+        WorkType::ApplicationApply | WorkType::CatalogueOverrideApply
+    ) && job.state.is_final()
+    {
         application_files::clear(conn, job.id).await?;
     }
     if job.asked.work_type == WorkType::ApplicationRemove
