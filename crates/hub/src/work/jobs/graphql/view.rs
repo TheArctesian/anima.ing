@@ -13,7 +13,7 @@ use super::super::{Job, NewJob, State, reasons, store, trail};
 use crate::{api_errors::internal, ids::JobId, paging::PageEnd};
 
 #[derive(Clone, Copy, PartialEq, Eq, Enum)]
-pub(super) enum WorkJobState {
+pub(crate) enum WorkJobState {
     Queued,
     Claimed,
     Preparing,

@@ -34,7 +34,7 @@ use crate::{
         targets::AddressPolicy,
         trust, vpn, web_interfaces,
     },
-    work::{catalogue, containers, jobs, projects, routes},
+    work::{catalogue, containers, hosting, jobs, projects, routes},
 };
 
 #[derive(MergedObject, Default)]
@@ -60,6 +60,7 @@ pub struct Query(
     compute::model_key::graphql::Query,
     compute::model_address::operator::Query,
     containers::graphql::Query,
+    hosting::graphql::Query,
     credentials::graphql::Query,
     devices::graphql::Query,
     events::graphql::Query,
@@ -113,6 +114,7 @@ pub struct Mutation(
     compute::copies::graphql::Mutation,
     compute::copies::graphql::ValidationMutation,
     containers::graphql::Mutation,
+    hosting::graphql::Mutation,
     credentials::graphql::Mutation,
     devices::graphql::Mutation,
     devices::graphql::screen_sharing::ScreenSharingMutation,

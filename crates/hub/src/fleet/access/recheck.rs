@@ -11,7 +11,7 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{
-    Error, Identity, store,
+    Error, Identity, Scope, store,
     totp::{self, SecondFactor},
 };
 use crate::{
@@ -21,6 +21,7 @@ use crate::{
         credentials::Vault,
         events::{self, Bus, NewEvent, Severity, Source},
     },
+    ids::OperatorId,
 };
 
 /// How long a passed TOTP code counts for a reveal.
@@ -71,6 +72,9 @@ async fn recheck(
     };
     let token = identity.token();
     let mut tx = db.begin().await?;
+    if !lock_factor_account(&mut tx, operator.id).await? {
+        return Ok(Recheck::CodeRequired);
+    }
     let Some(account) = store::account_by_id(&mut *tx, operator.id).await? else {
         return Ok(Recheck::CodeRequired);
     };
@@ -124,6 +128,97 @@ async fn wrong(conn: &mut PgConnection, token: Uuid) -> Result<Recheck, Error> {
     }
     store::delete_token(conn, token).await?;
     Ok(Recheck::SignedOut)
+}
+
+/// Keep factor checks in the same account-then-token order as TOTP enrollment and reset.
+pub(crate) async fn lock_factor_account(
+    conn: &mut PgConnection,
+    operator: OperatorId,
+) -> Result<bool, sqlx::Error> {
+    let found: Option<OperatorId> =
+        sqlx::query_scalar("select id from access.operators where id = $1 for no key update")
+            .bind(operator)
+            .fetch_optional(conn)
+            .await?;
+    Ok(found.is_some())
+}
+
+/// Lock the actual self-hosted browser session for a Hosting review.
+pub(crate) async fn lock_hosting_browser(
+    conn: &mut PgConnection,
+    identity: &Identity,
+) -> Result<Option<DateTime<Utc>>, Error> {
+    let Some(operator) = identity
+        .operator()
+        .filter(|_| identity.is_person_in_browser() && identity.scope() == Scope::Write)
+    else {
+        return Ok(None);
+    };
+    let token = identity.token();
+    let expires = sqlx::query_scalar(
+        "select expires_at from access.api_tokens
+         where id = $1 and operator_id = $2 and kind = 'browser' and scope = 'write'
+           and expires_at is not null and idle_seconds is null
+         for update",
+    )
+    .bind(token)
+    .bind(operator.id)
+    .fetch_optional(conn)
+    .await?;
+    Ok(expires)
+}
+
+/// Claim a fresh factor after locking the browser session and sampling the current clock.
+/// The caller commits a refusal before sending it, so failed attempts still count.
+pub(crate) async fn fresh_hosting_totp(
+    conn: &mut PgConnection,
+    (vault, bus): (&Vault, &Bus),
+    identity: &Identity,
+    code: &str,
+    now: DateTime<Utc>,
+) -> Result<Recheck, Error> {
+    let Some(operator) = identity.operator() else {
+        return Ok(Recheck::CodeRequired);
+    };
+    let token = identity.token();
+    let Some(account) = store::account_by_id(&mut *conn, operator.id).await? else {
+        return Ok(Recheck::SignedOut);
+    };
+    let outcome = match totp::second_factor(vault, &account, Some(code), now) {
+        SecondFactor::Claim(step) => {
+            let sealed = account.totp_secret_enc.as_deref().unwrap_or_default();
+            if store::claim_totp_step(&mut *conn, operator.id, sealed, step).await? {
+                // A Hosting review never starts the reusable elevation used by other features.
+                sqlx::query("update access.api_tokens set totp_failures = 0 where id = $1")
+                    .bind(token)
+                    .execute(&mut *conn)
+                    .await?;
+                Recheck::Passed
+            } else {
+                wrong(&mut *conn, token).await?
+            }
+        }
+        SecondFactor::Refuse => wrong(&mut *conn, token).await?,
+        SecondFactor::NotEnrolled => Recheck::NotEnrolled,
+        SecondFactor::Unopenable(error) => return Err(Error::TotpSecret(error)),
+    };
+    if outcome == Recheck::SignedOut {
+        events::record(
+            conn,
+            bus,
+            now,
+            NewEvent {
+                severity: Severity::Warning,
+                source: Source::Access,
+                device: None,
+                message: "A browser session ended after repeated wrong Hosting approval codes."
+                    .to_owned(),
+                actor: operator.actor.kind(),
+            },
+        )
+        .await?;
+    }
+    Ok(outcome)
 }
 
 /// Claims the TOTP step of the sign-in, if any, and records on the new token that it passed a

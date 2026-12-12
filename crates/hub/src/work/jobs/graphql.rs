@@ -20,8 +20,9 @@ use crate::{
 
 pub use change::Mutation;
 pub(crate) use view::WorkJob;
+pub(crate) use view::WorkJobState;
 
-use view::{WorkJobDetail, WorkJobPage, WorkJobState};
+use view::{WorkJobDetail, WorkJobPage};
 
 #[derive(Default)]
 pub struct Query;

@@ -1,0 +1,158 @@
+use serde_json::{Value, json};
+
+use crate::kit::{Anima, fake_hub::data};
+use crate::mcp::session::{API_KEY, Desk, LOGIN_TOKEN, hub};
+
+const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
+const REQUEST: &str = "0190a000-0000-7000-8002-000000000021";
+const PREPARE: &str = "anima_hosting_request";
+const WATCH: &str = "anima_hosting_watch";
+
+fn request() -> Value {
+    json!({
+        "id": REQUEST, "action": "CATALOGUE_INSTALL", "revision": 1,
+        "expiresAt": "2026-12-12T00:00:00Z", "state": "PENDING_REVIEW",
+        "reviewPath": format!("/hosting/requests/{REQUEST}"),
+        "blocker": "OPERATOR_APPROVAL_REQUIRED",
+        "deviceId": DEVICE, "deviceName": "atlas", "entryId": "vaultwarden",
+        "entryName": "Vaultwarden", "entryVersion": "1.34.3", "recipeRevision": "b".repeat(64),
+        "needsOpenToNetwork": true, "jobId": null, "applicationId": null, "jobState": null,
+    })
+}
+
+#[tokio::test]
+async fn h65_cli_and_mcp_follow_the_same_scoped_review_and_job_receipt() {
+    let hub = hub().await;
+    let pending = request();
+    let mut finished = pending.clone();
+    finished["state"] = json!("QUEUED");
+    finished["blocker"] = Value::Null;
+    finished["jobId"] = json!("queued-job");
+    finished["jobState"] = json!("DONE");
+    hub.answer(
+        "HostingCatalogueRevision",
+        data(json!({ "catalogueEntry": { "hostingRevision": pending["recipeRevision"] } })),
+    );
+    hub.answer(
+        "HostingPrepare",
+        data(json!({ "prepareHostingRequest": pending })),
+    );
+    hub.answer("HostingStatus", data(json!({ "hostingRequest": finished })));
+
+    let anima = Anima::new().with("ANIMA_TOKEN", LOGIN_TOKEN);
+    let prepared = anima
+        .run(&[
+            "hosting",
+            "request",
+            DEVICE,
+            "vaultwarden",
+            "--hub",
+            &hub.origin,
+            "--json",
+        ])
+        .await;
+    assert_eq!(prepared.code, 0, "{prepared:?}");
+    let watched = anima
+        .run(&[
+            "hosting",
+            "watch",
+            REQUEST,
+            "--checks",
+            "2",
+            "--hub",
+            &hub.origin,
+            "--json",
+        ])
+        .await;
+    assert_eq!(watched.code, 0, "{watched:?}");
+    assert_eq!(watched.json()["terminal"], true);
+
+    let desk = Desk::new();
+    desk.save_permissions(&hub.origin, &json!({ "read": "allow", "change": "allow" }));
+    let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
+    let asked = session
+        .call(PREPARE, json!({"device": DEVICE, "entry": "vaultwarden"}))
+        .await;
+    assert_eq!(
+        asked["structuredContent"]["request"],
+        prepared.json(),
+        "{asked}"
+    );
+    let followed = session
+        .call(WATCH, json!({"id": REQUEST, "checks": 2}))
+        .await;
+    assert_eq!(followed["structuredContent"], watched.json(), "{followed}");
+    session.finish().await;
+    assert!(
+        hub.seen()
+            .iter()
+            .all(|call| call.operation != "ApproveHostingReview")
+    );
+}
+
+#[tokio::test]
+async fn h65_mcp_hides_scoped_request_tools_for_ordinary_keys() {
+    let ordinary_hub = hub().await;
+    ordinary_hub.answer("KeyPermissions", data(json!({ "keyPermissions": [] })));
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&ordinary_hub, API_KEY, &[]).await;
+    let ordinary = session.tool_names().await;
+    assert!(
+        ordinary
+            .iter()
+            .all(|name| !name.starts_with("anima_hosting_"))
+    );
+    session.finish().await;
+
+    let hub = hub().await;
+    hub.answer(
+        "KeyPermissions",
+        data(json!({ "keyPermissions": ["HOSTING_REQUEST"] })),
+    );
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let opted_in = session.tool_names().await;
+    assert!(opted_in.iter().any(|name| name == "anima_hosting_status"));
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn h65_ask_and_off_cannot_prepare_until_the_local_operator_allows_it() {
+    let hub = hub().await;
+    let pending = request();
+    hub.answer(
+        "HostingPrepare",
+        data(json!({ "prepareHostingRequest": pending })),
+    );
+    let input = json!({
+        "device": DEVICE, "entry": "vaultwarden", "recipeRevision": pending["recipeRevision"],
+    });
+
+    for policy in ["ask", "off"] {
+        let desk = Desk::asking();
+        desk.save_permissions(&hub.origin, &json!({ "change": policy }));
+        let (mut session, _) = desk.start(&hub, LOGIN_TOKEN, &[]).await;
+        let before = hub.seen().len();
+        session.approval = Some(json!({ "action": "decline" }));
+        let refused = session.call(PREPARE, input.clone()).await;
+        assert_eq!(refused["isError"], true, "{refused}");
+        assert_eq!(hub.seen().len(), before);
+        assert_eq!(session.asked.len(), usize::from(policy == "ask"));
+        if policy == "ask" {
+            session.approval = Some(json!({ "action": "accept", "content": { "approve": true } }));
+            let prepared = session.call(PREPARE, input.clone()).await;
+            assert_eq!(
+                prepared["structuredContent"]["request"], pending,
+                "{prepared}"
+            );
+            assert_eq!(hub.seen().len(), before + 1);
+        }
+        session.finish().await;
+    }
+    assert_eq!(
+        hub.seen()
+            .iter()
+            .filter(|call| call.operation == "HostingPrepare")
+            .count(),
+        1
+    );
+}

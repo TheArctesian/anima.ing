@@ -1489,5 +1489,31 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 19, dark, 1280 px: the section Hardware profiles below the Catalogue of Frame 4 (AOS-051 of spare-computer-os.md, OD-AOS17 A). The GPU hardware profiles of Anima OS, one row for each module of os/profiles/, in its order: the vendor and the name of the profile, the PCI vendor that it matches, the folders of linux-firmware and the graphics packages that it adds, and Reviewed by Anima for each module of os/profiles/. The line above the table is the fixed text of the hub. The section is read only: it has no action, because a change of profiles is a change of the system on the computer (AOS-010), not a change in the hub. While the hub is read the section says Loading, and a read that failed has its reason and Retry.</figcaption>
 </figure>
+<figure>
+<div class="v2" data-theme="dark" style="width: 1280px; height: 560px;">
+<main class="page">
+  <div class="body" style="padding-top: var(--space-8)">
+    <section class="pane" aria-label="Review catalogue install" style="padding: var(--space-5); max-width: 42rem;">
+      <h2 class="title">Review catalogue install</h2>
+      <p class="note">Confirm this recipe and target before queuing the install.</p>
+      <dl>
+        <dt>Catalogue entry</dt><dd>Vaultwarden · 1.34.3<br><code>vaultwarden</code></dd>
+        <dt>Machine</dt><dd>atlas<br><code>0190a000-0000-7000-8002-000000000012</code></dd>
+        <dt>Machine policy</dt><dd>This recipe publishes a network port and needs the machine's Open to the network setting.</dd>
+        <dt>Recipe revision</dt><dd><code>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</code></dd>
+        <dt>Request</dt><dd><code>0190a000-0000-7000-8002-000000000011</code></dd>
+        <dt>Expires</dt><dd>Dec 11, 2026, 7:00 AM</dd>
+      </dl>
+      <div style="display: flex; gap: var(--space-2); align-items: center;">
+        <label for="example-hosting-code">Authenticator code</label>
+        <input id="example-hosting-code" inputmode="numeric" style="inline-size: 7rem;" />
+        <button class="btn primary" type="button">Approve and queue install</button>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+<figcaption>Frame 20, dark, 1280 px. The separate browser reviews the exact H65 request. It shows the catalogue entry, target machine, revision and expiry before accepting a fresh code. A queued receipt shows the job and its observed state. The approval controls are available on a self-hosted hub with an eligible browser session.</figcaption>
+</figure>
 </body>
 </html>
