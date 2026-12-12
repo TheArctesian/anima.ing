@@ -24,6 +24,7 @@ pub use crate::device_key::messages::{
     DeviceKeyRequest, DeviceKeyState, KeyAlgorithm, KeyKind, KeyOffer, KeyState,
 };
 pub use agent_usage::{BatchAccount, BatchAgentUsage, BatchLimit, BatchModel, BatchSessionDay};
+pub use anima_applications_wire::{AdoptedList, AdoptedProject};
 pub use batch::{
     Announcements, Batch, BatchDrive, BatchGpu, BatchPoint, BatchSeries, DriveKind, GpuVendor,
 };
@@ -65,10 +66,11 @@ pub use update::{
     TryResult, UpdateInstruction, UpdateRequest, UpdateTry,
 };
 pub use work::{
-    ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, Claim, Cleanup,
-    ContainerAction, ContainerVerb, CopyOutcome, DockerPrune, ENVIRONMENT_FILE, FileHash,
-    FoundEntry, Free, Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
-    MODEL_TYPES, ModelOutcome, ModelState, Progress, PruneMember, Removed, Reported, SecretRequest,
-    ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs,
-    WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
+    AdoptedApply, AdoptedVerb, ApplicationApply, ApplicationBack, ApplicationHealth,
+    ApplicationRemove, COMPOSE_FILE, Claim, Cleanup, ContainerAction, ContainerVerb, CopyOutcome,
+    DockerPrune, ENVIRONMENT_FILE, FileHash, FoundEntry, Free, Freed, Held, HostWork, Lease,
+    Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES, MODEL_TYPES, ModelOutcome, ModelState,
+    Progress, PruneMember, PublicPort, Removed, Reported, SecretRequest, ServerLoads, StopOrder,
+    StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs, WorkReport, WorkRepository,
+    WorkResult, WorkState, WorkType,
 };

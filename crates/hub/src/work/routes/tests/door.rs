@@ -71,7 +71,7 @@ pub async fn serving(pool: &sqlx::PgPool) {
     routes::order_certificate(ordering, route.id, now())
         .await
         .unwrap();
-    sqlx::query("UPDATE routes.route SET machine_consent = true, application_recorded = true")
+    sqlx::query("UPDATE routes.route SET machine_consent = true, machine_consent_at = '2026-11-20T08:59:00Z', application_recorded = true")
         .execute(pool)
         .await
         .unwrap();

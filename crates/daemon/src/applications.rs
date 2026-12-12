@@ -1,8 +1,14 @@
 //! Enrolled daemon side of the local hosting control protocol.
+mod adopted;
 mod apply;
+mod causes;
+mod frames;
 mod pairing;
+mod public;
 
-pub(crate) use apply::{ApplyFiles, reason as apply_failure};
+pub(crate) use apply::{ApplyFiles, NotStaged, StagedApply, reason as apply_failure};
+pub(crate) use frames::read;
+use frames::{frame, read_within, send};
 use std::{path::Path, time::Duration};
 
 use anima_applications_wire::{
@@ -10,16 +16,12 @@ use anima_applications_wire::{
 };
 use chrono::Utc;
 use daemon_core::wire::{Held, Reported};
-use serde::Serialize;
 use serde_json::Value;
-use tokio::{
-    io::{AsyncReadExt as _, AsyncWriteExt as _},
-    net::UnixStream,
-    time,
-};
+use tokio::{net::UnixStream, time};
 use uuid::Uuid;
 
 use crate::config::origin::Origin;
+use causes::{container_refusal, failure};
 
 const CONNECT: Duration = Duration::from_secs(3);
 const PREPARATION: Duration = Duration::from_secs(24);
@@ -195,7 +197,14 @@ fn removed_of(removed: &anima_applications_wire::Removed) -> daemon_core::wire::
 pub(crate) fn identity(item: &Value) -> Result<Held, Error> {
     if !matches!(
         item["type"].as_str(),
-        Some("container_action" | "application_apply" | "application_remove" | "docker_prune")
+        Some(
+            "container_action"
+                | "application_apply"
+                | "application_back"
+                | "application_remove"
+                | "docker_prune"
+                | "adopted_apply",
+        )
     ) || item["kind"] != "host"
         || item["attempt"] != 1
     {
@@ -219,67 +228,12 @@ async fn root_peer(path: &Path) -> Result<UnixStream, Error> {
     Ok(stream)
 }
 
-async fn send(stream: &mut UnixStream, value: &impl Serialize, limit: usize) -> Result<(), Error> {
-    let bytes = serde_json::to_vec(value).map_err(|_| Error::Protocol)?;
-    frame(stream, &bytes, limit).await
-}
-
-async fn frame(stream: &mut UnixStream, bytes: &[u8], limit: usize) -> Result<(), Error> {
-    let length = u32::try_from(bytes.len()).map_err(|_| Error::Protocol)?;
-    if bytes.len() > limit {
-        return Err(Error::Protocol);
-    }
-    stream
-        .write_u32(length)
-        .await
-        .map_err(|_| Error::Connection)?;
-    stream.write_all(bytes).await.map_err(|_| Error::Connection)
-}
-
-pub(crate) async fn read(stream: &mut (impl tokio::io::AsyncRead + Unpin)) -> Result<Reply, Error> {
-    let length = stream.read_u32().await.map_err(|_| Error::Connection)? as usize;
-    if length == 0 || length > MAX_REPLY_BYTES {
-        return Err(Error::Protocol);
-    }
-    let mut bytes = vec![0; length];
-    stream
-        .read_exact(&mut bytes)
-        .await
-        .map_err(|_| Error::Connection)?;
-    serde_json::from_slice(&bytes).map_err(|_| Error::Protocol)
-}
-
-fn container_refusal(cause: &str) -> &'static str {
-    match cause {
-        "applications_off" => "applications_off",
-        "busy" => "busy",
-        "no_container" => "no_container",
-        "not_adopted" => "not_adopted",
-        "migration_held" => "migration_held",
-        "protected" => "protected",
-        "start_not_permitted" => "start_not_permitted",
-        "type_unknown" => "type_unknown",
-        "kind_not_permitted" => "kind_not_permitted",
-        "secret_unknown" => "secret_unknown",
-        _ => "member_unknown",
-    }
-}
-
-fn failure(cause: &str) -> &'static str {
-    match cause {
-        "busy" => "busy",
-        "orphan" => "orphan",
-        "limit_seconds" => "limit_seconds",
-        "migration_held" => "migration_held",
-        _ => "step_failed",
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use chrono::TimeDelta;
     use daemon_core::wire::{Lease, StopOrder, StopReason};
+    use tokio::io::AsyncReadExt as _;
 
     #[tokio::test]
     async fn only_a_current_running_acknowledgement_can_start_a_prepared_action() {

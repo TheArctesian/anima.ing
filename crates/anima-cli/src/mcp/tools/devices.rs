@@ -15,7 +15,7 @@ mod read;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
-use applications::catalogue_entries;
+use applications::{catalogue_entries, inventory};
 
 use rmcp::model::JsonObject;
 use serde_json::Value;
@@ -42,10 +42,16 @@ pub enum DeviceTool {
     ContainerUpdates,
     ContainerAction,
     ContainerActionStatus,
+    ApplicationList,
+    ApplicationGet,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
+    ApplicationApplies,
     ApplicationRemoveStatus,
     ApplicationSource,
+    ApplicationBack,
+    ApplicationBackStatus,
+    AdoptedApplyStatus,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
@@ -63,7 +69,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 40] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -79,10 +85,16 @@ impl DeviceTool {
         Self::ContainerUpdates,
         Self::ContainerAction,
         Self::ContainerActionStatus,
+        Self::ApplicationList,
+        Self::ApplicationGet,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
+        Self::ApplicationApplies,
         Self::ApplicationRemoveStatus,
         Self::ApplicationSource,
+        Self::ApplicationBack,
+        Self::ApplicationBackStatus,
+        Self::AdoptedApplyStatus,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
@@ -119,10 +131,16 @@ impl DeviceTool {
             | Self::ContainerUpdates
             | Self::ContainerAction
             | Self::ContainerActionStatus => containers::definition_of(self),
+            Self::ApplicationList => inventory::list_definition(),
+            Self::ApplicationGet => inventory::get_definition(),
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
+            | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::definition_of(self),
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus
+            | Self::AdoptedApplyStatus => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList
             | Self::CatalogueShow
@@ -167,10 +185,16 @@ impl DeviceTool {
             | Self::ContainerUpdates
             | Self::ContainerAction
             | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
+            Self::ApplicationList => inventory::list(hub, arguments).await,
+            Self::ApplicationGet => inventory::get(hub, arguments).await,
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
+            | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::call(self, hub, arguments).await,
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus
+            | Self::AdoptedApplyStatus => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }

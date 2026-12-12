@@ -22,6 +22,12 @@ impl ApplyFiles {
     }
 }
 
+/// Why the owner did not hold an adopted item: a refusal changed nothing.
+pub(crate) enum NotStaged {
+    Refused(&'static str),
+    Failed(&'static str),
+}
+
 pub(crate) struct StagedApply {
     stream: UnixStream,
     hub: pairing::Hub,
@@ -71,6 +77,39 @@ impl Client {
     }
 }
 
+impl Client {
+    /// Offer an `application_back`: the program reads its kept files, so the daemon sends none.
+    pub(crate) async fn stage_back(&self, item: &Value) -> Result<StagedApply, &'static str> {
+        let (stream, reply) = self.offer(item).await.map_err(|_| "applications_off")?;
+        match reply {
+            Reply::Ready => Ok(StagedApply {
+                stream,
+                hub: self.hub.clone(),
+            }),
+            other => Err(reason(other)),
+        }
+    }
+}
+
+impl Client {
+    /// Ask the owner to check an `adopted_apply` and hold it until the start (K10 Section 6.4.7).
+    pub(crate) async fn stage_adopted(&self, item: &Value) -> Result<StagedApply, NotStaged> {
+        super::identity(item).map_err(|_| NotStaged::Refused("member_unknown"))?;
+        let (stream, reply) = self
+            .offer(item)
+            .await
+            .map_err(|_| NotStaged::Refused("applications_off"))?;
+        match reply {
+            Reply::Ready => Ok(StagedApply {
+                stream,
+                hub: self.hub.clone(),
+            }),
+            Reply::Refused { cause } => Err(NotStaged::Refused(super::container_refusal(&cause))),
+            other => Err(NotStaged::Failed(reason(other))),
+        }
+    }
+}
+
 impl StagedApply {
     pub(crate) async fn start(mut self, ack: Reported) -> Result<UnixStream, Error> {
         if ack.stop.is_some() || !self.hub.current().await || ack.lease.until <= Utc::now() {
@@ -99,6 +138,7 @@ pub(crate) fn reason(reply: Reply) -> &'static str {
         "name_taken" => "name_taken",
         "migration_held" => "migration_held",
         "no_digest" => "no_digest",
+        "nothing_kept" => "nothing_kept",
         "not_at_machine" => "not_at_machine",
         "orphan" => "orphan",
         "program_mismatch" => "program_mismatch",

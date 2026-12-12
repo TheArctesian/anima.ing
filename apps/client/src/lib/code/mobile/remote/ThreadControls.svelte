@@ -217,7 +217,7 @@
     {/each}
     {#if hasComposer && answers.length === 0}
       {#if draft === '' && canPrompt && !prompt.blocked}
-        <div class="remote-actions">
+        <div class="suggestions">
           {#each ['Continue', 'Run tests', 'Explain changes'] as suggestion (suggestion)}
             <FormButton tone="ghost" onclick={() => { draft = suggestion; }}>{suggestion}</FormButton>
           {/each}
@@ -257,6 +257,8 @@
 </Modal>
 
 <style>
-  .conversation-actions { display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
+  .suggestions { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; }
+  .suggestions :global(button) { flex: none; min-block-size: var(--target-min-touch); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); font-size: var(--text-sm); }
+  .conversation-actions { grid-template-columns: minmax(0, 1fr); display: grid; gap: var(--space-2); flex-shrink: 0; padding-block-start: var(--space-2); min-inline-size: 0; }
   .session-menu { min-inline-size: var(--target-min-touch); min-block-size: var(--target-min-touch); padding: 0; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font: inherit; font-size: var(--text-xl); cursor: pointer; }
 </style>
