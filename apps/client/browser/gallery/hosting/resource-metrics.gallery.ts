@@ -30,7 +30,7 @@ function deviceMetrics(range: string) {
 for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includes(mode.width))) {
   test.describe(`resource-metrics-${chosen.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
-    test.use({ viewport: { width: chosen.width, height: HEIGHT }, colorScheme: chosen.theme });
+    test.use({ viewport: { width: chosen.width, height: HEIGHT }, colorScheme: chosen.theme, reducedMotion: 'reduce' });
     test.beforeAll(() => mkdirSync(FOLDER, { recursive: true }));
 
     test('H67 selects a period and reveals series for the same machine', async ({ page }) => {
@@ -56,7 +56,7 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [430, 1280].includ
       await expect(panel.getByRole('list', { name: 'The last 24 hours' })).toBeVisible();
       await expect(panel.getByText('Disk usage unavailable')).toBeVisible();
       await expect(panel.getByText('GPU power unavailable')).toHaveCount(0);
-      await panel.getByText('More measurements').click();
+      await panel.locator('summary').press('Enter');
       await expect(panel.getByText('Network eth0', { exact: true })).toBeVisible();
       await expect(panel.getByText('146 W', { exact: true })).toBeVisible();
       expect(ranges).toEqual(['HOUR', 'DAY']);

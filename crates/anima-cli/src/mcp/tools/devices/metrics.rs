@@ -8,7 +8,7 @@ use crate::devices::documents::{DeviceMetrics, device_metrics};
 use crate::devices::get::resolve;
 use crate::devices::metrics::{Range, Series, gap_count, unit};
 use crate::hub::Hub;
-use crate::mcp::arguments::{json, object, parse};
+use crate::mcp::arguments::{object, parse};
 use crate::mcp::catalogue::Access;
 use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
@@ -74,8 +74,8 @@ pub async fn metrics(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, 
     Ok(Value::Object(object([
         ("device", json!({ "id": device.id, "name": device.name })),
         ("series", Value::Array(series)),
-        ("range", json(input.range)),
-        ("resolutionSeconds", json(input.range.resolution_seconds())),
+        ("range", json!(input.range)),
+        ("resolutionSeconds", json!(input.range.resolution_seconds())),
     ])))
 }
 
