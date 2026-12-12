@@ -2,11 +2,18 @@
 
 use std::{io::IsTerminal as _, time::Duration};
 
-use graphql_client::QueryBody;
+use graphql_client::GraphQLQuery;
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use uuid::Uuid;
 use zeroize::Zeroizing;
+
+mod documents;
+
+use documents::{
+    ContainerFollowPage, ContainerFollowStatus, StartContainerFollow, StopContainerFollow,
+    container_follow_page, container_follow_status, start_container_follow, stop_container_follow,
+};
 
 use crate::{
     failure::{Failure, exit},
@@ -14,18 +21,6 @@ use crate::{
     invocation::Invocation,
 };
 
-const PAGE: &str = include_str!("../../../hub/src/routing/graphql/container-follow.graphql");
-const START: &str = "mutation StartContainerFollow($device: ID!, $container: ID!, $request: ID!, $tail: Int!) {
-  startContainerFollow(deviceId: $device, containerId: $container, requestId: $request, tail: $tail) {
-    followId deviceId containerId state expiresAt reason
-  }
-}";
-const STATUS: &str = "query ContainerFollowStatus($request: ID!) {
-  containerFollowStatus(requestId: $request) { followId deviceId containerId state expiresAt reason }
-}";
-const STOP: &str = "mutation StopContainerFollow($id: ID!) {
-  stopContainerFollow(followId: $id) { state }
-}";
 const PAGE_DELAY: Duration = Duration::from_secs(2);
 const REQUEST_WAIT: Duration = Duration::from_secs(4);
 const RECONNECT: Duration = Duration::from_secs(16);
@@ -153,12 +148,13 @@ impl FollowArgs {
         invocation
             .output
             .note(&format!("Follow request {request}. Press Ctrl-C to stop."));
-        let start = body(
-            "StartContainerFollow",
-            START,
-            json!({
-                "device": device, "container": container, "request": request, "tail": self.tail.unwrap_or(200),
-            }),
+        let start = <StartContainerFollow as GraphQLQuery>::build_query(
+            start_container_follow::Variables {
+                device: device.clone(),
+                container: container.clone(),
+                request: request.to_string(),
+                tail: i64::from(self.tail.unwrap_or(200)),
+            },
         );
         let receipt = match hub.send::<_, Start>(&start).await {
             Ok(started) => started.start_container_follow,
@@ -175,11 +171,10 @@ impl FollowArgs {
             _ = interrupted => Ok(()),
             result = stream(hub, invocation, &receipt) => result,
         };
-        let request = body(
-            "StopContainerFollow",
-            STOP,
-            json!({ "id": receipt.follow_id }),
-        );
+        let request =
+            <StopContainerFollow as GraphQLQuery>::build_query(stop_container_follow::Variables {
+                id: receipt.follow_id.to_string(),
+            });
         let _ = tokio::time::timeout(REQUEST_WAIT, hub.send::<_, Value>(&request)).await;
         result
     }
@@ -191,13 +186,11 @@ async fn status(hub: &Hub, request: Uuid) -> Result<Option<Receipt>, HubError> {
     struct Status {
         container_follow_status: Option<Receipt>,
     }
-    let result: Status = hub
-        .send(&body(
-            "ContainerFollowStatus",
-            STATUS,
-            json!({ "request": request }),
-        ))
-        .await?;
+    let request =
+        <ContainerFollowStatus as GraphQLQuery>::build_query(container_follow_status::Variables {
+            request: request.to_string(),
+        });
+    let result: Status = hub.send(&request).await?;
     Ok(result.container_follow_status)
 }
 
@@ -211,14 +204,11 @@ async fn stream(hub: &Hub, invocation: &Invocation, receipt: &Receipt) -> Result
     let mut last = 0;
     let mut answered = tokio::time::Instant::now();
     loop {
-        let request = body(
-            "ContainerFollowPage",
-            PAGE,
-            json!({
-                "followId": receipt.follow_id,
-                "after": cursor.as_deref().map(String::as_str),
-            }),
-        );
+        let request =
+            <ContainerFollowPage as GraphQLQuery>::build_query(container_follow_page::Variables {
+                follow_id: receipt.follow_id.to_string(),
+                after: cursor.as_deref().cloned(),
+            });
         let answer = tokio::time::timeout(REQUEST_WAIT, hub.send::<_, Reply>(&request)).await;
         match answer {
             Ok(Ok(reply)) => {
@@ -270,14 +260,6 @@ fn write_entries(
         *last = sequence;
     }
     Ok(())
-}
-
-fn body(operation_name: &'static str, query: &'static str, variables: Value) -> QueryBody<Value> {
-    QueryBody {
-        variables,
-        query,
-        operation_name,
-    }
 }
 
 fn unavailable() -> Failure {

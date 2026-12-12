@@ -1,0 +1,3 @@
+mutation StopContainerFollow($id: ID!) {
+  stopContainerFollow(followId: $id) { state }
+}
