@@ -24,6 +24,7 @@ pub mod adopted;
 pub mod back;
 pub mod progress;
 pub mod prune;
+mod recovery;
 pub mod removal;
 pub mod source;
 
@@ -66,6 +67,8 @@ pub enum Upkeep {
     /// Remove the stopped containers, unused networks and unused images of a device, as the
     /// signed-in operator (needs a login). Asks first; `--yes` answers for you.
     Prune(prune::Prune),
+    /// Preview Docker estimates for explicitly selected cleanup classes.
+    PrunePlan(prune::plan::PlanArgs),
     /// Show the state of a clean-up and what it took away.
     PruneStatus(prune::Status),
     /// Start, stop, restart or update in place a Compose project adopted at the machine.
@@ -98,6 +101,7 @@ impl Upkeep {
             Self::Remove(args) => args.run(invocation).await,
             Self::RemoveStatus(args) => args.run(invocation).await,
             Self::Prune(args) => args.run(invocation).await,
+            Self::PrunePlan(args) => args.run(invocation).await,
             Self::PruneStatus(args) => args.run(invocation).await,
             Self::Adopted(args) => args.run(invocation).await,
             Self::AdoptedStatus(args) => args.run(invocation).await,
@@ -258,9 +262,11 @@ pub async fn status(
     hub: &Hub,
     id: String,
 ) -> Result<application_apply_status::ApplicationApplyStatusApplicationApply, Failure> {
-    hub.run::<ApplicationApplyStatus>(application_apply_status::Variables { id })
+    let id = uuid::Uuid::parse_str(&id).map_or(id, |uuid| uuid.to_string());
+    hub.run::<ApplicationApplyStatus>(application_apply_status::Variables { id: id.clone() })
         .await?
         .application_apply
+        .filter(|response| response.id == id)
         .ok_or_else(|| Failure::NotFound {
             message: "No Compose apply has that ID.".to_owned(),
             hint: None,

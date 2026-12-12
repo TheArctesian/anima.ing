@@ -176,6 +176,14 @@
       "credentials"
     ],
     "catalogue": [],
+    "hosting": [
+      "access",
+      "catalogue",
+      "credentials",
+      "devices",
+      "events",
+      "jobs"
+    ],
     "locations": [
       "places",
       "events",
@@ -225,6 +233,9 @@
       "events",
       "credentials",
       "notifications"
+    ],
+    "domains": [
+      "routes"
     ],
     "os_updates": [
       "access",
@@ -309,11 +320,21 @@
     "containers": [
       "access",
       "events",
-      "jobs"
+      "jobs",
+      "metrics"
     ],
     "catalogue": [
       "access",
       "containers"
+    ],
+    "hosting": [
+      "access",
+      "catalogue",
+      "containers",
+      "credentials",
+      "devices",
+      "jobs",
+      "routes"
     ],
     "files": [
       "access"
@@ -328,6 +349,9 @@
       "access"
     ],
     "routes": [
+      "access"
+    ],
+    "domains": [
       "access"
     ],
     "compute": [

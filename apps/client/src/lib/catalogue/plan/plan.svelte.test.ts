@@ -1,0 +1,138 @@
+// @vitest-environment jsdom
+
+import { buildSchema, getOperationAST, GraphQLError, graphqlSync, Kind, parse, visit, type OperationDefinitionNode } from 'graphql';
+import { flushSync, mount, unmount } from 'svelte';
+import { expect, it, vi } from 'vitest';
+import { installAnimations } from '$lib/forms/animations.fixture';
+import { createRequestHub, NO_HUB_ADDRESS } from '$lib/hub/hub';
+import schemaText from '../../../../../../contracts/schema.graphql?raw';
+import fixture from '../../../../../../crates/anima-cli/tests/it/catalogue/plan.json';
+import { catalogueApi } from '../api';
+import CatalogueView from '../CatalogueView.svelte';
+import { ENTRIES } from '../fixtures/entries';
+import type { CatalogueMachine } from '../runs';
+import { CatalogueStore } from '../store.svelte';
+
+const entry = { ...ENTRIES[3], ...fixture.recipe };
+const machines: readonly CatalogueMachine[] = [fixture.machine, fixture.refused].map((machine) => ({
+  id: machine.id, name: machine.name, state: machine.status, status: 'ready', problem: '', containers: [],
+}));
+
+function assertBinding(name: string, operation: OperationDefinitionNode | null | undefined): void {
+  const expectedArgs: Readonly<Record<string, string>> = {
+    CatalogueOverrideDiscovery: 'id',
+    CataloguePlanRecipe: 'id',
+    CataloguePlanMachine: 'id',
+    CataloguePlanInventory: 'deviceId',
+  };
+  const expected = expectedArgs[name];
+  if (expected !== undefined) {
+    const [root] = operation?.selectionSet.selections ?? [];
+    const [argument] = root?.kind === Kind.FIELD ? (root.arguments ?? []) : [];
+    expect(argument?.name.value).toBe(expected);
+    expect(argument?.value.kind === Kind.VARIABLE ? argument.value.name.value : null).toBe(expected);
+  }
+}
+
+function syntheticHub() {
+  const schema = buildSchema(schemaText);
+  const seen: [string, Record<string, unknown>][] = [];
+  const fetch: typeof globalThis.fetch = (_request, init) => {
+    if (typeof init?.body !== 'string') throw new Error('Expected a GraphQL request body.');
+    const wire = JSON.parse(init.body) as { query: string; variables: Record<string, unknown> };
+    const document = parse(wire.query);
+    const operation = getOperationAST(document);
+    expect(operation?.operation).toBe('query');
+    const name = operation?.name?.value ?? '';
+    seen.push([name, wire.variables]);
+    assertBinding(name, operation);
+    const rootValue = {
+      catalogueEntries: () => [entry],
+      catalogueEntry: ({ id }: { id: string }) => id === entry.id ? { ...entry, overrideSlots: [] } : null,
+      device: ({ id }: { id: string }) => [fixture.machine, fixture.refused].find((machine) => machine.id === id) ?? null,
+      containers: ({ deviceId }: { deviceId: string }) => {
+        const fields: string[] = [];
+        visit(document, { Field({ name: field }) { fields.push(field.value); } });
+        expect(fields).toEqual(['containers', 'name', 'ports']);
+        if (deviceId === fixture.refused.id) {
+          throw new GraphQLError('Synthetic refusal.', { extensions: { code: 'FORBIDDEN' } });
+        }
+        expect(deviceId).toBe(fixture.machine.id);
+        return fixture.containers;
+      },
+      applicationApplyTargets: () => [fixture.machine],
+    };
+    return Promise.resolve(Response.json(graphqlSync({ schema, source: wire.query, variableValues: wire.variables, rootValue })));
+  };
+  return { hub: createRequestHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve('synthetic-browser'), fetch }), seen };
+}
+
+function choose(select: HTMLSelectElement, id: string): void {
+  select.value = id;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+}
+
+function button(parent: ParentNode, name: string): HTMLButtonElement {
+  const found = [...parent.querySelectorAll('button')].find((each) => each.textContent.trim().startsWith(name));
+  if (found === undefined) throw new Error(`Expected ${name} button.`);
+  return found;
+}
+
+function requests(device: string): [string, Record<string, unknown>][] {
+  return [
+    ['CataloguePlanRecipe', { id: entry.id }],
+    ['CataloguePlanMachine', { id: device }],
+    ['CataloguePlanInventory', { deviceId: device }],
+    ['CataloguePlanTargets', {}],
+  ];
+}
+
+it('H73: the selected recipe and machine read observed ports separately from Install', async () => {
+  installAnimations();
+  const { hub, seen } = syntheticHub();
+  const store = new CatalogueStore(catalogueApi(hub));
+  const view = mount(CatalogueView, { target: document.body, props: { store, machines } });
+  try {
+    await store.open();
+    store.select(entry.id);
+    flushSync();
+    const plan = document.querySelector('section[aria-label="Target plan"]');
+    const select = plan?.querySelector('select');
+    if (plan === null || select == null) throw new Error('Target plan and machine choice must be visible.');
+    const read = button(plan, 'Read plan');
+    expect(read.getAttribute('aria-disabled')).toBe('true');
+    expect(seen).toEqual([['CatalogueEntries', {}]]);
+
+    choose(select, fixture.machine.id);
+    expect(button(document, 'Install on Atlas').getAttribute('aria-disabled')).toBe('true');
+    read.click();
+    await vi.waitFor(() => {
+      flushSync();
+      expect(plan.textContent).toContain('8081/tcp is reported by reader');
+    });
+    expect(plan.textContent).not.toContain('5353/udp is reported');
+    expect(plan.textContent).toContain(entry.hostingRevision);
+    expect(plan.textContent).toContain('Recently advertised');
+    expect(plan.textContent).toContain('Requires an exact listed image digest');
+    expect(plan.textContent).toContain('Required · machine setting unchecked');
+    expect(plan.textContent).not.toContain('synthetic-bind-canary');
+    expect(plan.querySelectorAll('time')).toHaveLength(4);
+    expect(seen.slice(1)).toEqual([['CatalogueOverrideDiscovery', { id: entry.id }], ...requests(fixture.machine.id)]);
+    expect(document.querySelector('a[href*="catalogue/settings"]')).toBeNull();
+
+    choose(select, fixture.refused.id);
+    expect(plan.textContent).not.toContain('8081/tcp is reported by reader');
+    expect(button(document, 'Install on Birch').getAttribute('aria-disabled')).toBe('true');
+    button(plan, 'Read plan').click();
+    await vi.waitFor(() => {
+      flushSync();
+      expect(plan.textContent).toContain('Read refused');
+    });
+    expect(plan.textContent).toContain('FORBIDDEN');
+    expect(plan.textContent).not.toContain('No matching Docker-published port');
+    expect(seen.slice(6)).toEqual(requests(fixture.refused.id));
+  } finally {
+    await unmount(view);
+  }
+});

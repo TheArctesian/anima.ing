@@ -25,7 +25,12 @@ export function seriesWindow(range: MetricRange, now: Date, pointTimes: readonly
   return rangeWindow(range, old ? new Date(newest) : now);
 }
 
-/** A wider gap than this between two points breaks the line (MET-003): two and a half buckets, so a late point does not break it and two missing buckets do. */
+/** The Hub aggregation bucket for the selected range (MET-003). */
+export function rangeBucketSeconds(range: MetricRange): number {
+  return BUCKET_MS[range] / 1_000;
+}
+
+/** Break the line across two missing buckets (MET-003). */
 export function rangeGap(range: MetricRange): number {
   return BUCKET_MS[range] * 2.5;
 }

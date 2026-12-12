@@ -1,3 +1,4 @@
+use serde_json::json;
 use sqlx::PgPool;
 
 use super::{SECRET, device, execs, exiting, policy, reach};
@@ -126,6 +127,7 @@ fn host_020_each_volume_has_its_size_and_the_containers_that_mount_it() {
         container_count: Some(1),
         // `app-data-old` of the container `cache` is a different volume.
         containers: names(&["dawarich_app"]),
+        observed_consumers: Vec::new(),
     };
     assert_eq!(read.volumes[0], used);
     assert_eq!(
@@ -134,6 +136,41 @@ fn host_020_each_volume_has_its_size_and_the_containers_that_mount_it() {
             read.volumes[1].containers.len()
         ),
         (Some(0), 0)
+    );
+}
+
+#[test]
+fn h105_volume_consumers_use_full_ids_from_the_same_exact_mount_rows() {
+    let exact = "a".repeat(64);
+    let ambiguous = "b".repeat(64);
+    let user = |id: &str, name: &str, mounts: &str| {
+        json!({ "kind": "container", "id": id, "names": name, "image": "fixture:1",
+                "mounts": mounts, "networks": "none" })
+    };
+    let rows = [
+        user(&exact, "app", "app-data,/srv/app-data"),
+        user(&exact, "app", "app-data,/srv/app-data"),
+        user(&ambiguous, "before", "app-data"),
+        user(&ambiguous, "after", "app-data"),
+        user("cccccccccccc", "short", "app-data"),
+        user(&"Z".repeat(64), "invalid", "app-data"),
+        user(&"d".repeat(64), "similar", "app-data-old,/srv/app-data"),
+    ];
+    let mut data = SIZES.to_owned();
+    for row in rows {
+        data.push_str(&row.to_string());
+        data.push('\n');
+    }
+    let read = storage::storage(&output(&data, 0)).unwrap();
+    assert_eq!(read.volumes[0].container_count, Some(1));
+    let [observed] = read.volumes[0].observed_consumers.as_slice() else {
+        panic!("exactly the valid, unambiguous consumer should be observed");
+    };
+    assert_eq!(observed.container_id, exact);
+    assert_eq!(observed.name, "app");
+    assert_eq!(
+        read.volumes[1].observed_consumers,
+        [] as [storage::VolumeConsumer; 0]
     );
 }
 
@@ -242,8 +279,9 @@ async fn host_020_both_reads_run_fixed_read_only_docker_commands_and_ask_for_no_
             )
         )
     );
+    let storage_users = users.replace(r#""names":"#, r#""id":{{json .ID}},"names":"#);
+    assert!(heard[0].ends_with(&storage_users), "{heard:?}");
     for line in &heard {
-        assert!(line.ends_with(users), "{line}");
         assert!(!line.contains("Label"), "{line}");
         let read_only = line.matches("docker ").count()
             == line.matches("docker system df ").count()

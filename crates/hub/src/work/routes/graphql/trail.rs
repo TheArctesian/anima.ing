@@ -4,6 +4,7 @@
 //! proof (LOG-007).
 
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 use crate::{
     fleet::{
@@ -39,7 +40,7 @@ fn entry(device: &Device, action: AuditAction, message: String, change: Value) -
     }
 }
 
-pub(super) fn added(route: &Route, device: &Device) -> TrailEntry {
+pub(in crate::work) fn added(route: &Route, device: &Device) -> TrailEntry {
     entry(
         device,
         AuditAction::Create,
@@ -73,4 +74,22 @@ pub(super) fn removed(route: &Route, device: &Device) -> TrailEntry {
         format!("Name {} ({}) removed.", route.name, route.access.as_str()),
         fields(route),
     )
+}
+
+/// H113 adds the exact review reference and retains only the redirect hostname in this audit.
+pub(in crate::work) fn reviewed_removal_change(
+    route: &Route,
+    redirect_host: Option<&str>,
+    (request, revision): (Uuid, i32),
+) -> Value {
+    let mut change = fields(route);
+    if let Some(fields) = change.as_object_mut() {
+        fields.remove("redirectTo");
+    }
+    if let Some(redirect_host) = redirect_host {
+        change["redirectHost"] = json!(redirect_host);
+    }
+    change["hostingRequestId"] = json!(request);
+    change["revision"] = json!(revision);
+    change
 }

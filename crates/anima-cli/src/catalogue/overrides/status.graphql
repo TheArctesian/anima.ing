@@ -1,0 +1,3 @@
+query CatalogueOverrideReceipt($id: ID!) {
+  catalogueOverrideRequest(id: $id) { ...ScopedOverrideRequest }
+}

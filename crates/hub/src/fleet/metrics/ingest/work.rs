@@ -75,6 +75,7 @@ struct Asked<T> {
     token: DaemonToken,
     /// What the `Anima-Signature` of the request says (K10 Section 15.8).
     signed: Signed,
+    body_digest: [u8; 32],
     /// The turn of the device, held until the answer is made (K8 Section 6).
     _turn: Turn<DeviceId>,
 }
@@ -96,6 +97,7 @@ async fn asked<T: DeserializeOwned>(
         .map_err(refused)?;
     let signed =
         device_key::signed(state, (headers, Subject::Body(&bytes)), (device, path), now).await?;
+    let body_digest = <sha2::Sha256 as sha2::Digest>::digest(&bytes).into();
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
         device,
@@ -103,6 +105,7 @@ async fn asked<T: DeserializeOwned>(
         body,
         token,
         signed,
+        body_digest,
         _turn: turn,
     })
 }
@@ -290,7 +293,7 @@ async fn reported(
     let answer = jobs::report_in(
         &mut tx,
         &state.bus,
-        (device, &report, retained),
+        (device, &report, retained, Some(&asked.body_digest)),
         (client, state.clock.now()),
     )
     .await

@@ -1,0 +1,3 @@
+query HostingMachineRoutes {
+  applicationRoutes { id name kind access applicationId deviceId waitsFor }
+}

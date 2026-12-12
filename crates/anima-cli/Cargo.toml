@@ -36,6 +36,8 @@ bytes.workspace = true
 # API-key expiry from a number of days (`key create --expires 90d`).
 chrono.workspace = true
 clap.workspace = true
+# The public Catalogue recipe is projected without interpolating any values.
+compose-rules = { path = "../compose-rules" }
 # `anima agents threads`: the session files of Claude Code and Codex read as threads (THR-001).
 agent-threads = { path = "../agent-threads" }
 clap_complete.workspace = true

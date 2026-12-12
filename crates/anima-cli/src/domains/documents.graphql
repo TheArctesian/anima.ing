@@ -1,0 +1,34 @@
+# H115. Each caller reads the same scoped result.
+fragment DomainConnection on HostingDomainConnection {
+  id
+  provider
+  proposedZone
+  zone
+  state
+  expiresAt
+  reviewPath
+  account
+  capabilities
+  selectedAt
+  lastVerifiedAt
+  credentialExpiresAt
+  reconnectReason
+}
+
+mutation DomainConnect($input: HostingDomainInput!) {
+  prepareHostingDomainConnection(input: $input) {
+    ...DomainConnection
+  }
+}
+
+query DomainZones {
+  hostingDomainZones {
+    ...DomainConnection
+  }
+}
+
+query DomainStatus($id: ID!) {
+  hostingDomainStatus(id: $id) {
+    ...DomainConnection
+  }
+}

@@ -12,7 +12,7 @@ type Update = container_update_list::ContainerUpdateListContainerImageUpdates;
 
 #[derive(Debug, clap::Args)]
 pub struct UpdatesArgs {
-    /// The device's ID or its exact name.
+    /// The device's ID or its exact name. Compare observed image digests without pulling images.
     device: String,
 }
 

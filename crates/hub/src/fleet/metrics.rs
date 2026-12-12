@@ -40,6 +40,7 @@ pub use model::{
     MetricSample, MetricSeries, MetricsAdded, Readings,
 };
 pub use retention::{Retention, Trimmed};
+pub(crate) use store::container_usage::current as current_container_usage;
 pub(crate) async fn hardware_for(
     conn: &mut sqlx::PgConnection,
     device: DeviceId,

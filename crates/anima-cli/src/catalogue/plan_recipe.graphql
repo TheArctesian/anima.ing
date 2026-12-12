@@ -1,0 +1,11 @@
+query CataloguePlanRecipe($id: String!) {
+  catalogueEntry(id: $id) {
+    id
+    name
+    hostingRevision
+    digests
+    environmentVariables
+    composeFile
+    install { refusal reason needsOpenToNetwork }
+  }
+}

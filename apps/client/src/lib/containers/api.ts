@@ -1,28 +1,46 @@
 import { graphql } from '$lib/hub/generated';
-import type { ContainerDetailQuery, ContainerImageUpdatesQuery, ContainerLogQuery, ContainerNetworksQuery, ContainerStorageQuery, ContainersQuery } from '$lib/hub/generated/graphql';
+import type { ContainerDetailQuery, ContainerImageUpdatesQuery, ContainerLogQuery, ContainerNetworksQuery, ContainerStorageQuery, ContainersQuery, ContainersWithUsageQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
 const CONTAINERS = graphql(`
   query Containers($deviceId: ID!) {
     containers(deviceId: $deviceId) {
-      id
-      actionsAvailable
-      managedApplicationId
-      name
-      image
-      state
-      status
-      health
-      ports
-      createdAt
-      composeProject
-      composeService
-      composeWorkingDir
-      composeFiles
-      composeProjectState
-      composeAdopted
-      composeAdoptedWorkingDir
-      composeAdoptedFiles
+      ...ContainerInventory
+    }
+  }
+
+  fragment ContainerInventory on Container {
+    id
+    actionsAvailable
+    managedApplicationId
+    name
+    image
+    state
+    status
+    health
+    ports
+    createdAt
+    composeProject
+    composeService
+    composeWorkingDir
+    composeFiles
+    composeProjectState
+    composeAdopted
+    composeAdoptedWorkingDir
+    composeAdoptedFiles
+  }
+`);
+
+const CONTAINERS_WITH_USAGE = graphql(`
+  query ContainersWithUsage($deviceId: ID!) {
+    containers(deviceId: $deviceId) {
+      ...ContainerInventory
+      usage: use {
+        cpuPercent
+        memoryBytes
+        memoryLimitBytes
+        at
+      }
     }
   }
 `);
@@ -152,7 +170,8 @@ const CONTAINER_IMAGE_UPDATES = graphql(`
   }
 `);
 
-export type Container = ContainersQuery['containers'][number];
+export type ContainerUsage = NonNullable<ContainersWithUsageQuery['containers'][number]['usage']>;
+export type Container = ContainersQuery['containers'][number] & { readonly usage?: ContainerUsage | null };
 export type ContainerLog = ContainerLogQuery['containerLog'];
 export type LogLine = ContainerLog['lines'][number];
 export type ContainerDetail = ContainerDetailQuery['containerDetail'];
@@ -163,7 +182,7 @@ export type ContainerNetwork = ContainerNetworksQuery['containerNetworks'][numbe
 export type ImageUpdate = ContainerImageUpdatesQuery['containerImageUpdates'][number];
 
 export interface ContainerCalls {
-  list(): Promise<HubResult<readonly Container[]>>;
+  list(includeUsage?: boolean): Promise<HubResult<readonly Container[]>>;
   log(containerId: string, lines: number): Promise<HubResult<ContainerLog>>;
   /** HOST-017: the details of one container, with the names of its environment variables and no value. */
   detail(containerId: string): Promise<HubResult<ContainerDetail>>;
@@ -177,8 +196,10 @@ export interface ContainerCalls {
 /** HOST-001, HOST-017 to HOST-021: the hub reads the device at each call and keeps nothing. */
 export function containersApi(hub: Pick<Hub, 'request'>, deviceId: string): ContainerCalls {
   return {
-    list: async () => {
-      const result = await hub.request(CONTAINERS, { deviceId });
+    list: async (includeUsage = false) => {
+      const result = includeUsage
+        ? await hub.request(CONTAINERS_WITH_USAGE, { deviceId })
+        : await hub.request(CONTAINERS, { deviceId });
       return result.ok ? { ok: true, value: result.value.containers } : result;
     },
     log: async (containerId, lines) => {

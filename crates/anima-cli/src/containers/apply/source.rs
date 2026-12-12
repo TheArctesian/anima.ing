@@ -24,7 +24,7 @@ const AUTO_WARNING: &str = "AUTO applies each new commit of the branch without a
 /// How an application follows the branch it was installed from.
 #[derive(Clone, Copy, Debug, clap::ValueEnum)]
 pub enum Follow {
-    /// Stay on the commit that was applied.
+    /// Stay pinned to the last queued commit.
     Pinned,
     /// Record a new commit; the operator applies it.
     Review,
@@ -179,6 +179,7 @@ impl Show {
                 branch: value.branch.as_deref(),
                 commit: &value.commit,
                 follow: &format!("{:?}", value.follow),
+                checked_at: value.checked_at.as_deref(),
                 pending: value.pending.as_deref(),
                 held: value.held.as_deref(),
                 problem: value.problem.as_deref(),
@@ -212,6 +213,7 @@ impl SetFollow {
                 branch: value.branch.as_deref(),
                 commit: &value.commit,
                 follow: &format!("{:?}", value.follow),
+                checked_at: value.checked_at.as_deref(),
                 pending: value.pending.as_deref(),
                 held: value.held.as_deref(),
                 problem: value.problem.as_deref(),
@@ -221,7 +223,7 @@ impl SetFollow {
 }
 
 impl Pending {
-    /// Apply the commit that waits for the operator (needs a login).
+    /// Queue the commit pending when the Hub reads the request (needs a login).
     ///
     /// # Errors
     /// No commit waits, or a refusal from the hub.
@@ -254,6 +256,7 @@ struct Shown<'a> {
     branch: Option<&'a str>,
     commit: &'a str,
     follow: &'a str,
+    checked_at: Option<&'a str>,
     pending: Option<&'a str>,
     held: Option<&'a str>,
     problem: Option<&'a str>,
@@ -264,8 +267,12 @@ fn source_table(shown: &Shown<'_>) -> Table {
     table.pair("Repository ID", shown.repository);
     table.pair("Path", shown.path);
     table.pair("Branch", shown.branch.unwrap_or("-"));
-    table.pair("Commit", shown.commit);
+    table.pair("Last queued commit", shown.commit);
     table.pair("Follow", shown.follow);
+    table.pair(
+        "Last recorded source check",
+        shown.checked_at.unwrap_or("None"),
+    );
     if let Some(pending) = shown.pending {
         table.pair("Waiting commit", pending);
     }
@@ -275,8 +282,11 @@ fn source_table(shown: &Shown<'_>) -> Table {
     if let Some(problem) = shown.problem {
         table.pair("Problem", problem);
     }
-    if shown.pending.is_some() {
-        table.pair("Next step", "anima containers apply-pending <application>");
+    if shown.pending.is_some() && shown.problem.is_some() {
+        table.pair(
+            "Pending observation",
+            "Retained from an earlier observation",
+        );
     }
     table
 }

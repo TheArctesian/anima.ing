@@ -1,9 +1,9 @@
 import type { TimeWindow } from '$lib/charts/scales';
-import type { DeviceMetricsView } from '$lib/metrics/api';
+import type { DeviceMetricsView, MetricRange, MetricSeries } from '$lib/metrics/api';
 import { chartsOf, tileFigures, type Chart } from '$lib/metrics/overview-charts';
 import { seriesWindow } from '$lib/metrics/ranges';
 
-/** HSE-018: one tile of the page of a machine: a resource now, the line of its last hour and the peak of that hour. */
+/** HSE-018: A machine series, its last recorded value and its peak in the selected range. */
 export interface HourTile {
   readonly title: string;
   readonly chart: Chart;
@@ -13,11 +13,11 @@ export interface HourTile {
 }
 
 /**
- * The tiles in the order of the meters of Machines: processor, memory, the disk of the reading (else the first disk) and
+ * The primary charts are ordered like the Machines list: processor, memory, the disk of the reading (else the first disk) and
  * the VRAM of the first GPU with its own memory. The charts are those of the device page (MET-007), so a machine with no
  * series of a kind has no tile of it.
  */
-export function hourTiles(view: Pick<DeviceMetricsView, 'series' | 'gpus' | 'readings'>): readonly HourTile[] {
+export function metricTiles(view: Pick<DeviceMetricsView, 'series' | 'gpus' | 'readings'>): { primary: readonly HourTile[]; additional: readonly HourTile[] } {
   const charts = chartsOf(view.series, view.gpus);
   const find = (test: (chart: Chart) => boolean) => charts.find(test);
   const disks = charts.filter((chart) => chart.key.startsWith('disk:'));
@@ -28,15 +28,35 @@ export function hourTiles(view: Pick<DeviceMetricsView, 'series' | 'gpus' | 'rea
     ['', disks.find((chart) => chart.key === `disk:${mount ?? ''}`) ?? disks[0]],
     ['VRAM', find((chart) => /^gpu:\d+:vram$/.test(chart.key))],
   ];
-  return chosen.flatMap(([title, chart]) => {
-    if (chart === undefined) return [];
-    const figures = tileFigures(chart);
-    return [{ title: title === '' ? chart.title : title, chart, now: figures?.now ?? null, peak: figures?.peak ?? null }];
-  });
+  const primary = chosen.flatMap(([title, chart]) => chart === undefined ? [] : [tile(chart, title)]);
+  const used = new Set(primary.map(({ chart }) => chart.key));
+  const additional = [
+    ...charts.filter((chart) => !used.has(chart.key)),
+    ...view.series.flatMap((series) => resourceChart(series)),
+  ].map((chart) => tile(chart));
+  return { primary, additional };
 }
 
-/** The last hour before `now` (milliseconds since the epoch), or before the newest point of an earlier answer (FND-007). */
-export function hourSpan(tiles: readonly HourTile[], now: number): TimeWindow {
+function tile(chart: Chart, title = ''): HourTile {
+  const figures = tileFigures(chart);
+  return { title: title === '' ? chart.title : title, chart, now: figures?.now ?? null, peak: figures?.peak ?? null };
+}
+
+function resourceChart(series: MetricSeries): readonly Chart[] {
+  if (series.kind !== 'GPU_POWER_W' && series.kind !== 'GPU_TEMPERATURE_C') return [];
+  const unit = series.kind === 'GPU_POWER_W' ? 'W' : '°C';
+  const title = series.kind === 'GPU_POWER_W' ? 'Power' : 'Temperature';
+  return [{
+    key: `${series.kind}:${series.gpuIndex ?? series.label}`,
+    title: `${series.label} ${title.toLowerCase()}`,
+    series: [{ label: title, colour: 1, points: series.points.map((point) => ({ ...point, at: Date.parse(point.at) })) }],
+    axis: 'open',
+    format: (value) => `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(value)} ${unit}`,
+  }];
+}
+
+/** Align each chart to the same selected range and preserve missing buckets. */
+export function metricSpan(tiles: readonly HourTile[], range: MetricRange, now: number): TimeWindow {
   const times = tiles.flatMap((tile) => tile.chart.series.flatMap((line) => line.points.map((point) => point.at)));
-  return seriesWindow('HOUR', new Date(now), times);
+  return seriesWindow(range, new Date(now), times);
 }

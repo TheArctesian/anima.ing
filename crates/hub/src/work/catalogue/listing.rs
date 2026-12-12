@@ -19,11 +19,14 @@ fn listed_one(recipe: Recipe) -> Option<Listed> {
     if !check(&recipe).is_empty() {
         return None;
     }
-    let entry: Entry = serde_json::from_str(recipe.entry.as_deref()?).ok()?;
+    let metadata = recipe.entry.as_deref()?;
+    let entry: Entry = serde_json::from_str(metadata).ok()?;
+    let compose = recipe.compose?;
     let environment = recipe.environment?;
     Some(Listed {
         entry,
-        compose: recipe.compose?,
+        revision: catalogue::overrides::recipe_revision([metadata, &compose, &environment]),
+        compose,
         variables: variable_names(&environment),
         environment,
     })

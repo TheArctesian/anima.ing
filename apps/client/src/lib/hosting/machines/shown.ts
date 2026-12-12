@@ -14,16 +14,16 @@ export const MACHINE_SORTS: readonly Choice<MachineSort>[] = [
 
 const needsYou = (machine: Machine): boolean => machine.state !== 'UP';
 
-export function machinePills(machines: readonly Machine[]): readonly Pill<MachineShow>[] {
+export function machinePills(machines: readonly Machine[], needsAttention = needsYou): readonly Pill<MachineShow>[] {
   return [
     { value: 'all', label: 'All', count: machines.length },
-    { value: 'needs-you', label: 'Needs you', count: machines.filter(needsYou).length },
+    { value: 'needs-you', label: 'Needs you', count: machines.filter(needsAttention).length },
   ];
 }
 
 /** The machines that the search and the pill keep, by name, or the busiest processor or memory first. */
-export function shownMachines(machines: readonly Machine[], narrowing: { readonly search: string; readonly show: MachineShow; readonly sort: MachineSort }): readonly Machine[] {
-  const kept = machines.filter((machine) => (narrowing.show === 'all' || needsYou(machine)) && matches(narrowing.search, machine.name));
+export function shownMachines(machines: readonly Machine[], narrowing: { readonly search: string; readonly show: MachineShow; readonly sort: MachineSort }, needsAttention = needsYou): readonly Machine[] {
+  const kept = machines.filter((machine) => (narrowing.show === 'all' || needsAttention(machine)) && matches(narrowing.search, machine.name));
   if (narrowing.sort === 'name') return kept.toSorted((a, b) => a.name.localeCompare(b.name));
   const key = narrowing.sort === 'processor' ? 'cpuPercent' : 'memoryPercent';
   return byGreatest(kept, (machine) => machine.readings?.[key] ?? null, (machine) => machine.name);

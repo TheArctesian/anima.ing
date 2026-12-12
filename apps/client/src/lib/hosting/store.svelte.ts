@@ -1,9 +1,12 @@
 import type { ContainerActionCalls } from '$lib/containers/action/api';
+import type { ContainerCalls } from '$lib/containers/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
 import type { HostingCalls, Machine } from './api';
 import { ended, type ApplyStatus } from './compose/api';
+import { matchesApply } from './compose/deployment/receipt';
 import type { Install } from './installs/installs';
 import { APPLICATION_SORTS, type Place, type Show, type View } from './list';
+import { refusalCode } from './readiness/observations';
 import { KeptSort } from './toolbar/sort.svelte';
 
 export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
@@ -20,6 +23,8 @@ export class HostingStore {
   /** HOST-034: the applications, or each container of each machine. */
   view = $state<View>('applications');
   open = $state.raw<readonly string[]>([]);
+  usageVisible = $state(false);
+  usageReading = $state(false);
   /** HSE-021: the sort of the rows of each machine, kept on this computer; a read leaves it as it is. */
   readonly sort = new KeptSort('anima.hosting.applications.sort', APPLICATION_SORTS);
   /** When the machines last loaded, in milliseconds since the epoch (HSE-021). */
@@ -62,6 +67,10 @@ export class HostingStore {
     return this.calls.history;
   }
 
+  get source(): HostingCalls['source'] {
+    return this.calls.source;
+  }
+
   get adopted(): HostingCalls['adopted'] {
     return this.calls.adopted;
   }
@@ -69,6 +78,10 @@ export class HostingStore {
   /** HSE-026: the volumes of one machine, read again for each removal, so the dialog names the volumes of now. */
   storage(machineId: string): ReturnType<HostingCalls['storage']> {
     return this.calls.storage(machineId);
+  }
+
+  networks(machineId: string): ReturnType<ContainerCalls['networks']> {
+    return this.calls.machine(machineId).networks();
   }
 
   applied(id: string): void {
@@ -129,17 +142,19 @@ export class HostingStore {
     const answer = await this.calls.apply.status(applyId);
     const install = this.installs.find((each) => each.apply.id === applyId);
     if (install === undefined || !this.#followers.has(applyId)) return;
-    const apply = answer.ok && answer.value !== null ? answer.value : install.apply;
+    const apply = answer.ok && answer.value !== null && matchesApply(answer.value, applyId, install.apply)
+      ? answer.value
+      : install.apply;
     this.installs = this.installs.map((each) => (each.apply.id === applyId ? { ...each, apply } : each));
     this.#followLater(apply);
   }
 
-  async refreshMachine(id: string): Promise<void> {
-    await this.#readContainers(id, this.#generation);
+  async refreshMachine(id: string): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
+    return this.#readContainers(id, this.#generation);
   }
 
   /** Reads the machines, then the containers of each at the same time. An answer to an earlier read is dropped. */
-  async load(): Promise<void> {
+  async load(readContainers: HostingCalls['containers'] = (id, includeUsage) => this.calls.containers(id, includeUsage)): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
     this.updatesStatus = 'idle';
@@ -155,14 +170,16 @@ export class HostingStore {
     this.readAt = Date.now();
     this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', containers: [], updates: [] }));
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
-    await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation)));
+    await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation, readContainers)));
   }
 
   /** HOST-021: asks the hub for newer images on each machine that answered. Anima updates nothing. */
   async checkUpdates(): Promise<void> {
+    if (this.updatesStatus === 'loading') return;
     const generation = this.#generation;
+    const selected = this.machine;
     this.updatesStatus = 'loading';
-    const ready = this.places.filter((place) => place.status === 'ready');
+    const ready = this.places.filter((place) => place.status === 'ready' && (selected === '' || place.id === selected));
     const answers = await Promise.all(ready.map(async (place) => ({ id: place.id, result: await this.calls.updates(place.id) })));
     if (generation !== this.#generation) return;
     // An old answer beside a failure would read as the answer of this try, so a machine that failed loses its marks.
@@ -170,6 +187,21 @@ export class HostingStore {
     const failed = answers.find(({ result }) => !result.ok)?.result;
     this.updatesProblem = failed !== undefined && !failed.ok ? failed.error.message : '';
     this.updatesStatus = failed === undefined ? 'ready' : 'failed';
+  }
+
+  async toggleUsage(readInventory: () => Promise<void>): Promise<void> {
+    if (this.usageVisible) {
+      this.usageVisible = false;
+      return;
+    }
+    if (this.usageReading) return;
+    this.usageVisible = true;
+    this.usageReading = true;
+    try {
+      await readInventory();
+    } finally {
+      this.usageReading = false;
+    }
   }
 
   toggle(key: string): void {
@@ -192,16 +224,18 @@ export class HostingStore {
     return store;
   }
 
-  async #readContainers(id: string, generation: number): Promise<void> {
-    const result = await this.calls.containers(id);
-    if (generation !== this.#generation) return;
-    this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message });
+  async #readContainers(id: string, generation: number, readContainers: HostingCalls['containers'] = (device, includeUsage) => this.calls.containers(device, includeUsage)): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
+    const result = await readContainers(id, this.usageVisible);
+    if (generation !== this.#generation) return null;
+    this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error) });
     if (result.ok) await this.#readInstalls(id, generation);
+    if (generation !== this.#generation) return null;
     const pane = this.pane;
     if (pane !== null && pane.machineId === id && (!result.ok || !result.value.some((container) => container.id === pane.containerId))) {
       pane.store.close();
       this.pane = null;
     }
+    return result;
   }
 
   #change(id: string, change: Partial<Place>): void {

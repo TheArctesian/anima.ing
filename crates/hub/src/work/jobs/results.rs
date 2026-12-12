@@ -65,6 +65,9 @@ pub(super) fn checked(result: &WorkResult, kind: WorkKind) -> Option<WorkResult>
         .iter()
         .all(|member| CLEANED.contains(&member.as_str()));
     let model = kind == WorkKind::Model;
+    if result.admission.is_some() {
+        return None;
+    }
     let outcome = match &result.model {
         None => None,
         Some(_) if !model => return None,
@@ -87,6 +90,7 @@ pub(super) fn checked(result: &WorkResult, kind: WorkKind) -> Option<WorkResult>
         health: None,
         removed: None,
         data_not_restored: None,
+        admission: None,
         ..result.clone()
     })
 }
@@ -105,6 +109,29 @@ const HOST_CAUSES: &[&str] = &[
     "start_not_permitted",
     "no_container",
 ];
+
+const OVERRIDE_CAUSES: &[&str] = &[
+    "unsupported_machine",
+    "stale_report",
+    "check_expired",
+    "policy_changed",
+    "management_disabled",
+    "network_grant_required",
+    "host_port_in_use",
+    "project_exists",
+    "capacity",
+    "inventory_incomplete",
+    "probe_failed",
+    "file_mismatch",
+    "engine_start_refused",
+    "apply_failed",
+    "outcome_unconfirmed",
+];
+
+/// A reason safe for the scoped application history projection.
+pub(super) fn public_host_cause(cause: &str) -> bool {
+    CAUSES.contains(&cause) || HOST_CAUSES.contains(&cause)
+}
 
 pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Option<WorkResult> {
     let wanted = match state {
@@ -128,16 +155,16 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
     {
         return None;
     }
-    let cause = result.cause.as_deref().map(|cause| {
-        if CAUSES.contains(&cause) || HOST_CAUSES.contains(&cause) {
-            cause.to_owned()
-        } else {
-            "unknown".to_owned()
-        }
-    });
+    let admits_proof = kind == WorkType::ApplicationAdmission && state == WorkState::Done;
+    if result.admission.is_some() != admits_proof {
+        return None;
+    }
     let apply = matches!(
         kind,
-        WorkType::ApplicationApply | WorkType::ApplicationBack | WorkType::AdoptedApply
+        WorkType::ApplicationApply
+            | WorkType::ApplicationBack
+            | WorkType::AdoptedApply
+            | WorkType::CatalogueOverrideApply
     );
     let health = if apply { result.health } else { None };
     if apply && state == WorkState::Done && health.is_none() {
@@ -156,13 +183,47 @@ pub(super) fn host(result: &WorkResult, state: WorkState, kind: WorkType) -> Opt
         None
     };
     Some(WorkResult {
-        cause,
+        cause: host_cause(result, kind),
         health,
         model: None,
         removed,
         data_not_restored,
+        admission: result.admission.clone(),
         ..result.clone()
     })
+}
+
+fn host_cause(result: &WorkResult, kind: WorkType) -> Option<String> {
+    result.cause.as_deref().map(|cause| {
+        if public_host_cause(cause)
+            || (kind.is_catalogue_override() && OVERRIDE_CAUSES.contains(&cause))
+        {
+            cause.to_owned()
+        } else {
+            "unknown".to_owned()
+        }
+    })
+}
+
+/// Use the queued removal choice when accepting a signed result or its retry.
+pub(super) fn for_host_job(
+    result: &WorkResult,
+    state: WorkState,
+    job: &super::model::Job,
+) -> Option<WorkResult> {
+    let mut checked = host(result, state, job.asked.work_type)?;
+    mask_unrequested_removal_volumes(job, &mut checked);
+    Some(checked)
+}
+
+/// Discard a volume result when the queued removal kept its data.
+pub(super) fn mask_unrequested_removal_volumes(job: &super::model::Job, result: &mut WorkResult) {
+    if job.asked.work_type == WorkType::ApplicationRemove
+        && job.asked.parameters["volumes"].as_bool() != Some(true)
+        && let Some(removed) = &mut result.removed
+    {
+        removed.volumes = None;
+    }
 }
 
 /// A count or a size above the integers that a JSON number holds exactly is not a fact.

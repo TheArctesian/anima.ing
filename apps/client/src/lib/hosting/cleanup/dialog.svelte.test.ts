@@ -15,15 +15,35 @@ afterEach(async () => {
 
 const queued: PruneStatus = { id: 'p1', deviceId: 'd1', state: 'queued', reason: null, what: [], removed: null };
 
-it('queues the chosen kinds, never volumes, and reads the clean-up until it ends', async () => {
+function button(label: string): HTMLButtonElement | undefined {
+  return [...document.querySelectorAll('button')].find((entry) => entry.textContent.trim() === label);
+}
+
+it('queues only the chosen classes and retries the same receipt without another submission', async () => {
+  const requested: PruneStatus['what'] = ['CONTAINERS', 'NETWORKS'];
+  const done = { ...queued, what: requested, state: 'done', removed: { containers: { count: 2 }, networks: null, images: null } };
   const queue = vi.fn<CleanUpCalls['queue']>(async (input) => ({ ok: true, value: { ...queued, what: input.what } }));
-  const status = vi.fn<CleanUpCalls['status']>(async () => ({ ok: true, value: { ...queued, state: 'done', removed: { containers: { count: 2 }, networks: null, images: null } } as PruneStatus }));
-  const calls: CleanUpCalls = { queue, status, storage: async () => ({ ok: false, error: { message: 'no' } }) as never };
+  const status = vi.fn<CleanUpCalls['status']>()
+    .mockResolvedValueOnce({ ok: false, error: { code: 'UNAVAILABLE', message: 'The Hub did not respond.' } })
+    .mockResolvedValueOnce({ ok: true, value: { ...done, deviceId: 'other' } })
+    .mockResolvedValueOnce({ ok: true, value: done });
+  const calls: CleanUpCalls = { queue, status, storage: async () => ({ ok: true, value: { images: [], volumes: [], usage: [] } }) };
   mounted = mount(CleanUpDialog, { target: document.body, props: { calls, machine: { id: 'd1', name: 'nas' }, onClose: vi.fn(), every: 1 } });
   flushSync();
   document.querySelector<HTMLInputElement>('input[value=IMAGES]')?.click();
   flushSync();
-  [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Clean up')?.click();
+  button('Clean up')?.click();
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('The Hub did not respond.'); });
+  expect(document.querySelector('[role="status"]')?.textContent).toContain('Last observed');
+  expect(status).toHaveBeenCalledTimes(1);
+
+  button('Retry status')?.click();
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('The Hub did not return the selected cleanup receipt.'); });
+  expect(document.body.textContent).not.toContain('2 containers removed');
+
+  button('Retry status')?.click();
   await vi.waitFor(() => { expect(document.body.textContent).toContain('2 containers removed'); });
-  expect(queue).toHaveBeenCalledWith({ deviceId: 'd1', what: ['CONTAINERS', 'NETWORKS'] });
+  expect(document.body.textContent).not.toContain('Last observed');
+  expect(queue.mock.calls).toEqual([[{ deviceId: 'd1', what: requested }]]);
+  expect(status.mock.calls).toEqual([['p1'], ['p1'], ['p1']]);
 });

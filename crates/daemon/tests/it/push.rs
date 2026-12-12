@@ -11,6 +11,7 @@ use tokio::net::TcpSocket;
 use crate::fake_hub::{FakeHub, Reply};
 use crate::kit::{at, device, origin, points, pushed_times, rig, token, year};
 
+mod containers;
 mod hosted;
 mod version;
 

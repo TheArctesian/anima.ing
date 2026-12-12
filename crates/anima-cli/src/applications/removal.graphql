@@ -1,0 +1,11 @@
+query RemovalPlanMembers($deviceId: ID!) {
+  containers(deviceId: $deviceId) {
+    id name image managedApplicationId
+  }
+}
+
+query RemovalPlanRoutes($applicationId: ID!) {
+  applicationRoutes(applicationId: $applicationId) {
+    id name applicationId deviceId
+  }
+}

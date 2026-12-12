@@ -4,7 +4,7 @@
 
 use serde_json::json;
 
-use super::ApiKey;
+use super::{ApiKey, ApplicationHistoryScope};
 use crate::{
     fleet::events::{AuditAction, AuditTarget, Severity, Source, TrailEntry},
     ids::ApiKeyId,
@@ -27,18 +27,22 @@ fn entry(
     }
 }
 
-pub(super) fn created(key: &ApiKey) -> TrailEntry {
+pub(super) fn created(key: &ApiKey, scopes: &[ApplicationHistoryScope]) -> TrailEntry {
+    let mut change = json!({
+        "name": key.name,
+        "scope": key.scope.as_str(),
+        "madeFor": key.made_for.as_str(),
+        "permissions": key.permissions.iter().map(|permission| permission.as_str()).collect::<Vec<_>>(),
+        "expiresAt": key.expires_at,
+    });
+    if !scopes.is_empty() {
+        change["applicationHistory"] = json!(scopes);
+    }
     entry(
         key.id,
         AuditAction::Create,
         format!("API key {} created.", key.name),
-        json!({
-            "name": key.name,
-            "scope": key.scope.as_str(),
-            "madeFor": key.made_for.as_str(),
-            "permissions": key.permissions.iter().map(|permission| permission.as_str()).collect::<Vec<_>>(),
-            "expiresAt": key.expires_at,
-        }),
+        change,
     )
 }
 

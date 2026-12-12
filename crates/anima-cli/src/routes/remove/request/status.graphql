@@ -1,0 +1,5 @@
+query HostingRouteRemovalStatus($id: ID!) {
+  hostingRouteRemovalRequest(id: $id) {
+    id revision expiresAt reviewPath state blocker receipt { routeId removedAt }
+  }
+}

@@ -1,0 +1,6 @@
+query HostingMachineStorage($deviceId: ID!) {
+  containerStorage(deviceId: $deviceId) {
+    volumes { name driver size containerCount }
+    usage { type totalCount activeCount size reclaimable }
+  }
+}

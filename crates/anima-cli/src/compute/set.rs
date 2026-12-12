@@ -5,6 +5,7 @@ use super::show::{Row, fetch, find};
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::Table;
+use crate::output::text::enum_name;
 
 #[derive(Debug, clap::Args)]
 pub struct SetArgs {
@@ -99,5 +100,8 @@ fn table(policy: &set_device_policy::SetDevicePolicySetDevicePolicy) -> Table {
     table.pair("Mains only", policy.mains_only.to_string());
     table.pair("Idle only", policy.idle_only.to_string());
     table.pair("Takes model work", policy.takes_model_work.to_string());
+    if let Some(reason) = &policy.stop_reason {
+        table.pair("Stop reason", enum_name(reason).to_lowercase());
+    }
     table
 }

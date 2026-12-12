@@ -1,5 +1,7 @@
 //! H108: route list and inspection carry the same proof and counters through CLI and MCP.
 
+mod check_request;
+
 use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as GraphqlValue};
 use serde_json::{Value, json};
 
@@ -161,3 +163,86 @@ async fn h108_route_detail_keeps_dns_and_destination_case_and_surfaces_a_refusal
     assert!(!message.contains(DENIED));
     session.finish().await;
 }
+
+#[tokio::test]
+async fn h111_agent_diagnosis_reuses_saved_exact_route_evidence_without_a_dns_check() {
+    let mut pending = fixture()["routes"][0].clone();
+    pending["proof"] = json!("WAITING");
+    pending["checkedAt"] = Value::Null;
+    pending["failedReads"] = json!(0);
+    let id = pending["id"].as_str().expect("route id");
+    let hub = hub().await;
+    hub.answer("RouteShow", data(json!({ "applicationRoute": pending })));
+    let read = run(&hub, &["show", id, "--diagnose", "--json"]).await;
+    assert_eq!(read.code, 0, "{read:?}");
+    assert_eq!(
+        read.json()["diagnosis"],
+        json!({
+            "dns": "NOT_CHECKED", "nextBlocker": "PROOF"
+        })
+    );
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let reply = session
+        .call(GET, json!({ "id": id, "diagnose": true }))
+        .await;
+    assert_eq!(*structured(&reply), read.json());
+    session.finish().await;
+    for read in hub.seen() {
+        if matches!(read.operation.as_str(), "Me" | "KeyPermissions") {
+            continue;
+        }
+        assert_eq!(read.operation, "RouteShow");
+        assert_eq!(read.variables, json!({ "id": id }));
+    }
+}
+
+#[tokio::test]
+async fn h110_diagnosis_describes_redirect_and_stream_without_more_hub_authority() {
+    let case = fixture();
+    let hub = hub().await;
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let cases = [
+        (&case["routes"][1], "fixed destination"),
+        (&case["routes"][2], "forwards TCP"),
+    ];
+    // The last scripted reply stays available for subsequent reads of the operation.
+    for (route, _) in cases {
+        for _ in 0..2 {
+            hub.answer("RouteShow", data(json!({ "applicationRoute": route })));
+        }
+    }
+    let mut requested = Vec::new();
+    for (route, phrase) in cases {
+        let id = route["id"].as_str().expect("route id");
+        requested.push(id);
+        let cli = run(&hub, &["show", id, "--diagnose", "--json"]).await;
+        assert_eq!(cli.code, 0, "{cli:?}");
+        let diagnosis = cli.json();
+        assert_eq!(diagnosis["route"]["id"], id, "{diagnosis}");
+        assert!(
+            diagnosis["diagnosis"]["transportNote"]
+                .as_str()
+                .is_some_and(|note| note.contains(phrase)),
+            "{id} must explain {phrase}: {diagnosis}"
+        );
+        let mcp = session
+            .call(GET, json!({ "id": id, "diagnose": true }))
+            .await;
+        assert_eq!(*structured(&mcp), diagnosis);
+    }
+    session.finish().await;
+    let reads: Vec<_> = hub
+        .seen()
+        .into_iter()
+        .filter(|call| !matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
+        .collect();
+    assert_eq!(reads.len(), requested.len() * 2);
+    for (read, id) in reads.iter().zip(requested.iter().flat_map(|id| [id, id])) {
+        assert_eq!(read.operation, "RouteShow");
+        assert_eq!(read.variables, json!({ "id": id }));
+    }
+}
+
+mod remove;

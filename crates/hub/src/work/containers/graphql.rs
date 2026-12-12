@@ -8,11 +8,12 @@ mod apply;
 mod back;
 mod compose_file;
 mod disk;
-mod managed;
+pub(in crate::work) mod managed;
 mod objects;
 mod prune;
 mod removal;
 mod sentences;
+mod usage;
 
 use std::sync::Arc;
 
@@ -80,6 +81,9 @@ impl Query {
             managed::mark(reach.db, device, &mut containers).await?;
         }
         let look = ctx.look_ahead();
+        if look.field("use").exists() && !containers.is_empty() {
+            usage::mark(reach.db, device, &mut containers, now).await?;
+        }
         if [
             "composeAdopted",
             "composeAdoptedWorkingDir",

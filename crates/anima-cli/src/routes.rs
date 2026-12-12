@@ -2,9 +2,12 @@
 
 pub mod add;
 pub mod check;
+pub mod check_request;
+pub(crate) mod diagnosis;
 pub mod documents;
 pub mod list;
 pub mod remove;
+pub mod request;
 pub mod show;
 pub mod shown;
 
@@ -17,11 +20,15 @@ pub enum RouteCommand {
     List(list::ListArgs),
     /// Show one public name with its proof, certificate and counts.
     Show(show::ShowArgs),
-    /// Make an application public under a name (login token only).
+    /// Add a route as an operator, or prepare a private route for browser review.
     Add(add::AddArgs),
-    /// Read the proof of a name once (login token only).
+    /// Read the exact private route request made by this credential.
+    RequestStatus(request::StatusArgs),
+    /// Check proof as an operator, or prepare the exact route for browser review.
     Check(check::CheckArgs),
-    /// Remove a public name (login token only).
+    /// Read a scoped route check request and any retained receipt.
+    CheckStatus(check_request::StatusArgs),
+    /// Remove a route as the operator, or prepare and follow a scoped removal request.
     Remove(remove::RemoveArgs),
 }
 
@@ -35,7 +42,9 @@ impl RouteCommand {
             Self::List(args) => args.run(invocation).await,
             Self::Show(args) => args.run(invocation).await,
             Self::Add(args) => args.run(invocation).await,
+            Self::RequestStatus(args) => args.run(invocation).await,
             Self::Check(args) => args.run(invocation).await,
+            Self::CheckStatus(args) => args.run(invocation).await,
             Self::Remove(args) => args.run(invocation).await,
         }
     }

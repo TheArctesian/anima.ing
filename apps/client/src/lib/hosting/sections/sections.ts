@@ -21,13 +21,14 @@ export const HOSTING_SECTIONS: readonly HostingSection[] = [
   { path: '/hosting/models', title: 'Models', icon: 'carbon:chip', description: 'The models that run on your machines.' },
   { path: '/hosting/library', title: 'Library', icon: 'carbon:catalog', description: 'The models of the library and where each one fits.', below: true },
   { path: '/hosting/hugging-face', title: 'Hugging Face', icon: 'carbon:search', description: 'Find a model on Hugging Face and add it to the library.', below: true },
-  { path: '/hosting/storage', title: 'Storage', icon: 'carbon:vmdk-disk', description: 'The volumes of each machine.' },
+  { path: '/hosting/storage', title: 'Storage', icon: 'carbon:vmdk-disk', description: 'Docker volumes and disk usage by machine.' },
   { path: '/hosting/routes', title: 'Routes', icon: 'carbon:server-dns', description: 'Names of yours that the hub sends to your applications.', bare: true },
   { path: '/hosting/machines', title: 'Machines', icon: 'carbon:bare-metal-server', description: 'The places where things can run.' },
 ];
 
 export function sectionOf(pathname: string): HostingSection {
   const path = pathname.replace(/\/+$/, '') || '/';
+  if (path.startsWith('/hosting/route-removals/')) return section('/hosting/routes');
   const [applications] = HOSTING_SECTIONS;
   return HOSTING_SECTIONS.find((section) => section.path !== '/hosting' && (path === section.path || path.startsWith(`${section.path}/`))) ?? (applications as HostingSection);
 }

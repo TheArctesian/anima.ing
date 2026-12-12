@@ -136,6 +136,7 @@ it('H21: a name that is not proven shows the TXT record with Copy, and says that
   row('wiki.example.com')?.click();
   flushSync();
   const records = document.querySelector('section[aria-label="DNS records"]')?.textContent ?? '';
+  expect(document.querySelector('[aria-label="Checks"]')?.textContent).toContain('No DNS proof check recorded.');
   expect(records).toContain('_anima.wiki.example.com');
   expect(records).toContain('anima-route=hub_1.wiki');
   expect(records).toContain('The hub does not give it to this screen yet');
@@ -171,8 +172,9 @@ it('H21: Remove asks first, then removes the route and shows the list; a refusal
   flushSync();
   const dialog = () => document.querySelector('[role="dialog"]');
   expect(dialog()?.textContent).toContain('You cannot undo this.');
-  expect(dialog()?.textContent).toContain('vault.example.com stops reaching');
-  expect(dialog()?.textContent).toContain('Delete the DNS records');
+  expect(dialog()?.textContent).toContain('vault.example.com loses its route');
+  expect(dialog()?.textContent).toContain('DNS and tunnel configuration stay in place');
+  expect(dialog()?.textContent).toContain('app-vaultwarden stays on atlas');
   calls.removeFails = KEY_REFUSED;
   [...(dialog()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((each) => each.textContent.trim() === 'Remove route')?.click();
   await settle();

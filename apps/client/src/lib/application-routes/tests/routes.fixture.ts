@@ -80,7 +80,9 @@ export function fakeCalls(routes: readonly ApplicationRoute[] = ROUTES): FakeCal
     },
     remove(id: string): Promise<HubResult<string>> {
       calls.removed.push(id);
+      if (calls.removeFails?.code === 'NOT_FOUND') calls.routes = calls.routes.filter((route) => route.id !== id);
       if (calls.removeFails !== undefined) return Promise.resolve({ ok: false, error: calls.removeFails });
+      calls.routes = calls.routes.filter((route) => route.id !== id);
       return Promise.resolve({ ok: true, value: id });
     },
   };

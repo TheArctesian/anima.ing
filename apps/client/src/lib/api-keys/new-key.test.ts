@@ -40,6 +40,15 @@ describe('the create form (INT-003, D-23)', () => {
     }
   });
 
+  it('H113 grants route removal preparation and receipt reads separately on a write key', () => {
+    for (const scope of ['READ', 'WRITE'] as const) {
+      const checked = checkNewKey(form({ scope, hostingRouteRemovalRequest: true }), NOW);
+      expect(checked.ok && checked.input.permissions).toEqual(scope === 'WRITE' ? ['HOSTING_ROUTE_REMOVAL_REQUEST'] : undefined);
+    }
+    const unselected = checkNewKey(form({ scope: 'WRITE', hostingRouteRequest: true }), NOW);
+    expect(unselected.ok && unselected.input.permissions).toEqual(['HOSTING_ROUTE_REQUEST']);
+  });
+
   it('LOG-015: a key nobody chose a user for is refused; the operator must set it', () => {
     expect(checkNewKey(form({ madeFor: null }), NOW)).toEqual({ ok: false, problems: [{ field: 'madeFor', message: MADE_FOR_MISSING }] });
     expect(checkNewKey({ ...emptyForm(), name: 'backup-job' }, NOW).ok).toBe(false);
@@ -77,6 +86,27 @@ describe('the create form (INT-003, D-23)', () => {
     expect(checkNewKey(form({ expiry: 'date', date: '2027-11-09' }), NOW)).toEqual({ ok: false, problems: [{ field: 'expiry', message: DATE_TOO_FAR }] });
   });
 
+});
+
+it('H82: grants an exact pair only when an agent write key opts in', () => {
+  const draft = {
+    applicationId: 'a2000000-0000-4000-8000-000000000001',
+    deviceId: 'a2000000-0000-4000-8000-000000000002',
+    expiry: '2026-11-15T12:00',
+    rowId: 1,
+  };
+  const eligible = form({ scope: 'WRITE', madeFor: 'AGENT', applicationHistory: true, grants: [draft] });
+  const checked = checkNewKey(eligible, NOW);
+  expect(checked.ok && checked.input.permissions).toEqual(['APPLICATION_HISTORY']);
+  expect(checked.ok && checked.input.applicationHistory).toEqual([{
+    applicationId: draft.applicationId, deviceId: draft.deviceId, expiresAt: new Date(draft.expiry).toISOString(),
+  }]);
+  for (const changes of [{ scope: 'READ' as const }, { madeFor: 'USER' as const }, { applicationHistory: false }]) {
+    const ordinary = checkNewKey({ ...eligible, ...changes }, NOW);
+    expect(ordinary.ok && ordinary.input.applicationHistory).toBeUndefined();
+  }
+  expect(checkNewKey({ ...eligible, grants: [draft, draft] }, NOW).ok).toBe(false);
+  expect(checkNewKey({ ...eligible, grants: [{ ...draft, expiry: '2027-11-15T12:00' }] }, NOW).ok).toBe(false);
 });
 
 describe('the expiry bounds (D-23)', () => {
