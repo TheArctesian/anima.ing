@@ -2,6 +2,7 @@
 mod device_key;
 mod graphql;
 mod history;
+mod progress;
 mod watch;
 
 use anima_hub::{

@@ -5,7 +5,15 @@
 //! After `NeedsFiles`, an apply sends one length-prefixed Compose file and,
 //! if the item names it, one length-prefixed environment file. Those two
 //! frames contain the original bytes, including an optional empty file.
+//! A failed apply can send one `Output` with the redacted end of the Docker output before its
+//! `Failed` (contract K10 Section 7, container types).
 
+mod adopted;
+
+pub use adopted::{
+    AdoptedList, AdoptedProject, MAX_ADOPTED_BYTES, MAX_ADOPTED_FILES, MAX_ADOPTED_PATH_BYTES,
+    MAX_ADOPTED_PROJECTS,
+};
 use serde::{Deserialize, Serialize};
 
 pub const SOCKET: &str = "/run/anima-applications/control.sock";
@@ -13,7 +21,15 @@ pub const MAX_ITEM_BYTES: usize = 16 * 1024;
 pub const MAX_REQUEST_BYTES: usize = 6 * MAX_ITEM_BYTES + 1024;
 pub const MAX_COMPOSE_BYTES: usize = 256 * 1024;
 pub const MAX_ENVIRONMENT_BYTES: usize = 64 * 1024;
-pub const MAX_REPLY_BYTES: usize = 512;
+/// A reply holds at most an `Output`: its text, escaped as JSON, and the frame around it. That is
+/// also more than an answer with `MAX_PUBLIC_PORTS` ports needs.
+pub const MAX_REPLY_BYTES: usize = 2 * MAX_OUTPUT_BYTES + 512;
+/// The most text of one `Output`.
+pub const MAX_OUTPUT_BYTES: usize = 4 * 1024;
+/// The most public ports one answer names (contract K10 Section 6.4.2); more are not reported.
+pub const MAX_PUBLIC_PORTS: usize = 32;
+/// The reply to [`Command::Adopted`] carries the list (K10 Section 7, "The adopted list").
+pub const MAX_ADOPTED_REPLY_BYTES: usize = MAX_ADOPTED_BYTES + 512;
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -28,7 +44,14 @@ pub struct Message {
 pub enum Command {
     Probe,
     ProbeApply,
-    Item { json: String },
+    /// The ports that the administrator made public, as the program reports them (K10
+    /// Section 6.4.2, "Public ports").
+    PublicPorts,
+    /// The list of adopted projects, from the settings at the machine.
+    Adopted,
+    Item {
+        json: String,
+    },
 }
 
 #[derive(Deserialize, Serialize)]
@@ -42,12 +65,29 @@ pub enum Decision {
 pub enum Reply {
     Paired,
     ApplyAvailable,
+    PublicPorts {
+        ports: Vec<PublicPort>,
+    },
+    Adopted {
+        list: AdoptedList,
+    },
     NeedsFiles,
     Ready,
     Succeeded,
     CheckingHealth,
+    /// The end of the Docker output of a failed apply, with each value of the environment file
+    /// hidden. Lines end with a line end; at most [`MAX_OUTPUT_BYTES`]. A `Failed` follows.
+    Output {
+        text: String,
+    },
     Applied {
         health: Health,
+    },
+    /// The end of an `application_back` (contract K10 Section 6.4.9): the health after the wait,
+    /// and true when the project has a volume, whose data the way back does not bring back.
+    WentBack {
+        health: Health,
+        data_not_restored: bool,
     },
     /// The end of an `application_remove` (contract K10 Section 6.4.8).
     Removed {
@@ -59,6 +99,15 @@ pub enum Reply {
     Failed {
         cause: String,
     },
+}
+
+/// One entry of "Public ports" that counts now: an application that the hub installed and a
+/// port that its record publishes (K10 Section 6.4.2).
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PublicPort {
+    pub application: String,
+    pub port: u16,
 }
 
 /// What a removal took away: a member only for what the item named (contract K10 Section 7).

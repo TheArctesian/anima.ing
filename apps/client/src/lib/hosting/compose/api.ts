@@ -5,6 +5,7 @@ import type {
   HostingSourceRepositoriesQuery,
   HostingApplyStatusQuery,
   HostingApplyTargetsQuery,
+  HostingBackStatusQuery,
   HostingCheckComposeQuery,
   HostingComposeFromRunQuery,
 } from '$lib/hub/generated/graphql';
@@ -18,6 +19,16 @@ const QUEUE = graphql(`
 const STATUS = graphql(`
   query HostingApplyStatus($id: ID!) {
     applicationApply(id: $id) { id applicationId deviceId state reason health }
+  }
+`);
+const APPLIES = graphql(`
+  query HostingApplies($deviceId: ID!) {
+    applicationApplies(deviceId: $deviceId) { id applicationId deviceId state reason health }
+  }
+`);
+const LOG = graphql(`
+  query HostingApplyLog($id: ID!) {
+    applicationApply(id: $id) { id log }
   }
 `);
 const TARGETS = graphql(`
@@ -64,13 +75,20 @@ export interface ApplyCalls {
   queue(input: ApplicationApplyInput): Promise<HubResult<ApplyStatus>>;
   status(id: string): Promise<HubResult<ApplyStatus | null>>;
   check(file: string): Promise<HubResult<ComposeCheck>>;
+  /** HSE-025: the applies of a machine that run, or that ended in the last 15 minutes. */
+  applies(deviceId: string): Promise<HubResult<readonly ApplyStatus[]>>;
+  /** HSE-025: the step lines of one apply (K10 Section 7); empty for an unknown apply. */
+  log(id: string): Promise<HubResult<string>>;
   repositories(): Promise<HubResult<readonly SourceRepository[]>>;
   queueFromRepository(input: ApplicationSourceInput): Promise<HubResult<ApplyStatus>>;
   fromRun(command: string): Promise<HubResult<ComposeFromRun>>;
+  /** The way back to the kept images after an update (HOST-032); absent in a fixture hides it. */
+  back?: BackCalls;
 }
 
 export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
   return {
+    back: backApi(hub),
     targets: async () => {
       const result = await hub.request(TARGETS, {});
       return result.ok ? { ok: true, value: result.value.applicationApplyTargets } : result;
@@ -82,6 +100,14 @@ export function composeApplyApi(hub: Pick<Hub, 'request'>): ApplyCalls {
     status: async (id) => {
       const result = await hub.request(STATUS, { id });
       return result.ok ? { ok: true, value: result.value.applicationApply ?? null } : result;
+    },
+    applies: async (deviceId) => {
+      const result = await hub.request(APPLIES, { deviceId });
+      return result.ok ? { ok: true, value: result.value.applicationApplies } : result;
+    },
+    log: async (id) => {
+      const result = await hub.request(LOG, { id });
+      return result.ok ? { ok: true, value: result.value.applicationApply?.log ?? '' } : result;
     },
     check: async (file) => {
       const result = await hub.request(CHECK, { file });
@@ -137,7 +163,7 @@ export function statusMessage(apply: ApplyStatus): string {
   }
 }
 
-function failureMessage(cause: ApplyStatus['reason']): string {
+export function failureMessage(cause: ApplyStatus['reason']): string {
   switch (cause) {
     case 'secret_failed': return 'The device did not receive both files. Submit a fresh apply with the Compose file and any environment file.';
     case 'file_not_permitted': return 'The Compose or environment file failed validation on the device.';
@@ -147,5 +173,72 @@ function failureMessage(cause: ApplyStatus['reason']): string {
     case 'no_digest': return 'An image digest is unavailable for this application.';
     case 'orphan': return 'The device could not confirm the apply result. Check the application before submitting another apply.';
     default: return cause == null ? 'The apply failed.' : `The apply failed (${cause.replaceAll('_', ' ')}).`;
+  }
+}
+
+const BACK = graphql(`
+  mutation HostingQueueBack($applicationId: ID!) {
+    queueApplicationBack(applicationId: $applicationId) { id applicationId deviceId state reason health dataNotRestored }
+  }
+`);
+const BACK_STATUS = graphql(`
+  query HostingBackStatus($id: ID!) {
+    applicationBack(id: $id) { id applicationId deviceId state reason health dataNotRestored }
+  }
+`);
+
+/** The way back of an application to the images of its kept version (HOST-032, task H19). */
+export type BackStatus = NonNullable<HostingBackStatusQuery['applicationBack']>;
+
+export interface BackCalls {
+  queue(applicationId: string): Promise<HubResult<BackStatus>>;
+  status(id: string): Promise<HubResult<BackStatus | null>>;
+}
+
+export function backApi(hub: Pick<Hub, 'request'>): BackCalls {
+  return {
+    queue: async (applicationId) => {
+      const result = await hub.request(BACK, { applicationId });
+      return result.ok ? { ok: true, value: result.value.queueApplicationBack } : result;
+    },
+    status: async (id) => {
+      const result = await hub.request(BACK_STATUS, { id });
+      return result.ok ? { ok: true, value: result.value.applicationBack ?? null } : result;
+    },
+  };
+}
+
+export function backEnded(back: BackStatus): boolean {
+  return back.state === 'done' || back.state === 'failed' || back.state === 'stopped' || back.state === 'refused';
+}
+
+/** What the operator reads about a way back; the result always says that data does not come back. */
+export function backMessage(back: BackStatus): string {
+  switch (back.state) {
+    case 'queued': return 'Queued for the device.';
+    case 'claimed':
+    case 'preparing': return 'Preparing the earlier version.';
+    case 'running': return 'Starting the earlier images on the device.';
+    case 'finishing': return 'Checking application health.';
+    case 'stopped': return 'The way back stopped.';
+    case 'refused':
+    case 'failed': return backFailure(back.reason);
+    case 'done': return `${backHealth(back.health)} ${back.dataNotRestored === true ? 'The data in its volumes was not brought back.' : 'Data was not brought back.'}`;
+    default: return 'Waiting for an update from the hub.';
+  }
+}
+
+function backHealth(health: BackStatus['health']): string {
+  if (health === 'healthy') return 'Back on the earlier images. The application is healthy.';
+  if (health === 'unhealthy') return 'Back on the earlier images. The application reported an unhealthy service.';
+  return health === 'no_check' ? 'Back on the earlier images. No health checks are configured.' : 'Back on the earlier images. Health is unconfirmed.';
+}
+
+function backFailure(cause: BackStatus['reason']): string {
+  switch (cause) {
+    case 'nothing_kept': return 'No earlier version is kept. Only an update that keeps the previous version can be undone, once.';
+    case 'busy': return 'The device is busy with a container change. Try again when it is ready.';
+    case 'orphan': return 'The device could not confirm the result. Check the application before you try again.';
+    default: return cause == null ? 'The way back failed.' : `The way back failed (${cause.replaceAll('_', ' ')}).`;
   }
 }

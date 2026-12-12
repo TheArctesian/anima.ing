@@ -1,7 +1,7 @@
 //! The proof of a name (Section 12.4, SF-234): the token names this hub, and one
 //! failed read removes nothing.
 
-use super::support::{FakeDns, HUB, name};
+use super::super::support::{FakeDns, HUB, name};
 use crate::work::routes::proof::{
     LOST_AFTER, Proof, ProofRule, Read, after, new_token, read, record_value,
 };

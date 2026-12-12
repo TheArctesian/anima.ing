@@ -1,0 +1,3 @@
+query ApplicationApplyLog($id: ID!) {
+  applicationApply(id: $id) { id log }
+}
