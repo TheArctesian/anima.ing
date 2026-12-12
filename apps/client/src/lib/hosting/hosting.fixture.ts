@@ -10,9 +10,9 @@ const reading = (cpuPercent: number, memoryPercent: number, diskPercent: number)
 
 /** HSE-017: pop-os and nas have readings through the daemon; mini, down, has none. */
 export const MACHINES: readonly Machine[] = [
-  { id: 'm-pop', name: 'pop-os', state: 'UP', metricsSource: 'DAEMON', readings: reading(12, 40, 91) },
-  { id: 'm-nas', name: 'nas', state: 'UP', metricsSource: 'DAEMON', readings: reading(3, 22, 55) },
-  { id: 'm-mini', name: 'mini', state: 'DOWN', metricsSource: 'DAEMON', readings: null },
+  { id: 'm-pop', name: 'pop-os', state: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: reading(12, 40, 91) },
+  { id: 'm-nas', name: 'nas', state: 'UP', metricsSource: 'DAEMON', metricsStale: true, readings: reading(3, 22, 55) },
+  { id: 'm-mini', name: 'mini', state: 'DOWN', metricsSource: 'DAEMON', metricsStale: true, readings: null },
 ];
 
 export const CONTAINERS: Readonly<Record<string, readonly Container[]>> = {

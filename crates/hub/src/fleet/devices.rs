@@ -160,6 +160,15 @@ pub async fn lock(conn: &mut PgConnection, id: DeviceId) -> Result<(), Error> {
     store::lock_device(conn, id).await
 }
 
+/// Lock a device and read the revision used by a Hosting approval.
+pub(crate) async fn lock_hosting_revision(
+    conn: &mut PgConnection,
+    id: DeviceId,
+) -> Result<chrono::DateTime<chrono::Utc>, Error> {
+    lock(conn, id).await?;
+    Ok(store::fetch(conn, id).await?.updated_at)
+}
+
 /// The address of the device, read in the caller's transaction.
 ///
 /// # Errors

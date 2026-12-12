@@ -1,6 +1,7 @@
 //! `anima containers` and `anima_container_list` (HOST-001, HOST-019, CMD-020, CMD-030, MCP-004).
 
 mod adopted;
+mod applications;
 mod back;
 mod compose_file;
 mod details;

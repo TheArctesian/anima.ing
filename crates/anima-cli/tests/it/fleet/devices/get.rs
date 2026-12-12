@@ -44,6 +44,8 @@ async fn device_get_finds_a_device_by_its_exact_name() {
         (json["id"].clone(), json["ssh"]["credentialStored"].clone()),
         (devices[0]["id"].clone(), json!(true))
     );
+    assert_eq!(json["metricsStale"], true);
+    assert_eq!(json["readings"]["at"], "2026-11-13T09:00:00Z");
 }
 
 #[tokio::test]
