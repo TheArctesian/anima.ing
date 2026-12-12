@@ -73,21 +73,7 @@ async fn h125_threshold_prepare_sends_one_exact_inert_proposal_and_checks_receip
         "DeviceThresholdStatus",
         data(json!({ "deviceThresholdChange": request() })),
     );
-    let prepared = run(
-        &hub,
-        &[
-            "prepare",
-            DEVICE,
-            "--request-id",
-            CALLER,
-            "create",
-            "--metric",
-            "cpu",
-            "--threshold-basis-points",
-            "7500",
-        ],
-    )
-    .await;
+    let prepared = prepare(&hub).await;
     assert_eq!(prepared.code, 0, "{prepared:?}");
     let mut expected = request();
     expected["reviewPath"] = json!(format!(
@@ -115,4 +101,37 @@ async fn h125_threshold_prepare_sends_one_exact_inert_proposal_and_checks_receip
     assert_eq!(calls[1].variables, json!({"id":REQUEST}));
     assert_eq!(calls[2].operation, "DeviceThresholdStatus");
     assert_eq!(calls[2].variables, json!({"id":CALLER}));
+}
+
+#[tokio::test]
+async fn h125_threshold_prepare_refuses_a_reply_for_a_different_operation() {
+    let hub = hub().await;
+    let mut wrong = request();
+    wrong["operation"] = json!("MUTE");
+    hub.answer(
+        "DeviceThresholdPrepare",
+        data(json!({ "prepareDeviceThresholdChange": wrong })),
+    );
+    let result = prepare(&hub).await;
+    assert_ne!(result.code, 0, "{result:?}");
+    assert!(!result.stdout.contains("/thresholds/review/"));
+    assert_eq!(hub.seen().len(), 1);
+}
+
+async fn prepare(hub: &FakeHub) -> Outcome {
+    run(
+        hub,
+        &[
+            "prepare",
+            DEVICE,
+            "--request-id",
+            CALLER,
+            "create",
+            "--metric",
+            "cpu",
+            "--threshold-basis-points",
+            "7500",
+        ],
+    )
+    .await
 }

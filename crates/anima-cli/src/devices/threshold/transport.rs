@@ -111,6 +111,7 @@ pub(crate) async fn prepare(
 ) -> Result<Value, Failure> {
     require_uuid(device)?;
     require_uuid(caller_id)?;
+    let operation = change.operation();
     let result = hub
         .run::<DeviceThresholdPrepare>(device_threshold_prepare::Variables {
             input: device_threshold_prepare::DeviceThresholdProposalInput {
@@ -120,7 +121,11 @@ pub(crate) async fn prepare(
             },
         })
         .await?;
-    project(result.prepare_device_threshold_change, ("deviceId", device))
+    project(
+        result.prepare_device_threshold_change,
+        ("deviceId", device),
+        Some(operation),
+    )
 }
 
 pub(crate) async fn status(hub: &Hub, id: Uuid) -> Result<Value, Failure> {
@@ -128,7 +133,7 @@ pub(crate) async fn status(hub: &Hub, id: Uuid) -> Result<Value, Failure> {
     let result = hub
         .run::<DeviceThresholdStatus>(device_threshold_status::Variables { id: id.to_string() })
         .await?;
-    project(result.device_threshold_change, ("id", id))
+    project(result.device_threshold_change, ("id", id), None)
 }
 
 #[derive(Serialize)]
@@ -139,6 +144,15 @@ pub(crate) struct Observation {
 }
 
 impl Change {
+    fn operation(&self) -> &'static str {
+        match self {
+            Self::Create { .. } => "CREATE",
+            Self::Update { .. } => "UPDATE",
+            Self::Mute { .. } => "MUTE",
+            Self::ClearMute { .. } => "CLEAR_MUTE",
+        }
+    }
+
     fn into_input(self) -> Result<device_threshold_prepare::DeviceThresholdChangeInput, Failure> {
         use device_threshold_prepare as input;
         Ok(match self {
@@ -213,7 +227,11 @@ impl Criteria {
     }
 }
 
-fn project(result: impl Serialize, (field, expected): (&str, Uuid)) -> Result<Value, Failure> {
+fn project(
+    result: impl Serialize,
+    (field, expected): (&str, Uuid),
+    operation: Option<&str>,
+) -> Result<Value, Failure> {
     let bad = || Failure::Ended {
         message: "The Hub did not return that exact threshold request.".into(),
         status: exit::UNAVAILABLE,
@@ -221,7 +239,9 @@ fn project(result: impl Serialize, (field, expected): (&str, Uuid)) -> Result<Va
     let mut receipt = serde_json::to_value(result).map_err(|_| bad())?;
     let id = exact_reply_id(&receipt["id"]).ok_or_else(bad)?;
     let device = exact_reply_id(&receipt["deviceId"]).ok_or_else(bad)?;
-    if exact_reply_id(&receipt[field]) != Some(expected) {
+    if exact_reply_id(&receipt[field]) != Some(expected)
+        || operation.is_some_and(|expected| receipt["operation"].as_str() != Some(expected))
+    {
         return Err(bad());
     }
     if receipt["state"] == "PENDING" {
