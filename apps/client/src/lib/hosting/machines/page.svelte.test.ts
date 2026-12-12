@@ -6,7 +6,7 @@ import { fakeCalls as fakeRoutes, route } from '$lib/application-routes/tests/ro
 import { fakeCalls as fakeCatalogue } from '$lib/containers/containers.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubResult } from '$lib/hub/hub';
-import type { DeviceMetricsView } from '$lib/metrics/api';
+import type { DeviceMetricsView, MetricRange } from '$lib/metrics/api';
 import { NVIDIA, point, series } from '$lib/metrics/metrics.fixture';
 import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
 import { fakeHosting, type FakeHosting } from '../hosting.fixture';
@@ -43,6 +43,7 @@ let hosting: FakeHosting;
 let copies: FakeCopies;
 let hour: HubResult<DeviceMetricsView | null>;
 const asked: string[] = [];
+const ranges: MetricRange[] = [];
 
 beforeEach(() => {
   installAnimations();
@@ -50,6 +51,7 @@ beforeEach(() => {
   copies = fakeCopies();
   hour = { ok: true, value: HOUR };
   asked.length = 0;
+  ranges.length = 0;
 });
 
 afterEach(async () => {
@@ -65,8 +67,9 @@ async function settle(): Promise<void> {
 
 async function open(id = 'm-pop'): Promise<MachinePageStore> {
   const metrics = {
-    series: (deviceId: string) => {
+    series: (deviceId: string, range: MetricRange) => {
       asked.push(deviceId);
+      ranges.push(range);
       return Promise.resolve(hour);
     },
   };
@@ -115,6 +118,24 @@ it('HSE-018: the tiles give processor, memory, the disk of the reading and VRAM 
     'Disk / | 91 % | Peak in the last hour · 94 %',
     'VRAM | 33 % | Peak in the last hour · 36 %',
   ]);
+});
+
+it('H67: range changes use the selected machine, expose the aggregation bucket and keep missing readings unknown', async () => {
+  await open();
+  hour = { ok: true, value: { ...HOUR, series: [
+    series('NETWORK_IN_BPS', 'eth0', [point(at(70), 5_000), point(at(1), 8_000)]),
+    series('GPU_POWER_W', 'GPU 0', [point(at(70), 125), point(at(1), 140)], 0),
+  ] } };
+  button('24 hours')?.click();
+  await settle();
+  expect(asked).toEqual(['m-pop', 'm-pop']);
+  expect(ranges).toEqual(['HOUR', 'DAY']);
+  const metrics = document.querySelector('[aria-labelledby="hosting-machine-metrics"]');
+  expect(metrics?.textContent).toContain('10-minute buckets');
+  expect(metrics?.textContent).toContain('Network eth0');
+  expect(metrics?.textContent).toContain('140 W');
+  expect(metrics?.textContent).toContain('Disk usage unavailable');
+  expect(metrics?.textContent).not.toContain('GPU power unavailable');
 });
 
 it('HSE-018: a machine with no metrics says so in place of the tiles, and a failed read gives the words of the hub', async () => {

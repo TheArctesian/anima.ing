@@ -3,6 +3,7 @@
 mod agents;
 mod git;
 mod link;
+mod metrics;
 
 use serde_json::{Value, json};
 
