@@ -111,10 +111,19 @@ impl AddArgs {
             self.application, self.device
         );
         match self.kind {
-            KindArg::Web => format!(
-                "Open {:?} to {audience} when the route is ready?",
-                self.name
-            ),
+            KindArg::Web => {
+                if self.access == AccessArg::Public {
+                    format!(
+                        "Make the application public on the internet as {}? It is then open to each person.",
+                        self.name
+                    )
+                } else {
+                    format!(
+                        "Open {} to each node of the network of Anima: each device, machine and container on it?",
+                        self.name
+                    )
+                }
+            }
             KindArg::Redirect => format!(
                 "Register {:?} for {audience} to redirect to {:?}, associated with {target}?",
                 self.name,
