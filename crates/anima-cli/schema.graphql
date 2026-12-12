@@ -5632,7 +5632,7 @@ type Query {
   hostingCapabilities: [HostingCapability!]!
   "One request created by this principal, or null when it is absent."
   hostingRequest(id: ID!): HostingRequest
-  "Review one of this operator's requests from an independent browser session."
+  "Review one of this operator's requests from an independent browser session, never an API key."
   hostingReview(id: ID!): HostingRequest
   "Read the exact private route request prepared by this credential."
   hostingRouteRequest(id: ID!): HostingRouteRequest
@@ -6148,7 +6148,7 @@ type Mutation {
 
   "Prepare an exact proposal for operator review."
   prepareHostingRequest(input: HostingRequestInput!): HostingRequest!
-  "Approve the reviewed revision using a fresh authenticator code in a self-hosted browser."
+  "Approve the reviewed revision using a fresh authenticator code in a self-hosted browser, never an API key."
   approveHostingRequest(input: HostingApprovalInput!): HostingRequest!
   "Prepare one observed private route target for operator review."
   prepareHostingRouteRequest(input: HostingRouteProposalInput!): HostingRouteRequest!
