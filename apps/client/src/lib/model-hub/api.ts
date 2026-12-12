@@ -4,8 +4,8 @@ import type { Hub, HubResult } from '$lib/hub/hub';
 
 // The search of Hugging Face that the hub makes (task L1-NEW-browse of compute-plan.md, Section 4.1.1; LIBM-004).
 const SEARCH = graphql(`
-  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!) {
-    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: 30) {
+  query HostingModelHubSearch($text: String!, $scope: ModelHubScope!, $sort: ModelHubSort!, $first: Int!) {
+    modelHubSearch(text: $text, scope: $scope, sort: $sort, first: $first) {
       repositories {
         repository
         organisation
@@ -64,7 +64,7 @@ export interface HubSettings {
 
 /** What the Hugging Face page asks of the hub; its store and tests take this. */
 export interface HubCalls {
-  search(text: string, scope: ModelHubScope, sort: ModelHubSort): Promise<HubResult<HubSearch>>;
+  search(text: string, scope: ModelHubScope, sort: ModelHubSort, first: number): Promise<HubResult<HubSearch>>;
   settings(): Promise<HubResult<HubSettings>>;
   setCommunity(on: boolean): Promise<HubResult<boolean>>;
   /** Reads a repository into the library (LIBM-004); the name of the model. `untrusted`: a person confirmed an organisation off the trusted list. */
@@ -73,8 +73,8 @@ export interface HubCalls {
 
 export function hubApi(hub: Pick<Hub, 'request'>): HubCalls {
   return {
-    search: async (text, scope, sort) => {
-      const result = await hub.request(SEARCH, { text, scope, sort });
+    search: async (text, scope, sort, first) => {
+      const result = await hub.request(SEARCH, { text, scope, sort, first });
       return result.ok ? { ok: true, value: result.value.modelHubSearch } : result;
     },
     settings: async () => {

@@ -19,21 +19,21 @@ function repository(name: string, featured = false, approved = true): HubReposit
 }
 
 function fake(community = false) {
-  const asked: [string, ModelHubScope, ModelHubSort][] = [];
+  const asked: [string, ModelHubScope, ModelHubSort, number][] = [];
   const added: string[] = [];
   const calls: HubCalls = {
-    search: async (text, scope, sort) => {
-      asked.push([text, scope, sort]);
+    search: async (text, scope, sort, first) => {
+      asked.push([text, scope, sort, first]);
       return {
         ok: true,
         value: {
-          repositories: [repository('unsloth/Qwen-GGUF', true), repository('unsloth/Other-GGUF'), repository('someone/X-GGUF', false, false)],
+          repositories: [repository('unsloth/Other-GGUF'), repository('unsloth/Qwen-GGUF', true), repository('someone/X-GGUF', false, false)],
           readAt: '2026-12-05T12:00:00Z',
           organisationsLeftOut: 0,
         },
       };
     },
-    settings: async () => ({ ok: true, value: { featured: ['unsloth/Qwen-GGUF'], community, inLibrary: { 'unsloth/qwen-gguf': 'qwen' } } }),
+    settings: async () => ({ ok: true, value: { featured: ['unsloth/Qwen-GGUF', 'unsloth/No-result-GGUF'], community, inLibrary: { 'unsloth/qwen-gguf': 'qwen' } } }),
     setCommunity: async (on) => (community ? { ok: true, value: on } : { ok: false, error: { message: 'Only a person turns it on.' } as never }),
     add: async (name, untrusted) => {
       added.push(untrusted ? `${name} (untrusted)` : name);
@@ -43,15 +43,18 @@ function fake(community = false) {
   return { calls, asked, added };
 }
 
-it('LIBM-004: the search splits the featured list of Anima from the other results and selects the first', async () => {
-  const { calls, asked } = fake();
+it('H94: sends scope, sort and limit and keeps provider ordering distinct from curation', async () => {
+  const { calls, asked } = fake(true);
   const store = new HubStore(calls);
   store.text = '  qwen ';
+  store.sort = 'LIKES';
+  store.first = 13;
   await store.load();
-  expect(asked).toEqual([['qwen', 'APPROVED', 'DOWNLOADS']]);
-  expect(store.featured.map((each) => each.repository)).toEqual(['unsloth/Qwen-GGUF']);
-  expect(store.others.map((each) => each.repository)).toEqual(['unsloth/Other-GGUF', 'someone/X-GGUF']);
-  expect([store.selected, store.modelOf('unsloth/Qwen-GGUF'), store.modelOf('unsloth/Other-GGUF')]).toEqual(['unsloth/Qwen-GGUF', 'qwen', null]);
+  expect(store.settings.community).toBe(true);
+  expect(asked).toEqual([['qwen', 'APPROVED', 'LIKES', 13]]);
+  expect(store.settings.featured).toEqual(['unsloth/Qwen-GGUF', 'unsloth/No-result-GGUF']);
+  expect(store.results.map((each) => each.repository)).toEqual(['unsloth/Other-GGUF', 'unsloth/Qwen-GGUF', 'someone/X-GGUF']);
+  expect([store.selected, store.modelOf('unsloth/Qwen-GGUF'), store.modelOf('unsloth/Other-GGUF')]).toEqual(['unsloth/Other-GGUF', 'qwen', null]);
 });
 
 it('LIBM-004: an added repository is then in the library under the name of its model', async () => {
@@ -74,7 +77,8 @@ it('D-23: a refused change of the community search keeps the setting and says wh
   const store = new HubStore(fake(false).calls);
   await store.load();
   expect(await store.setCommunity(true)).toBe(false);
-  expect([store.settings.community, store.refusal]).toEqual([false, 'Only a person turns it on.']);
+  expect([store.settings.community, store.communityProblem]).toEqual([false, 'Only a person turns it on.']);
+  expect(store.refusal).toBe('');
 });
 
 it('turning the community search off sends a community search back to the approved organisations', async () => {

@@ -13,14 +13,18 @@ export class HubStore {
   text = $state('');
   scope = $state<ModelHubScope>('APPROVED');
   sort = $state<ModelHubSort>('DOWNLOADS');
+  first = $state(30);
   results = $state.raw<readonly HubRepository[]>([]);
   readAt = $state<string | null>(null);
   leftOut = $state(0);
   settings = $state.raw<HubSettings>({ featured: [], community: false, inLibrary: {} });
+  settingsLoaded = $state(false);
   selected = $state('');
-  /** Why the last add or setting change did not happen, in the hub's words. */
+  /** Why the last add did not happen, in the hub's words. */
   refusal = $state('');
   adding = $state(false);
+  communityUpdating = $state(false);
+  communityProblem = $state('');
 
   #generation = 0;
 
@@ -28,16 +32,6 @@ export class HubStore {
 
   get repository(): HubRepository | undefined {
     return this.results.find((each) => each.repository === this.selected);
-  }
-
-  /** The featured repositories that the results hold, in the order of the featured list. */
-  get featured(): readonly HubRepository[] {
-    return this.settings.featured.flatMap((name) => this.results.filter((each) => each.repository === name));
-  }
-
-  /** The results that are not featured. */
-  get others(): readonly HubRepository[] {
-    return this.results.filter((each) => !each.featured);
   }
 
   /** The name of the library model of a repository, or null when it is not in the library. */
@@ -50,14 +44,15 @@ export class HubStore {
     const settings = await this.calls.settings();
     if (!settings.ok) return this.#fail(settings.error.message);
     this.settings = settings.value;
+    this.settingsLoaded = true;
     await this.search();
   }
 
-  /** Searches with the text, the scope and the sort; an answer to an earlier search is dropped. */
+  /** Searches in the Hub's order; an answer to an earlier search is dropped. */
   async search(): Promise<void> {
     const generation = ++this.#generation;
     this.status = 'loading';
-    const result = await this.calls.search(this.text.trim(), this.scope, this.sort);
+    const result = await this.calls.search(this.text.trim(), this.scope, this.sort, this.first);
     if (generation !== this.#generation) return;
     if (!result.ok) return this.#fail(result.error.message);
     this.results = result.value.repositories;
@@ -70,10 +65,12 @@ export class HubStore {
 
   /** Turns the community search on or off; only a person can (D-23). Off sends the search back to the approved list. */
   async setCommunity(on: boolean): Promise<boolean> {
-    this.refusal = '';
+    this.communityProblem = '';
+    this.communityUpdating = true;
     const result = await this.calls.setCommunity(on);
+    this.communityUpdating = false;
     if (!result.ok) {
-      this.refusal = result.error.message;
+      this.communityProblem = result.error.message;
       return false;
     }
     this.settings = { ...this.settings, community: result.value };
