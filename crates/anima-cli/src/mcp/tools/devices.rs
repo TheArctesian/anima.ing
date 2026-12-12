@@ -79,7 +79,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 48] = [
+    pub const ALL: [Self; 49] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
