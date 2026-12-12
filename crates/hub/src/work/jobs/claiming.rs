@@ -69,13 +69,8 @@ pub(crate) async fn claim_in(
     {
         return Ok(host);
     }
-    if let Some(host) = offer_follow(
-        conn,
-        (device, claim, client),
-        (dispatch.follow, machine.off_by_operator),
-    )
-    .await?
-    {
+    let follow_policy = (dispatch.follow, machine.off_by_operator);
+    if let Some(host) = offer_follow(conn, (device, claim, client), follow_policy).await? {
         return Ok(host);
     }
     if work_off && claim.applications == Switch::Off && claim.switch == Switch::On {
