@@ -33,7 +33,8 @@ async fn h89_signed_configuration_report_with_null_follow_member_does_not_settle
     fixtures(path = "../../../../fixtures", scripts("devices"))
 )]
 async fn h89_h92_combined_claim_negotiates_each_extension_for_its_own_work(pool: PgPool) {
-    let work = Work::new(&pool).await;
+    let mut work = Work::new(&pool).await;
+    work.daemons = crate::daemon::harness::Daemons::served(&pool, work.now()).await;
     let daemon = work.daemons.token_for(PVE_01).await;
     enqueue(&work, PVE_01, (true, Actor::for_tests()))
         .await
