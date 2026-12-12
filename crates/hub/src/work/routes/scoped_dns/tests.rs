@@ -87,7 +87,7 @@ async fn h111_asks_one_absolute_question_and_falls_back_only_to_the_same_endpoin
         connection.write_all(&encoded).await.unwrap();
     };
     let mut budget = Budget::default();
-    let observe = ask(endpoint, &name, RecordType::A, &mut budget, &|| true);
+    let observe = ask(endpoint, (&name, RecordType::A), &mut budget, &|| true);
     let (answer, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
         tokio::join!(observe, exchange)
     })
@@ -152,7 +152,7 @@ async fn h111_a_closed_authorization_window_stops_tcp_fallback() {
     };
     let mut budget = Budget::default();
     let active = || open.load(Ordering::SeqCst);
-    let observe = ask(endpoint, &name, RecordType::A, &mut budget, &active);
+    let observe = ask(endpoint, (&name, RecordType::A), &mut budget, &active);
     let (answer, ()) = tokio::time::timeout(std::time::Duration::from_secs(2), async {
         tokio::join!(observe, responder)
     })

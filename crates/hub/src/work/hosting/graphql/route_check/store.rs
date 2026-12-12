@@ -31,9 +31,9 @@ pub(super) struct Requester {
 
 #[derive(FromRow)]
 pub(super) struct Target {
-    pub requester_id: TokenId,
-    pub route_id: RouteId,
-    pub device_id: DeviceId,
+    pub credential: TokenId,
+    pub route: RouteId,
+    pub device: DeviceId,
 }
 
 pub(super) async fn target(
@@ -41,7 +41,8 @@ pub(super) async fn target(
     (operator, id): (OperatorId, Uuid),
 ) -> Result<Option<Target>, sqlx::Error> {
     sqlx::query_as(
-        "select request.requester_id, request.route_id, (request.intent->>'device')::uuid as device_id
+        "select request.requester_id as credential, request.route_id as route,
+                (request.intent->>'device')::uuid as device
          from hosting.route_checks request
          where request.operator_id = $1 and request.id = $2",
     )
@@ -112,8 +113,7 @@ pub(super) async fn read(
 pub(super) async fn prepare(
     conn: &mut PgConnection,
     who: Requester,
-    intent: Intent,
-    digest: [u8; 32],
+    (intent, digest): (Intent, [u8; 32]),
     now: DateTime<Utc>,
 ) -> Result<Option<Request>, sqlx::Error> {
     sqlx::query(

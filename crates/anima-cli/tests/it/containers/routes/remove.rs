@@ -202,6 +202,6 @@ async fn h113_status_rejects_a_different_or_an_incomplete_receipt() {
     for _ in 0..2 {
         let refused = request(&hub, &["--status", REQUEST]).await;
         assert_eq!(refused.code, 6, "{refused:?}");
-        assert!(refused.stdout.is_empty());
+        assert_eq!(refused.stdout, "");
     }
 }
