@@ -1,15 +1,3 @@
-query CatalogueOverrideRevision($id: String!) {
-  catalogueEntry(id: $id) { id hostingRevision }
-}
-
-query CatalogueOverridePreview($input: CatalogueOverrideProposalInput!) {
-  catalogueOverridePlan(input: $input) { ...ExactOverridePlan }
-}
-
-mutation CatalogueOverridePrepare($input: CatalogueOverridePreparationInput!) {
-  prepareCatalogueOverride(input: $input) { ...ScopedOverrideRequest }
-}
-
 query CatalogueOverrideReceipt($id: ID!) {
   catalogueOverrideRequest(id: $id) { ...ScopedOverrideRequest }
 }
