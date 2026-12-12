@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use super::{BATCH, Batch, RefusalCode, device, now};
 
-fn report(items: Vec<Value>) -> Value {
+fn report(items: &[Value]) -> Value {
     json!({ "at": "2026-11-08T10:00:30Z", "items": items })
 }
 
@@ -29,11 +29,11 @@ fn read(member: &str) -> Result<Option<Value>, RefusalCode> {
 fn r820_absence_empty_and_nullable_memory_are_distinct_on_k8() {
     let old: Batch = serde_json::from_str(BATCH).unwrap();
     assert!(old.check(device(), now()).unwrap().containers.is_none());
-    for sample in [report(vec![]), report(vec![entry()])] {
+    for sample in [report(&[]), report(&[entry()])] {
         assert_eq!(read(&sample.to_string()), Ok(Some(sample)));
     }
     assert_eq!(read("null"), Err(RefusalCode::Malformed));
-    let sample = report(vec![entry()]).to_string();
+    let sample = report(&[entry()]).to_string();
     assert_eq!(read(&sample.replace("1.15", "115e-2")), read(&sample));
     assert_eq!(
         read(&sample.replace("1.15", "1.15000000000000001")),
@@ -55,13 +55,13 @@ fn r820_rejects_unsafe_or_unbounded_resource_members() {
         let mut item = entry();
         item[field] = value;
         assert_eq!(
-            read(&report(vec![item]).to_string()),
+            read(&report(&[item]).to_string()),
             Err(RefusalCode::Malformed),
             "{field}"
         );
     }
     assert_eq!(
-        read(&report(vec![entry(), entry()]).to_string()),
+        read(&report(&[entry(), entry()]).to_string()),
         Err(RefusalCode::Malformed)
     );
     let large = format!(
@@ -77,16 +77,14 @@ fn r820_rejects_unsafe_or_unbounded_resource_members() {
         })
         .collect();
     assert_eq!(
-        read(&report(items[..256].to_vec()).to_string())
-            .unwrap()
-            .unwrap()["items"]
+        read(&report(&items[..256]).to_string()).unwrap().unwrap()["items"]
             .as_array()
             .unwrap()
             .len(),
         256
     );
     assert_eq!(
-        read(&report(items).to_string()),
+        read(&report(&items).to_string()),
         Err(RefusalCode::Malformed)
     );
 }
@@ -100,7 +98,7 @@ fn r820_container_sample_uses_k8_window_alignment_and_date_range() {
         ("2026-11-08T09:00:30Z", Ok(())),
         ("2026-11-08T10:01:30Z", Ok(())),
     ] {
-        let mut sample = report(vec![]);
+        let mut sample = report(&[]);
         sample["at"] = json!(at);
         assert_eq!(read(&sample.to_string()).map(|_| ()), expected, "{at}");
     }
