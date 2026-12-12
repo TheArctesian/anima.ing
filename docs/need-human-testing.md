@@ -11473,3 +11473,22 @@ Use a real iPhone and Android phone with two computers that offer projects to a 
 6. In a test hub open New bot, load a template, edit its schedule and check the terms. Change a draft while a refresh runs. Check that the draft stays. Pause and resume a test bot from its Home sheet.
 7. With no project shared, open View computers and refresh projects. Check that a draft survives. Expand a group of unnamed stopped sessions, open one and pin another. Check that named threads and pending requests remain visible.
 8. Expand a long conversation title. Check the computer and project. Scroll up and jump back to the latest reply. With large text, open the bot editor, load a template and change Workers. Check all seven weekdays, then scroll through the terms with the keyboard open. Check that both footer actions remain available.
+
+## HT-NEW-h95modelimport — Review an exact Hugging Face import in Anima Nightly (H95)
+
+Status: Open. Related: H95 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a permitted disposable Hub, approved sample repositories and a separate
+signed-in operator. In Hosting, open Hugging Face with community search off.
+Choose Add repository without searching. Verify the exact repository and
+library name in review, along with the tag replacement and download
+information. Back out of an unapproved review and check that the Library is
+unchanged. If an unapproved fixture was authorized, repeat and explicitly
+confirm it. Confirm it creates a library model and no machine pull.
+
+Compare an approved import via `anima model add` and `anima_model_add`, using a
+write-scoped key with local change permission. Read approved organisations and
+publisher mode via `anima model source list`, `anima model source mode` and
+`anima_model_sources`. Check that an agent cannot confirm an unapproved import
+or modify publisher and community settings. Use the test Hub's library and
+job views to compare the approved result with the observed absence of a pull.

@@ -36,6 +36,13 @@ const SETTINGS = graphql(`
   }
 `);
 
+const SOURCE_POLICY = graphql(`
+  query HostingModelSourcePolicy {
+    approvedModelSources
+    modelPublisherApproval
+  }
+`);
+
 const SET_COMMUNITY = graphql(`
   mutation HostingSetModelHubCommunity($on: Boolean!) {
     setModelHubCommunitySearch(on: $on)
@@ -43,8 +50,8 @@ const SET_COMMUNITY = graphql(`
 `);
 
 const ADD = graphql(`
-  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!) {
-    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted) {
+  mutation HostingAddLibraryModel($repository: String!, $confirmUntrusted: Boolean!, $name: String) {
+    addLibraryModel(repository: $repository, confirmUntrusted: $confirmUntrusted, name: $name) {
       name
     }
   }
@@ -53,6 +60,11 @@ const ADD = graphql(`
 export type HubSearch = HostingModelHubSearchQuery['modelHubSearch'];
 export type HubRepository = HubSearch['repositories'][number];
 export type { ModelHubScope, ModelHubSort };
+
+export interface SourcePolicy {
+  readonly organisations: readonly string[];
+  readonly publisherApproval: 'BASE_MODEL' | 'BY_HAND';
+}
 
 /** What the page reads once: the featured list, the setting, and which repository each library model came from. */
 export interface HubSettings {
@@ -66,9 +78,10 @@ export interface HubSettings {
 export interface HubCalls {
   search(text: string, scope: ModelHubScope, sort: ModelHubSort, first: number): Promise<HubResult<HubSearch>>;
   settings(): Promise<HubResult<HubSettings>>;
+  sourcePolicy(): Promise<HubResult<SourcePolicy>>;
   setCommunity(on: boolean): Promise<HubResult<boolean>>;
   /** Reads a repository into the library (LIBM-004); the name of the model. `untrusted`: a person confirmed an organisation off the trusted list. */
-  add(repository: string, untrusted: boolean): Promise<HubResult<string>>;
+  add(repository: string, untrusted: boolean, name?: string): Promise<HubResult<string>>;
 }
 
 export function hubApi(hub: Pick<Hub, 'request'>): HubCalls {
@@ -89,12 +102,19 @@ export function hubApi(hub: Pick<Hub, 'request'>): HubCalls {
         value: { featured: result.value.featuredModelRepositories, community: result.value.modelHubCommunitySearch, inLibrary },
       };
     },
+    sourcePolicy: async () => {
+      const result = await hub.request(SOURCE_POLICY, {});
+      return result.ok ? { ok: true, value: {
+        organisations: result.value.approvedModelSources,
+        publisherApproval: result.value.modelPublisherApproval,
+      } } : result;
+    },
     setCommunity: async (on) => {
       const result = await hub.request(SET_COMMUNITY, { on });
       return result.ok ? { ok: true, value: result.value.setModelHubCommunitySearch } : result;
     },
-    add: async (repository, untrusted) => {
-      const result = await hub.request(ADD, { repository, confirmUntrusted: untrusted });
+    add: async (repository, untrusted, name) => {
+      const result = await hub.request(ADD, { repository, confirmUntrusted: untrusted, name });
       return result.ok ? { ok: true, value: result.value.addLibraryModel.name } : result;
     },
   };

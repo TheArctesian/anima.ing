@@ -1458,6 +1458,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <div class="pane-head"><label class="field" style="flex: 1"><input value="qwen" aria-label="Search Hugging Face"></label><button class="btn primary" type="button">Search</button></div>
         <div class="pane-tools"><label>Search scope <select><option>Approved publishers</option><option>Community</option></select></label></div>
         <div class="pane-tools"><label>Sort <select><option>Downloads</option><option>Likes</option><option>Trending</option><option>Newest</option></select></label><label>Limit <input type="number" min="1" max="50" value="30" style="width: 4rem"></label></div>
+        <div class="pane-tools"><button class="btn sm" type="button">Add repository</button></div>
         <details style="padding: var(--space-2) var(--space-4)" open>
           <summary>Featured by Anima <span class="n">3</span></summary>
           <ul>
@@ -1492,7 +1493,22 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </div>
 </main>
 </div>
-<figcaption>Frame 16, dark, 1280 px. Hosting, Models, Hugging Face (H94, LIBM-004). Search submits the scope, sort and result limit together. Featured by Anima lists the hub’s curated names separately from the ordered results. Results and selected repository show publisher approval, independent of curation and library membership. The community search policy is separate from the search scope. The selected repository reuses the Library for its library model’s variants and fit. The results in the frame are examples.</figcaption>
+<figcaption>Frame 16, dark, 1280 px. Hosting, Models, Hugging Face (H94, LIBM-004). Search submits the scope, sort and result limit together. Featured by Anima lists the hub’s curated names separately from the ordered results. Results and selected repository show publisher approval, independent of curation and library membership. The community search policy is separate from the search scope. The selected repository reuses the Library for its library model’s variants and fit. Add repository opens a review for an exact name even with community search off (H95). The results in the frame are examples.</figcaption>
+</figure>
+
+<figure>
+<div class="v2" data-theme="dark" style="display: grid; place-items: center; width: 760px; min-height: 440px; padding: var(--space-6); background: var(--surface-base)">
+  <section class="rm" aria-labelledby="frame16a-import">
+    <h2 id="frame16a-import">Add a repository</h2>
+    <div class="mono">Elsewhere/Fern-GGUF</div>
+    <p>Library name <b>fern</b></p>
+    <p class="warn"><b>Unapproved source.</b> A model from Elsewhere may be unsafe to load. Continue only if you trust the publisher.</p>
+    <p>The Hub reads repository metadata and may fetch small files to compute missing hashes. Existing variants with matching model names and tags are replaced. A machine download is a separate action.</p>
+    <details><summary>Approved organisations</summary><p>Arbor</p></details>
+    <div class="foot"><button class="btn" type="button">Back</button><button class="btn go" type="button">Add unapproved repository</button></div>
+  </section>
+</div>
+<figcaption>Frame 16a, dark, 760 px. The repository review displays the exact source and optional library name (H95). An operator explicitly confirms an unapproved source. Add saves metadata, and a machine pull is a separate action.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 960px; padding: var(--space-6)">
