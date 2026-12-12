@@ -1,0 +1,3 @@
+mutation CatalogueOverridePrepare($input: CatalogueOverridePreparationInput!) {
+  prepareCatalogueOverride(input: $input) { ...ScopedOverrideRequest }
+}

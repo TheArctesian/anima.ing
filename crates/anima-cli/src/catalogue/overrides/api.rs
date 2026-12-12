@@ -8,7 +8,21 @@ use uuid::Uuid;
 
 use crate::{devices::get::resolve, failure::Failure, hub::Hub};
 
-const QUERY: &str = include_str!("operations.graphql");
+const REVISION: &str = include_str!("revision.graphql");
+const PREVIEW: &str = concat!(
+    include_str!("preview.graphql"),
+    include_str!("plan-fields.graphql")
+);
+const PREPARE: &str = concat!(
+    include_str!("prepare.graphql"),
+    include_str!("request-fields.graphql"),
+    include_str!("plan-fields.graphql")
+);
+const STATUS: &str = concat!(
+    include_str!("status.graphql"),
+    include_str!("request-fields.graphql"),
+    include_str!("plan-fields.graphql")
+);
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -53,8 +67,12 @@ pub(crate) async fn proposal(
     let recipe_revision = match revision {
         Some(revision) => revision,
         None => {
-            let response: RevisionResponse =
-                send(hub, "CatalogueOverrideRevision", json!({ "id": entry })).await?;
+            let response: RevisionResponse = send(
+                hub,
+                ("CatalogueOverrideRevision", REVISION),
+                json!({ "id": entry }),
+            )
+            .await?;
             response
                 .catalogue_entry
                 .filter(|recipe| recipe.id == entry)
@@ -81,7 +99,7 @@ pub(crate) async fn proposal(
 pub(crate) async fn preview(hub: &Hub, proposal: &Proposal) -> Result<Plan, Failure> {
     let response: PlanResponse = send(
         hub,
-        "CatalogueOverridePreview",
+        ("CatalogueOverridePreview", PREVIEW),
         json!({ "input": proposal }),
     )
     .await?;
@@ -105,7 +123,7 @@ pub(crate) async fn prepare(
     }
     let response: PreparedResponse = send(
         hub,
-        "CatalogueOverridePrepare",
+        ("CatalogueOverridePrepare", PREPARE),
         json!({ "input": { "proposal": proposal, "planDigest": plan, "idempotencyKey": idempotency_key } }),
     ).await?;
     let request = response.prepare_catalogue_override;
@@ -117,7 +135,7 @@ pub(crate) async fn prepare(
 
 pub(crate) async fn status(hub: &Hub, id: Uuid) -> Result<Request, Failure> {
     let response: RequestResponse =
-        send(hub, "CatalogueOverrideReceipt", json!({"id": id})).await?;
+        send(hub, ("CatalogueOverrideReceipt", STATUS), json!({"id": id})).await?;
     let request = response
         .catalogue_override_request
         .ok_or_else(|| Failure::NotFound {
@@ -133,12 +151,12 @@ pub(crate) async fn status(hub: &Hub, id: Uuid) -> Result<Request, Failure> {
 
 async fn send<R: DeserializeOwned>(
     hub: &Hub,
-    operation_name: &'static str,
+    (operation_name, query): (&'static str, &'static str),
     variables: serde_json::Value,
 ) -> Result<R, Failure> {
     Ok(hub
         .send(&QueryBody {
-            query: QUERY,
+            query,
             operation_name,
             variables,
         })
@@ -159,6 +177,23 @@ fn plan_matches(plan: &Plan, proposal: &Proposal) -> bool {
         && plan.recipe_revision == proposal.recipe_revision
         && plan.device_id == proposal.device_id
         && digest(&plan.digest)
+        && proposal.changes.iter().all(|change| {
+            plan.effective.iter().any(|setting| {
+                setting.slot == change.slot && matches_change(&setting.effective, &change.value)
+            })
+        })
+}
+
+fn matches_change(effective: &Effective, requested: &Value) -> bool {
+    match (effective, requested) {
+        (Effective::Port { published_port, .. }, Value::PublishedPort(port)) => {
+            published_port == port
+        }
+        (Effective::Boolean { enabled }, Value::EnvironmentBoolean(signal)) => enabled == signal,
+        (Effective::Integer { number }, Value::EnvironmentInteger(amount)) => number == amount,
+        (Effective::Choice { choice }, Value::EnvironmentChoice(id)) => choice == id,
+        _ => false,
+    }
 }
 
 pub(super) fn validate(changes: &[Change]) -> Result<(), Failure> {
