@@ -11511,6 +11511,7 @@ The fixture supplies estimates and scripted status replies. It makes no Docker c
    last observation, retry the read, and confirm the fixture saw only one submission.
    Check the reported terminal counts and the selected classes.
 ## HT-NEW-h96fitcomparison — Compare a model variant on one machine in Anima Nightly
+## HT-393 — Compare a model variant on one machine in Anima Nightly
 
 Status: Open. Requirement: H96, FIT-004 and FIT-005.
 
@@ -11577,7 +11578,7 @@ the saved observation.
 3. Read the panel again, then close the row and open another managed
    application. Confirm that each panel shows its own saved record.
 
-## HT-NEW-h91rollbackreceipt — Review and follow one image rollback (H91)
+## HT-394 — Review and follow one image rollback (H91)
 
 Status: Open. Related: H91 of [the Hosting plan](plans/hosted-applications-plan.md).
 
@@ -11595,7 +11596,7 @@ written by the newer version.
    `anima_application_back_status`. Confirm there was one job and the data
    written by the newer version remains in the test volume.
 
-## HT-NEW-h85directreview — Review and follow one Compose upload (H85)
+## HT-395 — Review and follow one Compose upload (H85)
 
 Status: Open. Related: H85 of [the Hosting plan](plans/hosted-applications-plan.md).
 
