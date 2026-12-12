@@ -89,6 +89,8 @@ impl SourceOffer {
                 free,
                 holds: Vec::new(),
                 unclean: false,
+                public_ports: None,
+                adopted: None,
             },
             repositories,
         })

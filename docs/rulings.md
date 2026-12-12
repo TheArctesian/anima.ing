@@ -5755,6 +5755,36 @@ it. The operator named no option; B, C and D are not taken.
 It does not decide: the texts of the registration of (g), which are not written, nor how a registered hub or the
 application hub of a signed-in person gets the token that the key check needs (R-671); the size of an
 allowance (R-434); HM-D31 or HM-D33. It starts no code in this repository.
+
+## R-818 — The K1 addition of the way back of H19 is approved as built
+
+Operator, 2026-12-10, first-hand on a question card in the chat of the coordinating session; relayed to the session
+that builds H19 (CON-001). The coordinating session asked about the additions to K1 of task H19 of [hosted-applications-plan.md](plans/hosted-applications-plan.md) on
+the branch `hosted/h19-rollback`: `queueApplicationBack` and `applicationBack` are open to each write credential, also
+an API key and an MCP tool (K10 Section 6.4.12); `queueApplicationRemove` and `applicationRemove` are for a login or a
+browser session only. The operator confirmed it. This replaces the record of 2026-12-04, which no session had
+first-hand.
+
+It decides: the K1 addition of H19 (`ApplicationBackRequest`, `Query.applicationBack`,
+`Mutation.queueApplicationBack`) is approved as built, so CON-001 is met for it.
+
+It does not decide: the human check of H19; the order of the merge of the migrations that replace `jobs_work_shape`
+(SF-501).
+
+## R-824 — History lists each way back, later
+
+Operator, 2026-12-10, first-hand on a question card in the chat of the coordinating session; relayed to the session
+that builds H19. The question was OD-NEW-h19history of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): should History of an application (task H20,
+`applicationWork`) list each way back of task H19? The operator answered: "Yes, add it later".
+
+It decides: History lists each way back (`application_back`). This needs a change of K1 (a member of
+`ApplicationWorkKind`), then the read of History and the client. Task H128 of the plan holds the work. Nothing is
+built now.
+
+It does not decide: the name of the new member of K1, and its text on the screen; the K1 change still needs its own
+approval (CON-001).
+
 ## R-673 — Reconcile daemon installation and managed provider sign-in
 
 The operator approved these contract corrections in chat on 2026-12-04 (CON-001).
@@ -7129,6 +7159,47 @@ closed as moot; they are not decided on their content. Reopen when the operator 
 It does not decide: Provider Terms Warnings (OD-THR114 to OD-THR117 stay open); any hosted limit, usage line
 or first-run rule (HMD-017, HMD-018, HMD-037, HM-D2). It starts no code.
 
+## R-825 — The progress of an install changes K1, not K10
+
+R-819 replaces this ruling where the two differ (K10 Section 7 changes for the output of a failed apply).
+
+Operator, 2026-12-04, first-hand in the orchestrator session (local_ebd4ebe8), which relayed the words to the session
+of task H58 to record (CON-001; PLN-021; task H58 of [hosted-applications-plan.md](plans/hosted-applications-plan.md);
+HSE-025; OD-NEW-apply-progress). The question offered A, a step of pulling and starting in K10, and B: K10 does not
+change; the existing states map to Waiting, Pulling, Starting and Failed; K1 gains only `ApplicationApplyRequest.log`
+(an operator token only) and a query of the installs of each device that run; the daemon sends the step lines that K10
+already permits. The operator chose "B (Recommended)".
+
+It decides: (a) K10 does not change. (b) K1 takes `ApplicationApplyRequest.log: String!` and
+`Query.applicationApplies(deviceId: ID!): [ApplicationApplyRequest!]!`, as the branch `hosted/h58-progress` writes them in
+[contracts/schema.graphql](../contracts/schema.graphql). (c) An API key and a builder token never read `log`, as for
+`containerLog` (D-23). (d) The daemon sends only lines of fixed steps for an `application_apply` (K10 Section 7, container
+types), and the hub keeps no other line of a host item.
+
+It does not decide: a step of pulling apart from starting, which K10 does not have; the human check of task H58.
+
+## R-819 — The log of an install holds the end of Compose's output
+
+Operator, 2026-12-04, first-hand in the session local_0741aa37, which relayed the words to the session of task H58
+to record (CON-001; PLN-021; task H58 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HSE-025;
+OD-NEW-apply-progress). The session first offered option A of OD-NEW-apply-progress (K1 takes a field `log` with the last
+lines of the output of Compose and no value of the environment file, a query `applicationApplies(deviceId)`, and the
+daemon sends the steps of the pull and the start) and option B; the operator replied "a". Because R-825 had
+decided B the same day in a different session, the session then offered: "1. Keep the step-only log (built)" and "2.
+Add Compose's output: you see Compose's own error; a K10 change, a filter for secrets, more security review, and it
+replaces R-825". The operator replied "Add Compose output".
+
+It decides: (a) this ruling replaces point (a) of R-825 (K10 does not change) and its point (d) (only lines of fixed
+steps): K10 Section 7 changes for `application_apply` only, and its log can also hold lines of the end of the Docker output
+of a failed apply, as the amendment R-819 of [contracts/work-route.md](../contracts/work-route.md) writes them.
+(b) Points (b) and (c) of R-825 stay: the field `log` and the query `applicationApplies(deviceId)` of K1, and no
+API key or builder token reads `log`. The text of option A said "the last lines of the output of Compose"; the output of
+`docker image pull` of the same apply is in the log by the same rule, because a failed pull is the most frequent end of
+an install.
+
+Built as the safe default, not ruled (LOG-007): only a person token reads the log, also through `job(id)`; each value of
+the environment file becomes `[hidden]` in the applications program before the text leaves it, and the daemon and the hub
+redact each line again. A separate security review of the log path is needed before the merge (R-445).
 ## R-760 — The Compose file of an application from a repository changes K1 as task H23 built it
 
 Operator, 2026-12-04, first-hand in a planning session on the decision note of task H23; relayed to the session
@@ -7462,6 +7533,35 @@ identifier (K10 Section 15.4); it never replaces a `confirmed` key by itself. A 
 make a `waiting` key, and the comparison stops it. (c) K8 Section 12 takes the text of this ruling.
 
 It does not decide: a change of the first 7 days, which do not apply to a loss.
+## R-828 — The consent at the machine before a route is public is approved as written
+
+Operator, 2026-12-05 (CON-001), first-hand in the orchestrating session. The question was OD-NEW-routepublic of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md): "Do you approve Section 19 of
+hosted-applications-stage-2.md as a change of contract K10?" A: approve as written. B: approve, but no public route
+serves before task W7. C: approve with a consent for each route in place of each port. D: not yet. The operator
+chose: "A: approve (Recommended)".
+
+It decides: Section 19 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) is approved as
+the text of version 0.8 of [work-route.md](../contracts/work-route.md): the setting "Public ports" at the machine
+(Section 6.4.2) and the claim member `publicPorts` (Section 4), from which the hub sets the consent at the machine of
+each public route, with an audit entry for each change, the loss of the consent after 10 minutes with no claim, and
+the close of open connections at a withdrawal. The consent is for an application and a port, not for each route.
+Until the key of the device (task W7) a program of the user of the daemon can send a false list, as R-236 accepts for
+`applications` `on`; SF-391 stays open until W7. B, C and D are not taken.
+
+It does not decide: the security read of the final diff of the code (SF-391); task W7.
+
+## R-827 — A claim with no `publicPorts` changes no consent
+
+Operator, 2026-12-05 (CON-001), first-hand in the orchestrating session. The question was OD-NEW-routeabsent of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md) (SF-466): a claim of a model or a thread
+has no member `publicPorts`, and K10 version 0.8 read a missing member as an empty list. The operator chose "A and B
+(Recommended)".
+
+It decides: in [work-route.md](../contracts/work-route.md) Section 4, a claim with no `publicPorts` changes no consent,
+and the consent of a route is lost 10 minutes after the last claim that carried the member and named it (A); while the
+pair is recorded, the daemon sends the member at each poll, so a withdrawal reaches the hub at the next poll (B).
+
 ## R-746 — Browse and search of Hugging Face on Hosting > Models
 
 The operator, 2026-12-05, first-hand on a question card of the orchestrating session; relayed, not first-hand in the session that records it. Task L1-NEW-browse of [compute-plan.md](plans/compute-plan.md), Section 4.1.1; LIBM-004; it changes K1 and K2 (CON-001).
@@ -8166,6 +8266,36 @@ It decides:
 
 It does not decide: a member of K8 that names the profile of a session day; the hub sums the use of a device as before.
 
+## R-823 — Adopted Compose projects: the K1 queue and status and the adopted list of K10
+
+The operator, 2026-12-10, first-hand in the coordinating session, relayed to the session that records it.
+OD-NEW-h16adopt of [hosted-applications-plan.md](plans/hosted-applications-plan.md); task H16; HOST-031, R-211, R-232,
+R-235, R-236; CON-001, CMD-030. The row asked whether to approve the change of K1 and K10 of task H16 as written on the
+branch `hosted/h16-adopted` (A, option B of 2026-12-04), the K1 queue and status only (B), or not yet (C). The operator
+answered "A: approve as written".
+
+It decides:
+
+1. OD-NEW-h16adopt is decided as A. The change of K1 is approved under CON-001: the enum `AdoptedAction` (`UP`, `STOP`,
+   `RESTART`), the input `AdoptedApplyInput {deviceId, project, action, pull}`, the type `AdoptedApplyRequest`,
+   `Mutation.queueAdoptedApply` and `Query.adoptedApply(id)`, and the fields `Container.composeAdopted`,
+   `composeAdoptedWorkingDir` and `composeAdoptedFiles`, in `contracts/schema.graphql` and its copy
+   `crates/anima-cli/schema.graphql`.
+2. Only a login, a browser session or the token of the `anima` command queues an `adopted_apply`; never an API key, and
+   no MCP tool. Each read credential can read `adoptedApply`. The hub refuses `pull` without `UP` and each project whose
+   name starts with `anima-`.
+3. The change of K10 is approved as version 0.9 (written as version 0.6 on 2026-12-04 and renumbered after the versions
+   that reached `dev` first): the machine reports its list of adopted projects (the name, the folder and the files) in
+   a claim (Section 7, "The adopted list", and one sentence of Sections 2 and 4). The list is only for the screen: the
+   hub never decides from it, and the machine refuses a project that it did not adopt (`not_adopted`). The findings of
+   the separate reviewer are SF-497 to SF-494 of [security-findings.md](security-findings.md).
+4. The adoption is a step at the machine (K10 Section 6.4.7): the command `anima-applications adopt` shows the
+   sentences of Section 6.4.7 and the record, and writes the record only with `--record`. Anima never changes a file of
+   an adopted project (R-211), and an update always gets the newest images (R-232).
+
+It does not decide: the adoption from the hub (option C of 2026-12-04, which R-211 excludes), or a comparison field by
+field for a container that has no configuration hash; the command refuses such a project for now.
+
 ## R-793 — Deterministic checks keep the planning documents from drift
 
 The operator, 2026-12-10, first-hand in chat. The coordinating session showed the summary of the review of the
@@ -8299,6 +8429,75 @@ It decides:
 Task H12 now waits for the text of K4 and K10 and a new review of the findings; nothing is built. The findings stay
 Open until the build closes them.
 
+## R-822 — The contract text of the terminal in a running container is approved (OD-NEW-h12contract, K4 and K10)
+
+Operator, 2026-12-10 (first-hand in the coordinating session, relayed by it to the session that wrote the text; CON-001;
+task H12 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-795). The question
+was OD-NEW-h12contract: approve Section 20 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)
+as the change of K4 and K10. The operator answered: "A: approve as written".
+
+It decides:
+
+1. Section 20 is the change of K4 ([tunnel.md](../contracts/tunnel.md)): a new Section 14, the container terminal
+   tunnel, with its rows in Section 1.
+2. Section 20 is the change of K10 ([work-route.md](../contracts/work-route.md)), as version 0.10: Sections 2, 3,
+   6.4.2, 6.4.13, a new Section 6.4.14, 11, 12 and 15.9. The version number may change at the merge, because other
+   branches take 0.8 and 0.9.
+3. The additions to K1 of Section 20.10 are approved. K1 takes their exact text in the commit of the hub code that
+   serves them (CON-002), as for the key of the device (K10 Section 15.10).
+4. This ruling reverses the answer of 2026-12-05 that K10 Section 15.9 recorded, which said that the terminal does not
+   wait for task W7 and that the applications program accepts a terminal request with no signature. Each opening of a
+   container terminal now needs the signature of the key of the hub, and no container terminal opens before steps 1
+   and 3 of K10 Section 15.11 are built (R-795, D2).
+5. The five points of Section 20.12 are approved with the text: no terminal on an engine in a virtual machine in this
+   version; the list "Terminal with more rights"; the end of the session with the end of its token on each hub; the
+   limits; the K1 additions.
+6. Option B (the signature of the key of the operator at each open) is not taken.
+
+It does not decide: the build. A reviewer separate from the writer reads the text in K4 and K10 before the build; the
+build waits for steps 1 and 3 of task W7. SF-402 to SF-414 stay Open until the code exists and a reviewer reads it.
+
+Addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a reviewer
+separate from the writer read the text in K4 and K10 ("Read of the contract text (2026-12-10)" in
+[security-findings.md](security-findings.md), SF-483 to SF-488). The corrections are within the
+intent that this ruling approved (CON-001), and change no decision of R-795: the check of the rights of K10 Section
+6.4.14 is a list of what is permitted, as Section 6.4.4 is, and as strict as the local terminal of the administrator;
+the checks of the hub, the limits, the record and the check of the token at least each 15 seconds are in K4 Section
+14.0 and 14.5; the frame on the socket is defined in K10 Section 6.4.14; the causes of an end are a closed set with
+their `endReason`; `IDLE`, `SIGNED_OUT` and `REFUSED_BY_MACHINE` have close codes of their own (4004, 4005, 4006) and
+the client does not connect again after them; the daemon opens the leg before it gives the opening to the
+applications program; `notAfter` has a tolerance of 120 seconds; the residuals of a program of the user of the daemon
+(K10 Section 3) and of a process that leaves the session of the exec are stated; a container terminal keeps 60
+minutes of idle limit when the device has it off. The change of K-E5 that D5 needs is R-821.
+
+Second addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a
+reviewer separate from the writer re-read the corrections ("Re-read of the corrections (2026-12-10)" in
+[security-findings.md](security-findings.md), SF-489 to SF-473). The corrections of
+that re-read only make the text stricter, within the intent of D3 of R-795 and of this ruling (CON-001), and change no
+decision: the list of the rights of K10 Section 6.4.14 requires `ReadonlyPaths` and `MaskedPaths` that hold at least
+the default paths of the engine that guard `/proc` and `/sys` (a container made with `systempaths=unconfined` is
+refused; the same lists as the defect branch `fix/terminal-systempaths` gives `inspection.rs`), `Annotations` absent or empty and `Cgroup` empty; a field of `HostConfig` that the list does not name is not checked, so
+the program accepts only the engine API versions for which the list was read; a bind is only of the application of the
+container, and a named network only of its own Compose project with the driver `bridge`, as K10 Section 6.4.4, which
+adds one read-only call, the inspect of a network; K10 Section 3 states the window of 30 seconds and the tolerance of
+120 seconds; on a hosted hub the client does not connect a container terminal again by itself and shows the Reconnect
+button of RA-007; the hub checks the device approval after each other check, so a refusal of a different check does
+not use it; a user name other than `root` is shown with the note that the shell can run as root. The scope of
+R-821 over each kind of approval, also `sealed_record.reveal`, is stated in K-E5 Section 3a and in task
+E0-6 T6 of extensions-plan.md.
+
+Third addendum (2026-12-10, the session that wrote the text, by the instruction of the coordinating session): a second
+re-read ("Second re-read (2026-12-10)" in [security-findings.md](security-findings.md)) found no High finding and
+closed SF-489. Its corrections only make K10 Section 6.4.14 stricter, within the intent of D3 of R-795
+and of this ruling (CON-001): the program reads each volume with one more read-only call, the inspect of a volume, and
+refuses a volume with a driver other than `local` or with any option; it permits an anonymous volume that the engine
+made, with the driver `local` and no option; it refuses a non-empty `Ulimits`, an `OomScoreAdj` below 0 and a
+non-empty `CgroupParent`; it permits the default `bridge` network only for a container with no Compose project, and a
+project network only with empty driver options; no limit of processes or of memory, and `NET_RAW`, are residuals that
+the screen of the setting shows, not refusals; only a user of digits with no sign and a value other than 0 is shown
+with no note that the shell can run as root. The runtime must be `runc`, as `inspection.rs` requires, because the
+program does not ask the engine for its default runtime.
+
 ## R-800 — Bots of Code: a cleaner form, any device, project groups and import
 
 The operator, 2026-12-10, first-hand in the chat of the coordinating session. The operator showed the form New bot and the dialog Start a session ("very very ugly", "fucking disgusting") beside the new-bot menu of a different app, and asked: "Projects should probably be project groups instead of projects. Also should have the option to run it on any device", and "also need to support importing other bots". On three question cards the operator chose: any device puts "nodes and hub as equals"; import reads "all of those and Grok Bot and Hermes etc" (another Anima hub, Claude Code agents, Orca bots, GitHub workflow bots); a repository in no group is under "Ungrouped". The operator approved the mockup with "Yes go ahead".
@@ -8310,6 +8509,31 @@ It decides:
 3. An import never brings a secret: only an allowlist of fields comes across, and each new bot waits for the confirmation of its terms.
 
 It does not decide: templates of Anima itself (the menu item opens the import of an Anima bot file until a catalogue exists); the state of agent-threads.md, which stays Direction decided.
+
+
+## R-821 — A device approval can be used by the browser session that asked (K-E5 Section 3a, task H12)
+
+Operator, 2026-12-10 (first-hand, in a card of the coordinating session; CON-001; task H12 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-024; R-795 D5; SF-472 of
+[security-findings.md](security-findings.md)). The question: K-E5 Section 3a lets only the login token that asked use
+a device approval, so a browser on a hosted hub could not open a container terminal. The operator chose "Widen to the
+browser session".
+
+It decides:
+
+1. In K-E5 Section 3a ([vault.md](../contracts/extensions/vault.md), owned by task E0-6 of
+   [extensions-plan.md](plans/extensions-plan.md)), an approval is bound to the exact token that asked: the login
+   token, or the token of the browser session, presented with the `__Host-anima` cookie of that same browser session.
+   It is used one time and ends with that token. No other token of the operator, no other browser session, no token of
+   the command line and no API key can use it.
+2. The kind `container_terminal.open` is added: on a hosted hub, at each open of a terminal in a container (K4 Section
+   14.0).
+3. The known residual is stated, not corrected: a stolen session of an account with no approval key can enrol the
+   first approval key of the account from a signed-in application (APR-NEW-enrol) and approve its own open. The
+   enrolment shows on each other device and in the audit log.
+
+It does not decide: the build of Section 3a (task E0-6 T6). Until it is built, `startContainerTerminal` answers
+`UNAVAILABLE` on a hosted hub.
 
 ## R-801 — The link dials the port of an application only after it checks the listener, on every engine (OD-NEW-h35linkpath)
 
@@ -8509,3 +8733,55 @@ of [hosted-applications-plan.md](plans/hosted-applications-plan.md), as decided 
 3. R-815 governs the existing refusals and keeps raw logs with the operator. This ruling
    records the design decision. The current access rules apply until the reviewed contract
    is implemented.
+## R-826 — The lists of recipes at an address are contract K1, with the rules of a pasted Compose file (HOST-025)
+
+Operator, 2026-12-05, first-hand in the session of the orchestrator, which put OD-HOST-NEW-host025 of
+[hosted-applications-plan.md](plans/hosted-applications-plan.md) to the operator; relayed, not first-hand in the
+session that records it (HOST-025, R-150, R-233, R-234; CON-001; PLN-021). The quoted words are the label of the
+option that the operator selected: "B: pasted-file rules (Recommended)".
+
+It decides: (1) The K1 text of the section "Draft of K1 for HOST-025" of the plan is contract. It goes into
+`contracts/catalogue-registries.graphql`, a K1 amendment that composes with `contracts/schema.graphql` (as
+R-460 did for the agent threads), until task H7 moves it there with the hub; P3-002 forbids `@pending` in K1. It holds: `CatalogueRegistry`,
+`CatalogueRegistryReadError`, `CatalogueRefusedEntry`, the tier `ADDED`, the refusals `ADDED_NEEDS_PERSON` and
+`COMPOSE_NOT_SHOWN`, `CatalogueEntry.registry` and `composeSha256`, `catalogueRegistries`, `addCatalogueRegistry`,
+`readCatalogueRegistry`, `removeCatalogueRegistry` and the argument `composeSha256` of `installCatalogueEntry`.
+(2) An entry of a list that the operator added passes the rules of a Compose file that the operator pastes (Section
+4.5 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md), task H6), not the rules that only
+a recipe has. An image may be named by a tag, as R-233 permits in a file of the operator, and the confirm step shows
+each tag. (3) The other rules of the section stand: the author of a list is not trusted, only a person in the Anima
+app in a web browser installs such an entry after a confirm step that shows the whole file, no MCP tool adds, reads
+again or removes a list, and the rules of the fetch apply.
+
+It does not decide: the code of task H7, which is not built; a schedule for the read of a list; icons of an added
+list; the digest of a tag read from an image registry (option C).
+
+
+## R-820 — The daemon reads the use of each container from the control groups (task H10)
+
+Operator, 2026-12-05, first-hand in the chat of the session that runs the overnight lanes, which relayed the
+answers to the session that records them; they were not given first-hand in that session's chat (OD-NEW-h10k8;
+CON-001; PLN-021; task H10 of [hosted-applications-plan.md](plans/hosted-applications-plan.md); HOST-016; HOST-018;
+Section 18 of [hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md)). The question had four
+parts. a: the source of the use of each container: A (recommended), the applications program, as K10 Section 6.4.13
+says; B, the daemon reads the control groups itself, which changes 6.4.13. b: the last sample only (A) or also a
+history (B). c: a sample each 30 seconds (A) or 10 seconds (B). d: the 2 seconds between two reports of
+`container_follow` as a rule of the daemon (A), or also enforced by the hub (B). The operator chose: a = "B: daemon
+reads cgroups"; b = "A: last sample (Recommended)"; c = "A: every 30 s (Recommended)"; d = "A: daemon rule
+(Recommended)".
+
+Option B of part a, as the draft put it to the operator (Section 17.7 of the first form), said that the daemon "then sees each container of the engine, also one that Section 6.4.3 protects"; the scope in (a) below is that text, as the recording session reads the choice.
+
+It decides: (a) the daemon reads the processor and memory use of each container from the files of the control groups
+of the engine itself, with no socket of the engine, no command and no applications program; it reads each container
+of the engine, also one that K10 Section 6.4.3 protects, and sends only numbers and the full container ID. (b) The
+hub keeps the last sample of each device only. (c) The daemon samples each 30 seconds. (d) The rate of a following
+log is a rule of the daemon; K10 Section 7 does not change.
+
+After a second review, the operator saw a summary of the text of option B in Section 18 and answered, first-hand in
+the same overnight session and relayed the same way: "Yes, into contracts (Recommended)". So it also decides: (e)
+Sections 18.4, 18.5 and 18.7 go into K8 Section 4 (the member `containers` and the row `OUT_OF_RANGE`), the first
+item of K10 Section 6.4.13, and K1 (`Container.use` and `ContainerUse`), as written. K1 takes them in the commit
+that builds them, as R-684 did, because K1 has no `@pending` mark (P3-002).
+
+It does not decide: the screens of H10 and H57. It starts no code.
