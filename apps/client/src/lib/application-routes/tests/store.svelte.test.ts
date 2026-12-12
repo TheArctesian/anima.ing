@@ -82,3 +82,20 @@ it('H21: a route that the hub has no more leaves the list, as a removal does', a
   expect(store.selected).toBeNull();
   expect(store.routes.map((each) => each.id)).not.toContain('route-vault');
 });
+
+
+it('H113: only a fresh read confirms that the exact route was removed', async () => {
+  const { calls, store } = make();
+  await store.open();
+  store.select('route-vault');
+  calls.remove = async (id) => ({ ok: true, value: id });
+  expect((await store.remove('route-vault')).ok).toBe(true);
+  expect(calls.listAsked).toBe(2);
+  expect(store.pendingRemovals.has('route-vault')).toBe(true);
+  expect(store.removalNote).toContain('still lists vault.example.com');
+  calls.routes = calls.routes.filter((route) => route.id !== 'route-vault');
+  await store.load();
+  expect(store.pendingRemovals.has('route-vault')).toBe(false);
+  expect(store.removalNote).toBe('Removed vault.example.com from this Hub.');
+  expect(store.routes.map((route) => route.id)).toContain('route-tracks');
+});

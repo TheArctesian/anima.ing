@@ -3,7 +3,7 @@
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import type { ApplicationRoute } from './api';
-  import { makePublicRefusal, removalBody, routeChecks } from './checks';
+  import { makePublicRefusal, removalBody, removalDetails, routeChecks } from './checks';
   import DnsRecords from './DnsRecords.svelte';
   import { bytes, count, deviceName, kindAndAccess, serving, shownTime, target } from './route';
   import StatusWord from './StatusWord.svelte';
@@ -76,8 +76,8 @@
 
 <section class="card" aria-label="Remove">
   <div class="toolbar">
-    <div class="grow"><b>Remove this route</b><p class="note">The hub forgets {route.name}, its certificate and its key. Delete the DNS records yourself.</p></div>
-    <FormButton tone="danger" onclick={() => { removing = true; }}>Remove route</FormButton>
+    <div class="grow"><b>Remove this route</b><p class="note">Review the link that ends here and the application it reaches.</p></div>
+    <FormButton tone="danger" disabled={store.pendingRemovals.has(route.id)} onclick={() => { removing = true; }}>Remove route</FormButton>
   </div>
 </section>
 
@@ -85,6 +85,7 @@
   open={removing}
   title="Remove {route.name}?"
   body={removalBody(route, to)}
+  lines={removalDetails(route, store.routes, device)}
   confirmLabel="Remove route"
   onConfirm={() => store.remove(route.id)}
   onCancel={() => { removing = false; }}

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dnsRecords, makePublicRefusal, removalBody, routeChecks } from '../checks';
+import { dnsRecords, makePublicRefusal, removalBody, removalDetails, routeChecks } from '../checks';
 import { bytes, certificateStatus, count, filterCounts, filtered, isNotLinux, proofStatus, serving, summary, target, traffic } from '../route';
 import { DEVICE_NAMES, NOT_LINUX_ERROR, NOW, ROUTES, route } from './routes.fixture';
 
@@ -92,9 +92,21 @@ it('R-366: only the refusal of a hub that is not on Linux is that refusal', () =
 
 it('H21: the dialog of Remove names the reach that ends, public or private, and a redirect', () => {
   expect(removalBody(route({ name: 'vault.example.com', access: 'PUBLIC' }), { head: 'On atlas', detail: 'port 80' }))
-    .toContain('vault.example.com stops reaching atlas, port 80, for the internet.');
+    .toContain('vault.example.com loses its route to atlas, port 80, for the internet.');
   expect(removalBody(route({ name: 'nas.example.com', access: 'PRIVATE' }), { head: 'On nas', detail: 'port 5000' }))
     .toContain('for the devices of your Anima network.');
-  expect(removalBody(route({ name: 'code.example.com', kind: 'REDIRECT', access: 'PUBLIC' }), { head: 'Redirect to', detail: 'git.example.com' }))
-    .toMatch(/^code\.example\.com stops redirecting to git\.example\.com, for the internet\./);
+  expect(removalBody(route({ name: 'code.example.com', kind: 'REDIRECT', access: 'PUBLIC', redirectTo: 'https://git.example.com/hidden?token=fake' }), { head: 'Redirect to', detail: 'git.example.com' }))
+    .toMatch(/^code\.example\.com loses its redirect to git\.example\.com, for the internet\./);
+});
+
+
+it('H113: review names only the relevant known inbound redirects', () => {
+  const selected = route({});
+  const inbound = route({ id: 'inbound', name: 'from.example.com', kind: 'REDIRECT', redirectTo: 'https://vault.example.com/path?demo=private' });
+  const elsewhere = route({ id: 'other', name: 'other.example.com', kind: 'REDIRECT', redirectTo: 'https://vault.example.com:8443/' });
+  const lines = removalDetails(selected, [selected, inbound, elsewhere], 'atlas').join(' ');
+  expect(lines).toContain('from.example.com');
+  expect(lines).not.toContain('other.example.com');
+  expect(lines).not.toContain('demo=private');
+  expect(lines).toContain('certificate, key and traffic history');
 });
