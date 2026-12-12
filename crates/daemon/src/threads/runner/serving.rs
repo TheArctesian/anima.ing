@@ -78,7 +78,9 @@ impl Runner {
         };
         // A row that changed can change the rights of the launcher: a mode, a stop.
         let row = matches!(change, agent_threads::control::Change::State { .. });
-        let reply = Reply::Update(Box::new(thread.note(change)));
+        let update = thread.note(change);
+        super::record::transcript::capture(&self.dir, &thread.row, &update);
+        let reply = Reply::Update(Box::new(update));
         self.rights_if(row);
         self.watchers
             .retain(|watcher| socket::tell(watcher, &reply));
@@ -108,6 +110,7 @@ impl Runner {
     async fn look_around(&mut self) {
         self.end_the_silent().await;
         self.attached.expire(std::time::Instant::now());
+        super::record::transcript::prune(&self.dir, &mut self.threads);
         self.replace_older_holder().await;
         self.git_touch();
     }

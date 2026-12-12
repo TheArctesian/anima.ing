@@ -103,7 +103,41 @@ impl Thread {
             });
             self.kept_bytes -= gone;
         }
-        let bytes = serde_json::to_vec(&update).map_or(0, |json| json.len());
+        self.keep(&update);
+        update
+    }
+
+    // Disk history is for display and replay only. Never drive a state transition.
+    pub(in crate::threads::runner) fn restore_message(
+        &mut self,
+        update: &Update,
+        since: std::time::SystemTime,
+    ) {
+        self.restored = Some((since, update.seq));
+        self.number_from(update.seq);
+        self.keep(update);
+    }
+
+    pub(in crate::threads::runner) fn check_restored(
+        &mut self,
+        since: Option<std::time::SystemTime>,
+    ) {
+        let Some((epoch, through)) = self.restored else {
+            return;
+        };
+        if Some(epoch) == since {
+            return;
+        }
+        self.restored = None;
+        while self.kept.front().is_some_and(|(u, _)| u.seq <= through) {
+            if let Some((_, size)) = self.kept.pop_front() {
+                self.kept_bytes -= size;
+            }
+        }
+    }
+
+    fn keep(&mut self, update: &Update) {
+        let bytes = serde_json::to_vec(update).map_or(0, |json| json.len());
         self.kept.push_back((update.clone(), bytes));
         self.kept_bytes += bytes;
         while self.kept.len() > KEPT || self.kept_bytes > KEPT_BYTES {
@@ -112,7 +146,6 @@ impl Thread {
             };
             self.kept_bytes -= gone;
         }
-        update
     }
 }
 
