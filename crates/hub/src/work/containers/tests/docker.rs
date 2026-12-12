@@ -23,6 +23,7 @@ fn host_001_the_list_gives_name_image_state_status_ports_and_compose_project() {
     let containers = docker::containers(&output(LISTED, Some(0))).unwrap();
     let app = Container {
         actions_available: false,
+        usage: None,
         managed_application_id: None,
         compose_adopted: None,
         adopted_working_dir: None,

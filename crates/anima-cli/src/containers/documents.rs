@@ -16,6 +16,14 @@ pub struct ContainerList;
 #[derive(GraphQLQuery)]
 #[graphql(
     schema_path = "schema.graphql",
+    query_path = "src/containers/list/usage.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct ContainerUsageList;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
     query_path = "src/containers/log.graphql",
     response_derives = "Debug, Serialize",
     variables_derives = "Debug"
