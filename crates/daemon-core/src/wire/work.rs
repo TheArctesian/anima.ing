@@ -3,8 +3,7 @@
 
 mod follow;
 mod hosting;
-pub use follow::ContainerFollow;
-pub use follow::report as container_follow;
+pub use follow::{ContainerFollow, report as container_follow};
 pub use hosting::{
     ADMISSION_HUB_SECONDS, ADMISSION_LOCAL_SECONDS, ADMISSION_PARAMETER_BYTES,
     ADMISSION_QUEUE_SECONDS, ADMISSION_REPORT_SECONDS, ADMISSION_WORK_SECONDS, AdmissionPort,

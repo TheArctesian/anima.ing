@@ -2,7 +2,7 @@ import { dev } from '$app/environment';
 import { graphql } from '$lib/hub/generated';
 import type { ContainerDetailQuery, ContainerImageUpdatesQuery, ContainerLogQuery, ContainerNetworksQuery, ContainerStorageQuery, ContainersQuery, ContainersWithUsageQuery } from '$lib/hub/generated/graphql';
 import type { Hub, HubResult } from '$lib/hub/hub';
-import { followApi, type FollowCalls } from './log/follow-api';
+import { followApi, type FollowCalls } from './log/api';
 
 const CONTAINERS = graphql(`
   query Containers($deviceId: ID!) {
@@ -199,7 +199,7 @@ export interface ContainerCalls {
 /** HOST-001, HOST-017 to HOST-021: the hub reads the device at each call and keeps nothing. */
 export function containersApi(hub: Pick<Hub, 'request'>, deviceId: string): ContainerCalls {
   return {
-    ...(dev ? { follow: followApi(hub, deviceId) } : {}),
+    ...(dev || import.meta.env['VITE_ANIMA_DISPOSABLE_FOLLOW'] === '1' ? { follow: followApi(hub, deviceId) } : {}),
     list: async (includeUsage = false) => {
       const result = includeUsage
         ? await hub.request(CONTAINERS_WITH_USAGE, { deviceId })

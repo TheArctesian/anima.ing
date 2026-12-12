@@ -160,6 +160,7 @@ fn authorized<'a>(ctx: &Context<'a>) -> Result<(&'a FollowService, Scope)> {
         .ok_or_else(forbidden)?;
     if ctx.data_opt::<HttpPost>().is_none()
         || identity.scope() != TokenScope::Write
+        || (identity.kind() == TokenKind::CommandLine && !identity.linked_command_line())
         || (identity.kind() == TokenKind::Browser && ctx.data_opt::<SameOrigin>().is_none())
     {
         return Err(forbidden());

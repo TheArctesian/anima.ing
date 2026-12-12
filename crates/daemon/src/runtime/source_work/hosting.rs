@@ -92,7 +92,7 @@ impl Hosting {
         let (actions, apply) = (actions && room, apply && room);
         [
             actions.then_some(WorkType::ContainerAction),
-            follows.then_some(WorkType::ContainerFollow),
+            (follows && follow::private_process()).then_some(WorkType::ContainerFollow),
             apply.then_some(WorkType::ApplicationApply),
             // A program that applies a managed application also brings one back (H19).
             apply.then_some(WorkType::ApplicationBack),

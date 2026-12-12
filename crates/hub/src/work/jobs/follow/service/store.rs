@@ -4,10 +4,7 @@ use sqlx::PgConnection;
 use uuid::Uuid;
 
 use crate::{
-    fleet::events::{
-        self, AuditAction, AuditTarget, Bus, ClientAddr, Operator, Severity, Source, Trail,
-        TrailEntry,
-    },
+    fleet::events::{self, AuditAction, AuditTarget, ClientAddr, NewAudit, Operator},
     ids::{DeviceId, JobId, OperatorId, TokenId},
 };
 
@@ -193,37 +190,30 @@ pub(super) async fn end(
 
 pub(super) async fn audit(
     conn: &mut PgConnection,
-    bus: &Bus,
     row: &Row,
-    (actor, now): ((Operator, ClientAddr), DateTime<Utc>),
+    ((operator, client), now): ((Operator, ClientAddr), DateTime<Utc>),
 ) -> Result<(), events::Error> {
     let reason = row.reason();
-    Trail::new(bus, actor, now)
-        .write(
-            conn,
-            TrailEntry {
-                source: Source::Hub,
-                severity: Severity::Info,
-                device: None,
-                message: if reason.is_some() {
-                    "Container log follow ended."
-                } else {
-                    "Container log follow requested."
-                }
-                .to_owned(),
-                action: if reason.is_some() {
-                    AuditAction::Update
-                } else {
-                    AuditAction::Create
-                },
-                target: AuditTarget::Job(JobId::from(row.id)),
-                change: json!({
-                    "deviceId": row.device_id,
-                    "containerId": row.container,
-                    "at": now,
-                    "outcome": reason.map_or("pending", End::word)
-                }),
+    events::audit(
+        conn,
+        now,
+        NewAudit {
+            operator,
+            client,
+            action: if reason.is_some() {
+                AuditAction::Update
+            } else {
+                AuditAction::Create
             },
-        )
-        .await
+            target: AuditTarget::Job(JobId::from(row.id)),
+            change: json!({
+                "operation": "container_follow",
+                "deviceId": row.device_id,
+                "containerId": row.container,
+                "at": now,
+                "outcome": reason.map_or("pending", End::word)
+            }),
+        },
+    )
+    .await
 }

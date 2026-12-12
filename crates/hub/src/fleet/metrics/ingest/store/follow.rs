@@ -15,7 +15,7 @@ use crate::{
     work::jobs::{Enrollment, EnrollmentCheck, EnrollmentResult},
 };
 
-use super::{device_key, store};
+use super::super::device_key;
 
 pub(crate) struct FollowEnrollments(Zeroizing<[u8; 32]>);
 
@@ -43,7 +43,7 @@ impl EnrollmentCheck for FollowEnrollments {
                     ));
                 }
             }
-            let Some((digest, expires)) = store::follow_enrollment(conn, device, now).await? else {
+            let Some((digest, expires)) = follow_enrollment(conn, device, now).await? else {
                 return Ok(None);
             };
             let Some(signer) = device_key::store::confirmed(&mut *conn, device).await? else {
@@ -61,4 +61,20 @@ impl EnrollmentCheck for FollowEnrollments {
                 .then_some((enrollment, expires)))
         })
     }
+}
+
+/// Reads the exact current enrollment under the same lock as W7 confirmation and renewal.
+async fn follow_enrollment(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Result<Option<(Vec<u8>, DateTime<Utc>)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT token_sha256, expires_at FROM metrics.daemons
+         WHERE device_id = $1 AND expires_at > $2 FOR UPDATE",
+    )
+    .bind(device)
+    .bind(now)
+    .fetch_optional(conn)
+    .await
 }

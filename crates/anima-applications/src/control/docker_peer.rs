@@ -82,6 +82,14 @@ impl Engine {
         };
         direct(&command) && alive(&self.pidfd)
     }
+
+    pub(super) fn same_live_peer(&self, other: &Self) -> bool {
+        self.pid == other.pid
+            && self.socket == other.socket
+            && self.exe == other.exe
+            && self.current()
+            && other.current()
+    }
 }
 
 fn connect_now() -> Option<UnixStream> {

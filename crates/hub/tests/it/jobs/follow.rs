@@ -1,5 +1,7 @@
 //! H92 through disposable PostgreSQL, a signed fake producer and the real HTTP operator route.
 
+mod authority;
+
 use axum::{
     body::Body,
     http::{Request, StatusCode, header},
@@ -166,6 +168,23 @@ async fn h92_signed_follow_keeps_raw_bytes_in_the_exact_operator_post(pool: PgPo
     assert_eq!(generic.len(), 1);
     assert!(!generic[0].contains(CANARY));
     assert!(!generic[0].contains(page["nextCursor"].as_str().unwrap()));
+    let generic_job = hub
+        .operate(
+            "query($id: ID!) { job(id:$id) { id } }",
+            json!({ "id": follow_id }),
+        )
+        .await;
+    assert!(generic_job.get("errors").is_none(), "{generic_job}");
+    assert!(generic_job["data"]["job"].is_null());
+    let audit: Vec<String> = sqlx::query_scalar(
+        "SELECT change::text FROM events.audit_log WHERE change->>'operation' = 'container_follow'",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(audit.len(), 1);
+    assert!(!audit[0].contains(CANARY));
+    assert!(!audit[0].contains(page["nextCursor"].as_str().unwrap()));
 }
 
 #[sqlx::test(

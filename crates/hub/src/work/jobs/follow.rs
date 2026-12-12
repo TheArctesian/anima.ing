@@ -1,5 +1,6 @@
 //! Operator-only K10 follow state. Raw data never enters the job store.
 
+mod active;
 mod cursor;
 pub(super) mod ring;
 mod service;
@@ -15,19 +16,18 @@ use std::{
     time::Instant,
 };
 
+use active::Live;
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::{device_key::KeyId, wire::container_follow::Chunk};
 use uuid::Uuid;
 
 use crate::{
     ids::{DeviceId, OperatorId, TokenId},
-    work::jobs::follow::{cursor::Cursors, ring::Ring},
+    work::jobs::follow::cursor::Cursors,
 };
 
 const MAX_READERS: usize = 16;
 const MAX_DEVICE_READERS: usize = 2;
-const CLAIM: TimeDelta = TimeDelta::seconds(15);
-const READER: TimeDelta = TimeDelta::seconds(20);
 const ABSOLUTE: TimeDelta = TimeDelta::seconds(900);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -93,21 +93,6 @@ pub(super) struct Follows {
     cursors: Cursors,
 }
 
-struct Live {
-    receipt: Receipt,
-    owner: Owner,
-    generation: Uuid,
-    created: DateTime<Utc>,
-    created_mono: Instant,
-    reader_until: DateTime<Utc>,
-    reader_until_mono: Instant,
-    holder: Option<Holder>,
-    holder_until: Option<DateTime<Utc>>,
-    enrollment: Enrollment,
-    started: bool,
-    ring: Ring,
-}
-
 #[derive(Clone, Copy)]
 pub(super) struct Now(pub(super) DateTime<Utc>, pub(super) Instant);
 
@@ -139,23 +124,7 @@ impl Follows {
         {
             return false;
         }
-        active.insert(
-            receipt.id,
-            Live {
-                receipt,
-                owner,
-                generation: Uuid::new_v4(),
-                created: now.0,
-                created_mono: now.1,
-                reader_until: now.0 + READER,
-                reader_until_mono: now.1 + READER.to_std().expect("positive reader lease"),
-                holder: None,
-                holder_until: None,
-                enrollment,
-                started: false,
-                ring: Ring::default(),
-            },
-        );
+        active.insert(receipt.id, Live::new(owner, receipt, enrollment, now));
         true
     }
 
@@ -316,50 +285,5 @@ impl Follows {
             active.remove(id);
         }
         expired
-    }
-}
-
-impl Live {
-    fn expired(&self, now: Now) -> Option<End> {
-        if now.0 >= self.receipt.expires
-            || now.0 >= self.reader_until
-            || now.1 >= self.reader_until_mono
-            || now.1.duration_since(self.created_mono) >= ABSOLUTE.to_std().expect("absolute lease")
-        {
-            return Some(End::Expired);
-        }
-        if self.holder_until.is_some_and(|until| now.0 >= until) {
-            return Some(End::HolderLost);
-        }
-        if self.holder.is_none()
-            && (now.0 - self.created >= CLAIM
-                || now.1.duration_since(self.created_mono) >= CLAIM.to_std().expect("claim time"))
-        {
-            return Some(End::Unavailable);
-        }
-        None
-    }
-
-    fn remaining(&self, now: Now, lease: DateTime<Utc>) -> u64 {
-        let wall = self.receipt.expires.min(self.reader_until).min(lease) - now.0;
-        let mono = self.reader_until_mono.saturating_duration_since(now.1);
-        u64::try_from(wall.num_seconds())
-            .unwrap_or_default()
-            .min(mono.as_secs())
-    }
-
-    fn refresh(&mut self, now: Now) {
-        self.reader_until = self.receipt.expires.min(now.0 + READER);
-        self.reader_until_mono = (self.created_mono + ABSOLUTE.to_std().expect("absolute lease"))
-            .min(now.1 + READER.to_std().expect("positive reader lease"));
-    }
-
-    fn binding(&self) -> cursor::Binding<'_> {
-        cursor::Binding {
-            receipt: &self.receipt,
-            owner: self.owner,
-            generation: self.generation,
-            holder: self.holder.as_ref().expect("a started follow has a holder"),
-        }
     }
 }

@@ -121,3 +121,26 @@ pub(super) fn send(stream: &mut UnixStream, reply: &Reply) -> io::Result<()> {
     stream.write_all(&length.to_be_bytes())?;
     stream.write_all(&body)
 }
+
+pub(super) fn start_failed(kind: io::ErrorKind) -> Reply {
+    use crate::execution::Fault;
+    if matches!(kind, io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) {
+        super::failed(Fault::LimitSeconds)
+    } else {
+        super::failed(Fault::CommandFailed)
+    }
+}
+
+pub(super) fn send_follow(
+    stream: &mut UnixStream,
+    frame: &anima_applications_wire::FollowFrame,
+) -> io::Result<()> {
+    let body = Zeroizing::new(serde_json::to_vec(frame).map_err(|_| io::ErrorKind::InvalidData)?);
+    if body.len() > anima_applications_wire::MAX_REPLY_BYTES {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let length = u32::try_from(body.len()).map_err(|_| io::ErrorKind::InvalidData)?;
+    stream.set_write_timeout(Some(std::time::Duration::from_millis(250)))?;
+    stream.write_all(&length.to_be_bytes())?;
+    stream.write_all(&body)
+}

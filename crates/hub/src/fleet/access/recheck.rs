@@ -239,3 +239,6 @@ pub(super) async fn claim_step(
     store::pass_token_totp(conn, token, at).await?;
     Ok(true)
 }
+
+mod follow_session;
+pub(crate) use follow_session::current as current_follow_session;

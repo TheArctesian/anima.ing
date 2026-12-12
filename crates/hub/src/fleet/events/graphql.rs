@@ -105,6 +105,9 @@ impl Query {
             .is_ok_and(|identity| matches!(identity.kind(), TokenKind::Login | TokenKind::Browser));
         if !operator {
             for entry in &mut rows {
+                if entry.target_type == "job" && entry.change["operation"] == "container_follow" {
+                    entry.change = serde_json::json!({});
+                }
                 if entry.target_type == "api_key"
                     && let Some(change) = entry.change.as_object_mut()
                 {

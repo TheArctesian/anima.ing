@@ -97,9 +97,7 @@ impl FollowService {
         {
             return Ok(Started::Unavailable);
         }
-        if let Err(error) =
-            store::audit(&mut tx, &state.bus, &row, ((scope.1, client), now.0)).await
-        {
+        if let Err(error) = store::audit(&mut tx, &row, ((scope.1, client), now.0)).await {
             state.follows.end(row.id);
             return Err(error.into());
         }

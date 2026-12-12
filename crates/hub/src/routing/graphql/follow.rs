@@ -37,6 +37,7 @@ pub(super) fn candidate(identity: &Identity) -> bool {
             identity.kind(),
             TokenKind::Login | TokenKind::Browser | TokenKind::CommandLine
         )
+        && (identity.kind() != TokenKind::CommandLine || identity.linked_command_line())
         && identity
             .operator()
             .is_some_and(|operator| operator.actor.kind() == ActorKind::User)

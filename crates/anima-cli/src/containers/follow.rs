@@ -55,6 +55,17 @@ enum State {
     Unavailable,
 }
 
+impl State {
+    const fn words(self) -> &'static str {
+        match self {
+            Self::Pending => "Waiting for the machine",
+            Self::Following => "Following",
+            Self::Ended => "Ended",
+            Self::Unavailable => "Unavailable",
+        }
+    }
+}
+
 #[derive(Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Receipt {
@@ -101,23 +112,15 @@ impl FollowArgs {
             });
         }
         if let Some(request) = self.status {
-            #[derive(Deserialize)]
-            #[serde(rename_all = "camelCase")]
-            struct Status {
-                container_follow_status: Option<Receipt>,
-            }
-            let result: Status = hub
-                .send(&body(
-                    "ContainerFollowStatus",
-                    STATUS,
-                    json!({ "request": request }),
-                ))
-                .await?;
-            let found = result.container_follow_status.ok_or_else(unavailable)?;
+            let found = status(&hub, request).await?.ok_or_else(unavailable)?;
             return invocation.output.data(&found, |receipt| {
                 let mut table = crate::output::Table::record();
                 table.pair("Follow", receipt.follow_id.to_string());
+                table.pair("State", receipt.state.words());
                 table.pair("Expires", &receipt.expires_at);
+                if let Some(reason) = &receipt.reason {
+                    table.pair("Outcome", reason);
+                }
                 table
             });
         }
@@ -146,10 +149,20 @@ impl FollowArgs {
         struct Start {
             start_container_follow: Receipt,
         }
-        let start: Start = hub.send(&body("StartContainerFollow", START, json!({
-            "device": device, "container": container, "request": request, "tail": self.tail.unwrap_or(200),
-        }))).await?;
-        let receipt = start.start_container_follow;
+        let start = body(
+            "StartContainerFollow",
+            START,
+            json!({
+                "device": device, "container": container, "request": request, "tail": self.tail.unwrap_or(200),
+            }),
+        );
+        let receipt = match hub.send::<_, Start>(&start).await {
+            Ok(started) => started.start_container_follow,
+            Err(HubError::Unreachable { .. }) => {
+                status(&hub, request).await?.ok_or_else(unavailable)?
+            }
+            Err(error) => return Err(error.into()),
+        };
         if receipt.device_id != device || receipt.container_id != container {
             return Err(unavailable());
         }
@@ -166,6 +179,22 @@ impl FollowArgs {
         let _ = tokio::time::timeout(REQUEST_WAIT, hub.send::<_, Value>(&request)).await;
         result
     }
+}
+
+async fn status(hub: &Hub, request: Uuid) -> Result<Option<Receipt>, HubError> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Status {
+        container_follow_status: Option<Receipt>,
+    }
+    let result: Status = hub
+        .send(&body(
+            "ContainerFollowStatus",
+            STATUS,
+            json!({ "request": request }),
+        ))
+        .await?;
+    Ok(result.container_follow_status)
 }
 
 async fn stream(hub: &Hub, invocation: &Invocation, receipt: &Receipt) -> Result<(), Failure> {

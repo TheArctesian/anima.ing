@@ -8,7 +8,6 @@ mod browser;
 mod builder_tokens;
 mod connection;
 mod error;
-mod follow_session;
 pub mod graphql;
 mod guard;
 mod identity;
@@ -45,7 +44,6 @@ pub use browser::{SameOrigin, cookie_value};
 pub use builder_tokens::{IssuedToken, issue_builder_token, revoke_builder_token};
 pub use connection::{MESSAGE_LIMIT, SUBPROTOCOL, SocketAccess, accept_socket};
 pub use error::Error;
-pub(crate) use follow_session::current as current_follow_session;
 pub use graphql::AuthPayload;
 pub use guard::{
     Authenticated, BUILDER_FIELDS, BuilderSignedIn, SignInRequired, operator_only, person_only,
@@ -59,6 +57,7 @@ pub use login::remote_sessions::{RemoteAuthPayload, sign_in_remote};
 pub use origin::{CLIENT_ORIGINS, PublicOrigin};
 pub use password::Password;
 pub use rebinding::loopback_names_layer;
+pub(crate) use recheck::current_follow_session;
 pub use recheck::{RECHECK_WINDOW, Recheck, recheck_totp};
 pub(crate) use recheck::{fresh_hosting_totp, lock_factor_account, lock_hosting_browser};
 pub use tokens::{Scope, TokenKind};

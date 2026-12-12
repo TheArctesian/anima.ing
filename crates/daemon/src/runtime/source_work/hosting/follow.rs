@@ -11,7 +11,7 @@ use daemon_core::wire::{
 use serde_json::{Value, json};
 use tokio::{
     sync::mpsc,
-    task::{JoinHandle, JoinSet},
+    task::{Id, JoinHandle, JoinSet},
     time::{self, Instant},
 };
 
@@ -25,22 +25,29 @@ use super::{execution::Authority, reports};
 const PAUSE: Duration = Duration::from_secs(2);
 const SLOTS: usize = 2;
 
+pub(super) fn private_process() -> bool {
+    use rustix::process::{DumpableBehavior, dumpable_behavior};
+    dumpable_behavior().ok() == Some(DumpableBehavior::NotDumpable)
+}
+
 #[derive(Default)]
 pub(super) struct Follows {
-    held: Vec<Held>,
-    runs: JoinSet<Held>,
+    held: Vec<(Id, Held)>,
+    runs: JoinSet<()>,
 }
 
 impl Follows {
     pub(super) fn holds(&self) -> impl Iterator<Item = Held> + '_ {
-        self.held.iter().copied()
+        self.held.iter().map(|(_, held)| *held)
     }
 
     pub(super) fn tick(&mut self) {
-        while let Some(answer) = self.runs.try_join_next() {
-            if let Ok(held) = answer {
-                self.held.retain(|current| *current != held);
-            }
+        while let Some(answer) = self.runs.try_join_next_with_id() {
+            let id = match answer {
+                Ok((id, ())) => id,
+                Err(error) => error.id(),
+            };
+            self.held.retain(|(task, _)| *task != id);
         }
     }
 
@@ -51,14 +58,17 @@ impl Follows {
         (held, lease, item): (Held, Lease, Value),
     ) {
         self.tick();
-        if self.held.len() >= SLOTS || self.held.contains(&held) || lease.until <= Utc::now() {
+        if !private_process()
+            || self.held.len() >= SLOTS
+            || self.holds().any(|active| active == held)
+            || lease.until <= Utc::now()
+        {
             return;
         }
-        self.held.push(held);
-        self.runs.spawn(async move {
+        let task = self.runs.spawn(async move {
             follow(&client, &authority, (held, lease, item)).await;
-            held
         });
+        self.held.push((task.id(), held));
     }
 }
 
@@ -98,46 +108,48 @@ async fn follow(client: &Client, authority: &Authority, (held, lease, item): (He
                 .min(900),
         );
     let initial = (lease.until - Utc::now()).to_std().unwrap_or_default();
-    let mut until = absolute.min(now + initial.min(Duration::from_secs(20)));
-    let Ok(Ok(mut local)) = time::timeout_at(until, client.prepare_follow(&item)).await else {
+    let mut window = Window {
+        until: absolute.min(now + initial.min(Duration::from_secs(20))),
+        absolute,
+        next: now,
+    };
+    let Ok(Ok(mut local)) = time::timeout_at(window.until, client.prepare_follow(&item)).await
+    else {
         stopped(authority, held, FollowEnd::TargetLost).await;
         return;
     };
     let mut sequence = 1;
-    let mut ticks = time::interval(PAUSE);
-    ticks.set_missed_tick_behavior(time::MissedTickBehavior::Delay);
-    if renew(
-        authority,
-        held,
-        (sequence, Vec::new()),
-        &mut until,
-        absolute,
-        &mut ticks,
-    )
-    .await
-    .is_none()
-        || !matches!(time::timeout_at(until, local.start()).await, Ok(Ok(())))
+    if report(authority, held, sequence, Vec::new(), &mut window)
+        .await
+        .is_none()
+        || !matches!(
+            time::timeout_at(window.until, local.start()).await,
+            Ok(Ok(()))
+        )
     {
         return;
     }
     let mut reader = Reader::new(local);
     let mut queued = VecDeque::new();
     let reason = loop {
-        if !client.current().await || time::timeout_at(until, ticks.tick()).await.is_err() {
+        if !matches!(
+            time::timeout_at(window.until, client.current()).await,
+            Ok(true)
+        ) || !window.ready().await
+        {
             return;
         }
         let (lines, end) = batch(&mut reader.lines, &mut queued);
         if let Some(reason) = end {
             break reason;
         }
-        let Some(next) = report(authority, held, sequence, lines, &mut until, absolute).await
-        else {
+        let Some(next) = report(authority, held, sequence, lines, &mut window).await else {
             return;
         };
         sequence = next;
     };
     drop(reader);
-    if time::timeout_at(until, ticks.tick()).await.is_ok() {
+    if window.ready().await {
         stopped(authority, held, reason).await;
     }
 }
@@ -174,16 +186,19 @@ fn batch(
     (lines, None)
 }
 
-async fn renew(
-    authority: &Authority,
-    held: Held,
-    (sequence, lines): (u64, Vec<Line>),
-    until: &mut Instant,
+struct Window {
+    until: Instant,
     absolute: Instant,
-    ticks: &mut time::Interval,
-) -> Option<u64> {
-    time::timeout_at(*until, ticks.tick()).await.ok()?;
-    report(authority, held, sequence, lines, until, absolute).await
+    next: Instant,
+}
+
+impl Window {
+    async fn ready(&self) -> bool {
+        time::timeout_at(self.until, time::sleep_until(self.next))
+            .await
+            .is_ok()
+            && Instant::now() < self.until
+    }
 }
 
 async fn report(
@@ -191,8 +206,7 @@ async fn report(
     held: Held,
     sequence: u64,
     lines: Vec<Line>,
-    until: &mut Instant,
-    absolute: Instant,
+    window: &mut Window,
 ) -> Option<u64> {
     let expected = sequence.checked_add(lines.len() as u64)?;
     let body = json!({
@@ -200,9 +214,13 @@ async fn report(
         "containerFollowV1": Chunk { first_sequence: sequence, entries: Some(lines), source_gap: None },
     });
     loop {
+        if !window.ready().await {
+            return None;
+        }
         let sent = Instant::now();
+        window.next = sent + PAUSE;
         let request = authority.hub.report_follow(&authority.token, &body);
-        let response = time::timeout_at((*until).min(sent + PAUSE), request).await;
+        let response = time::timeout_at(window.until.min(window.next), request).await;
         match response {
             Ok(Answer::Accepted(ack)) => {
                 if ack.next_source_sequence != expected
@@ -211,13 +229,13 @@ async fn report(
                 {
                     return None;
                 }
-                *until = absolute.min(sent + Duration::from_secs(ack.remaining_seconds));
-                return (*until > Instant::now()).then_some(ack.next_source_sequence);
+                window.until = window
+                    .absolute
+                    .min(sent + Duration::from_secs(ack.remaining_seconds));
+                return (window.until > Instant::now()).then_some(ack.next_source_sequence);
             }
             Ok(Answer::Refused(..)) => return None,
-            _ => time::timeout_at(*until, time::sleep_until(sent + PAUSE))
-                .await
-                .ok()?,
+            _ => {}
         }
     }
 }

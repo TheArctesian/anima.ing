@@ -1,6 +1,8 @@
 //! The work routes of model work (K10 Section 2); the daemon asks, the hub never opens a connection.
 
-use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType, container_follow::Accepted};
+#[cfg(target_os = "linux")]
+use daemon_core::wire::container_follow::Accepted;
+use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -52,6 +54,7 @@ impl HubClient {
         self.post(call, |_, body| read_json(body)).await
     }
 
+    #[cfg(target_os = "linux")]
     pub(crate) async fn report_follow(
         &self,
         token: &DaemonToken,

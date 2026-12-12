@@ -1,7 +1,6 @@
 //! Optional volume evidence on one authenticated Linux system Docker connection.
 
 mod http;
-mod peer;
 
 use std::{collections::BTreeSet, time::Instant};
 
@@ -10,12 +9,12 @@ use serde_json::json;
 
 use crate::{EngineKind, Inventory, forms::is_engine_name, startup::Ready};
 
-use super::NAMES;
+use super::{super::docker_peer::Engine, NAMES};
 
 const PROJECT_LABEL: &str = "com.docker.compose.project";
 
 pub(super) struct Measurement {
-    engine: peer::Engine,
+    engine: Engine,
     http: http::Connection,
     before: BTreeSet<String>,
 }
@@ -37,7 +36,7 @@ impl Measurement {
         if expected.len() > NAMES || inventory.volumes.len() > NAMES {
             return None;
         }
-        let (engine, socket) = peer::Engine::open(&ready.paths().socket)?;
+        let (engine, socket) = Engine::open(&ready.paths().socket)?;
         let mut http = http::Connection::new(socket, deadline);
         let project_filter = json!({"label":[format!("{PROJECT_LABEL}={project}")]});
         let before = names(&http.volumes(&project_filter)?, Some(project))?;

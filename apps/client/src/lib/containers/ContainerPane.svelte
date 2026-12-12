@@ -13,6 +13,7 @@
    * It shows nothing while no container is selected.
    */
   const { store, name }: { store: ContainersStore; name: string } = $props();
+  let liveOpen = $state(false);
 
   const lineOptions = LINE_CHOICES.map((value) => ({ value, label: value }));
   const SHOWN = [
@@ -32,23 +33,27 @@
     <header class="bar">
       <div class="log-heading">
         <h3>Log of {name}</h3>
-        {#if store.logReadAt !== null}
+        {#if !liveOpen && store.logReadAt !== null}
           <p class="snapshot">Snapshot · up to {store.lines} lines · received <time datetime={store.logReadAt}>{lineTime(store.logReadAt)}</time></p>
         {/if}
       </div>
       <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the log" onclick={() => { store.close(); }} />
       <div class="log-actions">
         <Segmented label="What to show of {name}" size="sm" arrowsChoose={false} options={[...SHOWN]} value={store.shown} onchange={showOther} />
-        <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
-        <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
+        {#if !liveOpen}
+          <Segmented label="Lines" size="sm" arrowsChoose={false} options={lineOptions} value={store.lines} onchange={(lines) => void store.setLines(lines)} />
+          <FormButton size="sm" icon="carbon:renew" busy={store.logStatus === 'loading'} onclick={() => void store.readLog()}>Refresh</FormButton>
+        {/if}
       </div>
     </header>
     {#if store.liveFollow !== undefined && /^[a-f0-9]{64}$/.test(store.selected)}
       {#key `${store.liveFollow.deviceId}:${store.selected}`}
-        <ContainerFollowView calls={store.liveFollow} container={store.selected} />
+        <ContainerFollowView calls={store.liveFollow} container={store.selected} tail={Number(store.lines)} onactive={(active) => { liveOpen = active; }} />
       {/key}
     {/if}
-    {#if store.logStatus === 'failed'}
+    {#if liveOpen}
+      <!-- The snapshot controls and live output are separate modes. -->
+    {:else if store.logStatus === 'failed'}
       <ErrorState message={store.logProblem} onRetry={() => void store.readLog()} />
     {:else if store.log !== null}
       {#if store.logStatus === 'loading'}

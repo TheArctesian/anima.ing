@@ -6,7 +6,6 @@ mod admission;
 mod credential;
 pub(super) mod device_key;
 mod enrolment;
-mod follow_enrolment;
 #[cfg(unix)]
 mod handoffs;
 mod keys;
@@ -31,11 +30,11 @@ use zeroize::Zeroizing;
 use enrolment::make_code;
 pub use enrolment::{DaemonEnrolment, enrol_code};
 pub(super) use enrolment::{own_device_code, revoke};
-pub(crate) use follow_enrolment::FollowEnrollments;
 pub use push::sign_ins::{AfterCommit, CopiesError, SignInCopies};
 pub use routes::daemon_router;
 pub use stale::spawn_stale_watch;
 pub(super) use stale::without_fresh_daemon;
+pub(crate) use store::follow::FollowEnrollments;
 pub(super) use store::{daemon_needs, daemon_versions};
 
 use chrono::{DateTime, Utc};

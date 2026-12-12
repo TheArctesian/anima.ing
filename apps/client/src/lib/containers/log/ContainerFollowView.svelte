@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import type { FollowCalls, FollowPage, FollowReceipt } from './follow-api';
+  import type { FollowCalls, FollowPage, FollowReceipt } from './api';
 
-  const { calls, container }: { calls: FollowCalls; container: string } = $props();
+  const { calls, container, tail = 200, onactive }: {
+    calls: FollowCalls; container: string; tail?: number; onactive?: (active: boolean) => void;
+  } = $props();
   let phase = $state<'idle' | 'starting' | 'pending' | 'following' | 'reconnecting' | 'ended'>('idle');
   let notice = $state('');
   let entries = $state.raw<FollowPage['entries']>([]);
@@ -13,6 +15,7 @@
   let generation = 0;
   let lastRead = 0;
   let lastSequence = 0;
+  let reading: number | null = null;
   const busy = $derived(phase !== 'idle' && phase !== 'ended');
 
   function current(next: FollowReceipt): boolean {
@@ -26,12 +29,14 @@
     receipt = null;
     after = null;
     entries = [];
+    onactive?.(false);
     phase = 'ended';
     notice = message;
   }
 
   function schedule(run: number): void {
     clearTimeout(timer);
+    if (document.hidden) return;
     timer = setTimeout(() => { void page(run); }, 2_000);
   }
 
@@ -39,10 +44,11 @@
     if (busy) return;
     const run = ++generation;
     phase = 'starting';
+    onactive?.(true);
     notice = '';
     const id = crypto.randomUUID();
     lastSequence = 0;
-    const started = await calls.start(container, id, 200);
+    const started = await calls.start(container, id, tail);
     const result = started.ok ? started : await calls.status(id);
     if (run !== generation) {
       if (result.ok && result.value !== null && current(result.value)) void calls.stop(result.value.followId);
@@ -59,9 +65,12 @@
 
   async function page(run: number): Promise<void> {
     const selected = receipt;
-    if (run !== generation || selected === null) return;
+    if (run !== generation || selected === null || reading === run || document.hidden) return;
+    reading = run;
     const result = await calls.page(selected.followId, after);
+    if (reading === run) reading = null;
     if (run !== generation) return;
+    if (document.hidden) return;
     if (!result.ok) {
       if (Date.now() - lastRead < 16_000 && result.error.code === 'unreachable') {
         phase = 'reconnecting';
@@ -106,6 +115,14 @@
     return lines.slice(from);
   }
 
+  onMount(() => {
+    const visibility = () => {
+      if (document.hidden) clearTimeout(timer);
+      else if (receipt !== null) schedule(generation);
+    };
+    document.addEventListener('visibilitychange', visibility);
+    return () => { document.removeEventListener('visibilitychange', visibility); };
+  });
   onDestroy(() => { finish(''); });
 </script>
 

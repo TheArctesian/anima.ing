@@ -13,7 +13,7 @@ use uuid::Uuid;
 use super::{End, Follows, Now, Owner};
 use crate::{
     clock::Clock,
-    fleet::events::{self, Bus, ClientAddr, Operator},
+    fleet::events::{self, ClientAddr, Operator},
     ids::{DeviceId, TokenId},
 };
 
@@ -50,7 +50,6 @@ pub(crate) struct FollowService(Arc<Shared>);
 
 struct Shared {
     db: PgPool,
-    bus: Bus,
     clock: Arc<dyn Clock>,
     enrollments: Arc<dyn EnrollmentCheck>,
     follows: Follows,
@@ -77,12 +76,11 @@ pub(in crate::work::jobs) enum Error {
 
 impl FollowService {
     pub(crate) fn new(
-        (db, bus, clock): (PgPool, Bus, Arc<dyn Clock>),
+        (db, clock): (PgPool, Arc<dyn Clock>),
         enrollments: Arc<dyn EnrollmentCheck>,
     ) -> Self {
         Self(Arc::new(Shared {
             db,
-            bus,
             clock,
             enrollments,
             follows: Follows::default(),
@@ -139,7 +137,7 @@ impl Shared {
         self.follows.end(id);
         let now = self.clock.now();
         if let Some(row) = store::end(conn, id, reason, now).await? {
-            store::audit(conn, &self.bus, &row, (actor, now)).await?;
+            store::audit(conn, &row, (actor, now)).await?;
         }
         Ok(())
     }

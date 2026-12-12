@@ -123,11 +123,7 @@ fn all_routes_with_devices(
     // The exact reviewed H92 implementation currently runs only in disposable test builds.
     let disposable = cfg!(feature = "test-support").then(|| {
         let service = work::jobs::FollowService::new(
-            (
-                dependencies.pool.clone(),
-                dependencies.bus.clone(),
-                dependencies.clock.clone(),
-            ),
+            (dependencies.pool.clone(), dependencies.clock.clone()),
             Arc::new(fleet::metrics::FollowEnrollments::default()),
         );
         service.spawn_expiration();

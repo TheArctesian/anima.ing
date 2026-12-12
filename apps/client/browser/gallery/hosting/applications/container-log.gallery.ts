@@ -4,10 +4,12 @@ import { expect, test } from '@playwright/test';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../../shots';
+import { onOperations } from '../../steps';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/hosting-log/', import.meta.url));
+const FOLLOW_ID = '36d7a8ef-1664-4f46-bd24-53ef37e5ba9a';
 
 for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
   test.describe(`h80-log-${mode.folder}`, () => {
@@ -42,6 +44,64 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
       await snapshot.scrollIntoViewIfNeeded();
       await page.mouse.move(4, 4);
       await page.screenshot({ path: `${FOLDER}${mode.folder}/operator-snapshot.png` });
+    });
+
+    test('disposable live operator follow', async ({ page }) => {
+      test.skip(process.env['VITE_ANIMA_DISPOSABLE_FOLLOW'] !== '1', 'The disposable follow build is opt-in.');
+      await page.context().addInitScript((stored) => {
+        for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
+      }, storedSettings(mode));
+      await installDesktopShell(page.context(), EVERY_STATE);
+      const hub = await installSyntheticHub(page.context());
+      let scope = { deviceId: '', containerId: '' };
+      const receipt = (state: string) => ({
+        ...scope, followId: FOLLOW_ID, state, reason: state === 'ENDED' ? 'STOPPED' : null,
+        expiresAt: '2026-12-12T07:00:00Z',
+      });
+      await onOperations(page, ['StartContainerFollow'], (route) => {
+        const { variables } = route.request().postDataJSON() as {
+          variables: { deviceId: string; containerId: string; tail: number; requestId: string };
+        };
+        scope = { deviceId: variables.deviceId, containerId: variables.containerId };
+        expect(scope.containerId).toMatch(/^[a-f0-9]{64}$/u);
+        expect(variables.tail).toBe(200);
+        expect(variables.requestId).toMatch(/^[a-f0-9-]{36}$/u);
+        return route.fulfill({ json: { data: { startContainerFollow: receipt('PENDING') } } });
+      });
+      await onOperations(page, ['ContainerFollowPage'], (route) => route.fulfill({ json: { data: {
+        pageContainerFollow: {
+          receipt: receipt('FOLLOWING'),
+          entries: [
+            { sequence: '1', text: 'GET /api/tags 200', cut: false },
+            { sequence: '2', text: 'Local model ready', cut: false },
+            { sequence: '3', text: 'GET /api/version 200', cut: false },
+          ],
+          gap: { reason: 'RETENTION', earliestSequence: '1' },
+          nextCursor: 'synthetic-page-cursor',
+        },
+      } } }));
+      let stopped = 0;
+      await onOperations(page, ['StopContainerFollow'], (route) => {
+        stopped += 1;
+        const { variables } = route.request().postDataJSON() as { variables: { followId: string } };
+        expect(variables.followId).toBe(FOLLOW_ID);
+        return route.fulfill({ json: { data: { stopContainerFollow: receipt('ENDED') } } });
+      });
+      await hub.signIn();
+      await page.goto(`${HUB_ORIGIN}/hosting`);
+      await expect(page.getByRole('navigation', { name: 'Hosting sections' })).toBeVisible();
+      await page.getByRole('button', { name: 'Log of ollama' }).click();
+      const follow = page.getByRole('region', { name: 'Live container follow' });
+      await follow.getByRole('button', { name: 'Follow live' }).click();
+      await expect(follow.getByText('Some earlier lines have expired.')).toBeVisible();
+      await expect(follow.getByRole('listitem')).toHaveCount(3);
+      await expect(follow.getByRole('button', { name: 'Download' })).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      await follow.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${FOLDER}${mode.folder}/operator-follow.png` });
+      await follow.getByRole('button', { name: 'Stop follow' }).click();
+      await expect.poll(() => stopped).toBe(1);
+      await expect(follow.getByRole('listitem')).toHaveCount(0);
     });
   });
 }

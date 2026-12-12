@@ -8,7 +8,34 @@ use crate::{Refusal, Work, execution::hosting, request};
 
 use super::{HostingControl, adopted, apply, back, refused, removal};
 
+#[cfg(target_os = "linux")]
+use super::follow;
+
 impl HostingControl<'_> {
+    pub(super) fn probe_follow(&self) -> Reply {
+        #[cfg(target_os = "linux")]
+        if follow::available(self.ready) {
+            return Reply::FollowAvailable;
+        }
+        refused(Refusal::TypeUnknown)
+    }
+
+    pub(super) fn follow_log(
+        &self,
+        target: (&str, u64),
+        stream: &mut UnixStream,
+        deadline: Instant,
+        authorized: &impl Fn() -> bool,
+    ) -> Reply {
+        #[cfg(target_os = "linux")]
+        return follow::run(self.ready, target, stream, deadline, authorized);
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = (target, stream, deadline, authorized);
+            refused(Refusal::TypeUnknown)
+        }
+    }
+
     /// The answer to a probe or to the request for the adopted list: the list, paired, or whether
     /// an apply can start now.
     pub(super) fn probe(&self, list: bool, apply: bool) -> Reply {
