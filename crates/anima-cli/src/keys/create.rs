@@ -43,6 +43,7 @@ enum ScopeArg {
 enum PermissionArg {
     DevicePolicy,
     DeviceLease,
+    HostingDomainRequest,
 }
 
 /// K1 `MadeFor` (LOG-015).
@@ -121,6 +122,7 @@ impl PermissionArg {
         match self {
             Self::DevicePolicy => key_create::KeyPermission::DEVICE_POLICY,
             Self::DeviceLease => key_create::KeyPermission::DEVICE_LEASE,
+            Self::HostingDomainRequest => key_create::KeyPermission::HOSTING_DOMAIN_REQUEST,
         }
     }
 }

@@ -5,6 +5,7 @@ pub mod agents;
 pub mod bots;
 pub mod checks;
 pub mod devices;
+pub mod domains;
 pub mod events;
 pub mod extensions;
 pub mod link;
@@ -41,6 +42,7 @@ pub enum Tool {
     Notifications(notifications::NotificationTool),
     Web(web::WebTool),
     Routes(devices::routes::RouteTool),
+    Domains(domains::DomainTool),
     Models(model::ModelTool),
     Releases(releases::ReleaseTool),
     Vpn(vpn::VpnTool),
@@ -75,6 +77,7 @@ impl Tool {
         tools.extend(notifications::NotificationTool::ALL.map(Self::Notifications));
         tools.extend(web::WebTool::ALL.map(Self::Web));
         tools.extend(devices::routes::RouteTool::ALL.map(Self::Routes));
+        tools.extend(domains::DomainTool::ALL.map(Self::Domains));
         tools.extend(model::ModelTool::ALL.map(Self::Models));
         tools.extend(releases::ReleaseTool::ALL.map(Self::Releases));
         tools.extend(vpn::VpnTool::ALL.map(Self::Vpn));
@@ -107,7 +110,7 @@ impl Tool {
             Self::Events(_) => ToolSet::Events,
             Self::Sessions(_) => ToolSet::Sessions,
             Self::Notifications(_) => ToolSet::Notifications,
-            Self::Web(_) | Self::Routes(_) => ToolSet::Web,
+            Self::Web(_) | Self::Routes(_) | Self::Domains(_) => ToolSet::Web,
             Self::Models(_) => ToolSet::Models,
             Self::Releases(_) => ToolSet::Releases,
             Self::Vpn(_) => ToolSet::Vpn,
@@ -140,6 +143,7 @@ impl Tool {
             Self::Notifications(tool) => tool.definition(),
             Self::Web(tool) => tool.definition(),
             Self::Routes(tool) => tool.definition(),
+            Self::Domains(tool) => tool.definition(),
             Self::Models(tool) => tool.definition(),
             Self::Releases(tool) => tool.definition(),
             Self::Vpn(tool) => tool.definition(),
@@ -179,6 +183,7 @@ impl Tool {
             Self::Notifications(tool) => tool.call(hub, arguments).await,
             Self::Web(tool) => tool.call(hub, arguments).await,
             Self::Routes(tool) => tool.call(hub, arguments).await,
+            Self::Domains(tool) => tool.call(hub, arguments).await,
             Self::Models(tool) => tool.call(hub, arguments).await,
             Self::Releases(tool) => tool.call(hub, arguments).await,
             Self::Vpn(tool) => tool.call(hub, arguments).await,

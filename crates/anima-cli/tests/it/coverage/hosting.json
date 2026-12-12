@@ -50,7 +50,7 @@
     {"task": "H112", "hub": ["Query.applicationRoute"], "cli": [], "mcp": [], "ui": "Route status with serving blockers", "state": "discovery", "gap": "Trusted application and machine consent evidence needs end-to-end integration"},
     {"task": "H113", "hub": ["Mutation.removeApplicationRoute"], "cli": ["route remove"], "mcp": [], "ui": "Remove route", "state": "discovery", "gap": "Route removal needs scoped handoff and dependency preservation"},
     {"task": "H114", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Versioned route replacement and re-consent pending"},
-    {"task": "H115", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Approved provider connection, zone scope and revocation pending"},
+    {"task": "H115", "hub": ["Mutation.prepareHostingDomainConnection", "Query.hostingDomainZones", "Query.hostingDomainStatus", "Mutation.selectHostingDomainZone"], "cli": ["domain connect", "domain zones", "domain status"], "mcp": ["anima_domain_connect", "anima_domain_zones", "anima_domain_status"], "ui": "Manual domain draft, browser review and pending DNS proof", "state": "discovery", "gap": "Cloudflare enrollment awaits provider scope security evidence; manual zones wait for observed DNS proof"},
     {"task": "H116", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Ingress mode selection, account ownership and health pending"},
     {"task": "H117", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Immutable wildcard diff, exact record conflicts and rollback pending"},
     {"task": "H118", "hub": [], "cli": [], "mcp": [], "ui": null, "state": "gap", "gap": "Approved domain apply, receipts and resume pending"},

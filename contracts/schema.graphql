@@ -96,6 +96,41 @@ enum KeyPermission {
   DEVICE_POLICY
   "May hold a test device lease (R-724). Grant with a login or browser token."
   DEVICE_LEASE
+  "Prepare and read a scoped Hosting domain connection request (H115)."
+  HOSTING_DOMAIN_REQUEST
+}
+
+enum HostingDomainProvider {
+  MANUAL
+  CLOUDFLARE
+}
+
+enum HostingDomainState {
+  PENDING_REVIEW
+  PENDING_DNS_PROOF
+  EXPIRED
+  REQUESTER_UNAVAILABLE
+}
+
+input HostingDomainInput {
+  provider: HostingDomainProvider!
+  zone: String
+}
+
+type HostingDomainConnection {
+  id: ID!
+  provider: HostingDomainProvider!
+  proposedZone: String
+  zone: String
+  state: HostingDomainState!
+  expiresAt: DateTime!
+  reviewPath: String!
+  account: String
+  capabilities: [String!]!
+  selectedAt: DateTime
+  lastVerifiedAt: DateTime
+  credentialExpiresAt: DateTime
+  reconnectReason: String
 }
 
 type ApiKey {
@@ -5270,6 +5305,10 @@ type ProjectBuildPlacement {
 }
 
 type Query {
+  "The confirmed manual zones visible to this credential, at most 100 ordered by DNS name."
+  hostingDomainZones: [HostingDomainConnection!]!
+  "One visible connection request, or null for an unknown or foreign ID."
+  hostingDomainStatus(id: ID!): HostingDomainConnection
   "List work in descending creation order. First is from 1 to 100. With projectId, only the work of that project (R-809)."
   jobs(first: Int = 50, after: String, state: WorkJobState, projectId: ID): WorkJobPage!
   "Read one work item and the bounded tail of its log."
@@ -5553,6 +5592,10 @@ type Query {
 }
 
 type Mutation {
+  "Prepare a manual domain connection for browser review."
+  prepareHostingDomainConnection(input: HostingDomainInput!): HostingDomainConnection!
+  "The signed-in browser operator selects the exact zone. DNS proof remains pending."
+  selectHostingDomainZone(id: ID!, zone: String!): HostingDomainConnection!
   "Stop queued work immediately or tell its live holder to stop on the next report. Requires a person login, never an API key."
   stopJob(id: ID!): Boolean!
   "Set the hub work switch for one device. The local switch and cooldown keep their values. Requires a person login, never an API key."
