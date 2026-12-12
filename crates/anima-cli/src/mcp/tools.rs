@@ -36,6 +36,7 @@ use crate::hub::Hub;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tool {
     Devices(devices::DeviceTool),
+    Thresholds(devices::thresholds::ThresholdTool),
     Hosting(hosting::HostingTool),
     Checks(checks::CheckTool),
     Maintenance(maintenance::MaintenanceTool),
@@ -72,6 +73,7 @@ impl Tool {
     pub fn all() -> Vec<Self> {
         let mut tools: Vec<Self> = Vec::new();
         tools.extend(devices::DeviceTool::ALL.map(Self::Devices));
+        tools.extend(devices::thresholds::ThresholdTool::ALL.map(Self::Thresholds));
         tools.extend(hosting::HostingTool::ALL.map(Self::Hosting));
         tools.extend(checks::CheckTool::ALL.map(Self::Checks));
         tools.extend(maintenance::MaintenanceTool::ALL.map(Self::Maintenance));
@@ -107,7 +109,9 @@ impl Tool {
     #[must_use]
     pub const fn set(self) -> ToolSet {
         match self {
-            Self::Devices(_) | Self::Secrets(_) | Self::Hosting(_) => ToolSet::Devices,
+            Self::Devices(_) | Self::Secrets(_) | Self::Hosting(_) | Self::Thresholds(_) => {
+                ToolSet::Devices
+            }
             Self::Checks(_) => ToolSet::Checks,
             Self::Maintenance(_) => ToolSet::Maintenance,
             Self::Events(_) => ToolSet::Events,
@@ -139,6 +143,7 @@ impl Tool {
     pub fn definition(self) -> Definition {
         match self {
             Self::Devices(tool) => tool.definition(),
+            Self::Thresholds(tool) => tool.definition(),
             Self::Hosting(tool) => tool.definition(),
             Self::Checks(tool) => tool.definition(),
             Self::Maintenance(tool) => tool.definition(),
@@ -180,6 +185,7 @@ impl Tool {
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
             Self::Devices(tool) => tool.call(hub, arguments).await,
+            Self::Thresholds(tool) => tool.call(hub, arguments).await,
             Self::Hosting(tool) => tool.call(hub, arguments).await,
             Self::Checks(tool) => tool.call(hub, arguments).await,
             Self::Maintenance(tool) => tool.call(hub, arguments).await,

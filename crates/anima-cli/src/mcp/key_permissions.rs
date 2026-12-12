@@ -48,8 +48,10 @@ pub async fn held(hub: &Hub) -> Result<Vec<KeyPermission>, HubError> {
             key_permissions::KeyPermission::APPLICATION_CONFIGURATION => {
                 Some(KeyPermission::ApplicationConfiguration)
             }
-            key_permissions::KeyPermission::DEVICE_THRESHOLD_REQUEST
-            | key_permissions::KeyPermission::Other(_) => None,
+            key_permissions::KeyPermission::DEVICE_THRESHOLD_REQUEST => {
+                Some(KeyPermission::DeviceThresholdRequest)
+            }
+            key_permissions::KeyPermission::Other(_) => None,
         })
         .collect())
 }

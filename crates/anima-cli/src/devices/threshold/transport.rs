@@ -1,7 +1,8 @@
 //! The same exact threshold documents serve CLI and MCP.
 
 use graphql_client::GraphQLQuery;
-use serde::Serialize;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
@@ -35,32 +36,41 @@ struct DeviceThresholdPrepare;
 )]
 struct DeviceThresholdStatus;
 
-#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, clap::ValueEnum, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub enum Metric {
     Cpu,
     Memory,
 }
 
-#[derive(Debug, clap::Args)]
+#[derive(Debug, clap::Args, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ExistingRule {
     /// Exact threshold rule UUID.
+    #[schemars(with = "String")]
     pub(crate) rule: Uuid,
     /// Revision last read from this device's rule.
     #[arg(long = "expected-revision")]
+    #[schemars(with = "String")]
     pub(crate) revision: Uuid,
 }
 
-#[derive(Debug, clap::Args)]
+#[derive(Debug, clap::Args, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Criteria {
     /// One hundredth of a percentage point; 7500 means 75%.
     #[arg(long, value_parser = clap::value_parser!(i64).range(1..=10_000))]
+    #[schemars(range(min = 1, max = 10000))]
     pub(crate) threshold_basis_points: i64,
     /// Exact disposable destination UUID; use the flag again for each destination.
     #[arg(long = "destination")]
+    #[serde(default)]
+    #[schemars(with = "Vec<String>", length(max = 8))]
     pub(crate) destination_ids: Vec<Uuid>,
 }
 
-#[derive(Debug, clap::Subcommand)]
+#[derive(Debug, clap::Subcommand, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, tag = "operation")]
 pub enum Change {
     /// Prepare a new CPU or memory rule for independent Browser review.
     Create {
@@ -82,6 +92,7 @@ pub enum Change {
         rule: ExistingRule,
         /// Absolute RFC 3339 mute deadline in the next 24 hours.
         #[arg(long)]
+        #[schemars(with = "String")]
         until: chrono::DateTime<chrono::Utc>,
     },
     /// Prepare a request to clear the existing mute.

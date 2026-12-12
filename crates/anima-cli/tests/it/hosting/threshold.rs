@@ -1,4 +1,6 @@
-//! Exact disposable threshold CLI transport and projection.
+//! Exact disposable threshold transport and projection.
+
+mod mcp;
 
 use serde_json::{Value, json};
 
