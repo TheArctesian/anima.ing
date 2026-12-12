@@ -62,7 +62,7 @@
   <p>Choose the exact DNS zone in the signed-in Hub browser. The zone will then await DNS proof.</p>
   <form onsubmit={prepare}>
     <Field label="DNS zone (optional)">
-      {#snippet children(link)}<Input {...link} mono bind:value={domain} maxlength="253" autocapitalize="none" spellcheck="false" placeholder="example.com" />{/snippet}
+      {#snippet children(link)}<Input {...link} mono bind:value={domain} maxlength={253} autocapitalize="none" spellcheck="false" placeholder="example.com" />{/snippet}
     </Field>
     <FormButton type="submit" tone="primary" {busy}>Prepare manual connection</FormButton>
   </form>

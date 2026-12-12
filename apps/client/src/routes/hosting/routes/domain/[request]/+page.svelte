@@ -20,6 +20,7 @@
   let busy = $state(false);
   let problem = $state('');
   const browserReview = $derived(request === null ? null : reviewAddress(hub.address.origin, request.reviewPath, request.id));
+  const locksZone = $derived(request?.proposedZone != null);
 
   async function read(requestId: string, signal: AbortSignal): Promise<void> {
     const answer = await api.status(requestId);
@@ -76,7 +77,7 @@
     <p>Confirm the exact zone for this request. It will await DNS proof after selection.</p>
     <form onsubmit={select}>
       <Field label="DNS zone">
-        {#snippet children(link)}<Input {...link} mono bind:value={zone} readonly={request.proposedZone !== null} required maxlength="253" autocapitalize="none" spellcheck="false" />{/snippet}
+        {#snippet children(link)}<Input {...link} mono bind:value={zone} readonly={locksZone} required maxlength={253} autocapitalize="none" spellcheck="false" />{/snippet}
       </Field>
       <FormButton type="submit" tone="primary" {busy}>Confirm manual zone</FormButton>
     </form>
