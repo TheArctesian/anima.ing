@@ -1,5 +1,11 @@
 import { formatBytes } from '$lib/metrics/units';
 
+/** An amount before tax, in the smallest unit of its currency. */
+export interface Money {
+  readonly minor: number;
+  readonly currency: string;
+}
+
 /** From the pool's answer (`contracts/account-usage.md`, HMD-073); the hub holds none of it. */
 export interface AccountUsage {
   readonly at: Date;
@@ -9,7 +15,11 @@ export interface AccountUsage {
   readonly awakeSeconds: number;
   readonly asleepSeconds: number;
   /** Before tax, in minor units; `null` when the pool gives no prices or nothing is charged. */
-  readonly amount: { readonly minor: number; readonly currency: string } | null;
+  readonly amount: Money | null;
+  /** The price of a month of the plan, from the pool's price list (HM-D43); `null` as `amount`, or from a pool without it. */
+  readonly price: { readonly running: Money; readonly asleep: Money } | null;
+  /** Another account pays for this hub; never which one. */
+  readonly paidByAnother: boolean;
   readonly disk: { readonly limitBytes: number; readonly usedBytes: number | null };
   readonly owes: boolean;
 }
@@ -36,12 +46,20 @@ interface PoolHub {
   readonly plan: string;
   readonly limitBytes: number;
   readonly usedBytes: number | null;
+  readonly monthPrice: { readonly running: number; readonly asleep: number } | null;
+  readonly paidByAnother: boolean;
+}
+
+/** A pool before HM-D43 sends no `month_price`: that is no price, not a broken answer. */
+function monthPrice(value: unknown): PoolHub['monthPrice'] {
+  return isRecord(value) && isCount(value.running) && isCount(value.asleep) ? { running: value.running, asleep: value.asleep } : null;
 }
 
 function poolHub(value: unknown): PoolHub | undefined {
   if (!isRecord(value) || !isName(value.id) || !isName(value.plan) || !isCount(value.disk_limit_bytes)) return undefined;
   if (value.disk_used_bytes !== null && !isCount(value.disk_used_bytes)) return undefined;
-  return { id: value.id, plan: value.plan, limitBytes: value.disk_limit_bytes, usedBytes: value.disk_used_bytes };
+  const [monthly, paidByAnother] = [monthPrice(value.month_price), value.paid_by_another === true];
+  return { id: value.id, plan: value.plan, limitBytes: value.disk_limit_bytes, usedBytes: value.disk_used_bytes, monthPrice: monthly, paidByAnother };
 }
 
 function hubOfPage(value: unknown, hubId: string | undefined): PoolHub | undefined {
@@ -66,12 +84,14 @@ const planName = (plan: string): string => plan.charAt(0).toUpperCase() + plan.s
 
 /** Checks only the members the page uses; others are ignored. */
 export function parseUsage(value: unknown, hubId?: string): AccountUsage | undefined {
-  if (!isRecord(value) || !isCount(value.until) || typeof value.period !== 'string' || !/^\d{4}-\d{2}$/.test(value.period)) return undefined;
+  if (!isRecord(value) || !isCount(value.until) || typeof value.period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(value.period)) return undefined;
   const [hub, counted] = [hubOfPage(value.hubs, hubId), seconds(value.lines)];
   if (hub === undefined || counted === undefined || !isCount(value.total) || typeof value.prices_set !== 'boolean') return undefined;
   if (typeof value.currency !== 'string' || !/^[a-zA-Z]{3}$/.test(value.currency)) return undefined;
-  const charged = hub.plan !== 'free';
-  const amount = charged && value.prices_set ? { minor: value.total, currency: value.currency.toUpperCase() } : null;
+  const [charged, currency] = [hub.plan !== 'free', value.currency.toUpperCase()];
+  const priced = charged && value.prices_set;
+  const amount = priced ? { minor: value.total, currency } : null;
+  const price = priced && hub.monthPrice !== null ? { running: { minor: hub.monthPrice.running, currency }, asleep: { minor: hub.monthPrice.asleep, currency } } : null;
   return {
     at: new Date(value.until * 1000),
     month: value.period,
@@ -79,6 +99,8 @@ export function parseUsage(value: unknown, hubId?: string): AccountUsage | undef
     awakeSeconds: counted.awake,
     asleepSeconds: counted.asleep,
     amount,
+    price,
+    paidByAnother: hub.paidByAnother,
     disk: { limitBytes: hub.limitBytes, usedBytes: hub.usedBytes },
     owes: value.owes === true,
   };
@@ -93,6 +115,33 @@ export function amountText(value: NonNullable<AccountUsage['amount']>, locale?: 
   const format = new Intl.NumberFormat(locale, { style: 'currency', currency: value.currency });
   const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
   return format.format(value.minor / 10 ** digits);
+}
+
+/** One figure when a month asleep costs the same as a month awake, else both; the words of the site's price (HM-T68). */
+export function priceText(value: NonNullable<AccountUsage['price']>, locale?: string): string {
+  const running = `${amountText(value.running, locale)} a month`;
+  const both = value.running.minor === value.asleep.minor ? running : `${running} awake, ${amountText(value.asleep, locale)} asleep`;
+  return `${both}, plus tax`;
+}
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const monthName = (year: number, index: number): string => `${MONTHS[index] ?? ''} ${year.toString()}`;
+
+/** `YYYY-MM` as "December 2026", and the month after it. */
+function monthNames(month: string): readonly [string, string] {
+  const [year, index] = [Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1];
+  return [monthName(year, index), index === 11 ? monthName(year + 1, 0) : monthName(year, index + 1)];
+}
+
+export const PAID_BY_ANOTHER = 'Another Anima.ing account pays for this hub.';
+
+/** How and when the account is billed: one invoice for each month, made after the month ends (the pool's monthly run). */
+export function billingText(usage: AccountUsage): string {
+  if (!usage.plan.charged) return NOT_CHARGED;
+  if (usage.paidByAnother) return PAID_BY_ANOTHER;
+  const [month, next] = monthNames(usage.month);
+  return `Billed once a month. The invoice for ${month} comes at the start of ${next}.`;
 }
 
 export function planDiskText(value: AccountUsage['disk']): string {

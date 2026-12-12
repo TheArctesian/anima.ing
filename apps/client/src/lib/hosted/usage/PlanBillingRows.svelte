@@ -1,0 +1,109 @@
+<script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
+  import SettingRow from '$lib/settings/SettingRow.svelte';
+  import {
+    ACCOUNT_PAGE,
+    ESTIMATE_NOTE,
+    NOT_AVAILABLE,
+    OWES,
+    SIGNED_OUT,
+    amountText,
+    billingText,
+    figuresTime,
+    hoursText,
+    priceText,
+    type AccountUsage,
+    type UsageAnswer,
+  } from './usage';
+
+  interface Props {
+    /** Asks the account for its figures (`read.ts`); the hub holds none of them (HMD-073 in form B, HM-T68). */
+    read: () => Promise<UsageAnswer>;
+    now: () => Date;
+  }
+
+  const { read, now }: Props = $props();
+  let answer = $state<UsageAnswer | null>(null);
+
+  $effect(() => {
+    let current = true;
+    void read().then((value) => {
+      if (current) answer = value;
+    });
+    return () => {
+      current = false;
+    };
+  });
+
+  const price = (usage: AccountUsage): string => (usage.price === null ? NOT_AVAILABLE : priceText(usage.price));
+  const soFar = (usage: AccountUsage): string => (usage.amount === null ? NOT_AVAILABLE : amountText(usage.amount));
+</script>
+
+<!-- The same facts as `anima billing` and the MCP tool, from the one answer of the account (contracts/account-usage.md). -->
+{#if answer === null}
+  <SettingRow label="Plan"><span class="value quiet">Loading…</span></SettingRow>
+{:else if answer.state === 'figures'}
+  {@const usage = answer.usage}
+  <SettingRow label="Plan">
+    {#snippet hint()}{#if usage.plan.charged}<p class="hint">{price(usage)}</p>{/if}{/snippet}
+    <span class="value">{usage.plan.name}</span>
+  </SettingRow>
+  <SettingRow label="This month so far">
+    {#snippet hint()}
+      <p class="hint">{hoursText(usage.awakeSeconds)} awake, {hoursText(usage.asleepSeconds)} asleep.{#if usage.amount !== null}{' '}{ESTIMATE_NOTE}{/if}</p>
+    {/snippet}
+    {#if usage.plan.charged}<span class="value">{soFar(usage)}</span>{/if}
+  </SettingRow>
+  <SettingRow label="Billing">
+    {#snippet hint()}<p class="hint">{billingText(usage)}{#if usage.owes}{' '}{OWES}{/if}</p>{/snippet}
+    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the account page on cloud.anima.ing, not a route of this app -->
+    <a class="row-link" href={ACCOUNT_PAGE} target="_blank" rel="noopener noreferrer">Open account<Icon name="carbon:arrow-right" size="sm" /></a>
+  </SettingRow>
+  <p class="time">{figuresTime(usage.at, now())}</p>
+{:else}
+  <SettingRow label="Plan">
+    {#snippet hint()}<p class="hint">{answer?.state === 'signed-out' ? SIGNED_OUT : NOT_AVAILABLE}</p>{/snippet}
+    <span class="value quiet">—</span>
+  </SettingRow>
+{/if}
+
+<style>
+  .value {
+    color: var(--text);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .quiet {
+    color: var(--text-tertiary);
+  }
+
+  .time {
+    margin: var(--space-2) var(--space-1) 0;
+    color: var(--text-tertiary);
+    font-size: var(--text-sm);
+  }
+
+  /* As the links of the Account section of the page. */
+  .row-link {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    block-size: var(--space-8);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+    color: var(--accent);
+    font-size: var(--text-md);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .row-link:hover {
+    background: var(--surface-hover);
+  }
+
+  .row-link:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
+  }
+</style>

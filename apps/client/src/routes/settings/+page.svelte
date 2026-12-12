@@ -3,6 +3,8 @@
   import DefaultsSection from '$lib/checks/defaults/DefaultsSection.svelte';
   import SignOutRow from '$lib/access/SignOutRow.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
+  import PlanBillingRows from '$lib/hosted/usage/PlanBillingRows.svelte';
+  import { readAccountUsage } from '$lib/hosted/usage/read';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { useHub } from '$lib/hub/context';
@@ -51,13 +53,14 @@
   // A hub that Anima.ing hosts has no VPN, so the page has no VPN section for it (R-222).
   let linkDevicesShown = $state(false);
   const hub = useHub();
-  const vpnShown = !hubIsHosted(hub.address.origin);
+  const hosted = hubIsHosted(hub.address.origin);
+  const vpnShown = !hosted;
   const hubState = localHub ? new LocalHubWatch(desktopLocalHubShell) : null;
   $effect(() => hubState?.watch());
   const desktopRows = updates || commandLine || processLog || builds;
   // The phone layout has the rows of mockup 7 for Account and Hub, and Leave hub at the end.
   const phone = $derived(phoneLayout());
-  const index = $derived(indexOf({ keyStore: phone || keyStore, extensions: phone, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: vpnShown, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
+  const index = $derived(indexOf({ keyStore: phone || keyStore, extensions: phone, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: vpnShown, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
   // Routes moved to Hosting (HSE-010): an old link to its place in Settings opens it there.
   $effect(() => {
     if (['#routes', '#settings-routes'].includes(location.hash)) void goto(resolve('/hosting/routes'), { replaceState: true });
@@ -106,6 +109,14 @@
       {/if}
     </SettingsSection>
   </div>
+
+  {#if hosted}
+    <div class="panel" hidden={active !== SECTIONS.billing.id}>
+      <SettingsSection {...SECTIONS.billing}>
+        <PlanBillingRows read={() => readAccountUsage()} now={() => new Date()} />
+      </SettingsSection>
+    </div>
+  {/if}
 
   {#if phone}
     <div class="panel" hidden={active !== SECTIONS.hub.id}>

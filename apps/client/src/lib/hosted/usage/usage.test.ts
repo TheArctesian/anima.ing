@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { POOL_ANSWER, withHub } from './usage.fixture';
-import { amountText, figuresTime, hoursText, hubDataBytes, parseUsage, planDiskText } from './usage';
+import { NOT_CHARGED, PAID_BY_ANOTHER, amountText, billingText, figuresTime, hoursText, hubDataBytes, parseUsage, planDiskText, priceText } from './usage';
 
 
 describe('the figures of the account (HMD-073, contracts/account-usage.md)', () => {
@@ -37,6 +37,34 @@ describe('the figures of the account (HMD-073, contracts/account-usage.md)', () 
     expect(amountText({ minor: 412, currency: 'JPY' }, 'en-US')).toBe('¥412');
     expect(planDiskText({ limitBytes: 10_000_000_000, usedBytes: 2_500_000_000 })).toMatch(/ of .*\(25%\)$/);
     expect(planDiskText({ limitBytes: 10_000_000_000, usedBytes: null })).toMatch(/^Limit /);
+  });
+
+  it('HM-D43: takes the price of a month of the plan from the pool, and no price from a pool without it', () => {
+    const usd = (minor: number) => ({ minor, currency: 'USD' });
+    expect(parseUsage(POOL_ANSWER)?.price).toEqual({ running: usd(700), asleep: usd(700) });
+    expect(parseUsage(withHub({ plan: 'free', month_price: { running: 0, asleep: 0 } }))?.price).toBeNull();
+    expect(parseUsage({ ...POOL_ANSWER, prices_set: false })?.price).toBeNull();
+    for (const old of [withHub({ month_price: undefined }), withHub({ month_price: { running: 700 } }), withHub({ month_price: 'cheap' })]) {
+      expect(parseUsage(old)?.price).toBeNull();
+      expect(parseUsage(old)?.amount).toEqual(usd(412));
+    }
+    expect(priceText({ running: usd(700), asleep: usd(700) }, 'en-US')).toBe('$7.00 a month, plus tax');
+    expect(priceText({ running: usd(700), asleep: usd(100) }, 'en-US')).toBe('$7.00 a month awake, $1.00 asleep, plus tax');
+  });
+
+  it('says how and when the account is billed, or that another account pays, or that nothing is charged', () => {
+    const usage = (answer: unknown) => {
+      const parsed = parseUsage(answer);
+      if (parsed === undefined) throw new Error('the fixture must parse');
+      return parsed;
+    };
+    expect(billingText(usage(POOL_ANSWER))).toBe('Billed once a month. The invoice for November 2026 comes at the start of December 2026.');
+    expect(billingText(usage({ ...POOL_ANSWER, period: '2026-12' }))).toBe('Billed once a month. The invoice for December 2026 comes at the start of January 2027.');
+    expect(billingText(usage(withHub({ plan: 'free' })))).toBe(NOT_CHARGED);
+    expect(usage(withHub({ paid_by_another: true })).paidByAnother).toBe(true);
+    expect(billingText(usage(withHub({ paid_by_another: true })))).toBe(PAID_BY_ANOTHER);
+    expect(usage(withHub({ paid_by_another: undefined })).paidByAnother).toBe(false);
+    expect(parseUsage({ ...POOL_ANSWER, period: '2026-13' })).toBeUndefined();
   });
 
   it('says how old the figures are', () => {
