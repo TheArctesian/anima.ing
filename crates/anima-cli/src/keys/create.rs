@@ -107,33 +107,7 @@ impl CreateArgs {
                 hint: None,
             })?;
         let hub = invocation.hub()?;
-        let input = key_create::ApiKeyInput {
-            name: self.name,
-            scope: self.scope.k1(),
-            made_for: self.made_for.k1(),
-            permissions: self.permissions.iter().map(|p| p.k1()).collect(),
-            application_history: (!self.history_scope.is_empty()).then(|| {
-                self.history_scope
-                    .into_iter()
-                    .map(|scope| key_create::ApplicationHistoryScopeInput {
-                        application_id: scope.application_id.to_string(),
-                        device_id: scope.device_id.to_string(),
-                        expires_at: scope.expires_at.to_rfc3339(),
-                    })
-                    .collect()
-            }),
-            application_configuration: (!self.configuration_scope.is_empty()).then(|| {
-                self.configuration_scope
-                    .into_iter()
-                    .map(|scope| key_create::ApplicationConfigurationScopeInput {
-                        application_id: scope.application_id.to_string(),
-                        device_id: scope.device_id.to_string(),
-                        expires_at: scope.expires_at.to_rfc3339(),
-                    })
-                    .collect()
-            }),
-            expires_at,
-        };
+        let input = self.input(expires_at);
         let created = hub
             .run::<KeyCreate>(key_create::Variables { input })
             .await?
@@ -165,6 +139,36 @@ impl CreateArgs {
             works: Works::Once,
         };
         show_once(invocation, &secret, public)
+    }
+
+    fn input(self, expires_at: String) -> key_create::ApiKeyInput {
+        key_create::ApiKeyInput {
+            name: self.name,
+            scope: self.scope.k1(),
+            made_for: self.made_for.k1(),
+            permissions: self.permissions.iter().map(|p| p.k1()).collect(),
+            application_history: (!self.history_scope.is_empty()).then(|| {
+                self.history_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationHistoryScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
+            application_configuration: (!self.configuration_scope.is_empty()).then(|| {
+                self.configuration_scope
+                    .into_iter()
+                    .map(|scope| key_create::ApplicationConfigurationScopeInput {
+                        application_id: scope.application_id.to_string(),
+                        device_id: scope.device_id.to_string(),
+                        expires_at: scope.expires_at.to_rfc3339(),
+                    })
+                    .collect()
+            }),
+            expires_at,
+        }
     }
 }
 

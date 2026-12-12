@@ -22,7 +22,7 @@ pub struct Args {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct Configuration {
+pub(crate) struct RecordedObservation {
     application_id: Uuid,
     device_id: Uuid,
     configuration: Option<k1::ApplicationConfigurationManagedApplicationConfig>,
@@ -38,7 +38,7 @@ impl Args {
 pub(crate) async fn read(
     hub: &Hub,
     (application_id, device_id): (Uuid, Uuid),
-) -> Result<Configuration, Failure> {
+) -> Result<RecordedObservation, Failure> {
     if application_id.is_nil() || device_id.is_nil() {
         return Err(Failure::Usage {
             message: "Choose an exact application and machine UUID.".to_owned(),
@@ -64,14 +64,14 @@ pub(crate) async fn read(
                     .to_owned(),
         });
     }
-    Ok(Configuration {
+    Ok(RecordedObservation {
         application_id,
         device_id,
         configuration,
     })
 }
 
-fn detail(value: &Configuration) -> Table {
+fn detail(value: &RecordedObservation) -> Table {
     let mut table = Table::record();
     table.pair("Application", value.application_id.to_string());
     table.pair("Machine", value.device_id.to_string());

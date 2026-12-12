@@ -87,13 +87,13 @@ pub(super) async fn reported(
             .map_err(failed)?;
     }
     tx.commit().await.map_err(|error| failed(error.into()))?;
-    response(answer, device)
+    response(&answer, device)
 }
 
-fn response(answer: Reporting, device: DeviceId) -> Result<Response, Stop> {
+fn response(answer: &Reporting, device: DeviceId) -> Result<Response, Stop> {
     let refused = |code| Stop::Refused(code, Some(device));
     match answer {
-        Reporting::Reported(answer) => Ok(refusals::json(StatusCode::OK, &answer)),
+        Reporting::Reported(answer) => Ok(refusals::json(StatusCode::OK, answer)),
         Reporting::NotHolder => Err(refused(RefusalCode::NotHolder)),
         Reporting::Malformed => Err(refused(RefusalCode::Malformed)),
         Reporting::Off => Err(refused(RefusalCode::WorkOff)),
