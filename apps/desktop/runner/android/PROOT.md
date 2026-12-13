@@ -45,7 +45,11 @@ On the enrolled Android device, open Hosting → Catalogue → On this Android d
 
 Start Valkey and Caddy together from Catalogue or Applications. Each recipe has one process, a separate temporary root and a private Unix socket. Stop a row to stop just that application. Settings and the notification stop the whole session. Stop all services before removing an installation.
 
-The service dispatches one request at a time, so a slow operation can delay the other application. The two servers stay resident together. SQLite, SHA-256 and Alpine jobs still use separate, exclusive modes. SQLite shares the store route with Valkey. The link accepts fixed operations only. Power and thermal pauses block requests while the servers stay resident. PRoot sees its own memory map for the ARM64 Valkey safety check. These recipes do not accept arbitrary Compose input, public routes or boot persistence.
+The Android service accepts up to six simultaneous connections across control and data, with one request per connection. At capacity it closes excess connections without queuing. The data bridge returns HTTP 503. For an uncertain control result, refresh status before deciding whether to retry.
+
+Reads can overlap. Writes lock only the target service, protecting the key limit, Valkey saves and Caddy file replacement. Deployment commands run one at a time. A stop waits for the target's in-flight operations before closing it. Session shutdown interrupts unfinished client transfers and drains handlers before releasing the database or processes.
+
+The two servers stay resident together. SQLite, SHA-256 and Alpine jobs still use separate, exclusive modes. SQLite shares the store route with Valkey. The link accepts fixed operations only. Power and thermal pauses block requests while the servers stay resident. PRoot sees its own memory map for the ARM64 Valkey safety check. These recipes do not accept arbitrary Compose input, public routes or boot persistence.
 
 Use the instrumentation argument `servers=required` to require both recipes in the deployment test. Use `servers=disabled` to check that a build without the assets rejects both deployment commands.
 

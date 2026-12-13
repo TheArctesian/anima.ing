@@ -38,6 +38,12 @@ class WorkloadTest {
     }
 
     private fun request(op: Char, key: String, value: ByteArray = byteArrayOf(), expected: Int = 204): ByteArray {
+        val (status, data) = exchange(op, key, value)
+        check(status == expected) { "Expected $expected, got $status" }
+        return data
+    }
+
+    private fun exchange(op: Char, key: String, value: ByteArray): Pair<Int, ByteArray> {
         LocalSocket().use { socket ->
             socket.connect(LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM))
             socket.soTimeout = 5000
@@ -51,8 +57,7 @@ class WorkloadTest {
             }
             val input = DataInputStream(socket.inputStream)
             val status = input.readUnsignedShort()
-            check(status == expected) { "Expected $expected, got $status" }
-            return ByteArray(input.readInt()).also(input::readFully)
+            return status to ByteArray(input.readInt()).also(input::readFully)
         }
     }
 
@@ -60,6 +65,58 @@ class WorkloadTest {
         command("stop")
         await("stopped")
         File(context.noBackupFilesDir, "node-$id.db").delete()
+    }
+
+    private fun incomplete() = LocalSocket().apply {
+        connect(LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM))
+        soTimeout = 1500
+        outputStream.write('G'.code)
+    }
+
+    @Test fun stalledReadersDoNotBlockOtherRequestsOrShutdown() {
+        if (ProotApp.bundled(context).isEmpty()) return
+        command("remote")
+        await("running")
+        request('M', "deploy-valkey", expected = 200)
+        request('M', "deploy-caddy", expected = 200)
+        val stalled = List(3) { incomplete() }
+        try {
+            val start = SystemClock.elapsedRealtime()
+            request('P', "live", byteArrayOf(1))
+            request('W', "", byteArrayOf(2))
+            check(request('G', "live", expected = 200).single() == 1.toByte())
+            check(request('R', "", expected = 200).single() == 2.toByte())
+            check(SystemClock.elapsedRealtime() - start < 2500)
+            // Complete one earlier frame to prove it stayed open throughout.
+            stalled.first().apply {
+                outputStream.write(byteArrayOf(4, 0, 0, 0, 0) + "live".toByteArray())
+                check(DataInputStream(inputStream).readUnsignedShort() == 200)
+            }
+            command("stop")
+            await("stopped")
+        } finally {
+            stalled.forEach { it.close() }
+        }
+        command("remove-valkey")
+        command("remove-caddy")
+    }
+
+    @Test fun poolRejectsExcessAndRecovers() {
+        command("store")
+        await("running")
+        val held = List(REQUEST_LIMIT) { incomplete() }
+        try {
+            LocalSocket().use {
+                it.connect(LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM))
+                it.soTimeout = 1500
+                check(it.inputStream.read() == -1)
+            }
+        } finally {
+            held.forEach { it.close() }
+        }
+        Thread.sleep(150)
+        request('P', "recovered", byteArrayOf(3))
+        check(request('G', "recovered", expected = 200).single() == 3.toByte())
     }
 
     @Test fun storeSurvivesRestartAndEnforcesCapacity() {
@@ -73,7 +130,21 @@ class WorkloadTest {
         command("store")
         await("running")
         check(request('G', "blob", expected = 200).contentEquals(value))
-        repeat(255) { request('P', "key$it") }
+        repeat(254) { request('P', "key$it") }
+        // Four concurrent inserts compete for the last slot. Exactly one can win.
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(4)
+        val start = java.util.concurrent.CyclicBarrier(4)
+        try {
+            val inserts = List(4) { index ->
+                pool.submit<Int> {
+                    start.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    exchange('P', "race$index", byteArrayOf(1)).first
+                }
+            }
+            check(inserts.map { it.get() }.sorted() == listOf(204, 507, 507, 507))
+        } finally {
+            pool.shutdownNow()
+        }
         request('P', "overflow", expected = 507)
         request('P', "blob", "new".toByteArray())
         request('D', "blob")

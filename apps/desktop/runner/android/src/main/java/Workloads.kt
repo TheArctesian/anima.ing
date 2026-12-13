@@ -9,34 +9,40 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.security.MessageDigest
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.withLock
 
 internal const val MAX_BYTES = 65536
 internal const val MAX_KEYS = 256
 internal val keyPattern = Regex("[a-zA-Z0-9_-]{1,64}")
 
-// One serialized request per private connection. Only the app's own link can submit work.
+// One request per private connection. Only the app's own link can submit work.
 internal class Workloads(private val context: Context, private val name: String, file: File, private val id: java.util.UUID) : Closeable {
-    private val apps = linkedMapOf<String, ProotApp>().apply {
-        if (name in ProotApp.recipes) put(name, ProotApp(context, id, name))
-    }
+    // Publish immutable snapshots so accepting traffic never waits for a deployment.
+    @Volatile private var apps = if (name in ProotApp.recipes)
+        mapOf(name to ProotApp(context, id, name)) else emptyMap()
+    private val locks = (ProotApp.recipes + "store").associateWith { ReentrantReadWriteLock(true) }
     val running get() = apps.keys.toList()
 
-    // Only the service worker touches processes, including during shutdown.
-    fun change(action: String, paused: () -> Boolean): Int {
+    // Serialize changes and their receipts, but drain only the affected recipe.
+    @Synchronized fun change(action: String, ended: () -> Boolean, constrained: () -> Boolean): Int {
         val recipe = action.substringAfter('-')
         if (recipe !in ProotApp.bundled(context)) return 404
         try {
             when (action) {
                 "stop-$recipe" -> {
                     val app = apps[recipe] ?: return 409
-                    app.close()
-                    apps.remove(recipe)
+                    locks.getValue(recipe).writeLock().withLock {
+                        if (ended()) return 503
+                        app.close()
+                        apps = apps - recipe
+                    }
                 }
                 "deploy-$recipe", "start-$recipe" -> {
-                    if (paused()) return 503
+                    if (ended() || constrained()) return 503
                     val installed = ProotApp.installed(context, id, recipe)
                     if (recipe in apps || installed != action.startsWith("start-")) return 409
-                    apps[recipe] = ProotApp(context, id, recipe)
+                    apps = apps + (recipe to ProotApp(context, id, recipe))
                 }
                 else -> return 404
             }
@@ -46,9 +52,10 @@ internal class Workloads(private val context: Context, private val name: String,
         return 200
     }
 
-    private fun manage(action: String, paused: () -> Boolean): Pair<Int, ByteArray?> {
+    @Synchronized private fun manage(action: String, ended: () -> Boolean, constrained: () -> Boolean): Pair<Int, ByteArray?> {
+        if (ended()) return 503 to null
         if (action != "status") {
-            val status = change(action, paused)
+            val status = change(action, ended, constrained)
             if (status != 200) return status to null
         }
         val bundled = ProotApp.bundled(context)
@@ -56,19 +63,27 @@ internal class Workloads(private val context: Context, private val name: String,
         val result = org.json.JSONObject()
             .put("active", running.firstOrNull().orEmpty())
             .put("running", org.json.JSONArray(running))
-            .put("paused", paused())
+            .put("paused", constrained())
             .put("bundled", org.json.JSONArray(bundled))
             .put("installed", org.json.JSONArray(installed))
         return 200 to result.toString().toByteArray()
     }
 
     fun alive(): Boolean {
-        for (recipe in running) {
-            if (apps.getValue(recipe).alive()) continue
-            apps.remove(recipe)?.close()
+        for ((recipe, app) in apps) {
+            if (!app.alive()) reap(recipe, app)
         }
         return name !in ProotApp.recipes || apps.isNotEmpty()
     }
+
+    @Synchronized private fun reap(recipe: String, app: ProotApp) {
+        if (apps[recipe] !== app) return
+        locks.getValue(recipe).writeLock().withLock {
+            apps = apps - recipe
+            app.close()
+        }
+    }
+
     private val linux = if (name == "linux") LinuxJobs(context) else null
     private val db = if (name == "store") {
         SQLiteDatabase.openOrCreateDatabase(file, null).apply {
@@ -82,9 +97,10 @@ internal class Workloads(private val context: Context, private val name: String,
         db?.close()
     }
 
-    fun handle(socket: LocalSocket, paused: () -> Boolean): Int {
+    fun handle(socket: LocalSocket, ended: () -> Boolean, constrained: () -> Boolean): Int {
         check(socket.peerCredentials.uid == android.os.Process.myUid())
         socket.soTimeout = 3000
+        val started = android.os.SystemClock.elapsedRealtime()
         val input = DataInputStream(socket.inputStream)
         val op = input.readUnsignedByte().toChar()
         val keySize = input.readUnsignedByte()
@@ -92,22 +108,15 @@ internal class Workloads(private val context: Context, private val name: String,
         require(keySize <= 64 && length in 0..MAX_BYTES)
         val key = ByteArray(keySize).also(input::readFully).toString(Charsets.US_ASCII)
         val payload = ByteArray(length).also(input::readFully)
-        val active = when (op) {
-            'R', 'W' -> apps["caddy"]
-            'G', 'P', 'D' -> apps["valkey"]
-            else -> null
-        }
+        // The private HTTP bridge has a five-second deadline. Do not start stale writes.
+        val paused = { ended() || android.os.SystemClock.elapsedRealtime() - started >= 4500 || constrained() }
         val (status, result) = when {
-            op == 'M' && name == "remote" && length == 0 -> manage(key, paused)
+            op == 'M' && name == "remote" && length == 0 -> manage(key, ended, constrained)
             paused() -> 503 to null
-            active != null -> try {
-                active.handle(op, key, payload)
-            } catch (_: Exception) {
-                // A broken upstream must not terminate its healthy sibling.
-                502 to null
+            linux != null && key.isEmpty() -> synchronized(linux) {
+                if (paused()) 503 to null else linux.run(op, payload, paused)
             }
-            linux != null && key.isEmpty() -> linux.run(op, payload, paused)
-            else -> execute(op, key, payload)
+            else -> dispatch(op, key, payload, paused)
         }
         val out = DataOutputStream(socket.outputStream)
         out.writeShort(status)
@@ -115,6 +124,29 @@ internal class Workloads(private val context: Context, private val name: String,
         if (result != null) out.write(result)
         out.flush()
         return status
+    }
+
+    private fun dispatch(op: Char, key: String, value: ByteArray, paused: () -> Boolean): Pair<Int, ByteArray?> {
+        val recipe = when (op) {
+            'R', 'W' -> "caddy"
+            'G', 'P', 'D' -> if (db != null) "store" else "valkey"
+            else -> return execute(op, key, value)
+        }
+        val app = apps[recipe]
+        if (app == null && recipe != "store") return 404 to null
+        val lock = locks.getValue(recipe)
+        val access = if (op == 'G' || op == 'R') lock.readLock() else lock.writeLock()
+        return access.withLock {
+            if (paused()) return 503 to null
+            if (app == null) return execute(op, key, value)
+            // A waiter from before a stop must never write to a new instance.
+            if (apps[recipe] !== app) return 404 to null
+            try {
+                app.handle(op, key, value)
+            } catch (_: Exception) {
+                502 to null
+            }
+        }
     }
 
     private fun execute(op: Char, key: String, value: ByteArray): Pair<Int, ByteArray?> {

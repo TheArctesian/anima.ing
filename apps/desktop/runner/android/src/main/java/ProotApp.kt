@@ -33,7 +33,7 @@ internal class ProotApp(context: Context, id: UUID, private val name: String) : 
     private val volume = volume(context, id, name)
     private val data = File(volume, "data")
     private val process: Process
-    private var guest = 0
+    @Volatile private var guest = 0
 
     init {
         check(name in bundled(context))

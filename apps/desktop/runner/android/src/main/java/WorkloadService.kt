@@ -168,7 +168,10 @@ class WorkloadService : Service() {
                 socket.bind(LocalSocketAddress(path.absolutePath, LocalSocketAddress.Namespace.FILESYSTEM))
                 val listener = LocalServerSocket(socket.fileDescriptor)
                 Workloads(this, name, file, id).use { workload ->
-                    runLoop(listener, workload, name, expires)
+                    val ended = { stopping || System.currentTimeMillis() >= expires }
+                    RequestPool(workload, ended, ::constrained).use { requests ->
+                        runLoop(listener, workload, name, expires, requests)
+                    }
                 }
             }
         } finally {
@@ -176,19 +179,18 @@ class WorkloadService : Service() {
         }
     }
 
-    private fun runLoop(listener: LocalServerSocket, workload: Workloads, name: String, expires: Long) {
+    private fun runLoop(listener: LocalServerSocket, workload: Workloads, name: String, expires: Long, requests: RequestPool) {
         val poll = StructPollfd().apply {
             fd = listener.fileDescriptor
             events = OsConstants.POLLIN.toShort()
         }
-        var completed = 0
         var changeFailed = false
         while (!stopping && System.currentTimeMillis() < expires) {
             val action = synchronized(Companion) { pending }
             if (action != null) {
-                changeFailed = workload.change(action) {
-                    stopping || System.currentTimeMillis() >= expires || constrained()
-                } != 200
+                changeFailed = workload.change(action, {
+                    stopping || System.currentTimeMillis() >= expires
+                }, ::constrained) != 200
                 if (workload.running.isEmpty() && !changeFailed) return
             }
             check(workload.alive())
@@ -197,21 +199,10 @@ class WorkloadService : Service() {
             val title = if (name in ProotApp.recipes) running.first() else name
             synchronized(Companion) {
                 if (action != null) pending = null
-                if (pending == null) publish(Run(if (paused) "paused" else "running", title, completed, running, changeFailed))
+                if (pending == null) publish(Run(if (paused) "paused" else "running", title, requests.completed, running, changeFailed))
             }
             if (Os.poll(arrayOf(poll), 1000) == 0 || stopping) continue
-            listener.accept().use { client ->
-                try {
-                    val status = workload.handle(client) {
-                        stopping || System.currentTimeMillis() >= expires || paused || constrained()
-                    }
-                    if (status in 200..299) completed++
-                } catch (_: java.io.IOException) {
-                    // A peer may disconnect before completing its request.
-                } catch (_: IllegalArgumentException) {
-                    // Ignore malformed frames without stopping a healthy service.
-                }
-            }
+            requests.submit(listener.accept())
         }
     }
 
