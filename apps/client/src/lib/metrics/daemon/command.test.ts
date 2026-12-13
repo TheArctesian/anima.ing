@@ -157,3 +157,10 @@ it('DEF-002: a hub behind the local port of the link gives no command, with a se
   expect(refusalMessage('link')).toBe('No install command: this application reaches the hub through its link, and a daemon cannot use that path yet.');
   expect(installCommand(input({ origin: 'http://127.0.0.1:41001/x' }))).toEqual({ ok: false, refusal: 'origin' });
 });
+
+it('allows enrollment without remote Code for both installation paths', () => {
+  expect(made().text).not.toContain('--no-remote-code');
+  for (const release of [null, RELEASE]) {
+    expect(made({ release, remoteCode: false }).text).toContain('enrol --no-remote-code --hub');
+  }
+});

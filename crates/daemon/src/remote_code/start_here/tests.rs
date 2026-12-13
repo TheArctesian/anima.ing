@@ -208,3 +208,104 @@ fn th33_threads_here_takes_on_or_off_and_folders_takes_any_number() {
 fn words(text: &str) -> Vec<String> {
     text.split_whitespace().map(str::to_owned).collect()
 }
+
+#[test]
+fn a_fresh_workspace_is_supervised_and_shares_only_its_own_conversations() {
+    let m = machine();
+    let config = crate::config::Config {
+        device: uuid::Uuid::now_v7(),
+        device_name: "test".into(),
+        hub: crate::config::origin::Origin::default_hub(),
+    };
+    m.home.write_config(&config).unwrap();
+    assert!(first_workspace(&m.home, &m.user).unwrap());
+    let policy = m.policy();
+    assert_eq!(policy.ceiling(), agent_threads::drive::Mode::Ask);
+    let targets = policy.configured_targets();
+    assert_eq!(targets.len(), 2);
+    assert_eq!(targets[0].project, targets[1].project);
+    assert_eq!(targets[0].folder, m.user.join("Anima-Workspaces"));
+    assert!(!policy.publishable(&m.folder("personal")));
+    assert!(!crate::runtime::thread_sync::transcripts_enabled(&m.home));
+    set_switch(m.home.dir(), false).unwrap();
+    assert!(crate::runtime::thread_sync::workspace(&m.home).is_none());
+    set_switch(m.home.dir(), true).unwrap();
+    let allowed = crate::runtime::thread_sync::workspace(&m.home).unwrap();
+    assert!(!allowed.includes(&targets[0].folder, chrono::DateTime::UNIX_EPOCH));
+    assert!(allowed.includes(
+        &targets[0].folder,
+        chrono::Utc::now() + chrono::TimeDelta::seconds(1)
+    ));
+}
+
+#[test]
+fn workspace_grant_ends_when_sharing_or_the_enrollment_changes() {
+    let m = machine();
+    let mut config = crate::config::Config {
+        device: uuid::Uuid::now_v7(),
+        device_name: "test".into(),
+        hub: crate::config::origin::Origin::default_hub(),
+    };
+    m.home.write_config(&config).unwrap();
+    assert!(first_workspace(&m.home, &m.user).unwrap());
+    let sync = "thread-sync.json";
+    let bytes = std::fs::read(m.home.dir().join(sync)).unwrap();
+    let mut value: Value = serde_json::from_slice(&bytes).unwrap();
+    value["shareTranscripts"] = json!(false);
+    private_file::write(m.home.dir(), sync, &serde_json::to_vec(&value).unwrap()).unwrap();
+    assert!(m.policy().configured_targets().is_empty());
+    assert!(crate::runtime::thread_sync::workspace(&m.home).is_none());
+    private_file::write(m.home.dir(), sync, &bytes).unwrap();
+    let device = config.device;
+    config.device = uuid::Uuid::now_v7();
+    m.home.write_config(&config).unwrap();
+    assert!(m.policy().configured_targets().is_empty());
+    config.device = device;
+    config.hub = crate::config::origin::Origin::parse("https://other.example").unwrap();
+    m.home.write_config(&config).unwrap();
+    assert!(m.policy().configured_targets().is_empty());
+    set_switch(m.home.dir(), false).unwrap();
+    assert!(!first_workspace(&m.home, &m.user).unwrap());
+    assert!(m.policy().configured_targets().is_empty());
+}
+
+#[test]
+fn enrollment_does_not_take_over_existing_files_or_turn_on_sharing_again() {
+    let m = machine();
+    m.home
+        .write_config(&crate::config::Config {
+            hub: crate::config::origin::Origin::default_hub(),
+            device: uuid::Uuid::now_v7(),
+            device_name: "test".into(),
+        })
+        .unwrap();
+    m.folder("Anima-Workspaces");
+    assert!(!first_workspace(&m.home, &m.user).unwrap());
+    assert!(!m.policy().starts_enabled());
+    let m = machine();
+    private_file::write(
+        m.home.dir(),
+        "thread-sync.json",
+        br#"{"shareTranscripts":false}"#,
+    )
+    .unwrap();
+    assert!(!first_workspace(&m.home, &m.user).unwrap());
+    assert!(!m.policy().starts_enabled());
+}
+
+#[test]
+fn opting_out_before_enrollment_creates_private_settings_and_rejects_null_scope() {
+    let m = machine();
+    let home = Home::at(m.user.join("first-enrollment"));
+    turn_and_say(&home, false).unwrap();
+    assert!(!policy::read_file(home.dir()).unwrap().threads);
+    assert!(home.dir().join(policy::SETTINGS).is_file());
+    private_file::write(
+        home.dir(),
+        "thread-sync.json",
+        br#"{"shareTranscripts":true,"workspace":null}"#,
+    )
+    .unwrap();
+    assert!(!crate::runtime::thread_sync::transcripts_enabled(&home));
+    assert!(crate::runtime::thread_sync::workspace(&home).is_none());
+}

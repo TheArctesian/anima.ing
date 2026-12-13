@@ -122,6 +122,7 @@ type Documents = {
     "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": typeof types.MobileLaunchReceiptFragmentDoc,
     "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": typeof types.MobileCommandReceiptFragmentDoc,
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": typeof types.MobileRemoteOperatorDocument,
+    "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileHubStartDocument,
     "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": typeof types.MobileRemoteTargetsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileRemoteLaunchDocument,
     "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": typeof types.MobileRemoteCommandDocument,
@@ -294,12 +295,17 @@ type Documents = {
     "\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n": typeof types.DeviceOsUpdateStatusDocument,
     "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n": typeof types.DeviceOsUpdateRequestDocument,
     "\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n": typeof types.ResourceFieldsFragmentDoc,
-    "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": typeof types.ProjectFieldsFragmentDoc,
-    "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.ProjectsDocument,
-    "\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n": typeof types.ProjectDocument,
+    "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": typeof types.ProjectFieldsFragmentDoc,
+    "\n  fragment PreviewSizes on Project {\n    repositories {\n      id\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n  }\n": typeof types.PreviewSizesFragmentDoc,
+    "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n          ...PreviewSizes\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.ProjectsDocument,
+    "\n  query ProjectsPlain($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.ProjectsPlainDocument,
+    "\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n": typeof types.ProjectDocument,
+    "\n  query ProjectPlain($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n": typeof types.ProjectPlainDocument,
     "\n  query ProjectPreview($slug: String!) {\n    project(slug: $slug) {\n      id\n      repositories {\n        id\n        preview {\n          mediaType\n          data\n        }\n      }\n    }\n  }\n": typeof types.ProjectPreviewDocument,
-    "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": typeof types.LeaveOutRepositoryDocument,
-    "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": typeof types.RestoreRepositoryDocument,
+    "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n": typeof types.LeaveOutRepositoryDocument,
+    "\n  mutation LeaveOutRepositoryPlain($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": typeof types.LeaveOutRepositoryPlainDocument,
+    "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n": typeof types.RestoreRepositoryDocument,
+    "\n  mutation RestoreRepositoryPlain($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": typeof types.RestoreRepositoryPlainDocument,
     "\n  mutation ConfirmProjectResource($id: ID!) {\n    confirmProjectResource(id: $id) {\n      ...ResourceFields\n    }\n  }\n": typeof types.ConfirmProjectResourceDocument,
     "\n  mutation QueueProjectSourceBuild($input: SourceBuildInput!) {\n    queueSourceBuild(input: $input) { id state attempt reason }\n  }\n": typeof types.QueueProjectSourceBuildDocument,
     "\n  query ProjectSourceBuildStatus($id: ID!) {\n    sourceBuild(id: $id) { id state attempt reason }\n  }\n": typeof types.ProjectSourceBuildStatusDocument,
@@ -501,6 +507,7 @@ const documents: Documents = {
     "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": types.MobileLaunchReceiptFragmentDoc,
     "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": types.MobileCommandReceiptFragmentDoc,
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": types.MobileRemoteOperatorDocument,
+    "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": types.MobileHubStartDocument,
     "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": types.MobileRemoteTargetsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": types.MobileRemoteLaunchDocument,
     "\n  query MobileRemoteCommand($command: ID!) {\n    agentThreadCommand(command: $command) { ...MobileCommandReceipt }\n  }\n": types.MobileRemoteCommandDocument,
@@ -673,12 +680,17 @@ const documents: Documents = {
     "\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n": types.DeviceOsUpdateStatusDocument,
     "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n": types.DeviceOsUpdateRequestDocument,
     "\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n": types.ResourceFieldsFragmentDoc,
-    "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": types.ProjectFieldsFragmentDoc,
-    "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.ProjectsDocument,
-    "\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n": types.ProjectDocument,
+    "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": types.ProjectFieldsFragmentDoc,
+    "\n  fragment PreviewSizes on Project {\n    repositories {\n      id\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n  }\n": types.PreviewSizesFragmentDoc,
+    "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n          ...PreviewSizes\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.ProjectsDocument,
+    "\n  query ProjectsPlain($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.ProjectsPlainDocument,
+    "\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n": types.ProjectDocument,
+    "\n  query ProjectPlain($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n": types.ProjectPlainDocument,
     "\n  query ProjectPreview($slug: String!) {\n    project(slug: $slug) {\n      id\n      repositories {\n        id\n        preview {\n          mediaType\n          data\n        }\n      }\n    }\n  }\n": types.ProjectPreviewDocument,
-    "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": types.LeaveOutRepositoryDocument,
-    "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": types.RestoreRepositoryDocument,
+    "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n": types.LeaveOutRepositoryDocument,
+    "\n  mutation LeaveOutRepositoryPlain($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": types.LeaveOutRepositoryPlainDocument,
+    "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n": types.RestoreRepositoryDocument,
+    "\n  mutation RestoreRepositoryPlain($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n": types.RestoreRepositoryPlainDocument,
     "\n  mutation ConfirmProjectResource($id: ID!) {\n    confirmProjectResource(id: $id) {\n      ...ResourceFields\n    }\n  }\n": types.ConfirmProjectResourceDocument,
     "\n  mutation QueueProjectSourceBuild($input: SourceBuildInput!) {\n    queueSourceBuild(input: $input) { id state attempt reason }\n  }\n": types.QueueProjectSourceBuildDocument,
     "\n  query ProjectSourceBuildStatus($id: ID!) {\n    sourceBuild(id: $id) { id state attempt reason }\n  }\n": types.ProjectSourceBuildStatusDocument,
@@ -1218,6 +1230,10 @@ export function graphql(source: "\n  fragment MobileCommandReceipt on AgentThrea
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query MobileRemoteOperator {\n    me { id }\n  }\n"): (typeof documents)["\n  query MobileRemoteOperator {\n    me { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n"): (typeof documents)["\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1909,15 +1925,27 @@ export function graphql(source: "\n  fragment ResourceFields on ProjectResource 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n"): (typeof documents)["\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n"];
+export function graphql(source: "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n"): (typeof documents)["\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  fragment PreviewSizes on Project {\n    repositories {\n      id\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n  }\n"): (typeof documents)["\n  fragment PreviewSizes on Project {\n    repositories {\n      id\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n"): (typeof documents)["\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n"];
+export function graphql(source: "\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n          ...PreviewSizes\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query Projects($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n          ...PreviewSizes\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ProjectsPlain($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query ProjectsPlain($leftOut: Boolean!, $first: Int!, $after: String, $browse: ProjectBrowse) {\n    projects(leftOut: $leftOut, first: $first, after: $after, browse: $browse) {\n      languages\n      edges {\n        node {\n          ...ProjectFields\n        }\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n"): (typeof documents)["\n  query Project($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ProjectPlain($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n"): (typeof documents)["\n  query ProjectPlain($slug: String!) {\n    project(slug: $slug) {\n      ...ProjectFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1925,11 +1953,19 @@ export function graphql(source: "\n  query ProjectPreview($slug: String!) {\n   
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"): (typeof documents)["\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n"): (typeof documents)["\n  mutation LeaveOutRepository($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"): (typeof documents)["\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"];
+export function graphql(source: "\n  mutation LeaveOutRepositoryPlain($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"): (typeof documents)["\n  mutation LeaveOutRepositoryPlain($id: ID!) {\n    leaveOutRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n"): (typeof documents)["\n  mutation RestoreRepository($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n      ...PreviewSizes\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation RestoreRepositoryPlain($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"): (typeof documents)["\n  mutation RestoreRepositoryPlain($id: ID!) {\n    restoreRepository(id: $id) {\n      ...ProjectFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

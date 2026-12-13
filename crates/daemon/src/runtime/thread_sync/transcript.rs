@@ -1,3 +1,6 @@
+mod sharing;
+use sharing::permitted_now;
+pub(crate) use sharing::{enabled, workspace};
 mod recovery;
 use crate::runtime::thread_content::content;
 #[cfg(test)]
@@ -23,12 +26,6 @@ const MAX_PENDING: usize = 384;
 const JOURNAL_ROOM: usize = (MAX_THREAD_ENTRY + 128) * MAX_PENDING + 128;
 const PAGE: usize = 64;
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Settings {
-    share_transcripts: bool,
-}
-
 #[derive(Default, Deserialize, Serialize)]
 struct Journal {
     observed: u64,
@@ -46,7 +43,8 @@ pub(super) async fn publish(
     mut scan: recovery::Scan<'_>,
 ) {
     let (home, policy) = scan.sharing;
-    if !enabled(home) {
+    let root = workspace(home);
+    if !enabled(home) && root.is_none() {
         discard_unshared(home, target.device, &[]);
         return;
     }
@@ -61,10 +59,15 @@ pub(super) async fn publish(
         .iter()
         .filter(|row| permitted.binary_search(&row.runner_id).is_ok())
     {
-        if !authorized(home, policy) {
+        if let Some(folder) = root.as_ref()
+            && !scan.in_scope(row.runner_id, folder)
+        {
+            continue;
+        }
+        if !permitted_now(home, policy, root.as_ref()) {
             return;
         }
-        send_thread(target, row, &credential, &mut scan).await;
+        send_thread(target, row, &credential, (&mut scan, root.as_ref())).await;
     }
 }
 
@@ -72,7 +75,7 @@ async fn send_thread(
     target: &Target,
     row: &ThreadSummary,
     credential: &Credential,
-    scan: &mut recovery::Scan<'_>,
+    (scan, folder): (&mut recovery::Scan<'_>, Option<&sharing::Consent>),
 ) {
     let (home, policy) = scan.sharing;
     let name = journal_name(target.device, row.runner_id);
@@ -81,17 +84,20 @@ async fn send_thread(
     };
     if journal.pending.len() < MAX_PENDING {
         let updates = earlier(home, row.runner_id, journal.observed).await;
-        if !authorized(home, policy) {
+        if !permitted_now(home, policy, folder) {
             return;
         }
         if let Some(updates) = updates {
             journal.record(updates);
-            if journal.can_recover() {
+            if folder.is_none() && journal.can_recover() {
                 scan.recover(row, &mut journal).await;
             }
         }
     }
-    if journal.pending.is_empty() || !save(home, &name, &journal) || !authorized(home, policy) {
+    if journal.pending.is_empty()
+        || !save(home, &name, &journal)
+        || !permitted_now(home, policy, folder)
+    {
         return;
     }
     let upload = ThreadUpload {
@@ -178,14 +184,6 @@ impl Journal {
             self.pending.push(ThreadEntry { sequence, content });
         }
     }
-}
-
-pub(crate) fn enabled(home: &Home) -> bool {
-    private_file::read(&home.dir().join(SETTINGS))
-        .ok()
-        .flatten()
-        .and_then(|bytes| serde_json::from_slice::<Settings>(&bytes).ok())
-        .is_some_and(|settings| settings.share_transcripts)
 }
 
 fn journal_name(device: Uuid, thread: Uuid) -> String {

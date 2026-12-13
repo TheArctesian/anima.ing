@@ -86,7 +86,7 @@
   {#if id === null}
     {#if scope !== null && composing}
       {#key scope}
-        <LaunchThread api={remote} {scope} {machines} {connection} onhistory={openHistory} />
+        <LaunchThread {onnodes} api={remote} {scope} {machines} {connection} onhistory={openHistory} />
       {/key}
     {:else}
       {#key scope}
