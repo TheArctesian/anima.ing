@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
 | HT-392 | An install that runs is a row of its machine group: Waiting, Pulling, Starting or Failed with its log (HSE-025, task H58) | A hub, a machine with Docker and the daemon, and the desktop or web client of a build with task H58 | Open |
@@ -625,6 +626,19 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - With a turn active, press **Stop the turn**. Start a later turn and reopen the conversation. Expected: the first stop leaves the later turn alone. Use **End session…** and confirm on a disposable test thread. Expected: the original session ends.
 - Open an authorized Anima thread started at the desk. Expected: shared messages appear when transcript sharing is on. The phone offers no write controls. Open an imported thread ID and a thread from a different account through a direct link. Expected: neither reveals a transcript or controls.
 - Turn off remote starts or disconnect the computer. Refresh the target list. Expected: the unavailable target drops out. Submit using an offer obtained before the change. Expected: the hub or computer refuses the start or shows expiry. Repeat after removing the project folder from the permitted list.
+
+For hosted Code (TH231), repeat on both phones with a disposable repository and a test hub.
+
+- Copy each program’s sign-in from a consenting computer. Cancel once and confirm once.
+  Check the source name, then remove the hub copy and confirm that the original still works.
+- Start a supervised session with a saved checkout. Change a file, end the session normally
+  and reopen it with the other program. Check the change is present. A fresh checkout and
+  another account must not see the change.
+- On a two-slot runner, start work in a second repository while the first is open. Check that
+  each approval and stop applies only to the selected thread. A second writer to the same
+  saved checkout must be refused. During maintenance, check that new starts are refused and
+  the active session can finish. After a test upgrade and rollback check both sign-ins and
+  the saved file again.
 
 ### HT-170-code-handoff: shared Code threads on a phone (TH50, TH51)
 
@@ -12182,3 +12196,22 @@ test workers, test applications and a separately approved test zone.
    applications retain their expected state and data.
 
 Result: Open.
+
+### HT-429 — Hosting navigation and Applications in Anima Nightly
+
+Status: Open. Related to H129 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a Nightly build with H129 and a disposable Hub. Browser tests cannot check the
+native window, the desktop sidebar or platform rendering of the Hugging Face icon.
+
+1. Open Hosting from the global sidebar. Collapse the Hosting sidebar and open
+   each destination with the keyboard. The global sidebar stays in place.
+   Expand Hosting. Open Models, then Library and Hugging Face. Each page has
+   its own selection. Back returns to the previous page.
+2. Check light and dark appearances. Narrow the window. The Hugging Face icon
+   shows a face with hands. The selected section, online count, application
+   controls and keyboard focus remain legible.
+3. On a disposable Hub with an unsupported inventory read, expand the single
+   update notice. Check that the details identify only the affected reads.
+   Retry. Other errors remain separate and healthy machines remain usable.
+   Do not deploy an application or modify any route.

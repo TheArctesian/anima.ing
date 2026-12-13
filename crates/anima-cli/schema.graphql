@@ -5819,6 +5819,8 @@ type HubRunner {
   seenAt: DateTime
   "What the runner found of its route out (K12 Section 2.4). UNKNOWN shows the firewall step as pending."
   egress: HubRunnerEgress!
+  "The connected runner can keep a checkout between supervised sessions."
+  persistentWorkspaces: Boolean!
 }
 
 enum HubRunnerEgress { RESTRICTED OPEN UNKNOWN }
@@ -7240,6 +7242,8 @@ input AgentSessionStartInput {
   continues: ID
   "True when the person or the tool saw the warning of THR-290 about the load of a small hub. Must be true for a start on the hub when Bot.hubLoadWarning would be true, or VALIDATION."
   hubLoad: Boolean! = false
+  "Keep the checkout for this account and repository between supervised sessions on the hub. Requires access ask and an explicit hub destination."
+  persistWorkspace: Boolean = false
 }
 
 input AgentThreadStartInput {

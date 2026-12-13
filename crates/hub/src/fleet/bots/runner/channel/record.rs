@@ -3,7 +3,10 @@
 
 use anima_runner_channel::{
     admission::{self, Admission, Need},
-    message::{Egress, Program, ProgramVersion, Version, from_runner::Ready},
+    message::{
+        Egress, Program, ProgramVersion, RunState, Version,
+        from_runner::{Ready, ReadyRun, State},
+    },
 };
 use chrono::{DateTime, Utc};
 
@@ -40,6 +43,7 @@ pub struct RunnerView {
     pub state: RunnerState,
     pub version: Option<String>,
     pub slots: u32,
+    pub persistent_workspaces: bool,
     pub active_runs: u32,
     pub programs: Vec<RunnerProgram>,
     pub memory_mib: Option<u64>,
@@ -126,6 +130,28 @@ impl Record {
         }
     }
 
+    /// A ready frame is a snapshot. Track starts and finishes between surveys too.
+    pub(super) fn reported(&mut self, state: &State) {
+        let Some(ready) = &mut self.ready else { return };
+        if state.state == RunState::Refused {
+            ready.runs.retain(|item| item.run != state.run);
+        } else if let Some(item) = ready.runs.iter_mut().find(|item| item.run == state.run) {
+            item.state = state.state;
+        } else {
+            ready.runs.push(ReadyRun {
+                run: state.run,
+                state: state.state,
+                last_sequence: 0,
+            });
+        }
+    }
+
+    pub(super) fn ended(&mut self, run: uuid::Uuid) {
+        if let Some(ready) = &mut self.ready {
+            ready.runs.retain(|item| item.run != run);
+        }
+    }
+
     /// The state of the runner now.
     #[must_use]
     pub fn state(&self) -> RunnerState {
@@ -172,6 +198,7 @@ impl Record {
                 .as_ref()
                 .map(|version| version.as_str().to_owned()),
             slots: ready.map_or(0, |ready| ready.slots),
+            persistent_workspaces: ready.is_some_and(|r| r.persistent_workspaces),
             active_runs: ready.map_or(0, |ready| {
                 u32::try_from(ready.runs.len()).unwrap_or(u32::MAX)
             }),

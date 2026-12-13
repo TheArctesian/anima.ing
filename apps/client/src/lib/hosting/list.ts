@@ -12,6 +12,7 @@ export interface Place extends Machine {
   /** Why the containers did not load, in the hub's words; empty when they did. */
   readonly problem: string;
   readonly problemCode?: HubCode;
+  readonly olderHub?: boolean;
   readonly containers: readonly Container[];
   /** HOST-021: empty until the operator asked. */
   readonly updates: readonly ImageUpdate[];

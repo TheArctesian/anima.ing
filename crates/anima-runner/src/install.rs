@@ -47,6 +47,7 @@ use tokio::{io::AsyncWriteExt as _, sync::mpsc};
 use crate::{children::Children, privilege::Identity, processes};
 
 mod download;
+pub mod packages;
 mod recipe;
 mod script;
 #[cfg(test)]
@@ -162,6 +163,10 @@ pub async fn install(
 ) -> Result<InstallOutcome, Cause> {
     if std::fs::symlink_metadata(&plan.binary).is_ok() {
         return checked(plan).await.map(|()| InstallOutcome::Present);
+    }
+    // An npm archive is never a shell script. Only the deployer may stage a new package.
+    if packages::LINUX_X64.contains(&plan.recipe) {
+        return Err(Cause::NoRecipe);
     }
     let script = download(&installer.http, plan.recipe.source).await?;
     verify(&script, &plan.recipe.sha256)?;

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, it, vi } from 'vitest';
-import { NOW } from '$lib/application-routes/tests/routes.fixture';
-import { fakeHosting } from '../hosting.fixture';
+import { RoutesStore } from '$lib/application-routes/store.svelte';
+import { fakeCalls, NOW } from '$lib/application-routes/tests/routes.fixture';
+import { fakeHosting, MACHINES } from '../hosting.fixture';
 import HostingList from '../HostingList.svelte';
 import { figures } from '../overview/overview';
 import { HostingStore } from '../store.svelte';
@@ -127,7 +128,7 @@ it('controls Alpine separately from installed apps and checks a lost stop receip
   expect(command.mock.calls.map((call) => call[1])).toEqual(['status', 'start-alpine', 'stop-alpine', 'status']);
 });
 
-it.each(['applications', 'machine'])('refreshes Alpine on %s without overwriting newer actions', async (view) => {
+it.each(['applications', 'machine', 'fleet'])('refreshes Alpine on %s without overwriting newer actions', async (view) => {
   const calls = fakeHosting();
   calls.machines = async () => ({ ok: true, value: [phone] });
   const off = { ...running, running: ['caddy'], alpineEnabled: false };
@@ -143,8 +144,9 @@ it.each(['applications', 'machine'])('refreshes Alpine on %s without overwriting
   } else await hosting.load();
   const host = android.hosts[0];
   if (!host) throw new Error('Missing phone');
+  const routes = view === 'fleet' ? new RoutesStore(fakeCalls([]), false) : undefined;
   vi.useFakeTimers();
-  const app = mount(HostingList, { target: document.body, props: { store: hosting } });
+  const app = mount(HostingList, { target: document.body, props: { store: hosting, routes } });
   try {
     flushSync();
     expect(document.querySelectorAll('tbody th[scope=row]')).toHaveLength(3);
@@ -195,6 +197,35 @@ it('submits the ordered steps to the paired phone, shows output and cancels by r
     button('Cancel job').click();
     await vi.waitFor(() => expect(panel.textContent).toContain('cancelled'));
     expect(jobs).toHaveBeenLastCalledWith('2', 'cancel-job', { id: 'ab', steps: [], input: '' });
+  } finally {
+    await unmount(app);
+  }
+});
+
+it('keeps paired controls and Docker applications in the same filtered fleet', async () => {
+  const calls = fakeHosting();
+  calls.machines = async () => ({ ok: true, value: [...MACHINES, phone] });
+  const command = vi.fn().mockResolvedValue({ ...running, alpineEnabled: true });
+  const android = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command });
+  const store = new HostingStore(calls, android);
+  const routes = new RoutesStore(fakeCalls([]), false);
+  await Promise.all([store.load(), routes.load()]);
+  const app = mount(HostingList, { target: document.body, props: { store, routes } });
+  try {
+    flushSync();
+    const table = document.querySelector('table[aria-label="Applications across machines"]');
+    expect(table?.textContent).toContain('Galaxy');
+    expect(table?.textContent?.toLowerCase()).toContain('immich');
+    expect(calls.containersAsked).not.toContain(phone.id);
+    store.machine = phone.id;
+    flushSync();
+    expect(table?.textContent).not.toContain('No matching applications');
+    expect(table?.textContent?.toLowerCase()).not.toContain('immich');
+    expect(table?.querySelector('.pipeline details')).toBeTruthy();
+    store.search = 'Caddy';
+    flushSync();
+    expect(table?.textContent).toContain('Caddy');
+    expect(table?.textContent).not.toContain('Valkey');
   } finally {
     await unmount(app);
   }

@@ -179,6 +179,7 @@ fn od_thr158_a_new_token_goes_10_minutes_before_the_old_one_ends() {
 
 fn view(state: RunnerState, installed: bool, (slots, active_runs): (u32, u32)) -> RunnerView {
     RunnerView {
+        persistent_workspaces: false,
         state,
         version: Some("0.9.3".to_owned()),
         slots,

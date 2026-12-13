@@ -1,16 +1,17 @@
 <script lang="ts">
+  import type { RoutesStore } from '$lib/application-routes/store.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ComposeApply from '../compose/ComposeApply.svelte';
   import HostingToolbar from './HostingToolbar.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import { needingYou, placeGroups, type Show, type View } from '../list';
+  import { needingYou, placeGroups, type Place, type Show, type View } from '../list';
   import type { HostingStore } from '../store.svelte';
 
-  const { store, canReadUsage, readInventory }: {
-    store: HostingStore; canReadUsage: boolean; readInventory: () => Promise<void>;
+  const { store, routes, inventory, canReadUsage, readInventory }: {
+    store: HostingStore; routes?: RoutesStore; inventory: readonly Place[]; canReadUsage: boolean; readInventory: () => Promise<void>;
   } = $props();
 
-  const all = $derived(placeGroups(store.places, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
+  const all = $derived(placeGroups(inventory, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
   /** HOST-034: the same list, with each container of each machine as its own row. */
   const VIEWS = [
     { value: 'applications' as View, label: 'Applications' },
@@ -22,17 +23,21 @@
   const mobile = $derived(store.view === 'applications' ? phones.flatMap((host) => host.rows) : []);
   const options = $derived([
     { value: 'all' as Show, label: 'All', count: all.length + mobile.length },
-    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(store.places, store.view) + (store.view === 'applications' ? phones.filter((host) => host.attention).length : 0) },
-    { value: 'not-managed' as Show, label: 'Not managed', count: all.filter((row) => row.managedApplicationId === null).length },
+    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(inventory, store.view) + (store.view === 'applications' ? phones.filter((host) => host.attention).length : 0) },
+    { value: 'not-managed' as Show, label: routes === undefined ? 'Not managed' : 'Unmanaged', count: all.filter((row) => row.managedApplicationId === null).length },
   ]);
 </script>
 
-<HostingToolbar find={store.only === null ? 'Find on all machines' : androidOnly ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
+<HostingToolbar find={store.only === null && !routes ? 'Find on all machines' : store.view === 'applications' && (routes || androidOnly) ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
   machines={store.only === null ? [...store.places, ...phones.map((host) => host.machine)] : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
-  readAt={store.readAt} busy={store.status === 'loading' || store.usageReading || store.android?.changing} onrefresh={() => void readInventory()}>
-  {#snippet extra()}
+  readAt={store.readAt} busy={store.status === 'loading' || store.usageReading || store.android?.changing} onrefresh={() => { void readInventory(); void routes?.load(); }}>
+  {#snippet switcher()}
     {#if !androidOnly || store.view === 'containers'}
       <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
+    {/if}
+  {/snippet}
+  {#snippet extra()}
+    {#if !androidOnly || store.view === 'containers'}
       {#if canReadUsage}
         <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
           busy={store.usageReading && !store.usageVisible} onclick={() => void store.toggleUsage(readInventory)}>Resource use</FormButton>

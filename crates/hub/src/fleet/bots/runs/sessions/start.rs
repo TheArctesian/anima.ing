@@ -12,7 +12,7 @@ use std::sync::Arc;
 use anima_runner_channel::{
     message::{
         Code, RunKind, StopReason,
-        from_hub::{Git, RunLimits, SignInCopy, Start, Workspace},
+        from_hub::{Git, RunLimits, SavedWorkspace, SignInCopy, Start, Workspace},
     },
     secret::{GitToken, Prompt},
 };
@@ -59,6 +59,9 @@ pub(super) async fn start(
         if let Some(prior) = hub::prior_start(&mut tx, request.account, &request.start).await? {
             return Ok(prior);
         }
+    }
+    if request.start.saved_repository.is_some() && !running.link.view().persistent_workspaces {
+        return Err(HubRefusal::RunnerNotReady);
     }
     hub::spend(pace, request.account, &request.start)?;
     let program = program_of(request.start.program);
@@ -181,6 +184,14 @@ async fn prepare(sessions: &HubSessions, request: &HubRequest) -> Result<Ready, 
             repository: address,
             base,
             branch: format!("session/{run}"),
+            saved: request
+                .start
+                .saved_repository
+                .as_ref()
+                .map(|_| SavedWorkspace {
+                    account: request.account,
+                    repository: repository.into(),
+                }),
         },
         token,
     })
@@ -250,6 +261,7 @@ fn frame(
             repository: ready.workspace.repository.clone(),
             base: ready.workspace.base.clone(),
             branch: ready.workspace.branch.clone(),
+            saved: ready.workspace.saved,
         }),
         git: Some(Git {
             token: GitToken::new(Zeroizing::new(token.to_owned()))?,

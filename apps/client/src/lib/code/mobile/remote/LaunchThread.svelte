@@ -38,7 +38,7 @@
   ));
   let targets = $state.raw<readonly StartTarget[]>([]);
   let selected = $state.raw<StartTarget | null>(null);
-  let hubTarget = $state<{ project: string; program: StartTarget['program'] } | null>(null);
+  let hubTarget = $state<{ project: string; program: StartTarget['program']; persistWorkspace?: true } | null>(null);
   const agent = $derived(hubTarget?.program ?? selected?.program);
   let access = $state<Mode | ''>('');
   let prompt = $state(untrack(() => scope.draft('')));
@@ -163,7 +163,7 @@
   </header>
 
   {#if thread !== null}
-    <p role="status">Thread started on the computer.</p>
+    <p role="status">Thread started on the {hubTarget ? 'hub' : 'computer'}.</p>
     {#if first !== null}<p role="status">First prompt · {commandMessage(first)}</p>{/if}
     <a href={resolve(`/code?thread=${encodeURIComponent(thread)}`)} class="remote-link" onclick={() => { launch.acknowledge(); }}>Open thread</a>
   {:else if launch.completed && launch.receipt !== null}
@@ -178,7 +178,7 @@
     </div>
     <div class="project-context">
       <button class="project-chip" type="button" aria-label="Project and access" onclick={() => { choosing = true; }}>
-        <CodeIcon name="monitor" size="md" /><span>{hubTarget ? 'Hub' : selected === null ? 'Computer' : machines.get(selected.device) ?? 'Computer'}</span>
+        <CodeIcon name="monitor" size="md" /><span>{hubTarget ? hubTarget.persistWorkspace ? 'Hub · Saved' : 'Hub' : selected === null ? 'Computer' : machines.get(selected.device) ?? 'Computer'}</span>
       </button>
       <button class="project-chip" type="button" aria-label="Choose project" onclick={() => { choosing = true; }}>
         <CodeIcon name="folder" size="md" /><span>{hubTarget ? hubTarget.project : selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1)}</span>
@@ -198,9 +198,9 @@
     <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
       <div class="remote-control code-project setup-fields">
 
-      <WorkspaceOptions {onnodes} disabled={locked || fetching} choose={(project, program) => {
+      <WorkspaceOptions {onnodes} disabled={locked || fetching} choose={(project, program, keep) => {
         selected = null;
-        hubTarget = { project, program };
+        hubTarget = keep ? { project, program, persistWorkspace: true } : { project, program };
         access = 'ask';
         choosing = false;
       }} />

@@ -91,27 +91,53 @@ it('prepares a supervised desktop clone for review without sending it automatica
   });
 });
 
-it('offers supervised hub checkout with explicit load consent even with zero desktop targets', async () => {
+const signIn = { program: 'codex', deviceId: DEVICE, copiedAt: '2026-12-12T00:00:00Z' };
+const runner = {
+  state: 'READY', slots: 2, activeRuns: 1,
+  programs: [{ program: 'codex', installed: true, version: '1.0' }, { program: 'claude_code', installed: false }],
+};
+
+async function openHub(extra: Record<string, unknown>, ready = true) {
   const requests = open({
     MobileRemoteTargets: { agentThreadStartTargets: [] },
-    CodeHubRunner: { hubRunner: { state: 'READY', programs: [{ program: 'codex' }] } },
+    CodeHubRunner: { hubRunner: runner },
+    CodeHubSignIns: { hubAgentSignIns: [signIn] },
     CodeSessionStartChoices: {
-      agentThreadStartTargets: [], devices: { edges: [] },
-      projects: { edges: [{ node: { repositories: [{ fullName: 'owner/site' }, { fullName: 'owner/old', archived: true }] } }] },
+      agentThreadStartTargets: [], devices: { edges: [{ node: { id: DEVICE, name: 'studio' } }] },
+      projects: { edges: [{ node: { repositories: [{ fullName: 'owner/site' }, { fullName: 'owner/web' }, { fullName: 'owner/old', archived: true }] } }] },
     },
     MobileHubStart: { code: 'unreachable', message: 'Lost response' },
+    ...extra,
   }, '?new');
   await vi.waitFor(() => { button('Choose workspace'); });
   button('Choose workspace').click();
   flushSync();
   const summary = [...document.querySelectorAll('summary')].find((element) => element.textContent.includes('Run on the hub'));
   summary?.click();
-  await vi.waitFor(() => { button('Use hub · Supervised'); });
+  await vi.waitFor(() => { button(ready ? 'Use hub · Supervised' : 'Refresh hub'); });
+  return requests;
+}
+
+it.each([false, true])('requires supervised hub consent with no desktops, supports saved workspaces: %s', async (supported) => {
+  const requests = await openHub(supported ? { MobileHubWorkspaces: { hubRunner: { persistentWorkspaces: true } } } : {});
   expect(document.body.textContent).not.toContain('owner/old');
   select(0, 1);
   flushSync();
   expect(button('Use hub · Supervised').disabled).toBe(true);
-  document.querySelector<HTMLInputElement>('input[type=checkbox]')?.click();
+  const checks = document.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+  expect(checks).toHaveLength(supported ? 2 : 1);
+  if (supported) {
+    checks[0]?.click();
+    flushSync();
+    expect(document.body.textContent).toContain('The 512 MiB limit includes Git history. Push important changes.');
+    select(0, 2);
+    flushSync();
+    expect(checks[0]?.checked).toBe(false);
+    select(0, 1);
+    flushSync();
+    checks[0]?.click();
+  }
+  checks[supported ? 1 : 0]?.click();
   flushSync();
   button('Use hub · Supervised').click();
   flushSync();
@@ -125,5 +151,68 @@ it('offers supervised hub checkout with explicit load consent even with zero des
     const input = requests.find((item) => item.operation === 'MobileHubStart')?.variables['input'];
     expect(input).toMatchObject({ device: null, project: 'github.com/owner/site', hubLoad: true, access: 'ask', prompt: 'Review site' });
     expect(input).not.toHaveProperty('folder');
+    if (supported) expect(input).toHaveProperty('persistWorkspace', true);
+    else expect(input).not.toHaveProperty('persistWorkspace');
   });
+});
+
+it('shows installed versions and blocks a full hub until refresh', async () => {
+  const info = { hubRunner: { ...runner, activeRuns: 2 } };
+  await openHub({ CodeHubRunner: info });
+  expect(document.body.textContent).toContain('Busy · 0 of 2 slots free');
+  expect(button('Codex').textContent).toContain('Installed · 1.0');
+  expect(button('Claude Code').textContent).toContain('Installs on first run');
+  select(0, 1);
+  flushSync();
+  document.querySelector<HTMLInputElement>('input[type=checkbox]')?.click();
+  flushSync();
+  expect(button('Use hub · Supervised').disabled).toBe(true);
+  info.hubRunner = runner;
+  button('Refresh hub').click();
+  await vi.waitFor(() => { expect(button('Use hub · Supervised').disabled).toBe(false); });
+});
+
+it('requires confirmation before replacing or removing the selected program’s hub copy', async () => {
+  const requests = await openHub({
+    CodeSignInSources: { agentSignInSources: [
+      { program: 'codex', deviceId: DEVICE, state: 'SIGNED_IN', copy: 'PERMITTED' },
+      { program: 'codex', deviceId: 'offline', state: 'SIGNED_IN', copy: 'OFF' },
+    ] },
+    CodeHubSignInCopy: { copyAgentSignInToHub: signIn },
+    CodeHubSignInRemove: { removeHubAgentSignIn: true },
+  });
+  document.querySelector<HTMLButtonElement>('.account')?.click();
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('sign-ins allow codex'); });
+  document.querySelector<HTMLButtonElement>('.source button')?.click();
+  flushSync();
+  expect(document.body.textContent).toContain('Replace the hub’s copy');
+  expect(requests.some((item) => item.operation === 'CodeHubSignInCopy')).toBe(false);
+  button('Confirm copy').click();
+  await vi.waitFor(() => { expect(requests.filter((item) => item.operation === 'CodeHubSignIns')).toHaveLength(2); });
+  expect(requests.find((item) => item.operation === 'CodeHubSignInCopy')?.variables).toEqual({ program: 'codex', device: DEVICE });
+  document.querySelector<HTMLButtonElement>('.account')?.click();
+  flushSync();
+  button('Remove from hub').click();
+  flushSync();
+  expect(requests.some((item) => item.operation === 'CodeHubSignInRemove')).toBe(false);
+  button('Remove sign-in').click();
+  await vi.waitFor(() => { expect(requests.find((item) => item.operation === 'CodeHubSignInRemove')?.variables).toEqual({ program: 'codex' }); });
+});
+
+it('keeps sign-in changes unavailable if the hub refuses person-only access', async () => {
+  const requests = await openHub({ CodeHubSignIns: { code: 'FORBIDDEN', message: 'Access denied' } });
+  expect(document.body.textContent).toContain('Only you may do it');
+  expect(document.querySelector('.account')).toBeNull();
+  expect(button('Use hub · Supervised').disabled).toBe(true);
+  expect(requests.some((item) => item.operation === 'CodeSignInSources')).toBe(false);
+});
+
+it('explains an incompatible runner and keeps sign-in management available', async () => {
+  await openHub({
+    CodeHubRunner: { hubRunner: { ...runner, state: 'VERSION_MISMATCH' } },
+    CodeHubSignIns: { hubAgentSignIns: [] },
+  }, false);
+  await vi.waitFor(() => { expect(document.body.textContent).toContain('Update both to the same version.'); });
+  expect(document.body.textContent).toContain('No sign-in on the hub');
+  expect(document.body.textContent).not.toContain('Use hub · Supervised');
 });

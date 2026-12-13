@@ -4,10 +4,7 @@
 //! change. The reader is a task with a bounded queue; the record of the runs is behind a
 //! synchronous lock that no `await` holds. The log names the type of a frame, never its content.
 
-use std::{
-    sync::{Arc, PoisonError},
-    time::Duration,
-};
+use std::{sync::Arc, time::Duration};
 
 use anima_runner_channel::{
     frame,
@@ -75,12 +72,11 @@ async fn send<W: AsyncWrite + Unpin>(writer: &mut W, message: &FromRunner) -> Re
 }
 
 fn start(context: &Context, start: Box<Start>, surroundings: Surroundings) -> Option<FromRunner> {
+    health::withdraw(&context.data);
     let taken = context
         .life
-        .record
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .take(&start, surroundings);
+        .record()
+        .admit(&start, surroundings, health::draining(&context.data));
     let run = start.run;
     match taken {
         Taken::Known(state) => Some(FromRunner::State(State {
@@ -118,13 +114,7 @@ fn react(
     surroundings: Surroundings,
 ) -> Result<Option<FromRunner>, Close> {
     tracing::debug!(frame = frame.kind(), run = ?frame.run(), "runner.frame");
-    let record = || {
-        context
-            .life
-            .record
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-    };
+    let record = || context.life.record();
     Ok(match frame {
         FromHub::Hello(_) | FromHub::Welcome(_) => return Err(Close::Malformed),
         FromHub::Ping => Some(FromRunner::Pong),
@@ -222,6 +212,7 @@ where
         stopping: None,
     };
     let close = channel.run(inbound, queues, now).await;
+    health::withdraw(&context.data);
     reading.abort();
     drop(channel.writer.shutdown().await);
     close
@@ -238,15 +229,7 @@ struct Channel<'context, W> {
 impl<W: AsyncWrite + Unpin> Channel<'_, W> {
     fn stopped(&self) -> bool {
         self.stopping.is_some_and(|since| {
-            since.elapsed() >= STOPPING
-                || self
-                    .context
-                    .life
-                    .record
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .all()
-                    .is_empty()
+            since.elapsed() >= STOPPING || self.context.life.record().all().is_empty()
         })
     }
 
@@ -264,12 +247,24 @@ impl<W: AsyncWrite + Unpin> Channel<'_, W> {
             return Err(Close::Silent);
         }
         drop(health::touch(&self.context.data));
+        let record = self.context.life.record();
+        health::advertise(
+            &self.context.data,
+            self.surroundings,
+            record.open_slots(),
+            self.stopping.is_none()
+                && record.all().is_empty()
+                && !self.context.installer.catalogue.is_empty(),
+        );
         Ok(Some(FromRunner::Ping))
     }
 
     async fn survey(&mut self) -> Option<FromRunner> {
         let fresh = self.context.survey.survey().await;
         let moved = changed(&self.surroundings, &fresh);
+        if moved {
+            health::withdraw(&self.context.data);
+        }
         self.surroundings = fresh;
         moved.then(|| self.context.ready(fresh))
     }

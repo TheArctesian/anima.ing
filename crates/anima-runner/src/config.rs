@@ -94,6 +94,14 @@ fn mebibytes(text: &str) -> Option<u64> {
 /// # Errors
 /// [`ConfigError`] for a missing or wrong variable.
 pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, ConfigError> {
+    let mut users = Users::K12;
+    if let Some(uid) = env.get("ANIMA_RUNNER_HUB_UID") {
+        users.hub = uid
+            .parse::<u32>()
+            .ok()
+            .filter(|id| *id > 0 && *id < users.supervisor)
+            .ok_or(ConfigError::Invalid("ANIMA_RUNNER_HUB_UID"))?;
+    }
     let slots = match env.get("ANIMA_RUNNER_SLOTS") {
         None => 2,
         Some(text) => text
@@ -122,7 +130,7 @@ pub fn from_env(env: &BTreeMap<String, String>) -> Result<Config, ConfigError> {
         probes,
         data: absolute(env, "ANIMA_RUNNER_DATA", Some("/var/lib/anima-runner"))?,
         runs: absolute(env, "ANIMA_RUNNER_RUNS", Some("/runs"))?,
-        users: Users::K12,
+        users,
     })
 }
 
@@ -149,6 +157,21 @@ mod tests {
         assert_eq!(config.probes.len(), 3);
         assert_eq!(config.runs, PathBuf::from("/runs"));
         assert_eq!(config.users.first_run, 10_100);
+    }
+
+    #[test]
+    fn hosted_peers_cannot_be_root_or_a_runner_user() {
+        for (uid, valid) in [
+            ("989", true),
+            ("0", false),
+            ("10003", false),
+            ("10100", false),
+            ("not-a-uid", false),
+        ] {
+            let mut pairs = BASE.to_vec();
+            pairs.push(("ANIMA_RUNNER_HUB_UID", uid));
+            assert_eq!(from_env(&env(&pairs)).is_ok(), valid);
+        }
     }
 
     #[test]
