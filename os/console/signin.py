@@ -85,17 +85,12 @@ class SigninWindow(QWidget):
         row = QHBoxLayout()
         row.setSpacing(16)
         back = QPushButton('← Back to Anima', header)
-        self.confirmation = QLabel(header)
-        self.confirmation.setTextFormat(Qt.TextFormat.PlainText)
-        self.confirmation.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.confirmation.hide()
         self.origin = HostLabel()
         self.remote_connections = RemoteConnections()
         self.alternative = QPushButton('Use my phone instead', header)
         self.alternative.setAccessibleName('Sign in with a phone or another computer')
         row.addWidget(back)
         row.addWidget(self.alternative)
-        row.addWidget(self.confirmation, 1)
         row.addWidget(self.origin, 1)
         chrome.addLayout(row, 1)
         chrome.addWidget(self.remote_connections, 0, Qt.AlignmentFlag.AlignRight)
@@ -203,7 +198,6 @@ class SigninWindow(QWidget):
         remote = self.pages.currentIndex() == 0
         self.pages.setCurrentIndex(1 if remote else 0)
         self.alternative.setText('Sign in here' if remote else 'Use my phone instead')
-        self.confirmation.setVisible(remote)
         self.alternative.setAccessibleName('Sign in on this computer' if remote else 'Sign in with a phone or another computer')
         if remote:
             self.fit_code_page()
@@ -211,7 +205,6 @@ class SigninWindow(QWidget):
             self.code_scroll.verticalScrollBar().setValue(0)
 
     def open_signin(self, url, code):
-        self.confirmation.setText('Confirm code: '+code)
         self.qr.set_url(url)
         self.code.setText(code)
         self.link.setText(url)
@@ -219,7 +212,6 @@ class SigninWindow(QWidget):
         self.pages.setCurrentIndex(0)
         self.alternative.setText('Use my phone instead')
         self.alternative.setAccessibleName('Sign in with a phone or another computer')
-        self.confirmation.hide()
         self.web.load(QUrl(url))
         self.showFullScreen()
 
@@ -228,6 +220,5 @@ class SigninWindow(QWidget):
         self.qr.set_url('')
         self.code.clear()
         self.link.clear()
-        self.confirmation.clear()
         self.web.load(QUrl('about:blank'))
         self.profile.cookieStore().deleteAllCookies()

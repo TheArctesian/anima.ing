@@ -52,7 +52,7 @@ static const char* const cardStyle =
     "QWidget#animaNetworkRow { border-bottom: 1px solid #2C3036; }"
     "QLabel#animaNetworkSection { font-weight: 500; }"
     "QFrame#animaNetworkCard { background: #23262B; border: 1px solid #2C3036; border-radius: 6px; }"
-    "QWidget#animaNetworkCardHeader { background: transparent; }"
+    "QWidget#animaNetworkCardHeader, QWidget#animaNetworkCardStatus { background: transparent; }"
     "QWidget#animaNetworkCardBody { background: #1B1D21; border-top: 1px solid #2C3036;"
     " border-bottom-left-radius: 5px; border-bottom-right-radius: 5px; }";
 static QFrame* networkCard(const QString& title, QWidget* status, QWidget* parent) {
@@ -72,9 +72,15 @@ void NetworkPage::buildPage() {
     box->addWidget(description("Connect to a network, or continue offline.", this));
     ethernet = description("Checking connection…", this); ethernet->setObjectName("animaMuted");
     ethernet->setAlignment(Qt::AlignRight | Qt::AlignVCenter); box->addWidget(networkCard("Ethernet", ethernet, this));
-    refresh = new QPushButton("Refresh", this); refresh->setAccessibleName("Refresh Wi-Fi networks"); refresh->setVisible(false);
-    auto* wifi = networkCard("Wi-Fi", refresh, this);
-    auto* body = new QWidget(wifi); body->setObjectName("animaNetworkCardBody");
+    // Without an adapter the Wi-Fi card is one title row like Ethernet, with the status on the right.
+    auto* wifiHeader = new QWidget(this); wifiHeader->setObjectName("animaNetworkCardStatus"); auto* wifiRow = new QHBoxLayout(wifiHeader);
+    wifiRow->setContentsMargins(0,0,0,0); wifiRow->setSpacing(12);
+    wifiStatus = description({}, wifiHeader); wifiStatus->setObjectName("animaMuted"); wifiStatus->hide();
+    wifiStatus->setAlignment(Qt::AlignRight | Qt::AlignVCenter); wifiRow->addWidget(wifiStatus);
+    refresh = new QPushButton("Refresh", wifiHeader); refresh->setAccessibleName("Refresh Wi-Fi networks"); refresh->setVisible(false);
+    wifiRow->addWidget(refresh);
+    auto* wifi = networkCard("Wi-Fi", wifiHeader, this);
+    auto* body = new QWidget(wifi); body->setObjectName("animaNetworkCardBody"); wifiBody = body;
     auto* content = new QVBoxLayout(body); content->setContentsMargins(16,12,16,16); content->setSpacing(12);
     message = description("Checking Wi-Fi…", body); message->setObjectName("animaMuted"); content->addWidget(message);
     enableWifi = new QPushButton("Turn on Wi-Fi", body); enableWifi->hide();
@@ -101,7 +107,7 @@ void NetworkPage::readDevices(int code) {
     if (code != 0) {
         wifiAvailable = false; radioEnabled = false; scanned = false; ++generation;
         ethernet->setText("Connection status unavailable"); ethernet->setStyleSheet({}); refresh->hide(); enableWifi->hide();
-        showMessage("Couldn't check Wi-Fi. Retrying…"); return;
+        showWifiAdapter(true); showMessage("Couldn't check Wi-Fi. Retrying…"); return;
     }
     QStringList wired; QStringList wifiDevices;
     for (const auto& line : output.split('\n',Qt::SkipEmptyParts)) {
@@ -112,15 +118,16 @@ void NetworkPage::readDevices(int code) {
             wired.append(state);
         }
     }
-    ethernet->setText(wired.isEmpty() ? "No Ethernet adapter" : wired.join('\n'));
+    ethernet->setText(wired.isEmpty() ? "No Ethernet adapter detected" : wired.join('\n'));
     ethernet->setStyleSheet(wired.contains("Connected") ? statusUp : QString{});
     wifiDevices.sort();
     const auto signature = wifiDevices.join("\n");
     if (wifiSignature != signature) { ++generation; scanned = false; }
     wifiSignature = signature; wifiAvailable = !wifiDevices.isEmpty();
+    showWifiAdapter(wifiAvailable);
     if (!wifiAvailable) {
         scanned = false; radioEnabled = false; refresh->hide(); enableWifi->hide();
-        showMessage("No Wi-Fi adapter detected."); return;
+        return;
     }
     radio->start("nmcli", {"radio","wifi"});
 }
@@ -143,5 +150,9 @@ void NetworkPage::clearNetworks() {
 }
 void NetworkPage::showMessage(const QString& text) {
     networks->hide(); message->setText(text); message->show();
+}
+void NetworkPage::showWifiAdapter(bool present) {
+    wifiStatus->setText(present ? QString{} : "No Wi-Fi adapter detected");
+    wifiStatus->setVisible(!present); wifiBody->setVisible(present);
 }
 QWidget* networkPage() { return new NetworkPage; }

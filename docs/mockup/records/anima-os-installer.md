@@ -16,3 +16,11 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 2026-12-09 OS3-R21: the Review step has a Graphics row with the GPU profiles that the installer found (for example
 "AMD drivers only", or "No GPU drivers needed"); the mockup shows the AMD case. The native page was not built or run
 on a screen; the human check of the hardware profiles covers it.
+
+2026-12-13 OS3-R26 text and emphasis polish from the VM run of 20261213062721: Network draws a Wi-Fi card with no
+adapter as one title row with "No Wi-Fi adapter detected" on the right; Storage says "Choose the disk to install Anima
+OS on." when one disk is eligible and labels the installer USB "Installer media"; Review uses the singular
+"I authorize erasing this disk." and "Erase disk and install" for one disk; Install shows "70% · Installing Anima OS"
+under a bar with no text; Ready has one instruction (shut down, remove the USB drive, turn the computer on) and Shut
+down is the primary button. The native pages were syntax-checked against Qt 6 headers and the stylesheet was rendered in
+Qt offscreen; no Calamares build was run.

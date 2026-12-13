@@ -8,6 +8,7 @@
 #include <QScrollArea>
 #include <QHBoxLayout>
 #include <QMessageBox>
+#include <algorithm>
 
 static QString diskText(const QJsonObject& disk) {
     const auto model = disk["model"].toString().trimmed();
@@ -27,6 +28,12 @@ static bool confirmRelease(QWidget* parent, const QJsonObject& disk) {
         "\nThey are not used by another disk. Continue only if you do not need their data.",
         QMessageBox::Cancel | QMessageBox::Yes, QMessageBox::Cancel) == QMessageBox::Yes;
 }
+// An optical drive is a "rom" device: the inventory gives it the generic reason of a partition.
+static QString excludedText(const QJsonObject& disk) {
+    if (installerMedium(disk)) return "Installer media — " + diskText(disk);
+    const auto reason = disk["type"].toString() == "rom" ? QString("Optical drive.") : disk["reason"].toString();
+    return "Excluded — " + diskText(disk) + (reason.isEmpty() ? QString{} : " · " + reason);
+}
 // Devices that cannot hold Anima OS, listed behind a collapsed toggle.
 static QWidget* excludedDrives(const QJsonArray& disks, QWidget* parent) {
     auto* content = new QWidget(parent); auto* list = new QVBoxLayout(content);
@@ -34,8 +41,7 @@ static QWidget* excludedDrives(const QJsonArray& disks, QWidget* parent) {
     for (const auto& value : disks) {
         const auto disk = value.toObject(); const auto type = disk["type"].toString();
         if (disk["eligible"].toBool() || (type != "disk" && type != "rom")) continue;
-        const auto reason = disk["reason"].toString();
-        auto* label = description("Excluded — " + diskText(disk) + (reason.isEmpty() ? QString{} : " · " + reason), content);
+        auto* label = description(excludedText(disk), content);
         label->setObjectName("animaMuted"); list->addWidget(label); ++count;
     }
     auto* group = disclosure(QString("Drives not shown (%1)").arg(count), content, parent);
@@ -45,7 +51,8 @@ static QWidget* excludedDrives(const QJsonArray& disks, QWidget* parent) {
 void Setup::storage() {
     QFile file("/run/anima-installer-disks.json");
     if (file.open(QIODevice::ReadOnly)) disks = QJsonDocument::fromJson(file.readAll()).array();
-    layout->addWidget(description("Choose an installation disk and any additional data drives.", page));
+    const auto eligible = std::count_if(disks.begin(), disks.end(), [](const auto& value) { return value.toObject()["eligible"].toBool(); });
+    layout->addWidget(description(eligible == 1 ? "Choose the disk to install Anima OS on." : "Choose an installation disk and any additional data drives.", page));
     layout->addSpacing(12);
     layout->addWidget(description("Install Anima OS on",page));
     systemDisk = new QComboBox(page); systemDisk->setObjectName("animaSystemDisk");
