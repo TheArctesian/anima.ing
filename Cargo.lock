@@ -245,6 +245,7 @@ dependencies = [
  "clap_complete",
  "compose-rules",
  "crossterm",
+ "daemon-core",
  "futures-util",
  "getrandom 0.4.3",
  "graphql-parser",

@@ -91,6 +91,8 @@ zeroize = { workspace = true, features = ["serde"] }
 # The end-to-end suite (`tests/it/end_to_end/`) serves the real hub in the test, with its
 # test switches; never a dependency of the program.
 anima-hub = { path = "../hub", features = ["test-support"] }
+# H127 signs synthetic worker reports with the same device key format the Hub verifies.
+daemon-core = { path = "../daemon-core" }
 axum.workspace = true
 # The parser of `--input name=value` is property-tested: no refusal shows a value (LOG-007).
 proptest = "1.12"

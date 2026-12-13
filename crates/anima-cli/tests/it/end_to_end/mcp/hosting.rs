@@ -1,6 +1,7 @@
 //! H127 exercises fresh CLI and stdio MCP clients against the same loopback Hub.
-//! The Hub settlement test separately exercises signed worker reports and file release.
+//! Two disposable workers sign synthetic reports and never run the approved applications.
 mod approval;
+mod worker;
 
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -8,6 +9,7 @@ use std::sync::Arc;
 
 use super::{Desk, RealHub, Session, fleet, refused};
 use approval::Steps;
+use worker::Worker;
 
 const RECOVER: &str = "anima_application_applies";
 const WATCH: &str = "anima_hosting_watch";
@@ -36,26 +38,6 @@ async fn prepare(hub: &RealHub, token: &str, [first, second]: &[String; 2]) -> [
         assert!(request["jobId"].is_null());
     }
     items
-}
-
-// Only the terminal worker observation is synthetic. The browser approved both jobs.
-// Distinct health states make cross-device substitution visible even after restart.
-async fn observe(pool: &PgPool, receipt: &Value, health: &str) {
-    let result = json!({"outcome":"succeeded","cause":null,"seconds":1,"health":health,
-        "cleanup":{"isolation":"none","checkout":"none","secrets":"none","keychain":"none"}});
-    let done = sqlx::query(
-        "update jobs.jobs set state='done', ended_at=created_at,
-        state_changed_at=created_at, result=$1 where id::text=$2 and machine_id::text=$3
-        and parameters->>'application'=$4 and work_type='application_apply' and state='queued'",
-    )
-    .bind(result)
-    .bind(text(receipt, "jobId"))
-    .bind(text(receipt, "deviceId"))
-    .bind(text(receipt, "applicationId"))
-    .execute(pool)
-    .await
-    .unwrap();
-    assert_eq!(done.rows_affected(), 1);
 }
 
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
@@ -211,6 +193,8 @@ async fn h127_connected_recovery_follows_two_approved_installs_and_stops_on_revo
     let hub = RealHub::with_clock(pool.clone(), clock.clone()).await;
     let login = clock.login(&pool, &hub).await;
     let devices = fleet(&hub, &login).await;
+    let a = Worker::enrol(&hub, &login, &devices[0], clock.as_ref()).await;
+    let b = Worker::enrol(&hub, &login, &devices[1], clock.as_ref()).await;
     let (id, token) = clock.key(&hub, &login, "requester").await;
     let (_, sibling) = clock.key(&hub, &login, "sibling").await;
     let requests = prepare(&hub, &token, &devices).await;
@@ -224,8 +208,15 @@ async fn h127_connected_recovery_follows_two_approved_installs_and_stops_on_revo
     let second = clock.approve(&browser, &requests[1]).await;
     assert_ne!(first["applicationId"], second["applicationId"]);
     assert_ne!(first["jobId"], second["jobId"]);
-    observe(&pool, &first, "healthy").await;
-    observe(&pool, &second, "unhealthy").await;
+    a.settle(&b, &first, "healthy").await;
+    b.settle(&a, &second, "unhealthy").await;
+    let counts: (i64, i64) = sqlx::query_as(
+        "select (select count(*) from jobs.jobs), (select count(*) from jobs.application_files)",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(counts, (2, 0));
 
     let desk = Desk::on(hub.anima());
     desk.save_permissions(&hub.origin, &json!({"read":"allow"}));
