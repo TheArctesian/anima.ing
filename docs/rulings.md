@@ -9210,3 +9210,22 @@ applications service. A node that keeps the pairing of an earlier hub without it
 administrator reviews it on the machine. The command stays for a node whose settings were removed. This ruling
 changes no rule of the desktop application, where a person still turns on Hosting with the administrator's approval (H32).
 
+## R-877 — A one-button export of every hosted hub (OFR-090)
+
+The operator decided on 2026-12-12 (America/Los_Angeles), first-hand, in the session that wrote the Terms of the
+account site. The question was how the Terms let a person take the data of a hosted hub out, for the EU Data Act
+(Regulation (EU) 2023/2854, Chapter VI): a clause that the operator serves by hand until the download of OFR-090
+exists, the same clause with that download built first, or no clause. They answered: "This should be all automated
+people can just press one button and get a full export".
+
+OFR-090 changes. The owner of each hosted hub, free or paid, gets a full export of the hub at any time, at no charge,
+with one button on the account page of the site. This includes a paid hub that sleeps for a failed payment, until
+the delete of day 30. The export stays available for at least 30 days after a contract ends to move. It must work
+before the Terms of the account site go live. OF18 changes with it.
+
+The same day, first-hand in the same session, the operator decided how the pool makes the export (private AC-D84).
+The question gave (A) the newest daily backup, for paid hubs only; (B) a copy of the whole root of the hub, made at the
+press of the button with the copy command of ROL-054, with the hub stopped while it runs; and (C) the steps of the
+daily backup, run at the press. They answered: "B, copy at the press". Thus the export uses no backup and no backup
+key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
+press. A copy is deleted 7 days after it is made, and a new press makes a new one.
