@@ -22,11 +22,11 @@
 +    form->addWidget(new QLabel("Variant",this)); form->addWidget(variants);
 +    form->addWidget(new QLabel("Test your keyboard",this)); form->addWidget(ui->LE_TestKeyboard);
 +    form->addStretch();
-+    for(auto* combo : findChildren<QComboBox*>()) combo->setMaximumWidth(1100);
-+    ui->LE_TestKeyboard->setMaximumWidth(1100);
++    for(auto* combo : findChildren<QComboBox*>()) combo->setMaximumWidth(720);
++    ui->LE_TestKeyboard->setMaximumWidth(720);
 --- a/src/modules/users/UsersPage.cpp
 +++ b/src/modules/users/UsersPage.cpp
-@@ -188,0 +189,10 @@
+@@ -188,0 +189,15 @@
 +    auto* hidden = new QWidget(this); hidden->setLayout(layout()); hidden->hide();
 +    auto* form = new QVBoxLayout(this); form->setContentsMargins(32,28,32,24); form->setSpacing(12);
 +    auto* heading = new QLabel("Owner account",this); heading->setObjectName("animaHeading"); form->addWidget(heading);
@@ -34,9 +34,33 @@
 +    form->addSpacing(12); form->addWidget(new QLabel("Username: admin",this));
 +    form->addWidget(new QLabel("Password — at least 12 characters",this)); form->addWidget(ui->textBoxUserPassword);
 +    form->addWidget(new QLabel("Confirm password",this)); form->addWidget(ui->textBoxUserVerifiedPassword);
++    ui->textBoxUserVerifiedPassword->setPlaceholderText("Repeat password");
++    auto* reveal = new QCheckBox("Show password",this); reveal->setObjectName("animaRevealPassword"); form->addWidget(reveal);
++    connect(reveal,&QCheckBox::toggled,this,[this](bool shown) {
++        for (auto* field : {ui->textBoxUserPassword, ui->textBoxUserVerifiedPassword}) field->setEchoMode(shown ? QLineEdit::Normal : QLineEdit::Password);
++    });
 +    form->addWidget(ui->labelUserPasswordError);
-+    ui->textBoxUserPassword->setMaximumWidth(1100); ui->textBoxUserVerifiedPassword->setMaximumWidth(1100);
++    ui->textBoxUserPassword->setMaximumWidth(720); ui->textBoxUserVerifiedPassword->setMaximumWidth(720);
 +    form->addStretch();
+@@ -273,0 +289,5 @@
++    if ( ui->textBoxUserPassword->text().isEmpty() )
++    {
++        ui->labelUserPasswordError->clear();
++        return;
++    }
+--- a/src/modules/users/Config.cpp
++++ b/src/modules/users/Config.cpp
+@@ -603 +603 @@
+-    if ( pw1 != pw2 )
++    if ( pw1 != pw2 && !pw2.isEmpty() )
+@@ -615 +615 @@
+-            return qMakePair( failureIsFatal ? PasswordValidity::Invalid : PasswordValidity::Weak, message );
++            return qMakePair( failureIsFatal || pw1 != pw2 ? PasswordValidity::Invalid : PasswordValidity::Weak, message );
+@@ -617,0 +618,4 @@
++    if ( pw1 != pw2 )
++    {
++        return qMakePair( PasswordValidity::Invalid, QString() );
++    }
 --- a/src/calamares/progresstree/ProgressTreeDelegate.cpp
 +++ b/src/calamares/progresstree/ProgressTreeDelegate.cpp
 @@ -21 +21 @@
@@ -45,9 +69,11 @@
 @@ -25 +25 @@
 -    return Calamares::defaultFontSize() + 4;
 +    return Calamares::defaultFontSize() + 1;
-@@ -62,0 +63 @@
+@@ -50,0 +51 @@
++    else if ( index.row() > index.data( Calamares::ViewManager::ProgressTreeItemCurrentIndex ).toInt() ) painter->setPen( QColor( "#A4A8B0" ) );
+@@ -62,0 +64 @@
 +        if (index.row() == index.data(Calamares::ViewManager::ProgressTreeItemCurrentIndex).toInt()) painter->fillRect(QRect(option.rect.left(),option.rect.top(),2,option.rect.height()),QColor("#88C0D0"));
-@@ -67 +68 @@
+@@ -67 +69 @@
 -            textRect, Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextSingleLine, index.data().toString(), &boundingBox );
 +            textRect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine, QString("%1   %2").arg(index.row()+1,2,10,QChar('0')).arg(index.data().toString()), &boundingBox );
 --- a/src/modules/users/UsersViewStep.cpp
@@ -62,9 +88,22 @@
 +    return QSize(24,28);
 --- a/src/libcalamaresui/ViewManager.cpp
 +++ b/src/libcalamaresui/ViewManager.cpp
-@@ -419 +419 @@
+@@ -36,0 +37 @@
++#include <QScrollArea>
+@@ -147 +148,9 @@
+-        m_stack->insertWidget( before, step->widget() );
++        QWidget* page = step->widget();
++        if ( !qobject_cast< ExecutionViewStep* >( step ) )
++        {
++            auto* scroll = new QScrollArea( m_stack );
++            scroll->setWidgetResizable( true ); scroll->setFrameShape( QFrame::NoFrame );
++            scroll->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff ); scroll->setFocusPolicy( Qt::NoFocus ); scroll->setWidget( page );
++            page = scroll;
++        }
++        m_stack->insertWidget( before, page );
+@@ -419 +428 @@
 -        UPDATE_BUTTON_PROPERTY( nextLabel, nextIsInstallationStep );
 +        UPDATE_BUTTON_PROPERTY( nextLabel, QString("Erase disks and install") );
-@@ -424 +424 @@
+@@ -424 +433 @@
 -        UPDATE_BUTTON_PROPERTY( nextLabel, tr( "&Next", "@button" ) );
 +        UPDATE_BUTTON_PROPERTY( nextLabel, tr( "&Continue", "@button" ) );

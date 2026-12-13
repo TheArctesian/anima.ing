@@ -10,12 +10,19 @@ import tempfile
 from unittest.mock import patch
 from screen import ScreenOff
 from terminal import AdminTerminal
-from PySide6.QtCore import QRect, Qt, QUrl
+from PySide6.QtCore import QBuffer, QIODevice, QRect, Qt, QUrl
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 URL = 'https://auth.example/device?user_code=ABCD-EFGH&state=' + '0123456789abcdef' * 8
+
+
+def grab_png(widget):
+    buffer = QBuffer()
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    widget.grab().save(buffer, 'PNG')
+    return bytes(buffer.data())
 
 
 def check_code(browser, output):
@@ -24,6 +31,13 @@ def check_code(browser, output):
     browser.link.setText(URL)
     browser.confirmation.setText('Confirm code: ABCD-EFGH')
     browser.show()
+    assert browser.alternative.text() == 'Use my phone instead'
+    assert not browser.confirmation.isVisible(), 'The web sign-in page does not show the confirm code'
+    QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
+    assert browser.confirmation.isVisible(), 'The code page shows the confirm code in the header'
+    assert browser.alternative.text() == 'Sign in here'
+    QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
+    assert not browser.confirmation.isVisible(), 'Returning to the web page hides the confirm code again'
     QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
     for width, height in ((1280, 800), (800, 1280), (640, 480)):
         browser.resize(width, height)
@@ -42,6 +56,16 @@ def check_code(browser, output):
         decoded = subprocess.check_output(['zbarimg', '--quiet', '--raw', str(qr)], text=True).strip()
         assert decoded == URL, 'The visible QR must encode the complete verification link'
         assert page.horizontalScrollBar().maximum() == 0
+    for scale in (1.25, 2):
+        # A larger panel scale wraps the title: the QR keeps its quiet zone clear of the code,
+        # and the code is shown whole.
+        browser.set_scale(scale)
+        QTest.qWait(150)
+        assert browser.qr.geometry().bottom() < browser.code.geometry().top(), f'The code covers the QR at scale {scale}'
+        assert browser.code.fontMetrics().horizontalAdvance(browser.code.text()) <= browser.code.contentsRect().width(), f'The code is cut at scale {scale}'
+        decoded = subprocess.check_output(['zbarimg', '--quiet', '--raw', '-'], input=grab_png(browser), text=False).decode().strip()
+        assert decoded == URL, f'The QR must decode at scale {scale}'
+    browser.set_scale(1)
     for label, expected in (('Copy code', 'ABCD-EFGH'), ('Copy link', URL)):
         button = next(widget for widget in browser.findChildren(QPushButton) if widget.text() == label)
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
@@ -98,6 +122,7 @@ def check_remote_chrome(browser):
                  if isinstance(widget, QWebEngineView) and widget.page().webChannel() is not None)
     bridge = local.page().webChannel().registeredObjects()['console']
     browser.confirmation.setText('Confirm code: ABCD-EFGH')
+    browser.confirmation.show()
     browser.origin.show_host(QUrl('https://identity-provider.example'))
     try:
         for window in (browser, terminal):
@@ -125,6 +150,7 @@ def check_remote_chrome(browser):
             window.hide()
     finally:
         browser.confirmation.clear()
+        browser.confirmation.hide()
         browser.origin.show_host(QUrl())
 
 

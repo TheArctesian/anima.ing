@@ -27,6 +27,8 @@ export async function checkNetwork({js,click,assert,until,shot}){
  await assert(`document.querySelectorAll('[data-action^="wifi-"]').length===3`,'Repeated access points consolidate to strongest network');
  await assert(`document.querySelector('main').textContent.includes('<img src=x onerror=alert(1)>')&&!document.querySelector('main img')`,'Network names remain inert text');await shot('network-available');
  await click('[data-action=wifi-0]');await assert(`!!document.querySelector('#wifi-form input[type=password]')`,'Secured network offers password input');
+ await click('#wifi-form [data-reveal-password]');await assert(`document.querySelector('#wifi-form [name=password]').type==='text'`,'Show password reveals the typed password');
+ await click('#wifi-form [data-reveal-password]');await assert(`document.querySelector('#wifi-form [name=password]').type==='password'`,'Clearing Show password hides it again');
  await js(`document.querySelector('#wifi-form input').value='synthetic-wifi';document.querySelector('#wifi-form').requestSubmit()`);await until('fixture.pending===0');
  await assert(`fixture.connections.at(-1)?.bssid==='00:11:22:33:44:01'&&fixture.connections.at(-1)?.password==='synthetic-wifi'`,'Connect sends chosen strongest access point and entered password');
  await click('[data-action=wifi-1]');await assert(`!!document.querySelector('#wifi-form')&&!document.querySelector('#wifi-form input[type=password]')`,'Open network does not ask for a password');

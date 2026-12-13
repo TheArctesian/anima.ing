@@ -44,7 +44,9 @@
 @@ -172 +160 @@
 -    if ( /* About-Calamares Button enabled */ true )
 +    if ( /* Available in package documentation */ false )
-@@ -218,0 +207,6 @@
+@@ -206,0 +197 @@
++    sideLayout->setContentsMargins( 0, 0, 1, 0 );
+@@ -218,0 +208,6 @@
 +    navigation->setObjectName("animaFooter");
 +    auto* preview = new QLabel("Anima OS", navigation); preview->setObjectName("animaMuted");
 +    bottomLayout->addWidget(preview);

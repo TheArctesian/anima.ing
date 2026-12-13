@@ -5,8 +5,25 @@ import subprocess
 import libcalamares
 
 
+# The native installer names each phase for its log; the installer window shows plain words.
+STEPS = {
+    'Validated selected disks': 'Checking the selected disks',
+    'Partitioning selected system disk': 'Preparing the system disk',
+    'Creating selected filesystems': 'Formatting the selected disks',
+    'Writing private owner settings': 'Saving the owner account',
+    'Preparing selected data volume': 'Preparing the data drives',
+    'Installing verified local system closure': 'Copying Anima OS to the disk. This is the longest step.',
+    'Retaining local connection settings': 'Saving the network settings',
+}
+status = 'Installing Anima OS'
+
+
 def pretty_name():
     return 'Installing Anima.ing'
+
+
+def pretty_status_message():
+    return status
 
 
 def run():
@@ -91,6 +108,8 @@ def run_native(request, diagnostics):
             if event.get('state') == 'failed':
                 failure = event.get('error', failure)
             progress = event.get('progress')
+            global status
+            status = STEPS.get(event.get('phase'), status)
             if isinstance(progress, (int, float)) and 0 <= progress <= 1:
                 libcalamares.job.setprogress(progress)
             succeeded = event.get('state') == 'succeeded' or succeeded

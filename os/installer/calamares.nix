@@ -11,6 +11,9 @@ let
     cp ${./calamares/show.qml} $out/share/calamares/branding/anima/show.qml
     cp ${./calamares/branding.desc} $out/share/calamares/branding/anima/branding.desc
     cp ${./calamares/stylesheet.qss} $out/share/calamares/branding/anima/stylesheet.qss
+    substituteInPlace $out/share/calamares/branding/anima/stylesheet.qss \
+      --replace-fail @chevronIcon@ ${../branding/chevron-down.svg} \
+      --replace-fail @checkIcon@ ${../branding/check.svg}
     cp ${../branding/welcome.png} $out/share/calamares/branding/anima/welcome.png
     cp ${../branding/hero.png} $out/share/calamares/branding/anima/hero.png
     cp ${../branding/back.svg} $out/share/calamares/branding/anima/back.svg

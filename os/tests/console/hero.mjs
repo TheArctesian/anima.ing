@@ -1,5 +1,7 @@
 export async function checkHero({js,assert,cmd,shot,until}){
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+ await js(`fixture.emptyBefore=document.querySelector('#unlock-form button').getBoundingClientRect().top;document.querySelector('[name=password]').value='';document.querySelector('#unlock-form').requestSubmit()`);
+ await assert(`document.querySelector('#unlock-feedback').textContent==='Enter the owner password.'&&!document.querySelector('.overlay').hidden&&fixture.pending===0&&document.querySelector('#unlock-form button').getBoundingClientRect().top===fixture.emptyBefore`,'An empty unlock asks for the owner password in place without moving the form');
  for(const motion of ['no-preference','reduce']){
   await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:motion}]});
   await js(`document.querySelector('[name=password]').value='synthetic';document.querySelector('#unlock-form').requestSubmit()`);

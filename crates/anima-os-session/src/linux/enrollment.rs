@@ -77,7 +77,8 @@ async fn enroll(code: &str, hub: &str) -> Result<Value> {
             "--",
             "env",
             "ANIMA_DAEMON_HOME=/var/lib/anima-daemon",
-            "anima-daemon",
+            // `runuser` sets its own `PATH`, which does not hold the programs of the system profile.
+            "/run/current-system/sw/bin/anima-daemon",
             "enrol",
             "-",
             "--hub",

@@ -1,5 +1,6 @@
 #include "Network.h"
 #include <QLabel>
+#include <QFrame>
 #include <QVBoxLayout>
 #include <QPushButton>
 #include <QScrollArea>
@@ -8,6 +9,8 @@
 #include <QTimer>
 
 QLabel* description(const QString& text, QWidget* parent);
+// The console token for a connection that is up (status-up-text).
+const QString statusUp = "color: #A3BE8C;";
 QStringList networkFields(const QString& line) {
     QStringList result; QString word; bool escape = false;
     for (const auto c : line) {
@@ -44,30 +47,44 @@ NetworkPage::NetworkPage() {
     connect(timer, &QTimer::timeout, this, &NetworkPage::watchDevices);
     timer->start(); watchDevices();
 }
+// The Ethernet and Wi-Fi cards follow the console Network page: a raised title row, status on the right.
+static const char* const cardStyle =
+    "QWidget#animaNetworkRow { border-bottom: 1px solid #2C3036; }"
+    "QLabel#animaNetworkSection { font-weight: 500; }"
+    "QFrame#animaNetworkCard { background: #23262B; border: 1px solid #2C3036; border-radius: 6px; }"
+    "QWidget#animaNetworkCardHeader { background: transparent; }"
+    "QWidget#animaNetworkCardBody { background: #1B1D21; border-top: 1px solid #2C3036;"
+    " border-bottom-left-radius: 5px; border-bottom-right-radius: 5px; }";
+static QFrame* networkCard(const QString& title, QWidget* status, QWidget* parent) {
+    auto* card = new QFrame(parent); card->setObjectName("animaNetworkCard");
+    auto* stack = new QVBoxLayout(card); stack->setContentsMargins(1,1,1,1); stack->setSpacing(0);
+    auto* header = new QWidget(card); header->setObjectName("animaNetworkCardHeader");
+    auto* row = new QHBoxLayout(header); row->setContentsMargins(16,16,16,16); row->setSpacing(12);
+    auto* name = description(title, header); name->setObjectName("animaNetworkSection");
+    row->addWidget(name,1); status->setParent(header); row->addWidget(status);
+    stack->addWidget(header);
+    return card;
+}
 void NetworkPage::buildPage() {
-    setObjectName("animaNetwork");
-    setStyleSheet("QWidget#animaNetworkRow { border-bottom: 1px solid #2C3036; }"
-                  "QLabel#animaNetworkSection { font-weight: 500; }"
-                  "QPushButton#animaAdvanced { background: transparent; border: none; text-align: left; padding-left: 0; }"
-                  "QPushButton#animaAdvanced:focus { border: 1px solid #88C0D0; }");
+    setObjectName("animaNetwork"); setStyleSheet(cardStyle);
     auto* box = new QVBoxLayout(this); box->setContentsMargins(32,28,32,24); box->setSpacing(16);
     auto* title = description("Network", this); title->setObjectName("animaHeading"); box->addWidget(title);
     box->addWidget(description("Connect to a network, or continue offline.", this));
-    auto* wired = new QWidget(this); wired->setObjectName("animaNetworkRow");
-    auto* wiredBox = new QVBoxLayout(wired); wiredBox->setContentsMargins(0,12,0,16); wiredBox->setSpacing(4);
-    auto* wiredTitle = description("Ethernet", wired); wiredTitle->setObjectName("animaNetworkSection"); wiredBox->addWidget(wiredTitle);
-    ethernet = description("Checking connection…", wired); ethernet->setObjectName("animaMuted"); wiredBox->addWidget(ethernet); box->addWidget(wired);
-    auto* heading = new QHBoxLayout; auto* wifi = description("Wi-Fi", this); wifi->setObjectName("animaNetworkSection");
-    heading->addWidget(wifi); heading->addStretch(); refresh = new QPushButton("Refresh", this);
-    refresh->setAccessibleName("Refresh Wi-Fi networks"); refresh->setVisible(false); heading->addWidget(refresh); box->addLayout(heading);
-    message = description("Checking Wi-Fi…", this); message->setObjectName("animaMuted"); box->addWidget(message);
-    enableWifi = new QPushButton("Turn on Wi-Fi", this); enableWifi->hide();
-    box->addWidget(enableWifi,0,Qt::AlignLeft);
+    ethernet = description("Checking connection…", this); ethernet->setObjectName("animaMuted");
+    ethernet->setAlignment(Qt::AlignRight | Qt::AlignVCenter); box->addWidget(networkCard("Ethernet", ethernet, this));
+    refresh = new QPushButton("Refresh", this); refresh->setAccessibleName("Refresh Wi-Fi networks"); refresh->setVisible(false);
+    auto* wifi = networkCard("Wi-Fi", refresh, this);
+    auto* body = new QWidget(wifi); body->setObjectName("animaNetworkCardBody");
+    auto* content = new QVBoxLayout(body); content->setContentsMargins(16,12,16,16); content->setSpacing(12);
+    message = description("Checking Wi-Fi…", body); message->setObjectName("animaMuted"); content->addWidget(message);
+    enableWifi = new QPushButton("Turn on Wi-Fi", body); enableWifi->hide();
+    content->addWidget(enableWifi,0,Qt::AlignLeft);
     connect(enableWifi,&QPushButton::clicked,this,&NetworkPage::turnOnWifi);
-    networks = new QScrollArea(this); networks->setWidgetResizable(true); networks->setFrameShape(QFrame::NoFrame);
+    networks = new QScrollArea(body); networks->setWidgetResizable(true); networks->setFrameShape(QFrame::NoFrame);
     networks->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); networks->setMinimumHeight(120);
-    auto* content = new QWidget; rows = new QVBoxLayout(content); rows->setContentsMargins(0,0,0,0); rows->setSpacing(0);
-    rows->setAlignment(Qt::AlignTop); networks->setWidget(content); networks->hide(); box->addWidget(networks,1);
+    auto* list = new QWidget; rows = new QVBoxLayout(list); rows->setContentsMargins(0,0,0,0); rows->setSpacing(0);
+    rows->setAlignment(Qt::AlignTop); networks->setWidget(list); networks->hide(); content->addWidget(networks,1);
+    wifi->layout()->addWidget(body); box->addWidget(wifi);
     auto* advanced = new QPushButton("Advanced settings…", this); advanced->setObjectName("animaAdvanced");
     advanced->setToolTip("Hidden networks, enterprise Wi-Fi and static addresses");
     auto* advancedBox = new QHBoxLayout; advancedBox->addWidget(advanced); advancedBox->addStretch(); box->addLayout(advancedBox);
@@ -83,7 +100,7 @@ void NetworkPage::readDevices(int code) {
     const auto output = QString::fromUtf8(devices->readAllStandardOutput()); devices->readAllStandardError();
     if (code != 0) {
         wifiAvailable = false; radioEnabled = false; scanned = false; ++generation;
-        ethernet->setText("Connection status unavailable"); refresh->hide(); enableWifi->hide();
+        ethernet->setText("Connection status unavailable"); ethernet->setStyleSheet({}); refresh->hide(); enableWifi->hide();
         showMessage("Couldn't check Wi-Fi. Retrying…"); return;
     }
     QStringList wired; QStringList wifiDevices;
@@ -96,13 +113,14 @@ void NetworkPage::readDevices(int code) {
         }
     }
     ethernet->setText(wired.isEmpty() ? "No Ethernet adapter" : wired.join('\n'));
+    ethernet->setStyleSheet(wired.contains("Connected") ? statusUp : QString{});
     wifiDevices.sort();
     const auto signature = wifiDevices.join("\n");
     if (wifiSignature != signature) { ++generation; scanned = false; }
     wifiSignature = signature; wifiAvailable = !wifiDevices.isEmpty();
     if (!wifiAvailable) {
         scanned = false; radioEnabled = false; refresh->hide(); enableWifi->hide();
-        showMessage("Wi-Fi unavailable\nNo Wi-Fi adapter detected."); return;
+        showMessage("No Wi-Fi adapter detected."); return;
     }
     radio->start("nmcli", {"radio","wifi"});
 }

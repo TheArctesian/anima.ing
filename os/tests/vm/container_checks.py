@@ -100,9 +100,17 @@ def docker_log_snapshot(machine, limits):
 
 
 def enable_installed_hosting(machine):
-    """Prove first-run settings survive a refused service start and can be reused."""
+    """Prove a new node turns Hosting on at its first start, and that the administrator's command
+    writes settings that survive a refused service start and can be reused."""
     settings = '/persist/anima-applications/settings.json'
-    machine.command(f'test ! -e {settings} && ! systemctl is-active anima-applications.service')
+    machine.command(f'timeout 90 sh -c \'until test -s {settings} && test -S /run/anima-applications/control.sock; '
+                    f'do sleep 1; done\'', timeout=100)
+    machine.command(f"stat -c '%u:%a' {settings} | grep -qx 0:600")
+    machine.command('systemctl is-active anima-applications.service')
+    hosting_status(machine, "settings-saved", "active", True)
+    # A node whose settings were removed: the administrator's command turns Hosting on again.
+    machine.command('systemctl stop anima-applications.service')
+    machine.command(f'rm {settings}')
     hosting_status(machine, "not-configured", "inactive", False)
     machine.command(f'! anima-enable-hosting && test ! -e {settings}')
     overrides = '/run/systemd/system/anima-applications.service.d'
