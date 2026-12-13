@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/TheArctesian/anima/link/androidnode"
 	"github.com/TheArctesian/anima/link/devicelink"
 	"github.com/TheArctesian/anima/link/identity"
 	"github.com/TheArctesian/anima/link/invites"
@@ -106,7 +107,7 @@ func start(state, listen string) (started, error) {
 		return renewed.Save(dir)
 	}}
 	if runtime.GOOS == "android" {
-		devicelink.EnableAndroidNode(&config)
+		androidnode.Enable(&config)
 	}
 	link, err := devicelink.Start(config)
 	if err != nil {

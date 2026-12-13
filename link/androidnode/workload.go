@@ -1,4 +1,4 @@
-package devicelink
+package androidnode
 
 import (
 	"bufio"

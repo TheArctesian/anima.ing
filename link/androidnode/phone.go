@@ -1,4 +1,5 @@
-package devicelink
+// Package androidnode connects Android workloads to the paired hub over the private link.
+package androidnode
 
 import (
 	"bufio"
@@ -8,6 +9,8 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"github.com/TheArctesian/anima/link/devicelink"
 )
 
 // nodePort exists only in the authenticated device link. No Android socket is bound.
@@ -16,8 +19,8 @@ const nodePort = 47101
 // AndroidControlPort is reserved for the paired hub operator. It is never a TCP listener.
 const AndroidControlPort = 47103
 
-// EnableAndroidNode offers health and active workloads only over the private link.
-func EnableAndroidNode(config *Config) {
+// Enable offers health and active workloads only over the private link.
+func Enable(config *devicelink.Config) {
 	path := workloadPath(config.DaemonSocket)
 	config.PermitPort = func(port uint16) context.Context {
 		if port != nodePort && !((port == workloadPort || port == AndroidControlPort) && path != "") {

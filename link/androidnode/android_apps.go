@@ -1,4 +1,4 @@
-package main
+package androidnode
 
 import (
 	"context"
@@ -10,16 +10,15 @@ import (
 	"time"
 
 	"github.com/TheArctesian/anima/link/control"
-	"github.com/TheArctesian/anima/link/devicelink"
 	"github.com/TheArctesian/anima/link/devices"
 	"github.com/TheArctesian/anima/link/dial"
 	"github.com/TheArctesian/anima/link/tunnel"
 )
 
-// Keep deployment authority off the general-purpose dial socket.
-func dataPorts(open dial.Opener) dial.Opener {
+// DataPorts keeps deployment authority off the general-purpose dial socket.
+func DataPorts(open dial.Opener) dial.Opener {
 	return func(ctx context.Context, device netip.Addr, port uint16) (net.Conn, func(), error) {
-		if port == devicelink.AndroidControlPort {
+		if port == AndroidControlPort {
 			return nil, nil, dial.ErrRefused
 		}
 		return open(ctx, device, port)
@@ -42,7 +41,8 @@ type appState struct {
 	Paused        bool              `json:"paused"`
 }
 
-func androidApps(open dial.Opener, permitted *devices.Store) control.Verb {
+// Applications handles paired operator requests over the private control socket.
+func Applications(open dial.Opener, permitted *devices.Store) control.Verb {
 	return func(ctx context.Context, args json.RawMessage) (any, error) {
 		var cmd appCommand
 		if err := control.Arguments(args, &cmd); err != nil {
@@ -63,7 +63,7 @@ func androidApps(open dial.Opener, permitted *devices.Store) control.Verb {
 		}
 		ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 		defer cancel()
-		conn, release, err := open(ctx, address, devicelink.AndroidControlPort)
+		conn, release, err := open(ctx, address, AndroidControlPort)
 		if err != nil {
 			return nil, &control.Error{Code: "unavailable", Message: "Connect the phone and enable remote deployments"}
 		}

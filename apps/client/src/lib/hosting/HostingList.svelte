@@ -7,20 +7,18 @@
   import ContainerActionDialog from '$lib/containers/action/ContainerActionDialog.svelte';
   import InventorySummaryLink from '$lib/containers/summary/InventorySummaryLink.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
   import ApplicationPlacement from './ApplicationPlacement.svelte';
   import ApplicationEvidence from './source/ApplicationEvidence.svelte';
-  import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
-  import ComposeApply from './compose/ComposeApply.svelte';
+  import InventoryToolbar from './toolbar/InventoryToolbar.svelte';
+  import { placeGroups, update } from './list';
   import { installRows } from './installs/installs';
   import InstallRows from './installs/InstallRows.svelte';
   import AdoptedProject from './adopted/AdoptedProject.svelte';
   import { adoption } from './adopted/adopted';
   import HostingRowActions from './HostingRowActions.svelte';
   import RemoveApplication from './removal/RemoveApplication.svelte';
-  import HostingToolbar from './toolbar/HostingToolbar.svelte';
   import type { HostingStore } from './store.svelte';
   import ResourceUsage from './usage/ResourceUsage.svelte';
 
@@ -45,68 +43,27 @@
   }
 
   const groups = $derived(placeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
-  const all = $derived(placeGroups(store.places, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
-  /** HOST-034: the same list, with each container of each machine as its own row. */
-  const VIEWS = [
-    { value: 'applications' as View, label: 'Applications' },
-    { value: 'containers' as View, label: 'Containers' },
-  ];
-  const phones = $derived(store.android?.hosts ?? []);
-  const androidOnly = $derived(store.only?.androidNode || phones.some((host) => host.machine.id === store.machine)
-    || (phones.length > 0 && !store.places.length));
-  const mobile = $derived(store.view === 'applications' ? phones.flatMap((host) => host.rows) : []);
   function watchHost(host: AndroidHost) {
     return () => watchAndroidStatus(() => {
       if (store.status !== 'loading' && !store.android?.reading) void host.refreshStatus();
     });
   }
 
-  const options = $derived([
-    { value: 'all' as Show, label: 'All', count: all.length + mobile.length },
-    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(store.places, store.view) + (store.view === 'applications' ? phones.filter((host) => host.attention).length : 0) },
-    { value: 'not-managed' as Show, label: 'Not managed', count: all.filter((row) => row.managedApplicationId === null).length },
-  ]);
   $effect(() => () => { store.stopFollowing(); });
   const count = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
-  /** HOST-021: a row says Up to date only when the hub said so of each of its containers. */
-  function update(row: ApplicationRow): string {
-    if (row.newer === null) return '';
-    if (row.newer > 0) return 'Newer image';
-    if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
-    return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
-  }
 </script>
 
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void readInventory()} />
 {:else}
-  <HostingToolbar find={store.only === null ? 'Find on all machines' : androidOnly ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
-    machines={store.only === null ? [...store.places, ...phones.map((host) => host.machine)] : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
-    readAt={store.readAt} busy={store.status === 'loading' || store.usageReading || store.android?.changing} onrefresh={() => void readInventory()}>
-    {#snippet extra()}
-      {#if !androidOnly || store.view === 'containers'}
-        <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
-        {#if canReadUsage}
-          <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
-            busy={store.usageReading && !store.usageVisible} onclick={() => void store.toggleUsage(readInventory)}>Resource use</FormButton>
-        {/if}
-        <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
-      {/if}
-    {/snippet}
-    {#snippet action()}
-      {#if store.view === 'applications' && !androidOnly}
-        <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
-      {/if}
-    {/snippet}
-  </HostingToolbar>
-  {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
+  <InventoryToolbar {store} {canReadUsage} {readInventory} />
   <div style:container-type="inline-size">
     <table bind:this={inventoryTable} tabindex="-1">
       <caption>The applications and the containers of each machine</caption>
       <thead>
         <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
       </thead>
-      {#each phones as host (host.machine.id)}
+      {#each store.android?.hosts ?? [] as host (host.machine.id)}
         {@const rows = host.filtered(store.search)}
         {#if (!store.machine || store.machine === host.machine.id) && store.view === 'applications' && store.show !== 'not-managed' && (store.show === 'all' || host.attention) && (!store.search.trim() || rows.length)}
           <tbody {@attach watchHost(host)}>
@@ -215,12 +172,6 @@
 {/if}
 
 <style>
-  .note {
-    margin: var(--space-2) 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
   table {
     inline-size: 100%;
     table-layout: fixed;

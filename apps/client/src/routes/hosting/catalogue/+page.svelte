@@ -8,9 +8,9 @@
   import { hostingApi } from '$lib/hosting/api';
   import { HostingStore } from '$lib/hosting/store.svelte';
   import { isAndroid } from '$lib/platform/mobile';
-  import RemoteApplications from '$lib/hosting/RemoteApplications.svelte';
+  import RemoteApplications from '$lib/hosting/remote/RemoteApplications.svelte';
   import { remoteApps } from '$lib/hosting/remote/api';
-  import AndroidApplications from '$lib/hosting/AndroidApplications.svelte';
+  import AndroidApplications from '$lib/hosting/remote/AndroidApplications.svelte';
   import { useHub } from '$lib/hub/context';
 
   // The catalogue that ships with the hub (tasks H38, H39 and H55): its rows say on which machines each program runs, and its

@@ -6,12 +6,13 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/TheArctesian/anima/link/androidnode"
 	"github.com/TheArctesian/anima/link/devicelink"
 )
 
 func TestAndroidService(t *testing.T) {
 	var config devicelink.Config
-	devicelink.EnableAndroidNode(&config)
+	androidnode.Enable(&config)
 	if config.PermitPort(47101) == nil || config.PermitPort(22) != nil {
 		t.Fatal("unexpected port grant")
 	}

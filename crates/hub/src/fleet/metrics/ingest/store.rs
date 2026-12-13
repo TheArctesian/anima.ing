@@ -290,19 +290,4 @@ pub(super) async fn mark_stale(
     Ok(marked.rows_affected() > 0)
 }
 
-/// Of `devices`, those with no fresh daemon: no token, no batch yet, or marked stale (MET-018).
-pub(super) async fn without_fresh_daemon(
-    db: &PgPool,
-    devices: &[DeviceId],
-) -> Result<Vec<DeviceId>, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT d FROM unnest($1::uuid[]) AS d WHERE NOT EXISTS ( \
-            SELECT 1 FROM metrics.daemons a WHERE a.device_id = d \
-            AND a.last_batch_at IS NOT NULL AND a.stale_at IS NULL)",
-    )
-    .bind(devices)
-    .fetch_all(db)
-    .await
-}
-
 pub(in crate::fleet::metrics) mod follow;

@@ -16,7 +16,7 @@
   import { isAndroid } from '$lib/platform/mobile';
   import { AndroidInventory } from '$lib/hosting/remote/inventory.svelte';
   import { remoteApps } from '$lib/hosting/remote/api';
-  import AndroidApplications from '$lib/hosting/AndroidApplications.svelte';
+  import AndroidApplications from '$lib/hosting/remote/AndroidApplications.svelte';
   import { useHub } from '$lib/hub/context';
 
   // Applications (HSE-002): the one list of applications and containers of all machines (task H42, stage 1, read only).

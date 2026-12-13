@@ -39,6 +39,7 @@ pub use remote::{
 };
 pub use rules::FieldError;
 pub use screen_sharing::{SCREEN_SHARING_PORT, ScreenSharingSetup, SetupState};
+pub(super) use store::stale_reporters;
 pub use work::{DeviceWork, WorkStates, WorkUnreadable};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

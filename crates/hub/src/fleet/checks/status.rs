@@ -145,7 +145,7 @@ pub(super) async fn with_reporters(
         }
     }
     if !phones.is_empty() {
-        let stale = crate::fleet::metrics::stale_reporters(db, &phones).await?;
+        let stale = crate::fleet::devices::stale_reporters(db, &phones).await?;
         for id in phones {
             if !stale.contains(&id) {
                 shown.insert(id, Status::Up);

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { watchAndroidStatus } from './remote/watch';
-  import { runningApps, canStart } from './remote/running';
+  import { watchAndroidStatus } from './watch';
+  import { runningApps, canStart } from './running';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LinkDevice } from '$lib/link/api';
-  import type { remoteApps } from './remote/api';
+  import type { remoteApps } from './api';
 
   type Api = Pick<ReturnType<typeof remoteApps>, 'devices' | 'command'>;
   let { api, catalogue = false }: { api: Api; catalogue?: boolean } = $props();

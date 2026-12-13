@@ -42,8 +42,6 @@
   import PhoneAccount from './phone/PhoneAccount.svelte';
   import PhoneHub from './phone/PhoneHub.svelte';
   import PhoneLeave from './phone/PhoneLeave.svelte';
-  import AndroidWorkloads from './phone/AndroidWorkloads.svelte';
-  import { isAndroid } from '$lib/platform/mobile';
   import PhoneRunner from './phone/PhoneRunner.svelte';
   import './phone/settings.css';
 
@@ -188,10 +186,7 @@
   {#if runnerReport}
     <div class="panel" hidden={active !== SECTIONS.runner.id}>
       <SettingsSection {...SECTIONS.runner}>
-        {#if active === SECTIONS.runner.id && isAndroid(navigator)}
-          <AndroidWorkloads origin={hub.address.origin} />
-        {/if}
-        <PhoneRunner />
+        <PhoneRunner origin={active === SECTIONS.runner.id ? hub.address.origin : undefined} />
       </SettingsSection>
     </div>
   {/if}

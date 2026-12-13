@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"time"
 
+	"github.com/TheArctesian/anima/link/androidnode"
 	"github.com/TheArctesian/anima/link/control"
 	"github.com/TheArctesian/anima/link/devices"
 	"github.com/TheArctesian/anima/link/hublink"
@@ -52,7 +53,7 @@ type permitRequest struct {
 
 func hubVerbs(link *hublink.Link, permitted *devices.Store) map[string]control.Verb {
 	return map[string]control.Verb{
-		"android.apps": androidApps(link.Open, permitted),
+		"android.apps": androidnode.Applications(link.Open, permitted),
 		"status": func(context.Context, json.RawMessage) (any, error) {
 			return hubStatus{Role: "hub", Relay: link.Relay().Name(), Devices: permitted.Count()}, nil
 		},

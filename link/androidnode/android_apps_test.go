@@ -1,4 +1,4 @@
-package main
+package androidnode
 
 import (
 	"bytes"
@@ -9,17 +9,16 @@ import (
 	"testing"
 
 	"github.com/TheArctesian/anima/link/control"
-	"github.com/TheArctesian/anima/link/devicelink"
 	"github.com/TheArctesian/anima/link/dial"
 )
 
 func TestAndroidOperatorOnly(t *testing.T) {
-	_, _, err := dataPorts(nil)(context.Background(), netip.Addr{}, devicelink.AndroidControlPort)
+	_, _, err := DataPorts(nil)(context.Background(), netip.Addr{}, AndroidControlPort)
 	if !errors.Is(err, dial.ErrRefused) {
 		t.Fatal("deployment port reachable through the general socket")
 	}
 	for _, args := range []string{`{"action":"remove-caddy"}`, `{"action":"deploy-caddy","args":"shell"}`, `{"action":"deploy-custom"}`} {
-		_, err := androidApps(nil, nil)(context.Background(), []byte(args))
+		_, err := Applications(nil, nil)(context.Background(), []byte(args))
 		var failure *control.Error
 		if !errors.As(err, &failure) || failure.Code != control.CodeBadRequest {
 			t.Fatal("unexpected command admitted")
