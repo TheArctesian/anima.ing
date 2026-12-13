@@ -26,11 +26,13 @@ Enroll the Android node and open Settings → Runner capabilities → Start Alpi
 | `/v1/linux/lines` | `busybox wc -l` | Number of newline characters |
 | `/v1/linux/sort` | `busybox sort` | Lines sorted in the C locale |
 
-The service runs one job at a time. The input and output limits are each 65,536 bytes. A compressed result can exceed that limit. Expect 413 for excessive size, 404 for other commands, 502 for a failed process, 503 for an unavailable worker and 504 for a job that exceeds the 2.5-second wait budget. The worker checks for cancellation during the wait. Stop releases the private socket and removes the guest files. Android can terminate the service. It does not restart at boot.
+Alpine mode runs up to six jobs concurrently through the shared Android request pool. Each request launches its own PRoot process. Jobs share the packaged BusyBox executable and loader. Each job gets a separate working directory, temporary files and streams. The runner removes that directory when the job finishes, including after errors and cancellation. Stop drains the handlers before removing the shared files. This separation prevents file collisions. All processes still share the Android app UID.
+
+The service declines excess requests with HTTP 503 instead of queuing them. The input and output limits are each 65,536 bytes. A compressed result can exceed that limit. Expect 413 for excessive size, 404 for other commands, 502 for a failed process, 503 for an unavailable worker and 504 for a job that exceeds the 2.5-second wait budget. The worker checks for cancellation during the wait. Stop releases the private socket and removes the guest files. Android can terminate the service. It does not restart at boot.
 
 ## Device test
 
-With the same environment, run `ANIMA_PROOT=1 ./gradlew :tauri-plugin-runner:connectedDebugAndroidTest` from the generated Android project on a connected ARM64 device. The Alpine test checks availability, line counting, sorting, a binary gzip round trip, output limits, rejected operations, cleanup and restart. Use the instrumentation argument `linux=required` to fail if PRoot was omitted. Use `linux=disabled` to verify a stock build rejects Linux starts.
+With the same environment, run `ANIMA_PROOT=1 ./gradlew :tauri-plugin-runner:connectedDebugAndroidTest` from the generated Android project on a connected ARM64 device. The Alpine tests check concurrent batches of mixed operations, isolation of an oversized result, availability, line counting, sorting, a binary gzip round trip, output limits, rejected operations, cleanup and restart. Use the instrumentation argument `linux=required` to fail if PRoot was omitted. Use `linux=disabled` to verify a stock build rejects Linux starts.
 
 ## Catalogue installations (M6-5)
 

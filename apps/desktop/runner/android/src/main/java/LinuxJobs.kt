@@ -6,6 +6,7 @@ import android.os.SystemClock
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 // PRoot shares the Android app UID. Only trusted APK assets may execute.
@@ -29,7 +30,7 @@ internal class LinuxJobs(context: Context) : Closeable {
     init {
         check(available(context))
         // WorkloadService serializes owners of this directory across restarts.
-        work.deleteRecursively()
+        check(work.deleteRecursively())
         try {
             for (path in listOf("bin/busybox", "lib/ld-musl-aarch64.so.1")) {
                 val file = File(root, path)
@@ -54,20 +55,24 @@ internal class LinuxJobs(context: Context) : Closeable {
             'S' -> listOf("sort")
             else -> return 404 to null
         }
-        val input = File(work, "stdin")
-        val output = File(work, "stdout")
+        // RequestPool bounds the number of children. Only the packaged binaries are shared.
+        val job = File(work, "job-" + UUID.randomUUID())
+        if (!job.mkdir()) return 503 to null
+        val input = File(job, "stdin")
+        val output = File(job, "stdout")
         try {
             input.writeBytes(data)
             val builder = ProcessBuilder(listOf("$lib/libproot.so", "--kill-on-exit",
                 "-r", root.path, "-w", "/", "/bin/busybox") + args)
-                .directory(work).redirectInput(input).redirectOutput(output)
+                .directory(job).redirectInput(input).redirectOutput(output)
                 .redirectError(File("/dev/null"))
             builder.environment().apply {
                 clear()
                 put("PROOT_LOADER", "$lib/libproot-loader.so")
-                put("PROOT_TMP_DIR", work.path)
+                put("PROOT_TMP_DIR", job.path)
                 put("LC_ALL", "C")
             }
+            if (paused()) return 503 to null
             val deadline = SystemClock.elapsedRealtime() + 2500
             val process = builder.start()
             try {
@@ -89,8 +94,7 @@ internal class LinuxJobs(context: Context) : Closeable {
         } catch (_: IOException) {
             return 503 to null
         } finally {
-            input.delete()
-            output.delete()
+            job.deleteRecursively()
         }
     }
 }

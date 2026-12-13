@@ -113,9 +113,7 @@ internal class Workloads(private val context: Context, private val name: String,
         val (status, result) = when {
             op == 'M' && name == "remote" && length == 0 -> manage(key, ended, constrained)
             paused() -> 503 to null
-            linux != null && key.isEmpty() -> synchronized(linux) {
-                if (paused()) 503 to null else linux.run(op, payload, paused)
-            }
+            linux != null && key.isEmpty() -> linux.run(op, payload, paused)
             else -> dispatch(op, key, payload, paused)
         }
         val out = DataOutputStream(socket.outputStream)

@@ -307,6 +307,55 @@ class WorkloadTest {
         command("remove-caddy")
     }
 
+    @Test fun concurrentAlpineJobs() {
+        if (!LinuxJobs.available(context)) return
+        command("linux")
+        await("running")
+        val work = File(context.cacheDir, "linux-jobs")
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(REQUEST_LIMIT)
+        val start = java.util.concurrent.CyclicBarrier(REQUEST_LIMIT)
+        var peak = 0
+        try {
+            repeat(5) { round ->
+                val jobs = List(REQUEST_LIMIT) { index ->
+                    pool.submit {
+                        val tag = "$round-$index"
+                        val lines = 2000 + index * 100 + round
+                        val text = "z$tag\na$tag\n".repeat(lines).toByteArray()
+                        start.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        when {
+                            round == 0 && index == 0 ->
+                                request('Z', "", kotlin.random.Random(31).nextBytes(MAX_BYTES), 413)
+                            index % 3 == 0 -> {
+                                val gzip = request('Z', "", text, 200)
+                                java.util.zip.GZIPInputStream(gzip.inputStream()).use {
+                                    check(it.readBytes().contentEquals(text))
+                                }
+                            }
+                            index % 3 == 1 -> check(request('L', "", text, 200).decodeToString().trim() == (2 * lines).toString())
+                            else -> {
+                                val expected = "a$tag\n".repeat(lines) + "z$tag\n".repeat(lines)
+                                check(request('S', "", text, 200).decodeToString() == expected)
+                            }
+                        }
+                    }
+                }
+                while (jobs.any { !it.isDone }) {
+                    peak = maxOf(peak, work.list()!!.count { it.startsWith("job-") })
+                    Thread.sleep(2)
+                }
+                jobs.forEach { it.get() }
+                check(work.list()?.toList() == listOf("root"))
+            }
+            check(peak in 2..REQUEST_LIMIT) { "Expected overlapping Alpine jobs, saw $peak" }
+        } finally {
+            pool.shutdownNow()
+        }
+        command("stop")
+        await("stopped")
+        check(!work.exists())
+    }
+
     @Test fun alpineJobs() {
         val mode = InstrumentationRegistry.getArguments().getString("linux")
         if (mode == "disabled" || (mode != "required" && !LinuxJobs.available(context))) {
@@ -330,8 +379,7 @@ class WorkloadTest {
         request('S', "args", text, 404)
         request('H', "", text, 404)
         request('X', "", text, 404)
-        check(!File(context.cacheDir, "linux-jobs/stdin").exists())
-        check(!File(context.cacheDir, "linux-jobs/stdout").exists())
+        check(File(context.cacheDir, "linux-jobs").list()?.toList() == listOf("root"))
         command("stop")
         await("stopped")
         check(!File(context.cacheDir, "linux-jobs").exists())
