@@ -97,6 +97,12 @@ one account total. Keep the existing account rules for grace and automatic billi
 pilot model reserves neither grace nor automatic increases. No pilot, paid overflow or change to
 account settings is approved by this review.
 
+The operator limited new managed compute to internal evaluation (2026-12-13). Model a customer
+ceiling separately from Anima's exposure to excess supplier costs. Uncertain cleanup blocks new
+allocations. For the first customer-account review, select an existing enrolled machine and account
+explicitly. The owner pays the provider directly. This review adds no provisioning or deletion rights
+and leaves existing customer workflows unchanged.
+
 ## 4. The plans and their resources
 
 - **OFR-001.** The hosted offering must have these plans: Free hosted, Solo, Solo Plus, Team and Enterprise. Self-host is free and is not a hosted plan.
