@@ -9,6 +9,8 @@ let app: ReturnType<typeof mount> | undefined;
 afterEach(async () => {
   if (app !== undefined) await unmount(app);
   app = undefined;
+  sessionStorage.removeItem('anima.hosting.compact');
+  sessionStorage.removeItem('anima.hosting.models-folded');
   document.body.replaceChildren();
 });
 
@@ -77,4 +79,19 @@ it('H129: Hugging Face shows the face with hands without repeating its accessibl
     expect(document.querySelector('nav')?.textContent?.split('🤗')).toHaveLength(2);
     toggle(name);
   }
+});
+
+it('H129: a new page in the same window keeps compact mode and the Models preference', async () => {
+  open('/hosting', 2);
+  toggle('Model sections');
+  toggle('Collapse Hosting sidebar');
+  if (app !== undefined) await unmount(app);
+  open('/hosting/routes', 2);
+  expect(links()).toHaveLength(8);
+  toggle('Expand Hosting sidebar');
+  expect(links()).toHaveLength(6);
+  if (app !== undefined) await unmount(app);
+  open('/hosting/library', 2);
+  expect(links()).toHaveLength(8);
+  expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/library');
 });

@@ -4,8 +4,28 @@
   import { HOSTING_SECTIONS, type HostingSection } from './sections';
 
   const { current, online }: { current: HostingSection; online: number | null } = $props();
-  let compact = $state(false);
-  let expanded = $state(true);
+  // The shell recreates the page on navigation. Save just the two display choices per window.
+  function preferred(key: string): boolean {
+    try {
+      return sessionStorage.getItem(key) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  const rail = 'anima.hosting.compact';
+  const folded = 'anima.hosting.models-folded';
+  let compact = $state(preferred(rail));
+  let expanded = $state(!preferred(folded));
+
+  $effect(() => {
+    try {
+      sessionStorage.setItem(rail, compact ? '1' : '0');
+      sessionStorage.setItem(folded, expanded ? '0' : '1');
+    } catch {
+      // Storage may be unavailable. The controls still work on the current page.
+    }
+  });
   const label = $derived(compact ? 'Expand Hosting sidebar' : 'Collapse Hosting sidebar');
   const selected = $props.id();
   const models = '/hosting/models';
