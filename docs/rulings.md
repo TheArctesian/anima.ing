@@ -9198,3 +9198,17 @@ The operator approved exact K1, K2 and K3 changes for disposable H87 implementat
 ## R-875 — Supervised starts at personal enrollment (M2-16)
 
 On 2026-12-12 the operator chose supervised remote Code by default for new personal devices, with an opt-out at enrollment. This changes the initial choice of TH33. Only a new private Anima-Workspaces folder is offered. The operator included sharing the new workspace's conversations with that choice. Personal folders, older conversations and excluded folders remain outside that grant. Keep existing settings on upgrade. A missing or unreadable policy still grants nothing. The protected Linux installation and signed Mac requirements still apply.
+
+## R-NEW-oneexport — A one-button export of every hosted hub (OFR-090)
+
+The operator decided on 2026-12-12 (America/Los_Angeles), first-hand, in the session that wrote the Terms of the
+account site. The question was how the Terms let a person take the data of a hosted hub out, for the EU Data Act
+(Regulation (EU) 2023/2854, Chapter VI): a clause that the operator serves by hand until the download of OFR-090
+exists, the same clause with that download built first, or no clause. They answered: "This should be all automated
+people can just press one button and get a full export".
+
+OFR-090 changes. The owner of each hosted hub, free or paid, gets a full export of the hub at any time, at no charge,
+with one button on the account page of the site. This includes a paid hub that sleeps for a failed payment, until
+the delete of day 30. The export stays available for at least 30 days after a contract ends to move. It must work
+before the Terms of the account site go live. OF18 changes with it. How the pool makes the export is open (private
+AC-D81).
