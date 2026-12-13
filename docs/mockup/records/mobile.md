@@ -14,3 +14,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `31a4faa6a` (2026-12-12, M6-6), by source. Runner capabilities lists both active recipes in the existing status row. The foreground session has one stop control.
 - Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. Runner capabilities allows Alpine jobs before or after remote deployment and shows their independent stop action.
 - Compared: `a79b30b07` (2026-12-13, M6-6), by source. The Remote deployments description includes permission to start and stop Alpine jobs.
+- Compared: `d56ea33d3` (2026-12-13, M6-6), by source. Remote deployments now discloses execution of Alpine pipelines and access to their results.

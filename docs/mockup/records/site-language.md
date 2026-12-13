@@ -14,3 +14,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `31a4faa6a` (2026-12-12, M6-6), by source. The phone runner uses existing status and button styles. Shared settings layout and typography are unchanged.
 - Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. The mixed workload controls reuse existing settings labels and buttons. Shared styles are unchanged.
 - Compared: `a79b30b07` (2026-12-13, M6-6), by source. The remote permission uses the existing settings text and buttons. Shared typography and layout are unchanged.
+- Compared: `d56ea33d3` (2026-12-13, M6-6), by source. The phone permission description uses the same controls, typography and spacing.

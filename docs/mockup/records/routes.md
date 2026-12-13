@@ -31,3 +31,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `31a4faa6a` (2026-12-12, M6-6), by source. The change is confined to the phone workload settings. Private application sockets add no route controls.
 - Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. The new phone setting uses existing private endpoints. No route control changes.
 - Compared: `a79b30b07` (2026-12-13, M6-6), by source. The phone permission text changed. The existing private job routes have no new public route settings.
+- Compared: `d56ea33d3` (2026-12-13, M6-6), by source. Pipeline submissions use the existing paired control socket. Public route settings are unchanged.

@@ -158,3 +158,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. The local application status includes Alpine jobs when enabled. Frame 27 now explains that both servers can run alongside Alpine.
 - Compared: `a79b30b07` (2026-12-13, M6-6), by source. Frames 28 and 29 show the Alpine jobs control in Catalogue and Applications. Enabled is separate from the installed application count.
 - Compared: `b82a84859` (2026-12-13, M6-6), by source and live Samsung GUI. Frames 28 and 29 reflect phone-side changes in Catalogue, Applications and machine detail. All 3 includes Alpine jobs alongside two installed servers.
+- Compared: `d56ea33d3` (2026-12-13, M6-6), by source and client component test. Frames 28 and 29 show the Catalogue guidance and the Applications pipeline editor, output and history.
