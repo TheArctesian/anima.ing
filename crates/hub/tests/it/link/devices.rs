@@ -157,7 +157,7 @@ async fn m6_pipeline_guard_and_audit(pool: PgPool) {
             "VALIDATION"
         );
     }
-    assert!(link.changes().is_empty());
+    assert_eq!(link.changes(), [] as [serde_json::Value; 0]);
     data(&hub, &token, JOBS, args.clone()).await;
     args["action"] = json!("cancel-job");
     args["job"]["steps"] = json!([]);
