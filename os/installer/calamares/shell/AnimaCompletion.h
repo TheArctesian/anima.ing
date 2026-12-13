@@ -33,7 +33,8 @@ public:
     explicit AnimaCompletion(QWidget* parent) : QWidget(parent) {
         auto* row=new QHBoxLayout(this); row->setContentsMargins(0,0,0,0); row->setSpacing(12);
         status=new QLabel(this); status->setWordWrap(true); status->setMaximumWidth(320); row->addWidget(status);
-        shutdown=new QPushButton(QIcon("@powerIcon@"),"Shut down",this);
+        // Shut down is the primary action: the USB drive comes out before the computer starts again.
+        shutdown=new QPushButton(QIcon("@powerIcon@"),"Shut down",this); shutdown->setObjectName("animaShutDown"); shutdown->setDefault(true);
         restart=new QPushButton(QIcon("@restartIcon@"),"Restart",this); restart->setObjectName("animaRestart");
         row->addWidget(shutdown); row->addWidget(restart);
         deadline.setSingleShot(true);
@@ -51,6 +52,7 @@ public:
             if (code!=0 || state!=QProcess::NormalExit) failed();
         });
     }
+    void focusPrimary() { shutdown->setFocus(); }
 };
 
 inline void addCompletionActions(QWidget* navigation,QBoxLayout* layout,Calamares::ViewManager* views) {
@@ -61,6 +63,7 @@ inline void addCompletionActions(QWidget* navigation,QBoxLayout* layout,Calamare
         auto* step=views->currentStep();
         const bool complete=step && step->widget() && step->widget()->property("animaCompletion").toBool();
         power->setVisible(complete);
+        if (complete) power->focusPrimary();
         back->setVisible(!complete && views->backAndNextVisible());
         next->setVisible(!complete && views->backAndNextVisible());
     };

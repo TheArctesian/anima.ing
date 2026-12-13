@@ -14,7 +14,7 @@ QComboBox:focus { padding-right: 31px; }
 QLineEdit:focus { border: 2px solid #88C0D0; padding: 5px; }
 QCheckBox::indicator:focus { border: 2px solid #88C0D0; width: 16px; height: 16px; }
 QPushButton:disabled { color: #747B86; }
-QPushButton#view-button-next:enabled, QPushButton#animaRestart:enabled { background: #88C0D0; color: #16181B; }
+QPushButton#view-button-next:enabled, QPushButton#animaShutDown:enabled { background: #88C0D0; color: #16181B; }
 QLineEdit { color: #FFFFFF; background: #16181B; border: 1px solid #6B737E; border-radius: 4px; padding: 6px; }
 QAbstractItemView { color: #E6E7E9; background: #1B1D21; selection-background-color: #30434B; selection-color: white; border: none; }
 QCheckBox { spacing: 10px; padding: 6px 0; }
@@ -22,8 +22,8 @@ QCheckBox::indicator { width: 18px; height: 18px; border: 1px solid #747B86; bor
 QCheckBox::indicator:checked { background: #88C0D0; border-color: #88C0D0; image: url(@checkIcon@); }
 QScrollArea, QGroupBox { border: none; }
 QTabWidget::pane { border: none; }
-QProgressBar { border: 1px solid #3B4048; border-radius: 3px; text-align: center; color: white; }
-QProgressBar::chunk { background: #5E81AC; }
+QProgressBar { background: #23262B; border: 1px solid #2C3036; border-radius: 3px; min-height: 6px; max-height: 6px; }
+QProgressBar::chunk { background: #88C0D0; border-radius: 2px; }
 QToolTip { color: white; background: #23262B; border: 1px solid #88C0D0; }
 QWidget#animaHeader { border-bottom: 1px solid #2C3036; }
 QLabel#animaMuted { color: #A4A8B0; }
@@ -38,7 +38,8 @@ QDialog#animaSettings, QDialog#animaNetworkDialog { border: 1px solid #41464E; b
 QLabel#animaDialogHeading { font-size: 22px; font-weight: 300; }
 
 QPushButton#view-button-back, QPushButton#view-button-next { min-width: 80px; padding: 6px 16px; }
-QPushButton#view-button-next:focus, QPushButton#animaRestart:focus { border: 2px solid #E6E7E9; padding: 5px 15px; }
+QPushButton#view-button-next:focus { border: 2px solid #E6E7E9; padding: 5px 15px; }
+QPushButton#animaShutDown:focus { border: 2px solid #E6E7E9; padding: 5px 11px; }
 QPushButton#view-button-next[animaErase="true"]:enabled { background: #C0656E; border-color: #C0656E; color: #16181B; }
 QPushButton#view-button-next[animaErase="true"]:focus { border: 2px solid #E6E7E9; padding: 5px 15px; }
 QPushButton#view-button-back { background: transparent; border-color: transparent; color: #A4A8B0; }

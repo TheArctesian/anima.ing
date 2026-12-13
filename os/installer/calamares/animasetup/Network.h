@@ -25,6 +25,8 @@ public:
 private:
     QLabel* ethernet;
     QLabel* message;
+    QLabel* wifiStatus;
+    QWidget* wifiBody;
     QPushButton* refresh;
     QPushButton* enableWifi;
     QScrollArea* networks;
@@ -55,4 +57,5 @@ private:
     void connectionFinished(int code);
     void clearNetworks();
     void showMessage(const QString& text);
+    void showWifiAdapter(bool present);
 };

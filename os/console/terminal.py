@@ -37,7 +37,7 @@ class AdminTerminal(QWidget):
     def __init__(self):
         super().__init__()
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint)
-        self.setWindowTitle('Anima · node administration')
+        self.setWindowTitle('Anima · computer administration')
         self.setStyleSheet('QWidget{background:#1B1D21;color:#E6E7E9;font:14px "IBM Plex Sans";}QPushButton{padding:8px 14px;border:1px solid #353941;border-radius:6px;}QPushButton:hover,QPushButton:focus{border-color:#88C0D0;}')
         layout = QVBoxLayout(self)
         header = QHBoxLayout()
