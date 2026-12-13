@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (396)
+## 4. Checks that only the operator can do (397)
 
 | Check | What |
 | --- | --- |
@@ -548,6 +548,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) |
 | HT-372 | The custom social preview of a repository as the image of its project (PL4) |
 | HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
+| HT-NEW-magworker | Local Magnitude worker (C3-MAG) |
 | HT-370 | The model address on one computer (L1-11) |
 | HT-382 | A real certificate for a route through DNS-01 at Cloudflare (HOST-038) |
 | HT-373 | A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221) |

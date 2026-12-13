@@ -357,6 +357,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-363 | The section Hardware profiles below the Catalogue in Hosting (AOS-051) | See the entry | Open |
 | HT-358 | GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21) | See the entry | Open |
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) | See the entry | Open |
+| HT-NEW-magworker | The local Magnitude worker in the daemon example (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -11226,6 +11227,20 @@ a project whose repository has a folder on the computer:
    Expected: no prompt, no token, no content of a sign-in and no content of `daemon.json` in any of them.
 
 Result: Open.
+
+## HT-NEW-magworker — Local Magnitude worker (C3-MAG)
+
+State: Open.
+
+The scripted tests cannot check a CUDA driver or a real model. Follow the
+[local check](research/compute/magnitude-pilot.md) on a Linux x64 machine with one CUDA GPU.
+
+1. Run the example with the archive and one model. Expect the fixed probe to pass and the
+   worker to stop. Check that `nvidia-smi` no longer lists its process.
+2. Repeat with the example question on standard input. Expect the correct answer in the
+   JSON and no prompt or answer in the diagnostics.
+3. Repeat with a GPU budget of 1 GiB and an allowance of 1023 MiB. Expect a refusal before
+   a model load. Check that the worker exits and that the model files are still in place.
 
 ## HT-370 — The model address on one computer (L1-11)
 
