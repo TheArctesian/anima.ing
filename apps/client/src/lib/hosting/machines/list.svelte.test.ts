@@ -5,7 +5,7 @@ import { container } from '$lib/containers/containers.fixture';
 import scenario from '../../../../../../crates/anima-cli/tests/it/hosting/readiness.json';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { fakeCopies, type FakeCopies } from '$lib/model-copies/tests/copies.fixture';
-import { fakeHosting, type FakeHosting } from '../hosting.fixture';
+import { fakeHosting, MACHINES, type FakeHosting } from '../hosting.fixture';
 import MachineList from './MachineList.svelte';
 import { MachineStore } from './store.svelte';
 
@@ -107,6 +107,42 @@ it('HSE-021: the toolbar counts the machines that need you, finds a machine by n
   expect(words(0)[0]).toBe('mini');
 });
 
+
+it('H66: a pasted machine ID selects its row even if a name contains the ID', async () => {
+  const id = '0190a000-0000-7000-8002-000000000181';
+  const fleet = MACHINES.map((machine) => {
+    if (machine.id === 'm-pop') return { ...machine, name: 'Nas', id };
+    if (machine.id === 'm-mini') return { ...machine, name: id };
+    return machine;
+  });
+  calls.machines = () => Promise.resolve({ ok: true, value: fleet });
+  const store = await open();
+  store.sort.value = 'processor';
+  store.search = 'nas';
+  flushSync();
+  expect([...document.querySelectorAll('tbody code')].map((node) => node.textContent)).toEqual([id, 'm-nas']);
+  store.search = '0000';
+  flushSync();
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+  expect(words(0)[0]).toBe(id);
+  store.search = `  ${id.toUpperCase()}  `;
+  flushSync();
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(1);
+  expect(cells(0)[0]?.querySelector('a')?.getAttribute('href')).toMatch(`/hosting/machines/${id}`);
+  store.show = 'needs-you';
+  flushSync();
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(0);
+});
+
+it('H66: a missing device ID cannot match an unrelated machine name', async () => {
+  const missing = '0190a000-0000-7000-8002-000000000181';
+  const fleet = MACHINES.map((machine) => ({ ...machine, name: machine.id === 'm-nas' ? missing : `host-${missing}` }));
+  calls.machines = () => Promise.resolve({ ok: true, value: fleet });
+  const store = await open();
+  store.search = missing;
+  flushSync();
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(0);
+});
 
 it('H68 counts online devices, Docker reads and recent Compose advertisements independently', async () => {
   calls.machines = () => Promise.resolve({ ok: true, value: scenario.machines.map(({ device }) => ({

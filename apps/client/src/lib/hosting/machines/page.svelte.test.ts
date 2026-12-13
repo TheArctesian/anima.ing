@@ -93,6 +93,7 @@ it('HSE-018: the header has the name, the status words of the Devices page, the 
   await open();
   const head = document.querySelector('header.head');
   expect(head?.querySelector('h2')?.textContent).toBe('pop-os');
+  expect(head?.querySelector('code')?.textContent).toBe('m-pop');
   expect(head?.textContent).toContain('Up');
   expect(head?.textContent).toContain('Latest reading 30 s ago');
   expect(head?.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-04T09:59:30Z');
