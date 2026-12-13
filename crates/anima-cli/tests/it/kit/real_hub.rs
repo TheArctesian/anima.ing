@@ -50,13 +50,18 @@ impl Drop for RealHub {
 }
 
 /// A throwaway key (SEC-004); never a real key.
-fn vault_key() -> NamedTempFile {
+pub fn vault_key() -> NamedTempFile {
     let mut file = NamedTempFile::new().expect("a key file");
     writeln!(file, "{}", STANDARD.encode([7_u8; 32])).expect("the key written");
     file
 }
 
-async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> Dependencies {
+async fn dependencies(
+    pool: &PgPool,
+    vault: Vault,
+    sources: Option<Reach>,
+    clock: Arc<dyn Clock>,
+) -> Dependencies {
     let mut env = BTreeMap::new();
     let networks = (
         "ANIMA_PERMITTED_NETWORKS".to_owned(),
@@ -64,7 +69,6 @@ async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> De
     );
     env.insert(networks.0, networks.1);
     let config = Arc::new(config::from_env(&env).expect("the configuration"));
-    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
     let now = clock.now();
     let password = Password::new(PASSWORD.to_owned());
     access::set_operator(pool, USERNAME, password, now)
@@ -121,7 +125,11 @@ async fn dependencies(pool: &PgPool, vault: Vault, sources: Option<Reach>) -> De
 
 impl RealHub {
     pub async fn start(pool: PgPool) -> Self {
-        Self::serve(pool, None).await
+        Self::serve(pool, None, Arc::new(SystemClock)).await
+    }
+
+    pub async fn with_clock(pool: PgPool, clock: Arc<dyn Clock>) -> Self {
+        Self::serve(pool, None, clock).await
     }
 
     pub async fn with_github(pool: PgPool) -> (Self, Stub) {
@@ -136,13 +144,16 @@ impl RealHub {
         reach.attempts = Attempts::new(every, INSTALLED_PAGE_WAIT);
         reach.transport =
             Transport::to_stub(stub.base.clone(), loopback).expect("the stub transport");
-        (Self::serve(pool, Some(reach)).await, stub)
+        (
+            Self::serve(pool, Some(reach), Arc::new(SystemClock)).await,
+            stub,
+        )
     }
 
-    async fn serve(pool: PgPool, sources: Option<Reach>) -> Self {
+    async fn serve(pool: PgPool, sources: Option<Reach>, clock: Arc<dyn Clock>) -> Self {
         let vault_key = vault_key();
         let vault = Vault::from_key_file(vault_key.path()).expect("the vault");
-        let mut dependencies = dependencies(&pool, vault, sources).await;
+        let mut dependencies = dependencies(&pool, vault, sources, clock).await;
         let clock = dependencies.clock.clone();
         let listen_on: SocketAddr = "127.0.0.1:0".parse().expect("an address");
         let listening = listen::listen(listen_on, None, clock.clone())
