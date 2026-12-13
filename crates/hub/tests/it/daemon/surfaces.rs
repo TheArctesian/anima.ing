@@ -114,3 +114,57 @@ async fn int_003_an_api_key_may_not_enrol_or_revoke_a_daemon(pool: PgPool) {
         assert_eq!(error(&answer).1, "FORBIDDEN", "{answer}");
     }
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn h130_version_read_needs_a_fleet_reader_and_exposes_stale_evidence(pool: PgPool) {
+    use super::{batches::cpu_batch, harness};
+    let now = harness::pushing_now(&pool).await;
+    let hub = Daemons::at(&pool, now).await;
+    let token = hub.token_for(PVE_01).await;
+    let mut batch = cpu_batch(PVE_01, now, 5.0);
+    batch["daemonVersion"] = json!("1.2.3-rc.1");
+    assert_eq!(
+        hub.push(&token, &batch).await.0,
+        axum::http::StatusCode::NO_CONTENT
+    );
+
+    let query =
+        "query($id: ID!) { device(id: $id) { id metricsSource metricsStale daemonVersion } }";
+    let vars = json!({"id": PVE_01});
+    for bearer in [None, Some(token.as_str())] {
+        let denied = hub.graphql(bearer, query, vars.clone()).await;
+        assert_eq!(error(&denied).1, "UNAUTHENTICATED");
+        assert!(denied["data"]["device"].is_null());
+    }
+    let key = harness::api_key(&hub, "READ", now).await;
+    for bearer in [&key, &hub.operator] {
+        let response = hub.graphql(Some(bearer), query, vars.clone()).await;
+        assert_eq!(
+            response["data"]["device"],
+            json!({
+                "id": PVE_01, "metricsSource": "DAEMON", "metricsStale": false,
+                "daemonVersion": "1.2.3-rc.1"
+            }),
+            "{response}"
+        );
+    }
+    hub.clock.advance(chrono::TimeDelta::seconds(31));
+    let watch = anima_hub::fleet::metrics::spawn_stale_watch(
+        pool.clone(),
+        anima_hub::fleet::events::Bus::new(16),
+        hub.clock.clone(),
+    );
+    for _ in 0..100 {
+        if !harness::metrics_events(&pool, "warning").await.is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    watch.abort();
+    let late = hub.graphql(Some(&key), query, vars).await;
+    assert_eq!(late["data"]["device"]["metricsStale"], true);
+    assert_eq!(late["data"]["device"]["daemonVersion"], "1.2.3-rc.1");
+}

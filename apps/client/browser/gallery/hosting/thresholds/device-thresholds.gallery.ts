@@ -92,6 +92,8 @@ test('H125 reads exact machine threshold evidence after opening the panel', asyn
       case 'ContainerStorage':
         await route.fulfill({ json: { data: { containerStorage: { images: [], volumes: [], usage: [] } } } });
         break;
+      case 'HostingDaemonVersion':
+        return route.fulfill({ json: { data: { device: null } } });
       case 'HostingMachineTools':
         await route.fulfill({ json: { data: { capabilities: [] } } });
         break;

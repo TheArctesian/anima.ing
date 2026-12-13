@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-hostingnav | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
 | HT-392 | An install that runs is a row of its machine group: Waiting, Pulling, Starting or Failed with its log (HSE-025, task H58) | A hub, a machine with Docker and the daemon, and the desktop or web client of a build with task H58 | Open |
@@ -11958,7 +11959,7 @@ HT-408. Leave the test Hub's public routing address unset.
 Result: Open.
 ## HT-414 — Follow Hosting readiness to the right machine owner (H69)
 
-Status: Open. Related: H69 of [the Hosting plan](plans/hosted-applications-plan.md).
+Status: Open. Related: H69 and H130 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly, a disposable Hub and a designated test machine.
 
@@ -11971,6 +11972,13 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 3. For a machine with a work switch disabled locally, check that the owner
    step points to the machine. Refresh readiness after an owner-approved
    test change and compare the fresh observations across the three surfaces.
+4. For H130, compare **Daemon version at last check** with the exact device's
+   `anima hosting readiness DEVICE --json` and `anima_hosting_readiness`.
+   Use fixtures with a fresh version, a stale report and an SSH metrics source.
+   Refresh with the keyboard. Only the fresh daemon report should show its version.
+   With an older Hub that lacks the version field, confirm that the Docker and
+   Compose observations still appear.
+
 ## HT-415 — Trace one machine's workloads in Anima Nightly (H70)
 
 Status: Open. Related: H70 of [the Hosting plan](plans/hosted-applications-plan.md).
@@ -12179,3 +12187,22 @@ test workers, test applications and a separately approved test zone.
    applications retain their expected state and data.
 
 Result: Open.
+
+### HT-NEW-hostingnav — Hosting navigation and Applications in Anima Nightly
+
+Status: Open. Related to H129 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a Nightly build with H129 and a disposable Hub. Browser tests cannot check the
+native window, the desktop sidebar or platform rendering of the Hugging Face icon.
+
+1. Open Hosting from the global sidebar. Collapse the Hosting sidebar and open
+   each destination with the keyboard. The global sidebar stays in place.
+   Expand Hosting. Open Models, then Library and Hugging Face. Each page has
+   its own selection. Back returns to the previous page.
+2. Check light and dark appearances. Narrow the window. The Hugging Face icon
+   shows a face with hands. The selected section, online count, application
+   controls and keyboard focus remain legible.
+3. On a disposable Hub with an unsupported inventory read, expand the single
+   update notice. Check that the details identify only the affected reads.
+   Retry. Other errors remain separate and healthy machines remain usable.
+   Do not deploy an application or modify any route.
