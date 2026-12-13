@@ -156,3 +156,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3e73f59d5` (2026-12-12, M6-6), by source. Frame 29 keeps its paired service rows. Pending or unconfirmed changes use the group status line. Ten Caddy stops from machine detail each produced one audit entry. Machine health stays independent of permission.
 - Compared: `31a4faa6a` (2026-12-12, M6-6), by source. Frame 29 shows both applications running on one machine. Each row stops its own service. Frame 27 allows the second installation.
 - Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. The local application status includes Alpine jobs when enabled. Frame 27 now explains that both servers can run alongside Alpine.
+- Compared: `a79b30b07` (2026-12-13, M6-6), by source. Frames 28 and 29 show the Alpine jobs control in Catalogue and Applications. Enabled is separate from the installed application count.
