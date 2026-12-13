@@ -112,8 +112,7 @@ async fn rediscover(hub: &RealHub, token: &str, session: &mut Session, expected:
 }
 
 async fn recover(
-    hub: &RealHub,
-    token: &str,
+    (hub, token): (&RealHub, &str),
     session: &mut Session,
     receipt: &Value,
     device: &str,
@@ -129,8 +128,13 @@ async fn recover(
     cli.json()["rows"].clone()
 }
 
-async fn check(hub: &RealHub, token: &str, session: &mut Session, receipt: &Value, health: &str) {
-    let rows = recover(hub, token, session, receipt, text(receipt, "deviceId")).await;
+async fn check(
+    (hub, token): (&RealHub, &str),
+    session: &mut Session,
+    receipt: &Value,
+    health: &str,
+) {
+    let rows = recover((hub, token), session, receipt, text(receipt, "deviceId")).await;
     assert_eq!(rows.as_array().unwrap().len(), 1);
     let row = &rows[0];
     for (field, key) in [
@@ -182,7 +186,7 @@ async fn revoked(hub: &RealHub, token: &str, session: &mut Session, receipt: &Va
     ] {
         let cli = hub.anima().with("ANIMA_TOKEN", token).run(command).await;
         assert_eq!(cli.code, 4);
-        assert!(cli.stdout.is_empty());
+        assert_eq!(cli.stdout, "");
         let error: Value = serde_json::from_str(&cli.stderr).unwrap();
         assert_eq!(error["error"]["code"], "UNAUTHENTICATED");
         let mcp = session.call(tool, input).await;
@@ -233,15 +237,14 @@ async fn h127_connected_recovery_follows_two_approved_installs_and_stops_on_revo
         (&first, "healthy", &devices[1]),
         (&second, "unhealthy", &devices[0]),
     ] {
-        check(&hub, &token, &mut session, receipt, health).await;
+        check((&hub, &token), &mut session, receipt, health).await;
         assert_eq!(
-            recover(&hub, &token, &mut session, receipt, other).await,
+            recover((&hub, &token), &mut session, receipt, other).await,
             json!([])
         );
         assert_eq!(
             recover(
-                &hub,
-                &sibling,
+                (&hub, &sibling),
                 &mut foreign,
                 receipt,
                 text(receipt, "deviceId")
