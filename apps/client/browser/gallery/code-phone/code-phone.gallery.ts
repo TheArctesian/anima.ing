@@ -121,7 +121,7 @@ for (const theme of THEMES) {
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
 async function showHub(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'New thread' }).click();
+  await page.goto(`${HUB_ORIGIN}/code?new`);
   await page.getByRole('button', { name: 'Choose project' }).click();
   await page.getByText('Run on the hub', { exact: true }).click();
   await expect(page.getByText('Ready · 2 of 2 slots free')).toBeVisible();
