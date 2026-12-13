@@ -90,3 +90,47 @@ async fn th231_restore_in_a_new_slot_keeps_uncommitted_work_without_the_home() {
     fs::write(&lease.archive, "damaged").expect("corrupt");
     assert!(lease.restore(command(&new)).await.is_err());
 }
+
+#[tokio::test]
+async fn th231_exceeding_either_bound_keeps_the_previous_archive_and_removes_staging() {
+    let base = tempfile::tempdir().expect("root");
+    let store = folder(base.path(), "store");
+    let workspace = folder(base.path(), "work");
+    let lease = Lease::acquire(&store, key()).expect("lock");
+    fs::write(&lease.archive, "previous").expect("existing archive");
+    let mut command = Command::new(TAR);
+    command.current_dir(&workspace);
+    let error = lease
+        .save_bounded(command, 512, TRANSFER_TIME)
+        .await
+        .expect_err("too large");
+    assert_eq!(error.kind(), io::ErrorKind::FileTooLarge);
+    let mut slow = Command::new("/bin/sh");
+    slow.args(["-c", "exec /bin/sleep 30"]).kill_on_drop(true);
+    let error = lease
+        .save_bounded(slow, MAX_BYTES, Duration::from_millis(100))
+        .await
+        .expect_err("timeout");
+    assert_eq!(error.kind(), io::ErrorKind::TimedOut);
+    assert_eq!(fs::read(&lease.archive).expect("kept"), b"previous");
+    assert_eq!(
+        fs::read_dir(&store).expect("store").count(),
+        2,
+        "archive and lock only"
+    );
+}
+
+#[tokio::test]
+async fn th231_oversized_restore_fails_before_starting_tar() {
+    let base = tempfile::tempdir().expect("root");
+    let lease = Lease::acquire(base.path(), key()).expect("lock");
+    File::create(&lease.archive)
+        .expect("archive")
+        .set_len(MAX_BYTES + 1)
+        .expect("sparse file");
+    let error = lease
+        .restore(Command::new("must-not-start"))
+        .await
+        .expect_err("too large");
+    assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+}

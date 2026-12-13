@@ -468,7 +468,9 @@ At each end, in this order:
    or restore and verified process exit, the run user archives the workspace, including ignored files and
    `.git`, without following symlinks. The home, sign-in and credential helper files stay outside the archive.
    Keep secrets out of the checkout itself. The supervisor replaces the previous archive atomically only
-   after a successful write. A save failure reports `workspace_failed`. An abrupt restart during the session
+   after a successful write. Both save and restore have 60 seconds each. The uncompressed archive is limited
+   to 512 MiB, including Git history and metadata, with sparse files counted at their full size. Exceeding
+   either limit stops the transfer and leaves the previous archive intact. A save failure reports `workspace_failed`. An abrupt restart during the session
    can lose changes since the last completed save. Disabling the store leaves previous archives on disk.
 3. A child as the run user deletes the home and the workspace. Then the supervisor checks that no process of that user
    is left and that the home and the workspace are gone, by their names. The check is by name, not by owner: the
