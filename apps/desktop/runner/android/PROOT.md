@@ -69,6 +69,8 @@ Inventory matches the enrolled Android reporter's link address to a single paire
 
 The Android app reports its process CPU time as a share of available processor capacity. It needs two samples to show a reading. On Android the CPU series covers the Anima process only. It excludes other apps and separate PRoot processes. The Devices and Machines meters label this App CPU. With no configured checks, a fresh authenticated Android report makes the device Up. Reports run while the app is visible. The hub marks a silent reporter stale after 30 seconds at the next sweep, which returns the device to Unknown. Maintenance and configured checks keep priority.
 
+While the hub tab is visible, Applications and machine detail refresh confirmed Android rows every five seconds. Catalogue checks the selected device after the first successful status read while the paired-device panel is open and no installation review is in progress. If the phone stops responding, the hub hides the controls until you refresh. The All filter counts the Alpine control row, while installed application totals include only the installed servers.
+
 When a start or stop receipt is missing or contradicts the request, Applications reads status once. It does not repeat the command. Check the displayed service and the audit log before retrying.
 
 For Alpine, choose Start Alpine jobs under the selected device in Catalogue, or Start on the Alpine jobs row in Applications or machine detail. Enabled means the worker accepts gzip, line count and sort requests on the existing private port. It does not mean a job is currently executing. Starting the worker requires no application installation. It does not change the installed application count. Older runners omit the Alpine controls.

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { AndroidHost } from './remote/inventory.svelte';
+  import { watchAndroidStatus } from './remote/watch';
   import { resolve } from '$app/paths';
   import ContainerPane from '$lib/containers/ContainerPane.svelte';
   import ContainerActionDialog from '$lib/containers/action/ContainerActionDialog.svelte';
@@ -51,7 +53,13 @@
   const phones = $derived(store.android?.hosts ?? []);
   const androidOnly = $derived(store.only?.androidNode || phones.some((host) => host.machine.id === store.machine)
     || (phones.length > 0 && !store.places.length));
-  const mobile = $derived(store.view === 'applications' ? phones.flatMap((host) => host.apps) : []);
+  const mobile = $derived(store.view === 'applications' ? phones.flatMap((host) => host.rows) : []);
+  function watchHost(host: AndroidHost) {
+    return () => watchAndroidStatus(() => {
+      if (store.status !== 'loading' && !store.android?.reading) void host.refreshStatus();
+    });
+  }
+
   const options = $derived([
     { value: 'all' as Show, label: 'All', count: all.length + mobile.length },
     { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(store.places, store.view) + (store.view === 'applications' ? phones.filter((host) => host.attention).length : 0) },
@@ -100,7 +108,7 @@
       {#each phones as host (host.machine.id)}
         {@const rows = host.filtered(store.search)}
         {#if (!store.machine || store.machine === host.machine.id) && store.view === 'applications' && store.show !== 'not-managed' && (store.show === 'all' || host.attention) && (!store.search.trim() || rows.length)}
-          <tbody>
+          <tbody {@attach watchHost(host)}>
             <tr class="group">
               <th scope="rowgroup" colspan="4">
                 {host.machine.name} · Android · PRoot {host.fingerprint}

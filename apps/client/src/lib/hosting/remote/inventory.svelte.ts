@@ -13,6 +13,8 @@ export class AndroidHost {
   get busy() { return this.pending !== ''; }
   fingerprint = $state('');
   #key = '';
+  #refreshing = false;
+  #revision = 0;
 
   constructor(readonly machine: Machine, private readonly api: Api) {}
 
@@ -22,8 +24,21 @@ export class AndroidHost {
     await this.run('status');
   }
 
+  async refreshStatus() {
+    if (!this.status || this.busy || this.#refreshing || this.message) return;
+    const revision = this.#revision;
+    this.#refreshing = true;
+    try {
+      const next = await this.#request('status');
+      if (revision === this.#revision) this.status = next;
+    } finally {
+      this.#refreshing = false;
+    }
+  }
+
   async run(action: string) {
     if (this.busy || !this.#key) return;
+    this.#revision++;
     this.pending = action;
     this.message = '';
     try {
@@ -64,13 +79,17 @@ export class AndroidHost {
     }));
   }
 
-  filtered(search: string) {
-    const query = search.trim().toLowerCase();
+  get rows() {
     const rows = this.apps;
     if (this.status?.alpineEnabled != null) {
       rows.push({ id: 'alpine', name: 'Alpine jobs', active: this.status.alpineEnabled });
     }
-    return rows.filter((app) => [app.name, this.machine.name, this.machine.id].some((text) => text.toLowerCase().includes(query)))
+    return rows;
+  }
+
+  filtered(search: string) {
+    const query = search.trim().toLowerCase();
+    return this.rows.filter((app) => [app.name, this.machine.name, this.machine.id].some((text) => text.toLowerCase().includes(query)))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 

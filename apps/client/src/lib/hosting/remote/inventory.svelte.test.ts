@@ -126,3 +126,39 @@ it('controls Alpine separately from installed apps and checks a lost stop receip
   expect(host.filtered('caddy')[0]?.active).toBe(true);
   expect(command.mock.calls.map((call) => call[1])).toEqual(['status', 'start-alpine', 'stop-alpine', 'status']);
 });
+
+it.each(['applications', 'machine'])('refreshes Alpine on %s without overwriting newer actions', async (view) => {
+  const calls = fakeHosting();
+  calls.machines = async () => ({ ok: true, value: [phone] });
+  const off = { ...running, running: ['caddy'], alpineEnabled: false };
+  const on = { ...off, alpineEnabled: true };
+  const pending = Promise.withResolvers<typeof on>();
+  const command = vi.fn().mockResolvedValueOnce(off).mockResolvedValueOnce(on)
+    .mockReturnValueOnce(pending.promise).mockResolvedValueOnce(off);
+  const android = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command });
+  const hosting = new HostingStore(calls, android);
+  if (view === 'machine') {
+    hosting.only = phone;
+    await android.load([phone]);
+  } else await hosting.load();
+  const host = android.hosts[0];
+  if (!host) throw new Error('Missing phone');
+  vi.useFakeTimers();
+  const app = mount(HostingList, { target: document.body, props: { store: hosting } });
+  try {
+    flushSync();
+    expect(document.querySelectorAll('tbody th[scope=row]')).toHaveLength(3);
+    expect(document.body.textContent).toMatch(/All\s*3/);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(host.status?.alpineEnabled).toBe(true);
+    await vi.advanceTimersByTimeAsync(10000);
+    await host.run('stop-alpine');
+    pending.resolve(on);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(host.status?.alpineEnabled).toBe(false);
+    expect(command.mock.calls.map((call) => call[1])).toEqual(['status', 'status', 'status', 'stop-alpine']);
+  } finally {
+    await unmount(app);
+    vi.useRealTimers();
+  }
+});

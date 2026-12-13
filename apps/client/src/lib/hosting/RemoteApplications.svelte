@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { watchAndroidStatus } from './remote/watch';
   import { runningApps, canStart } from './remote/running';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LinkDevice } from '$lib/link/api';
@@ -16,8 +18,29 @@
   const recipes = ['valkey', 'caddy'];
   const rows = $derived(recipes.filter((name) => (catalogue ? status?.bundled : status?.installed)?.includes(name)));
 
+  let open = $state(false);
+  let refreshing = false;
+  let revision = 0;
+
+  async function refreshStatus() {
+    if (!open || !status || busy || review || refreshing || !selected) return;
+    const request = revision;
+    refreshing = true;
+    try {
+      const next = await api.command(key, 'status').catch(() => undefined);
+      if (request !== revision || !open || review) return;
+      status = next;
+      if (!status) message = 'No confirmed result. Check remote permission and refresh the status before trying again.';
+    } finally {
+      refreshing = false;
+    }
+  }
+
+  onMount(() => watchAndroidStatus(() => { void refreshStatus(); }));
+
   async function load() {
     if (busy) return;
+    revision++;
     busy = true;
     key = review = message = '';
     status = undefined;
@@ -33,6 +56,7 @@
 
   async function run(action: string) {
     if (!selected || busy) return;
+    revision++;
     busy = true;
     review = message = '';
     try {
@@ -44,12 +68,12 @@
   }
 </script>
 
-<details ontoggle={(event) => { if (event.currentTarget.open) void load(); }}>
+<details ontoggle={(event) => { open = event.currentTarget.open; if (open) void load(); }}>
   <summary>Paired Android devices</summary>
   <p>On the phone, open Settings → Runner capabilities and start Remote deployments. Select its matching link fingerprint below.</p>
   {#if devices.length}
     <label>Paired device
-      <select disabled={busy} bind:value={key} onchange={() => { status = undefined; review = message = ''; }}>
+      <select disabled={busy} bind:value={key} onchange={() => { revision++; status = undefined; review = message = ''; }}>
         <option value="">Choose a device</option>
         {#each devices as device (device.key)}
           <option value={device.key}>{device.name} · {device.fingerprint}</option>
