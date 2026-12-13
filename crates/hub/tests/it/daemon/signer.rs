@@ -7,7 +7,7 @@ use std::{
 };
 
 use anima_hub::clock::Clock;
-pub use anima_hub::fleet::metrics::worker_fixture::{Signer, offer, offer_of};
+pub use anima_hub::fleet::metrics::worker_fixture::{Signer, offer};
 use axum::{
     Router,
     body::Body,

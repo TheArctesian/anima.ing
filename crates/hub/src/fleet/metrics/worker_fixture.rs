@@ -76,7 +76,7 @@ pub fn offer(proof: &Proof<'_>) -> (Arc<FileKey>, KeyOffer) {
 /// # Panics
 /// Panics if signing fails.
 #[must_use]
-pub fn offer_of(key: &FileKey, proof: &Proof<'_>) -> KeyOffer {
+fn offer_of(key: &FileKey, proof: &Proof<'_>) -> KeyOffer {
     KeyOffer {
         algorithm: KeyAlgorithm::Es256,
         public: key.public(),
