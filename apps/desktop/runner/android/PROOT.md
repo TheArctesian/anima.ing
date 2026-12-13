@@ -51,7 +51,9 @@ The Android service accepts up to six simultaneous connections across control an
 
 Reads can overlap. Writes lock only the target service, protecting the key limit, Valkey saves and Caddy file replacement. Deployment commands run one at a time. A stop waits for the target's in-flight operations before closing it. Session shutdown interrupts unfinished client transfers and drains handlers before releasing the database or processes.
 
-The two servers stay resident together. SQLite, SHA-256 and Alpine jobs still use separate, exclusive modes. SQLite shares the store route with Valkey. The link accepts fixed operations only. Power and thermal pauses block requests while the servers stay resident. PRoot sees its own memory map for the ARM64 Valkey safety check. These recipes do not accept arbitrary Compose input, public routes or boot persistence.
+To run all three together, choose Settings → Runner capabilities → Start Alpine Linux jobs on the phone. Start Valkey and Caddy locally or enable Remote deployments and deploy them from the hub. You can also enable Alpine after the servers start. The phone controls this permission separately. Remote deployment commands cannot enable or disable Alpine.
+
+All three share the six connection slots, enrollment lifetime and power limits. Use Stop Alpine jobs to withdraw just the job routes and remove their temporary files. Stopping an individual server leaves the other workloads active. The notification stops the entire session. SQLite and SHA-256 still use separate, exclusive modes. SQLite shares the store route with Valkey. The link accepts fixed operations only. Power and thermal pauses block requests while the servers stay resident. PRoot sees its own memory map for the ARM64 Valkey safety check. These recipes do not accept arbitrary Compose input, public routes or boot persistence.
 
 Use the instrumentation argument `servers=required` to require both recipes in the deployment test. Use `servers=disabled` to check that a build without the assets rejects both deployment commands.
 

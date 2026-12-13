@@ -63,3 +63,25 @@ it.each([true, false])('M6-4: Linux start follows native availability (%s)', asy
     target.remove();
   }
 });
+
+it.each(['remote', 'valkey'])('toggles Alpine without stopping services in %s mode', async (name) => {
+  const origin = 'https://hub.example';
+  const state = { state: 'running', name, running: ['valkey', 'caddy'], completed: 0, linuxAvailable: true, linuxEnabled: false, remoteAvailable: true };
+  shell.invoke.mockReset().mockResolvedValueOnce(state).mockResolvedValueOnce({ ...state, linuxEnabled: true }).mockResolvedValueOnce(state);
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(AndroidWorkloads, { target, props: { origin } });
+  const button = (label: string) => [...target.querySelectorAll('button')].find((item) => item.textContent?.trim() === label);
+  try {
+    await vi.waitFor(() => expect(button('Start Alpine Linux jobs')?.disabled).toBe(false));
+    button('Start Alpine Linux jobs')?.click();
+    await vi.waitFor(() => expect(target.textContent).toContain('valkey, caddy · Alpine jobs'));
+    expect(button('Start SQLite store')?.disabled).toBe(true);
+    button('Stop Alpine jobs')?.click();
+    await vi.waitFor(() => expect(target.textContent).toContain('valkey, caddy · running'));
+    expect(shell.invoke.mock.calls.map((call) => call[1].action)).toEqual(['status', 'linux', 'stop-linux']);
+  } finally {
+    await unmount(app);
+    target.remove();
+  }
+});

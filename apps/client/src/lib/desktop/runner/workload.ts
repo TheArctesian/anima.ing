@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 
 export type Recipe = 'caddy' | 'valkey';
 type Workload = Recipe | 'store' | 'sha256' | 'linux' | 'remote';
-export type Action = Exclude<Workload, Recipe> | `${'start' | 'stop' | 'remove' | 'deploy'}-${Recipe}` | 'apps' | 'status' | 'stop';
+export type Action = Exclude<Workload, Recipe> | `${'start' | 'stop' | 'remove' | 'deploy'}-${Recipe}` | 'stop-linux' | 'apps' | 'status' | 'stop';
 export interface Run {
   state: 'running' | 'paused' | 'starting' | 'stopping' | 'stopped' | 'failed';
   name: Workload | '';
@@ -13,6 +13,7 @@ export interface Run {
   changeFailed?: boolean;
   completed: number;
   linuxAvailable: boolean;
+  linuxEnabled?: boolean;
 }
 
 export function androidWorkload(origin: string, action: Action): Promise<Run> {

@@ -155,7 +155,7 @@ pub(super) async fn workload_start(
     if enrolled.expires_at <= chrono::Utc::now() {
         return None;
     }
-    if action == "apps" {
+    if matches!(action, "apps" | "stop-linux") {
         return Some(serde_json::json!({"action":action,"device":enrolled.device}));
     }
     send(webview, origin).await?;

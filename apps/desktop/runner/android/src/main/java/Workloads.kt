@@ -25,7 +25,7 @@ internal class Workloads(private val context: Context, private val name: String,
     val running get() = apps.keys.toList()
 
     // Serialize changes and their receipts, but drain only the affected recipe.
-    @Synchronized fun change(action: String, ended: () -> Boolean, constrained: () -> Boolean): Int {
+    @Synchronized private fun change(action: String, ended: () -> Boolean, constrained: () -> Boolean): Int {
         val recipe = action.substringAfter('-')
         if (recipe !in ProotApp.bundled(context)) return 404
         try {
@@ -73,7 +73,7 @@ internal class Workloads(private val context: Context, private val name: String,
         for ((recipe, app) in apps) {
             if (!app.alive()) reap(recipe, app)
         }
-        return name !in ProotApp.recipes || apps.isNotEmpty()
+        return name == "store" || name == "sha256" || remote || linuxEnabled || apps.isNotEmpty()
     }
 
     @Synchronized private fun reap(recipe: String, app: ProotApp) {
@@ -84,7 +84,48 @@ internal class Workloads(private val context: Context, private val name: String,
         }
     }
 
-    private val linux = if (name == "linux") LinuxJobs(context) else null
+    @Volatile private var linux = if (name == "linux") LinuxJobs(context) else null
+    private val jobsLock = ReentrantReadWriteLock(true)
+    val linuxEnabled get() = linux != null
+    @Volatile var remote = name == "remote"
+        private set
+
+    // Only phone actions may change which capabilities the paired hub can use.
+    fun localChange(action: String, ended: () -> Boolean, constrained: () -> Boolean): Int {
+        if (ended()) return 503
+        return when (action) {
+            "linux" -> {
+                if (constrained()) return 503
+                try {
+                    linux = LinuxJobs(context)
+                    200
+                } catch (_: Exception) {
+                    502
+                }
+            }
+            "stop-linux" -> {
+                val jobs = linux ?: return 409
+                linux = null
+                jobsLock.writeLock().withLock { jobs.close() }
+                200
+            }
+            "remote" -> {
+                if (constrained()) return 503
+                remote = true
+                200
+            }
+            else -> change(action, ended, constrained)
+        }
+    }
+
+    private fun job(op: Char, payload: ByteArray, paused: () -> Boolean): Pair<Int, ByteArray?> {
+        val jobs = linux ?: return 404 to null
+        return jobsLock.readLock().withLock {
+            if (linux !== jobs) return 404 to null
+            jobs.run(op, payload) { linux !== jobs || paused() }
+        }
+    }
+
     private val db = if (name == "store") {
         SQLiteDatabase.openOrCreateDatabase(file, null).apply {
             execSQL("CREATE TABLE IF NOT EXISTS entries (id TEXT PRIMARY KEY, value BLOB NOT NULL)")
@@ -111,9 +152,9 @@ internal class Workloads(private val context: Context, private val name: String,
         // The private HTTP bridge has a five-second deadline. Do not start stale writes.
         val paused = { ended() || android.os.SystemClock.elapsedRealtime() - started >= 4500 || constrained() }
         val (status, result) = when {
-            op == 'M' && name == "remote" && length == 0 -> manage(key, ended, constrained)
+            op == 'M' && remote && length == 0 -> manage(key, ended, constrained)
             paused() -> 503 to null
-            linux != null && key.isEmpty() -> linux.run(op, payload, paused)
+            key.isEmpty() && op in "ZLS" -> job(op, payload, paused)
             else -> dispatch(op, key, payload, paused)
         }
         val out = DataOutputStream(socket.outputStream)

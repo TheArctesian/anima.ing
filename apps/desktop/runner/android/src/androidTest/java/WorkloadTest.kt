@@ -307,6 +307,95 @@ class WorkloadTest {
         command("remove-caddy")
     }
 
+    @Test fun alpineAlongsideRemoteApps() {
+        if (ProotApp.bundled(context).isEmpty()) return
+        command("remote")
+        await("running")
+        request('M', "deploy-valkey", expected = 200)
+        request('M', "deploy-caddy", expected = 200)
+        request('M', "linux", expected = 404)
+        request('L', "", expected = 404)
+        val other = WorkloadArgs().apply {
+            device = UUID.randomUUID().toString()
+            action = "linux"
+        }
+        check(runCatching { WorkloadService.command(context, other) }.isFailure)
+        command("linux")
+        await("running")
+        check(WorkloadService.current.linuxEnabled && WorkloadService.current.name == "remote")
+        check(runCatching { command("linux") }.isFailure)
+        request('M', "stop-linux", expected = 404)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
+        val start = java.util.concurrent.CyclicBarrier(3)
+        try {
+            val requests = List(3) { client ->
+                pool.submit {
+                    repeat(10) { i ->
+                        start.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        val data = "z$i\na$i\n".repeat(1000).toByteArray()
+                        when (client) {
+                            0 -> {
+                                request('P', "item", data)
+                                check(request('G', "item", expected = 200).contentEquals(data))
+                            }
+                            1 -> {
+                                request('W', "", data)
+                                check(request('R', "", expected = 200).contentEquals(data))
+                            }
+                            else -> check(request('L', "", data, 200).decodeToString().trim() == "2000")
+                        }
+                    }
+                }
+            }
+            requests.forEach { it.get(60, java.util.concurrent.TimeUnit.SECONDS) }
+        } finally {
+            pool.shutdownNow()
+        }
+        command("stop-linux")
+        await("running")
+        check(!WorkloadService.current.linuxEnabled && !File(context.cacheDir, "linux-jobs").exists())
+        request('L', "", expected = 404)
+        check(request('R', "", expected = 200).contentEquals(request('G', "item", expected = 200)))
+        command("linux")
+        await("running")
+        request('M', "stop-caddy", expected = 200)
+        request('M', "stop-valkey", expected = 200)
+        request('S', "", "b\na\n".toByteArray(), 200)
+        command("stop")
+        await("stopped")
+        check(!File(context.cacheDir, "linux-jobs").exists())
+        command("remove-valkey")
+        command("remove-caddy")
+    }
+
+    @Test fun alpineFirstWithLocalAndRemoteApps() {
+        if (ProotApp.bundled(context).isEmpty()) return
+        command("linux")
+        await("running")
+        command("deploy-caddy")
+        await("running")
+        command("deploy-valkey")
+        await("running")
+        request('M', "status", expected = 404)
+        request('W', "", byteArrayOf(9))
+        request('P', "key", byteArrayOf(8))
+        request('Z', "", byteArrayOf(7), 200)
+        command("stop-caddy")
+        await("running")
+        command("stop-valkey")
+        await("running")
+        check(WorkloadService.current.name == "linux")
+        command("remote")
+        await("running")
+        request('M', "start-valkey", expected = 200)
+        check(request('G', "key", expected = 200).single() == 8.toByte())
+        request('L', "", expected = 200)
+        command("stop")
+        await("stopped")
+        command("remove-caddy")
+        command("remove-valkey")
+    }
+
     @Test fun concurrentAlpineJobs() {
         if (!LinuxJobs.available(context)) return
         command("linux")

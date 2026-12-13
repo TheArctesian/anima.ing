@@ -16,8 +16,9 @@ import app.tauri.plugin.JSObject
 import java.io.File
 import java.util.concurrent.Executors
 
-internal data class Run(val state: String, val name: String = "", val completed: Int = 0, val running: List<String> = emptyList(), val changeFailed: Boolean = false) {
+internal data class Run(val state: String, val name: String = "", val completed: Int = 0, val running: List<String> = emptyList(), val changeFailed: Boolean = false, val linuxEnabled: Boolean = false) {
     fun json(context: Context) = JSObject().also {
+        it.put("linuxEnabled", linuxEnabled)
         it.put("linuxAvailable", LinuxJobs.available(context))
         it.put("remoteAvailable", ProotApp.bundled(context).isNotEmpty())
         it.put("running", org.json.JSONArray(running))
@@ -39,25 +40,44 @@ class WorkloadService : Service() {
         private var owner = ""
         private var pending: String? = null
 
+        private fun queue(action: String): Run {
+            check(pending == null)
+            val stop = action.startsWith("stop-")
+            check(current.state == "running" || (stop && current.state == "paused"))
+            pending = action
+            current = current.copy(state = if (stop) "stopping" else "starting", changeFailed = false)
+            return current
+        }
+
         @Synchronized internal fun command(context: Context, args: WorkloadArgs): Run {
             val intent = Intent(context, WorkloadService::class.java)
             val action = args.action
             val name = action.substringAfter('-')
+            val active = current.state !in setOf("stopped", "failed")
+            if (active && action in setOf("linux", "stop-linux", "remote")) {
+                check(owner == args.device)
+                when (action) {
+                    "linux" -> {
+                        check(!current.linuxEnabled && LinuxJobs.available(context))
+                        check(current.name == "remote" || current.name in ProotApp.recipes)
+                    }
+                    "stop-linux" -> check(current.linuxEnabled)
+                    "remote" -> check(current.name == "linux" && ProotApp.bundled(context).isNotEmpty())
+                }
+                return queue(action)
+            }
             if (name in ProotApp.recipes) {
                 val id = java.util.UUID.fromString(args.device)
                 val installed = ProotApp.installed(context, id, name)
-                if (current.state !in setOf("stopped", "failed")) {
-                    check(current.name in ProotApp.recipes && owner == args.device)
-                    check(current.state in setOf("running", "paused") && pending == null)
+                if (active) {
+                    check((current.name in ProotApp.recipes || current.name == "linux") && owner == args.device)
                     if (action == "stop-$name") {
                         check(name in current.running)
                     } else {
                         check(current.state == "running" && name !in current.running)
                         check(action == (if (installed) "start-$name" else "deploy-$name"))
                     }
-                    pending = action
-                    current = current.copy(state = if (action.startsWith("stop-")) "stopping" else "starting", changeFailed = false)
-                    return current
+                    return queue(action)
                 }
                 if (action == "remove-$name") {
                     check(installed && ProotApp.volume(context, id, name).deleteRecursively())
@@ -137,7 +157,7 @@ class WorkloadService : Service() {
         super.onDestroy()
     }
 
-    private fun notification(name: String): Notification {
+    private fun notification(name: String, linux: Boolean = false): Notification {
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager::class.java)!!.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Server workloads", NotificationManager.IMPORTANCE_LOW)
@@ -147,8 +167,8 @@ class WorkloadService : Service() {
             .setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("Anima server").setContentText(when (name) {
-                "remote" -> "Remote deployments enabled"
-                "valkey", "caddy" -> "Local applications"
+                "remote" -> if (linux) "Remote deployments and Alpine jobs" else "Remote deployments enabled"
+                "valkey", "caddy" -> if (linux) "Local applications and Alpine jobs" else "Local applications"
                 "store" -> "SQLite store"
                 "linux" -> "Alpine Linux jobs"
                 else -> "SHA-256 checksums"
@@ -188,18 +208,26 @@ class WorkloadService : Service() {
         while (!stopping && System.currentTimeMillis() < expires) {
             val action = synchronized(Companion) { pending }
             if (action != null) {
-                changeFailed = workload.change(action, {
+                changeFailed = workload.localChange(action, {
                     stopping || System.currentTimeMillis() >= expires
                 }, ::constrained) != 200
-                if (workload.running.isEmpty() && !changeFailed) return
+                if (!changeFailed && !workload.remote && !workload.linuxEnabled && workload.running.isEmpty()) return
             }
             check(workload.alive())
             val paused = constrained()
             val running = workload.running
-            val title = if (name in ProotApp.recipes) running.first() else name
+            val title = when {
+                workload.remote -> "remote"
+                running.isNotEmpty() -> running.first()
+                workload.linuxEnabled -> "linux"
+                else -> name
+            }
+            if (action != null && !stopping) {
+                getSystemService(NotificationManager::class.java)?.notify(47102, notification(title, workload.linuxEnabled))
+            }
             synchronized(Companion) {
                 if (action != null) pending = null
-                if (pending == null) publish(Run(if (paused) "paused" else "running", title, requests.completed, running, changeFailed))
+                if (pending == null) publish(Run(if (paused) "paused" else "running", title, requests.completed, running, changeFailed, workload.linuxEnabled))
             }
             if (Os.poll(arrayOf(poll), 1000) == 0 || stopping) continue
             requests.submit(listener.accept())

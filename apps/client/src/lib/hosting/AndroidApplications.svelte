@@ -16,7 +16,7 @@
   const active = $derived(run && !['stopped', 'failed'].includes(run.state) ? run.name : '');
   const local = $derived(active === 'valkey' || active === 'caddy');
   const changing = $derived(busy || run?.state === 'starting' || run?.state === 'stopping');
-  const canAdd = $derived(!active || (local && run?.state === 'running' && !!run.running));
+  const canAdd = $derived(!active || ((local || (active === 'linux' && run?.linuxEnabled)) && run?.state === 'running' && !!run.running));
   const rows = $derived((catalogue ? run?.bundled : run?.installed) ?? []);
   let revision = 0;
 
@@ -56,10 +56,10 @@
 {#if run && (run.bundled?.length || run.installed?.length)}
   <section aria-label="Android applications">
     <h2>On this Android device</h2>
-    <p>Valkey and Caddy can run together. The paired hub can send up to 64 KiB per request on port 47102.</p>
-    {#if active}<p role="status">{active === 'remote' ? 'Remote deployments' : local ? 'Local applications' : active}{#if run.running?.length} · {run.running.join(', ')}{/if} · {run.state} · {run.completed} completed</p>{/if}
+    <p>Valkey and Caddy can run alongside Alpine jobs. The paired hub can send up to 64 KiB per request on port 47102.</p>
+    {#if active}<p role="status">{active === 'remote' ? 'Remote deployments' : local ? 'Local applications' : active === 'linux' ? 'Alpine jobs' : active}{run.running?.length ? ' · ' + run.running.join(', ') : ''}{run.linuxEnabled && active !== 'linux' ? ' · Alpine jobs' : ''} · {run.state} · {run.completed} completed</p>{/if}
     {#if active === 'remote'}
-      <FormButton disabled={busy || run.state === 'stopping'} onclick={() => update('stop')}>Stop remote deployments and all apps</FormButton>
+      <FormButton disabled={busy || run.state === 'stopping'} onclick={() => update('stop')}>Stop remote deployments and all workloads</FormButton>
     {/if}
     {#if run.state === 'failed'}<p role="alert">{run.name} failed. Check device resources and try again.</p>{/if}
     {#if run.changeFailed}<p role="alert">The last change failed. Check the running apps and device resources.</p>{/if}
