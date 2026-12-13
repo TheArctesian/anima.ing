@@ -1,4 +1,6 @@
-use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+#[path = "tests/inventory.rs"]
+mod inventory;
+use inventory::{runtime_name, write_inventory};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use axum::extract::State;
@@ -72,14 +74,15 @@ async fn fake_model(
         headers["authorization"].to_str().unwrap(),
         format!("Bearer {RUNTIME_KEY}")
     );
-    assert_eq!(body["model"], copy.to_string());
+    let model = runtime_name(copy);
+    assert_eq!(body["model"], model);
     assert_eq!(
         body["messages"],
         json!([{ "role": "user", "content": "A private prompt" }])
     );
     let first = format!(
         "data: {}\n\n",
-        json!({ "model": copy, "choices": [{"delta": {"content": "hello"}}] })
+        json!({ "model": model, "choices": [{"delta": {"content": "hello"}}] })
     );
     let chunks = futures_util::stream::unfold(
         (Some(first), release, false),
@@ -102,30 +105,6 @@ async fn fake_model(
         .header(CONTENT_TYPE, "text/event-stream")
         .body(axum::body::Body::from_stream(chunks))
         .unwrap()
-}
-
-fn write_inventory(path: &std::path::Path, fixture: &RouteFixture, port: u16) {
-    use std::io::Write as _;
-
-    std::fs::DirBuilder::new().mode(0o700).create(path).unwrap();
-    let pid = std::process::id();
-    let ps = std::process::Command::new("/bin/ps")
-        .args(["-p", &pid.to_string(), "-o", "lstart="])
-        .output()
-        .unwrap();
-    let started = String::from_utf8(ps.stdout).unwrap();
-    let data = json!({ "version": 1, "device": fixture.device, "written": "2026-12-04T00:00:00Z", "servers": [{
-        "server": fixture.runtime, "runtime": "llama_server", "port": port, "key": RUNTIME_KEY,
-        "tree": { "processes": [{ "pid": pid, "started": started.trim() }] },
-        "copies": [{ "copy": fixture.copy, "load": "ready" }]
-    }] });
-    let mut file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path.join("servers.json"))
-        .unwrap();
-    file.write_all(data.to_string().as_bytes()).unwrap();
 }
 
 async fn fixture_server() -> TcpListener {
@@ -242,6 +221,10 @@ fn chat_request(client: &reqwest::Client, base: &str) -> reqwest::RequestBuilder
         .body(input.to_string())
 }
 
+#[cfg_attr(
+    target_os = "linux",
+    ignore = "run in a separate user scope on cgroup v2 for the socket ownership check"
+)]
 #[tokio::test]
 async fn authenticated_local_request_streams_before_the_runtime_finishes() {
     let local = local_chat().await;
@@ -293,7 +276,7 @@ async fn authenticated_local_request_streams_before_the_runtime_finishes() {
         .await
         .unwrap();
     assert!(first.contains("hello") && first.contains(MODEL));
-    assert!(!first.contains(&fixture.copy.to_string()));
+    assert!(!first.contains(&runtime_name(fixture.copy)));
     local.release.notify_one();
     let tail = reply.text().await.unwrap();
     assert!(tail.contains("[DONE]"));

@@ -9229,3 +9229,10 @@ press of the button with the copy command of ROL-054, with the hub stopped while
 daily backup, run at the press. They answered: "B, copy at the press". Thus the export uses no backup and no backup
 key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
 press. A copy is deleted 7 days after it is made, and a new press makes a new one.
+
+## R-NEW-magauto — Automatic local model serving (C3-MAG)
+
+On 2026-12-13 the operator asked first-hand for the most efficient way to host local models and said
+"turn it on by default". Anima chooses the engine for a local load without a second switch. This does not
+turn on model work on a computer where the owner has it off. The first implementation uses the
+[local measurements](research/compute/magnitude-pilot.md) to choose between llama.cpp and Magnitude.

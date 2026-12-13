@@ -1,4 +1,10 @@
-//! C3-MAG. Local, opt-in check of a single CUDA model. No hub work or address publication.
+//! Automatic single-device CUDA offload for sparse GGUF copies.
+pub(in crate::model) use choice::compatible;
+mod choice;
+mod gguf;
+pub(in crate::model) mod release;
+mod resident;
+pub(in crate::model) use resident::Resident;
 mod api;
 mod budget;
 mod worker;

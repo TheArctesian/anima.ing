@@ -8,8 +8,12 @@
 pub mod files;
 mod kept;
 pub mod measure;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod offload;
 mod orders;
 pub mod probe;
+#[cfg(target_os = "linux")]
+mod ram;
 pub mod router;
 mod steps;
 mod tick;
@@ -51,6 +55,10 @@ pub struct OnNode {
 }
 
 pub struct Loads {
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    cuda: BTreeMap<Uuid, PathBuf>,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    resident: Option<super::magnitude::Resident>,
     copies: BTreeMap<Uuid, OnNode>,
     kept: BTreeMap<Uuid, Kept>,
     busy_at: BTreeMap<Memory, u64>,
@@ -102,8 +110,12 @@ pub fn usable(share: f64) -> Usable {
 
 #[cfg(target_os = "linux")]
 fn main_memory() -> Option<u64> {
-    let text = std::fs::read("/proc/meminfo").ok()?;
-    daemon_core::readings::linux::memory(&text).map(|memory| memory.total_bytes)
+    ram::read().map(|memory| memory.total)
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(super) fn available() -> Option<u64> {
+    ram::read().map(|memory| memory.available)
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -227,7 +239,15 @@ impl Shared {
         let loads = tokio::time::timeout(Duration::from_secs(5), self.loads.lock())
             .await
             .ok()?;
-        Some((loads.models(now()), loads.memory(usable)))
+        let mut available = usable.clone();
+        for copy in loads.copies.values() {
+            for &(memory, bytes) in &copy.held.parts {
+                if let Memory::Gpu(_) = memory {
+                    available.entry(memory).or_insert(bytes);
+                }
+            }
+        }
+        Some((loads.models(now()), loads.memory(&available)))
     }
 }
 
@@ -260,6 +280,10 @@ impl Loads {
     fn open(folders: Folders) -> Self {
         let kept = kept::open(&folders.state);
         Self {
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            cuda: BTreeMap::new(),
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            resident: None,
             copies: BTreeMap::new(),
             kept,
             busy_at: BTreeMap::new(),
@@ -295,6 +319,12 @@ impl Loads {
                     "copy": held.copy, "state": held.state.as_str(), "reservedBytes": held.reserved,
                     "idleSeconds": held.keep.idle_seconds, "pinned": held.keep.pinned, "usedSecondsAgo": ago,
                 }));
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                if self.resident.as_ref().is_some_and(|w| w.copy == held.copy)
+                    && let Some(entry) = list.last_mut()
+                {
+                    entry["engine"] = json!("magnitude-0.3.29");
+                }
             }
         }
         by_server

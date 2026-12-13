@@ -1,9 +1,37 @@
 # Magnitude on one CUDA device
 
-The [compute plan](../../plans/compute-plan.md) owns C3-MAG. This pilot is an opt-in example of
-the daemon library on Linux x64. It uses the native inference worker of Magnitude 0.3.29. It
-does not register a runtime, model copy or validation with the hub. It does not start a public
-model address or change the selection of llama-server.
+Anima chooses the engine on a local `model_load` by default (C3-MAG in the
+[compute plan](../../plans/compute-plan.md), R-NEW-magauto). There is no additional switch or build
+feature. The existing model work switch still applies. This change does not start a server on its own.
+
+| Tested workload on an RTX A5000 | llama.cpp | Magnitude | Default choice |
+| --- | ---: | ---: | --- |
+| Qwen4 35B, short prompt, weights fit across RAM and GPU | 107.83 tokens/s | 88.83 tokens/s | llama.cpp |
+| Qwen3.5 122B, mixed prompts, 18 GiB host limit | 1.66 tokens/s | 6.19 tokens/s | Magnitude |
+| Same host limit, short coding prompts | 10.98 tokens/s | 9.46 tokens/s | Magnitude finished sooner, 4.80 s vs 6.89 s |
+
+These are small local samples at 4096 tokens of context, one client and warm engines. Cold startup can
+take several minutes. Anima uses memory pressure as a prediction. It does not benchmark a user's prompt.
+
+## Automatic loads
+
+The first case for offload is an otherwise idle Linux x64 node with a CUDA llama-server router, a
+private model address and one NVIDIA GPU. The daemon checks the architecture and sparse expert counts
+in the GGUF metadata. It accepts one pulled model with only GGUF shards, default settings or 4096 tokens
+of context, no explicit reservation and no pin. It keeps llama.cpp for other loads and as the fallback
+when preparation fails, subject to normal memory checks. It never repeats a user's request on another engine.
+
+On the first eligible load the daemon fetches the fixed 0.3.29 archive via its download child and checks
+its size and SHA-256. The archive and kernel cache stay under `model-state/magnitude`. The worker runs
+in a separate server cgroup with a fresh key. It must pass the listener, CUDA plan and text checks before
+the model address uses it. A system requiring the signed launcher also requires the binary on its kept
+list. The worker stays up for reuse. The daemon ends it on unload, idle expiry, loss of the parent server
+or shutdown. Other loads wait for this exclusive worker to leave.
+
+The [load rules](../../../contracts/compute/model-work.md#111-loading-memory-and-the-pin-l1-15-fit-020-to-fit-025)
+describe the allowances. They are estimates. A weight cap does not guarantee a limit on all allocations.
+The hub still has to supply a server and a load. A cold request to the model address cannot create those
+orders in this version.
 
 ## Run a check
 
@@ -21,7 +49,7 @@ measurement and kernel compilation can take several minutes.
 
 ```sh
 cache=$(mktemp -d)
-cargo build -p anima-daemon --features magnitude-pilot --example magnitude
+cargo build -p anima-daemon --example magnitude
 target/debug/examples/magnitude "$ARCHIVE" "$MODEL_FOLDER" "$cache" 30 21 1024
 ```
 
@@ -52,14 +80,38 @@ printf '%s' 'What is seven plus four? Answer with a number.' |
   target/debug/examples/magnitude "$ARCHIVE" "$MODEL_FOLDER" "$cache" 30 21 1024 --stdin
 ```
 
-## Limits of the pilot
+## Limits of the standalone check
 
 The application starts the worker as the current user. The folder and cache are supplied by
 that user. This check has no daemon sandbox or remote work input. The pinned worker's
 [private API](https://github.com/magnitudedev/magnitude/blob/c35c9379845c/inference/service/api/src/lib.rs)
 and evaluation flags can change with the release. The pilot does not redistribute the worker.
 
-Before use on a hub request, the open work includes the runtime list and reservation rules
-in [K11](../../../contracts/compute/model-work.md), verified model files, enforcement of
-device policy, isolation, and measurements of memory growth and shared disk bandwidth.
-A local success does not establish that a model used the SSD during generation.
+A local success does not establish that a model used the SSD during generation. Test the managed
+path separately with the [human check](../../need-human-testing.md).
+
+## Reproduce the managed worker check
+
+Build the daemon with `cargo build -p anima-daemon --bin anima-daemon`. Prepare a fresh private
+directory for this test. Under it, create `models/copies/0192f6aa-0000-7000-8000-000000000002`
+with an ordinary copy of the GGUF files. The check uses an 8 GiB host planning budget, a
+fixture router identity and the real daemon launcher. The Qwen4 35B UD-Q3_K_XL split files
+on a 24 GiB A5000 exceed that planning budget plus the GPU allowance. The two tests below
+need a user scope on a Linux system with cgroup v2. Run from the repository root.
+
+```sh
+export ANIMA_TEST_DAEMON="$PWD/target/debug/anima-daemon"
+export ANIMA_TEST_MAGNITUDE_HOME="$fixture"
+systemd-run --user --scope -p Delegate=yes -p MemoryMax=18G -p MemorySwapMax=0 \
+  cargo test -p anima-daemon --lib smoke_live_offload -- --ignored
+systemd-run --user --scope -p Delegate=yes \
+  cargo test -p anima-cli --lib authenticated_local_request_streams -- --ignored
+```
+
+The first test loads twice, checks publication and unloads. On 2026-12-13, the managed test
+passed on the A5000 in 281 seconds with an 18 GiB cgroup limit, no swap and the 8 GiB planning
+budget. The archive was already cached. The GPU returned to its pre-test memory level after
+unload. This is a lifecycle check. It does not measure physical SSD reads.
+
+The second uses a scripted hub and
+worker and checks the caller key, peer ownership, local model name and streaming response.

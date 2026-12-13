@@ -33,8 +33,9 @@ struct Inventory {
 pub(super) struct Server {
     #[serde(rename = "server")]
     id: Uuid,
-    #[serde(rename = "runtime")]
-    _runtime: String,
+    runtime: String,
+    #[serde(rename = "modelId")]
+    pub model_id: Option<String>,
     pub port: u16,
     #[serde(deserialize_with = "read_secret")]
     pub key: Zeroizing<String>,
@@ -90,6 +91,22 @@ enum Load {
 }
 
 impl Server {
+    fn valid_target(&self) -> bool {
+        match (&self.model_id, self.runtime.as_str()) {
+            (Some(id), "magnitude") => {
+                self.copies.len() == 1
+                    && id.starts_with("local:")
+                    && id.len() > 6
+                    && id.len() <= 512
+                    && id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b":_-.".contains(&b))
+            }
+            (None, "magnitude") | (Some(_), _) => false,
+            (None, _) => true,
+        }
+    }
+
     pub fn take_tree(&mut self) -> RuntimeTree {
         match &mut self.tree {
             #[cfg(target_os = "linux")]
@@ -156,7 +173,8 @@ fn read(folder: &Path, port: u16) -> Result<Inventory, Refusal> {
             .sum::<usize>()
             <= 64
         && list.servers.iter().all(|server| {
-            (41000..42000).contains(&server.port)
+            server.valid_target()
+                && (41000..42000).contains(&server.port)
                 && server.port != port
                 && base64::engine::general_purpose::STANDARD
                     .decode(server.key.as_bytes())
@@ -212,4 +230,29 @@ fn no_grants(file: &File) -> std::io::Result<bool> {
         }
     }
     Ok(true)
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn only_one_magnitude_copy_can_override_the_local_model_id() {
+        let entry = json!({"server":Uuid::now_v7(),"runtime":"magnitude","port":41100,
+            "modelId":"local:qwen:123","key":"fixture","tree":{"cgroup":"/sys/fs/cgroup/fixture"},
+            "copies":[{"copy":Uuid::now_v7(),"load":"ready"}]});
+        let valid = |v| serde_json::from_value::<Server>(v).unwrap().valid_target();
+        assert!(valid(entry.clone()));
+        for (name, value) in [
+            ("runtime", json!("llama_server")),
+            ("modelId", json!(null)),
+            ("modelId", json!("local:../bad")),
+            ("copies", json!([])),
+        ] {
+            let mut altered = entry.clone();
+            altered[name] = value;
+            assert!(!valid(altered));
+        }
+    }
 }

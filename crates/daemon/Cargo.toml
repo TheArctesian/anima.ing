@@ -16,8 +16,6 @@ name = "anima-daemon"
 path = "src/main.rs"
 
 [features]
-# C3-MAG. No hub work type or public listener.
-magnitude-pilot = []
 # The disposable H92 holder uses a process that cannot be dumped.
 disposable-follow = []
 # THR-172: enable only after review of the real probe implementation.
@@ -129,7 +127,3 @@ rustix = { version = "1.1", features = ["event"] }
 
 [target.'cfg(windows)'.dev-dependencies]
 uds_windows = "1.2"
-
-[[example]]
-name = "magnitude"
-required-features = ["magnitude-pilot"]

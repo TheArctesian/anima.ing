@@ -55,7 +55,7 @@ pub struct Servers {
 }
 
 /// A tree or a table that does not read counts as exposed.
-async fn verdict_of(running: &mut Running, port: u16) -> (Verdict, bool) {
+pub(super) async fn verdict_of(running: &mut Running, port: u16) -> (Verdict, bool) {
     let table = match running.poll().await {
         Ok(members) => sockets::table(&members).await,
         Err(error) => Err(error),

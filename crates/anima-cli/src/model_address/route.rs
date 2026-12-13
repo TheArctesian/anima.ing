@@ -50,6 +50,9 @@ pub(super) async fn submit(
     .inspect_err(|refusal| tracking.finish(refusal.code, protocol::Usage::default()))?;
     let (device, copy) = (route.node.id, route.copy);
     let hide_usage = protocol::rewrite_request(&mut body, copy, matches!(endpoint, Endpoint::Chat));
+    if let Some(model) = &server.model_id {
+        body.insert("model".into(), Value::String(model.clone()));
+    }
     let mut response = upstream::send(
         server,
         upstream::ModelRequest {

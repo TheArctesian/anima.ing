@@ -66,6 +66,7 @@ const PAUSE: Duration = Duration::from_secs(2);
 impl Api {
     pub fn new(port: u16, key: Zeroizing<String>, owner: tree::Identity) -> Result<Self> {
         let http = Client::builder()
+            .pool_max_idle_per_host(0)
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(3))
@@ -230,11 +231,9 @@ impl Api {
             .ok_or(Error::Completion)
     }
 
-    pub async fn check(&self, setup: &Setup) -> Result<Value> {
+    async fn create(&self, setup: &Setup) -> Result<(String, Plan, Value)> {
         let model = self.discover().await?;
-        eprintln!("Checking CUDA load plan");
         let plan = self.preview(&model).await?;
-        eprintln!("Startup claim {} bytes", plan.required_memory_bytes);
         setup.budget.admit(&plan)?;
         let value = self
             .request(
@@ -243,7 +242,17 @@ impl Api {
                 Some(json!({"modelId":model})),
             )
             .await?;
-        eprintln!("Received model instance");
+        Ok((model, plan, value))
+    }
+
+    pub(super) async fn load(&self, setup: &Setup) -> Result<String> {
+        let (model, plan, value) = self.create(setup).await?;
+        self.validate(value, &model, &plan).await?;
+        Ok(model)
+    }
+
+    pub async fn check(&self, setup: &Setup) -> Result<Value> {
+        let (model, plan, value) = self.create(setup).await?;
         let id = identifier(value["id"].as_str().ok_or(Error::Protocol)?)?;
         let route = format!("/api/v1/instances/{id}");
         let result = async {

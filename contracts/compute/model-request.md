@@ -1,6 +1,6 @@
 # The model address: the listener on each computer, the list of models, the choice of a node, the refusals and the record of use
 
-Status: **written, not accepted**. Version 0.1, 2026-11-26; R-539 (2026-11-28) wrote Section 3.1 and the key of Section 11 (task L1-9). R-466 (operator, 2026-11-23, first-hand) permits task
+Status: **written, not accepted**. Version 0.2, 2026-12-13 (R-NEW-magauto, private worker in Section 6). Version 0.1, 2026-11-26; R-539 (2026-11-28) wrote Section 3.1 and the key of Section 11 (task L1-9). R-466 (operator, 2026-11-23, first-hand) permits task
 L1-10 of [compute-plan.md](../../docs/plans/compute-plan.md) to write this new contract (CON-001). A ruling that
 accepts the text gives it its contract number, as R-344 gave K11 its number. The work on the model key and on the
 path of a request has the security tag (SEC-C-012): a separate security reviewer reads this text before its
@@ -258,6 +258,11 @@ file in a folder of the run time of its user, which is not backed up and which a
 
 - `device` is the device of the daemon. The model address refuses a request for this computer with
   `node_unreachable` when `device` is not the device of its credential (Section 3).
+- For automatic offload (K11 Section 11.1), the same server identifier names the verified worker
+  instead of the empty router. Its `runtime` is `magnitude` with exactly one copy. Only this entry
+  takes `modelId`, the worker's local model identifier. The address checks the worker's tree and
+  key as usual, sends that identifier in `model` at step 5 and sends Messages to `/anthropic/v1/messages`.
+  The identifier stays local. The client still sees its own model name.
 - `tree` is the tree of the server of K11 Section 9: on Linux `cgroup`, the path of the cgroup of the server; on
   macOS `processes`, a list of `{ "pid": <number>, "started": "<time>" }`, each process that the daemon recorded in
   the tree at its last poll.

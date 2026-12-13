@@ -2,7 +2,7 @@
 
 Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
 SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
-operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.9, 2026-12-05 (R-751, task L1-NEW-open: the setting `organisations` has no default list, so the machine takes a pull from each organisation until its owner writes a list; Sections 7 and 10.1). Version 0.8, 2026-11-23 (task L1-15,
+operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.10, 2026-12-13 (R-NEW-magauto, automatic local offload under the CUDA router, Section 11.1). Version 0.9, 2026-12-05 (R-751, task L1-NEW-open: the setting `organisations` has no default list, so the machine takes a pull from each organisation until its owner writes a list; Sections 7 and 10.1). Version 0.8, 2026-11-23 (task L1-15,
 R-484: Section 11.1, the loading, the memory and the pin,
 after a design read and a security read by separate reviewers; the type `model_keep`; the members `reserveBytes`
 and `keep` of `model_load`; the cause `memory_busy`; the members `models` and `memory` of the runtime report;
@@ -828,6 +828,22 @@ estimate and `reserveBytes`. The hub gives `reserveBytes` from its fit estimate 
 load (the context, the cache type, the parallel slots). Thus a wrong hub can make the daemon too careful, never
 too bold. The reservation of an active request is in the reservation of its copy: the parallel slots of Section
 2.1 are counted in the estimate, so a request adds no reservation.
+
+**Automatic disk offload (C3-MAG).** Before applying the file-size estimate, the daemon can serve
+one sparse GGUF on behalf of an otherwise empty CUDA router on Linux x64. This is a private worker,
+not a runtime the hub can request. It requires a single GPU, a private model address, the default
+settings or 4096 tokens, no pin and no explicit reservation. The worker gets only one pulled GGUF
+folder. The fixed Magnitude 0.3.29 archive comes through the fetch child from the GitHub release,
+with a compiled size and digest. The launcher and tree checks of Section 9 still apply.
+
+The host budget is the smaller of usable RAM and available memory under host and cgroup limits.
+The GPU budget leaves 3 GiB of the card for other uses, including existing allocations, and always leaves at least 1 GiB of current free VRAM aside. When the weights exceed the combined budgets less
+2 GiB for host overhead, try that smaller sum as a weight cap across tiers. The CUDA startup claim
+must leave 1 GiB for context within the GPU budget. Reserve both budgets while this worker is
+resident and admit no second copy. The worker must pass the fixed text probe. On failure the ordinary
+reservation rules apply. The server keeps its router identity. Its sole entry in `models` carries
+`engine` set to `magnitude-0.3.29` while offloaded. The hub uses that engine version and CUDA for
+validation so a change of engine invalidates the result.
 
 **The memories of a load.** The node counts its reservations for each memory apart: `main` (the main memory) and
 `gpu` with the index of each GPU of its inventory that has its own memory (`gpu0`, `gpu1`). The usable memory of

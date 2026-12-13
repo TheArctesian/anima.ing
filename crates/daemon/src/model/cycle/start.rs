@@ -98,6 +98,15 @@ impl Node {
         crate::model::folders::write_private(&place, "", PRESET, b"version = 1\n")
             .map_err(|_| Cause::LimitDisk)?;
         let ready = Servers::ready(started, move || clock.elapsed().as_secs()).await?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if release.backend == daemon_core::model_work::names::Backend::Cuda
+            && crate::model::magnitude::compatible(settings)
+        {
+            self.loads
+                .for_order()
+                .await
+                .cuda_router(server, self.launcher.clone());
+        }
         self.servers.lock().await.ready_server(server, ready);
         Ok(())
     }

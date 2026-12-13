@@ -88,6 +88,11 @@ impl Loads {
             return true;
         };
         let (server, before) = (on_node.server, on_node.held.state);
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.resident.as_ref().is_some_and(|r| r.copy == copy) {
+            self.drop_copy(copy, displaced, at.now);
+            return true;
+        }
         let Some(router) = at.routers.get(&server) else {
             self.drop_copy(copy, displaced, at.now);
             return true;
@@ -120,6 +125,10 @@ impl Loads {
         };
         if let Some(publication) = &self.publication {
             publication.forget(on_node.server, copy);
+        }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.resident.as_ref().is_some_and(|r| r.copy == copy) {
+            self.resident = None;
         }
         let _ = self.write_preset(on_node.server);
         if displaced && on_node.held.keep.pinned {
@@ -240,6 +249,20 @@ impl Loads {
         })
     }
 
+    fn make_room(&mut self, at: &At<'_>, load: &Load, others: &[Held]) -> Result<Vec<Uuid>, Cause> {
+        match room(at.usable, others, load, at.now) {
+            Room::TooLarge => Err(Cause::MemoryShare),
+            Room::Busy => {
+                for (memory, _) in &load.parts {
+                    self.busy_at.insert(*memory, at.now);
+                }
+                Err(Cause::MemoryBusy)
+            }
+            Room::Unload(copies) => Ok(copies),
+            Room::Load => Ok(Vec::new()),
+        }
+    }
+
     /// `model_load`: room by the rules of Section 11.1, then the load. A check that fails changes nothing: the room
     /// counts a copy that the load replaces as free, and the daemon unloads nothing before the room is known.
     ///
@@ -273,6 +296,10 @@ impl Loads {
             }
         };
         let on_node = self.on_node(ask, keep, at.now)?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.try_offload(at, ask, &on_node).await? {
+            return self.kept_after(ask, keep, writes);
+        }
         let load = Load {
             parts: on_node.held.parts.clone(),
         };
@@ -281,17 +308,7 @@ impl Loads {
             .into_iter()
             .filter(|held| held.copy != ask.copy)
             .collect();
-        let mut free: Vec<Uuid> = match room(at.usable, &others, &load, at.now) {
-            Room::TooLarge => return Err(Cause::MemoryShare),
-            Room::Busy => {
-                for (memory, _) in &load.parts {
-                    self.busy_at.insert(*memory, at.now);
-                }
-                return Err(Cause::MemoryBusy);
-            }
-            Room::Unload(copies) => copies,
-            Room::Load => Vec::new(),
-        };
+        let mut free = self.make_room(at, &load, &others)?;
         if replaces {
             free.insert(0, ask.copy);
         }

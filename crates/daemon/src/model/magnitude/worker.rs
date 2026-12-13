@@ -21,8 +21,8 @@ use zeroize::Zeroizing;
 use super::{Error, Result, Setup, api::Api, budget::CONTEXT};
 
 const BUILD: &str = "0.1.0+src.24be303943739d971b3e0b89";
-const SHA: &str = "5b6a5c0d06cbf4e436837d20da891b3314b6742b4aacedb04a75a2fb395345e6";
-const SIZE: u64 = 190_471_080;
+pub(super) const SHA: &str = "5b6a5c0d06cbf4e436837d20da891b3314b6742b4aacedb04a75a2fb395345e6";
+pub(super) const SIZE: u64 = 190_471_080;
 
 /// Check a private snapshot before unpacking. The caller cannot exchange the input after the check.
 pub(super) fn install(archive: &Path, root: &Path) -> Result<()> {
@@ -93,21 +93,69 @@ pub(super) struct Worker {
     key: Zeroizing<String>,
 }
 
+pub(super) struct Config {
+    pub id: Uuid,
+    pub key: Zeroizing<String>,
+    pub arguments: Vec<String>,
+    pub cuda: std::path::PathBuf,
+}
+
+pub(super) fn configure(setup: &Setup, root: &Path, port: u16) -> Result<Config> {
+    let metadata = fs::metadata(&setup.cache)?;
+    if metadata.uid() != rustix::process::getuid().as_raw() || metadata.mode() & 0o077 != 0 {
+        return Err(Error::Usage);
+    }
+    let config = json!({"roots":[{"kind":"Folder","path":setup.folder,"enabled":true}],
+            "added":[],"hidden":[],"drafters":[]});
+    fs::write(root.join("local.json"), config.to_string())?;
+    let id = Uuid::now_v7();
+    let mut random = Zeroizing::new([0u8; 32]);
+    getrandom::fill(random.as_mut()).map_err(|_| Error::Listener)?;
+    let key = Zeroizing::new(STANDARD.encode(random.as_slice()));
+    let cuda = setup.cache.join("cuda");
+    fs::create_dir_all(&cuda)?;
+    let path = |name: &str| {
+        root.join(name)
+            .to_str()
+            .map(str::to_owned)
+            .ok_or(Error::Usage)
+    };
+    let arguments = vec![
+        "serve".into(),
+        "--bind".into(),
+        format!("127.0.0.1:{port}"),
+        "--plain".into(),
+        "--instance-id".into(),
+        id.to_string(),
+        "--installation".into(),
+        path("installation.json")?,
+        "--model-store".into(),
+        path("store")?,
+        "--cache-root".into(),
+        setup.cache.to_str().ok_or(Error::Usage)?.to_owned(),
+        "--local-models-config".into(),
+        path("local.json")?,
+        "--weight-cap".into(),
+        setup.budget.weights.to_string(),
+        "--context-tokens".into(),
+        CONTEXT.to_string(),
+    ];
+    Ok(Config {
+        id,
+        key,
+        arguments,
+        cuda,
+    })
+}
+
 impl Worker {
     pub fn start(setup: &Setup, root: &Path) -> Result<Self> {
-        let metadata = fs::metadata(&setup.cache)?;
-        if metadata.uid() != rustix::process::getuid().as_raw() || metadata.mode() & 0o077 != 0 {
-            return Err(Error::Usage);
-        }
-        let config = json!({"roots":[{"kind":"Folder","path":setup.folder,"enabled":true}],
-            "added":[],"hidden":[],"drafters":[]});
-        fs::write(root.join("local.json"), config.to_string())?;
-        let id = Uuid::now_v7();
-        let mut random = Zeroizing::new([0u8; 32]);
-        getrandom::fill(random.as_mut()).map_err(|_| Error::Listener)?;
-        let key = Zeroizing::new(STANDARD.encode(random.as_slice()));
-        let cuda = setup.cache.join("cuda");
-        fs::create_dir_all(&cuda)?;
+        let Config {
+            id,
+            key,
+            arguments,
+            cuda,
+        } = configure(setup, root, 0)?;
         let child = Command::new(root.join("bin/magnitude-inference"))
             .current_dir(root)
             .env_clear()
@@ -116,27 +164,8 @@ impl Worker {
             .env("TMPDIR", root)
             .env("PATH", "/usr/bin:/bin")
             .env("MAGNITUDE_ICN_AUTH_TOKEN", key.as_str())
-            .args([
-                "serve",
-                "--bind",
-                "127.0.0.1:0",
-                "--exit-on-stdin-eof",
-                "--plain",
-            ])
-            .arg("--instance-id")
-            .arg(id.to_string())
-            .arg("--installation")
-            .arg(root.join("installation.json"))
-            .arg("--model-store")
-            .arg(root.join("store"))
-            .arg("--cache-root")
-            .arg(&setup.cache)
-            .arg("--local-models-config")
-            .arg(root.join("local.json"))
-            .arg("--weight-cap")
-            .arg(setup.budget.weights.to_string())
-            .arg("--context-tokens")
-            .arg(CONTEXT.to_string())
+            .args(arguments)
+            .arg("--exit-on-stdin-eof")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

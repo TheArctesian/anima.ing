@@ -27,6 +27,13 @@ impl Loads {
                 lost.push((copy.held.copy, true));
                 continue;
             };
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            if let Some(resident) = self.resident.as_mut().filter(|r| r.copy == copy.held.copy) {
+                if !resident.healthy(&router.key).await {
+                    lost.push((copy.held.copy, false));
+                }
+                continue;
+            }
             let Some(listed) = router.statuses(false).await else {
                 continue;
             };
@@ -56,7 +63,18 @@ impl Loads {
             let Some(router) = at.routers.get(&copy.server) else {
                 continue;
             };
-            let Some(used) = router.usage(copy.held.copy).await else {
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            let native = self
+                .resident
+                .as_ref()
+                .filter(|r| r.copy == copy.held.copy)
+                .map(crate::model::magnitude::Resident::usage);
+            #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+            let native = None;
+            let Some(used) = (match native {
+                Some(used) => Some(used),
+                None => router.usage(copy.held.copy).await,
+            }) else {
                 continue;
             };
             let busy = used.in_progress > 0;
@@ -100,6 +118,10 @@ impl Loads {
                 return;
             }
             let _ = self.unload_one(at, copy, false).await;
+        }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.resident.is_some() {
+            return;
         }
         let waiting = self.waiting(at);
         let held = self.held();

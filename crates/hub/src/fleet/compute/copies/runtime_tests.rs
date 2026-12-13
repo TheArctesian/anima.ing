@@ -86,3 +86,16 @@ fn cmp_006_a_different_version_or_backend_ends_the_validation() {
     assert!(!changed(None, Some(&then)));
     assert!(!changed(Some(&then), None));
 }
+
+#[test]
+fn offload_validation_is_specific_to_the_serving_engine() {
+    let mut report = done(&json!([{"runtime":"llama_server","version":"b8100","backend":"cuda"}]));
+    report["result"]["model"]["servers"][0]["models"] = json!([{"engine":"magnitude-0.3.29"}]);
+    let worker = of_report(&report).unwrap().remove(0).release;
+    assert_eq!(worker, release(Some("magnitude-0.3.29"), Some("cuda")));
+    for router in [release(Some("b8100"), Some("cuda")), release(None, None)] {
+        assert!(changed(Some(&worker), Some(&router)));
+        assert!(changed(Some(&router), Some(&worker)));
+    }
+    assert!(!changed(Some(&worker), Some(&worker)));
+}
