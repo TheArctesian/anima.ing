@@ -11638,8 +11638,13 @@ the saved observation.
 2. Compare the pending commit and hold or saved read problem. When the Hub
    reports a read problem, the panel calls the pending SHA the last observed
    pending commit. The source does not say that the queued commit completed.
-3. Read the panel again, then close the row and open another managed
-   application. Confirm that each panel shows its own saved record.
+3. Select **Read source again** with the row open. On an authorized disposable
+   Hub, compare the applied commit and settlement time with the result of
+   `anima containers apply-source` with `--device` and `anima_application_source`
+   with `device_id` for that installation. When the read returns no evidence,
+   confirm that Unavailable replaces the old commit and time.
+4. Close the row and open another managed application. Confirm that each
+   panel shows only its own saved record and applied evidence.
 
 ## HT-394 — Review and follow one image rollback (H91)
 
