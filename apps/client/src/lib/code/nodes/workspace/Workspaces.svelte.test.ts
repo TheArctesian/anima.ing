@@ -164,3 +164,20 @@ it('holds new workspace work at zero headroom and allows deletion', async () => 
   expect(document.body.textContent).toContain('Choose a smaller storage limit or another node.');
   expect(button('Delete workspace', true).disabled).toBe(false);
 });
+
+it.each([true, false])('offers local creation only with a local runner (desktop: %s)', async (desktop) => {
+  const fake = fakeHub({ CodeWorkspaceInventory: { managedNodeWorkspaces: { device, available: false, workspaces: [] } } });
+  const create = vi.fn();
+  app = mount(Workspaces, { target: document.body, props: {
+    api: nodeCodeApi(fake.hub), device, origin: fake.hub.address.origin,
+    storage: localStorage, onuse: vi.fn(), oncreatehere: desktop ? create : undefined,
+  } });
+  flushSync();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Managed workspaces unavailable'));
+  expect(button('New workspace', true).disabled).toBe(true);
+  const label = 'New project on this computer';
+  if (desktop) button(label).click();
+  else expect(document.body.textContent).not.toContain(label);
+  expect(create).toHaveBeenCalledTimes(desktop ? 1 : 0);
+  expect(fake.requests.map((request) => request.operation)).toEqual(['CodeWorkspaceInventory']);
+});

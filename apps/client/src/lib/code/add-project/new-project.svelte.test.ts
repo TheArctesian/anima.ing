@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { flushSync, mount, tick, unmount } from 'svelte';
+import { fromStore, writable } from 'svelte/store';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import { LiveThreads } from '$lib/agent-threads/live/live.svelte';
@@ -59,12 +60,14 @@ async function show(create: (action: Action) => Promise<unknown>, registered: un
     notify: async () => undefined,
   }, () => ({ front: true, chosen: null }));
   const draft = new ThreadDraft(null).addProject();
-  app = mount(DraftThread, { target: document.body, props: { draft, live, projects: [], onStarted: vi.fn() } });
+  const drafts = writable(draft);
+  const current = fromStore(drafts);
+  app = mount(DraftThread, { target: document.body, props: { get draft() { return current.current; }, live, projects: [], onStarted: vi.fn() } });
   await settle();
   const row = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => option.textContent.includes(source));
   row?.click();
   await settle();
-  return { calls, draft };
+  return { calls, draft, drafts };
 }
 
 it('creates once through the runner and selects only its confirmed canonical project', async () => {
@@ -182,4 +185,22 @@ it('clones the Git URL into the confirmed canonical folder and selects the regis
     { call: 'clone_project', folder: '/real/projects/Notes', name: 'Notes', url },
   ]);
   expect(calls.some((action) => action.call === 'create_project' || action.call === 'start')).toBe(false);
+});
+
+it('reloads projects on a fresh draft and opens local creation without the source picker', async () => {
+  const saved: unknown[] = [];
+  const { drafts, calls } = await show(async () => ({ outcome: 'ok' }), saved);
+  button('Cancel').click();
+  await settle();
+  saved.push({ folder: '/Users/ana/External', name: 'External' });
+  drafts.set(new ThreadDraft(null).newProject());
+  await settle();
+  expect(calls.filter((action) => action.call === 'projects')).toHaveLength(2);
+  expect(form().querySelector<HTMLInputElement>('input')?.value).toBe('');
+  button('Cancel').click();
+  await settle();
+  button('New project').click();
+  await settle();
+  expect(form().querySelectorAll('input')[1]?.value).toBe('/Users/ana');
+  expect(calls.some((action) => action.call === 'create_project')).toBe(false);
 });
