@@ -115,6 +115,15 @@ fn helper(arguments: &[String]) -> Option<ExitCode> {
     }
 }
 
+fn packages(data: &Path) -> Option<&'static [install::Recipe]> {
+    let setting = std::env::var_os("ANIMA_RUNNER_PACKAGES");
+    let name = match setting.as_ref() {
+        Some(s) => Some(s.to_str()?),
+        None => None,
+    };
+    install::packages::selected(name, data)
+}
+
 fn context(
     config: &Config,
     outbound: tokio::sync::mpsc::Sender<anima_runner_channel::message::from_runner::FromRunner>,
@@ -124,10 +133,11 @@ fn context(
         switch: true,
     };
     let record = Arc::new(Mutex::new(Runs::new(config.slots, Need::PLACEHOLDER)));
+    let catalogue = packages(&config.data)?;
     let drive = Vendor {
         children: children.clone(),
         programs: config.data.join("programs"),
-        catalogue: install::CATALOGUE,
+        catalogue,
         record: Arc::clone(&record),
         outbound: outbound.clone(),
     };
@@ -147,7 +157,7 @@ fn context(
         user: Identity(config.users.install),
         programs: config.data.join("programs"),
         http: install::client().ok()?,
-        catalogue: install::CATALOGUE,
+        catalogue,
         proc: PathBuf::from("/proc"),
     });
     Some(Context {
@@ -184,6 +194,7 @@ fn begin() -> Result<(Config, Token), String> {
 /// Serves the hub until SIGTERM.
 async fn serve(config: Config, token: Token) -> ExitCode {
     let (outbound, inbound) = tokio::sync::mpsc::channel(supervisor::session::QUEUE);
+    health::withdraw(&config.data);
     let Some(context) = context(&config, outbound) else {
         return ExitCode::FAILURE;
     };
@@ -230,6 +241,27 @@ fn supervise() -> ExitCode {
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().collect();
+    if arguments.len() == 2 && arguments[1] == "packages" {
+        return if serde_json::to_writer(std::io::stdout().lock(), &install::packages::manifest())
+            .is_ok()
+        {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
+    }
+    if arguments.len() == 2 && arguments[1] == "ready" {
+        let volume = std::env::var_os("ANIMA_RUNNER_DATA")
+            .map_or_else(|| PathBuf::from("/var/lib/anima-runner"), PathBuf::from);
+        return if health::ready(&volume)
+            && packages(&volume).is_some_and(|list| !list.is_empty())
+            && health::ready(&volume)
+        {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        };
+    }
     if arguments.len() == 1 {
         return supervise();
     }

@@ -272,3 +272,36 @@ fn log_007_a_malformed_frame_names_no_byte_of_it() {
     let error = decode_from_hub(&bytes(&frame)).expect_err("refused");
     assert!(!format!("{error} {error:?}").contains("ghs_"));
 }
+
+#[test]
+fn th231_only_supervised_git_sessions_can_keep_a_workspace() {
+    let mut value = start();
+    value["workspace"]["saved"] = json!({"account": RUN, "repository": RUN});
+    assert!(decode_from_hub(&bytes(&value)).is_err());
+    value["kind"] = json!("session");
+    assert!(decode_from_hub(&bytes(&value)).is_err());
+    value["access"] = json!("ask");
+    let message = decode_from_hub(&bytes(&value)).expect("supervised session");
+    let encoded = message.encode().expect("encoded");
+    assert!(decode_from_hub(&encoded).is_ok());
+    for kind in ["bot_run", "worker"] {
+        assert!(decode_from_hub(&bytes(&with(value.clone(), "kind", json!(kind)))).is_err());
+    }
+    assert!(decode_from_hub(&bytes(&with(value.clone(), "git", Value::Null))).is_err());
+    value["workspace"]["saved"]["account"] = json!(uuid::Uuid::nil());
+    assert!(decode_from_hub(&bytes(&value)).is_err());
+}
+
+#[test]
+fn th231_old_runners_do_not_offer_saved_workspaces() {
+    for enabled in [false, true] {
+        let mut frame = ready();
+        if enabled {
+            frame["persistentWorkspaces"] = json!(true);
+        }
+        let Ok(FromRunner::Ready(parsed)) = decode_from_runner(&bytes(&frame)) else {
+            panic!("ready");
+        };
+        assert_eq!(parsed.persistent_workspaces, enabled);
+    }
+}

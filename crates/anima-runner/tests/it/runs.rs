@@ -83,6 +83,15 @@ async fn k12_7_5_a_stop_ends_the_run_with_its_reason_and_frees_the_slot() {
         };
         assert_eq!(reported.state, state);
     }
+    std::fs::write(runner.folder.path().join("drain"), b"").expect("request maintenance");
+    runner
+        .send(&given::start("0190a000-0000-7000-8000-0000000000b3"))
+        .await;
+    let FromRunner::State(refused) = runner.next_frame().await else {
+        panic!("a new start during maintenance")
+    };
+    assert_eq!(refused.state, RunState::Refused);
+    assert_eq!(refused.cause.as_ref().map(Code::as_str), Some("slots_full"));
     runner.send(&given::start(RUN)).await;
     let FromRunner::State(again) = runner.next_frame().await else {
         panic!("the state again")

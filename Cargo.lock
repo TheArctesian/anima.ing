@@ -697,6 +697,7 @@ dependencies = [
  "async-trait",
  "base64 0.23.1",
  "chrono",
+ "daemon-core",
  "getrandom 0.4.3",
  "proptest",
  "redaction",

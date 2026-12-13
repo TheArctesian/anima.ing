@@ -626,6 +626,19 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 - Open an authorized Anima thread started at the desk. Expected: shared messages appear when transcript sharing is on. The phone offers no write controls. Open an imported thread ID and a thread from a different account through a direct link. Expected: neither reveals a transcript or controls.
 - Turn off remote starts or disconnect the computer. Refresh the target list. Expected: the unavailable target drops out. Submit using an offer obtained before the change. Expected: the hub or computer refuses the start or shows expiry. Repeat after removing the project folder from the permitted list.
 
+For hosted Code (TH231), repeat on both phones with a disposable repository and a test hub.
+
+- Copy each program’s sign-in from a consenting computer. Cancel once and confirm once.
+  Check the source name, then remove the hub copy and confirm that the original still works.
+- Start a supervised session with a saved checkout. Change a file, end the session normally
+  and reopen it with the other program. Check the change is present. A fresh checkout and
+  another account must not see the change.
+- On a two-slot runner, start work in a second repository while the first is open. Check that
+  each approval and stop applies only to the selected thread. A second writer to the same
+  saved checkout must be refused. During maintenance, check that new starts are refused and
+  the active session can finish. After a test upgrade and rollback check both sign-ins and
+  the saved file again.
+
 ### HT-170-code-handoff: shared Code threads on a phone (TH50, TH51)
 
 - State: Open.

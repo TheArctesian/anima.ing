@@ -113,6 +113,7 @@ impl Context {
             catalogue: entries(false),
             installed: entries(true),
             slots: record.open_slots(),
+            persistent_workspaces: life::saved::available(),
             limits: surroundings.limits,
             egress: surroundings.egress,
             runs: record.listed(),

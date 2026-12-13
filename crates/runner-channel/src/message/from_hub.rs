@@ -47,6 +47,16 @@ pub struct Workspace {
     pub repository: String,
     pub base: String,
     pub branch: String,
+    /// Present only on an explicit supervised session with a capable runner (TH231).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub saved: Option<SavedWorkspace>,
+}
+
+/// Stable hub identities. No caller-supplied path crosses the channel.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct SavedWorkspace {
+    pub account: Uuid,
+    pub repository: Uuid,
 }
 
 /// The git token of a run and the time at which GitHub ends it (OD-THR158).

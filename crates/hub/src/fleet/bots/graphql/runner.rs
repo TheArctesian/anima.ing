@@ -75,6 +75,7 @@ struct HubRunner {
     seen_at: Option<DateTime<Utc>>,
     /// What the runner found of its route out.
     egress: HubRunnerEgress,
+    persistent_workspaces: bool,
 }
 
 const fn state(state: RunnerState) -> HubRunnerState {
@@ -123,6 +124,7 @@ impl HubRunner {
             processors: None,
             seen_at: None,
             egress: HubRunnerEgress::Unknown,
+            persistent_workspaces: false,
         }
     }
 }
@@ -146,6 +148,7 @@ impl From<RunnerView> for HubRunner {
             processors: view.processors,
             seen_at: view.seen_at,
             egress: egress(view.egress),
+            persistent_workspaces: view.persistent_workspaces,
         }
     }
 }

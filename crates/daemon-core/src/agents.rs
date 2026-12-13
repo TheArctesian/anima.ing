@@ -8,6 +8,7 @@
 
 mod catalog;
 mod check;
+pub mod packages;
 mod recipe;
 #[cfg(test)]
 mod tests;

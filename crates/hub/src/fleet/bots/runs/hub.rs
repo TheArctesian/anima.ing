@@ -122,6 +122,7 @@ async fn prepare(running: &Running, bot: &Bot) -> Result<Option<Ready>, Error> {
         return Ok(None);
     };
     let workspace = Workspace {
+        saved: None,
         repository,
         base,
         branch,
@@ -150,6 +151,7 @@ fn frame(
         access: Code::new("full")?,
         prompt: Prompt::new(Zeroizing::new(ready.prompt.clone()))?,
         workspace: Some(Workspace {
+            saved: None,
             repository: ready.workspace.repository.clone(),
             base: ready.workspace.base.clone(),
             branch: ready.workspace.branch.clone(),
