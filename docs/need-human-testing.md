@@ -544,12 +544,15 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 ### HT-186: one VNC monitor at a time on iPad and desktop
 
 - State: Open.
+- On 2026-12-12, Nightly on an isolated local hub with the patched gateway showed All and three numbered displays on the Mac. Each selection was confirmed after its picture arrived. This run used the local hub and the desktop app.
 - Connect from the iPad to the Mac with three monitors. Check that VNC uses the iPad viewport with a small margin in portrait and landscape. Open Displays. Check that it lists All displays and three numbered displays.
 - Choose each display. Check that its picture fits the session area and that there is no part of a different monitor. Tap a harmless spot on each display, and confirm the pointer moves there on the Mac.
 - Pinch to zoom on one display. Use Fit and check that the selected display fills the available space again.
 - Select All displays and check that the combined desktop returns. Use Back, then reopen the session from its tab. Check that it stayed connected. Check that the picker is absent in an ordinary single-display VNC session.
 - From the desktop app, open a VNC session to the Mac through the hosted hub. Check that the toolbar shows All and three numbered display buttons. Choose each monitor and check that the dot moves to it when its picture appears. If the toolbar says Display layout unavailable, record it.
-- The client test supplies a layout over a simulated session. It does not check the layout sent by the Mac or the hosted gateway.
+- Use a native gateway build that requests both Apple display encodings. Reconnect to the Mac and check that the display buttons remain available after the first picture arrives. The gateway tests cover negotiation with a simulated server. The live check covers the layout sent by macOS and its delivery through the hub.
+- With one monitor selected, interrupt only the client network and restore it. Check that the VNC tab shows Reconnecting and returns to the selected monitor. Repeat on the iPad. Check that a refused sign-in leaves the manual Reconnect button.
+- In a scratch text field on the Mac, send plain text from the desktop app with Keys > Paste. Confirm that the text appears once. The client test checks the clipboard transfer and the Command+V keystrokes through a simulated session.
 
 ### HT-171-touch: VNC and RDP with touch on iPadOS and Android
 

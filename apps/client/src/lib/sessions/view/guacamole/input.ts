@@ -28,11 +28,11 @@ export function sendCombination(client: Client, combination: KeyCombination): vo
   send(client, keyStrokes(combination));
 }
 
-/** Sets the device clipboard, then sends Ctrl+V; a Ctrl in `held` stays down (RA-005). */
-export function pasteText(client: Client, text: string, held: ReadonlySet<number>): void {
+/** Sets the device clipboard, then sends its paste shortcut; a Ctrl in `held` stays down (RA-005). */
+export function pasteText(client: Client, text: string, held: ReadonlySet<number>, macVnc = false): void {
   if (text === '') return;
   sendClipboard(client, text);
-  send(client, pasteStrokes(held));
+  send(client, pasteStrokes(held, macVnc));
 }
 
 /** On `change(false)` no `keyup` reaches the pane for a held key, so the caller releases it (D-8). */

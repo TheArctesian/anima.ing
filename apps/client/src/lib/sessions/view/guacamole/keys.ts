@@ -52,7 +52,8 @@ export function keyStrokes(combination: KeyCombination): readonly KeyStroke[] {
 }
 
 /** A Ctrl the device already holds is neither pressed again nor released, so it stays down (RA-005). */
-export function pasteStrokes(held: ReadonlySet<number>): readonly KeyStroke[] {
+export function pasteStrokes(held: ReadonlySet<number>, macVnc = false): readonly KeyStroke[] {
+  if (macVnc) return keyStrokes({ id: 'paste', label: 'Paste', hint: 'Send clipboard', keysyms: [KEYSYM.superLeft, KEYSYM.v] });
   const holdsControl = [...CONTROL].some((key) => held.has(key));
   return keyStrokes({ id: 'paste', label: 'Paste', hint: 'Send clipboard', keysyms: [...(holdsControl ? [] : [KEYSYM.controlLeft]), KEYSYM.v] });
 }
