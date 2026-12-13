@@ -12,6 +12,8 @@ The [Applications UI test](../../../apps/client/src/lib/hosting/contracts/invent
 
 The [Catalogue CLI and MCP tests](../../../crates/anima-cli/tests/it/catalogue/parity.rs) compare search, tier, class and exact tag filters, and the returned recipe details and requirements. The [Catalogue UI test](../../../apps/client/src/lib/catalogue/view.svelte.test.ts) exercises the filtered list and opens the available featured recipe. The Hub read acceptance checks the shipped catalogue data in the [Catalogue tests](../../../crates/hub/tests/it/catalogue.rs).
 
+H130 extends H68. The [Hub read](../../../crates/hub/tests/it/daemon/surfaces.rs) checks the existing K1 device ID, metrics source, staleness and daemon version for a fleet reader. [CLI and MCP](../../../crates/anima-cli/tests/it/hosting/readiness.rs) report a separate `daemonVersion` observation. The version check uses the Hub’s stale flag for that read. The flag can change after the initial machine lookup. An older daemon can omit it. `DAEMON_STALE` and `NON_DAEMON_SOURCE` indicate unavailable evidence. The [machine detail](../../../apps/client/browser/gallery/hosting/machine-observations/machine-readiness.gallery.ts) keeps the Docker and Compose results on older Hubs. The version describes the last check and grants no execution rights.
+
 ## Authority and gaps
 
 - **H65, H78**. The client transport and CLI preserve the hub's CONFLICT code for a missing SSH credential. The MCP error has the hub's reason in text. A structured error code and the cross-client handoff record remain open under H65.

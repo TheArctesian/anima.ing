@@ -3,7 +3,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Machine } from '../api';
   import type { MachinePageStore } from '../machines/page.svelte';
-  import { composeAdvertisement, refusalCode, savedSetupText } from './observations';
+  import { composeAdvertisement, refusalCode, savedSetupText, versionText } from './observations';
 
   const { machine, store }: { machine: Machine; store: MachinePageStore } = $props();
   const docker = $derived(store.applications.places.find((place) => place.id === machine.id));
@@ -66,6 +66,10 @@
         {:else}<dd>Neither Docker nor Podman reported</dd>{/each}
         <dd class="secondary"><time datetime={tools.value.foundAt}>{tools.value.foundAt}</time></dd>
       {/if}
+    </div>
+    <div>
+      <dt>Daemon version at last check</dt>
+      <dd>{versionText(store.version)}</dd>
     </div>
   </dl>
 </section>

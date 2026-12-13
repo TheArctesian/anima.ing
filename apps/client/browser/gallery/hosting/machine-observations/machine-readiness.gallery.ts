@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
 import scenario from '../../../../../../crates/anima-cli/tests/it/hosting/readiness.json' with { type: 'json' };
 import { HUB_ORIGIN } from '../../../synthetic/access';
@@ -16,7 +16,7 @@ const modes: readonly Mode[] = [
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
-const machines = scenario.machines.map(({ device }) => ({ ...device, metricsSource: 'DAEMON', readings: device.name === 'atlas'
+const machines = scenario.machines.map(({ device }) => ({ ...device, readings: device.name === 'atlas'
   ? { at: scenario.receivedAt, cpuPercent: 34, memoryPercent: 61, diskPercent: 48, vramPercent: null, vramGpu: null } : null }));
 const targets = scenario.machines.filter((machine) => machine.composeAdvertisement).map(({ device }) => ({ id: device.id, name: device.name }));
 const capabilities = scenario.machines.filter((machine) => machine.tools !== null).map(({ device, tools }) => ({
@@ -54,7 +54,7 @@ async function attach(page: Page, fleet = machines): Promise<string[]> {
   await hub.signIn();
   const reads: string[] = [];
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
-    const request = route.request().postDataJSON() as { query: string; variables?: { deviceId?: string; diagnose?: boolean } };
+    const request = route.request().postDataJSON() as { query: string; variables?: { id?: string; deviceId?: string; diagnose?: boolean } };
     const op = getOperationAST(parse(request.query));
     const name = op?.name?.value ?? '';
     const response = responses[name];
@@ -63,6 +63,9 @@ async function attach(page: Page, fleet = machines): Promise<string[]> {
       return;
     }
     switch (name) {
+      case 'HostingDaemonVersion':
+        await route.fulfill({ json: data({ device: fleet.find((device) => device.id === request.variables?.id) ?? null }) });
+        return;
       case 'HostingMachines':
         expect(request.variables?.diagnose).toBe(true);
         await route.fulfill({ json: data({ devices: { edges: fleet.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } }) });
@@ -77,6 +80,29 @@ async function attach(page: Page, fleet = machines): Promise<string[]> {
     }
   });
   return reads;
+}
+
+async function captureVersion(setup: Locator, mode: Mode): Promise<void> {
+  const version = setup.getByText(/NON_DAEMON_SOURCE/u);
+  await version.evaluate((node) => node.scrollIntoView({ block: 'center' }));
+  await expect(version).toBeInViewport({ ratio: 1 });
+  await version.screenshot({ animations: 'disabled', path: `${SETUP_FOLDER}${mode.folder}-version.png` });
+}
+
+async function verifyOlderHub(page: Page): Promise<void> {
+  let rejected = false;
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    const request = route.request().postDataJSON() as { query: string };
+    if (rejected || !request.query.includes('HostingDaemonVersion')) return route.fallback();
+    rejected = true;
+    await route.fulfill({ json: { errors: [{ message: 'Cannot query field "daemonVersion" on type "Device".' }] } });
+  });
+  const panel = page.getByRole('region', { name: 'Hosting readiness' });
+  await panel.getByRole('button', { name: 'Refresh readiness' }).press('Enter');
+  await expect(panel).toContainText('Daemon version unavailable.');
+  await expect(panel).not.toContainText('1.2.3-rc.1');
+  await expect(panel).toContainText('Recently advertised');
+  await expect(panel).toContainText('Docker was not read');
 }
 
 for (const mode of modes) {
@@ -119,11 +145,13 @@ for (const mode of modes) {
     await expect(detail).toContainText('Docker was not read: docker did not succeed on the device.');
     await expect(detail).toContainText('Recently advertised');
     await expect(detail).toContainText('Hold until');
+    await expect(detail).toContainText('1.2.3-rc.1');
     await expect(detail).toContainText('docker · EXITED');
     expect(reads).toEqual([machine.device.id]);
     expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-detail.png` });
 
+    await verifyOlderHub(page);
     const cedar = scenario.machines.find(({ device }) => device.name === 'cedar');
     if (cedar === undefined) throw new Error('The synthetic scene needs cedar.');
     reads.length = 0;
@@ -131,9 +159,11 @@ for (const mode of modes) {
     const setup = page.getByRole('region', { name: 'Hosting readiness' });
     await expect(setup.getByRole('link', { name: 'Open SSH settings' })).toHaveAttribute('href', `/devices/${cedar.device.id}?tab=settings&section=ssh`);
     await expect(setup).toContainText('Machine owner');
+    await expect(setup).toContainText('NON_DAEMON_SOURCE');
     await expect(setup).toContainText('Anima holds no SSH credential for this device.');
     expect(reads).toEqual([]);
     mkdirSync(SETUP_FOLDER, { recursive: true });
+    await captureVersion(setup, mode);
     await setup.screenshot({ animations: 'disabled', path: `${SETUP_FOLDER}${mode.folder}-setup.png` });
   });
 }

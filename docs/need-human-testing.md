@@ -11958,7 +11958,7 @@ HT-408. Leave the test Hub's public routing address unset.
 Result: Open.
 ## HT-414 — Follow Hosting readiness to the right machine owner (H69)
 
-Status: Open. Related: H69 of [the Hosting plan](plans/hosted-applications-plan.md).
+Status: Open. Related: H69 and H130 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly, a disposable Hub and a designated test machine.
 
@@ -11971,6 +11971,13 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 3. For a machine with a work switch disabled locally, check that the owner
    step points to the machine. Refresh readiness after an owner-approved
    test change and compare the fresh observations across the three surfaces.
+4. For H130, compare **Daemon version at last check** with the exact device's
+   `anima hosting readiness DEVICE --json` and `anima_hosting_readiness`.
+   Use fixtures with a fresh version, a stale report and an SSH metrics source.
+   Refresh with the keyboard. Only the fresh daemon report should show its version.
+   With an older Hub that lacks the version field, confirm that the Docker and
+   Compose observations still appear.
+
 ## HT-415 — Trace one machine's workloads in Anima Nightly (H70)
 
 Status: Open. Related: H70 of [the Hosting plan](plans/hosted-applications-plan.md).

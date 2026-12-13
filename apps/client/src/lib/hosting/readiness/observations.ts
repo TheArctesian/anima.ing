@@ -1,6 +1,7 @@
 import type { HubCode, HubError, HubResult } from '$lib/hub/hub';
 import type { Machine } from '../api';
 import type { ApplyTarget } from '../compose/api';
+import type { VersionReport } from './api';
 import type { Tally } from '../machines/tallies';
 
 export interface SavedSetup {
@@ -41,4 +42,18 @@ export function refusalCode(error: HubError): HubCode {
   if (error.code === 'unreachable') return 'UNAVAILABLE';
   if (error.code === 'malformed' || error.code === 'unserved') return 'INTERNAL';
   return error.code;
+}
+
+/** H130. A stale report can still carry the old version. Only show K8 evidence at read time. */
+export function versionText(report: HubResult<VersionReport> | null): string {
+  if (report === null) return 'Reading version…';
+  if (!report.ok) return `${refusalCode(report.error)} · Daemon version unavailable.`;
+  const device = report.value;
+  if (device === null) return 'NOT_FOUND · Machine unavailable.';
+  if (device.metricsSource === 'SSH' || device.metricsSource === 'NONE') return 'NON_DAEMON_SOURCE · This machine does not report metrics through a daemon.';
+  if (device.metricsSource !== 'DAEMON') return 'UNKNOWN_SOURCE · Unknown metrics source.';
+  if (device.metricsStale !== false) return 'DAEMON_STALE · No fresh daemon report. Refresh after the next report.';
+  if (device.daemonVersion === null) return 'No report';
+  if (typeof device.daemonVersion !== 'string' || !/^[0-9][0-9A-Za-z.+-]{0,63}$/u.test(device.daemonVersion)) return 'INVALID_VERSION · Invalid daemon version.';
+  return device.daemonVersion;
 }
