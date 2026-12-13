@@ -676,7 +676,8 @@ older clients, Hubs and workers. Never infer authorization from a version.
   including stale evidence. Check the same request from CLI and MCP and inspect its result in the UI.
   Rotate the initiating client where authorized. Preserve the global sidebar and all eight destinations.
 - Follow the [CLI and MCP plan](cli-mcp-plan.md) for authentication, output and refusals. Check
-  browser sign-in, headless refusal, completion, readable tables, stable JSON and errors on stderr.
+  browser sign-in, refusal of interactive prompts under `--no-input`, token input via stdin,
+  completion, readable tables, stable JSON and errors on stderr.
   Test projection only after redaction. For future paid requests show Hub, account, payer, project
   and environment. Refuse ambiguity. A context switch must never redirect an existing operation.
   Test returning an ID immediately, bounded read-only waits and resuming after timeout.
