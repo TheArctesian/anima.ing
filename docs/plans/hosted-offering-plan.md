@@ -280,7 +280,7 @@ pool plan owns the invoice. This section gives the requirements of the offering.
   whole-hub copy, and a self-hosted hub must restore it with a restore command (OD-OFR27). The export must stay available
   for at least 30 days after a contract ends to move. The emails of days 14 and 27 of OFR-056 link to it (OD-OFR28). How
   the pool makes the export, from the latest daily backup of OFR-017 or as a copy made at the press of the button, is
-  open (private AC-D81). The export must work before the Terms of the account site go live.
+  open (private AC-D84). The export must work before the Terms of the account site go live.
 - **OFR-057.** A refund or a credit must be made by the operator only, outside the key of the pool service, which may write invoices and invoice items only.
 - **OFR-058.** The move from the sandbox to live must keep each hub and set it to the live customer of the same account (R-159 (f)).
 
@@ -459,7 +459,7 @@ The tasks of the private repositories are in their own plans (Section 10). The r
 | OF15 | A status page for the pool, the relay, the gateway and the site | OFR-081 | R-676 approves OFR-081 | Not started |
 | OF16 | The support address and the response target in the documentation | OFR-080 | R-676 approves OFR-080; the operator set the target of Solo (OD-OFR40); the targets of Solo Plus and Team are not set | Not started |
 | OF17 | Hub: the default of 14 days for raw metric samples and heartbeats on Solo and on a free hub (OFR-089, HM-D2), and the disk guard of a hosted hub: the warning at 80% and the delete of the oldest raw samples before the disk is full | OFR-089; HMD-017, HMD-018 | R-676 approves OFR-089 (OD-OFR22) and decides HM-D2 | Not started |
-| OF18 | The export of OFR-090: one button on the account page of the site, after a fresh sign-in, that gives a full export of any hosted hub at any time and at no charge, also while a paid hub sleeps for a failed payment until the delete of day 30, with links in the emails of days 14 and 27; and the restore command of a self-hosted hub that takes that copy | OFR-090, OFR-017; HMD-051 | R-676 approves OFR-090 and HMD-051 (OD-OFR26) and decides what the download holds (OD-OFR27) and where it is offered (OD-OFR28). R-NEW-oneexport widens it to every hosted hub at any time. How the pool makes the export is open (private AC-D81) | Not started |
+| OF18 | The export of OFR-090: one button on the account page of the site, after a fresh sign-in, that gives a full export of any hosted hub at any time and at no charge, also while a paid hub sleeps for a failed payment until the delete of day 30, with links in the emails of days 14 and 27; and the restore command of a self-hosted hub that takes that copy | OFR-090, OFR-017; HMD-051 | R-676 approves OFR-090 and HMD-051 (OD-OFR26) and decides what the download holds (OD-OFR27) and where it is offered (OD-OFR28). R-NEW-oneexport widens it to every hosted hub at any time. How the pool makes the export is open (private AC-D84) | Not started |
 
 ## 10. Work in the private repositories
 

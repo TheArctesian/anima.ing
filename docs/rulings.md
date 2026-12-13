@@ -9211,4 +9211,4 @@ OFR-090 changes. The owner of each hosted hub, free or paid, gets a full export 
 with one button on the account page of the site. This includes a paid hub that sleeps for a failed payment, until
 the delete of day 30. The export stays available for at least 30 days after a contract ends to move. It must work
 before the Terms of the account site go live. OF18 changes with it. How the pool makes the export is open (private
-AC-D81).
+AC-D84).
