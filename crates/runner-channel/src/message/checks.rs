@@ -91,6 +91,17 @@ fn start_holds(start: &Start) -> bool {
         && copy_holds(start.sign_in.copy)
         && (1..=LONGEST_RUN).contains(&start.limits.seconds)
         && start.workspace.as_ref().is_none_or(workspace_holds)
+        && start
+            .workspace
+            .as_ref()
+            .and_then(|w| w.saved)
+            .is_none_or(|key| {
+                start.kind == RunKind::Session
+                    && start.access.as_str() == "ask"
+                    && start.git.is_some()
+                    && !key.account.is_nil()
+                    && !key.repository.is_nil()
+            })
 }
 
 fn workspace_holds(workspace: &Workspace) -> bool {

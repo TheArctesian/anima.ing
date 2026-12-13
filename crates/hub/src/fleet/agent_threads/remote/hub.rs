@@ -49,12 +49,16 @@ pub(in crate::fleet) struct HubStart {
     /// No person is present: an API key or a declared AI agent.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub unattended: bool,
+    /// Part of retry identity: two repositories can belong to the same project.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_repository: Option<String>,
 }
 
 impl HubStart {
     fn valid(&self) -> bool {
         !self.launch.is_nil()
             && !self.project.is_nil()
+            && (self.saved_repository.is_none() || (!self.unattended && self.access == "ask"))
             && matches!(
                 self.access.as_str(),
                 "full_access" | "accept_edits" | "ask" | "plan"

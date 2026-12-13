@@ -326,6 +326,10 @@ runner, and counts it. Ten such frames in one minute end the channel with the ca
 }
 ```
 
+An optional `persistentWorkspaces: true` advertises a private checkout store (TH231). Missing means false.
+Set `ANIMA_RUNNER_WORKSPACES` to a separate durable directory owned by the supervisor, mode `0700`, outside
+`work/` and `/runs`. The runner needs GNU tar and write access there. Leave the variable unset to disable it.
+
 The runner reads `limits` from its own control group (`memory.max`, `cpu.max`), from `/proc/meminfo`, from the count
 of processors and from the free space of its volume. The values are figures, never a path or a name. The runner
 sends `ready` again when a value changes by more than 10 percent, at most each 60 seconds. `egress` is `restricted`,
@@ -356,6 +360,10 @@ sends `ready` again when a value changes by more than 10 percent, at most each 6
 - `workspace` (optional): the `https` address of the repository of the project (at most 2,048 characters, no `@`), its
   default branch, and the branch of the run (THR-271), each a plain git name. A worker has its own branch. When it is
   absent, the run gets an empty workspace and no clone.
+- `workspace.saved` (optional) holds `account` and `repository`, two nonzero UUIDs taken from the authenticated
+  account and the GitHub repository record. Only a person explicitly choosing `persistWorkspace` for an
+  `ask` session on a capable hosted runner can request it. A fresh GitHub authorization is required each time.
+  A bot, worker or unattended client cannot request it.
 - `git` (OD-THR158): a GitHub App installation token that the hub made for this run, for this one repository, with
   `contents: write` and `metadata: read` only, and the time at which GitHub ends it (at most 1 hour). The hub sends a
   new one in a `command` of the kind `git` 10 minutes before the end, while the run lives. Absent when the project has
@@ -410,6 +418,10 @@ not into the volume or the image of the hub. Section 6.15.3 of agent-threads.md 
    is `1733`), clones the repository there with the git token through a credential helper (`anima-runner credential`,
    which reads the file of the home), and makes the branch from `base`. The token is never in an argument, a remote
    address, an environment variable of the program or a log.
+   With `workspace.saved` the supervisor locks the account and repository pair until the save finishes.
+   A competing session fails with `workspace_busy`. If an archive exists the run user restores it into the new
+   workspace in place of the clone and branch switch. The existing branch, index and uncommitted files are kept.
+   A failed restore fails the run with `workspace_failed` and does not trigger a new clone.
 6. The child starts the program through the drive of `crates/agent-threads` (the same code as the runner of a daemon),
    with the environment cleared except `HOME` (the home), `PATH`, `LANG` and the variables that the adapter of the
    program needs. It holds no capability. Its working folder is the workspace.
@@ -452,14 +464,20 @@ waits at most 10 seconds, then sends `SIGKILL` to each process of the run user o
 At each end, in this order:
 
 1. When the login file changed, the refresh of Section 8.2.
-2. A child as the run user deletes the home and the workspace. Then the supervisor checks that no process of that user
+2. The supervisor ends every process of the run user. For a saved checkout only, after a successful clone
+   or restore and verified process exit, the run user archives the workspace, including ignored files and
+   `.git`, without following symlinks. The home, sign-in and credential helper files stay outside the archive.
+   Keep secrets out of the checkout itself. The supervisor replaces the previous archive atomically only
+   after a successful write. A save failure reports `workspace_failed`. An abrupt restart during the session
+   can lose changes since the last completed save. Disabling the store leaves previous archives on disk.
+3. A child as the run user deletes the home and the workspace. Then the supervisor checks that no process of that user
    is left and that the home and the workspace are gone, by their names. The check is by name, not by owner: the
    folders `/runs` and `work/` are mode `1733`, and the supervisor holds no `CAP_DAC_READ_SEARCH`, so it cannot search
    them for the files of a user. A folder that a run made there under a different name is not found by this check; it
    stays until the runner restarts (`/runs` is a memory file system; `work/` is swept at the start, below). Only when
    both checks pass is the slot free. When a check fails, the slot stays closed and `ready` lists it as `slots` − 1,
    until a restart of the runner.
-3. `ended` with `result`:
+4. `ended` with `result`:
 
 ```json
 { "outcome": "succeeded", "cause": null, "seconds": 812, "cleanup": { "home": "deleted", "workspace": "deleted", "signIn": "deleted" } }
@@ -595,6 +613,8 @@ type HubRunner {
   seenAt: DateTime
   "NEW. What the runner found of its route out (Section 2.4). UNKNOWN shows the firewall step as pending."
   egress: HubRunnerEgress!
+  "The connected runner can keep a checkout between supervised sessions."
+  persistentWorkspaces: Boolean!
 }
 
 "NEW."

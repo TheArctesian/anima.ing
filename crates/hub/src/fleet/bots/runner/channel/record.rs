@@ -40,6 +40,7 @@ pub struct RunnerView {
     pub state: RunnerState,
     pub version: Option<String>,
     pub slots: u32,
+    pub persistent_workspaces: bool,
     pub active_runs: u32,
     pub programs: Vec<RunnerProgram>,
     pub memory_mib: Option<u64>,
@@ -172,6 +173,7 @@ impl Record {
                 .as_ref()
                 .map(|version| version.as_str().to_owned()),
             slots: ready.map_or(0, |ready| ready.slots),
+            persistent_workspaces: ready.is_some_and(|r| r.persistent_workspaces),
             active_runs: ready.map_or(0, |ready| {
                 u32::try_from(ready.runs.len()).unwrap_or(u32::MAX)
             }),
