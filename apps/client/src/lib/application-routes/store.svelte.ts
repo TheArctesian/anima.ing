@@ -11,6 +11,7 @@ export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export class RoutesStore {
   status = $state<ReadStatus>('idle');
   problem = $state('');
+  olderHub = $state(false);
   routes = $state.raw<readonly ApplicationRoute[]>([]);
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- replaced whole at each read, never changed in place
   deviceNames = $state.raw<ReadonlyMap<string, string>>(new Map());
@@ -67,6 +68,7 @@ export class RoutesStore {
     this.status = 'loading';
     const result = await this.calls.list();
     if (generation !== this.#generation) return;
+    this.olderHub = !result.ok && result.error.code === 'unserved';
     if (!result.ok) {
       this.problem = result.error.message;
       if (this.pendingRemovals.size > 0) this.removalNote = 'Refresh the routes to verify the removal.';

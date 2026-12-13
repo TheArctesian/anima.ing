@@ -1,69 +1,94 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
+  import { hostingApi } from '$lib/hosting/api';
   import { provideHead } from '$lib/hosting/sections/head.svelte';
   import HostingSections from '$lib/hosting/sections/HostingSections.svelte';
   import { sectionOf } from '$lib/hosting/sections/sections';
+  import { useHub } from '$lib/hub/context';
   import { resolve as entrance } from '$lib/motion/roles/resolve';
-  import PageHeader from '$lib/page/PageHeader.svelte';
-  import SettingsSection from '$lib/settings/SettingsSection.svelte';
 
   const { children }: { children: Snippet } = $props();
   const current = $derived(sectionOf(page.url.pathname));
-  const detailPage = $derived(
-    page.route.id === '/hosting/requests/[request]'
-    || page.route.id === '/hosting/install-history'
-    || page.route.id === '/hosting/routes/requests/[request]'
-    || page.route.id === '/hosting/route-removals/[request]'
-    || page.route.id === '/hosting/catalogue/settings/[entry]'
-    || page.route.id === '/hosting/catalogue/overrides/[request]',
-  );
   const head = provideHead();
+  const api = hostingApi(useHub());
+  let elsewhere = $state<number | null>(null);
+  const online = $derived(head.inventory === undefined ? elsewhere :
+    head.inventory.status === 'ready' ? head.inventory.places.filter((place) => place.state === 'UP').length : null);
+
+  // Applications already loads this SSH-enabled cohort. Elsewhere only read the machine list.
+  $effect(() => {
+    elsewhere = null;
+    if (page.route.id === '/hosting') return;
+    let active = true;
+    void api.machines().then((answer) => {
+      if (active && answer.ok) elsewhere = answer.value.filter((machine) => machine.state === 'UP').length;
+    });
+    return () => { active = false; };
+  });
 </script>
 
-<!-- Hosting (HSE-001): what runs on the machines and how it is reached, with a list of sections on the left as Settings
-     has. The frame is this page's; each section's body belongs to its owner. -->
-<div class="head" {@attach entrance()}>
-  <PageHeader title="Hosting" eyebrow={{ text: 'What runs on your machines', icon: 'carbon:data-base' }} actions={head.actions} />
-</div>
-
 <div class="hosting">
-  <HostingSections {current} />
-  <div class="page">
-    {#if detailPage}
-      {@render children()}
-    {:else if current.bare === true}
-      <section aria-label={current.title}>{@render children()}</section>
-    {:else}
-      <SettingsSection id="hosting-{current.title.toLowerCase()}" title={current.title} icon={current.icon} description={current.description}>
-        {@render children()}
-      </SettingsSection>
-    {/if}
-  </div>
+  <HostingSections {current} {online} />
+  <section class="page" aria-labelledby="hosting-section" data-section="hosting-{current.title.toLowerCase()}">
+    <header {@attach entrance()}>
+      <div>
+        <h1 id="hosting-section">{current.title}</h1>
+        {#if !current.bare && page.url.pathname.replace(/\/+$/, '') === current.path}
+          <p>{current.description}</p>
+        {/if}
+      </div>
+      {@render head.actions?.()}
+    </header>
+    {@render children()}
+  </section>
 </div>
 
 <style>
-  .head {
-    margin-block-end: var(--space-8);
-  }
-
-  /* The list of Settings on the left; the section takes the rest of the page, as the hosting mockup draws it, so its lists
-     and tables end where the action of the page header ends. */
   .hosting {
     display: grid;
-    grid-template-columns: calc(var(--space-16) * 3 + var(--space-4)) minmax(0, 1fr);
-    gap: var(--space-12);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-8);
     align-items: start;
+    margin-inline-start: calc(-1 * var(--page-gutter));
+    margin-inline-end: calc(var(--space-5) - var(--page-gutter));
   }
 
   .page {
     min-inline-size: 0;
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block-end: var(--space-5);
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--text);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-tight);
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    color: var(--text-secondary);
+    font-size: var(--text-md);
   }
 
   @media (max-width: 1100.98px) {
-    .hosting {
-      grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-5);
-    }
+    .hosting { gap: var(--space-4); }
+  }
+
+  @media (max-width: 767.98px) {
+    .hosting { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
   }
 </style>
