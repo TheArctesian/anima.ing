@@ -131,6 +131,7 @@ type Documents = {
     "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": typeof types.MobileLaunchReceiptFragmentDoc,
     "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": typeof types.MobileCommandReceiptFragmentDoc,
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": typeof types.MobileRemoteOperatorDocument,
+    "\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n": typeof types.MobileHubWorkspacesDocument,
     "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileHubStartDocument,
     "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": typeof types.MobileRemoteTargetsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": typeof types.MobileRemoteLaunchDocument,
@@ -525,6 +526,7 @@ const documents: Documents = {
     "\n  fragment MobileLaunchReceipt on AgentThreadLaunchReceipt {\n    launch state cause thread binding firstCommand\n  }\n": types.MobileLaunchReceiptFragmentDoc,
     "\n  fragment MobileCommandReceipt on AgentThreadCommandReceipt {\n    command state cause\n  }\n": types.MobileCommandReceiptFragmentDoc,
     "\n  query MobileRemoteOperator {\n    me { id }\n  }\n": types.MobileRemoteOperatorDocument,
+    "\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n": types.MobileHubWorkspacesDocument,
     "\n  mutation MobileHubStart($input: AgentSessionStartInput!) {\n    startAgentSession(input: $input) { ...MobileLaunchReceipt }\n  }\n": types.MobileHubStartDocument,
     "\n  query MobileRemoteTargets {\n    agentThreadStartTargets { device project folder program expiresAt }\n  }\n": types.MobileRemoteTargetsDocument,
     "\n  query MobileRemoteLaunch($launch: ID!) {\n    agentThreadLaunch(launch: $launch) { ...MobileLaunchReceipt }\n  }\n": types.MobileRemoteLaunchDocument,
@@ -1284,6 +1286,10 @@ export function graphql(source: "\n  fragment MobileCommandReceipt on AgentThrea
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query MobileRemoteOperator {\n    me { id }\n  }\n"): (typeof documents)["\n  query MobileRemoteOperator {\n    me { id }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n"): (typeof documents)["\n  query MobileHubWorkspaces {\n    hubRunner { persistentWorkspaces }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

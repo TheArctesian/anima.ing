@@ -107,6 +107,18 @@ const Operator = graphql(`
   }
 `);
 
+// Probe separately so a hub before TH231 can still offer temporary checkouts.
+const Workspaces = graphql(`
+  query MobileHubWorkspaces {
+    hubRunner { persistentWorkspaces }
+  }
+`);
+
+export async function canKeepWorkspace(hub: Hub): Promise<boolean> {
+  const result = await hub.request(Workspaces, {});
+  return result.ok && result.value.hubRunner.persistentWorkspaces;
+}
+
 const HubStart = graphql(`
   mutation MobileHubStart($input: AgentSessionStartInput!) {
     startAgentSession(input: $input) { ...MobileLaunchReceipt }

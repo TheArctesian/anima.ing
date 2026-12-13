@@ -1,44 +1,65 @@
 <script lang="ts">
   import { useHub } from '$lib/hub/context';
-  import { botsApi } from '../../bots/api';
+  import { botsApi, type HubRunner, type HubSignIn } from '../../bots/api';
   import { runnerWords } from '../../bots/runner/runner';
   import { sessionsApi } from '../../sessions/api';
   import { HUB_LOAD_COPY } from '../../sessions/start/start';
   import { programName } from '$lib/agent-threads/thread';
-  import type { StartTarget } from '../api';
+  import HubSignInPanel from './HubSignIn.svelte';
+  import { refusalWords } from '../../bots/bots.svelte';
+  import { canKeepWorkspace, type StartTarget } from '../api';
   import CodeIcon from '../../icons/CodeIcon.svelte';
 
   type Program = StartTarget['program'];
   const { onnodes, choose, disabled }: {
     onnodes?: (() => void) | undefined;
-    choose: (project: string, program: Program) => void;
+    choose: (project: string, program: Program, keep: boolean) => void;
     disabled: boolean;
   } = $props();
   const hub = useHub();
-  let message = $state('Checking the hub runner…');
+  const agents: readonly Program[] = ['claude_code', 'codex'];
+  let runner = $state.raw<HubRunner>();
+  let copies = $state.raw<readonly HubSignIn[]>([]);
+  let nodes = $state.raw<ReadonlyMap<string, string>>(new Map());
+  let accountError = $state('');
   let projects = $state.raw<readonly string[]>([]);
-  let programs = $state.raw<readonly Program[]>([]);
+  let projectError = $state('');
   let project = $state('');
-  let program = $state<Program>('codex');
+  let program = $state<Program>();
   let accepted = $state(false);
+  let supported = $state(false);
+  let keep = $state(false);
   let loading = $state(false);
+  let busy = $state(false);
+  const blocked = $derived(disabled || loading || busy);
+  const words = $derived(runner && runnerWords(runner));
+  const free = $derived(runner ? Math.max(0, runner.slots - runner.activeRuns) : 0);
+  const copy = $derived(copies.find((item) => item.program === program));
+  const offered = $derived(runner?.programs.some((item) => item.program === program));
+
+  function firstAgent(): Program {
+    return runner?.programs.find((item) => copies.some((signIn) => signIn.program === item.program))?.program
+      ?? runner?.programs[0]?.program ?? 'claude_code';
+  }
 
   async function load(): Promise<void> {
-    if (loading || projects.length) return;
+    if (loading || busy) return;
     loading = true;
     try {
-      const runner = await botsApi(hub).runner();
-      if (!runner.ok) { message = 'Could not check the hub runner.'; return; }
-      const words = runnerWords(runner.value);
-      if (!words.ready) { message = words.title; return; }
-      const choices = await sessionsApi(hub).choices();
-      if (!choices.ok) { message = 'Could not load repositories.'; return; }
-      programs = runner.value.programs.map((item) => item.program);
-      const first = programs[0];
-      if (!first) { message = 'No agents available on the hub.'; return; }
-      program = first;
-      projects = choices.value.hubProjects;
-      message = 'No active GitHub repositories connected to this hub.';
+      const api = botsApi(hub);
+      const [info, accounts, choices, persistent] = await Promise.all([
+        api.runner(), api.signIns(), sessionsApi(hub).choices(), canKeepWorkspace(hub),
+      ]);
+      runner = info.ok ? info.value : undefined;
+      copies = accounts.ok ? accounts.value : [];
+      accountError = accounts.ok ? '' : refusalWords(accounts);
+      program ??= firstAgent();
+      nodes = new Map(choices.ok ? choices.value.devices.map((node) => [node.id, node.name]) : []);
+      projects = choices.ok ? choices.value.hubProjects : [];
+      projectError = choices.ok ? 'No active GitHub repositories connected to this hub.' : 'Could not load repositories.';
+      if (!projects.includes(project)) project = '';
+      supported = persistent;
+      if (!supported || !project) keep = false;
     } finally {
       loading = false;
     }
@@ -54,21 +75,56 @@
 {/if}
 <details ontoggle={(event) => { if (event.currentTarget.open) void load(); }}>
   <summary><CodeIcon name="folder-tree" />Run on the hub</summary>
-  {#if projects.length}
+  {#if loading}
+    <p role="status">Checking the hub…</p>
+  {:else if program}
     <div class="fields">
-      <p>Each run gets a fresh checkout. Push changes before the run ends to keep them.</p>
-      <label>Repository<select bind:value={project} {disabled}>
-        <option value="">Choose a repository</option>
-        {#each projects as name (name)}<option value={name}>{name}</option>{/each}
-      </select></label>
-      <label>Agent<select bind:value={program} {disabled}>
-        {#each programs as id (id)}<option value={id}>{programName(id)}</option>{/each}
-      </select></label>
-      <label class="warning"><input type="checkbox" bind:checked={accepted} {disabled} />{HUB_LOAD_COPY}</label>
-      <button type="button" disabled={disabled || !accepted || !project} onclick={() => choose(project, program)}>Use hub · Supervised</button>
+      <div class="status">
+        <span role="status">
+          {#if words?.ready && runner}
+            {free ? 'Ready' : 'Busy'} · {free} of {runner.slots} {runner.slots === 1 ? 'slot' : 'slots'} free
+          {:else}
+            {words?.title ?? 'Could not check the hub runner.'}
+          {/if}
+          {#if words?.detail}<small>{words.detail}</small>{/if}
+        </span>
+        <button type="button" aria-label="Refresh hub" disabled={blocked} onclick={load}><CodeIcon name="refresh-cw" /></button>
+      </div>
+      <div class="agents">
+        {#each agents as id (id)}
+          {@const agent = runner?.programs.find((item) => item.program === id)}
+          <button type="button" aria-pressed={id === program} aria-label={programName(id)} disabled={blocked}
+            onclick={() => { if (program !== id) keep = false; program = id; }}>
+            {programName(id)}
+            <small>{!agent ? 'Unavailable' : agent.installed ? 'Installed · ' + agent.version : 'Installs on first run'}</small>
+          </button>
+        {/each}
+      </div>
+      {#if accountError}
+        <p role="alert">{accountError}</p>
+      {:else}
+        {#key program}
+          <HubSignInPanel {program} {nodes} {copy} refresh={load} disabled={disabled} bind:busy />
+        {/key}
+      {/if}
+      {#if projects.length && offered && words?.ready}
+        <label>Repository<select bind:value={project} disabled={blocked} onchange={() => { keep = false; accepted = false; }}>
+          <option value="">Choose a repository</option>
+          {#each projects as name (name)}<option value={name}>{name}</option>{/each}
+        </select></label>
+        <div>
+          {#if supported}
+            <label class="remote-choice"><input type="checkbox" bind:checked={keep} disabled={blocked || !project} />Keep workspace on hub</label>
+          {/if}
+          <p>{keep ? 'Files stay on the hub. Both agents reuse this repository’s workspace, one session at a time.' : 'Fresh checkout. Push changes before the run ends to keep them.'}</p>
+        </div>
+        <label class="remote-choice"><input type="checkbox" bind:checked={accepted} disabled={blocked} />{HUB_LOAD_COPY}</label>
+        <button type="button" class="submit" disabled={blocked || !free || !copy || !accepted || !project}
+          onclick={() => program && choose(project, program, keep && supported)}>Use hub · Supervised</button>
+      {:else if !projects.length}
+        <p>{projectError}</p>
+      {/if}
     </div>
-  {:else}
-    <p role="status">{message}</p>
   {/if}
 </details>
 
@@ -80,8 +136,13 @@
   summary::after { content: '+'; margin-inline-start: auto; }
   details[open] summary::after { content: '−'; }
   .fields { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
-  .fields button { justify-content: center; border-radius: var(--radius-pill); background: var(--text); color: var(--surface-base); }
-  .fields .warning { display: flex; align-items: start; }
+  .status { display: flex; align-items: center; }
+  .status button { min-inline-size: var(--target-min-touch); justify-content: center; }
+  .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .agents button { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border-radius: var(--space-3); border: var(--border-thin) solid var(--border-subtle); }
+  .agents [aria-pressed="true"] { border-color: var(--text); background: var(--surface-sunken); }
+  .submit { justify-content: center; border-radius: var(--radius-pill); background: var(--text); color: var(--surface-base); }
+  .remote-choice { display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); }
   button:disabled { opacity: var(--opacity-disabled); }
-  select { min-inline-size: 0; }
+  select { inline-size: 100%; min-inline-size: 0; }
 </style>

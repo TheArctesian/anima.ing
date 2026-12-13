@@ -56,12 +56,13 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
   CodeSessionStartChoices: { projects: edges(PROJECTS), devices: edges(DEVICES), agentThreadStartTargets: TARGETS },
   CodeHubRunner: {
     hubRunner: {
-      state: 'READY', version: '0.8.40', slots: 2, activeRuns: 0, programs: [{ program: 'claude_code', version: '2.1.0', installed: true }],
+      state: 'READY', version: '0.8.40', slots: 2, activeRuns: 0, programs: [{ program: 'claude_code', version: '2.1.0', installed: true }, { program: 'codex', installed: true, version: '0.91.0' }],
       memoryMib: 4096, processors: 4, seenAt: new Date().toISOString(), egress: 'RESTRICTED',
     },
   },
-  CodeHubSignIns: { hubAgentSignIns: [] },
-  CodeSignInSources: { agentSignInSources: [] },
+  MobileHubWorkspaces: { hubRunner: { persistentWorkspaces: true } },
+  CodeHubSignIns: { hubAgentSignIns: [{ program: 'claude_code', deviceId: 'dev-1', copiedAt: new Date().toISOString() }] },
+  CodeSignInSources: { agentSignInSources: [{ program: 'codex', deviceId: 'dev-2', state: 'SIGNED_IN', copy: 'PERMITTED' }] },
   CodeBotTriggers: { botTriggers: { nodes: [] } },
   MobileThreadInbox: { agentThreads: { nodes: [
     { id: 'attention', deviceId: 'dev-1', onHub: false, program: 'codex', state: 'needs_you', title: 'Review checkout changes', activityAt: new Date().toISOString(), repository: 'storefront', question: null },
