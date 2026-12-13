@@ -61,6 +61,50 @@ class WorkloadTest {
         }
     }
 
+    @Test fun operatorPipelines() {
+        if (!LinuxJobs.available(context)) return
+        command("remote")
+        await("running")
+        request('M', "jobs", expected = 409)
+        request('M', "start-alpine", expected = 200)
+        fun spec(steps: List<String>, input: String = "Zoo\nant\nANT\n") =
+            org.json.JSONObject().put("id", UUID.randomUUID().toString())
+                .put("steps", org.json.JSONArray(steps)).put("input", input).toString().toByteArray()
+        fun history() = org.json.JSONObject(request('M', "jobs", expected = 200).decodeToString()).getJSONArray("jobs")
+        fun finish(): org.json.JSONObject {
+            repeat(150) {
+                val job = history().getJSONObject(0)
+                if (job.getString("state") != "running") return job
+                Thread.sleep(50)
+            }
+            error("Job did not finish")
+        }
+        request('M', "submit-job", spec(listOf("sh")), 400)
+        request('M', "submit-job", spec(List(17) { "sort" }), 400)
+        request('M', "submit-job", spec(listOf("sort"), "a".repeat(4097)), 413)
+        val first = spec(listOf("lower", "sort", "unique"))
+        request('M', "submit-job", first, 200)
+        request('M', "submit-job", first, 409)
+        check(finish().getString("output") == "YW50Cnpvbwo=")
+        request('M', "submit-job", spec(listOf("base64"), "a".repeat(4096)), 200)
+        check(finish().getString("state") == "output limit")
+        val long = spec(List(16) { "sort" })
+        request('M', "submit-job", long, 200)
+        request('M', "cancel-job", long, 200)
+        check(finish().getString("state") == "cancelled")
+        for (step in LinuxJobs.commands.keys) {
+            request('M', "submit-job", spec(listOf(step)), 200)
+            check(finish().getString("state") == "succeeded") { step }
+        }
+        check(history().length() == 8)
+        repeat(2) { request('M', "submit-job", spec(List(16) { "sort" }), 200) }
+        request('M', "submit-job", spec(listOf("words")), 503)
+        request('M', "stop-alpine", expected = 200)
+        check(!File(context.cacheDir, "linux-jobs").exists())
+        request('M', "start-alpine", expected = 200)
+        check(history().length() == 0)
+    }
+
     @After fun stop() {
         command("stop")
         await("stopped")

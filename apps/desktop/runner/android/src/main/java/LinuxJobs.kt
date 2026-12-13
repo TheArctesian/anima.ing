@@ -13,6 +13,14 @@ import java.util.concurrent.TimeUnit
 // Never use a shell, an uploaded executable or a request-derived argument.
 internal class LinuxJobs(context: Context) : Closeable {
     companion object {
+        val commands = mapOf(
+            "sort" to listOf("sort"), "unique" to listOf("uniq"), "counts" to listOf("uniq", "-c"),
+            "lines" to listOf("wc", "-l"), "words" to listOf("wc", "-w"), "bytes" to listOf("wc", "-c"),
+            "upper" to listOf("tr", "a-z", "A-Z"), "lower" to listOf("tr", "A-Z", "a-z"),
+            "reverse" to listOf("sort", "-r"), "sha256" to listOf("sha256sum"),
+            "base64" to listOf("base64"), "gzip" to listOf("gzip", "-c")
+        )
+
         // Pinned by prepare-proot.py. Presence is inventory, not a running job.
         fun version(context: Context): String? = if (available(context)) "5.1.107.95" else null
 
@@ -41,21 +49,36 @@ internal class LinuxJobs(context: Context) : Closeable {
                 check(file.setExecutable(true, true))
             }
         } catch (error: Exception) {
-            close()
+            work.deleteRecursively()
             throw error
         }
     }
 
-    override fun close() { work.deleteRecursively() }
+    private val slots = java.util.concurrent.Semaphore(REQUEST_LIMIT)
+    val queue = AlpineQueue(this)
+
+    override fun close() {
+        queue.close()
+        work.deleteRecursively()
+    }
 
     fun run(op: Char, data: ByteArray, paused: () -> Boolean): Pair<Int, ByteArray?> {
-        val args = when (op) {
-            'Z' -> listOf("gzip", "-c")
-            'L' -> listOf("wc", "-l")
-            'S' -> listOf("sort")
+        val step = when (op) {
+            'Z' -> "gzip"
+            'L' -> "lines"
+            'S' -> "sort"
             else -> return 404 to null
         }
-        // RequestPool bounds the number of children. Only the packaged binaries are shared.
+        return runStep(step, data, paused)
+    }
+
+    fun runStep(step: String, data: ByteArray, paused: () -> Boolean): Pair<Int, ByteArray?> {
+        val args = commands[step] ?: return 404 to null
+        if (!slots.tryAcquire()) return 503 to null
+        return try { execute(args, data, paused) } finally { slots.release() }
+    }
+
+    private fun execute(args: List<String>, data: ByteArray, paused: () -> Boolean): Pair<Int, ByteArray?> {
         val job = File(work, "job-" + UUID.randomUUID())
         if (!job.mkdir()) return 503 to null
         val input = File(job, "stdin")

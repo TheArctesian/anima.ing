@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AlpineJobs from './remote/AlpineJobs.svelte';
   import type { AndroidHost } from './remote/inventory.svelte';
   import { watchAndroidStatus } from './remote/watch';
   import { resolve } from '$app/paths';
@@ -127,10 +128,13 @@
               <tr>
                 <th scope="row">{app.name}</th>
                 <td>{app.active ? host.status?.paused ? 'Paused' : app.id === 'alpine' ? 'Enabled' : 'Running' : 'Stopped'}</td>
-                <td>{app.id === 'alpine' ? 'Gzip, line count and sort' : 'Bundled'}</td>
+                <td>{app.id === 'alpine' ? 'Alpine pipelines' : 'Bundled'}</td>
                 <td class="action"><FormButton disabled={store.status === 'loading' || host.busy || (!app.active && !host.canStart)}
                   onclick={() => host.run(`${app.active ? 'stop' : 'start'}-${app.id}`)}>{app.active ? 'Stop' : 'Start'}</FormButton></td>
               </tr>
+              {#if app.id === 'alpine' && app.active}
+                <tr class="pipeline"><td colspan="4">{#key host}<AlpineJobs {host} />{/key}</td></tr>
+              {/if}
             {/each}
           </tbody>
         {/if}
@@ -382,4 +386,5 @@
       display: block;
     }
   }
+  .pipeline td { grid-column: 1 / -1; white-space: normal; }
 </style>

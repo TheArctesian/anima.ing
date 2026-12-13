@@ -2169,7 +2169,7 @@ application_apply output: Error response from daemon: pull access denied for wik
     <button class="btn" type="button">Refresh status</button>
     <p>No service running</p>
     <strong>Alpine jobs</strong>
-    <p>Gzip, line count and sort · 64 KiB per job. Stopping cancels active jobs.</p>
+    <p>Submit pipelines in Applications · 4 KiB per step. Stopping cancels jobs and clears history.</p>
     <button class="btn" type="button">Start Alpine jobs</button>
     <strong>Valkey</strong> Private key-value store
     <p>Install and start Valkey on Galaxy (62ab31fd)? Data stays on the device after stopping.</p>
@@ -2186,7 +2186,17 @@ application_apply output: Error response from daemon: pull access denied for wik
   <table>
     <thead><tr><th colspan="4">Galaxy · Android · PRoot 62ab31fd</th></tr></thead>
     <tbody>
-      <tr><th>Alpine jobs</th><td>Enabled</td><td>Gzip, line count and sort</td><td><button class="btn" type="button">Stop</button></td></tr>
+      <tr><th>Alpine jobs</th><td>Enabled</td><td>Alpine pipelines</td><td><button class="btn" type="button">Stop</button></td></tr>
+      <tr><td colspan="4"><details open><summary>Submit a job and view history</summary>
+        <p>1. lower × &nbsp; 2. sort × &nbsp; 3. unique ×</p>
+        <label>Standard input <textarea>Zoo
+ant
+ANT</textarea></label>
+        <p>3 / 16 steps · 15 seconds maximum</p>
+        <button class="btn" type="button">Submit job</button> <button class="btn" type="button">Refresh history</button>
+        <p>succeeded · 3/3 · lower → sort → unique</p><pre>ant
+zoo</pre>
+      </details></td></tr>
       <tr><th>Caddy</th><td>Running</td><td>Bundled</td><td><button class="btn" type="button">Stop</button></td></tr>
       <tr><th>Valkey</th><td>Running</td><td>Bundled</td><td><button class="btn" type="button">Stop</button></td></tr>
     </tbody>

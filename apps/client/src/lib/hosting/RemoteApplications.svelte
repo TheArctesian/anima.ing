@@ -6,7 +6,7 @@
   import type { LinkDevice } from '$lib/link/api';
   import type { remoteApps } from './remote/api';
 
-  type Api = ReturnType<typeof remoteApps>;
+  type Api = Pick<ReturnType<typeof remoteApps>, 'devices' | 'command'>;
   let { api, catalogue = false }: { api: Api; catalogue?: boolean } = $props();
   let devices = $state<readonly LinkDevice[]>([]);
   let key = $state('');
@@ -94,7 +94,7 @@
     {#if status.alpineEnabled != null}
       <div class="recipe">
         <strong>Alpine jobs</strong>
-        <span>Gzip, line count and sort · 64 KiB per job. Stopping cancels active jobs.</span>
+        <span>Submit pipelines in Applications · 4 KiB per step. Stopping cancels jobs and clears history.</span>
         <FormButton disabled={busy || (!status.alpineEnabled && status.paused)}
           onclick={() => run(status?.alpineEnabled ? 'stop-alpine' : 'start-alpine')}>
           {status.alpineEnabled ? 'Stop Alpine jobs' : 'Start Alpine jobs'}

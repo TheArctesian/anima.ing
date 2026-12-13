@@ -123,14 +123,19 @@ pub struct Mutation;
 impl Mutation {
     /// Manage only the fixed recipes on an opted-in Android phone.
     #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "Keep the existing K1 key and action arguments compatible when adding optional job input"
+    )]
     async fn android_applications(
         &self,
         ctx: &Context<'_>,
         key: String,
         action: String,
+        job: Option<android::AlpineJobInput>,
     ) -> Result<android::AndroidAppState> {
         operator_only(ctx, "androidApplications")?;
-        android::apps(ctx, key, action).await
+        android::apps(ctx, key, action, job).await
     }
 
     /// An invite for a new device. An empty `name` lets the device supply its own. Login or browser token only (D-23).

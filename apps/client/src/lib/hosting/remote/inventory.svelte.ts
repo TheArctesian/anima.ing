@@ -1,9 +1,10 @@
 import { runningApps, canStart } from './running';
 import { comparable } from '$lib/hosted/this-computer';
 import type { Machine } from '../api';
-import type { remoteApps } from './api';
+import type { JobInput, remoteApps } from './api';
 
-type Api = ReturnType<typeof remoteApps>;
+type Remote = ReturnType<typeof remoteApps>;
+type Api = Omit<Remote, 'jobs'> & Partial<Pick<Remote, 'jobs'>>;
 type Status = Awaited<ReturnType<Api['command']>>;
 
 export class AndroidHost {
@@ -22,6 +23,11 @@ export class AndroidHost {
     this.#key = key;
     this.fingerprint = fingerprint;
     await this.run('status');
+  }
+
+  async jobs(action: string, input?: JobInput) {
+    if (!this.status?.alpineEnabled || !this.#key) return;
+    return this.api.jobs?.(this.#key, action, input);
   }
 
   async refreshStatus() {

@@ -232,6 +232,7 @@ type Documents = {
     "\n  query HostingMachineTools {\n    capabilities {\n      device { id }\n      foundAt\n      tools { name usable version reason }\n    }\n  }\n": typeof types.HostingMachineToolsDocument,
     "query HostingApplyRecoveryPage($input: HostingApplyRecoveryInput!) {\n  hostingApplyRecovery(input: $input) {\n    rows { operationId requestId applicationId deviceId queuedAt source state failure observedHealth }\n    nextCursor\n  }\n}": typeof types.HostingApplyRecoveryPageDocument,
     "\n  mutation AndroidApplications($key: String!, $action: String!) {\n    androidApplications(key: $key, action: $action) {\n      active\n      running\n      alpineEnabled\n      installed\n      bundled\n      paused\n    }\n  }\n": typeof types.AndroidApplicationsDocument,
+    "\n  mutation AndroidJobs($key: String!, $action: String!, $job: AlpineJobInput) {\n    androidApplications(key: $key, action: $action, job: $job) {\n      jobs { id steps state completed output }\n    }\n  }\n": typeof types.AndroidJobsDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": typeof types.HostingRemovalStatusDocument,
     "\n  query HostingRemovalMembers($deviceId: ID!) {\n    containers(deviceId: $deviceId) { id name image managedApplicationId }\n  }\n": typeof types.HostingRemovalMembersDocument,
@@ -612,6 +613,7 @@ const documents: Documents = {
     "\n  query HostingMachineTools {\n    capabilities {\n      device { id }\n      foundAt\n      tools { name usable version reason }\n    }\n  }\n": types.HostingMachineToolsDocument,
     "query HostingApplyRecoveryPage($input: HostingApplyRecoveryInput!) {\n  hostingApplyRecovery(input: $input) {\n    rows { operationId requestId applicationId deviceId queuedAt source state failure observedHealth }\n    nextCursor\n  }\n}": types.HostingApplyRecoveryPageDocument,
     "\n  mutation AndroidApplications($key: String!, $action: String!) {\n    androidApplications(key: $key, action: $action) {\n      active\n      running\n      alpineEnabled\n      installed\n      bundled\n      paused\n    }\n  }\n": types.AndroidApplicationsDocument,
+    "\n  mutation AndroidJobs($key: String!, $action: String!, $job: AlpineJobInput) {\n    androidApplications(key: $key, action: $action, job: $job) {\n      jobs { id steps state completed output }\n    }\n  }\n": types.AndroidJobsDocument,
     "\n  mutation HostingQueueRemoval($input: ApplicationRemoveInput!) {\n    queueApplicationRemove(input: $input) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingQueueRemovalDocument,
     "\n  query HostingRemovalStatus($id: ID!) {\n    applicationRemove(id: $id) {\n      id applicationId deviceId state reason volumes images\n      removed { containers { count } networks { count } volumes { count } images { count } }\n    }\n  }\n": types.HostingRemovalStatusDocument,
     "\n  query HostingRemovalMembers($deviceId: ID!) {\n    containers(deviceId: $deviceId) { id name image managedApplicationId }\n  }\n": types.HostingRemovalMembersDocument,
@@ -1660,6 +1662,10 @@ export function graphql(source: "query HostingApplyRecoveryPage($input: HostingA
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation AndroidApplications($key: String!, $action: String!) {\n    androidApplications(key: $key, action: $action) {\n      active\n      running\n      alpineEnabled\n      installed\n      bundled\n      paused\n    }\n  }\n"): (typeof documents)["\n  mutation AndroidApplications($key: String!, $action: String!) {\n    androidApplications(key: $key, action: $action) {\n      active\n      running\n      alpineEnabled\n      installed\n      bundled\n      paused\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation AndroidJobs($key: String!, $action: String!, $job: AlpineJobInput) {\n    androidApplications(key: $key, action: $action, job: $job) {\n      jobs { id steps state completed output }\n    }\n  }\n"): (typeof documents)["\n  mutation AndroidJobs($key: String!, $action: String!, $job: AlpineJobInput) {\n    androidApplications(key: $key, action: $action, job: $job) {\n      jobs { id steps state completed output }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

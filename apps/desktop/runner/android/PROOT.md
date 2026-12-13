@@ -91,3 +91,22 @@ anima link android "$key" start-valkey
 Caddy uses the same actions with `caddy` in place of `valkey`. Commands are synchronous and never queued. If the link drops before the receipt arrives, refresh status before deciding what to do. A duplicate install, starting an uninstalled recipe and stopping the wrong application all fail without replacing the active service. The phone checks availability and power constraints before starting. Local shutdown, credential expiry and Android process termination end the session.
 
 The operator-only GraphQL field `androidApplications` uses the owner-only link control verb `android.apps`. The hub identifies the device by its permitted public key. The phone accepts management frames only in remote mode over private link port 47103. The ordinary dial socket refuses this port. Data requests use the separate HTTP path on 47102. No command arguments, downloads, remote removal, public routes or TCP listeners are enabled. Successful changes through GraphQL write a link audit entry with the name, fingerprint and action. Direct use of the owner socket bypasses GraphQL auditing.
+
+## Submit an Alpine job from the hub (M6-6)
+
+Enable Remote deployments on the phone and start Alpine. In Applications or the machine's application list, open **Submit a job and view history**. Select steps in execution order. Press a numbered step to remove it. Enter standard input and choose **Submit job**. For example, enter three lines containing Zoo, ant and ANT. The default lower → sort → unique pipeline returns ant and zoo. Each completed step replaces the output preview. Cancel job requests cancellation. Wait for the cancelled receipt before assuming execution has stopped.
+
+The same operator can use the CLI with an enrolled device key.
+
+```sh
+printf 'Zoo\nant\nANT\n' > sample.txt
+anima link android "$key" submit-job --steps lower,sort,unique --input sample.txt
+anima link android "$key" jobs
+anima link android "$key" cancel-job --job-id "$id"
+```
+
+The phone runs one to sixteen packaged BusyBox steps. The available steps are lower, upper, sort, reverse (descending sort), unique, counts, lines, words, bytes, sha256, base64 and gzip. Unique and counts operate on adjacent equal lines. The first input is UTF-8. Each result becomes the next step's binary input. GraphQL and CLI output is base64, including for gzip. The browser displays UTF-8 when possible. The worker accepts at most 4,096 bytes of input and 4,096 bytes per result, two simultaneous pipelines, six total Alpine processes, 2.5 seconds per step and 15 seconds per pipeline. This is a process and time budget, with no separate memory sandbox.
+
+The operator-only androidApplications mutation accepts submit-job with a fresh canonical UUID, steps and input in job. Use jobs without job to read history. Use cancel-job with the receipt ID, empty steps and empty input. The phone rejects duplicate IDs still in history. After a lost reply, check history before submitting again. History holds the latest eight receipts in memory, retaining running jobs. Stopping Alpine clears them. Operators sharing this device can see its results. Do not submit secrets. The audit records the action and target without input or results. The operator restriction excludes automation keys and MCP.
+
+This interface runs pipelines of packaged commands. PRoot shares the app UID, so it does not accept shell scripts, executables, guest paths or arbitrary command-line flags.

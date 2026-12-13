@@ -50,3 +50,18 @@ func TestConcurrentAndroidResponse(t *testing.T) {
 		t.Fatalf("missing concurrent apps: %+v %v", state, err)
 	}
 }
+
+func TestAndroidPipeline(t *testing.T) {
+	job := []byte(`{"steps":["sort"],"input":"apple"}`)
+	body := []byte(`{"installed":[],"bundled":[],"jobs":[{"state":"running"}]}`)
+	header := binary.BigEndian.AppendUint32([]byte{0, 200}, uint32(len(body)))
+	buf := bytes.NewBuffer(append(header, body...))
+	state, err := exchangeFrame(buf, "submit-job", job, 65536)
+	frame := buf.Bytes()
+	if err != nil || len(state.Jobs) != 1 || len(frame) != 16+len(job) || binary.BigEndian.Uint32(frame[2:6]) != uint32(len(job)) || string(frame[6:16]) != "submit-job" || !bytes.Equal(frame[16:], job) {
+		t.Fatal("incorrect job transport")
+	}
+	if _, err = exchangeFrame(bytes.NewBuffer([]byte{0, 200, 0, 1, 0, 1}), "jobs", nil, 65536); err == nil {
+		t.Fatal("accepted oversized history")
+	}
+}

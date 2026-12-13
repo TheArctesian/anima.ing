@@ -27,17 +27,19 @@ func dataPorts(open dial.Opener) dial.Opener {
 }
 
 type appCommand struct {
+	Job    json.RawMessage  `json:"job,omitempty"`
 	Key    tunnel.DeviceKey `json:"key"`
 	Action string           `json:"action"`
 }
 
 type appState struct {
-	AlpineEnabled *bool    `json:"alpineEnabled,omitempty"`
-	Running       []string `json:"running"`
-	Active        string   `json:"active"`
-	Installed     []string `json:"installed"`
-	Bundled       []string `json:"bundled"`
-	Paused        bool     `json:"paused"`
+	Jobs          []json.RawMessage `json:"jobs"`
+	AlpineEnabled *bool             `json:"alpineEnabled,omitempty"`
+	Running       []string          `json:"running"`
+	Active        string            `json:"active"`
+	Installed     []string          `json:"installed"`
+	Bundled       []string          `json:"bundled"`
+	Paused        bool              `json:"paused"`
 }
 
 func androidApps(open dial.Opener, permitted *devices.Store) control.Verb {
@@ -47,7 +49,11 @@ func androidApps(open dial.Opener, permitted *devices.Store) control.Verb {
 			return nil, err
 		}
 		switch cmd.Action {
-		case "status", "deploy-valkey", "deploy-caddy", "start-valkey", "start-caddy", "stop-valkey", "stop-caddy", "start-alpine", "stop-alpine":
+		case "submit-job", "cancel-job":
+			if len(cmd.Job) == 0 || len(cmd.Job) > 65536 {
+				return nil, &control.Error{Code: control.CodeBadRequest, Message: "Invalid job"}
+			}
+		case "jobs", "status", "deploy-valkey", "deploy-caddy", "start-valkey", "start-caddy", "stop-valkey", "stop-caddy", "start-alpine", "stop-alpine":
 		default:
 			return nil, &control.Error{Code: control.CodeBadRequest, Message: "Unknown Android application action"}
 		}
@@ -65,14 +71,23 @@ func androidApps(open dial.Opener, permitted *devices.Store) control.Verb {
 		defer conn.Close()
 		deadline, _ := ctx.Deadline()
 		_ = conn.SetDeadline(deadline)
+		if cmd.Action == "jobs" || cmd.Action == "submit-job" || cmd.Action == "cancel-job" {
+			return exchangeFrame(conn, cmd.Action, cmd.Job, 65536)
+		}
 		return exchangeApp(conn, cmd.Action)
 	}
 }
 
 func exchangeApp(conn io.ReadWriter, action string) (appState, error) {
+	return exchangeFrame(conn, action, nil, 1024)
+}
+
+func exchangeFrame(conn io.ReadWriter, action string, job []byte, limit uint32) (appState, error) {
 	var state appState
 	uncertain := &control.Error{Code: "unknown_result", Message: "Check Android application status before retrying"}
-	frame := append([]byte{'M', byte(len(action)), 0, 0, 0, 0}, action...)
+	frame := binary.BigEndian.AppendUint32([]byte{'M', byte(len(action))}, uint32(len(job)))
+	frame = append(frame, action...)
+	frame = append(frame, job...)
 	if _, err := conn.Write(frame); err != nil {
 		return state, uncertain
 	}
@@ -92,11 +107,14 @@ func exchangeApp(conn io.ReadWriter, action string) (appState, error) {
 		return state, uncertain
 	}
 	n := binary.BigEndian.Uint32(header[2:])
-	if n == 0 || n > 1024 {
+	if n == 0 || n > limit {
 		return state, uncertain
 	}
 	body := make([]byte, n)
 	if _, err := io.ReadFull(conn, body); err != nil || json.Unmarshal(body, &state) != nil || state.Bundled == nil || state.Installed == nil {
+		return state, uncertain
+	}
+	if limit > 1024 && state.Jobs == nil {
 		return state, uncertain
 	}
 	return state, nil

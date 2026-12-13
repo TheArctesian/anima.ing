@@ -162,3 +162,40 @@ it.each(['applications', 'machine'])('refreshes Alpine on %s without overwriting
     vi.useRealTimers();
   }
 });
+
+it('submits the ordered steps to the paired phone, shows output and cancels by receipt ID', async () => {
+  const calls = fakeHosting();
+  calls.machines = async () => ({ ok: true, value: [phone] });
+  const command = vi.fn().mockResolvedValue({ ...running, alpineEnabled: true });
+  const receipt = { id: 'ab', steps: ['lower', 'sort', 'unique'], completed: 1, state: 'running', output: 'YW50Cg==' };
+  const jobs = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([receipt])
+    .mockResolvedValue([{ ...receipt, state: 'cancelled' }]);
+  const android = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command, jobs });
+  const hosting = new HostingStore(calls, android);
+  await hosting.load();
+  const app = mount(HostingList, { target: document.body, props: { store: hosting } });
+  try {
+    flushSync();
+    const panel = document.querySelector<HTMLDetailsElement>('.pipeline details');
+    if (!panel) throw new Error('No Alpine panel');
+    panel.open = true;
+    const button = (name: string) => {
+      const match = [...panel.querySelectorAll('button')].find((b) => b.textContent?.trim() === name);
+      if (!match) throw new Error(name);
+      return match;
+    };
+    await vi.waitFor(() => expect(button('Submit job').disabled).toBe(false));
+    const input = panel.querySelector('textarea');
+    if (!input) throw new Error('No input');
+    input.value = 'ANT\n';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    button('Submit job').click();
+    await vi.waitFor(() => expect(panel.querySelector('pre')?.textContent).toBe('ant\n'));
+    expect(jobs).toHaveBeenCalledWith('2', 'submit-job', { id: expect.any(String), steps: receipt.steps, input: 'ANT\n' });
+    button('Cancel job').click();
+    await vi.waitFor(() => expect(panel.textContent).toContain('cancelled'));
+    expect(jobs).toHaveBeenLastCalledWith('2', 'cancel-job', { id: 'ab', steps: [], input: '' });
+  } finally {
+    await unmount(app);
+  }
+});

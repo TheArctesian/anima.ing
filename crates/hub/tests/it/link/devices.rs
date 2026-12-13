@@ -131,3 +131,42 @@ async fn m6_alpine_requires_operator_and_audits_both_changes(pool: PgPool) {
     assert!(stored.contains("start-alpine") && stored.contains("stop-alpine"));
     assert!(!stored.contains(KEY));
 }
+
+const JOBS: &str = "mutation($key:String!, $action:String!, $job:AlpineJobInput) { androidApplications(key:$key, action:$action, job:$job) { jobs { id steps state completed output } running } }";
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn m6_pipeline_guard_and_audit(pool: PgPool) {
+    let link = FakeLink::start(|request| match request["verb"].as_str() {
+        Some("android.apps") => {
+            ok(&json!({"active":"","installed":[],"bundled":[],"paused":false,"jobs":[]}))
+        }
+        _ => one_device(),
+    });
+    let (hub, token) = hub_over(&pool, &link).await;
+    let read = api_key(&hub, &token, "READ").await;
+    let mut args = json!({"key":KEY,"action":"submit-job","job":{"id":"ba4acbd9-23fe-4c99-9ae2-c92550875988","steps":["sort"],"input":"private-payload"}});
+    assert_eq!(
+        code(&hub.post(Some(&read), JOBS, args.clone()).await),
+        "FORBIDDEN"
+    );
+    for steps in [json!([]), json!(["sh"]), json!(vec!["sort"; 17])] {
+        let mut invalid = args.clone();
+        invalid["job"]["steps"] = steps;
+        assert_eq!(
+            code(&hub.post(Some(&token), JOBS, invalid).await),
+            "VALIDATION"
+        );
+    }
+    assert!(link.changes().is_empty());
+    data(&hub, &token, JOBS, args.clone()).await;
+    args["action"] = json!("cancel-job");
+    args["job"]["steps"] = json!([]);
+    args["job"]["input"] = json!("");
+    data(&hub, &token, JOBS, args).await;
+    let audit = written(&pool).await;
+    assert!(
+        audit.contains("submit-job")
+            && audit.contains("cancel-job")
+            && !audit.contains("private-payload")
+    );
+}

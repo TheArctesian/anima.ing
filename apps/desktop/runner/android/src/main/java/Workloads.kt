@@ -52,9 +52,15 @@ internal class Workloads(private val context: Context, private val name: String,
         return 200
     }
 
-    @Synchronized private fun manage(action: String, ended: () -> Boolean, constrained: () -> Boolean): Pair<Int, ByteArray?> {
+    @Synchronized private fun manage(action: String, payload: ByteArray, ended: () -> Boolean, constrained: () -> Boolean): Pair<Int, ByteArray?> {
         if (ended()) return 503 to null
-        if (action != "status") {
+        val pipeline = action in setOf("jobs", "submit-job", "cancel-job")
+        if (pipeline) {
+            val queue = linux?.queue ?: return 409 to null
+            val code = queue.change(action, payload) { ended() || constrained() }
+            if (code != 200) return code to null
+        } else if (payload.isNotEmpty()) return 404 to null
+        else if (action != "status") {
             val status = when (action) {
                 "start-alpine" -> localChange("linux", ended, constrained)
                 "stop-alpine" -> localChange("stop-linux", ended, constrained)
@@ -71,6 +77,7 @@ internal class Workloads(private val context: Context, private val name: String,
             .put("paused", constrained())
             .put("bundled", org.json.JSONArray(bundled))
             .put("installed", org.json.JSONArray(installed))
+        if (pipeline) result.put("jobs", linux?.queue?.snapshot())
         return 200 to result.toString().toByteArray()
     }
 
@@ -158,7 +165,7 @@ internal class Workloads(private val context: Context, private val name: String,
         // The private HTTP bridge has a five-second deadline. Do not start stale writes.
         val paused = { ended() || android.os.SystemClock.elapsedRealtime() - started >= 4500 || constrained() }
         val (status, result) = when {
-            op == 'M' && remote && length == 0 -> manage(key, ended, constrained)
+            op == 'M' && remote -> manage(key, payload, ended, constrained)
             paused() -> 503 to null
             key.isEmpty() && op in "ZLS" -> job(op, payload, paused)
             else -> dispatch(op, key, payload, paused)
