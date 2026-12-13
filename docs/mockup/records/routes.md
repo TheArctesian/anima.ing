@@ -28,3 +28,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `5b1c45c71` (2026-12-12, M6-4 and H68), by source. The Android workload controls are in Runner capabilities. Route settings and the route list do not change.
 - Compared: `d59b00921` (2026-12-12, M6-5), by source. Only the Android server status row in Settings changed. Route settings and the route list retain their layout.
 - Compared: `17f57bd52` (2026-12-12, M6-6), by source. Runner capabilities includes the remote start and stop control. Settings navigation and route controls retain their layout.
+- Compared: `31a4faa6a` (2026-12-12, M6-6), by source. The change is confined to the phone workload settings. Private application sockets add no route controls.
