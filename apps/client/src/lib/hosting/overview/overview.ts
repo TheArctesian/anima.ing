@@ -70,7 +70,8 @@ export function figures(reads: Reads): readonly Figure[] {
   const { hosting, routes, now } = reads;
   const places = hosting.places;
   const phones = hosting.android?.hosts ?? [];
-  const available = phones.filter((host) => host.status).length;
+  // Permission to manage workloads is independent of the hub's device health.
+  const available = phones.filter((host) => host.machine.state === 'UP').length;
   const mobile = phones.flatMap((host) => host.apps);
   const active = phones.filter((host) => host.status?.active && !host.status.paused).length;
   const down = places.filter((place) => place.state !== 'UP').length;
@@ -93,6 +94,10 @@ export function concerns(reads: Reads): readonly Concern[] {
   const lines: Concern[] = [];
   if (hosting.status === 'failed') lines.push({ key: 'read/hosting', what: 'The machines', why: hosting.problem, action: { kind: 'read', section: 'hosting' } });
   for (const host of hosting.android?.hosts ?? []) {
+    if (host.machine.state !== 'UP') lines.push({
+      key: `machine/${host.machine.id}`, what: host.machine.name, why: statusLabel(host.machine.state),
+      action: { kind: 'device', id: host.machine.id },
+    });
     if (!hosting.android?.reading && host.attention) lines.push({
       key: `android/${host.machine.id}`, what: host.machine.name,
       why: host.status ? 'Paused for device resources' : 'Check Remote deployments on the phone.',

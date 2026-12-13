@@ -17,6 +17,7 @@ struct Report {
     charging: String,
     thermal: String,
     battery_percent: Option<u8>,
+    app_cpu_percent: Option<f64>,
     proot_version: Option<String>,
 }
 
@@ -74,6 +75,25 @@ impl Batch {
             .accepted();
         }
         self.android_battery(report.battery_percent, state);
+        self.android_cpu(report.app_cpu_percent);
+    }
+
+    fn android_cpu(&mut self, percent: Option<f64>) {
+        if let Some(percent) = percent.filter(|v| (0.0..=100.0).contains(v))
+            && let [point] = self.points.as_mut_slice()
+            && point.max.is_none()
+            && !self
+                .series
+                .iter()
+                .any(|s| s.kind == Kind::CpuPercent.as_str())
+        {
+            self.series.push(BatchSeries {
+                kind: Kind::CpuPercent.as_str().into(),
+                label: None,
+                gpu: None,
+            });
+            point.mean.push(Some(percent));
+        }
     }
 
     fn android_battery(&mut self, percent: Option<u8>, state: BatteryState) {
@@ -142,8 +162,9 @@ mod tests {
         batch.report_android("aarch64", json!({
             "platform":"android", "schemaVersion":1, "osVersion":"13", "charging":"notCharging",
             "thermal":"serious", "physicalMemoryBytes":8_000_000_000_u64, "availableStorageBytes":1000,
-            "batteryPercent":84, "network":"private-network"
+            "batteryPercent":84, "appCpuPercent": 1.25, "network":"private-network"
         }));
+        assert_eq!(batch.points[0].mean.last(), Some(&Some(1.25)));
         let mut unsupported = batch.inventory.clone().unwrap();
         unsupported
             .build_targets

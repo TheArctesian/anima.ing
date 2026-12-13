@@ -73,7 +73,7 @@
 {:else}
   <HostingToolbar find={store.only === null ? 'Find on all machines' : androidOnly ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
     machines={store.only === null ? [...store.places, ...phones.map((host) => host.machine)] : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
-    readAt={store.readAt} busy={store.status === 'loading' || store.usageReading} onrefresh={() => void readInventory()}>
+    readAt={store.readAt} busy={store.status === 'loading' || store.usageReading || store.android?.changing} onrefresh={() => void readInventory()}>
     {#snippet extra()}
       {#if !androidOnly || store.view === 'containers'}
         <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
@@ -104,10 +104,15 @@
             <tr class="group">
               <th scope="rowgroup" colspan="4">
                 {host.machine.name} · Android · PRoot {host.fingerprint}
-                {#if host.busy || store.android?.reading} · Reading…
+                <span role="status">
+                {#if host.pending.startsWith('stop-')} · Stopping…
+                {:else if host.pending.startsWith('start-')} · Starting…
+                {:else if host.busy || store.android?.reading} · Reading…
+                {:else if host.message} · {host.message}
                 {:else if !host.status} · No confirmed result. Check Remote deployments on the phone and refresh.
                 {:else if host.status.paused} · Paused for device resources
                 {:else if !host.apps.length} · <a href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
+                </span>
               </th>
             </tr>
             {#each rows as app (app.id)}
@@ -115,7 +120,7 @@
                 <th scope="row">{app.name}</th>
                 <td>{app.active ? host.status?.paused ? 'Paused' : 'Running' : 'Stopped'}</td>
                 <td>Bundled</td>
-                <td class="action"><FormButton disabled={host.busy || (!app.active && (!!host.status?.active || host.status?.paused))}
+                <td class="action"><FormButton disabled={store.status === 'loading' || host.busy || (!app.active && (!!host.status?.active || host.status?.paused))}
                   onclick={() => host.run(`${app.active ? 'stop' : 'start'}-${app.id}`)}>{app.active ? 'Stop' : 'Start'}</FormButton></td>
               </tr>
             {/each}

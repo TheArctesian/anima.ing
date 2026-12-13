@@ -57,6 +57,10 @@ For browser enrollment on the self-hosted link hub, serve the client with ANIMA_
 
 Inventory matches the enrolled Android reporter's link address to a single paired key. Enable the reporter during enrollment. Names alone cannot establish the match. Docker operations remain separate.
 
+The Android app reports its process CPU time as a share of available processor capacity. It needs two samples to show a reading. On Android the CPU series covers the Anima process only. It excludes other apps and separate PRoot processes. The Devices and Machines meters label this App CPU. With no configured checks, a fresh authenticated Android report makes the device Up. Reports run while the app is visible. The hub marks a silent reporter stale after 30 seconds at the next sweep, which returns the device to Unknown. Maintenance and configured checks keep priority.
+
+When a start or stop receipt is missing or contradicts the request, Applications reads status once. It does not repeat the command. Check the displayed service and the audit log before retrying.
+
 The same operations are available to a signed-in operator through the CLI. Use the public key from `anima link devices --json`.
 
 ```sh

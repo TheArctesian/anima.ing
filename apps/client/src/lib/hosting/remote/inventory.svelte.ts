@@ -7,7 +7,9 @@ type Status = Awaited<ReturnType<Api['command']>>;
 
 export class AndroidHost {
   status = $state.raw<Status>();
-  busy = $state(false);
+  pending = $state('');
+  message = $state('');
+  get busy() { return this.pending !== ''; }
   fingerprint = $state('');
   #key = '';
 
@@ -21,13 +23,31 @@ export class AndroidHost {
 
   async run(action: string) {
     if (this.busy || !this.#key) return;
-    this.busy = true;
+    this.pending = action;
+    this.message = '';
     try {
-      this.status = await this.api.command(this.#key, action);
-    } catch {
-      this.status = undefined;
+      const result = await this.#request(action);
+      if (action === 'status') {
+        this.status = result;
+        return;
+      }
+      // A lost reply does not mean a failed command. Only repeat the read.
+      const expected = action.startsWith('stop-') ? '' : action.slice('start-'.length);
+      this.status = result?.active === expected ? result : await this.#request('status');
+      if (this.status && this.status.active !== expected) {
+        this.message = expected ? 'Start not confirmed. Check the current service before trying again.'
+          : 'Stop not confirmed. The device still reports a running service.';
+      }
     } finally {
-      this.busy = false;
+      this.pending = '';
+    }
+  }
+
+  async #request(action: string) {
+    try {
+      return await this.api.command(this.#key, action);
+    } catch {
+      return undefined;
     }
   }
 
@@ -52,10 +72,12 @@ export class AndroidHost {
 export class AndroidInventory {
   hosts = $state.raw<readonly AndroidHost[]>([]);
   reading = $state(false);
+  get changing() { return this.hosts.some((host) => host.busy && host.pending !== 'status'); }
 
   constructor(private readonly api: Api) {}
 
   async load(machines: readonly Machine[]) {
+    if (this.changing) return;
     const hosts = machines.filter((machine) => machine.androidNode).map((machine) => new AndroidHost(machine, this.api));
     this.hosts = hosts;
     this.reading = hosts.length > 0;

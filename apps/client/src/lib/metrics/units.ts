@@ -11,6 +11,9 @@ function known(value: number | null): value is number {
   return value !== null && Number.isFinite(value);
 }
 
+/** Foreground Android process samples often use less than one percent of capacity. */
+export const formatAppCpu: UnitFormatter = (value) => (known(value) ? `${String(Math.round(value * 100) / 100)} %` : UNKNOWN);
+
 /** The style of the device card (MET-004). */
 export const formatPercent: UnitFormatter = (value) => (known(value) ? `${String(Math.round(value))} %` : UNKNOWN);
 

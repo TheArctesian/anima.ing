@@ -86,7 +86,7 @@
                   <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
                 {/if}
               </td>
-              <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
+              <td class="load"><Meters appCpu={machine.androidNode} readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
               {#each COUNTS as [key, word] (key)}
                 {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
                 {#if machine.androidNode && key !== 'applications'}

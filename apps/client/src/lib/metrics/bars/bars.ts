@@ -1,6 +1,6 @@
 import type { MetricsSource } from '$lib/hub/generated/graphql';
 import { LEGACY_IOS_DISK_MOUNT } from '../storage/storage';
-import { DEGRADED_ABOVE } from '../units';
+import { DEGRADED_ABOVE, formatAppCpu } from '../units';
 import { hasMetrics } from '../source/has-metrics';
 import type { BatteryBar } from '../battery/battery';
 
@@ -58,9 +58,11 @@ function diskBar(readings: BarReadings): Bar {
 }
 
 /** VRAM only for a GPU with its own memory (MET-007, MET-008). */
-function barsOf(readings: BarReadings): readonly Bar[] {
+function barsOf(readings: BarReadings, appCpu: boolean): readonly Bar[] {
   const bars = [
-    bar('cpu', 'CPU', readings.cpuPercent),
+    appCpu ? { ...bar('cpu', 'App CPU', readings.cpuPercent, 'Anima process share of available CPU capacity'),
+      text: formatAppCpu(readings.cpuPercent) }
+      : bar('cpu', 'CPU', readings.cpuPercent),
     bar('memory', 'Memory', readings.memoryPercent),
   ];
   // Older iOS reporters send raw filesystem blocks under this label.
@@ -73,9 +75,9 @@ function barsOf(readings: BarReadings): readonly Bar[] {
 }
 
 /** The battery comes last (6.1, MET-007, MET-032). */
-export function barRow(readings: BarReadings | null, source: MetricsSource | null | undefined, battery: BatteryBar | null = null): BarRow {
+export function barRow(readings: BarReadings | null, source: MetricsSource | null | undefined, battery: BatteryBar | null = null, appCpu = false): BarRow {
   if (!hasMetrics(source)) return { kind: 'empty', text: 'No metrics' };
   if (readings === null) return { kind: 'empty', text: 'Waiting for metrics' };
-  const bars = barsOf(readings);
+  const bars = barsOf(readings, appCpu);
   return { kind: 'bars', bars: battery === null ? bars : [...bars, battery] };
 }

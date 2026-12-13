@@ -120,3 +120,9 @@ describe('the usage column of the list has a slot for each metric that a device 
     expect(usageSlots([{ ...server, status: 'DOWN', readings: readings(40) } as Slotted])).toEqual(['cpu', 'memory', 'disk']);
   });
 });
+
+it('distinguishes a missing Android heartbeat from an unconfigured check', () => {
+  const phone = { ...look('phone', 'UNKNOWN'), os: 'ANDROID' as const, metricsSource: 'DAEMON' as const };
+  expect(reasonOf(phone, undefined, NOW)?.text).toContain('recent report');
+  expect(reasonOf({ ...phone, status: 'UP' }, undefined, NOW)).toBeNull();
+});

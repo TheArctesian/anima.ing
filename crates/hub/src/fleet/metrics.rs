@@ -193,7 +193,14 @@ pub async fn hardware(
 /// # Errors
 /// `Database` when the query fails.
 pub async fn stale_daemons(db: &PgPool, devices: &[DeviceId]) -> Result<HashSet<DeviceId>, Error> {
-    Ok(ingest::without_fresh_daemon(db, devices).await?)
+    Ok(stale_reporters(db, devices).await?)
+}
+
+pub(super) async fn stale_reporters(
+    db: &PgPool,
+    devices: &[DeviceId],
+) -> Result<HashSet<DeviceId>, sqlx::Error> {
+    ingest::without_fresh_daemon(db, devices).await
 }
 
 /// The daemon version from each device's last batch; a device without one has no entry (R-122,

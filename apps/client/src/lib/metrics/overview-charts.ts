@@ -2,7 +2,7 @@ import { LEGACY_IOS_DISK_MOUNT } from './storage/storage';
 import type { ChartPoint, ChartSeries, SeriesColour } from '$lib/charts/plot';
 import type { ValueAxis } from '$lib/charts/scales';
 import type { DeviceGpu, MetricKind, MetricSeries } from './api';
-import { DEGRADED_ABOVE, formatBytes, formatBytesPerSecond, formatLoad, formatPercent } from './units';
+import { DEGRADED_ABOVE, formatAppCpu, formatBytes, formatBytesPerSecond, formatLoad, formatPercent } from './units';
 
 /** K5: `chart-series-1` to `-6`. */
 const SERIES_COLOURS = 6;
@@ -112,9 +112,11 @@ export function tileFigures(chart: Chart): { readonly now: string; readonly peak
  * In a fixed order: CPU, memory, disks, drives, networks, load, then each GPU (MET-007, MET-009, MET-028, D-30).
  * A chart is listed only when one of its series exists, even one with no points.
  */
-export function chartsOf(series: readonly MetricSeries[], gpus: readonly DeviceGpu[]): readonly Chart[] {
+export function chartsOf(series: readonly MetricSeries[], gpus: readonly DeviceGpu[], appCpu = false): readonly Chart[] {
+  const cpu = appCpu ? 'Anima process CPU' : 'CPU';
+  const processor = percentChart('cpu', cpu, cpu, first(series, 'CPU_PERCENT'));
   return [
-    ...percentChart('cpu', 'CPU', 'CPU', first(series, 'CPU_PERCENT')),
+    ...processor.map((chart) => appCpu ? { ...chart, format: formatAppCpu } : chart),
     ...percentChart('memory', 'Memory', 'Memory', first(series, 'MEMORY_PERCENT')),
     ...diskCharts(series),
     ...pairCharts(series, 'Drive', ['DISK_READ_BPS', 'DISK_WRITE_BPS'], ['Read', 'Write']),

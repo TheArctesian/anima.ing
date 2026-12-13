@@ -8,7 +8,7 @@ import { figures } from '../overview/overview';
 import { HostingStore } from '../store.svelte';
 import { AndroidInventory } from './inventory.svelte';
 
-const phone = { id: 'phone', name: 'Galaxy', state: 'UNKNOWN' as const, androidNode: true, linkAddress: 'fd00::2' };
+const phone = { id: 'phone', name: 'Galaxy', state: 'UP' as const, androidNode: true, linkAddress: 'fd00::2' };
 const links = ['1', '2'].map((key) => ({
   key, address: `fd00::${key}`, name: 'Galaxy', fingerprint: key, path: 'DIRECT' as const, relay: null, expiresAt: null, streams: 0,
 }));
@@ -41,6 +41,11 @@ it('counts a paired server, updates after stop and drops unconfirmed controls wi
     flushSync();
     expect(document.querySelector('tbody')?.textContent).toContain('No confirmed result');
     expect(document.querySelector('tbody button')).toBeNull();
+    expect(counts()[0]).toBe('1');
+    calls.machines = async () => ({ ok: true, value: [{ ...phone, state: 'DOWN' }] });
+    command.mockResolvedValueOnce(running);
+    await hosting.load();
+    expect(counts()[0]).toBe('0');
   } finally {
     await unmount(app);
   }
@@ -52,4 +57,32 @@ it('never targets a namesake, an ambiguous address or an unrelated machine', asy
   await inventory.load([phone, { ...phone, linkAddress: 'fd00::3' }, { ...phone, androidNode: false }]);
   expect(command).not.toHaveBeenCalled();
   expect(inventory.hosts).toHaveLength(2);
+});
+
+it('keeps a pending stop on refresh and reconciles a lost receipt without sending a second stop', async () => {
+  const pending = Promise.withResolvers<undefined>();
+  const command = vi.fn().mockResolvedValueOnce(running).mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce({ ...running, active: '' });
+  const inventory = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command });
+  await inventory.load([phone]);
+  const host = inventory.hosts[0];
+  if (!host) throw new Error('Missing Android host');
+  const stop = host.run('stop-caddy');
+  await inventory.load([phone]);
+  await host.run('stop-caddy');
+  expect(inventory.hosts[0]).toBe(host);
+  expect(host.busy).toBe(true);
+  pending.resolve(undefined);
+  await stop;
+  expect(host.status?.active).toBe('');
+  expect(command.mock.calls).toEqual([['2', 'status'], ['2', 'stop-caddy'], ['2', 'status']]);
+});
+
+it('reports an unconfirmed stop if the runner is still serving the app', async () => {
+  const command = vi.fn().mockResolvedValue(running);
+  const inventory = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command });
+  await inventory.load([phone]);
+  await inventory.hosts[0]?.run('stop-caddy');
+  expect(inventory.hosts[0]?.message).toContain('Stop not confirmed');
+  expect(command).toHaveBeenLastCalledWith('2', 'status');
 });

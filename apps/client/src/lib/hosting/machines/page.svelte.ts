@@ -140,7 +140,7 @@ export class MachinePageStore {
       this.metricsStatus = 'failed';
       return;
     }
-    const { primary, additional } = result.value === null ? { primary: [], additional: [] } : metricTiles(result.value);
+    const { primary, additional } = result.value === null ? { primary: [], additional: [] } : metricTiles(result.value, this.machine?.androidNode);
     this.tiles = primary;
     this.additional = additional;
     this.span = metricSpan([...primary, ...additional], range, this.clock());
