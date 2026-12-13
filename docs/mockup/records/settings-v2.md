@@ -17,3 +17,4 @@ HM-T41 design choice: a quiet utility dialog for this computer, with each connec
 - Compared: `d59b00921` (2026-12-12, M6-5), by source. Runner capabilities uses the stacked Android status row to stop a Catalogue service. Desktop navigation stays the same.
 - Compared: `17f57bd52` (2026-12-12, M6-6), by source. The Android workload section shows the active service under Remote deployments and keeps Stop in the same stacked row.
 - Compared: `31a4faa6a` (2026-12-12, M6-6), by source. The stacked phone status lists running recipes and the session stop control covers all of them. Settings navigation is unchanged.
+- Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. The stacked Android settings rows keep the same layout with an independent Alpine stop button.
