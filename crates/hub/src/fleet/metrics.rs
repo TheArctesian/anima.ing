@@ -17,6 +17,8 @@ mod storage;
 mod store;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "test-support")]
+pub mod worker_fixture;
 
 use std::collections::{HashMap, HashSet};
 
