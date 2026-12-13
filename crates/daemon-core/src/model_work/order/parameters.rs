@@ -64,6 +64,8 @@ pub enum Parameters {
         server: Uuid,
     },
     Load {
+        /// Hub-managed router, with the device policy percentage for this load.
+        automatic_share: Option<u8>,
         server: Uuid,
         copy: Uuid,
         settings: ServerSettings,

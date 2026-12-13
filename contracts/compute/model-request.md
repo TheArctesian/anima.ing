@@ -173,7 +173,7 @@ that needs it is validated (RTR-010). The Ollama paths of RTR-040 are task L1-18
 
 ## 5. `/v1/models` and the Anima fields (RTR-011, RTR-012, FIT-025)
 
-The answer has the form of the OpenAI list. Each model of the library that has a validated copy on a node with a
+The answer has the form of the OpenAI list. Each model of the library that has an eligible copy on a node with a
 permitting policy (CMP-006) is in the list once, not once for each copy (RTR-011). Each alias is in the list as its
 own entry. The order is by `id`.
 
@@ -214,7 +214,7 @@ own entry. The order is by `id`.
   variants: a caller reads them from the entry of the model.
 - `anima.capabilities` are the capability tags of the library, in lower case (`LibraryModel.capabilities`).
 - `anima.contextLength` is the context of the model files, or `null` when the files do not give it.
-- Each variant with no validated copy is not in the list. Each copy that is not validated is not in the list.
+- List validated copies and pulled GGUF copies in `downloaded` or `validating` state (C3-SERVE). Omit variants with no eligible copy.
 - `copyState` is the state of the copy (K11 Section 11, in lower case). `load` is the state of the copy on its
   server (K11 Section 11.1: `loading`, `ready`, `active`, `unloading`), or `null` when the copy is on no server. The
   two are separate members, never one word (FIT-025).
@@ -283,7 +283,7 @@ file in a folder of the run time of its user, which is not backed up and which a
 
 - **The model.** The member `model` of the body names a model (`qwen3`), a model with a tag (`qwen3:8b-q4_k_m`) or an
   alias (`coder`). An alias resolves to its model at the time of the request. A name that is none of these gets
-  `model_unknown`. A model with no validated copy gets `no_validated_copy`.
+  `model_unknown`. A model with no eligible copy gets `no_validated_copy`.
 - **The node.** The header `Anima-Node` names a node by its device identifier or by its name as the hub shows it. A
   name matches with no change of case. A name that matches two devices gets `node_ambiguous`. With the header the
   model address uses only that node; when it cannot serve the model, the request is refused with the reason, and no
@@ -437,7 +437,7 @@ their MCP tools (CMD-030). The hub carries no request and no answer (RTR-002).
   (Section 3.1). The hub records the version that each device fetched (K-E5 Section 2.1, `fetched_version`), so that
   the operator sees which computers still hold an old key.
 - **The list.** A query that gives the entries of Section 5. It is the same list for each computer of the operator.
-- **The route.** A mutation `routeModelRequest(model: String!, node: String, wait: Int!)` that resolves the name
+- **The route.** A mutation `routeModelRequest(model: String!, node: String, wait: Int!, refresh: Boolean)` that resolves the name
   (Section 7), applies the rule of Section 8.1 for the device of the credential (never a device that the request
   names as its source), and starts a load when the copy is not
   loaded (Section 12). It gives the copy, the node, the server, the state of the load, the choice and, for a refusal,
@@ -456,6 +456,12 @@ stop of a load take only the credential of the model address (MR-P3).
 K11 Section 11.1 gives what the node does: the room for a load, the unload of idle copies and the pin. This section
 gives what a caller sees.
 
+- **Cold local copies (C3-SERVE, R-NEW-serving).** A downloaded library GGUF can start the
+  local load and fixed validation probe. Polls share pending work on the bound device. The hub
+  refreshes stale reports and the report after a load. Only a validated, ready or active copy
+  can receive a prompt. The route names the engine in `engine`. The address checks it against
+  the private local inventory and returns it in `Anima-Engine`. If a previously ready copy has
+  disappeared or changed engine, `refresh: true` requests a new report before forwarding.
 - **A load on demand (FIT-020).** When the copy of the route is not loaded, the hub sends `model_load` to its node
   (K11 Section 11.1) with the keep of the copy, and the route gives `load: loading`. The model address does not send
   the request before the copy is `ready` or `active`. It never selects a different model or a different named node.

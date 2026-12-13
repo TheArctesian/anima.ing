@@ -9,6 +9,10 @@ use uuid::Uuid;
 use super::{At, Loads, kept};
 
 impl Loads {
+    pub(in crate::model) fn holds_any(&self, server: Uuid) -> bool {
+        self.copies.values().any(|copy| copy.server == server)
+    }
+
     /// Ends the mark of a copy and forgets its server, so that it does not come back, also after a restart of the
     /// daemon, until a `model_load` loads it again.
     pub(super) fn end_mark(&mut self, copy: Uuid) {

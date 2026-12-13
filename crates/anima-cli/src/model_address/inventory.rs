@@ -91,6 +91,13 @@ enum Load {
 }
 
 impl Server {
+    pub fn engine(&self) -> &'static str {
+        if self.model_id.is_some() {
+            "magnitude"
+        } else {
+            "llama.cpp"
+        }
+    }
     fn valid_target(&self) -> bool {
         match (&self.model_id, self.runtime.as_str()) {
             (Some(id), "magnitude") => {
@@ -202,9 +209,12 @@ pub(super) fn for_copy(
                 load.copy == route.copy && matches!(load.load, Load::Ready | Load::Active)
             })
     });
-    let one = matches.next().ok_or(Refusal::NODE)?;
+    let one = matches.next().ok_or(Refusal::BUSY)?;
     if matches.next().is_some() {
         return Err(Refusal::NODE);
+    }
+    if route.engine != one.engine() {
+        return Err(Refusal::BUSY);
     }
     Ok(one)
 }

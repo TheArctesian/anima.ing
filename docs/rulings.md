@@ -9236,3 +9236,11 @@ On 2026-12-13 the operator asked first-hand for the most efficient way to host l
 "turn it on by default". Anima chooses the engine for a local load without a second switch. This does not
 turn on model work on a computer where the owner has it off. The first implementation uses the
 [local measurements](research/compute/magnitude-pilot.md) to choose between llama.cpp and Magnitude.
+
+## R-NEW-serving — Load a downloaded local model on demand (C3-SERVE)
+
+On 2026-12-13 the operator asked first-hand to build the proposed local serving lifecycle on
+the default selection of R-NEW-magauto. A request may start a managed router, load a pulled GGUF
+and run the fixed validation probe under the existing device policy. Only the local model address and its runtime
+hold the prompt. The daemon chooses among configured releases and enforces the memory budget.
+K11 and the model request contract describe the automatic path and the wait.

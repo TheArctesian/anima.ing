@@ -52,12 +52,14 @@ async fn fake_hub(
         "RouteModelRequest" => {
             assert_eq!(
                 body["variables"],
-                json!({ "model": MODEL, "node": null, "wait": 0 })
+                json!({ "model": MODEL, "node": null, "wait": 120,"refresh":false })
             );
-            fixture.routes.fetch_add(1, Ordering::SeqCst);
+            if fixture.routes.fetch_add(1, Ordering::SeqCst) == 0 {
+                return Json(json!({"data":{"routeModelRequest":{"load":"loading"}}}));
+            }
             json!({ "routeModelRequest": {
                 "node": { "id": fixture.device, "name": "fixture-device" },
-                "copy": fixture.copy, "server": fixture.runtime, "choice": "loaded",
+                "copy": fixture.copy, "server": fixture.runtime, "choice": "loaded","engine":if cfg!(target_os="linux"){"magnitude"}else{"llama.cpp"}, "load":"ready",
             } })
         }
         _ => panic!("unexpected model address operation"),
@@ -281,7 +283,7 @@ async fn authenticated_local_request_streams_before_the_runtime_finishes() {
     let tail = reply.text().await.unwrap();
     assert!(tail.contains("[DONE]"));
     assert!(!tail.contains("prompt_tokens"));
-    assert_eq!(fixture.routes.load(Ordering::SeqCst), 1);
+    assert_eq!(fixture.routes.load(Ordering::SeqCst), 2);
 }
 
 async fn first_event(reply: &mut reqwest::Response) -> String {

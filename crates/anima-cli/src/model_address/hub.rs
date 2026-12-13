@@ -10,7 +10,7 @@ use super::documents::{ModelAddressModels, model_address_models};
 use super::policy::Refusal;
 
 const KEY: &str = "query ModelAddressKey { modelAddressKey { version value previousEndsAt } }";
-const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!) { routeModelRequest(model:$model,node:$node,wait:$wait) { copy node { id name } server load choice code retryAfter resolved { model tag copy } } }";
+const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh) { copy node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
 
 #[derive(Deserialize)]
 pub(super) struct Node {
@@ -20,6 +20,7 @@ pub(super) struct Node {
 
 #[derive(Deserialize)]
 pub(super) struct Route {
+    pub engine: String,
     pub copy: Uuid,
     pub node: Node,
     pub server: Uuid,
@@ -107,11 +108,16 @@ pub(super) async fn models(hub: &Hub) -> Result<Vec<Value>, Refusal> {
         .collect()
 }
 
-pub(super) async fn route(hub: &Hub, model: &str, node: Option<&str>) -> Result<Route, Refusal> {
+pub(super) async fn route(
+    hub: &Hub,
+    model: &str,
+    node: Option<&str>,
+    (wait, refresh): (u16, bool),
+) -> Result<Route, Refusal> {
     let data = query(
         hub,
         ("RouteModelRequest", ROUTE, "routeModelRequest"),
-        json!({ "model": model, "node": node, "wait": 0 }),
+        json!({ "model": model, "node": node, "wait": wait,"refresh":refresh }),
     )
     .await?;
     if let Some(code) = data["code"].as_str() {
@@ -125,8 +131,17 @@ pub(super) async fn route(hub: &Hub, model: &str, node: Option<&str>) -> Result<
             "node_off" => Refusal::NODE_OFF,
             "policy_stops" => Refusal::POLICY_STOPS,
             "load_failed" => Refusal::LOAD_FAILED,
+            "memory_busy" => Refusal::BUSY,
+            "does_not_fit" => Refusal::FIT,
+            "wait_refused" => Refusal::WAIT,
             _ => Refusal::NODE,
         });
+    }
+    if data["load"] == "loading" {
+        return Err(Refusal::BUSY);
+    }
+    if data["load"] != "ready" && data["load"] != "active" {
+        return Err(Refusal::LOAD_FAILED);
     }
     serde_json::from_value(data).map_err(|_| Refusal::NODE)
 }

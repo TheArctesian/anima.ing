@@ -1,5 +1,5 @@
 //! Automatic single-device CUDA offload for sparse GGUF copies.
-pub(in crate::model) use choice::compatible;
+pub(in crate::model) use choice::{cards, compatible, spills};
 mod choice;
 mod gguf;
 pub(in crate::model) mod release;

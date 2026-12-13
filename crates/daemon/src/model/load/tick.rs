@@ -155,7 +155,7 @@ impl Loads {
             reserve_bytes: kept.reserve_bytes,
             keep: Some(kept.keep),
         };
-        let Ok(mut on_node) = self.on_node(&ask, kept.keep, at.now) else {
+        let Ok(mut on_node) = self.on_node(&ask, kept.keep, at) else {
             // A check of a load fails: the mark ends (Section 11.1).
             self.end_mark(copy);
             return;
@@ -207,7 +207,7 @@ impl Loads {
                 reserve_bytes: kept.reserve_bytes,
                 keep: Some(kept.keep),
             };
-            match self.on_node(&ask, kept.keep, at.now) {
+            match self.on_node(&ask, kept.keep, at) {
                 Ok(on_node) => waiting.push(Displaced {
                     copy: *copy,
                     load: Load {

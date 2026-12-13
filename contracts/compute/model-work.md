@@ -89,7 +89,7 @@ a command, an argument, a flag or an environment variable.
 | `copy_adopt` | `{ "copy": "<uuid>", "found": "<64 hexadecimal characters>" }` | Makes the found model with that key a found copy: reads each of its files, records the size and the SHA-256 of each, and uses the files where they are (Section 2.3; PULL-012). |
 | `server_start` | `{ "server": "<uuid>", "runtime": "llama_server", "version": "b8100", "backend": "metal", "settings": { … } }` | Starts one server of an installed runtime on loopback and checks the listener (Section 9). |
 | `server_stop` | `{ "server": "<uuid>" }` | Stops the server: it asks it to end, waits at most 10 seconds, then ends the process. |
-| `model_load` | `{ "server": "<uuid>", "copy": "<uuid>", "settings": { … }, "reserveBytes": 7516192768, "keep": { "idleSeconds": 900, "pinned": false } }` | Makes room by the rules of Section 11.1, then loads a copy on a server. `reserveBytes` and `keep` are optional (Section 11.1). For a runtime that cannot unload (vLLM), the daemon stops and starts the process with the new copy (RTC-004). llama-server runs in router mode and loads with no restart (RTC-005). |
+| `model_load` | `{ "server": "<uuid>", "copy": "<uuid>", "settings": { … }, "reserveBytes": 7516192768, "keep": { "idleSeconds": 900, "pinned": false } }` | Makes room by the rules of Section 11.1, then loads a copy on a server. `reserveBytes`, `keep` and the Hub-only `automaticShare` are optional (Section 11.1). For a runtime that cannot unload (vLLM), the daemon stops and starts the process with the new copy (RTC-004). llama-server runs in router mode and loads with no restart (RTC-005). |
 | `model_unload` | `{ "server": "<uuid>", "copy": "<uuid>" }` | Unloads the copy from the server, or stops the process when the runtime cannot unload (RTC-004). |
 | `model_measure` | `{ "server": "<uuid>", "copy": "<uuid>", "probe": "text_short" }` | Sends a fixed request of the daemon to the server and reports the result (PULL-011, CMP-006). |
 | `model_keep` | `{ "copy": "<uuid>", "keep": { "idleSeconds": 900, "pinned": true } }` | Sets the idle time and the pin of a copy on this node (Section 11.1). It loads and unloads nothing by itself; the rules of Section 11.1 then apply to the copy. |
@@ -820,6 +820,13 @@ A copy goes from `ready` to `unloading` at the moment the daemon selects it, und
 state of this list. The hub shows the copy state of Section 11 and, for each server, this state; it never joins
 them into one word.
 
+**Managed loads (C3-SERVE, R-NEW-serving).** On a local request the Hub can send `automaticShare`
+as a whole percentage from 1 to 100. The server ID is the device ID. The settings contain only
+`contextTokens` of 4096. The order omits `keep` and `reserveBytes`. The daemon starts the managed
+router if needed, using the verified releases of the local source list. A failed start or a crash
+on an empty router may try another configured backend. Explicit server orders retain their own
+lifecycle. The work switch, isolation and release checks still apply.
+
 **The reservation of a copy (FIT-024).** Each copy that is `loading`, `ready`, `active` or `unloading` holds a
 reservation of memory, in bytes. The daemon's own lower estimate is the sum of the `sizeBytes` of the files of the
 copy and 25 % of that sum, for the cache and the runtime; for a runtime that takes a share of a GPU at its start
@@ -828,6 +835,13 @@ estimate and `reserveBytes`. The hub gives `reserveBytes` from its fit estimate 
 load (the context, the cache type, the parallel slots). Thus a wrong hub can make the daemon too careful, never
 too bold. The reservation of an active request is in the reservation of its copy: the parallel slots of Section
 2.1 are counted in the estimate, so a request adds no reservation.
+
+**Automatic CUDA placement (C3-SERVE).** For a compatible CUDA router with automatic layer
+placement and measured cards, replace the 25 % allowance with 1 GiB of host workspace and an
+estimated 256 KiB per context token per parallel slot. The planned weights and cache use the cards
+in proportion to their usable budgets. Main memory covers the remainder. The reservation still
+honours any larger explicit floor. A missing inventory uses the host estimate. Explicit contexts
+reserve at least the file bytes plus their context allowance. Metal uses the shared host budget.
 
 **Automatic disk offload (C3-MAG).** Before applying the file-size estimate, the daemon can serve
 one sparse GGUF on behalf of an otherwise empty CUDA router on Linux x64. This is a private worker,
@@ -840,7 +854,7 @@ The host budget is the smaller of usable RAM and available memory under host and
 The GPU budget leaves 3 GiB of the card for other uses, including existing allocations, and always leaves at least 1 GiB of current free VRAM aside. When the weights exceed the combined budgets less
 2 GiB for host overhead, try that smaller sum as a weight cap across tiers. The CUDA startup claim
 must leave 1 GiB for context within the GPU budget. Reserve both budgets while this worker is
-resident and admit no second copy. The worker must pass the fixed text probe. On failure the ordinary
+resident and admit no second copy. A conflicting load can release an idle, unpinned worker after the settling time. A spill can take the node only after the same check for every resident copy. The worker must pass the fixed text probe. On failure the ordinary
 reservation rules apply. The server keeps its router identity. Its sole entry in `models` carries
 `engine` set to `magnitude-0.3.29` while offloaded. The hub uses that engine version and CUDA for
 validation so a change of engine invalidates the result.

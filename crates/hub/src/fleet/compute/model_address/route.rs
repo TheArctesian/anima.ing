@@ -1,12 +1,13 @@
 //! Routing from the hub's validated local-copy and model-report records.
 
+use super::{Bound, demand};
 use async_graphql::{ID, SimpleObject};
 use chrono::{DateTime, TimeDelta, Utc};
-use daemon_core::wire::WorkType;
 use sqlx::PgPool;
 
 use super::catalog::{Error, ModelAddressNode, load_name};
 use crate::{
+    fleet::events::ClientAddr,
     fleet::{
         compute::{
             copies::{
@@ -18,8 +19,7 @@ use crate::{
         },
         devices::{self, Device},
     },
-    ids::DeviceId,
-    work::jobs,
+    ids::{CopyId, DeviceId},
 };
 
 const MAX_REPORT_AGE: TimeDelta = TimeDelta::seconds(60);
@@ -37,6 +37,7 @@ pub struct ModelAddressRoute {
     node: Option<ModelAddressNode>,
     server: Option<ID>,
     load: Option<&'static str>,
+    engine: Option<&'static str>,
     choice: Option<&'static str>,
     code: Option<&'static str>,
     retry_after: Option<i32>,
@@ -44,7 +45,19 @@ pub struct ModelAddressRoute {
 }
 
 impl ModelAddressRoute {
-    fn refused(code: &'static str) -> Self {
+    pub(super) fn pending(code: &'static str, id: CopyId) -> Self {
+        if code != "loading" {
+            return Self::refused(code);
+        }
+        Self {
+            load: Some("loading"),
+            copy: Some(ID(id.to_string())),
+            retry_after: Some(2),
+            ..Self::default()
+        }
+    }
+
+    pub(super) fn refused(code: &'static str) -> Self {
         Self {
             code: Some(code),
             ..Self::default()
@@ -74,86 +87,71 @@ impl ModelAddressRoute {
 
 pub(super) async fn route(
     db: &PgPool,
-    device: DeviceId,
-    (address, requested, wait): (&str, Option<&str>, i32),
+    (bound, client): (&Bound, ClientAddr),
+    (address, requested, wait, refresh): (&str, Option<&str>, i32, bool),
     now: DateTime<Utc>,
 ) -> Result<ModelAddressRoute, Error> {
     use ModelAddressRoute as Route;
     if !(0..=900).contains(&wait) {
         return Ok(Route::refused("wait_refused"));
     }
+    let device = bound.device;
     let nodes = devices::list(db).await?;
-    let Some(local) = nodes.iter().find(|node| node.id == device) else {
-        return Ok(Route::refused("node_unknown"));
+    let local = match local_node(&nodes, device, requested) {
+        Ok(node) => node,
+        Err(code) => return Ok(Route::refused(code)),
     };
-    if let Some(requested) = requested {
-        match find_node(&nodes, requested) {
-            Ok(node) if node.id == device => {}
-            Ok(_) => return Ok(Route::refused("node_remote")),
-            Err(code) => return Ok(Route::refused(code)),
-        }
-    }
-
-    let models = library::list(db).await?;
-    let Some((model, tag)) = resolve(&models, address) else {
+    let Some(copies) = local_copies(db, device, address).await? else {
         return Ok(Route::refused("model_unknown"));
     };
-    let copies: Vec<_> = copies::list(db)
-        .await?
-        .into_iter()
-        .filter(|one| {
-            let copy = &one.copy;
-            copy.device == device
-                && copy.model == model.name
-                && model.variants.iter().any(|variant| variant.tag == copy.tag)
-                && tag.is_none_or(|tag| copy.tag == tag)
-                && one.status.state == CopyState::Validated
-        })
-        .collect();
     if copies.is_empty() {
         return Ok(Route::refused("no_validated_copy"));
     }
-
-    if !has_fresh_report(db, device, now).await? {
-        return Ok(Route::refused("node_off"));
-    }
-    if local.maintenance
-        || policy::statuses(db, &[device], now)
-            .await?
-            .first()
-            .is_none_or(|status| status.verdict.is_err())
-    {
+    let statuses = policy::statuses(db, &[device], now).await?;
+    let Some(status) = statuses
+        .first()
+        .filter(|s| !local.maintenance && s.verdict.is_ok())
+    else {
         return Ok(Route::refused("policy_stops"));
-    }
+    };
     let loads = loads::by_copy(db).await?;
     let best = copies
         .iter()
         .filter_map(|one| {
             let load = loads.get(&(device, one.copy.id))?;
-            (is_fresh(now, load.read_at) && load.state != LoadState::Unloading)
-                .then_some((one, load))
+            (one.status.state == CopyState::Validated
+                && is_fresh(now, load.read_at)
+                && matches!(load.state, LoadState::Ready | LoadState::Active))
+            .then_some((one, load))
         })
         .max_by_key(|(copy, load)| load_priority(copy, load));
-    // An unloaded copy has no route in this first slice, which never commands a node.
-    Ok(best.map_or_else(
-        || Route::refused("load_failed"),
-        |(copy, load)| Route::found(local, &copy.copy, load, requested.is_some()),
-    ))
+    if !refresh && let Some((copy, load)) = best {
+        let mut ready = Route::found(local, &copy.copy, load, requested.is_some());
+        ready.engine = Some(demand::engine(db, device, load.server).await?);
+        return Ok(ready);
+    }
+    let Some(one) = copies.iter().max_by_key(|c| {
+        (
+            loads.contains_key(&(device, c.copy.id)),
+            c.status.state == CopyState::Validated,
+            c.copy.size_bytes,
+            &c.copy.tag,
+        )
+    }) else {
+        return Ok(Route::refused("no_validated_copy"));
+    };
+    demand::Demand {
+        refresh,
+        bound,
+        client,
+        share: status.policy.memory_share,
+        loads: &loads,
+    }
+    .advance(db, one, now)
+    .await
 }
 
-async fn has_fresh_report(
-    db: &PgPool,
-    device: DeviceId,
-    now: DateTime<Utc>,
-) -> Result<bool, Error> {
-    let mut conn = db.acquire().await?;
-    let reports = jobs::newest_done(&mut conn, WorkType::ModelReport).await?;
-    Ok(reports.iter().any(|job| {
-        job.asked.machine == Some(device) && job.ended_at.is_some_and(|at| is_fresh(now, at))
-    }))
-}
-
-fn is_fresh(now: DateTime<Utc>, read_at: DateTime<Utc>) -> bool {
+pub(super) fn is_fresh(now: DateTime<Utc>, read_at: DateTime<Utc>) -> bool {
     now.signed_duration_since(read_at) <= MAX_REPORT_AGE
 }
 
@@ -192,4 +190,46 @@ fn find_node<'a>(devices: &'a [Device], name: &str) -> Result<&'a Device, &'stat
         (Some(_), Some(_)) => Err("node_ambiguous"),
         (Some(node), None) => Ok(node),
     }
+}
+
+fn local_node<'a>(
+    nodes: &'a [Device],
+    device: DeviceId,
+    requested: Option<&str>,
+) -> Result<&'a Device, &'static str> {
+    let local = nodes
+        .iter()
+        .find(|node| node.id == device)
+        .ok_or("node_unknown")?;
+    if let Some(requested) = requested
+        && find_node(nodes, requested)?.id != device
+    {
+        return Err("node_remote");
+    }
+    Ok(local)
+}
+
+async fn local_copies(
+    db: &PgPool,
+    device: DeviceId,
+    address: &str,
+) -> Result<Option<Vec<Listed>>, Error> {
+    let models = library::list(db).await?;
+    let Some((model, tag)) = resolve(&models, address) else {
+        return Ok(None);
+    };
+    Ok(Some(
+        copies::list(db)
+            .await?
+            .into_iter()
+            .filter(|one| {
+                let copy = &one.copy;
+                copy.device == device
+                    && copy.model == model.name
+                    && model.variants.iter().any(|variant| variant.tag == copy.tag)
+                    && tag.is_none_or(|tag| copy.tag == tag)
+                    && demand::eligible(one)
+            })
+            .collect(),
+    ))
 }

@@ -11,6 +11,7 @@ pub mod measure;
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod offload;
 mod orders;
+mod plan;
 pub mod probe;
 #[cfg(target_os = "linux")]
 mod ram;
@@ -55,6 +56,7 @@ pub struct OnNode {
 }
 
 pub struct Loads {
+    policy_share: u8,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     cuda: BTreeMap<Uuid, PathBuf>,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -94,7 +96,6 @@ pub fn now() -> u64 {
 }
 
 /// The usable memory of the node: the main memory times `share` (RTC-003).
-// TODO(L1-5): the GPUs of the inventory, and the share of the device policy.
 #[must_use]
 pub fn usable(share: f64) -> Usable {
     let total = main_memory().unwrap_or(0);
@@ -188,6 +189,7 @@ impl Shared {
         match parameters {
             Parameters::Load {
                 server,
+                automatic_share,
                 copy,
                 settings,
                 reserve_bytes,
@@ -201,6 +203,10 @@ impl Shared {
                     keep: *keep,
                 };
                 let mut loads = self.for_load().await?;
+                if let Some(share) = automatic_share {
+                    loads.policy_share = *share;
+                }
+                let memory = loads.budget(loads.policy_share).await;
                 loads.load(&at(routers, &memory), &ask).await
             }
             Parameters::Unload { server, copy } => {
@@ -224,7 +230,7 @@ impl Shared {
             return;
         };
         let permitted = self.permitted.load(Ordering::SeqCst);
-        let memory = usable(1.0);
+        let memory = loads.budget(loads.policy_share).await;
         loads
             .tick(&at(routers, &memory), permitted, &self.waiting)
             .await;
@@ -239,13 +245,12 @@ impl Shared {
         let loads = tokio::time::timeout(Duration::from_secs(5), self.loads.lock())
             .await
             .ok()?;
-        let mut available = usable.clone();
-        for copy in loads.copies.values() {
-            for &(memory, bytes) in &copy.held.parts {
-                if let Memory::Gpu(_) = memory {
-                    available.entry(memory).or_insert(bytes);
-                }
-            }
+        let mut available = loads.budget(loads.policy_share).await;
+        for (&memory, &cap) in usable {
+            available
+                .entry(memory)
+                .and_modify(|budget| *budget = (*budget).min(cap))
+                .or_insert(cap);
         }
         Some((loads.models(now()), loads.memory(&available)))
     }
@@ -287,6 +292,7 @@ impl Loads {
             copies: BTreeMap::new(),
             kept,
             busy_at: BTreeMap::new(),
+            policy_share: 100,
             folders,
             publication: None,
         }

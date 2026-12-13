@@ -2,7 +2,7 @@
 
 Anima chooses the engine on a local `model_load` by default (C3-MAG in the
 [compute plan](../../plans/compute-plan.md), R-NEW-magauto). There is no additional switch or build
-feature. The existing model work switch still applies. This change does not start a server on its own.
+feature. The existing model work switch still applies. A local request can start a managed router (C3-SERVE).
 
 | Tested workload on an RTX A5000 | llama.cpp | Magnitude | Default choice |
 | --- | ---: | ---: | --- |
@@ -26,12 +26,26 @@ its size and SHA-256. The archive and kernel cache stay under `model-state/magni
 in a separate server cgroup with a fresh key. It must pass the listener, CUDA plan and text checks before
 the model address uses it. A system requiring the signed launcher also requires the binary on its kept
 list. The worker stays up for reuse. The daemon ends it on unload, idle expiry, loss of the parent server
-or shutdown. Other loads wait for this exclusive worker to leave.
+or shutdown. A conflicting load can displace an unpinned, idle worker after the 30 second settling time.
 
 The [load rules](../../../contracts/compute/model-work.md#111-loading-memory-and-the-pin-l1-15-fit-020-to-fit-025)
 describe the allowances. They are estimates. A weight cap does not guarantee a limit on all allocations.
-The hub still has to supply a server and a load. A cold request to the model address cannot create those
-orders in this version.
+On a cold request the model address polls every two seconds. The hub uses the bound device and a
+completed library pull. It requests a fresh inventory, a load and a fixed validation probe as needed.
+Concurrent requests share pending jobs. A request for a different machine still fails locally.
+The daemon uses a configured llama-server release from `model-sources.json`, preferring an installed
+release. It can install one through the normal verified installer. If a managed router fails during
+startup or crashes on an otherwise empty load, it can try another configured backend.
+
+Use `Anima-Wait: 900` on an initial cold start that needs compilation. The default wait is 120 seconds.
+A timeout ends the request. A pending job can finish and a later request resumes the checks.
+`Anima-Wait: 0` returns immediately when there is no ready route. The `Anima-Engine` response header
+identifies the locally verified engine. The daemon records the selection, startup time and estimated
+memory by tier. The usage record includes the time spent waiting. These estimates do not measure
+SSD bandwidth or guarantee a particular GPU split. The daemon keeps its last 64 managed startup observations in memory. On the same copy it ranks
+recently failed releases last for five minutes and can compare startup times of successful releases.
+A restart clears that history. Engine selection still uses memory pressure. It does not yet learn
+from completed prompt throughput.
 
 ## Run a check
 

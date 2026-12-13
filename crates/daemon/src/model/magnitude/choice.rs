@@ -34,7 +34,7 @@ fn plan(bytes: u64, ram: u64, total: u64, free: u64) -> Option<Allocation> {
     Some(Allocation { budget, ram, gpu })
 }
 
-async fn single_gpu() -> Option<(u64, u64)> {
+pub(in crate::model) async fn cards() -> Option<Vec<(u64, u64)>> {
     let mut command = tokio::process::Command::new("/usr/bin/nvidia-smi");
     command.env_clear().kill_on_drop(true).args([
         "--query-gpu=memory.total,memory.free",
@@ -47,7 +47,11 @@ async fn single_gpu() -> Option<(u64, u64)> {
     if !out.status.success() {
         return None;
     }
-    parse_gpu(std::str::from_utf8(&out.stdout).ok()?)
+    std::str::from_utf8(&out.stdout)
+        .ok()?
+        .lines()
+        .map(parse_gpu)
+        .collect()
 }
 
 fn parse_gpu(text: &str) -> Option<(u64, u64)> {
@@ -55,6 +59,26 @@ fn parse_gpu(text: &str) -> Option<(u64, u64)> {
     let bytes = |s: &str| s.trim().parse::<u64>().ok()?.checked_mul(1 << 20);
     let (total, free) = (bytes(total)?, bytes(free)?);
     (free <= total).then_some((total, free))
+}
+
+// Preflight with the post-eviction budget. Startup repeats the check using
+// actual free bytes after the old worker exits.
+pub(in crate::model) fn spills(at: &At<'_>, node: &OnNode, bytes: u64) -> bool {
+    let (Some(&ram), Some(&gpu)) = (at.usable.get(&Memory::Main), at.usable.get(&Memory::Gpu(0)))
+    else {
+        return false;
+    };
+    at.usable.len() == 2
+        && node.projector.is_none()
+        && compatible(&node.settings)
+        && plan(
+            bytes,
+            ram,
+            gpu.saturating_add(3 * GIB),
+            gpu.saturating_add(GIB),
+        )
+        .is_some()
+        && gguf::sparse(&node.model)
 }
 
 pub(super) async fn choose(at: &At<'_>, node: &OnNode, bytes: u64) -> Option<Allocation> {
@@ -65,9 +89,12 @@ pub(super) async fn choose(at: &At<'_>, node: &OnNode, bytes: u64) -> Option<All
     if bytes <= ram || !gguf::sparse(&node.model) {
         return None;
     }
-    let (total, free) = single_gpu().await?;
+    let devices = cards().await?;
+    let &[(total, free)] = devices.as_slice() else {
+        return None;
+    };
     let budget = at.usable.get(&Memory::Gpu(0)).copied().unwrap_or(total);
-    plan(bytes, ram, total.min(budget), free.min(budget))
+    plan(bytes, ram, total.min(budget.saturating_add(3 * GIB)), free)
 }
 
 #[cfg(test)]
