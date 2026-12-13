@@ -402,7 +402,10 @@ stock Compose installation. Enabling a catalogue requires a release with the mat
   `anima code sessions start --on-hub --hub-load` with a project, program and prompt.
   Access must be `ask`. Only one session can use a given account and repository at a time.
   A normal end saves the checkout, including uncommitted files. After a crash the last
-  completed snapshot remains. A new session gets a fresh home and restores the checkout
+  completed snapshot remains. Each uncompressed archive is limited to 512 MiB. Saving
+  and restoring each have a 60-second timeout. A failed save keeps the previous snapshot
+  and discards the temporary checkout. Push important changes before ending a session.
+  Disk space is shared across the guest. A new session gets a fresh home and restores the checkout
   without pulling new upstream commits.
 - Before changing the hub or runner, create a fresh `drain` file under the runner data directory.
   Leave it in place until `anima-runner ready` succeeds with the same package setting and
