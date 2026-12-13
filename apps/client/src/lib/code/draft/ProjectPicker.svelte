@@ -102,8 +102,7 @@
 
 <svelte:document onpointerdown={onOutside} />
 
-<!-- T3 Code's project picker of a draft (`DraftHeroHeadline.tsx`): the project's name as a dotted link, a list with search, and "Add project". -->
-<button type="button" class="trigger" aria-haspopup="listbox" aria-expanded={open} title={folder ?? undefined} bind:this={trigger} onclick={() => (open ? close(false) : (open = true))}>{words}</button>
+<button type="button" class="destination" aria-haspopup="listbox" aria-expanded={open} title={folder ?? undefined} bind:this={trigger} onclick={() => (open ? close(false) : (open = true))}><CodeIcon name="folder" /><span class="selection">{words}</span><CodeIcon name="chevron-down" /></button>
 {#if open}
   <div class="panel" bind:this={panel} transition:popover={{ from: trigger }} {@attach place}>
     <label class="search">
@@ -134,31 +133,11 @@
 {/if}
 
 <style>
-  /* T3's InlineButton tone "picker": the words with a dotted line under them. */
-  .trigger {
-    display: inline;
-    max-inline-size: 100%;
-    padding: 0;
+  .selection {
+    min-inline-size: 0;
     overflow: hidden;
-    border: 0;
-    border-block-end: var(--border-thin) dotted var(--code-quiet-text);
-    background: none;
-    color: inherit;
-    font: inherit;
     text-overflow: ellipsis;
     white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .trigger:hover,
-  .trigger[aria-expanded='true'] {
-    border-block-end-color: var(--text);
-  }
-
-  .trigger:focus-visible {
-    border-radius: var(--radius-sm);
-    outline: var(--border-focus) solid var(--focus-ring);
-    outline-offset: var(--border-focus);
   }
 
   .panel {

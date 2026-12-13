@@ -89,7 +89,8 @@ it('creates once through the runner and selects only its confirmed canonical pro
   await settle();
   await vi.waitFor(() => expect(draft.folder).toBe('/real/projects/Field notes'));
   flushSync();
-  expect(document.querySelector('h1')?.textContent).toContain('Field notes');
+  expect(button('Field notes').title).toBe('/real/projects/Field notes');
+  expect(document.querySelector('h1')?.textContent).toBe('What should we work on?');
   expect(calls.some((action) => action.call === 'start')).toBe(false);
 });
 

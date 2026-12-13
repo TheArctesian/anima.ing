@@ -9,3 +9,5 @@
 - Differences: The reference shows idle and refused New project forms and the idle Git URL form. The application adds progress and prevents dismissal during preparation. The shared modal handles focus and scrolling. Rendered desktop acceptance stays in the human checks. TH182 (2026-12-07): the reference does not show the node chooser. The built forms have no rule under the title, and the empty form shows no "New folder:" line; the reference draws both with a filled name, so the line was not compared.
 
 - TH228 (2026-12-12). New project beside the project picker opens the local Git form directly. The same form opens from the desktop fallback in Manage workspaces.
+
+- TH229 (2026-12-12). The draft keeps one heading. The project and computer menus share a row with New project. The row wraps in a narrow pane and the selected name has a clear button.

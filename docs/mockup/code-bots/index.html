@@ -127,10 +127,11 @@ pre.diff { margin: 12px 0 0; font-family: var(--mono); font-size: 12px; line-hei
 
 /* Start */
 .hero { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding-bottom: 64px; }
-.hero h3 { margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.01em; }
-.hero h3 u { text-decoration: none; font-weight: 500; border-bottom: 1px dashed var(--text-tertiary); display: inline-flex; align-items: center; gap: 8px; position: relative; }
-.hero h3 u > .os { width: 20px; height: 20px; color: var(--text); }
-.hero .or { color: var(--text-tertiary); font-size: 13px; margin: 8px 0 20px; }
+.hero h3 { width: 620px; margin: 0 0 20px; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; }
+.hero .destinations { width: 620px; display: flex; align-items: center; gap: 8px; margin-bottom: 28px; font-size: 14px; }
+.hero .destinations > u, .hero .destinations > button { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-subtle); text-decoration: none; }
+.hero .destinations > button { margin-left: auto; color: var(--on-accent); background: var(--accent); font: inherit; }
+.hero .destinations > u > .os { width: 16px; height: 16px; }
 .hero .acct { color: var(--text-tertiary); font-size: 13px; margin: -12px 0 20px; }
 .hero .acct span { color: var(--text); border: 1px solid var(--border-subtle); border-radius: 4px; padding: 0 4px; margin-left: 8px; }
 .hero .box, .hero .under { width: 620px; }
@@ -362,14 +363,13 @@ Source: <code>docs/research/agent-threads/orca-inventory.md</code>.</p>
 </aside>
 <main class="main">
 <div class="bar"><div class="tt"><span class="title">New thread</span></div><span class="sp"></span><span class="wc"><svg class="i"><use href="#wmin"/></svg><svg class="i"><use href="#wmax"/></svg><svg class="i"><use href="#wx"/></svg></span></div>
-<div class="hero"><h3>What should we build in <u>Anima.ing</u> on <u><svg class="os"><use href="#os-linux"/></svg>framework<span class="menu"><div class="mh">Node</div>
+<div class="hero"><h3>What should we work on?</h3><div class="destinations"><u>Anima.ing ⌄　×</u><u><svg class="os"><use href="#os-linux"/></svg>framework ⌄<span class="menu"><div class="mh">Node</div>
 <div class="li sel"><svg class="os"><use href="#os-linux"/></svg>framework<span class="meta">this computer</span><span class="k"><span class="updot"></span>Up</span></div>
 <div class="li"><svg class="os"><use href="#os-mac"/></svg>Stephen’s MacBook Pro<span class="k"><span class="updot"></span>Up</span></div>
 <div class="li"><svg class="os"><use href="#os-linux"/></svg>pop-os<span class="k"><span class="updot"></span>Up</span></div>
 <div class="li"><svg class="os"><use href="#os-debian"/></svg>Hub<span class="k"><span class="updot"></span>Up</span></div>
 <div class="li off"><svg class="os"><use href="#os-linux"/></svg>bazzite<span class="k"><span class="updot down"></span>Down</span></div>
-<hr><div class="li off">4 nodes have no workspace<span class="k"><svg class="i"><use href="#right"/></svg></span></div></span></u>?</h3>
-<div class="or">or start without a project</div>
+<hr><div class="li off">4 nodes have no workspace<span class="k"><svg class="i"><use href="#right"/></svg></span></div></span></u><button>＋ New project</button></div>
 <div class="acct">Account <span>work: Work account</span></div>
 <div class="box"><div class="ph">Ask anything. @ files, $ skills, / commands</div><div class="r"><span class="ib"><svg class="i"><use href="#plus"/></svg></span><span class="sp"></span><span class="m"><svg class="prog claude"><use href="#p-claude"/></svg>Claude Code default</span><span class="round"><svg class="i"><use href="#up"/></svg></span></div></div>
 <div class="under"><span><svg class="i"><use href="#branch"/></svg>New worktree from dev</span><span class="sp"></span><span class="q">Ask first</span></div>
