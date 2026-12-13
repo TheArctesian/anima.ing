@@ -1,26 +1,22 @@
 //! A synthetic worker using real enrollment, file grants and signed loopback requests.
 //! Nothing here interprets the recipe, contacts Docker or starts a workload.
 
-use anima_hub::{clock::Clock, engine::sealing_keys::hex};
-use daemon_core::{
-    device_key::{FileKey, HEADER, Header, NONCE_BYTES, Proof, Request, Subject},
-    wire::{COMPOSE_FILE, ENVIRONMENT_FILE, KeyAlgorithm, KeyKind, KeyOffer},
+use anima_hub::fleet::metrics::worker_fixture::{
+    COMPOSE_FILE, ENVIRONMENT_FILE, HEADER, Proof, Signer, Subject, offer,
 };
+use anima_hub::{clock::Clock, engine::sealing_keys::hex};
 use reqwest::{Client, StatusCode};
 use serde_json::{Value, json};
 use sha2::{Digest as _, Sha256};
-use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::{RealHub, text};
 
 pub(super) struct Worker<'a> {
-    hub: Uuid,
-    device: Uuid,
+    signer: Signer,
     origin: &'a str,
     clock: &'a dyn Clock,
     client: Client,
-    key: FileKey,
     token: Zeroizing<String>,
 }
 
@@ -34,13 +30,7 @@ impl<'a> Worker<'a> {
         let query = "mutation($id: ID!) { enrolDaemon(deviceId: $id) { code } }";
         let data = hub.data(login, query, json!({"id":device})).await;
         let code = text(&data["enrolDaemon"], "code");
-        let key = FileKey::generate().unwrap();
-        let offer = KeyOffer {
-            algorithm: KeyAlgorithm::Es256,
-            public: key.public(),
-            kind: KeyKind::File,
-            proof: key.sign(&Proof::Enrol { code }.text()).unwrap(),
-        };
+        let (key, offer) = offer(&Proof::Enrol { code });
         let client = Client::builder()
             .no_proxy()
             .redirect(reqwest::redirect::Policy::none())
@@ -57,12 +47,14 @@ impl<'a> Worker<'a> {
         let enrolled: Value = serde_json::from_str(&response.text().await.unwrap()).unwrap();
         assert_eq!(enrolled["device"], device);
         Self {
-            hub: text(&enrolled, "hub").parse().unwrap(),
-            device: device.parse().unwrap(),
+            signer: Signer {
+                key,
+                hub: text(&enrolled, "hub").parse().unwrap(),
+                device: device.parse().unwrap(),
+            },
             origin: &hub.origin,
             clock,
             client,
-            key,
             token: Zeroizing::new(text(&enrolled, "token").to_owned()),
         }
     }
@@ -70,20 +62,9 @@ impl<'a> Worker<'a> {
     async fn post(&self, route: &str, value: &Value, status: StatusCode) -> Value {
         let body = value.to_string();
         let path = format!("/work/v1/{route}");
-        let mut nonce = [0; NONCE_BYTES];
-        getrandom::fill(&mut nonce).unwrap();
-        let time = self.clock.now();
-        let request = Request {
-            hub: self.hub,
-            device: self.device,
-            method: "POST",
-            path: &path,
-            time,
-            nonce: &Header::nonce_text(nonce),
-            subject: Subject::Body(body.as_bytes()),
-        };
-        let signature = self.key.sign(&request.text()).unwrap();
-        let header = Header::new(self.key.public().id(), time, nonce, signature).render();
+        let header = self
+            .signer
+            .header(&path, Subject::Body(body.as_bytes()), self.clock.now());
         let response = self
             .client
             .post(format!("{}{path}", self.origin))
@@ -125,13 +106,13 @@ impl<'a> Worker<'a> {
 
     pub(super) async fn settle(&self, other: &Self, receipt: &Value, health: &str) {
         let claim = json!({
-            "device":self.device.to_string(), "switch":"off", "applications":"on",
+            "device":self.signer.device.to_string(), "switch":"off", "applications":"on",
             "types":["application_apply"], "kinds":["host"], "os":"linux",
             "architecture":"x86_64", "free":{"slots":0,"memoryBytes":0,"diskBytes":0},
             "holds":[], "unclean":false,
         });
         let job = self.post("claim", &claim, StatusCode::OK).await;
-        assert_eq!(receipt["deviceId"], self.device.to_string());
+        assert_eq!(receipt["deviceId"], self.signer.device.to_string());
         assert_eq!(job["id"], receipt["jobId"]);
         assert_eq!(job["parameters"]["application"], receipt["applicationId"]);
         assert_eq!(job["attempt"], 1);
