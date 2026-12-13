@@ -381,6 +381,37 @@ deployment: it has no profile (OD-THR159 B), and `docker compose up -d` starts i
   are placeholders until task TH219. A hub on a slice that is too small for a run still starts a runner;
   it takes no run (`TOO_SMALL`).
 
+### Hosted Code on Linux x86-64 (BI12, TH231)
+
+The hosted service uses a separate runner per hub. Leave the following settings unset on a
+stock Compose installation. Enabling a catalogue requires a release with the matching packages.
+
+- Run `anima-runner packages` from the approved release. Verify the npm registry signature,
+  archive digest and binary digest before activating either program. Mount the resulting
+  `programs/<program>/<version>/<binary>` tree read-only under `ANIMA_RUNNER_DATA`
+  (default `/var/lib/anima-runner`). Set `ANIMA_RUNNER_PACKAGES=linux-x64`. Missing,
+  linked or changed binaries prevent startup. Agent updates follow reviewed release pins.
+- Set `ANIMA_RUNNER_HUB_UID` only if the hub has a different socket peer UID. Preserve the
+  private socket, token, network restrictions and resource limits. Increase
+  `ANIMA_RUNNER_SLOTS` only when memory, CPU and disk allow concurrent sessions.
+- To offer saved workspaces, install GNU tar at `/usr/bin/tar` and point
+  `ANIMA_RUNNER_WORKSPACES` at a private persistent directory owned by the supervisor
+  (mode 0700). Keep it outside slot homes, checkouts and release directories. Budget disk for
+  snapshots and a temporary copy. Treat the volume and its backups as private source code.
+  A person can select a saved workspace on the phone or add `--persist-workspace` to
+  `anima code sessions start --on-hub --hub-load` with a project, program and prompt.
+  Access must be `ask`. Only one session can use a given account and repository at a time.
+  A normal end saves the checkout, including uncommitted files. After a crash the last
+  completed snapshot remains. A new session gets a fresh home and restores the checkout
+  without pulling new upstream commits.
+- Before changing the hub or runner, create a fresh `drain` file under the runner data directory.
+  Leave it in place until `anima-runner ready` succeeds with the same package setting and
+  mounts as the service. This requires a fresh idle heartbeat after the drain request.
+  Defer the change if a session is busy. Keep the previous release and packages together.
+  Verify readiness again after reconnecting, then remove the drain. On failure restore the
+  previous pair and repeat the check. A pilot without drain support requires a planned
+  offline migration.
+
 ### The one-click hub on Linux: the wall needs a user namespace
 
 The one-click hub (`anima-local-hub`) has no runner. The daemon of the same computer runs its agent

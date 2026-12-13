@@ -229,6 +229,33 @@ async fn th211_a_start_needs_a_place_and_on_the_hub_it_sends_no_device() {
         .await;
     assert_ne!(run.code, 0, "{run:?}");
     assert!(start_input(&hub)["device"].is_null());
+    assert!(start_input(&hub).get("persistWorkspace").is_none());
+}
+
+#[tokio::test]
+async fn saved_checkouts_require_supervised_hub_sessions() {
+    let hub = FakeHub::start().await;
+    let mut args = vec![
+        "code",
+        "sessions",
+        "start",
+        "--on-hub",
+        "--hub-load",
+        "--program",
+        "codex",
+        "--project",
+        "github.com/acme/app",
+        "--prompt",
+        "x",
+        "--persist-workspace",
+    ];
+    hub.answer("HubSessionStart", refusal("UNAVAILABLE", "No runner."));
+    anima(&hub, LOGIN).run(&args).await;
+    assert_eq!(start_input(&hub)["persistWorkspace"], true);
+    assert_eq!(start_input(&hub)["access"], "ask");
+    args.extend(["--access", "full_access"]);
+    let denied = anima(&hub, LOGIN).run(&args).await;
+    assert!(denied.stderr.contains("require --access ask"), "{denied:?}");
 }
 
 /// `anima code sessions start --any-device` with `extra` flags, a program, a project and a prompt.
