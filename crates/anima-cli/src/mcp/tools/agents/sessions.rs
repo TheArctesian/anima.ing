@@ -210,8 +210,7 @@ async fn start(hub: &Hub, input: StartInput) -> Result<Value, ToolError> {
         access: input.access,
         prompt: input.prompt,
         continues: None,
-        hub_load: false,
-        persist_workspace: false,
+        hub_options: session_changes::HubOptions::default(),
     };
     let receipt = session_changes::start(hub, ask).await?;
     Ok(remote_threads::encoded(&receipt)?)

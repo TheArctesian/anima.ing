@@ -79,8 +79,7 @@ pub(crate) struct StartAsk {
     pub prompt: String,
     /// An imported reference to continue; a person login only.
     pub continues: Option<String>,
-    pub hub_load: bool,
-    pub persist_workspace: bool,
+    pub hub_options: HubOptions,
 }
 
 /// Starts a session as `ask` says.
@@ -107,8 +106,8 @@ pub(crate) async fn start(hub: &Hub, ask: StartAsk) -> Result<Receipt, Failure> 
         access: ask.access,
         prompt: ask.prompt,
         continues: ask.continues,
-        hub_load: ask.hub_load,
-        persist_workspace: ask.persist_workspace.then_some(true),
+        hub_load: ask.hub_options.hub_load,
+        persist_workspace: ask.hub_options.persist_workspace.then_some(true),
     };
     Ok(hub
         .run::<HubSessionStart>(hub_session_start::Variables { input })
@@ -195,6 +194,13 @@ pub struct StartArgs {
     /// The launch ID of an earlier try, to retry it without a second start.
     #[arg(long)]
     launch: Option<String>,
+    #[command(flatten)]
+    hub_options: HubOptions,
+}
+
+/// Only a person at the CLI can opt in. The MCP tool uses the defaults.
+#[derive(Debug, Default, clap::Args)]
+pub(crate) struct HubOptions {
     /// Accept that a session on the hub uses its processor and memory.
     #[arg(long)]
     hub_load: bool,
@@ -217,7 +223,7 @@ impl StartArgs {
                 hint: Some(Hint::run("anima auth login")),
             });
         }
-        let access = if self.persist_workspace {
+        let access = if self.hub_options.persist_workspace {
             if self.access.as_deref().is_some_and(|value| value != "ask") {
                 return Err(Failure::Input {
                     what: "access".to_owned(),
@@ -242,10 +248,9 @@ impl StartArgs {
             project: self.project,
             folder: self.folder,
             access,
-            persist_workspace: self.persist_workspace,
+            hub_options: self.hub_options,
             prompt,
             continues: self.continues,
-            hub_load: self.hub_load,
         };
         let receipt = start(&hub, ask).await?;
         invocation.output.data(&receipt, |receipt| {
