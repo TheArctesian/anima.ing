@@ -71,12 +71,12 @@ void NetworkPage::buildPage() {
     auto* title = description("Network", this); title->setObjectName("animaHeading"); box->addWidget(title);
     box->addWidget(description("Connect to a network, or continue offline.", this));
     ethernet = description("Checking connection…", this); ethernet->setObjectName("animaMuted");
-    ethernet->setAlignment(Qt::AlignRight | Qt::AlignVCenter); box->addWidget(networkCard("Ethernet", ethernet, this));
+    ethernet->setWordWrap(false); ethernet->setAlignment(Qt::AlignRight | Qt::AlignVCenter); box->addWidget(networkCard("Ethernet", ethernet, this));
     // Without an adapter the Wi-Fi card is one title row like Ethernet, with the status on the right.
     auto* wifiHeader = new QWidget(this); wifiHeader->setObjectName("animaNetworkCardStatus"); auto* wifiRow = new QHBoxLayout(wifiHeader);
     wifiRow->setContentsMargins(0,0,0,0); wifiRow->setSpacing(12);
     wifiStatus = description({}, wifiHeader); wifiStatus->setObjectName("animaMuted"); wifiStatus->hide();
-    wifiStatus->setAlignment(Qt::AlignRight | Qt::AlignVCenter); wifiRow->addWidget(wifiStatus);
+    wifiStatus->setWordWrap(false); wifiStatus->setAlignment(Qt::AlignRight | Qt::AlignVCenter); wifiRow->addWidget(wifiStatus);
     refresh = new QPushButton("Refresh", wifiHeader); refresh->setAccessibleName("Refresh Wi-Fi networks"); refresh->setVisible(false);
     wifiRow->addWidget(refresh);
     auto* wifi = networkCard("Wi-Fi", wifiHeader, this);
