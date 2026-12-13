@@ -98,6 +98,18 @@ fn h75_disposable_launch_does_not_start_on_unconfirmed_identity_or_retry_ambiguo
     }
 }
 
+#[test]
+fn h75_rejects_names_and_invalid_ids_before_inspection() {
+    for change in [
+        Change::ContainerName,
+        Change::ShortContainer,
+        Change::InvalidNetwork,
+        Change::ShortNetwork,
+    ] {
+        assert_launch_refusal(change, Refusal::OutcomeUnconfirmed, "create-only");
+    }
+}
+
 fn assert_launch_refusal(change: Change, refusal: Refusal, last: &str) {
     let compose = compose();
     let env = b"CARD_DEBUG=true\n";

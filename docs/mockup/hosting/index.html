@@ -560,6 +560,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
               <span class="sec">Restart declarations from the last verified installation. Recorded 11 Dec, 10:00.</span>
               <span class="sec">Configuration version <code>0190a000-0000-7000-8005-000000000089</code></span>
               <span class="line"><span class="cell2"><span class="sec">server</span>Unless stopped</span><span class="cell2"><span class="sec">migrations</span>No declaration</span><span class="cell2"><span class="sec">worker</span>On failure (3 retries)</span></span>
+              <div class="pane cell2" style="padding: var(--space-3)">
+                <b>Compare a restart policy</b>
+                <span class="sec">This draft stays in this view. Comparing reads the latest configuration and leaves the installation unchanged.</span>
+                <span class="line"><label>Service <select><option>worker</option></select></label><label>Proposed restart <select><option>On failure</option></select></label><label>Retry limit (optional) <input size="3" value="8"></label></span>
+                <span class="sec">Leave blank to omit the limit. Zero explicitly allows unlimited retries.</span>
+                <span class="line"><button type="button" class="btn">Compare</button><button type="button" class="btn quiet">Discard draft</button></span>
+                <b>worker · Different</b>
+                <span class="line"><span class="cell2"><span class="sec">Recorded</span>On failure (3 retries)</span><span class="cell2"><span class="sec">Proposed</span>On failure (8 retries)</span></span>
+                <span class="sec">Restart impact, engine support and rollback are unknown.</span>
+              </div>
             </section>
           </li>
           <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span class="sec" style="padding-left: var(--space-6); grid-column: 1 / -1"><b style="color: var(--text-secondary)">History</b> · <b style="color: var(--text)">Update</b> <span class="st down">Failed</span> <span class="mono">limit_disk</span> 4 Dec, 10:03 · by Sam · <b style="color: var(--text)">Install</b> <span class="st up">Done</span> 1 Dec, 09:05 · by Sam</span></li>
@@ -739,6 +749,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
               <span class="sec">Restart declarations from the last verified installation. Recorded 11 Dec, 10:00.</span>
               <span class="sec">Configuration version <code>0190a000-0000-7000-8005-000000000089</code></span>
               <span class="line"><span class="cell2"><span class="sec">server</span>Unless stopped</span><span class="cell2"><span class="sec">migrations</span>No declaration</span><span class="cell2"><span class="sec">worker</span>On failure (3 retries)</span></span>
+              <div class="pane cell2" style="padding: var(--space-3)">
+                <b>Compare a restart policy</b>
+                <span class="sec">This draft stays in this view. Comparing reads the latest configuration and leaves the installation unchanged.</span>
+                <span class="line"><label>Service <select><option>worker</option></select></label><label>Proposed restart <select><option>On failure</option></select></label><label>Retry limit (optional) <input size="3" value="8"></label></span>
+                <span class="sec">Leave blank to omit the limit. Zero explicitly allows unlimited retries.</span>
+                <span class="line"><button type="button" class="btn">Compare</button><button type="button" class="btn quiet">Discard draft</button></span>
+                <b>worker · Different</b>
+                <span class="line"><span class="cell2"><span class="sec">Recorded</span>On failure (3 retries)</span><span class="cell2"><span class="sec">Proposed</span>On failure (8 retries)</span></span>
+                <span class="sec">Restart impact, engine support and rollback are unknown.</span>
+              </div>
             </section>
           </li>
           <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span class="sec" style="padding-left: var(--space-6); grid-column: 1 / -1"><b style="color: var(--text-secondary)">History</b> · <b style="color: var(--text)">Update</b> <span class="st down">Failed</span> <span class="mono">limit_disk</span> 4 Dec, 10:03 · by Sam · <b style="color: var(--text)">Install</b> <span class="st up">Done</span> 1 Dec, 09:05 · by Sam</span></li>

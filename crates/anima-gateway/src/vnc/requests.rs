@@ -1,6 +1,6 @@
 //! The client's messages (RFC 6143 Section 7.5), as bytes to send to the device.
 
-use super::layout::APPLE_LAYOUT;
+use super::layout::{APPLE_DISPLAY_INFO, APPLE_LAYOUT};
 use super::messages::ENCODINGS;
 
 /// Guacamole's `key` and `mouse` carry X11 keysyms and button masks, so input passes as is.
@@ -26,10 +26,16 @@ pub(super) fn pixel_format() -> Vec<u8> {
     message
 }
 
-pub(super) fn encodings(apple: bool) -> Vec<u8> {
-    let count = u8::try_from(ENCODINGS.len()).unwrap_or_default() + u8::from(apple);
+pub(super) fn encodings(apple_server: bool) -> Vec<u8> {
+    // Apple sends monitor bounds only when both display encodings are advertised.
+    let apple: &[i32] = if apple_server {
+        &[APPLE_DISPLAY_INFO, APPLE_LAYOUT]
+    } else {
+        &[]
+    };
+    let count = u8::try_from(ENCODINGS.len() + apple.len()).unwrap_or_default();
     let mut message = vec![2, 0, 0, count];
-    for encoding in ENCODINGS.into_iter().chain(apple.then_some(APPLE_LAYOUT)) {
+    for encoding in ENCODINGS.iter().chain(apple) {
         message.extend_from_slice(&encoding.to_be_bytes());
     }
     message

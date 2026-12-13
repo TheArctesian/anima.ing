@@ -9194,3 +9194,38 @@ under R-292: an agent of the same user is trusted as the user. TH82 may merge in
 ## R-857 — Applied repository source for one installation
 
 The operator approved exact K1, K2 and K3 changes for disposable H87 implementation in the coordinating session on 2026-12-12 (America/Los_Angeles). The Hub may return only the Git SHA and settlement time for the exact device and installation when the current saved repository UUID and canonical full path match the verified repository Apply. It uses the existing read visibility of `applicationSource`. The result describes a signed machine settlement of the Hub-selected inputs. It is unavailable after an unproven version change, removal, enrollment replacement or revoke. This ruling adds no worker wire changes, repository mutation, provider traffic for the read or production activation.
+
+## R-875 — Supervised starts at personal enrollment (M2-16)
+
+On 2026-12-12 the operator chose supervised remote Code by default for new personal devices, with an opt-out at enrollment. This changes the initial choice of TH33. Only a new private Anima-Workspaces folder is offered. The operator included sharing the new workspace's conversations with that choice. Personal folders, older conversations and excluded folders remain outside that grant. Keep existing settings on upgrade. A missing or unreadable policy still grants nothing. The protected Linux installation and signed Mac requirements still apply.
+
+## R-876 — Hosting is on from the first start of an Anima OS node (OS3-R25)
+
+The operator decided this on 2026-12-12 (America/Los_Angeles), first-hand, in the session that tested a first install
+of release `20261212075027` on a laptop: "the hosting enabled should be enabled by default and not something the user
+has to turn on", about `sudo anima-enable-hosting --enable`.
+
+A new Anima OS node writes its Hosting settings at its first start, as that command writes them, and starts the
+applications service. A node that keeps the pairing of an earlier hub without its settings is not changed: the
+administrator reviews it on the machine. The command stays for a node whose settings were removed. This ruling
+changes no rule of the desktop application, where a person still turns on Hosting with the administrator's approval (H32).
+
+## R-877 — A one-button export of every hosted hub (OFR-090)
+
+The operator decided on 2026-12-12 (America/Los_Angeles), first-hand, in the session that wrote the Terms of the
+account site. The question was how the Terms let a person take the data of a hosted hub out, for the EU Data Act
+(Regulation (EU) 2023/2854, Chapter VI): a clause that the operator serves by hand until the download of OFR-090
+exists, the same clause with that download built first, or no clause. They answered: "This should be all automated
+people can just press one button and get a full export".
+
+OFR-090 changes. The owner of each hosted hub, free or paid, gets a full export of the hub at any time, at no charge,
+with one button on the account page of the site. This includes a paid hub that sleeps for a failed payment, until
+the delete of day 30. The export stays available for at least 30 days after a contract ends to move. It must work
+before the Terms of the account site go live. OF18 changes with it.
+
+The same day, first-hand in the same session, the operator decided how the pool makes the export (private AC-D84).
+The question gave (A) the newest daily backup, for paid hubs only; (B) a copy of the whole root of the hub, made at the
+press of the button with the copy command of ROL-054, with the hub stopped while it runs; and (C) the steps of the
+daily backup, run at the press. They answered: "B, copy at the press". Thus the export uses no backup and no backup
+key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
+press. A copy is deleted 7 days after it is made, and a new press makes a new one.

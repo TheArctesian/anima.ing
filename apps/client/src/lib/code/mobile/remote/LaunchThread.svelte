@@ -11,6 +11,8 @@
   import { commandMessage, commandWaiting, confirmedThread, launchAcknowledgement, launchMessage, launchWaiting, remoteError } from './status';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import ConnectProject from '../setup/ConnectProject.svelte';
+  import DesktopWorkspace from '../setup/DesktopWorkspace.svelte';
+  import WorkspaceOptions from '../setup/WorkspaceOptions.svelte';
   import Computers from '../setup/Computers.svelte';
   import TargetPicker from '../setup/TargetPicker.svelte';
   import PromptComposer from './PromptComposer.svelte';
@@ -24,10 +26,11 @@
     scope: RecoveryScope;
     machines: ReadonlyMap<string, string>;
     connection: Connection;
+    onnodes?: (() => void) | undefined;
     onhistory: () => void;
   }
 
-  const { api, scope, machines, connection, onhistory }: Props = $props();
+  const { api, scope, machines, connection, onhistory, onnodes }: Props = $props();
   const launch = untrack(() => followReceipt(
     (id) => api.launch(id),
     { waiting: launchWaiting, acknowledge: launchAcknowledgement },
@@ -35,6 +38,8 @@
   ));
   let targets = $state.raw<readonly StartTarget[]>([]);
   let selected = $state.raw<StartTarget | null>(null);
+  let hubTarget = $state<{ project: string; program: StartTarget['program'] } | null>(null);
+  const agent = $derived(hubTarget?.program ?? selected?.program);
   let access = $state<Mode | ''>('');
   let prompt = $state(untrack(() => scope.draft('')));
   $effect(() => { scope.saveDraft('', thread === null ? prompt : ''); });
@@ -47,9 +52,13 @@
   const thread = $derived(launch.receipt === null ? null : confirmedThread(launch.receipt));
   const locked = $derived(launch.blocked);
   const setup = $derived(loaded && !locked && !launch.pending && connection === 'connected'
-    && !offline && failure === '' && targets.length === 0);
+    && !offline && failure === '' && targets.length === 0 && hubTarget === null);
   const ready = $derived(!offline && connection === 'connected' && !locked && !fetching
-    && selected !== null && access !== '' && prompt.trim() !== '');
+    && (hubTarget !== null || selected !== null) && access !== '' && prompt.trim() !== '');
+
+  function dedicated(target: StartTarget): boolean {
+    return /^Anima-Workspaces(?:-\d+)?$/.test(target.folder.split('/').at(-1) ?? '');
+  }
 
   function targetKey({ device, project, folder, program }: StartTarget): string {
     return JSON.stringify([device, project, folder, program]);
@@ -65,21 +74,29 @@
     if (!result.ok) {
       targets = [];
       selected = null;
-      access = '';
+      if (!hubTarget) access = '';
       failure = remoteError(result.error);
       return;
     }
+    if (hubTarget) { targets = result.value; return; }
     const last = selected === null ? scope.target : targetKey(selected);
     targets = result.value;
     selected = targets.find((target) => targetKey(target) === last) ?? null;
     if (selected === null) access = '';
+    else if (dedicated(selected)) access = 'ask';
   }
 
   function start(event: SubmitEvent): void {
     event.preventDefault();
-    if (!ready || selected === null || access === '') return;
+    if (!ready || access === '') return;
+    if (hubTarget) {
+      const input = { ...hubTarget, device: null, hubLoad: true, access: 'ask', prompt };
+      void launch.start((id) => api.startHub({ ...input, launch: id }));
+      return;
+    }
+    if (selected === null) return;
     const { device, project, folder, program, expiresAt } = selected;
-    if (Date.parse(expiresAt) <= Date.now()) {
+    if (!(Date.parse(expiresAt) > Date.now())) {
       void loadTargets().then(() => {
         if (failure === '') failure = 'The target expired. Choose a current target and try again.';
       });
@@ -91,6 +108,7 @@
 
   function differentThread(): void {
     launch.acknowledge();
+    hubTarget = null;
     selected = null;
     access = '';
     prompt = '';
@@ -160,10 +178,10 @@
     </div>
     <div class="project-context">
       <button class="project-chip" type="button" aria-label="Project and access" onclick={() => { choosing = true; }}>
-        <CodeIcon name="monitor" size="md" /><span>{selected === null ? 'Computer' : machines.get(selected.device) ?? 'Computer'}</span>
+        <CodeIcon name="monitor" size="md" /><span>{hubTarget ? 'Hub' : selected === null ? 'Computer' : machines.get(selected.device) ?? 'Computer'}</span>
       </button>
       <button class="project-chip" type="button" aria-label="Choose project" onclick={() => { choosing = true; }}>
-        <CodeIcon name="folder" size="md" /><span>{selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1)}</span>
+        <CodeIcon name="folder" size="md" /><span>{hubTarget ? hubTarget.project : selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1)}</span>
       </button>
     </div>
     {/if}
@@ -172,21 +190,30 @@
         <span class="access-label">Draft a message while you connect</span>
       {:else}
       <button class="agent-chip" type="button" aria-label="Choose agent and access" onclick={() => { choosing = true; }}>
-        {selected === null ? 'Choose agent' : programName(selected.program)}<CodeIcon name="chevron-down" />
+        {agent ? programName(agent) : 'Choose agent'}<CodeIcon name="chevron-down" />
       </button>
       {#if access !== ''}<span class="access-label">{accessLabel}</span>{/if}
       {/if}
     </PromptComposer>
-    <Modal open={choosing} title={setup ? 'Computers' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
+    <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
       <div class="remote-control code-project setup-fields">
 
+      <WorkspaceOptions {onnodes} disabled={locked || fetching} choose={(project, program) => {
+        selected = null;
+        hubTarget = { project, program };
+        access = 'ask';
+        choosing = false;
+      }} />
       {#if !fetching}<Computers {targets} expanded={setup} />{/if}
       {#if targets.length > 0}
         <TargetPicker {targets} {machines} {selected} disabled={locked || fetching} choose={(target) => {
-          if (selected !== target) access = '';
+          hubTarget = null;
+          if (selected !== target) access = dedicated(target) ? 'ask' : '';
           selected = target;
           scope.rememberTarget(targetKey(target));
         }} />
+      {#if !hubTarget}
+      {#if !selected || !dedicated(selected)}
       <label>
         Requested access
         <select bind:value={access} disabled={locked || selected === null || fetching}>
@@ -200,13 +227,24 @@
       {#if access === 'full_access'}
         <p class="remote-note">The agent can run commands without asking. Anima does not stop what it does with the computer’s tools.</p>
       {/if}
+      {/if}
+      {#if selected && dedicated(selected)}
+        {#key targetKey(selected)}
+          <DesktopWorkspace disabled={locked || fetching} prepare={(instruction) => {
+            access = 'ask';
+            prompt = prompt ? instruction + '\n\n' + prompt : instruction;
+            choosing = false;
+          }} />
+        {/key}
+      {/if}
+      {/if}
       {:else if fetching}
         <p role="status">Looking for shared projects…</p>
       {:else}
-        <p role="status">{failure || 'On your computer, connect Anima to this hub and allow remote starts for a project. Then refresh here.'}</p>
+        <p role="status">{failure || 'No desktop is offering a folder right now. Check that Code is enabled on the computer.'}</p>
       {/if}
       <div class="remote-actions">
-        {#if !setup}<FormButton size="lg" disabled={fetching || selected === null || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
+        {#if !setup}<FormButton size="lg" disabled={fetching || (!hubTarget && selected === null) || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
         <FormButton size="lg" tone="ghost" disabled={locked || fetching} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
       </div>
       </div>

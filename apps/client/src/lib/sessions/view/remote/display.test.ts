@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installBlankCanvas } from '../../tunnel/fake/canvas.fixture';
 import { FakeTunnelSocket } from '../../tunnel/fake/socket.fixture';
 import { RESIZE_SETTLE_MS } from '../display';
-import { FakeResizeObserver, installBrowserFakes } from '../view.fixture.svelte';
+import { FakeResizeObserver, installBrowserFakes, settle } from '../view.fixture.svelte';
 import { displayScale } from './fit';
 import { connectRemote, remoteFlags, sentOf, showRemote } from './remote.fixture.svelte';
 
@@ -108,6 +108,43 @@ describe('D-5: a monitor change (devicePixelRatio)', () => {
     expect(sentOf(socket, 'size')).toEqual([['1600', '1200']]);
     monitor.moveTo(1);
     expect(display?.getScale()).toBe(1);
+  });
+});
+
+describe('VNC reconnect', () => {
+  it('returns to the last confirmed monitor after a retryable VNC drop', async () => {
+    const { answers, target } = show('VNC');
+    const first = await connectRemote();
+    first.instruction('displays', 'all', '10', '21', '32');
+    flushSync();
+    target.querySelector<HTMLButtonElement>('[aria-label="Display 2"]')?.click();
+    first.instruction('displays', '21', '10', '21', '32');
+    flushSync();
+
+    answers.endReason = 'TIMEOUT';
+    first.closeWith(4002);
+    await settle();
+    expect(target.textContent).toContain('Reconnecting');
+    await vi.advanceTimersByTimeAsync(1250);
+    const second = FakeTunnelSocket.latest();
+    expect(second).not.toBe(first);
+    second.open();
+    second.sync();
+    second.instruction('displays', 'all', '10', '21', '32');
+    await settle();
+    expect(sentOf(second, 'display')).toEqual([['21']]);
+  });
+
+  it('leaves a refused sign-in for the operator', async () => {
+    const { answers, target } = show('VNC');
+    const socket = await connectRemote();
+    answers.endReason = 'AUTH_FAILED';
+    socket.closeWith(1000);
+    await settle();
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(FakeTunnelSocket.made).toEqual([socket]);
+    expect(target.textContent).toContain('Reconnect');
+    expect(target.textContent).not.toContain('Reconnecting');
   });
 });
 

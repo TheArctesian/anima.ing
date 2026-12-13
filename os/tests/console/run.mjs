@@ -3,6 +3,7 @@ import {readdirSync,mkdtempSync,readFileSync,writeFileSync,copyFileSync,mkdirSyn
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {checkMaintenance,checkUpdateReview} from './maintenance.mjs';
+import {checkEnrolledLock,checkFirstRunLock} from './lock-welcome.mjs';
 import {checkDisplay} from './display.mjs';
 import {checkNetwork} from './network.mjs';
 import {checkComponents} from './components.mjs';
@@ -59,6 +60,7 @@ try{
  await cmd('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
  await Bun.sleep(300);
  await assert(`!!document.querySelector('.overlay [data-action=screen-off]')?.checkVisibility()`,'Locked console exposes a visible screen-off action without a password');
+ await checkFirstRunLock({assert});
  await cmd('Emulation.setDeviceMetricsOverride',{width:320,height:480,deviceScaleFactor:1,mobile:false});
  await assert(`(()=>{
   const hero=document.querySelector('.lock-art img');
@@ -182,8 +184,8 @@ try{
  await assert(`[...document.querySelectorAll('.wifi-network,.network-connect,.network-heading button')].every(e=>{const r=e.getBoundingClientRect(),m=document.querySelector('main').getBoundingClientRect();return r.left>=m.left&&r.right<=m.right;})`,'Wi-Fi controls remain inside narrow screen with unbroken network name');
  await assert(`[...document.querySelectorAll('.wifi-network')].every(e=>e.getBoundingClientRect().height>=44)`,'Wi-Fi row targets remain usable on narrow screen');await shot('network-320x640');
  const records=[];
- for(const [width,height] of [[1280,800],[800,600],[640,480],[800,1280],[1920,1080]]){
-  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await Bun.sleep(100);
+ for(const [width,height,scale] of [[1280,800,1],[800,600,1],[640,480,1],[800,1280,1],[1920,1080,1],[1366,768,1],[1536,864,2.5]]){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile:false});await Bun.sleep(100);
   for(const page of ['Overview','Workloads','Activity','Network','Storage','Settings']){
    await click(`nav [data-page=${page}]`);
    const geometry=await js(`({overflow:document.documentElement.scrollWidth>innerWidth,nav:[...document.querySelectorAll('nav button')].map(e=>{const r=e.getBoundingClientRect();return {label:e.textContent,width:r.width,height:r.height,x:r.x,right:r.right};}),footer:document.querySelector('footer').getBoundingClientRect().bottom,main:document.querySelector('main').getBoundingClientRect().height})`);
@@ -194,6 +196,7 @@ try{
  }
  await assert(`document.querySelector('footer [data-action=screen-off]').textContent.includes('Turn screen off')`,'Footer screen-off action has a visible text label');
  await click('footer [data-action=screen-off]');await assert(`fixture.screenOff===2&&!!document.querySelector('#unlock-form')&&!fixture.calls.includes('shutdown')&&!fixture.calls.includes('restart')`,'Screen-off uses the native display action and locks without a power operation');
+ await checkEnrolledLock({assert});
  await js(`document.querySelector('[name=password]').value='synthetic';document.querySelector('#unlock-form').requestSubmit()`);await until('fixture.pending===0');
  await click('nav [data-page=Activity]');
  await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'l',code:'KeyL',modifiers:3});

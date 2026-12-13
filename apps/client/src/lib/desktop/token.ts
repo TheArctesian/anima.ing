@@ -1,3 +1,4 @@
+import { invalidateSession } from '$lib/access/session';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { parseHubAddress, type HubAddress } from '$lib/hub/hub';
 
@@ -63,12 +64,16 @@ export async function readAccessToken(address: HubAddress): Promise<string | nul
 /** Write with the `hub.address` of the hub that ran the login mutation (CLI-003). */
 export async function writeAccessToken(address: HubAddress, token: string): Promise<void> {
   requireDesktop();
+  invalidateSession();
   await invokeKeyStore('access_token_write', { origin: keyOf(address), token });
+  invalidateSession();
 }
 
 export async function clearAccessToken(address: HubAddress): Promise<void> {
   requireDesktop();
+  invalidateSession();
   await invokeKeyStore('access_token_clear', { origin: keyOf(address) });
+  invalidateSession();
 }
 
 export async function readBuilderToken(address: HubAddress): Promise<string | null> {

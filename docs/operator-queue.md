@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (395)
+## 4. Checks that only the operator can do (396)
 
 | Check | What |
 | --- | --- |
@@ -332,6 +332,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-135 | the mockup of the section Routes of Hosting (tasks H21 and H40) |
 | HT-138 | the conversation of Code with VoiceOver and the keyboard (TC3, accessibility findings 2, 3 and 4) |
 | HT-136 | the section Routes of Hosting (task H21) |
+| HT-428 | A first install of Anima OS on a laptop (OS3-R25) |
 | HT-243 | Stripe in live mode for the hosted plans |
 | HT-240 | Automated email of the account site through Scaleway |
 | HT-238 | The DMCA agent in the directory of the US Copyright Office |

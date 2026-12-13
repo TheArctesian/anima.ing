@@ -3,6 +3,7 @@ window.fixture={calls:[],pending:0,enrolled:false,signedIn:false,scan:[],downloa
 const machine=()=>({hostname:'anima-node-demo',enrolled:fixture.enrolled,daemon:'inactive',supplicant:'active',network:'70:full',radio:fixture.radio,devices:fixture.devices||[{device:'enp1s0',type:'ethernet',state:'connected',connection:'Wired connection'},{device:'wlan0',type:'wifi',state:'disconnected',connection:''}],storage:{used:18*1024**3,total:128*1024**3},drives:[{type:'disk',name:'nvme0n1',model:'Preview SSD',size:128*1024**3}]});
 const consoleBridge={
  answer:{connect:f=>callbacks.answer=text=>{fixture.pending--;f(text);}},locked:{connect:f=>callbacks.locked=f},telemetryChanged:{connect:f=>callbacks.telemetry=f},hardwareChanged:{connect:f=>callbacks.hardware=f},
+ hostname(done){done(fixture.lockHostname??'anima-node-demo');},
  telemetry(){
   const original={batteries:[{name:'Battery',percent:82,state:'Discharging'}],cpu:7,memoryTotal:16*1024**3,memoryUsed:3*1024**3,uptime:3900,remoteConnections:{rdp:0,vnc:0}};
   callbacks.telemetry(JSON.stringify(fixture.telemetrySnapshot===undefined?original:fixture.telemetrySnapshot));

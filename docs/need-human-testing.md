@@ -544,12 +544,15 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 ### HT-186: one VNC monitor at a time on iPad and desktop
 
 - State: Open.
+- On 2026-12-12, Nightly on an isolated local hub with the patched gateway showed All and three numbered displays on the Mac. Each selection was confirmed after its picture arrived. This run used the local hub and the desktop app.
 - Connect from the iPad to the Mac with three monitors. Check that VNC uses the iPad viewport with a small margin in portrait and landscape. Open Displays. Check that it lists All displays and three numbered displays.
 - Choose each display. Check that its picture fits the session area and that there is no part of a different monitor. Tap a harmless spot on each display, and confirm the pointer moves there on the Mac.
 - Pinch to zoom on one display. Use Fit and check that the selected display fills the available space again.
 - Select All displays and check that the combined desktop returns. Use Back, then reopen the session from its tab. Check that it stayed connected. Check that the picker is absent in an ordinary single-display VNC session.
 - From the desktop app, open a VNC session to the Mac through the hosted hub. Check that the toolbar shows All and three numbered display buttons. Choose each monitor and check that the dot moves to it when its picture appears. If the toolbar says Display layout unavailable, record it.
-- The client test supplies a layout over a simulated session. It does not check the layout sent by the Mac or the hosted gateway.
+- Use a native gateway build that requests both Apple display encodings. Reconnect to the Mac and check that the display buttons remain available after the first picture arrives. The gateway tests cover negotiation with a simulated server. The live check covers the layout sent by macOS and its delivery through the hub.
+- With one monitor selected, interrupt only the client network and restore it. Check that the VNC tab shows Reconnecting and returns to the selected monitor. Repeat on the iPad. Check that a refused sign-in leaves the manual Reconnect button.
+- In a scratch text field on the Mac, send plain text from the desktop app with Keys > Paste. Confirm that the text appears once. The client test checks the clipboard transfer and the Command+V keystrokes through a simulated session.
 
 ### HT-171-touch: VNC and RDP with touch on iPadOS and Android
 
@@ -614,6 +617,8 @@ Do not use a subscription sign-in for this check until the operator decides OD-S
 ### HT-201: remote Code writes on iOS and Android (TH52)
 
 - State: Open.
+- M2-16. Enrol a fresh personal computer with supervised starts enabled and another with the choice off. Verify the first offers only its new private folder while normal job updates continue. Disable starts and check that the offer disappears. Change hubs and check that the previous workspace is not shared.
+- In the phone workspace picker, review a desktop clone request, send it and confirm the checkout on that computer. Open the saved folder from another thread. On a managed node, prepare a checkout and verify its files survive a stop and start. On a configured hub runner, check that a fresh checkout requires the load warning and that a missing runner gives a reason.
 - Use a signed build on a real iPhone and a real Android phone. Sign in to a test hub with TH31 and connect a test computer with TH32 and TH33. Permit a test project folder on the computer and turn on remote starts.
 - In Code, tap **New thread**. Select the advertised computer, folder and program. Explicitly request **Supervised**, then submit a prompt for the test project. Interrupt the network after pressing Start. Reconnect and retry the same start if asked. Close and reopen Code during an uncertain start, then use **Check previous start**. If the hub has no receipt, re-enter the same target, access and prompt and tap **Resubmit start**. Expected: the phone uses the original start ID and the computer starts one thread. **Open thread** appears when the hub confirms the binding.
 - Follow the thread, background the app and switch from Wi-Fi to mobile data. Expected: the same thread opens and catches up. Send a follow-up asking for a harmless operation that needs approval and a live provider question. Try both **Allow once** and **Decline** on separate requests. Answer the question from its form. Expected: each result belongs to the original request and appears once on the computer.
@@ -3815,6 +3820,64 @@ the screen was not run on this computer. No test used a real hub, a real DNS or 
 
 Result: Open.
 
+## HT-428 — A first install of Anima OS on a laptop (OS3-R25)
+
+Status: Open. Related: OS3-R25 of [the OS proposal](proposals/spare-computer-os.md).
+
+Built on the branch `fix/os-first-install`. A first install of release `20261212075027` on a laptop found four faults:
+
+- Hosting was off until the administrator ran `sudo anima-enable-hosting --enable`. Now the unit
+  `anima-hosting-setup` (`os/modules/containers.nix`) writes the same settings at the first start of a node that has
+  no settings and no pairing of an earlier hub. The VM check `enable_installed_hosting` proves it in a VM, not on a laptop.
+- In the sign-in window (`os/console/signin.py`), the code and the copy buttons covered the QR at a panel scale above 1.
+  `test_signin_layout.py` checks scales 1.25 and 2 with the offscreen Qt platform, not on a panel.
+- "Add this computer" stopped with `runuser: failed to execute anima-link: No such file or directory`: `runuser` sets its
+  own `PATH`. The session now starts `anima-link` and `anima-daemon` by their full path. No test enrolls a real computer.
+- A secured Wi-Fi network never connected, in the installer and in the console: NetworkManager logged
+  `no secrets: No agents were available for this request`, because `nmcli --ask` gives the password through a secret
+  agent and neither program has one. Both now write the profile with its password as a keyfile owned by root with mode
+  0600 in `/etc/NetworkManager/system-connections`, load it and connect it (WPA3-only networks use SAE). The installed
+  system copies that profile. Unit tests check the keyfile text; no test has a real access point.
+- The installer drew its drop-down lists with heavy white bars and grew the "I authorize erasing these disks" box when
+  it was checked. Both are styled now (seen in a VM at 1280 × 800). With one eligible disk, Storage chooses it.
+- A design review in a VM added: a visible keyboard focus on each installer control (Tab through every page), plain
+  install steps under the progress bar, "owner password" on the lock screen, and an empty unlock that says "Enter the
+  owner password." with no browser bubble. Only the console part runs in the browser checks.
+- The Wi-Fi password field had no way to show the password. The console and the installer dialogs now have "Show
+  password"; the browser checks of the console prove the switch, not a real network.
+- The rest of that review is built: the Review step shows "Erase disks and install" in red; the Account page shows no
+  error before you type, a mismatch only after you type in Confirm password, and "Show password"; each installer page
+  scrolls when the screen is lower than 800 px; Network shows Ethernet and Wi-Fi as cards; Storage hides the data-drive
+  section with one disk and lists excluded drives under "Drives not shown"; the first lock screen says "Welcome to" the
+  computer name; the connect card has one primary action; the sign-in window says "Use my phone instead" and shows the
+  confirm code only on the code page. The Calamares parts were checked with a patch dry run and a C++ syntax check, not
+  in a build; only the console parts run in the browser checks.
+
+Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for example a 1920 × 1080 panel):
+
+1. Install, start the computer and unlock the console. Open Workloads.
+   Expected: the Hosting section shows the service as running, with no "Hosting setup required".
+2. Choose Sign in to Anima, then Use my phone instead.
+   Expected: the whole QR is visible with a white margin on each side, and the code below it is shown whole. A phone camera reads the QR.
+3. Sign in and choose Add this computer.
+   Expected: the computer is added, or the dialog names the program that stopped and its reason, which is not `No such file or directory`.
+4. In the installer, on the Network page, connect to a secured WPA2 network. Type the password, select Show password,
+   then clear it.
+   Expected: the password is shown while Show password is selected, and hidden again after. The computer connects.
+5. After the install, open Network in the console. Expected: the same network is connected without a password.
+   Choose a different secured network (WPA2, and WPA3 if there is one) and connect.
+   Expected: each connects. `journalctl -b -u NetworkManager` shows no `No agents were available`.
+6. Start the installer again on a laptop with a 1366 × 768 panel, or on any panel. On Account, look before you type,
+   then type a password and a different confirm password, then select Show password.
+   Expected: no error before you type; "do not match" only after you type in Confirm password; both fields show the text.
+7. Go to Network, Storage and Review. Expected: Network shows cards; with one disk, Storage has no data-drive section and
+   "Drives not shown (N)" opens the excluded list; on Review the button "Erase disks and install" is red. On a 768 px
+   panel, each page scrolls and no text is cut.
+8. After the install, look at the first lock screen. Expected: "Welcome to anima-node-…", with no line about remote
+   connections. After Add this computer and a lock, it says "Your node keeps working." again.
+
+Result: Open.
+
 ## HT-243 — Stripe in live mode for the hosted plans
 
 Status: Open. Requirement: OFR-050, OFR-051, OFR-053 to OFR-055, OFR-058 (private site plan, HUB-OF2).
@@ -5403,6 +5466,7 @@ The operator deferred these fifteen checks on 2026-11-18 (R-169: "Approve the so
 | HT-017 | "This machine" with the Anima VPN and NetBird together | A computer of a hosted hub has a link address and no VPN address | Entry below |
 | HT-019 | The VPN role `daemon` on the VPS | The policy of the VPN that the operator leaves | Entry below |
 | HT-024 | A hub restored on a second server from its backup | The operator starts fresh on the hosted hub (R-140). Row 4.2 of the priorities waits for nothing because of this ruling | Entry below |
+| HT-428 | A first install of Anima OS on a laptop: Hosting on, the sign-in QR, Add this computer and the Wi-Fi password (OS3-R25) | See the entry | Open |
 | O-1, O-2 | RDP | A hosted hub has no RDP session yet (HM-T14) | "Phase 2" above |
 | O-5 | Wake-on-LAN through the site relay | Not possible for a computer of the link (HT-031) | "Phase 2" above |
 | P-1 to P-6 | The deployed image, the T4 probe, and the web client in a browser | The hub on the VPS and its VPN | "Phase 3" above |
@@ -11590,8 +11654,13 @@ the saved observation.
 2. Compare the pending commit and hold or saved read problem. When the Hub
    reports a read problem, the panel calls the pending SHA the last observed
    pending commit. The source does not say that the queued commit completed.
-3. Read the panel again, then close the row and open another managed
-   application. Confirm that each panel shows its own saved record.
+3. Select **Read source again** with the row open. On an authorized disposable
+   Hub, compare the applied commit and settlement time with the result of
+   `anima containers apply-source` with `--device` and `anima_application_source`
+   with `device_id` for that installation. When the read returns no evidence,
+   confirm that Unavailable replaces the old commit and time.
+4. Close the row and open another managed application. Confirm that each
+   panel shows only its own saved record and applied evidence.
 
 ## HT-394 — Review and follow one image rollback (H91)
 
@@ -12100,7 +12169,11 @@ test workers, test applications and a separately approved test zone.
    process. Rotate the clients for the other application. Match each request,
    job, application, worker and health observation.
 2. Open Hosting in Anima Nightly. Inspect the exact applications, workers
-   and retained data through the existing sidebar.
+   and retained data through the existing sidebar. For H89, read the
+   verified configuration and compare one service restart declaration.
+   Check that the version and both declarations match the CLI and MCP.
+   Discard the draft. Sign out with a new draft open and confirm that
+   it is absent on return. No settings change or job should occur.
 3. Rehearse the one-wildcard sequence. Check namespace conflicts and
    withheld machine consent. After a separately authorized provider write
    succeeds, restart the disposable Hub before it records completion and

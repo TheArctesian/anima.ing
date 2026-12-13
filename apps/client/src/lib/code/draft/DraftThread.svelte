@@ -1,4 +1,5 @@
 <script lang="ts">
+  import './destinations.css';
   import { untrack } from 'svelte';
   import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
   import { withSent } from '$lib/agent-threads/live/timeline';
@@ -10,11 +11,11 @@
   import { draftProjects, headingOf } from './project';
   import ProjectPicker from './ProjectPicker.svelte';
   import NodeChooser from '../node-choice/NodeChooser.svelte';
-  import { nodeChoice } from '../node-choice/context';
+  import CodeIcon from '../icons/CodeIcon.svelte';
   import ProjectForm from '../add-project/ProjectForm.svelte';
   import type { LocalProject } from '$lib/agent-threads/projects/projects';
   import AddProject from '../add-project/AddProject.svelte';
-  import { startFolder, type ProjectFormSource } from '../add-project/sources';
+  import { startFolder } from '../add-project/sources';
   import { folderListOf } from '../add-project/walk.svelte';
   import { accountWords, type ThreadDraft } from './thread-draft.svelte';
 
@@ -30,12 +31,9 @@
   }
 
   const { draft, live, projects, onStarted, picking = false }: Props = $props();
-  /** The start heading ends after the node chooser when the page gives one (TH182). */
-  const onNode = nodeChoice() !== undefined;
   let models = $state<DraftModels>(MODELS_WAITING);
   /** A folder the person added from the picker, listed until a thread of it is. */
   let added = $state<string | null>(null);
-  let projectForm = $state<ProjectFormSource | null>(null);
   let registered = $state<readonly LocalProject[]>([]);
   let projectProblem = $state<string | null>(null);
   let projectAsk = 0;
@@ -67,12 +65,14 @@
 
   $effect(() => {
     untrack(loadModels);
-    untrack(loadProjects);
   });
 
   // The account profiles (R-784): a draft whose runner cannot list them offers no choice, and its start uses the default.
   $effect(() => {
     const target = draft;
+    // Code can replace the draft without remounting this component.
+    added = null;
+    untrack(loadProjects);
     untrack(() => {
       void live.call({ call: 'profiles' }).then((answer) => {
         if (answer.ok && answer.outcome.outcome === 'profiles') target.profiles = answer.outcome.profiles;
@@ -94,7 +94,7 @@
     projectAsk += 1;
     registered = projects;
     projectProblem = null;
-    projectForm = null;
+    draft.projectForm = null;
     choose(folder);
   }
 
@@ -104,11 +104,6 @@
   }
 </script>
 
-<!--
-  T3 Code's new thread (`ChatView.tsx` draft hero, `DraftHeroHeadline.tsx`): no form. The heading names the project over
-  the composer, which stands in the middle of the canvas; the composer's pickers set the program, the model, the effort
-  and the access, and the first send starts the thread.
--->
 <div class="draft">
   <div class="stack">
     {#if draft.sent !== null}
@@ -116,28 +111,19 @@
       <div class="sent"><Timeline entries={withSent([], { thread: '', ...draft.sent })} working onDecide={() => undefined} /></div>
     {:else}
     <div class="hero">
-      <h1>
-        {#if heading.kind === 'build'}
-          <span>What should we build in</span>
-          <!-- The mark follows the name with no space, as T3's suffix does. -->
-          <span class="project"><ProjectPicker projects={known} folder={draft.folder} words={heading.name} onChoose={choose} onAdd={() => draft.addProject()} open={picking} />{#if !onNode}<span>?</span>{/if}</span>
-          <NodeChooser end="?" />
-        {:else if heading.kind === 'scratch'}
-          <span>What should we work on?</span>
-        {:else if heading.kind === 'choose'}
-          <span><ProjectPicker projects={known} folder={null} words="Choose a project" onChoose={choose} onAdd={() => draft.addProject()} open={picking} /> to start</span>
-        {:else}
-          <span><ProjectPicker projects={known} folder={null} words="Add a project" onChoose={choose} onAdd={() => draft.addProject()} open={picking} /> to start</span>
-        {/if}
-      </h1>
-      <!-- T3: under a scratch draft its project picker says "No project"; under any other, the way to one. -->
-      <p class="sub">
-        {#if heading.kind === 'scratch'}
-          <ProjectPicker projects={known} folder={null} words="No project" onChoose={choose} onAdd={() => draft.addProject()} open={picking} />
-        {:else}
-          <button type="button" class="quiet" onclick={() => draft.withoutProject()}>or start without a project</button>
-        {/if}
-      </p>
+      <h1>What should we work on?</h1>
+      <div class="draft-destinations" role="group" aria-label="Project and computer">
+        <div class="project">
+          <ProjectPicker projects={known} folder={draft.folder}
+            words={heading.kind === 'build' ? heading.name : heading.kind === 'scratch' ? 'No project' : heading.kind === 'choose' ? 'Choose a project' : 'Add a project'}
+            onChoose={choose} onAdd={() => draft.addProject()} open={picking} />
+          {#if heading.kind !== 'scratch'}
+            <button type="button" class="clear" title="Start without a project" aria-label="Start without a project" onclick={() => draft.withoutProject()}><CodeIcon name="x" /></button>
+          {/if}
+        </div>
+        <NodeChooser />
+        <button type="button" class="create" onclick={() => draft.newProject()}><CodeIcon name="plus" />New project</button>
+      </div>
       {#if draft.accounts.length > 0}
         <!-- A program with more than its usual folder: the person chooses the account of the thread (R-784). -->
         <p class="sub">
@@ -166,8 +152,8 @@
   </div>
 </div>
 
-<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} onForm={(source) => { projectForm = source; }} />
-{#if projectForm !== null}<ProjectForm source={projectForm} start={startFolder(known)} call={(action) => live.call(action)} onClose={() => { projectForm = null; }} onCreated={created} />{/if}
+<AddProject bind:open={draft.adding} list={(folder) => live.call({ call: 'folders', folder }).then(folderListOf)} start={startFolder(known)} onAdd={choose} onForm={(source) => { draft.projectForm = source; }} />
+{#if draft.projectForm !== null}<ProjectForm source={draft.projectForm} start={startFolder(known)} call={(action) => live.call(action)} onClose={() => { draft.projectForm = null; }} onCreated={created} />{/if}
 
 <style>
   /* The composer in the middle of the canvas, low when the window is short (T3: items-center, items-end under 34rem). */
@@ -204,39 +190,30 @@
     inline-size: 100%;
     max-inline-size: var(--code-lane);
     margin-inline: auto;
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
+    --code-composer-radius: var(--space-3);
   }
 
-  /* T3: 24 px, 30 px from 640 px, weight 400, tight tracking, centred; the project's name is weight 500. */
   h1 {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    justify-content: center;
-    margin: 0;
+    margin: 0 0 var(--space-5);
     color: var(--text);
     font-size: var(--text-2xl);
-    font-weight: var(--weight-regular);
+    font-weight: var(--weight-medium);
     letter-spacing: var(--tracking-tight);
     line-height: var(--leading-tight);
-    text-align: center;
-  }
-
-  /* T3's 30 px from 640 px: the large heading's step up. */
-  @media (width >= 40rem) {
-    h1 {
-      font-size: calc(var(--text-2xl) * 1.25);
-    }
   }
 
   .sub {
+    gap: var(--space-3);
+    flex-wrap: wrap;
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
     min-block-size: var(--space-6);
     margin: var(--space-2) 0 0;
     font-size: var(--code-text-small);
   }
 
-  /* T3's InlineButton tone "muted": quiet words that brighten on hover. */
   .quiet {
     padding: 0;
     border: 0;
@@ -271,13 +248,6 @@
     background: var(--surface);
     color: var(--text);
     font: inherit;
-  }
-
-  .project {
-    display: inline-flex;
-    min-inline-size: 0;
-    max-inline-size: 100%;
-    font-weight: var(--weight-medium);
   }
 
   .notice {

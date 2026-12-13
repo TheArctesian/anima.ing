@@ -108,5 +108,8 @@ pub fn set_folders_and_say(home: &Home, folders: &[PathBuf]) -> Result<(), Start
     Ok(())
 }
 
+mod workspace;
+pub use workspace::first_workspace;
+
 #[cfg(test)]
 mod tests;

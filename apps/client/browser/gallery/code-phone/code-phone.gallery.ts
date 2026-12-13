@@ -147,6 +147,21 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
     },
   },
   {
+    name: 'phone-workspace',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'New thread' }).click();
+      await page.getByRole('button', { name: 'Choose project' }).click();
+      await page.getByRole('button', { name: /Anima-Workspaces/ }).click();
+      await page.getByText('Set up a project with the agent').click();
+      await page.getByPlaceholder('owner/repository').fill('acme/anima');
+      const review = page.getByRole('button', { name: 'Review supervised prompt' });
+      await review.scrollIntoViewIfNeeded();
+      await expect(review).toBeEnabled();
+      const dialog = page.getByRole('dialog', { name: 'Project & agent' });
+      expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    },
+  },
+  {
     name: 'phone-connect',
     open: async (page) => {
       await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
@@ -154,7 +169,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
         await route.fulfill({ json: { data: { agentThreadStartTargets: [] } } });
       });
       await page.getByRole('button', { name: 'New thread' }).click();
-      await expect(page.getByRole('heading', { name: 'Connect a project' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Where should we work?' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Start thread' })).toBeDisabled();
     },
   },

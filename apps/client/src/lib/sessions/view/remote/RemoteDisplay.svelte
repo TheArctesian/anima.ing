@@ -15,20 +15,30 @@
     remote: Size;
     scale: number;
     mobile: boolean;
+    centered?: boolean;
     fitKey?: DisplayChoices | undefined;
     interactive: boolean;
     viewOnly?: boolean;
   }
 
-  const { client, pane, paneSize, remote, scale, mobile, fitKey, interactive, viewOnly = false }: Props = $props();
+  const { client, pane, paneSize, remote, scale, mobile, centered = false, fitKey, interactive, viewOnly = false }: Props = $props();
   /** Unset until a pinch or the pointer moves the view; the view then rests on the middle of the remote. */
   let zoom: TouchViewport | undefined = $state();
+  let fitOverride: { readonly display: string | undefined; readonly width: boolean } | undefined = $state.raw();
+  const activeDisplay = $derived(fitKey?.active);
+  const portraitNeedsWidth = $derived(centered && !mobile && remote.width > 0 && remote.height > remote.width &&
+    paneSize.width * remote.height > paneSize.height * remote.width);
+  const widthFit = $derived(fitOverride && fitOverride.display === activeDisplay ? fitOverride.width : portraitNeedsWidth);
+  let availableWidth = $state(0);
+  let stage: HTMLElement | undefined = $state();
   /** The remote pointer, in remote pixels, as the touch input last sent it. */
   let pointer: Point | undefined = $state();
   /** On a touch screen the display grows into the pane and the room it leaves is the trackpad. */
   const layout = $derived(mobile && !viewOnly ? trackpadLayout(paneSize, remote, scale) : { screen: paneSize, pad: undefined, scale });
   const viewport = $derived(boundViewport(zoom ?? middleViewport(layout.screen, remote, layout.scale), layout.screen, remote, layout.scale));
-  const renderedScale = $derived(layout.scale * viewport.zoom);
+  const renderedScale = $derived(widthFit && availableWidth > 0 && remote.width > 0
+    ? availableWidth / remote.width
+    : layout.scale * viewport.zoom);
   const pointerAt = $derived(pointerInPane(pointer, remote, viewport, layout.scale));
   const wheel = $derived(layout.pad && wheelOf(layout.pad));
   /** How far the trackpad's wheel turned, and whether a finger holds it, so it turns under the finger (MOT-001). */
@@ -43,8 +53,38 @@
     return viewport.zoom !== 1;
   }
 
+  export function fittedWidth(): boolean {
+    return widthFit;
+  }
+
+  export function toggleWidthFit(): void {
+    if (stage !== undefined) stage.scrollTop = 0;
+    fitOverride = { display: activeDisplay, width: !widthFit };
+  }
+
+  function widthStage(element: HTMLElement): () => void {
+    const measure = () => { availableWidth = element.clientWidth; };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    measure();
+    function wheel(event: WheelEvent) {
+      if (!event.altKey) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const units = [1, 16, element.clientHeight];
+      element.scrollBy(0, event.deltaY * (units[event.deltaMode] ?? 1));
+    }
+    element.addEventListener('wheel', wheel, { capture: true, passive: false });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener('wheel', wheel, true);
+    };
+  }
+
   $effect(() => {
-    if (fitKey !== undefined) fit();
+    if (fitKey === undefined) return;
+    fit();
+    if (stage !== undefined) stage.scrollTop = 0;
   });
 
   $effect(() => {
@@ -74,7 +114,7 @@
 
 <!-- A zoomed display is cut at the screen's edge, so it never covers the trackpad. -->
 <div class="screen" class:split={layout.pad !== undefined} style:inline-size={layout.pad ? `${String(layout.screen.width)}px` : undefined} style:block-size={layout.pad ? `${String(layout.screen.height)}px` : undefined}>
-  <div class="display" style:translate={mobile ? `${String(viewport.x)}px ${String(viewport.y)}px` : undefined} data-display {@attach showDisplay(client, !mobile, !viewOnly)}></div>
+  <div class="display" class:centered={centered && !mobile} class:width-fit={widthFit} bind:this={stage} style:translate={mobile ? `${String(viewport.x)}px ${String(viewport.y)}px` : undefined} data-display {@attach widthFit ? widthStage : undefined} {@attach showDisplay(client, !mobile, !viewOnly)}></div>
   {#if mobile && !viewOnly}
     <!-- The tip of the arrow is the point a tap clicks; its size does not follow the display's scale, so it stays visible. -->
     <svg class="pointer" viewBox="0 0 12 18" preserveAspectRatio="xMinYMin meet" aria-hidden="true" data-pointer style:translate={`${String(pointerAt.x)}px ${String(pointerAt.y)}px`}>
@@ -100,6 +140,17 @@
     position: absolute;
     inset: 0;
     isolation: isolate;
+  }
+
+  .display.centered {
+    display: grid;
+    place-items: safe center;
+  }
+
+  .display.width-fit {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
   }
 
   /* The colours of a system pointer in each theme: it lies over any picture of the remote desktop. */

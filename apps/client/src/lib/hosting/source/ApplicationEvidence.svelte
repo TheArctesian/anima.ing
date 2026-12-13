@@ -5,7 +5,6 @@
   import ApplicationHistory from '../history/ApplicationHistory.svelte';
   import type { SourceCalls } from './api';
   import ApplicationSource from './ApplicationSource.svelte';
-  import AppliedSource from './AppliedSource.svelte';
 
   const { history, source, configuration, applicationId, deviceId }: {
     history: HistoryCalls; source?: SourceCalls; configuration?: ConfigurationCalls; applicationId: string; deviceId: string;
@@ -13,15 +12,12 @@
 </script>
 
 <div class="evidence">
-  {#if source !== undefined}<ApplicationSource calls={source} {applicationId} />{/if}
-  {#if source?.readApplied !== undefined}
-    {#key `${applicationId}:${deviceId}`}
-      <AppliedSource read={source.readApplied} {applicationId} {deviceId} />
-    {/key}
-  {/if}
+  {#if source !== undefined}<ApplicationSource calls={source} {applicationId} {deviceId} />{/if}
   {#if configuration !== undefined}
-    {#key `${applicationId}:${deviceId}`}
-      <RecordedConfiguration calls={configuration} {applicationId} {deviceId} />
+    {#key configuration}
+      {#key `${applicationId}:${deviceId}`}
+        <RecordedConfiguration calls={configuration} {applicationId} {deviceId} />
+      {/key}
     {/key}
   {/if}
   <ApplicationHistory calls={history} {applicationId} />

@@ -73,7 +73,8 @@
   const heading = (): HTMLElement | null | undefined => section?.querySelector<HTMLElement>('#daemon-heading');
   /** The line with the label and the code: focused when the code opens, so both are read out. */
   let codeLine = $state<HTMLElement>();
-  const result = $derived(install.code === null ? null : installCommand({ release, target, code: install.code, origin }));
+  let remoteCode = $state(true);
+  const result = $derived(install.code === null ? null : installCommand({ release, target, remoteCode, code: install.code, origin }));
   const commandText = $derived(result?.ok === true ? result.command.text : null);
   // A read after Close or expiry can show that the code was used: the device is then an DAEMON device.
   const isDaemon = $derived(source === 'DAEMON' || install.status?.metricsSource === 'DAEMON');
@@ -130,6 +131,11 @@
   });
 </script>
 
+{#snippet codeChoice()}
+    <label><input type="checkbox" bind:checked={remoteCode} /> Allow supervised remote Code starts</label>
+    <p class="state">On a new personal installation, share conversations only in ~/Anima-Workspaces. Linux requires the protected Code service. Existing sharing choices stay unchanged.</p>
+{/snippet}
+
 {#snippet starter(label: string)}
   <p>{isDaemon ? `Install the daemon again on ${deviceName}.` : `Install the daemon on ${deviceName} to send metrics.`}</p>
   {#if install.expired}
@@ -138,7 +144,8 @@
   {#if install.error !== null}
     <p role="alert">{install.error.message}</p>
   {/if}
-  {#if here.offered}
+  {@render codeChoice()}
+  {#if here.offered && remoteCode}
     <ThisComputerButton install={here} onInstalled={() => void install.loadStatus()} />
   {/if}
   <!-- On this computer the command stays as the way round a failed install, and for an install by hand. -->
@@ -186,6 +193,7 @@
     </Field>
   {/if}
   {#if result?.ok === true}
+    {@render codeChoice()}
     <pre class="command" aria-label="Install command">{result.command.text}</pre>
     {#if result.command.kind === 'enrol-only'}<p>{result.command.note}</p>{/if}
     <FormButton onclick={() => void install.copy(result.command.text)}>Copy command</FormButton>

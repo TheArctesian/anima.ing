@@ -74,7 +74,10 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
   MobileThreadSummaryRefresh: { agentThread: THREAD },
   MobileRemoteControl: { agentThreadControl: { thread: 'attention', offer: { process: 'p1', revision: 1, actions: ['prompt'], requests: [], stopTargets: [] } } },
   MobileRemoteOperator: { me: { id: 'operator-a' } },
-  MobileRemoteTargets: { agentThreadStartTargets: TARGETS },
+  MobileRemoteTargets: { agentThreadStartTargets: [
+    ...TARGETS,
+    { device: 'dev-1', project: 'p2', folder: '/Users/you/Anima-Workspaces', program: 'codex', expiresAt: LATER },
+  ] },
   CodeBotImportPreview: {
     botImportPreview: {
       drafts: [

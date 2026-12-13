@@ -5,10 +5,10 @@
 
 <div class="connect">
   <span class="symbol"><CodeIcon name="laptop" size="lg" /></span>
-  <h2>Connect a project</h2>
-  <p>On your Mac or Linux computer, open Anima and allow remote starts for a project on this hub.</p>
+  <h2>Where should we work?</h2>
+  <p>Choose a computer, a managed workspace or the hub. Your draft stays here while you choose.</p>
   <div class="actions">
-    <button type="button" onclick={computers}>View computers</button>
+    <button type="button" onclick={computers}>Choose workspace</button>
     <button type="button" class="refresh" onclick={refresh}><CodeIcon name="refresh-cw" />Refresh projects</button>
   </div>
 </div>

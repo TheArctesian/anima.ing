@@ -145,11 +145,29 @@ in
     text = "{}";
     mode = "0600";
   };
+  # Hosting is on from the first start (R-876): the settings of a new node are
+  # written once, as `anima-enable-hosting --enable` writes them. A node that keeps the pairing of
+  # an earlier hub without its settings stays for the administrator to review.
+  systemd.services.anima-hosting-setup = {
+    description = "Turn on AnimaOS Hosting on a new node";
+    wantedBy = [ "multi-user.target" ];
+    before = [ "anima-applications.service" ];
+    after = [ "local-fs.target" "systemd-tmpfiles-setup.service" ];
+    unitConfig = {
+      ConditionPathExists = [ "!${applicationSettings}" "!${applicationRoot}/control/hub-pair.json" ];
+      RequiresMountsFor = applicationRoot;
+    };
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${applications}/bin/anima-hosting-settings --enable ${applicationRoot} /run/current-system/sw/bin/docker /run/current-system/sw/bin/docker-compose";
+    };
+  };
   systemd.services.anima-applications = {
     description = "AnimaOS Docker applications";
     wantedBy = [ "multi-user.target" ];
-    after = [ "docker.service" ];
+    after = [ "docker.service" "anima-hosting-setup.service" ];
     requires = [ "docker.service" ];
+    wants = [ "anima-hosting-setup.service" ];
     unitConfig = {
       ConditionPathExists = applicationSettings;
       RequiresMountsFor = applicationRoot;

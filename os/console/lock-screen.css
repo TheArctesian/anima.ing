@@ -42,7 +42,7 @@
 #anima-console .lock-screen .dialog > .actions { justify-content: flex-start; margin-top: 1.5rem; position: static; padding-block: 0; background: transparent; }
 #anima-console .lock-screen .dialog > .actions button { background: transparent; min-height: 44px; }
 #anima-console .lock-screen .message { overflow-wrap: anywhere; }
-#anima-console .lock-screen #unlock-feedback:empty { margin: 0; }
+#anima-console .lock-screen #unlock-feedback { min-height: 1.5em; }
 @media (max-width: 900px), (orientation: portrait) {
   #anima-console .overlay.lock-screen { grid-template-columns: minmax(0, 28rem); justify-content: center; align-content: center; gap: 1rem; padding: 2.5rem 1.5rem 1rem; align-content: safe center; }
   #anima-console .lock-art { width: min(100%, 36rem); max-height: 40vh; justify-self: center; }
@@ -53,6 +53,7 @@
   #anima-console .lock-screen .lock-summary { margin-top: 12px; }
   #anima-console .lock-screen form { margin-top: 18px; }
   #anima-console .lock-screen .dialog > .actions { margin-top: 16px; }
+  #anima-console .lock-screen #unlock-feedback:empty { min-height: 0; margin: 0; }
 }
 @media (max-height: 600px) {
   #anima-console .overlay.lock-screen { padding-block: 2.5rem 1rem; align-content: safe center; }

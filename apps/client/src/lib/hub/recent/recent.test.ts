@@ -130,8 +130,12 @@ describe('what the copy holds (FND-007)', () => {
     await hub.request(API_KEYS, {});
     state.answer = { data: { renameDevice: { name: 'n' } } };
     await hub.request(RENAME, { id: 'd1' });
+    const configuration = parse('query HostingApplicationConfiguration { managedApplicationConfig { state } }') as Named;
+    state.answer = { data: { managedApplicationConfig: null } };
+    await hub.request(configuration, {});
     expect(store.copies.size).toBe(0);
     state.answer = null;
+    expect(await hub.request(configuration, {})).toEqual({ ok: false, error: UNREACHABLE });
     expect(await hub.request(RENAME, { id: 'd1' })).toEqual({ ok: false, error: UNREACHABLE });
   });
 

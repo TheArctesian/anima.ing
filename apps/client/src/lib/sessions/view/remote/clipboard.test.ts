@@ -90,6 +90,17 @@ describe('RA-005, RA-033: system to device (paste)', () => {
     expect(keysOf(socket)).toEqual(CTRL_V);
   });
 
+  it('RA-065: Paste uses Command+V in a macOS VNC session', async () => {
+    const view = showRemote('VNC', { id: 'device-1', name: 'Mac', os: 'MACOS' });
+    cleanups.push(view.close);
+    const socket = await connectRemote();
+    systemClipboard.text = 'from the client';
+    chooseKey(document.body, 'Paste');
+    await settle();
+    expect(pasted(socket)).toEqual(['from the client']);
+    expect(keysOf(socket)).toEqual([[1, 0xffeb], [1, 0x76], [0, 0x76], [0, 0xffeb]]);
+  });
+
   it('RA-005: with paste on, the operator\'s paste shortcut sends the pasted text and keeps a held Ctrl down', async () => {
     const { socket, pane } = await connected({ copy: false, paste: true });
     keyOn(pane, 'keydown', { key: 'Control', code: 'ControlLeft', keyCode: 17, ctrlKey: true });

@@ -17,6 +17,10 @@ pub(super) enum Change {
     WrongPort,
     WrongAddress,
     AlreadyRunning,
+    ContainerName,
+    InvalidNetwork,
+    ShortNetwork,
+    ShortContainer,
     UnknownCreate,
     UnknownInspect,
     UnknownStart,
@@ -39,8 +43,8 @@ fn generation() -> Generation {
 
 pub(super) fn created() -> Created {
     Created {
-        network_id: "exact-network-id".to_owned(),
-        containers: vec!["exact-container-id".to_owned()],
+        network_id: "a".repeat(64),
+        containers: vec!["b".repeat(64)],
     }
 }
 
@@ -89,11 +93,16 @@ impl DisposableProvider for Engine {
     ) -> Result<Created, Refusal> {
         assert_eq!(attempt, ATTEMPT);
         self.trace.push("create-only");
-        if self.change == Change::UnknownCreate {
-            Err(Refusal::OutcomeUnconfirmed)
-        } else {
-            Ok(created())
+        let mut ids = created();
+        match self.change {
+            Change::UnknownCreate => return Err(Refusal::OutcomeUnconfirmed),
+            Change::ContainerName => ids.containers[0] = "relay".to_owned(),
+            Change::ShortContainer => ids.containers[0].truncate(12),
+            Change::InvalidNetwork => ids.network_id = "g".repeat(64),
+            Change::ShortNetwork => ids.network_id.truncate(12),
+            _ => {}
         }
+        Ok(ids)
     }
 
     fn inspect(&mut self, ids: &Created, _: Instant) -> Result<Inspected, Refusal> {

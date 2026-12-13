@@ -1,8 +1,9 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
+  import AppliedSource from './AppliedSource.svelte';
   import type { RecordedSource, SourceCalls } from './api';
 
-  let { calls, applicationId }: { calls: SourceCalls; applicationId: string } = $props();
+  let { calls, applicationId, deviceId }: { calls: SourceCalls; applicationId: string; deviceId: string } = $props();
 
   let generation = 0;
   let refresh = $state(0);
@@ -85,6 +86,12 @@
     {#if source.problem !== null}<p class="notice" role="status">{source.problem}</p>{/if}
   {/if}
 </section>
+
+{#if calls.readApplied !== undefined}
+  {#key `${applicationId}:${deviceId}:${refresh}`}
+    <AppliedSource read={calls.readApplied} {applicationId} {deviceId} />
+  {/key}
+{/if}
 
 <style>
   .source {

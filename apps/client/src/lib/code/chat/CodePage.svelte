@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
   import type { KeyAction } from '$lib/agent-threads/keys';
@@ -56,6 +56,7 @@
 
   interface Props {
     store: ThreadsStore;
+    localProject?: boolean;
     onnodes?: () => void;
     active?: boolean;
     onModeSwitch?: () => void;
@@ -63,7 +64,7 @@
     view?: InboxView;
   }
 
-  const { store, onnodes, active = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
+  const { store, localProject = false, onnodes, active = true, onModeSwitch, view = new InboxView(store, inboxEngine(() => store.live), globalThis.localStorage ?? null) }: Props = $props();
   const live = $derived(store.live);
   // The chat width, contrast and font size of Settings, Code (TC6), read each time the page opens.
   applyReader(document.documentElement, storedReader(globalThis.localStorage));
@@ -179,6 +180,10 @@
     if (row.kind === 'side_chat' && !other) openBeside(row.id);
     else if (!other || row.kind === 'side_chat') void choose(row.id);
   }
+
+  onMount(() => {
+    if (localProject && newOff === null) { newThread(); draft?.withoutProject(); draft?.newProject(); }
+  });
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
   function newThread(): void {

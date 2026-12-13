@@ -1,3 +1,4 @@
+import type { ProjectFormSource } from '../add-project/sources';
 import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import type { Action } from '$lib/agent-threads/live/run';
 import type { Profile } from '$lib/agent-threads/live/wire/profiles';
@@ -89,6 +90,12 @@ export class ThreadDraft {
   /** The draft starts with no project, in a scratch folder the runner makes. */
   /** The "Add project" palette is open over the draft. */
   adding = $state(false);
+  projectForm = $state<ProjectFormSource | null>(null);
+
+  newProject(): this {
+    this.projectForm = 'new';
+    return this;
+  }
   /** The prompt of the send that is starting the thread: the page shows it at once, with the program at work. */
   sent = $state<{ readonly text: string; readonly at: Date } | null>(null);
 

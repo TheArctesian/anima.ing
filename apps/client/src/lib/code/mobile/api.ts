@@ -1,6 +1,6 @@
 import { graphql } from '$lib/hub/generated';
 import type {
-  AgentThreadAnswerInput, AgentThreadPromptInput, AgentThreadStartInput, AgentThreadStopInput,
+  AgentSessionStartInput, AgentThreadAnswerInput, AgentThreadPromptInput, AgentThreadStartInput, AgentThreadStopInput,
   MobileRemoteControlQuery, MobileRemoteTargetsQuery, MobileLaunchReceiptFragment, MobileCommandReceiptFragment,
   MobileThreadInboxQuery, MobileThreadSnapshotQuery,
 } from '$lib/hub/generated/graphql';
@@ -107,6 +107,12 @@ const Operator = graphql(`
   }
 `);
 
+const HubStart = graphql(`
+  mutation MobileHubStart($input: AgentSessionStartInput!) {
+    startAgentSession(input: $input) { ...MobileLaunchReceipt }
+  }
+`);
+
 const Targets = graphql(`
   query MobileRemoteTargets {
     agentThreadStartTargets { device project folder program expiresAt }
@@ -193,6 +199,9 @@ export function remoteCodeApi(hub: Hub) {
       if (!result.ok) return result;
       const view = result.value.agentThreadControl;
       return { ok: true as const, value: view.thread === thread ? view.offer ?? null : null };
+    },
+    async startHub(input: AgentSessionStartInput) {
+      return select(await hub.request(HubStart, { input }), 'startAgentSession');
     },
     async start(input: AgentThreadStartInput) {
       return select(await hub.request(Start, { input }), 'startAgentThread');
