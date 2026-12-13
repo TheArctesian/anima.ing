@@ -44,16 +44,20 @@ export function refusalCode(error: HubError): HubCode {
   return error.code;
 }
 
-/** H130. A stale report can still carry the old version. Only show K8 evidence at read time. */
-export function versionText(report: HubResult<VersionReport> | null): string {
-  if (report === null) return 'Reading version…';
-  if (!report.ok) return `${refusalCode(report.error)} · Daemon version unavailable.`;
+/** H130. Only show K8 evidence from a daemon report the Hub has not marked stale. */
+export function versionDetail(report: HubResult<VersionReport> | null): { text: string; code?: string } {
+  if (report === null) return { text: 'Reading version…' };
+  if (!report.ok) return { text: 'Daemon version unavailable.', code: refusalCode(report.error) };
   const device = report.value;
-  if (device === null) return 'NOT_FOUND · Machine unavailable.';
-  if (device.metricsSource === 'SSH' || device.metricsSource === 'NONE') return 'NON_DAEMON_SOURCE · This machine does not report metrics through a daemon.';
-  if (device.metricsSource !== 'DAEMON') return 'UNKNOWN_SOURCE · Unknown metrics source.';
-  if (device.metricsStale !== false) return 'DAEMON_STALE · No fresh daemon report. Refresh after the next report.';
-  if (device.daemonVersion === null) return 'No report';
-  if (typeof device.daemonVersion !== 'string' || !/^[0-9][0-9A-Za-z.+-]{0,63}$/u.test(device.daemonVersion)) return 'INVALID_VERSION · Invalid daemon version.';
-  return device.daemonVersion;
+  if (device === null) return { text: 'Machine unavailable.', code: 'NOT_FOUND' };
+  if (device.metricsSource === 'SSH' || device.metricsSource === 'NONE') {
+    return { text: device.metricsSource === 'SSH' ? 'This machine reports metrics over SSH.' : 'This machine has no metrics source.', code: 'NON_DAEMON_SOURCE' };
+  }
+  if (device.metricsSource !== 'DAEMON') return { text: 'Unknown metrics source.', code: 'UNKNOWN_SOURCE' };
+  if (device.metricsStale !== false) return { text: 'No fresh daemon report. Refresh after the next report.', code: 'DAEMON_STALE' };
+  if (device.daemonVersion === null) return { text: 'No version reported' };
+  if (typeof device.daemonVersion !== 'string' || !/^[0-9][0-9A-Za-z.+-]{0,63}$/u.test(device.daemonVersion)) {
+    return { text: 'Invalid daemon version.', code: 'INVALID_VERSION' };
+  }
+  return { text: device.daemonVersion };
 }

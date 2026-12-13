@@ -88,7 +88,9 @@ async function attach(page: Page, fleet = machines): Promise<string[]> {
 }
 
 async function captureVersion(setup: Locator, mode: Mode): Promise<void> {
-  const version = setup.getByText(/NON_DAEMON_SOURCE/u);
+  const version = setup.locator('div').filter({ has: setup.page().getByText('Daemon version at last check') });
+  await expect(version.locator('dd').first()).toHaveText('This machine reports metrics over SSH.');
+  await expect(version.locator('code')).toHaveText('NON_DAEMON_SOURCE');
   await version.evaluate((node) => node.scrollIntoView({ block: 'center' }));
   await expect(version).toBeInViewport({ ratio: 1 });
   await version.screenshot({ animations: 'disabled', path: `${SETUP_FOLDER}${mode.folder}-version.png` });

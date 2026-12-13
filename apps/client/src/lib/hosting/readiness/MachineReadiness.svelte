@@ -3,10 +3,11 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Machine } from '../api';
   import type { MachinePageStore } from '../machines/page.svelte';
-  import { composeAdvertisement, refusalCode, savedSetupText, versionText } from './observations';
+  import { composeAdvertisement, refusalCode, savedSetupText, versionDetail } from './observations';
 
   const { machine, store }: { machine: Machine; store: MachinePageStore } = $props();
   const docker = $derived(store.applications.places.find((place) => place.id === machine.id));
+  const version = $derived(versionDetail(store.version));
   const tools = $derived(store.tools);
   const targets = $derived(store.targets);
   const devicePath = $derived(`/devices/${encodeURIComponent(machine.id)}` as const);
@@ -69,7 +70,8 @@
     </div>
     <div>
       <dt>Daemon version at last check</dt>
-      <dd>{versionText(store.version)}</dd>
+      <dd>{version.text}</dd>
+      {#if version.code}<dd class="secondary"><code>{version.code}</code></dd>{/if}
     </div>
   </dl>
 </section>
@@ -96,6 +98,7 @@
   dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
   dt { margin-block-end: var(--space-1); font-weight: var(--weight-medium); }
   dd { overflow-wrap: anywhere; }
+  .secondary code { font-size: var(--text-xs); }
   .next { margin-block-start: var(--space-2); }
   .next a { color: var(--accent); }
   .secondary { color: var(--text-secondary); font-size: var(--text-sm); }
