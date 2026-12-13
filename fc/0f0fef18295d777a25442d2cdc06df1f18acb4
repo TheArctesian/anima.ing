@@ -1,0 +1,2 @@
+2026-12-13T23:06:18.829Z
+a conflict in apps/client/src/lib/hosting/machines/page.svelte.ts, apps/client/src/lib/hosting/readiness/MachineReadiness.svelte, apps/client/src/routes/hosting/machines/[machine]/+page.svelte
