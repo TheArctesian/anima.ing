@@ -15,3 +15,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. The mixed workload controls reuse existing settings labels and buttons. Shared styles are unchanged.
 - Compared: `a79b30b07` (2026-12-13, M6-6), by source. The remote permission uses the existing settings text and buttons. Shared typography and layout are unchanged.
 - Compared: `d56ea33d3` (2026-12-13, M6-6), by source. The phone permission description uses the same controls, typography and spacing.
+- Compared: `6ff4f5c63` (2026-12-13, M6-6), by source and component tests. The settings section keeps the existing button labels and typography.

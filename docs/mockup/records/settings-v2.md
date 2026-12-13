@@ -20,3 +20,4 @@ HM-T41 design choice: a quiet utility dialog for this computer, with each connec
 - Compared: `7ce0f93b1` (2026-12-12, M6-6), by source. The stacked Android settings rows keep the same layout with an independent Alpine stop button.
 - Compared: `a79b30b07` (2026-12-13, M6-6), by source. Runner capabilities explains Alpine management within the existing remote deployment row.
 - Compared: `d56ea33d3` (2026-12-13, M6-6), by source. The existing Runner capabilities row describes job execution and access to output.
+- Compared: `6ff4f5c63` (2026-12-13, M6-6), by source and component tests. The Android workload controls still precede the capability report in the Runner section.
