@@ -66,7 +66,7 @@ async function seed(page: Page): Promise<{ reads: unknown[]; mutations: string[]
       case 'HostingApplicationConfiguration': {
         expect(operation?.selectionSet.selections.map((selection) => selection.kind === 'Field' && selection.name.value)).toEqual(['managedApplicationConfig']);
         reads.push(variables);
-        const configuration = [record(), { ...TARGET, state: 'RECONCILING', recorded: null }, null][reads.length - 1];
+        const configuration = [record(), record(), { ...TARGET, state: 'RECONCILING', recorded: null }, null][reads.length - 1];
         await route.fulfill({ json: { data: { managedApplicationConfig: configuration } } });
         break;
       }
@@ -105,13 +105,33 @@ for (const mode of MODES) {
     await panel.evaluate((element) => { element.scrollIntoView({ block: 'center' }); });
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}-configuration.png` });
+    await panel.getByRole('button', { name: 'Compare a restart policy' }).click();
+    const service = panel.getByRole('combobox', { name: 'Service', exact: true });
+    await expect(service).toBeFocused();
+    await service.selectOption('worker');
+    await panel.getByRole('combobox', { name: 'Proposed restart' }).selectOption('ON_FAILURE');
+    await panel.getByLabel('Retry limit').fill('8');
+    const compare = panel.getByRole('button', { name: 'Compare', exact: true });
+    await compare.focus();
+    await page.keyboard.press('Enter');
+    await expect(panel.getByRole('status')).toContainText('worker · Different');
+    await expect(panel.getByRole('status')).toContainText('On failure (8 retries)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await panel.evaluate((element) => {
+      element.scrollIntoView({ block: 'center' });
+      if (window.innerWidth < 500) window.scrollBy(0, 130);
+    });
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-comparison.png` });
+    await panel.getByRole('button', { name: 'Discard draft' }).click();
+    await expect(panel.getByRole('button', { name: 'Compare a restart policy' })).toBeFocused();
+    await expect(service).toHaveCount(0);
     const again = panel.getByRole('button', { name: 'Read configuration again' });
     await again.click();
     await expect(panel).toContainText('Installation is being reconciled');
     await expect(panel).not.toContainText(VERSION);
     await again.click();
     await expect(panel).toContainText('no verified configuration');
-    expect(reads).toEqual([TARGET, TARGET, TARGET]);
+    expect(reads).toEqual([TARGET, TARGET, TARGET, TARGET]);
     expect(mutations).toEqual([]);
   });
 }

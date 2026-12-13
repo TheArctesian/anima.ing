@@ -20,8 +20,10 @@
     {/key}
   {/if}
   {#if configuration !== undefined}
-    {#key `${applicationId}:${deviceId}`}
-      <RecordedConfiguration calls={configuration} {applicationId} {deviceId} />
+    {#key configuration}
+      {#key `${applicationId}:${deviceId}`}
+        <RecordedConfiguration calls={configuration} {applicationId} {deviceId} />
+      {/key}
     {/key}
   {/if}
   <ApplicationHistory calls={history} {applicationId} />

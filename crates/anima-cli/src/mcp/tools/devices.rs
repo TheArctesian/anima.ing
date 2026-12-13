@@ -51,6 +51,7 @@ pub enum DeviceTool {
     ApplicationGet,
     ApplicationHistory,
     ApplicationConfiguration,
+    ApplicationDiff,
     ApplicationRemovePlan,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
@@ -81,7 +82,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 50] = [
+    pub const ALL: [Self; 51] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -104,6 +105,7 @@ impl DeviceTool {
         Self::ApplicationGet,
         Self::ApplicationHistory,
         Self::ApplicationConfiguration,
+        Self::ApplicationDiff,
         Self::ApplicationRemovePlan,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
@@ -160,6 +162,7 @@ impl DeviceTool {
             Self::ApplicationGet => inventory::get_definition(),
             Self::ApplicationHistory => history::definition(),
             Self::ApplicationConfiguration => configuration::definition(),
+            Self::ApplicationDiff => configuration::diff_definition(),
             Self::ApplicationRepositories => repositories::definition(),
             Self::ApplicationRemovePlan => removal::definition(),
             Self::ApplicationApplyStatus
@@ -224,6 +227,7 @@ impl DeviceTool {
             Self::ApplicationGet => inventory::get(hub, arguments).await,
             Self::ApplicationHistory => history::call(hub, arguments).await,
             Self::ApplicationConfiguration => configuration::call(hub, arguments).await,
+            Self::ApplicationDiff => configuration::diff(hub, arguments).await,
             Self::ApplicationRepositories => repositories::call(hub, arguments).await,
             Self::ApplicationRemovePlan => removal::call(hub, arguments).await,
             Self::ApplicationApplyStatus

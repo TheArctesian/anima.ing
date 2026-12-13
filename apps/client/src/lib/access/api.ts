@@ -1,3 +1,4 @@
+import { invalidateSession } from '$lib/access/session';
 import { graphql } from '$lib/hub/generated';
 import type { Hub, HubResult } from '$lib/hub/hub';
 
@@ -89,12 +90,22 @@ function mapValue<T, U>(result: HubResult<T>, pick: (value: T) => U): HubResult<
 export function accessApi(hub: Pick<Hub, 'request'>): AccessApi {
   return {
     login: async (input) => mapValue(await hub.request(LOGIN, { input }), (value) => value.login.token),
-    signInBrowser: async (input) => mapValue(await hub.request(SIGN_IN_BROWSER, { input }), (value) => value.signInBrowser.expiresAt),
+    signInBrowser: async (input) => {
+      invalidateSession();
+      const result = await hub.request(SIGN_IN_BROWSER, { input });
+      invalidateSession();
+      return mapValue(result, (value) => value.signInBrowser.expiresAt);
+    },
     claimDeviceToken: async (claim) =>
       mapValue(await hub.request(CLAIM_DEVICE_TOKEN, { claim }), (value) => value.claimDeviceToken.token),
     issueCommandLineToken: async (computer) =>
       mapValue(await hub.request(ISSUE_COMMAND_LINE_TOKEN, { computer }), (value) => value.issueCommandLineToken.token),
-    logout: async () => mapValue(await hub.request(LOGOUT, {}), (value) => value.logout),
+    logout: async () => {
+      invalidateSession();
+      const result = await hub.request(LOGOUT, {});
+      invalidateSession();
+      return mapValue(result, (value) => value.logout);
+    },
     me: async () => mapValue(await hub.request(ME, {}), (value) => value.me),
   };
 }
