@@ -7,8 +7,8 @@
 //! environment that turns the self-update off, which the catalogue of the runner pins.
 
 mod catalog;
-pub mod packages;
 mod check;
+pub mod packages;
 mod recipe;
 #[cfg(test)]
 mod tests;

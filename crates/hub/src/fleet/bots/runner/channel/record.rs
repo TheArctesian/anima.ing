@@ -3,7 +3,10 @@
 
 use anima_runner_channel::{
     admission::{self, Admission, Need},
-    message::{Egress, Program, ProgramVersion, Version, from_runner::Ready},
+    message::{
+        Egress, Program, ProgramVersion, RunState, Version,
+        from_runner::{Ready, ReadyRun, State},
+    },
 };
 use chrono::{DateTime, Utc};
 
@@ -124,6 +127,28 @@ impl Record {
                 .installed
                 .retain(|kept| kept.program != installed.program);
             ready.installed.push(installed);
+        }
+    }
+
+    /// A ready frame is a snapshot. Track starts and finishes between surveys too.
+    pub(super) fn reported(&mut self, state: &State) {
+        let Some(ready) = &mut self.ready else { return };
+        if state.state == RunState::Refused {
+            ready.runs.retain(|item| item.run != state.run);
+        } else if let Some(item) = ready.runs.iter_mut().find(|item| item.run == state.run) {
+            item.state = state.state;
+        } else {
+            ready.runs.push(ReadyRun {
+                run: state.run,
+                state: state.state,
+                last_sequence: 0,
+            });
+        }
+    }
+
+    pub(super) fn ended(&mut self, run: uuid::Uuid) {
+        if let Some(ready) = &mut self.ready {
+            ready.runs.retain(|item| item.run != run);
         }
     }
 
