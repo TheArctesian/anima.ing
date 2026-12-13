@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CodeIcon from '../icons/CodeIcon.svelte';
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import { popover } from '$lib/motion/roles/transitions';
   import { menuPlace } from '../kit/menu';
@@ -7,12 +8,6 @@
 
   // The node of the start question (TH182, mockup code-bots, "new thread, node chooser open"): this computer by its system
   // mark and name; open, it lists the devices of the hub with their system and state. A node that is down cannot be chosen.
-  interface Props {
-    /** Words that close the heading right after the node, with no space (the question mark). */
-    end?: string;
-  }
-
-  const { end = '' }: Props = $props();
   const choosing = nodeChoice();
   const id = $props.id();
   let trigger = $state<HTMLButtonElement>();
@@ -73,11 +68,10 @@
 <svelte:document onpointerdown={onOutside} />
 
 {#if choosing !== undefined}
-  <span class="on">on</span>
   <span class="node">
-    <button type="button" class="trigger" aria-haspopup="menu" aria-expanded={open} aria-controls="{id}-menu" bind:this={trigger} onclick={toggle}>
-      <OsIcon os={here.os} size="sm" decorative /><span class="name">{list[0]?.name}</span>
-    </button>{#if end !== ''}<span>{end}</span>{/if}
+    <button type="button" class="destination" aria-haspopup="menu" aria-expanded={open} aria-controls="{id}-menu" bind:this={trigger} onclick={toggle}>
+      <OsIcon os={here.os} size="sm" decorative /><span class="name">{list[0]?.name}</span><CodeIcon name="chevron-down" />
+    </button>
     {#if open}
       <div class="panel" id="{id}-menu" role="menu" aria-label="Node" tabindex="-1" {onkeydown} transition:popover={{ from: trigger }} {@attach place}>
         <p class="head">Node</p>
@@ -96,38 +90,13 @@
 {/if}
 
 <style>
-  .on {
-    font-weight: var(--weight-regular);
-  }
-
   .node {
     display: inline-flex;
     min-inline-size: 0;
-    max-inline-size: 100%;
+    max-inline-size: min(100%, 16rem);
     font-weight: var(--weight-medium);
   }
 
-  /* The same dotted underline as the project's name beside it. */
-  .trigger {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: center;
-    max-inline-size: 100%;
-    padding: 0;
-    border: 0;
-    border-block-end: var(--border-thin) dotted var(--code-quiet-text);
-    background: none;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .trigger:hover,
-  .trigger[aria-expanded='true'] {
-    border-block-end-color: var(--text);
-  }
-
-  .trigger:focus-visible,
   .row:focus-visible {
     border-radius: var(--radius-sm);
     outline: var(--border-focus) solid var(--focus-ring);
