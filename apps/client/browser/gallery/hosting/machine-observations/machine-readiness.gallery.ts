@@ -66,10 +66,15 @@ async function attach(page: Page, fleet = machines): Promise<string[]> {
       case 'HostingDaemonVersion':
         await route.fulfill({ json: data({ device: fleet.find((device) => device.id === request.variables?.id) ?? null }) });
         return;
-      case 'HostingMachines':
-        expect(request.variables?.diagnose).toBe(true);
-        await route.fulfill({ json: data({ devices: { edges: fleet.map((node) => ({ node })), pageInfo: { hasNextPage: false, endCursor: null } } }) });
+      case 'HostingMachines': {
+        // The sidebar asks only for ordinary inventory. Setup fields require the separate diagnostic selection.
+        const edges = fleet.map(({ id, name, status, metricsSource, metricsStale, readings, work, ssh }) => {
+          const setup = request.variables?.diagnose === true ? { work, ssh } : { ssh: { enabled: ssh.enabled } };
+          return { node: { id, name, status, metricsSource, metricsStale, readings, ...setup } };
+        });
+        await route.fulfill({ json: data({ devices: { edges, pageInfo: { hasNextPage: false, endCursor: null } } }) });
         return;
+      }
       case 'Containers':
         reads.push(request.variables?.deviceId ?? 'unknown');
         await route.fulfill({ json: containers(request.variables?.deviceId) });
