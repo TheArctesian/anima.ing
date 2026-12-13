@@ -90,7 +90,7 @@ async fn m6_remote_commands_check_permissions_and_audit_without_keys(pool: PgPoo
         )
         .await;
     assert_eq!(code(&invalid), "VALIDATION");
-    assert!(link.changes().is_empty());
+    assert_eq!(link.changes(), [] as [serde_json::Value; 0]);
     let state = data(&hub, &token, APPS, deploy.clone()).await;
     assert_eq!(state["androidApplications"]["active"], "valkey");
     assert_eq!(
