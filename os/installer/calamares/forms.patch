@@ -97,7 +97,7 @@
 +        {
 +            auto* scroll = new QScrollArea( m_stack );
 +            scroll->setWidgetResizable( true ); scroll->setFrameShape( QFrame::NoFrame );
-+            scroll->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff ); scroll->setWidget( page );
++            scroll->setHorizontalScrollBarPolicy( Qt::ScrollBarAlwaysOff ); scroll->setFocusPolicy( Qt::NoFocus ); scroll->setWidget( page );
 +            page = scroll;
 +        }
 +        m_stack->insertWidget( before, page );
