@@ -29,15 +29,14 @@ def check_code(browser, output):
     browser.qr.set_url(URL)
     browser.code.setText('ABCD-EFGH')
     browser.link.setText(URL)
-    browser.confirmation.setText('Confirm code: ABCD-EFGH')
     browser.show()
     assert browser.alternative.text() == 'Use my phone instead'
-    assert not browser.confirmation.isVisible(), 'The web sign-in page does not show the confirm code'
+    assert not hasattr(browser, 'confirmation'), 'The header carries no copy of the confirm code'
     QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
-    assert browser.confirmation.isVisible(), 'The code page shows the confirm code in the header'
+    assert browser.code.isVisible() and browser.code.text() == 'ABCD-EFGH', 'The code page shows the confirm code once, in the code box'
+    assert not any(label.text().startswith('Confirm code') for label in browser.header.findChildren(QLabel)), 'The header does not repeat the confirm code'
     assert browser.alternative.text() == 'Sign in here'
     QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
-    assert not browser.confirmation.isVisible(), 'Returning to the web page hides the confirm code again'
     QTest.mouseClick(browser.alternative, Qt.MouseButton.LeftButton)
     for width, height in ((1280, 800), (800, 1280), (640, 480)):
         browser.resize(width, height)
@@ -121,8 +120,6 @@ def check_remote_chrome(browser):
     local = next(widget for widget in QApplication.allWidgets()
                  if isinstance(widget, QWebEngineView) and widget.page().webChannel() is not None)
     bridge = local.page().webChannel().registeredObjects()['console']
-    browser.confirmation.setText('Confirm code: ABCD-EFGH')
-    browser.confirmation.show()
     browser.origin.show_host(QUrl('https://identity-provider.example'))
     try:
         for window in (browser, terminal):
@@ -140,7 +137,7 @@ def check_remote_chrome(browser):
             assert browser.pages.geometry().top() <= 64, 'Remote status must fit in the compact sign-in header'
             if window is browser:
                 status_top = status.mapTo(browser, status.rect().topLeft()).y()
-                code_end = browser.confirmation.mapTo(browser, browser.confirmation.rect().bottomRight()).y()
+                code_end = browser.origin.mapTo(browser, browser.origin.rect().bottomRight()).y()
                 status_end = status.mapTo(browser, status.rect().bottomRight()).y()
                 assert code_end < status_top <= status_end < browser.pages.geometry().top()
             bridge.telemetryChanged.emit('null')
@@ -149,8 +146,6 @@ def check_remote_chrome(browser):
             assert not status.isVisible()
             window.hide()
     finally:
-        browser.confirmation.clear()
-        browser.confirmation.hide()
         browser.origin.show_host(QUrl())
 
 

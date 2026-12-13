@@ -19,7 +19,7 @@ status = 'Installing Anima OS'
 
 
 def pretty_name():
-    return 'Installing Anima.ing'
+    return 'Installing Anima OS'
 
 
 def pretty_status_message():

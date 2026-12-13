@@ -3,6 +3,7 @@
 #include <QJsonDocument>
 #include "GlobalStorage.h"
 #include "JobQueue.h"
+#include "ViewManager.h"
 #include <QPushButton>
 #include <QProcess>
 #include <QFile>
@@ -16,9 +17,10 @@ QLabel* description(const QString& text, QWidget* parent) {
     label->setTextFormat(Qt::PlainText);
     return label;
 }
+static QPushButton* nextButton(QWidget* page) { return page->window()->findChild<QPushButton*>("view-button-next"); }
 // The footer button that starts the installation looks destructive while the Review step is shown.
 static void markErase(QWidget* page, bool erase) {
-    auto* next = page->window()->findChild<QPushButton*>("view-button-next");
+    auto* next = nextButton(page);
     if (!next) return;
     next->setProperty("animaErase", erase);
     next->style()->unpolish(next); next->style()->polish(next);
@@ -44,7 +46,7 @@ void Setup::setConfigurationMap(const QVariantMap& config) {
     }
     if (mode == "Network") { page = networkPage(); return; }
     if (mode == "Ready") {
-        page = heroPage("Installation complete", "Your node is ready to start.\nRemove the USB drive, then restart. Unlock with the owner password you chose, then sign in to connect this node to your Anima apps.\nTo remove the USB drive safely first, choose Shut down.");
+        page = heroPage("Installation complete", "Shut down, remove the USB drive, then turn the computer on. Unlock with the owner password you chose, then sign in to connect this computer to your Anima apps.");
         page->setProperty("animaCompletion",true);
         return;
     }
@@ -65,12 +67,20 @@ void Setup::setConfigurationMap(const QVariantMap& config) {
                 confirmation->setChecked(false); confirmation->setEnabled(false); gs->remove("animaAuthorizedDisks");
             }
         }, Qt::QueuedConnection);
+        // ViewManager names the footer button after onActivate; this runs after the window's own label slot.
+        connect(Calamares::ViewManager::instance(), &Calamares::ViewManager::nextLabelChanged, this, [this] {
+            auto* next = nextButton(page);
+            if (next && Calamares::ViewManager::instance()->currentStep() == this)
+                next->setText(reviewSelection.size() == 1 ? "Erase disk and install" : "Erase disks and install");
+        });
     }
 }
 void Setup::onActivate() {
+    if (mode == "Welcome" && nextButton(page)) nextButton(page)->setFocus();
     if (mode == "Review") { refreshReview(); markErase(page, true); }
     if (mode == "Ready" && failed) {
-        for (auto* label : page->findChildren<QLabel*>()) label->setText("Installation failed. Open recovery or use Ctrl+Alt+F2 for diagnostics. Selected disks may be partially written; do not assume the system is ready.");
+        for (auto* label : page->findChildren<QLabel*>())
+            label->setText(label->objectName() == "animaHeading" ? "Installation failed" : "Open recovery, or press Ctrl+Alt+F2 for diagnostics. The selected disks may be partly written, so do not use this computer as installed.");
     }
     emit nextStatusChanged(isNextEnabled());
 }
@@ -88,8 +98,9 @@ void Setup::refreshReview() {
     QFile file("/run/anima-installer-disks.json"); disks = {};
     if (file.open(QIODevice::ReadOnly)) disks = QJsonDocument::fromJson(file.readAll()).array();
     auto* content = installationReview(disks,reviewSelection,gs->value("keyboardLayout").toString());
-    confirmation = new QCheckBox("I authorize erasing these disks.", content);
-    confirmation->setAccessibleName("I authorize erasing every selected disk shown above.");
+    const bool one = reviewSelection.size() == 1;
+    confirmation = new QCheckBox(one ? "I authorize erasing this disk." : "I authorize erasing these disks.", content);
+    confirmation->setAccessibleName(one ? "I authorize erasing the selected disk shown above." : "I authorize erasing every selected disk shown above.");
     confirmation->setEnabled(!reviewSelection.isEmpty()); content->layout()->addWidget(confirmation);
     connect(confirmation, &QCheckBox::toggled, this, [this] { emit nextStatusChanged(isNextEnabled()); });
     review->setWidget(content);

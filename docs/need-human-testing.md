@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
 | HT-392 | An install that runs is a row of its machine group: Waiting, Pulling, Starting or Failed with its log (HSE-025, task H58) | A hub, a machine with Docker and the daemon, and the desktop or web client of a build with task H58 | Open |
@@ -3872,7 +3873,14 @@ Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for 
    "Drives not shown (N)" opens the excluded list; on Review the button "Erase disks and install" is red. On a 768 px
    panel, each page scrolls and no text is cut.
 8. After the install, look at the first lock screen. Expected: "Welcome to anima-node-…", with no line about remote
-   connections. After Add this computer and a lock, it says "Your node keeps working." again.
+   connections. After Add this computer and a lock, it says "This computer keeps working." again.
+9. OS3-R26 polish. On the installer Ready page: Expected: one instruction (shut down, remove the USB drive, turn the
+   computer on) and Shut down is the filled button. With one disk, Storage says "Choose the disk to install Anima OS
+   on.", Review says "I authorize erasing this disk." and the button "Erase disk and install"; the install USB is not
+   listed as an untouched drive.
+10. In the console, look at the footer and Workloads. Expected: Terminal, Turn screen off, Restart and Shut down each
+    have a visible label on a wide screen; Workloads with nothing deployed shows "No workloads yet" and no filters; the
+    phone sign-in page shows the confirm code once, in the large box.
 
 Result: Open.
 
@@ -12201,3 +12209,22 @@ test workers, test applications and a separately approved test zone.
    applications retain their expected state and data.
 
 Result: Open.
+
+### HT-429 — Hosting navigation and Applications in Anima Nightly
+
+Status: Open. Related to H129 of [the Hosting plan](plans/hosted-applications-plan.md).
+
+Use a Nightly build with H129 and a disposable Hub. Browser tests cannot check the
+native window, the desktop sidebar or platform rendering of the Hugging Face icon.
+
+1. Open Hosting from the global sidebar. Collapse the Hosting sidebar and open
+   each destination with the keyboard. The global sidebar stays in place.
+   Expand Hosting. Open Models, then Library and Hugging Face. Each page has
+   its own selection. Back returns to the previous page.
+2. Check light and dark appearances. Narrow the window. The Hugging Face icon
+   shows a face with hands. The selected section, online count, application
+   controls and keyboard focus remain legible.
+3. On a disposable Hub with an unsupported inventory read, expand the single
+   update notice. Check that the details identify only the affected reads.
+   Retry. Other errors remain separate and healthy machines remain usable.
+   Do not deploy an application or modify any route.

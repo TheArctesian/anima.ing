@@ -54,7 +54,8 @@ static QWidget* diskCard(const QJsonObject& disk, const QString& role, QWidget* 
     auto* location = text(model.isEmpty() ? capacity : capacity + " · " + path, card);
     location->setObjectName("animaMuted"); box->addWidget(location);
     const auto serial = disk["serial"].toString().trimmed();
-    auto* identity = text("Serial: " + (serial.isEmpty() ? "Not reported" : serial), card);
+    if (serial.isEmpty()) return card;
+    auto* identity = text("Serial: " + serial, card);
     identity->setObjectName("animaMuted"); box->addWidget(identity);
     return card;
 }
@@ -95,12 +96,18 @@ QWidget* disclosure(const QString& title, QWidget* content, QWidget* parent) {
     });
     return group;
 }
+bool installerMedium(const QJsonObject& disk) {
+    if (disk["label"].toString() == "ANIMA_INSTALL") return true;
+    for (const auto& child : disk["children"].toArray()) if (installerMedium(child.toObject())) return true;
+    return false;
+}
+// The installer media is left out: it is never written and the operator removes it at the end.
 static QWidget* untouched(const QJsonArray& disks, const QVariantList& selected, QWidget* parent) {
     auto* content = new QWidget(parent); auto* list = new QVBoxLayout(content);
     list->setContentsMargins(12,0,0,0); list->setSpacing(8); int count = 0;
     for (const auto& value : disks) {
         const auto disk = value.toObject(); const auto type = disk["type"].toString();
-        if ((type != "disk" && type != "rom") || selected.contains(disk["path"].toString())) continue;
+        if ((type != "disk" && type != "rom") || selected.contains(disk["path"].toString()) || installerMedium(disk)) continue;
         const auto model = disk["model"].toString().trimmed(), path = disk["path"].toString();
         auto* label = text(model.isEmpty() ? path : model + " · " + path, content);
         label->setObjectName("animaMuted"); list->addWidget(label); ++count;
@@ -115,7 +122,7 @@ QWidget* installationReview(const QJsonArray& disks, const QVariantList& selecte
                           "QLabel#animaReviewAction { color:#D8B47B; font-weight:500; }"
                           "QLabel#animaReviewName { font-weight:500; }");
     auto* box = new QVBoxLayout(content); box->setContentsMargins(0,0,0,0); box->setSpacing(12); box->setAlignment(Qt::AlignTop);
-    box->addWidget(text(selected.isEmpty() ? "No installation disk selected. Go back to Storage." : "All data on the selected disks below will be erased.",content));
+    box->addWidget(text(selected.isEmpty() ? "No installation disk selected. Go back to Storage." : selected.size() == 1 ? "All data on the selected disk below will be erased." : "All data on the selected disks below will be erased.",content));
     for (int i = 0; i < selected.size(); ++i) {
         const auto path = selected[i].toString(); QJsonObject disk{{"path",path}};
         for (const auto& value : disks) if (value.toObject()["path"].toString() == path) { disk = value.toObject(); break; }

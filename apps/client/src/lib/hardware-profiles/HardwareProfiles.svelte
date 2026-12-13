@@ -71,6 +71,11 @@
     font-size: var(--text-sm);
   }
 
+  @container (max-width: 40rem) {
+    table { table-layout: fixed; overflow-wrap: anywhere; }
+    table :is(th, td) { padding-inline: var(--space-1); }
+  }
+
   caption {
     position: absolute;
     inline-size: 1px;
