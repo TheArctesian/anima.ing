@@ -9210,5 +9210,11 @@ people can just press one button and get a full export".
 OFR-090 changes. The owner of each hosted hub, free or paid, gets a full export of the hub at any time, at no charge,
 with one button on the account page of the site. This includes a paid hub that sleeps for a failed payment, until
 the delete of day 30. The export stays available for at least 30 days after a contract ends to move. It must work
-before the Terms of the account site go live. OF18 changes with it. How the pool makes the export is open (private
-AC-D84).
+before the Terms of the account site go live. OF18 changes with it.
+
+The same day, first-hand in the same session, the operator decided how the pool makes the export (private AC-D84).
+The question gave (A) the newest daily backup, for paid hubs only; (B) a copy of the whole root of the hub, made at the
+press of the button with the copy command of ROL-054, with the hub stopped while it runs; and (C) the steps of the
+daily backup, run at the press. They answered: "B, copy at the press". Thus the export uses no backup and no backup
+key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
+press. A copy is deleted 7 days after it is made, and a new press makes a new one.
