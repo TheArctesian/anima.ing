@@ -6,6 +6,7 @@ const APPS = graphql(`
   mutation AndroidApplications($key: String!, $action: String!) {
     androidApplications(key: $key, action: $action) {
       active
+      running
       installed
       bundled
       paused

@@ -41,3 +41,12 @@ func TestAndroidResponse(t *testing.T) {
 		}
 	}
 }
+
+func TestConcurrentAndroidResponse(t *testing.T) {
+	body := []byte(`{"active":"valkey","running":["valkey","caddy"],"installed":["valkey","caddy"],"bundled":["valkey","caddy"],"paused":false}`)
+	header := binary.BigEndian.AppendUint32([]byte{0, 200}, uint32(len(body)))
+	state, err := exchangeApp(bytes.NewBuffer(append(header, body...)), "status")
+	if err != nil || len(state.Running) != 2 || state.Running[1] != "caddy" {
+		t.Fatalf("missing concurrent apps: %+v %v", state, err)
+	}
+}

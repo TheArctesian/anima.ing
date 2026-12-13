@@ -14,6 +14,9 @@
   let busy = $state(false);
   let error = $state('');
   const active = $derived(run && !['stopped', 'failed'].includes(run.state) ? run.name : '');
+  const local = $derived(active === 'valkey' || active === 'caddy');
+  const changing = $derived(busy || run?.state === 'starting' || run?.state === 'stopping');
+  const canAdd = $derived(!active || (local && run?.state === 'running' && !!run.running));
   const rows = $derived((catalogue ? run?.bundled : run?.installed) ?? []);
   let revision = 0;
 
@@ -53,12 +56,13 @@
 {#if run && (run.bundled?.length || run.installed?.length)}
   <section aria-label="Android applications">
     <h2>On this Android device</h2>
-    <p>Run one PRoot service at a time. The paired hub can send up to 64 KiB per request on port 47102.</p>
-    {#if active}<p role="status">{active === 'remote' ? 'Remote deployments' : active}{#if run.remoteApp} · {run.remoteApp}{/if} · {run.state} · {run.completed} completed</p>{/if}
+    <p>Valkey and Caddy can run together. The paired hub can send up to 64 KiB per request on port 47102.</p>
+    {#if active}<p role="status">{active === 'remote' ? 'Remote deployments' : local ? 'Local applications' : active}{#if run.running?.length} · {run.running.join(', ')}{/if} · {run.state} · {run.completed} completed</p>{/if}
     {#if active === 'remote'}
-      <FormButton disabled={busy || run.state === 'stopping'} onclick={() => update('stop')}>Stop remote deployments</FormButton>
+      <FormButton disabled={busy || run.state === 'stopping'} onclick={() => update('stop')}>Stop remote deployments and all apps</FormButton>
     {/if}
     {#if run.state === 'failed'}<p role="alert">{run.name} failed. Check device resources and try again.</p>{/if}
+    {#if run.changeFailed}<p role="alert">The last change failed. Check the running apps and device resources.</p>{/if}
     {#if error}<p role="alert">{error}</p>{/if}
     {#each rows as name (name)}
       {@const installed = run.installed?.includes(name)}
@@ -67,11 +71,13 @@
           <strong>{recipes[name].title}</strong>
           <p>{recipes[name].detail}</p>
         </div>
-        {#if active === name}
-          <FormButton disabled={busy || run.state === 'stopping'} onclick={() => update('stop')}>Stop</FormButton>
+        {#if active === 'remote' && run.running?.includes(name)}
+          <span>Running remotely</span>
+        {:else if local && (run.running?.includes(name) ?? active === name)}
+          <FormButton disabled={changing} onclick={() => update(run?.running ? `stop-${name}` : 'stop')}>Stop</FormButton>
         {:else if catalogue && installed}
           <a href={resolve('/hosting')}>Manage in Applications</a>
-        {:else if review === name && !active}
+        {:else if review === name && (installed ? !active : canAdd)}
           <p>{installed ? 'Removal deletes all saved data for this app on this device.' : 'Install the bundled program and start it now. Stopping keeps its data on this device.'}</p>
           <FormButton onclick={() => review = undefined}>Cancel</FormButton>
           <FormButton tone={installed ? 'danger' : 'primary'} disabled={busy}
@@ -80,9 +86,9 @@
           </FormButton>
         {:else}
           {#if installed && run.bundled?.includes(name)}
-            <FormButton disabled={busy || !!active} onclick={() => update(`start-${name}`)}>Start</FormButton>
+            <FormButton disabled={changing || !canAdd} onclick={() => update(`start-${name}`)}>Start</FormButton>
           {/if}
-          <FormButton disabled={busy || !!active} onclick={() => review = name}>{installed ? 'Remove' : 'Review install'}</FormButton>
+          <FormButton disabled={changing || (installed ? !!active : !canAdd)} onclick={() => review = name}>{installed ? 'Remove' : 'Review install'}</FormButton>
         {/if}
       </div>
     {:else}

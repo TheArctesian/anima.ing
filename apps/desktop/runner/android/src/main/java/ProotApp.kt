@@ -28,7 +28,7 @@ internal class ProotApp(context: Context, id: UUID, private val name: String) : 
             File(volume(context, id, name), "installed").isFile
     }
 
-    private val root = File(context.cacheDir, "server")
+    private val root = File(context.cacheDir, "server-$name")
     private val socket = File(root, "s")
     private val volume = volume(context, id, name)
     private val data = File(volume, "data")

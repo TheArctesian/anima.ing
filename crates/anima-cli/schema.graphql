@@ -3946,6 +3946,7 @@ type LinkRelay {
 """The bundled PRoot services reported by a paired Android node (M6-6)."""
 type AndroidAppState {
   active: String!
+  running: [String!]
   installed: [String!]!
   bundled: [String!]!
   paused: Boolean!

@@ -16,43 +16,59 @@ internal val keyPattern = Regex("[a-zA-Z0-9_-]{1,64}")
 
 // One serialized request per private connection. Only the app's own link can submit work.
 internal class Workloads(private val context: Context, private val name: String, file: File, private val id: java.util.UUID) : Closeable {
-    private var app = if (name in ProotApp.recipes) ProotApp(context, id, name) else null
-    var remoteApp = ""
-        private set
+    private val apps = linkedMapOf<String, ProotApp>().apply {
+        if (name in ProotApp.recipes) put(name, ProotApp(context, id, name))
+    }
+    val running get() = apps.keys.toList()
 
-    // Serialized with data requests and local shutdown. Never delete from the hub.
-    private fun manage(action: String, paused: () -> Boolean): Pair<Int, ByteArray?> {
-        val bundled = ProotApp.bundled(context)
-        if (action != "status") {
-            val recipe = action.substringAfter('-')
-            if (recipe !in bundled) return 404 to null
+    // Only the service worker touches processes, including during shutdown.
+    fun change(action: String, paused: () -> Boolean): Int {
+        val recipe = action.substringAfter('-')
+        if (recipe !in ProotApp.bundled(context)) return 404
+        try {
             when (action) {
                 "stop-$recipe" -> {
-                    if (remoteApp != recipe) return 409 to null
-                    app?.close()
-                    app = null
-                    remoteApp = ""
+                    val app = apps[recipe] ?: return 409
+                    app.close()
+                    apps.remove(recipe)
                 }
                 "deploy-$recipe", "start-$recipe" -> {
-                    if (paused()) return 503 to null
+                    if (paused()) return 503
                     val installed = ProotApp.installed(context, id, recipe)
-                    if (app != null || installed != action.startsWith("start-")) return 409 to null
-                    app = ProotApp(context, id, recipe)
-                    remoteApp = recipe
+                    if (recipe in apps || installed != action.startsWith("start-")) return 409
+                    apps[recipe] = ProotApp(context, id, recipe)
                 }
-                else -> return 404 to null
+                else -> return 404
             }
+        } catch (_: Exception) {
+            return 502
         }
+        return 200
+    }
+
+    private fun manage(action: String, paused: () -> Boolean): Pair<Int, ByteArray?> {
+        if (action != "status") {
+            val status = change(action, paused)
+            if (status != 200) return status to null
+        }
+        val bundled = ProotApp.bundled(context)
         val installed = ProotApp.recipes.filter { ProotApp.installed(context, id, it) }
         val result = org.json.JSONObject()
-            .put("active", remoteApp)
+            .put("active", running.firstOrNull().orEmpty())
+            .put("running", org.json.JSONArray(running))
             .put("paused", paused())
             .put("bundled", org.json.JSONArray(bundled))
             .put("installed", org.json.JSONArray(installed))
         return 200 to result.toString().toByteArray()
     }
 
-    fun alive() = app?.alive() != false
+    fun alive(): Boolean {
+        for (recipe in running) {
+            if (apps.getValue(recipe).alive()) continue
+            apps.remove(recipe)?.close()
+        }
+        return name !in ProotApp.recipes || apps.isNotEmpty()
+    }
     private val linux = if (name == "linux") LinuxJobs(context) else null
     private val db = if (name == "store") {
         SQLiteDatabase.openOrCreateDatabase(file, null).apply {
@@ -61,7 +77,7 @@ internal class Workloads(private val context: Context, private val name: String,
     } else null
 
     override fun close() {
-        app?.close()
+        apps.values.forEach { app -> runCatching { app.close() } }
         linux?.close()
         db?.close()
     }
@@ -76,11 +92,20 @@ internal class Workloads(private val context: Context, private val name: String,
         require(keySize <= 64 && length in 0..MAX_BYTES)
         val key = ByteArray(keySize).also(input::readFully).toString(Charsets.US_ASCII)
         val payload = ByteArray(length).also(input::readFully)
-        val active = app
+        val active = when (op) {
+            'R', 'W' -> apps["caddy"]
+            'G', 'P', 'D' -> apps["valkey"]
+            else -> null
+        }
         val (status, result) = when {
             op == 'M' && name == "remote" && length == 0 -> manage(key, paused)
             paused() -> 503 to null
-            active != null -> active.handle(op, key, payload)
+            active != null -> try {
+                active.handle(op, key, payload)
+            } catch (_: Exception) {
+                // A broken upstream must not terminate its healthy sibling.
+                502 to null
+            }
             linux != null && key.isEmpty() -> linux.run(op, payload, paused)
             else -> execute(op, key, payload)
         }

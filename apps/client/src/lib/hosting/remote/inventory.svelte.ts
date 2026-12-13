@@ -1,3 +1,4 @@
+import { runningApps, canStart } from './running';
 import { comparable } from '$lib/hosted/this-computer';
 import type { Machine } from '../api';
 import type { remoteApps } from './api';
@@ -32,11 +33,13 @@ export class AndroidHost {
         return;
       }
       // A lost reply does not mean a failed command. Only repeat the read.
-      const expected = action.startsWith('stop-') ? '' : action.slice('start-'.length);
-      this.status = result?.active === expected ? result : await this.#request('status');
-      if (this.status && this.status.active !== expected) {
-        this.message = expected ? 'Start not confirmed. Check the current service before trying again.'
-          : 'Stop not confirmed. The device still reports a running service.';
+      const recipe = action.slice(action.indexOf('-') + 1);
+      const starting = !action.startsWith('stop-');
+      const confirmed = (state: Status) => state && runningApps(state).includes(recipe) === starting;
+      this.status = confirmed(result) ? result : await this.#request('status');
+      if (this.status && !confirmed(this.status)) {
+        this.message = starting ? 'Start not confirmed. Check the current service before trying again.'
+          : 'Stop not confirmed. The device still reports this service running.';
       }
     } finally {
       this.pending = '';
@@ -51,9 +54,11 @@ export class AndroidHost {
     }
   }
 
+  get canStart() { return canStart(this.status); }
+
   get apps() {
     return (this.status?.installed ?? []).map((id) => ({
-      id, name: id === 'valkey' ? 'Valkey' : id === 'caddy' ? 'Caddy' : id, active: this.status?.active === id,
+      id, name: id === 'valkey' ? 'Valkey' : id === 'caddy' ? 'Caddy' : id, active: runningApps(this.status).includes(id),
     }));
   }
 

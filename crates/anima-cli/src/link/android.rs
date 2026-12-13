@@ -32,7 +32,12 @@ impl AndroidArgs {
             .output
             .data(&answer.android_applications, |apps| {
                 let mut table = Table::record();
-                table.pair("Active", apps.active.clone());
+                table.pair(
+                    "Active",
+                    apps.running
+                        .as_ref()
+                        .map_or_else(|| apps.active.clone(), |names| names.join(", ")),
+                );
                 table.pair("Installed", apps.installed.join(", "));
                 table.pair("Bundled", apps.bundled.join(", "));
                 table.pair("Paused", apps.paused.to_string());

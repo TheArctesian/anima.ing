@@ -19,11 +19,10 @@ pub async fn android_workload(
     let args = match action.as_str() {
         "status" | "stop" => serde_json::json!({"action": action}),
         "store" | "sha256" | "linux" | "remote" | "apps" | "deploy-valkey" | "deploy-caddy"
-        | "start-valkey" | "start-caddy" | "remove-valkey" | "remove-caddy" => {
-            super::metrics::workload_start(&webview, &origin, &action)
-                .await
-                .ok_or("Connect to the enrolled hub before starting a workload.")?
-        }
+        | "start-valkey" | "start-caddy" | "stop-valkey" | "stop-caddy" | "remove-valkey"
+        | "remove-caddy" => super::metrics::workload_start(&webview, &origin, &action)
+            .await
+            .ok_or("Connect to the enrolled hub before starting a workload.")?,
         _ => return Err("Unsupported Android workload"),
     };
     webview

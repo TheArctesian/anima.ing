@@ -8,7 +8,7 @@
   const apps = {
     store: { title: 'SQLite store', detail: 'Use GET, PUT or DELETE at /v1/store/{key} for up to 256 keys. Each value can hold 64 KiB. Stopping keeps the data on this device.' },
     sha256: { title: 'SHA-256 checksums', detail: 'POST up to 64 KiB to /v1/sha256. The service keeps no input data.' },
-    remote: { title: 'Remote deployments', detail: 'Allow this paired hub to install, start and stop bundled applications. Stop ends remote access and the active service. Saved data stays on this device.' },
+    remote: { title: 'Remote deployments', detail: 'Allow this paired hub to install, start and stop bundled applications. Stop ends remote access and all running apps. Saved data stays on this device.' },
     linux: { title: 'Alpine Linux jobs', detail: 'POST data to /v1/linux/gzip, /v1/linux/lines or /v1/linux/sort. Each PRoot job accepts and returns up to 64 KiB.' },
   } as const;
   let run = $state<Run>();
@@ -56,11 +56,11 @@
 
 <SettingRow label="Server workloads" stacked>
   {#snippet hint()}
-    <p class="hint">Run one service on this device. Only the paired hub can reach it on port 47102. Android shows a notification while it runs.</p>
+    <p class="hint">Valkey and Caddy can run together. Only the paired hub can reach it on port 47102. Android shows a notification while it runs.</p>
   {/snippet}
   <span role="status">
     {#if active && run}
-      {active === 'valkey' ? 'Valkey' : active === 'caddy' ? 'Caddy' : apps[active].title}{#if run.remoteApp} · {run.remoteApp}{/if} · {run.state} · {run.completed} completed
+      {active === 'valkey' || active === 'caddy' ? 'Local applications' : apps[active].title}{#if run.running?.length} · {run.running.join(', ')}{/if} · {run.state} · {run.completed} completed
     {:else if run}
       Stopped
     {:else}
@@ -68,7 +68,7 @@
     {/if}
   </span>
   {#if active === 'valkey' || active === 'caddy'}
-    <FormButton disabled={!!pending} onclick={() => command('stop')}>Stop</FormButton>
+    <FormButton disabled={!!pending} onclick={() => command('stop')}>Stop all apps</FormButton>
   {/if}
   {#snippet message()}
     {#if run?.state === 'paused'}<p class="hint">Paused for power, memory or temperature. Work resumes when conditions improve.</p>{/if}
@@ -79,7 +79,7 @@
   <SettingRow label={app.title} stacked>
     {#snippet hint()}<p class="hint">{app.detail}</p>{/snippet}
     {#if name === active}
-      <FormButton busy={pending === 'stop'} onclick={() => command('stop')}>Stop</FormButton>
+      <FormButton busy={pending === 'stop'} onclick={() => command('stop')}>{name === 'remote' ? 'Stop all apps and remote deployments' : 'Stop'}</FormButton>
     {:else}
       <FormButton busy={pending === name} disabled={!run || !!active || !!pending} onclick={() => command(name as keyof typeof apps)}>Start {app.title}</FormButton>
     {/if}

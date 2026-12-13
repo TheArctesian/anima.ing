@@ -86,3 +86,24 @@ it('reports an unconfirmed stop if the runner is still serving the app', async (
   expect(inventory.hosts[0]?.message).toContain('Stop not confirmed');
   expect(command).toHaveBeenLastCalledWith('2', 'status');
 });
+
+it('counts both services and confirms a targeted stop while its sibling stays active', async () => {
+  const both = { ...running, running: ['caddy', 'valkey'] };
+  const command = vi.fn().mockResolvedValueOnce({ ...running, running: ['caddy'] })
+    .mockResolvedValueOnce(both).mockResolvedValueOnce(undefined).mockResolvedValueOnce({ ...running, running: ['caddy'] });
+  const android = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command });
+  const calls = fakeHosting();
+  calls.machines = async () => ({ ok: true, value: [phone] });
+  const hosting = new HostingStore(calls, android);
+  await hosting.load();
+  const host = android.hosts[0];
+  if (!host) throw new Error('Missing Android host');
+  expect(host.canStart).toBe(true);
+  await host.run('start-valkey');
+  expect(host.apps.every((app) => app.active)).toBe(true);
+  expect(figures({ hosting, routes: { status: 'ready', problem: '', routes: [] }, now: NOW }).map((f) => f.value)).toEqual(['1', '2', '0']);
+  await host.run('stop-valkey');
+  expect(host.message).toBe('');
+  expect(host.apps.filter((app) => app.active).map((app) => app.id)).toEqual(['caddy']);
+  expect(command.mock.calls.map((call) => call[1])).toEqual(['status', 'start-valkey', 'stop-valkey', 'status']);
+});

@@ -120,7 +120,7 @@
                 <th scope="row">{app.name}</th>
                 <td>{app.active ? host.status?.paused ? 'Paused' : 'Running' : 'Stopped'}</td>
                 <td>Bundled</td>
-                <td class="action"><FormButton disabled={store.status === 'loading' || host.busy || (!app.active && (!!host.status?.active || host.status?.paused))}
+                <td class="action"><FormButton disabled={store.status === 'loading' || host.busy || (!app.active && !host.canStart)}
                   onclick={() => host.run(`${app.active ? 'stop' : 'start'}-${app.id}`)}>{app.active ? 'Stop' : 'Start'}</FormButton></td>
               </tr>
             {/each}

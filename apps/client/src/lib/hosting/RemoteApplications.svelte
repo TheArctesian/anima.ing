@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { runningApps, canStart } from './remote/running';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { LinkDevice } from '$lib/link/api';
   import type { remoteApps } from './remote/api';
@@ -62,12 +63,12 @@
   <div role="status">
     {#if busy}Waiting for the hub…{:else if message}{message}
     {:else if status}
-      {status.active || 'No service running'}{status.paused ? ' · Paused for device resources' : ''}
+      {runningApps(status).join(', ') || 'No service running'}{status.paused ? ' · Paused for device resources' : ''}
     {/if}
   </div>
   {#if status && selected}
     {#each rows as name (name)}
-      {@const active = status.active === name}
+      {@const active = runningApps(status).includes(name)}
       {@const installed = status.installed.includes(name)}
       {@const title = name === 'valkey' ? 'Valkey' : 'Caddy'}
       {@const action = active ? 'stop' : installed ? 'start' : 'deploy'}
@@ -77,9 +78,9 @@
         {#if review === name}
           <span>Install and start {title} on {selected.name} ({selected.fingerprint})? Data stays on the device after stopping.</span>
           <FormButton onclick={() => review = ''}>Cancel</FormButton>
-          <FormButton tone="primary" disabled={busy} onclick={() => run(`deploy-${name}`)}>Install and start</FormButton>
+          <FormButton tone="primary" disabled={busy || !canStart(status)} onclick={() => run(`deploy-${name}`)}>Install and start</FormButton>
         {:else}
-          <FormButton disabled={busy || (!active && (!!status.active || status.paused))}
+          <FormButton disabled={busy || (!active && !canStart(status))}
             onclick={() => { if (action === 'deploy') review = name; else void run(`${action}-${name}`); }}>
             {active ? 'Stop' : installed ? 'Start' : 'Review install'}
           </FormButton>

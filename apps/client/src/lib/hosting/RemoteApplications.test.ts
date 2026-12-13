@@ -7,10 +7,10 @@ it.each([true, false])('targets only the selected paired key (catalogue %s)', as
   const devices = ['first', 'second'].map((key) => ({
     key, name: 'Galaxy', fingerprint: key, address: 'fd00::1', path: 'DIRECT' as const, relay: null, expiresAt: null, streams: 0,
   }));
-  const state = { active: '', installed: catalogue ? [] : ['caddy'], bundled: ['caddy'], paused: false };
+  const state = { active: 'valkey', running: ['valkey'], installed: catalogue ? ['valkey'] : ['valkey', 'caddy'], bundled: ['valkey', 'caddy'], paused: false };
   const api = {
     devices: async () => ({ ok: true as const, value: devices }),
-    command: vi.fn().mockResolvedValueOnce(state).mockResolvedValueOnce({ ...state, active: 'caddy', installed: ['caddy'] }).mockResolvedValueOnce(undefined),
+    command: vi.fn().mockResolvedValueOnce(state).mockResolvedValueOnce({ ...state, running: ['valkey', 'caddy'], installed: ['valkey', 'caddy'] }).mockResolvedValueOnce(undefined),
   };
   const target = document.createElement('div');
   document.body.append(target);
@@ -40,8 +40,10 @@ it.each([true, false])('targets only the selected paired key (catalogue %s)', as
       click('Install and start');
     } else click('Start');
     expect(api.command).toHaveBeenLastCalledWith('second', catalogue ? 'deploy-caddy' : 'start-caddy');
-    await vi.waitFor(() => expect(target.textContent).toContain('Stop'));
-    click('Stop');
+    await vi.waitFor(() => expect(target.textContent).toContain('valkey, caddy'));
+    const stops = [...target.querySelectorAll('button')].filter((button) => button.textContent?.trim() === 'Stop');
+    expect(stops).toHaveLength(2);
+    stops[1]?.click();
     await vi.waitFor(() => expect(target.textContent).toContain('No confirmed result'));
     expect(api.command).toHaveBeenLastCalledWith('second', 'stop-caddy');
   } finally {

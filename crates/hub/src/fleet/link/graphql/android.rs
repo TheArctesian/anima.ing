@@ -12,6 +12,7 @@ const UNAUDITED: &str =
 #[derive(Deserialize, SimpleObject)]
 pub struct AndroidAppState {
     active: String,
+    running: Option<Vec<String>>,
     installed: Vec<String>,
     bundled: Vec<String>,
     paused: bool,

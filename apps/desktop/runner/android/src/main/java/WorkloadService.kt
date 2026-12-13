@@ -16,11 +16,12 @@ import app.tauri.plugin.JSObject
 import java.io.File
 import java.util.concurrent.Executors
 
-internal data class Run(val state: String, val name: String = "", val completed: Int = 0, val remoteApp: String = "") {
+internal data class Run(val state: String, val name: String = "", val completed: Int = 0, val running: List<String> = emptyList(), val changeFailed: Boolean = false) {
     fun json(context: Context) = JSObject().also {
         it.put("linuxAvailable", LinuxJobs.available(context))
         it.put("remoteAvailable", ProotApp.bundled(context).isNotEmpty())
-        it.put("remoteApp", remoteApp)
+        it.put("running", org.json.JSONArray(running))
+        it.put("changeFailed", changeFailed)
         it.put("state", state)
         it.put("name", name)
         it.put("completed", completed)
@@ -35,14 +36,29 @@ class WorkloadService : Service() {
         @Volatile internal var current = Run("stopped")
             private set
 
+        private var owner = ""
+        private var pending: String? = null
+
         @Synchronized internal fun command(context: Context, args: WorkloadArgs): Run {
             val intent = Intent(context, WorkloadService::class.java)
             val action = args.action
             val name = action.substringAfter('-')
             if (name in ProotApp.recipes) {
                 val id = java.util.UUID.fromString(args.device)
-                check(current.state in setOf("stopped", "failed"))
                 val installed = ProotApp.installed(context, id, name)
+                if (current.state !in setOf("stopped", "failed")) {
+                    check(current.name in ProotApp.recipes && owner == args.device)
+                    check(current.state in setOf("running", "paused") && pending == null)
+                    if (action == "stop-$name") {
+                        check(name in current.running)
+                    } else {
+                        check(current.state == "running" && name !in current.running)
+                        check(action == (if (installed) "start-$name" else "deploy-$name"))
+                    }
+                    pending = action
+                    current = current.copy(state = if (action.startsWith("stop-")) "stopping" else "starting", changeFailed = false)
+                    return current
+                }
                 if (action == "remove-$name") {
                     check(installed && ProotApp.volume(context, id, name).deleteRecursively())
                     return current
@@ -65,6 +81,8 @@ class WorkloadService : Service() {
                         .putExtra("device", args.device).putExtra("expires", args.expires)
                     if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(start)
                     else context.startService(start)
+                    owner = args.device
+                    pending = null
                     current = Run("starting", name)
                     return current
                 }
@@ -130,8 +148,7 @@ class WorkloadService : Service() {
         return NotificationCompat.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("Anima server").setContentText(when (name) {
                 "remote" -> "Remote deployments enabled"
-                "valkey" -> "Valkey"
-                "caddy" -> "Caddy"
+                "valkey", "caddy" -> "Local applications"
                 "store" -> "SQLite store"
                 "linux" -> "Alpine Linux jobs"
                 else -> "SHA-256 checksums"
@@ -165,10 +182,23 @@ class WorkloadService : Service() {
             events = OsConstants.POLLIN.toShort()
         }
         var completed = 0
+        var changeFailed = false
         while (!stopping && System.currentTimeMillis() < expires) {
+            val action = synchronized(Companion) { pending }
+            if (action != null) {
+                changeFailed = workload.change(action) {
+                    stopping || System.currentTimeMillis() >= expires || constrained()
+                } != 200
+                if (workload.running.isEmpty() && !changeFailed) return
+            }
             check(workload.alive())
             val paused = constrained()
-            publish(Run(if (paused) "paused" else "running", name, completed, workload.remoteApp))
+            val running = workload.running
+            val title = if (name in ProotApp.recipes) running.first() else name
+            synchronized(Companion) {
+                if (action != null) pending = null
+                if (pending == null) publish(Run(if (paused) "paused" else "running", title, completed, running, changeFailed))
+            }
             if (Os.poll(arrayOf(poll), 1000) == 0 || stopping) continue
             listener.accept().use { client ->
                 try {

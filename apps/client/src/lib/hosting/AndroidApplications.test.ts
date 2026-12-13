@@ -36,3 +36,25 @@ it.each([true, false])('M6-5 reviews local deployment or removal (catalogue %s)'
     target.remove();
   }
 });
+
+it('starts a sibling locally and stops only the selected recipe', async () => {
+  const origin = 'https://hub.example';
+  const one = { state: 'running', name: 'valkey', running: ['valkey'], installed: ['valkey', 'caddy'], bundled: ['valkey', 'caddy'] };
+  shell.invoke.mockReset().mockResolvedValueOnce(one).mockResolvedValueOnce({})
+    .mockResolvedValueOnce({ ...one, running: ['valkey', 'caddy'] }).mockResolvedValueOnce({}).mockResolvedValueOnce(one);
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(AndroidApplications, { target, props: { origin } });
+  const buttons = (label: string) => [...target.querySelectorAll('button')].filter((button) => button.textContent?.trim() === label);
+  try {
+    await vi.waitFor(() => expect(buttons('Start')[0]?.disabled).toBe(false));
+    buttons('Start')[0]?.click();
+    await vi.waitFor(() => expect(buttons('Stop')).toHaveLength(2));
+    buttons('Stop')[1]?.click();
+    await vi.waitFor(() => expect(buttons('Stop')).toHaveLength(1));
+    expect(shell.invoke.mock.calls.map((call) => call[1].action)).toEqual(['apps', 'start-caddy', 'apps', 'stop-caddy', 'apps']);
+  } finally {
+    await unmount(app);
+    target.remove();
+  }
+});

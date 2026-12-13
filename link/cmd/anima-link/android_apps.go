@@ -32,6 +32,7 @@ type appCommand struct {
 }
 
 type appState struct {
+	Running   []string `json:"running"`
 	Active    string   `json:"active"`
 	Installed []string `json:"installed"`
 	Bundled   []string `json:"bundled"`

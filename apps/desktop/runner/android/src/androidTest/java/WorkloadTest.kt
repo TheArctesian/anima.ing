@@ -100,7 +100,7 @@ class WorkloadTest {
             command("deploy-$name")
             await("running")
             check(ProotApp.installed(context, UUID.fromString(id), name))
-            check(runCatching { command("deploy-" + ProotApp.recipes.first { it != name }) }.isFailure)
+            check(runCatching { command("start-$name") }.isFailure)
             check(!ProotApp.installed(context, UUID.randomUUID(), name))
             check(runCatching { command("remove-$name") }.isFailure)
             request('H', "", expected = 404)
@@ -141,9 +141,21 @@ class WorkloadTest {
         request('M', "deploy-valkey", byteArrayOf(0), 404)
         val state = request('M', "deploy-valkey", expected = 200)
         check(org.json.JSONObject(state.decodeToString()).getString("active") == "valkey")
-        request('M', "deploy-caddy", expected = 409)
         request('M', "stop-caddy", expected = 409)
+        val both = request('M', "deploy-caddy", expected = 200)
+        check(org.json.JSONObject(both.decodeToString()).getJSONArray("running").join(",") == "\"valkey\",\"caddy\"")
+        request('M', "start-caddy", expected = 409)
         request('P', "saved", byteArrayOf(42))
+        request('W', "", byteArrayOf(7))
+        request('M', "stop-valkey", expected = 200)
+        request('G', "saved", expected = 404)
+        check(request('R', "", expected = 200).single() == 7.toByte())
+        request('M', "start-valkey", expected = 200)
+        request('M', "stop-caddy", expected = 200)
+        request('R', "", expected = 404)
+        check(request('G', "saved", expected = 200).single() == 42.toByte())
+        request('M', "start-caddy", expected = 200)
+        check(request('R', "", expected = 200).single() == 7.toByte())
         command("stop")
         await("stopped")
         command("remote")
@@ -155,6 +167,73 @@ class WorkloadTest {
         command("stop")
         await("stopped")
         command("remove-valkey")
+        command("remove-caddy")
+    }
+
+    @Test fun failedSecondDeployPreservesFirst() {
+        if (ProotApp.bundled(context).isEmpty()) return
+        command("remote")
+        await("running")
+        request('M', "deploy-valkey", expected = 200)
+        request('P', "saved", byteArrayOf(12))
+        val blocked = ProotApp.volume(context, UUID.fromString(id), "caddy")
+        check(blocked.createNewFile())
+        try {
+            request('M', "deploy-caddy", expected = 502)
+            check(request('G', "saved", expected = 200).single() == 12.toByte())
+        } finally {
+            check(blocked.delete())
+        }
+        request('M', "deploy-caddy", expected = 200)
+        command("stop")
+        await("stopped")
+        command("remove-valkey")
+        command("remove-caddy")
+    }
+
+    @Test fun concurrentLocalApps() {
+        if (ProotApp.bundled(context).isEmpty()) return
+        command("deploy-caddy")
+        await("running")
+        val other = WorkloadArgs().apply {
+            device = UUID.randomUUID().toString()
+            action = "deploy-valkey"
+        }
+        check(runCatching { WorkloadService.command(context, other) }.isFailure)
+        request('M', "deploy-valkey", expected = 404)
+        command("deploy-valkey")
+        await("running")
+        check(WorkloadService.current.running == listOf("caddy", "valkey"))
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
+        try {
+            val requests = listOf(
+                pool.submit {
+                    repeat(50) {
+                        val value = "store-$it".toByteArray()
+                        request('P', "key", value)
+                        check(request('G', "key", expected = 200).contentEquals(value))
+                    }
+                },
+                pool.submit {
+                    repeat(50) {
+                        val value = "site-$it".toByteArray()
+                        request('W', "", value)
+                        check(request('R', "", expected = 200).contentEquals(value))
+                    }
+                }
+            )
+            requests.forEach { it.get(60, java.util.concurrent.TimeUnit.SECONDS) }
+        } finally {
+            pool.shutdownNow()
+        }
+        command("stop-caddy")
+        await("running")
+        check(WorkloadService.current.running == listOf("valkey"))
+        check(request('G', "key", expected = 200).decodeToString() == "store-49")
+        command("stop-valkey")
+        await("stopped")
+        command("remove-valkey")
+        command("remove-caddy")
     }
 
     @Test fun alpineJobs() {

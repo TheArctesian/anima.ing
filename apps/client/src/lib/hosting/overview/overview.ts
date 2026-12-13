@@ -73,7 +73,7 @@ export function figures(reads: Reads): readonly Figure[] {
   // Permission to manage workloads is independent of the hub's device health.
   const available = phones.filter((host) => host.machine.state === 'UP').length;
   const mobile = phones.flatMap((host) => host.apps);
-  const active = phones.filter((host) => host.status?.active && !host.status.paused).length;
+  const active = phones.reduce((count, host) => count + (host.status?.paused ? 0 : host.apps.filter((app) => app.active).length), 0);
   const down = places.filter((place) => place.state !== 'UP').length;
   const machines = hosting.status === 'ready' && !hosting.android?.reading ? counted(MACHINES, places.length - down + available, places.length + phones.length, down + phones.length - available) : pending(MACHINES, hosting.status);
   const read = hosting.status === 'ready' && !hosting.android?.reading && places.every((place) => place.status !== 'loading');
