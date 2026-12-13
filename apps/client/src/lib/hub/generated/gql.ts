@@ -93,9 +93,11 @@ type Documents = {
     "\n  mutation SetCheckPaused($id: ID!, $paused: Boolean!) {\n    setCheckPaused(id: $id, paused: $paused) {\n      ...CheckFields\n    }\n  }\n": typeof types.SetCheckPausedDocument,
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": typeof types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": typeof types.SetCheckNotificationsDocument,
-    "\n  fragment CodeBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { anyDevice deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { anyDevice deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": typeof types.CodeBotFieldsFragmentDoc,
+    "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": typeof types.CodeFixedBotFieldsFragmentDoc,
+    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": typeof types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": typeof types.CodeBotTriggerFieldsFragmentDoc,
     "\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeBotsDocument,
+    "\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": typeof types.CodeFixedBotsDocument,
     "\n  query CodeBotTriggers($bot: ID!) {\n    botTriggers(bot: $bot, first: 100) { nodes { ...CodeBotTriggerFields } }\n  }\n": typeof types.CodeBotTriggersDocument,
     "\n  query CodeHubRunner {\n    hubRunner { state version slots activeRuns programs { program version installed } memoryMib processors seenAt egress }\n  }\n": typeof types.CodeHubRunnerDocument,
     "\n  query CodeHubSignIns {\n    hubAgentSignIns { program deviceId copiedAt }\n  }\n": typeof types.CodeHubSignInsDocument,
@@ -104,13 +106,20 @@ type Documents = {
     "\n  query CodeBotImportPreview($input: BotImportInput!) {\n    botImportPreview(input: $input) {\n      drafts { origin name program instructions schedule { time days everyHours timeZone } events leftOut }\n      skipped { origin reason }\n    }\n  }\n": typeof types.CodeBotImportPreviewDocument,
     "query CodeBotExport($id: ID!) { botExport(id: $id) }": typeof types.CodeBotExportDocument,
     "mutation CodeBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeBotFields } }": typeof types.CodeBotMakeDocument,
+    "mutation CodeFixedBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeFixedBotFields } }": typeof types.CodeFixedBotMakeDocument,
     "\n  mutation CodeBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeBotFields } }\n": typeof types.CodeBotChangeDocument,
+    "\n  mutation CodeFixedBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeFixedBotFields } }\n": typeof types.CodeFixedBotChangeDocument,
     "\n  mutation CodeBotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) { confirmBotTerms(id: $id, revision: $revision, hubLoad: $hubLoad) { ...CodeBotFields } }\n": typeof types.CodeBotConfirmDocument,
+    "\n  mutation CodeFixedBotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) { confirmBotTerms(id: $id, revision: $revision, hubLoad: $hubLoad) { ...CodeFixedBotFields } }\n": typeof types.CodeFixedBotConfirmDocument,
     "mutation CodeBotPause($id: ID!) { pauseBot(id: $id) { ...CodeBotFields } }": typeof types.CodeBotPauseDocument,
+    "mutation CodeFixedBotPause($id: ID!) { pauseBot(id: $id) { ...CodeFixedBotFields } }": typeof types.CodeFixedBotPauseDocument,
     "mutation CodeBotResume($id: ID!) { resumeBot(id: $id) { ...CodeBotFields } }": typeof types.CodeBotResumeDocument,
+    "mutation CodeFixedBotResume($id: ID!) { resumeBot(id: $id) { ...CodeFixedBotFields } }": typeof types.CodeFixedBotResumeDocument,
     "mutation CodeBotStop($id: ID!) { stopBot(id: $id) { ...CodeBotFields } }": typeof types.CodeBotStopDocument,
+    "mutation CodeFixedBotStop($id: ID!) { stopBot(id: $id) { ...CodeFixedBotFields } }": typeof types.CodeFixedBotStopDocument,
     "mutation CodeBotDelete($id: ID!, $confirm: String!) { deleteBot(id: $id, confirm: $confirm) }": typeof types.CodeBotDeleteDocument,
     "\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n": typeof types.CodeBotAskersDocument,
+    "\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n": typeof types.CodeFixedBotAskersDocument,
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": typeof types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": typeof types.CodeHubSignInRemoveDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": typeof types.CodeLimitsDocument,
@@ -478,9 +487,11 @@ const documents: Documents = {
     "\n  mutation SetCheckPaused($id: ID!, $paused: Boolean!) {\n    setCheckPaused(id: $id, paused: $paused) {\n      ...CheckFields\n    }\n  }\n": types.SetCheckPausedDocument,
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": types.SetCheckNotificationsDocument,
-    "\n  fragment CodeBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { anyDevice deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { anyDevice deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": types.CodeBotFieldsFragmentDoc,
+    "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": types.CodeFixedBotFieldsFragmentDoc,
+    "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": types.CodeBotTriggerFieldsFragmentDoc,
     "\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeBotsDocument,
+    "\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n": types.CodeFixedBotsDocument,
     "\n  query CodeBotTriggers($bot: ID!) {\n    botTriggers(bot: $bot, first: 100) { nodes { ...CodeBotTriggerFields } }\n  }\n": types.CodeBotTriggersDocument,
     "\n  query CodeHubRunner {\n    hubRunner { state version slots activeRuns programs { program version installed } memoryMib processors seenAt egress }\n  }\n": types.CodeHubRunnerDocument,
     "\n  query CodeHubSignIns {\n    hubAgentSignIns { program deviceId copiedAt }\n  }\n": types.CodeHubSignInsDocument,
@@ -489,13 +500,20 @@ const documents: Documents = {
     "\n  query CodeBotImportPreview($input: BotImportInput!) {\n    botImportPreview(input: $input) {\n      drafts { origin name program instructions schedule { time days everyHours timeZone } events leftOut }\n      skipped { origin reason }\n    }\n  }\n": types.CodeBotImportPreviewDocument,
     "query CodeBotExport($id: ID!) { botExport(id: $id) }": types.CodeBotExportDocument,
     "mutation CodeBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeBotFields } }": types.CodeBotMakeDocument,
+    "mutation CodeFixedBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeFixedBotFields } }": types.CodeFixedBotMakeDocument,
     "\n  mutation CodeBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeBotFields } }\n": types.CodeBotChangeDocument,
+    "\n  mutation CodeFixedBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeFixedBotFields } }\n": types.CodeFixedBotChangeDocument,
     "\n  mutation CodeBotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) { confirmBotTerms(id: $id, revision: $revision, hubLoad: $hubLoad) { ...CodeBotFields } }\n": types.CodeBotConfirmDocument,
+    "\n  mutation CodeFixedBotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) { confirmBotTerms(id: $id, revision: $revision, hubLoad: $hubLoad) { ...CodeFixedBotFields } }\n": types.CodeFixedBotConfirmDocument,
     "mutation CodeBotPause($id: ID!) { pauseBot(id: $id) { ...CodeBotFields } }": types.CodeBotPauseDocument,
+    "mutation CodeFixedBotPause($id: ID!) { pauseBot(id: $id) { ...CodeFixedBotFields } }": types.CodeFixedBotPauseDocument,
     "mutation CodeBotResume($id: ID!) { resumeBot(id: $id) { ...CodeBotFields } }": types.CodeBotResumeDocument,
+    "mutation CodeFixedBotResume($id: ID!) { resumeBot(id: $id) { ...CodeFixedBotFields } }": types.CodeFixedBotResumeDocument,
     "mutation CodeBotStop($id: ID!) { stopBot(id: $id) { ...CodeBotFields } }": types.CodeBotStopDocument,
+    "mutation CodeFixedBotStop($id: ID!) { stopBot(id: $id) { ...CodeFixedBotFields } }": types.CodeFixedBotStopDocument,
     "mutation CodeBotDelete($id: ID!, $confirm: String!) { deleteBot(id: $id, confirm: $confirm) }": types.CodeBotDeleteDocument,
     "\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n": types.CodeBotAskersDocument,
+    "\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n": types.CodeFixedBotAskersDocument,
     "\n  mutation CodeHubSignInCopy($program: AgentThreadLaunchProgram!, $device: ID!) { copyAgentSignInToHub(program: $program, device: $device) { program deviceId copiedAt } }\n": types.CodeHubSignInCopyDocument,
     "mutation CodeHubSignInRemove($program: AgentThreadLaunchProgram!) { removeHubAgentSignIn(program: $program) }": types.CodeHubSignInRemoveDocument,
     "\n  query CodeLimits {\n    agentUsage(by: []) {\n      accounts {\n        key\n        shortKey\n        source\n        profile\n        plan\n        reportedAt\n        devices {\n          id\n          name\n        }\n        limits {\n          window\n          usedPercent\n          resetsAt\n          reached\n        }\n      }\n    }\n  }\n": types.CodeLimitsDocument,
@@ -1117,7 +1135,11 @@ export function graphql(source: "\n  mutation SetCheckNotifications($checkId: ID
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment CodeBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { anyDevice deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { anyDevice deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n"): (typeof documents)["\n  fragment CodeBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { anyDevice deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { anyDevice deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n"];
+export function graphql(source: "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n"): (typeof documents)["\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"): (typeof documents)["\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1126,6 +1148,10 @@ export function graphql(source: "\n  fragment CodeBotTriggerFields on BotTrigger
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n"): (typeof documents)["\n  query CodeBots {\n    bots { ...CodeBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n"): (typeof documents)["\n  query CodeFixedBots {\n    bots { ...CodeFixedBotFields }\n    devices(first: 200) { edges { node { id name } } }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1161,7 +1187,15 @@ export function graphql(source: "mutation CodeBotMake($input: BotInput!) { makeB
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "mutation CodeFixedBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeFixedBotFields } }"): (typeof documents)["mutation CodeFixedBotMake($input: BotInput!) { makeBot(input: $input) { ...CodeFixedBotFields } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation CodeBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeBotFields } }\n"): (typeof documents)["\n  mutation CodeBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeBotFields } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeFixedBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeFixedBotFields } }\n"): (typeof documents)["\n  mutation CodeFixedBotChange($id: ID!, $revision: Int!, $input: BotInput!) { changeBot(id: $id, revision: $revision, input: $input) { ...CodeFixedBotFields } }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1169,7 +1203,15 @@ export function graphql(source: "\n  mutation CodeBotConfirm($id: ID!, $revision
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  mutation CodeFixedBotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) { confirmBotTerms(id: $id, revision: $revision, hubLoad: $hubLoad) { ...CodeFixedBotFields } }\n"): (typeof documents)["\n  mutation CodeFixedBotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) { confirmBotTerms(id: $id, revision: $revision, hubLoad: $hubLoad) { ...CodeFixedBotFields } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "mutation CodeBotPause($id: ID!) { pauseBot(id: $id) { ...CodeBotFields } }"): (typeof documents)["mutation CodeBotPause($id: ID!) { pauseBot(id: $id) { ...CodeBotFields } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeFixedBotPause($id: ID!) { pauseBot(id: $id) { ...CodeFixedBotFields } }"): (typeof documents)["mutation CodeFixedBotPause($id: ID!) { pauseBot(id: $id) { ...CodeFixedBotFields } }"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1177,7 +1219,15 @@ export function graphql(source: "mutation CodeBotResume($id: ID!) { resumeBot(id
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "mutation CodeFixedBotResume($id: ID!) { resumeBot(id: $id) { ...CodeFixedBotFields } }"): (typeof documents)["mutation CodeFixedBotResume($id: ID!) { resumeBot(id: $id) { ...CodeFixedBotFields } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "mutation CodeBotStop($id: ID!) { stopBot(id: $id) { ...CodeBotFields } }"): (typeof documents)["mutation CodeBotStop($id: ID!) { stopBot(id: $id) { ...CodeBotFields } }"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "mutation CodeFixedBotStop($id: ID!) { stopBot(id: $id) { ...CodeFixedBotFields } }"): (typeof documents)["mutation CodeFixedBotStop($id: ID!) { stopBot(id: $id) { ...CodeFixedBotFields } }"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1186,6 +1236,10 @@ export function graphql(source: "mutation CodeBotDelete($id: ID!, $confirm: Stri
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n"): (typeof documents)["\n  mutation CodeBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeBotFields } }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n"): (typeof documents)["\n  mutation CodeFixedBotAskers($id: ID!, $revision: Int!, $accounts: [ID!]!) { setBotAskers(id: $id, revision: $revision, accounts: $accounts) { ...CodeFixedBotFields } }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

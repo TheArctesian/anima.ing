@@ -153,7 +153,7 @@ export function formPlaces(choices: BotChoices | null, hubReady: boolean | null,
   const targets = choices?.agentThreadStartTargets ?? [];
   const offered = fullName === undefined ? null : new Set(nodesFor(targets, program, fullName));
   return {
-    entries: placeEntries(devices, { hubReady, offered }),
+    entries: placeEntries(devices, { hubReady, offered }).filter((entry) => entry.id !== ANY_DEVICE || choices?.supportsAnyDevice !== false),
     folders: (device) => foldersFor(targets, device, program, fullName).map((path) => ({ path })),
   };
 }
