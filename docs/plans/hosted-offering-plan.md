@@ -83,8 +83,19 @@ Read at: anima `origin/dev` `1c8b55381`; the pool service `anima-cloud` `main` `
 | S3-compatible storage | Nothing | All of it | This plan |
 | Hosted AI | Nothing. Until R-676 (OD-OFR3), [ai-direction.md](../proposals/ai-direction.md) said that Anima does not sell tokens. | All of it | This plan |
 | Hosted applications | Stage 2 parts on `dev`: Storage and Machines screens, the Catalogue as a list, the overview, the managed Compose apply. On branches for the train: `hosted/h60-catalogue-install`, `hosted/h6-remove`, `hosted/h32-applications-install` (part 2), `hosted/h33-bundle-applications`. | Stage 3, the parts that Coolify and Dokploy have | [hosted-applications-plan.md](../plans/hosted-applications-plan.md), [hosted-applications-stage-2.md](../proposals/hosted-applications-stage-2.md) |
-| Cloud machines | Nothing | All of it (Draft; OD-CVM1 open) | [cloud-machines.md](../proposals/cloud-machines.md) |
+| Cloud machines | No rented workload capacity verified | R-614 covers the customer's own provider account (CVM-025 to CVM-028). R-676 covers metered limits (CVM-029). Both are approvals only. Anima-supplied capacity (CVM-015) still needs approval. Fixed mode remains open. See the [Hosting roadmap](hosted-applications-plan.md#hosting-platform-roadmap). | [cloud-machines.md](../proposals/cloud-machines.md) |
 | The marketing site | The home page with Sign up and Install | A pricing page (SITE-012, OD-22), legal pages, an Enterprise contact form, the waitlist toggle | Design specification Section 3.12; `anima-site` |
+
+### Workload eligibility review (2026-12-13)
+
+The [Hosting comparison](hosted-applications-plan.md#phase-1-acceptance) reuses OFR-042 and
+OFR-043. Keep hosted Hub entitlement, an existing customer-paid machine and a new metered build
+distinct. A Hub subscription cannot establish spare compute or grant spending authority. Show the
+payer, time limit, region, allowed transfers, maximum customer charge and possible retained resources
+before approval. A stopped machine can still cost money. Verify release and reconcile usage against
+one account total. Keep the existing account rules for grace and automatic billing. The disposable
+pilot model reserves neither grace nor automatic increases. No pilot, paid overflow or change to
+account settings is approved by this review.
 
 ## 4. The plans and their resources
 
