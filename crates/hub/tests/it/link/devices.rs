@@ -67,7 +67,7 @@ async fn lnk_004_a_key_the_link_does_not_list_is_not_found_and_nothing_is_sent(p
     assert_eq!(written(&pool).await, before);
 }
 
-const APPS: &str = "mutation($key: String!, $action: String!) { androidApplications(key: $key, action: $action) { active running installed bundled paused } }";
+const APPS: &str = "mutation($key: String!, $action: String!) { androidApplications(key: $key, action: $action) { active running alpineEnabled installed bundled paused } }";
 
 #[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
 async fn m6_remote_commands_check_permissions_and_audit_without_keys(pool: PgPool) {
@@ -92,6 +92,7 @@ async fn m6_remote_commands_check_permissions_and_audit_without_keys(pool: PgPoo
     assert_eq!(code(&invalid), "VALIDATION");
     assert_eq!(link.changes(), [] as [serde_json::Value; 0]);
     let state = data(&hub, &token, APPS, deploy.clone()).await;
+    assert!(state["androidApplications"]["alpineEnabled"].is_null());
     assert_eq!(state["androidApplications"]["active"], "valkey");
     assert_eq!(
         state["androidApplications"]["running"],
@@ -103,5 +104,30 @@ async fn m6_remote_commands_check_permissions_and_audit_without_keys(pool: PgPoo
     );
     let stored = written(&pool).await;
     assert!(stored.contains("deploy-caddy"));
+    assert!(!stored.contains(KEY));
+}
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn m6_alpine_requires_operator_and_audits_both_changes(pool: PgPool) {
+    let link = FakeLink::start(|request| match request["verb"].as_str() {
+        Some("android.apps") => ok(&json!({
+            "active":"caddy", "running":["caddy"], "installed":["caddy"], "bundled":["caddy"],
+            "paused":false, "alpineEnabled":request["args"]["action"] == "start-alpine"
+        })),
+        _ => one_device(),
+    });
+    let (hub, token) = hub_over(&pool, &link).await;
+    let read = api_key(&hub, &token, "READ").await;
+    for (action, enabled) in [("start-alpine", true), ("stop-alpine", false)] {
+        let args = json!({"key":KEY,"action":action});
+        let denied = hub.post(Some(&read), APPS, args.clone()).await;
+        assert_eq!(code(&denied), "FORBIDDEN");
+        let result = data(&hub, &token, APPS, args).await;
+        assert_eq!(result["androidApplications"]["alpineEnabled"], enabled);
+        assert_eq!(result["androidApplications"]["running"], json!(["caddy"]));
+    }
+    assert_eq!(link.changes().len(), 2);
+    let stored = written(&pool).await;
+    assert!(stored.contains("start-alpine") && stored.contains("stop-alpine"));
     assert!(!stored.contains(KEY));
 }

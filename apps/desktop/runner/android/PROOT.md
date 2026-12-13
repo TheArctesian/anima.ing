@@ -51,7 +51,7 @@ The Android service accepts up to six simultaneous connections across control an
 
 Reads can overlap. Writes lock only the target service, protecting the key limit, Valkey saves and Caddy file replacement. Deployment commands run one at a time. A stop waits for the target's in-flight operations before closing it. Session shutdown interrupts unfinished client transfers and drains handlers before releasing the database or processes.
 
-To run all three together, choose Settings → Runner capabilities → Start Alpine Linux jobs on the phone. Start Valkey and Caddy locally or enable Remote deployments and deploy them from the hub. You can also enable Alpine after the servers start. The phone controls this permission separately. Remote deployment commands cannot enable or disable Alpine.
+To run all three together, choose Settings → Runner capabilities → Start Alpine Linux jobs on the phone. Start Valkey and Caddy locally or enable Remote deployments and deploy them from the hub. You can also enable Alpine after the servers start. With Remote deployments enabled, the paired hub operator can also start or stop Alpine jobs. Starting remote control alone leaves the current Alpine state unchanged.
 
 All three share the six connection slots, enrollment lifetime and power limits. Use Stop Alpine jobs to withdraw just the job routes and remove their temporary files. Stopping an individual server leaves the other workloads active. The notification stops the entire session. SQLite and SHA-256 still use separate, exclusive modes. SQLite shares the store route with Valkey. The link accepts fixed operations only. Power and thermal pauses block requests while the servers stay resident. PRoot sees its own memory map for the ARM64 Valkey safety check. These recipes do not accept arbitrary Compose input, public routes or boot persistence.
 
@@ -59,7 +59,7 @@ Use the instrumentation argument `servers=required` to require both recipes in t
 
 ## Remote deployments (M6-6)
 
-Use the same optional build on the phone, with both server assets. Update the hub, its link helper and the client together. Enroll the phone on that hub and choose Settings → Runner capabilities → Start Remote deployments. This foreground mode is separate from local control and requires a fresh acknowledgment from the enrolled hub. The Android notification's Stop action ends remote control and stops all running services. To delete data, stop remote control and remove the installation locally.
+Use the optional PRoot build on the phone. Alpine works without either optional server asset. Update the hub, its link helper and the client together. Enroll the phone on that hub and choose Settings → Runner capabilities → Start Remote deployments. This foreground mode is separate from local control and requires a fresh acknowledgment from the enrolled hub. The Android notification's Stop action ends remote control and stops all running services. To delete data, stop remote control and remove the installation locally.
 
 From another signed-in client open Hosting → Catalogue → Paired Android devices. Choose the phone by its link fingerprint and refresh its status. The picker lists link peers, including machines without an Android runtime. Only a responding Android node can offer recipes. Review the install, confirm the device and choose Install and start. Hosting → Applications lists each enrolled Android machine with its installed services. Start and stop them there or on its machine page. Machines counts installed services. Applications counts running services separately. Valkey and Caddy can run together. The optional `running` list reports all active recipes. Its absence indicates a single-service runner. The legacy `active` field reports the first running recipe or an empty string. A refresh reads the paired link again. If the phone cannot confirm its state, check Remote deployments on the phone and refresh before acting.
 
@@ -71,10 +71,16 @@ The Android app reports its process CPU time as a share of available processor c
 
 When a start or stop receipt is missing or contradicts the request, Applications reads status once. It does not repeat the command. Check the displayed service and the audit log before retrying.
 
+For Alpine, choose Start Alpine jobs under the selected device in Catalogue, or Start on the Alpine jobs row in Applications or machine detail. Enabled means the worker accepts gzip, line count and sort requests on the existing private port. It does not mean a job is currently executing. Starting the worker requires no application installation. It does not change the installed application count. Older runners omit the Alpine controls.
+
+Stop Alpine jobs cancels active jobs and disables the three job routes without stopping Valkey or Caddy. While Remote deployments remains enabled, an operator can start Alpine again. To withdraw this permission on the phone, stop the entire remote session. GraphQL returns `alpineEnabled` separately from the server lists. A null value means the runner or link helper does not advertise support. Job input and output stay on the data link.
+
 The same operations are available to a signed-in operator through the CLI. Use the public key from `anima link devices --json`.
 
 ```sh
 anima link android "$key" status
+anima link android "$key" start-alpine
+anima link android "$key" stop-alpine
 anima link android "$key" deploy-valkey
 anima link android "$key" stop-valkey
 anima link android "$key" start-valkey

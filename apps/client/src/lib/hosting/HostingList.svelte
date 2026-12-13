@@ -111,15 +111,15 @@
                 {:else if host.message} · {host.message}
                 {:else if !host.status} · No confirmed result. Check Remote deployments on the phone and refresh.
                 {:else if host.status.paused} · Paused for device resources
-                {:else if !host.apps.length} · <a href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
+                {:else if !host.apps.length && host.status.alpineEnabled == null} · <a href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
                 </span>
               </th>
             </tr>
             {#each rows as app (app.id)}
               <tr>
                 <th scope="row">{app.name}</th>
-                <td>{app.active ? host.status?.paused ? 'Paused' : 'Running' : 'Stopped'}</td>
-                <td>Bundled</td>
+                <td>{app.active ? host.status?.paused ? 'Paused' : app.id === 'alpine' ? 'Enabled' : 'Running' : 'Stopped'}</td>
+                <td>{app.id === 'alpine' ? 'Gzip, line count and sort' : 'Bundled'}</td>
                 <td class="action"><FormButton disabled={store.status === 'loading' || host.busy || (!app.active && !host.canStart)}
                   onclick={() => host.run(`${app.active ? 'stop' : 'start'}-${app.id}`)}>{app.active ? 'Stop' : 'Start'}</FormButton></td>
               </tr>

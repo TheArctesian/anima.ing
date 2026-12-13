@@ -1,3 +1,3 @@
 mutation LinkAndroid($key: String!, $action: String!) {
-  androidApplications(key: $key, action: $action) { active running installed bundled paused }
+  androidApplications(key: $key, action: $action) { active running alpineEnabled installed bundled paused }
 }

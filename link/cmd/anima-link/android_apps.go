@@ -32,11 +32,12 @@ type appCommand struct {
 }
 
 type appState struct {
-	Running   []string `json:"running"`
-	Active    string   `json:"active"`
-	Installed []string `json:"installed"`
-	Bundled   []string `json:"bundled"`
-	Paused    bool     `json:"paused"`
+	AlpineEnabled *bool    `json:"alpineEnabled,omitempty"`
+	Running       []string `json:"running"`
+	Active        string   `json:"active"`
+	Installed     []string `json:"installed"`
+	Bundled       []string `json:"bundled"`
+	Paused        bool     `json:"paused"`
 }
 
 func androidApps(open dial.Opener, permitted *devices.Store) control.Verb {
@@ -46,7 +47,7 @@ func androidApps(open dial.Opener, permitted *devices.Store) control.Verb {
 			return nil, err
 		}
 		switch cmd.Action {
-		case "status", "deploy-valkey", "deploy-caddy", "start-valkey", "start-caddy", "stop-valkey", "stop-caddy":
+		case "status", "deploy-valkey", "deploy-caddy", "start-valkey", "start-caddy", "stop-valkey", "stop-caddy", "start-alpine", "stop-alpine":
 		default:
 			return nil, &control.Error{Code: control.CodeBadRequest, Message: "Unknown Android application action"}
 		}

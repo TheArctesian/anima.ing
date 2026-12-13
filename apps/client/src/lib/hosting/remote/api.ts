@@ -7,6 +7,7 @@ const APPS = graphql(`
     androidApplications(key: $key, action: $action) {
       active
       running
+      alpineEnabled
       installed
       bundled
       paused

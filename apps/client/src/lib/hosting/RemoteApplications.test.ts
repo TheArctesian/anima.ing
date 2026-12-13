@@ -51,3 +51,35 @@ it.each([true, false])('targets only the selected paired key (catalogue %s)', as
     target.remove();
   }
 });
+
+it('starts and stops the bundled Alpine worker without installing an application', async () => {
+  const device = { key: 'phone', name: 'Galaxy', fingerprint: 'abcd', address: 'fd00::1', path: 'DIRECT' as const, relay: null, expiresAt: null, streams: 0 };
+  const state = { active: '', running: [], installed: [], bundled: [], paused: false, alpineEnabled: false };
+  const api = {
+    devices: async () => ({ ok: true as const, value: [device] }),
+    command: vi.fn().mockResolvedValueOnce(state).mockResolvedValueOnce({ ...state, alpineEnabled: true }).mockResolvedValueOnce(state),
+  };
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(RemoteApplications, { target, props: { api, catalogue: true } });
+  const button = (text: string) => [...target.querySelectorAll('button')].find((item) => item.textContent?.trim() === text);
+  try {
+    target.querySelector('summary')?.click();
+    await vi.waitFor(() => expect(target.querySelector('select')).toBeTruthy());
+    const select = target.querySelector('select');
+    if (!select) throw new Error('Missing device list');
+    select.value = 'phone';
+    select.dispatchEvent(new Event('change'));
+    flushSync();
+    button('Refresh status')?.click();
+    await vi.waitFor(() => expect(button('Start Alpine jobs')?.disabled).toBe(false));
+    button('Start Alpine jobs')?.click();
+    await vi.waitFor(() => expect(button('Stop Alpine jobs')?.disabled).toBe(false));
+    button('Stop Alpine jobs')?.click();
+    await vi.waitFor(() => expect(button('Start Alpine jobs')?.disabled).toBe(false));
+    expect(api.command.mock.calls).toEqual([['phone', 'status'], ['phone', 'start-alpine'], ['phone', 'stop-alpine']]);
+  } finally {
+    await unmount(app);
+    target.remove();
+  }
+});

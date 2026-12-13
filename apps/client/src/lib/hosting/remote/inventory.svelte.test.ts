@@ -107,3 +107,22 @@ it('counts both services and confirms a targeted stop while its sibling stays ac
   expect(host.apps.filter((app) => app.active).map((app) => app.id)).toEqual(['caddy']);
   expect(command.mock.calls.map((call) => call[1])).toEqual(['status', 'start-valkey', 'stop-valkey', 'status']);
 });
+
+it('controls Alpine separately from installed apps and checks a lost stop receipt once', async () => {
+  const disabled = { ...running, running: ['caddy'], alpineEnabled: false };
+  const command = vi.fn().mockResolvedValueOnce(disabled).mockResolvedValueOnce({ ...disabled, alpineEnabled: true })
+    .mockResolvedValueOnce(undefined).mockResolvedValueOnce(disabled);
+  const inventory = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command });
+  await inventory.load([phone]);
+  const host = inventory.hosts[0];
+  if (!host) throw new Error('Missing phone');
+  expect(host.filtered('alpine')[0]?.active).toBe(false);
+  await host.run('start-alpine');
+  expect(host.filtered('alpine')[0]?.active).toBe(true);
+  expect(host.apps).toHaveLength(2);
+  await host.run('stop-alpine');
+  expect(host.message).toBe('');
+  expect(host.filtered('alpine')[0]?.active).toBe(false);
+  expect(host.filtered('caddy')[0]?.active).toBe(true);
+  expect(command.mock.calls.map((call) => call[1])).toEqual(['status', 'start-alpine', 'stop-alpine', 'status']);
+});

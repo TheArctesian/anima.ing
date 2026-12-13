@@ -32,7 +32,7 @@ func TestAndroidResponse(t *testing.T) {
 	header := binary.BigEndian.AppendUint32([]byte{0, 200}, uint32(len(body)))
 	buf := bytes.NewBuffer(append(header, body...))
 	state, err := exchangeApp(buf, "deploy-caddy")
-	if err != nil || state.Active != "caddy" || buf.String() != "M\x0c\x00\x00\x00\x00deploy-caddy" {
+	if err != nil || state.AlpineEnabled != nil || state.Active != "caddy" || buf.String() != "M\x0c\x00\x00\x00\x00deploy-caddy" {
 		t.Fatalf("wrong state or command: %v %q", err, buf)
 	}
 	for _, b := range [][]byte{{0, 200, 0, 0, 5, 0}, {0, 200, 0, 0, 0, 2, '{', '}'}, {1, 153, 0, 0, 0, 0}, {}} {
@@ -43,10 +43,10 @@ func TestAndroidResponse(t *testing.T) {
 }
 
 func TestConcurrentAndroidResponse(t *testing.T) {
-	body := []byte(`{"active":"valkey","running":["valkey","caddy"],"installed":["valkey","caddy"],"bundled":["valkey","caddy"],"paused":false}`)
+	body := []byte(`{"alpineEnabled":false,"active":"valkey","running":["valkey","caddy"],"installed":["valkey","caddy"],"bundled":["valkey","caddy"],"paused":false}`)
 	header := binary.BigEndian.AppendUint32([]byte{0, 200}, uint32(len(body)))
 	state, err := exchangeApp(bytes.NewBuffer(append(header, body...)), "status")
-	if err != nil || len(state.Running) != 2 || state.Running[1] != "caddy" {
+	if err != nil || state.AlpineEnabled == nil || *state.AlpineEnabled || len(state.Running) != 2 || state.Running[1] != "caddy" {
 		t.Fatalf("missing concurrent apps: %+v %v", state, err)
 	}
 }

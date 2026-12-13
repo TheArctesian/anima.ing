@@ -63,10 +63,20 @@
   <div role="status">
     {#if busy}Waiting for the hub…{:else if message}{message}
     {:else if status}
-      {runningApps(status).join(', ') || 'No service running'}{status.paused ? ' · Paused for device resources' : ''}
+      {[...runningApps(status), ...(status.alpineEnabled ? ['Alpine jobs'] : [])].join(', ') || 'No service running'}{status.paused ? ' · Paused for device resources' : ''}
     {/if}
   </div>
   {#if status && selected}
+    {#if status.alpineEnabled != null}
+      <div class="recipe">
+        <strong>Alpine jobs</strong>
+        <span>Gzip, line count and sort · 64 KiB per job. Stopping cancels active jobs.</span>
+        <FormButton disabled={busy || (!status.alpineEnabled && status.paused)}
+          onclick={() => run(status?.alpineEnabled ? 'stop-alpine' : 'start-alpine')}>
+          {status.alpineEnabled ? 'Stop Alpine jobs' : 'Start Alpine jobs'}
+        </FormButton>
+      </div>
+    {/if}
     {#each rows as name (name)}
       {@const active = runningApps(status).includes(name)}
       {@const installed = status.installed.includes(name)}
@@ -87,7 +97,9 @@
         {/if}
       </div>
     {:else}
-      <p>{catalogue ? 'No bundled recipes available.' : 'No installations. Open Catalogue to deploy a bundled service.'}</p>
+      {#if status.alpineEnabled == null}
+        <p>{catalogue ? 'No bundled recipes available.' : 'No installations. Open Catalogue to deploy a bundled service.'}</p>
+      {/if}
     {/each}
   {/if}
 </details>

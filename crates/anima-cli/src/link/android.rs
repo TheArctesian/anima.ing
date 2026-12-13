@@ -6,7 +6,7 @@ use crate::{failure::Failure, invocation::Invocation, output::Table};
 pub struct AndroidArgs {
     /// Public device key from anima link devices.
     key: String,
-    #[arg(value_parser = ["status","deploy-valkey","deploy-caddy","start-valkey","start-caddy","stop-valkey","stop-caddy"])]
+    #[arg(value_parser = ["status","deploy-valkey","deploy-caddy","start-valkey","start-caddy","stop-valkey","stop-caddy","start-alpine","stop-alpine"])]
     action: String,
 }
 
@@ -38,6 +38,9 @@ impl AndroidArgs {
                         .as_ref()
                         .map_or_else(|| apps.active.clone(), |names| names.join(", ")),
                 );
+                if let Some(enabled) = apps.alpine_enabled {
+                    table.pair("Alpine jobs", enabled.to_string());
+                }
                 table.pair("Installed", apps.installed.join(", "));
                 table.pair("Bundled", apps.bundled.join(", "));
                 table.pair("Paused", apps.paused.to_string());

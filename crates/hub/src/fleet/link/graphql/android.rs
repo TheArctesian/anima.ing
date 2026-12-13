@@ -13,6 +13,8 @@ const UNAUDITED: &str =
 pub struct AndroidAppState {
     active: String,
     running: Option<Vec<String>>,
+    #[serde(rename = "alpineEnabled")]
+    alpine_enabled: Option<bool>,
     installed: Vec<String>,
     bundled: Vec<String>,
     paused: bool,
@@ -35,6 +37,8 @@ pub(super) async fn apps(
             | "start-caddy"
             | "stop-valkey"
             | "stop-caddy"
+            | "start-alpine"
+            | "stop-alpine"
     ) {
         return Err(invalid(&[FieldError::new(
             "action",

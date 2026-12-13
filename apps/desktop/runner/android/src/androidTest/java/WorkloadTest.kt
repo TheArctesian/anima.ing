@@ -201,7 +201,7 @@ class WorkloadTest {
         command("stop")
         await("stopped")
         if (ProotApp.bundled(context).isEmpty()) {
-            check(runCatching { command("remote") }.isFailure)
+            if (!LinuxJobs.available(context)) check(runCatching { command("remote") }.isFailure)
             return
         }
         command("remote")
@@ -305,6 +305,34 @@ class WorkloadTest {
         await("stopped")
         command("remove-valkey")
         command("remove-caddy")
+    }
+
+    @Test fun remoteAlpineLifecycle() {
+        if (!LinuxJobs.available(context)) return
+        command("linux")
+        await("running")
+        request('M', "stop-alpine", expected = 404)
+        command("stop")
+        await("stopped")
+        command("remote")
+        await("running")
+        fun enabled(action: String) = org.json.JSONObject(
+            request('M', action, expected = 200).decodeToString()
+        ).getBoolean("alpineEnabled")
+        check(!enabled("status"))
+        request('M', "deploy-alpine", expected = 404)
+        request('M', "start-alpine", byteArrayOf(1), 404)
+        request('M', "stop-alpine", expected = 409)
+        check(enabled("start-alpine"))
+        request('M', "start-alpine", expected = 409)
+        check(request('S', "", "b\na\n".toByteArray(), 200).decodeToString() == "a\nb\n")
+        check(!enabled("stop-alpine"))
+        request('S', "", expected = 404)
+        check(!File(context.cacheDir, "linux-jobs").exists())
+        check(enabled("start-alpine"))
+        command("stop")
+        await("stopped")
+        check(!File(context.cacheDir, "linux-jobs").exists())
     }
 
     @Test fun alpineAlongsideRemoteApps() {

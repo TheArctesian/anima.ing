@@ -8,7 +8,7 @@
   const apps = {
     store: { title: 'SQLite store', detail: 'Use GET, PUT or DELETE at /v1/store/{key} for up to 256 keys. Each value can hold 64 KiB. Stopping keeps the data on this device.' },
     sha256: { title: 'SHA-256 checksums', detail: 'POST up to 64 KiB to /v1/sha256. The service keeps no input data.' },
-    remote: { title: 'Remote deployments', detail: 'Allow this paired hub to install, start and stop bundled applications. Stop ends remote access, running apps and Alpine jobs. Saved data stays on this device.' },
+    remote: { title: 'Remote deployments', detail: 'Allow this paired hub to install and manage bundled applications and to start or stop Alpine jobs. Stop ends remote access, running apps and Alpine jobs. Saved data stays on this device.' },
     linux: { title: 'Alpine Linux jobs', detail: 'POST data to /v1/linux/gzip, /v1/linux/lines or /v1/linux/sort. Each PRoot job accepts and returns up to 64 KiB.' },
   } as const;
   let run = $state<Run>();

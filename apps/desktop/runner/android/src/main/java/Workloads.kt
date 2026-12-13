@@ -55,7 +55,11 @@ internal class Workloads(private val context: Context, private val name: String,
     @Synchronized private fun manage(action: String, ended: () -> Boolean, constrained: () -> Boolean): Pair<Int, ByteArray?> {
         if (ended()) return 503 to null
         if (action != "status") {
-            val status = change(action, ended, constrained)
+            val status = when (action) {
+                "start-alpine" -> localChange("linux", ended, constrained)
+                "stop-alpine" -> localChange("stop-linux", ended, constrained)
+                else -> change(action, ended, constrained)
+            }
             if (status != 200) return status to null
         }
         val bundled = ProotApp.bundled(context)
@@ -63,6 +67,7 @@ internal class Workloads(private val context: Context, private val name: String,
         val result = org.json.JSONObject()
             .put("active", running.firstOrNull().orEmpty())
             .put("running", org.json.JSONArray(running))
+            .put("alpineEnabled", linuxEnabled)
             .put("paused", constrained())
             .put("bundled", org.json.JSONArray(bundled))
             .put("installed", org.json.JSONArray(installed))
@@ -90,11 +95,12 @@ internal class Workloads(private val context: Context, private val name: String,
     @Volatile var remote = name == "remote"
         private set
 
-    // Only phone actions may change which capabilities the paired hub can use.
-    fun localChange(action: String, ended: () -> Boolean, constrained: () -> Boolean): Int {
+    // Serialize phone and hub lifecycle changes. Only the phone can enable remote mode.
+    @Synchronized fun localChange(action: String, ended: () -> Boolean, constrained: () -> Boolean): Int {
         if (ended()) return 503
         return when (action) {
             "linux" -> {
+                if (linuxEnabled) return 409
                 if (constrained()) return 503
                 try {
                     linux = LinuxJobs(context)

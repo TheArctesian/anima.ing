@@ -20,7 +20,7 @@ internal data class Run(val state: String, val name: String = "", val completed:
     fun json(context: Context) = JSObject().also {
         it.put("linuxEnabled", linuxEnabled)
         it.put("linuxAvailable", LinuxJobs.available(context))
-        it.put("remoteAvailable", ProotApp.bundled(context).isNotEmpty())
+        it.put("remoteAvailable", LinuxJobs.available(context))
         it.put("running", org.json.JSONArray(running))
         it.put("changeFailed", changeFailed)
         it.put("state", state)
@@ -62,7 +62,7 @@ class WorkloadService : Service() {
                         check(current.name == "remote" || current.name in ProotApp.recipes)
                     }
                     "stop-linux" -> check(current.linuxEnabled)
-                    "remote" -> check(current.name == "linux" && ProotApp.bundled(context).isNotEmpty())
+                    "remote" -> check(current.name == "linux" && LinuxJobs.available(context))
                 }
                 return queue(action)
             }
@@ -94,7 +94,7 @@ class WorkloadService : Service() {
                     return Run("stopped")
                 }
                 "store", "sha256", "linux", "remote", "valkey", "caddy" -> {
-                    check(name != "remote" || ProotApp.bundled(context).isNotEmpty())
+                    check(name != "remote" || LinuxJobs.available(context))
                     check(args.action != "linux" || LinuxJobs.available(context))
                     check(current.state in setOf("stopped", "failed"))
                     val start = intent.putExtra("name", name).putExtra("socket", args.socket)
@@ -205,6 +205,7 @@ class WorkloadService : Service() {
             events = OsConstants.POLLIN.toShort()
         }
         var changeFailed = false
+        var notifiedLinux = name == "linux"
         while (!stopping && System.currentTimeMillis() < expires) {
             val action = synchronized(Companion) { pending }
             if (action != null) {
@@ -222,8 +223,9 @@ class WorkloadService : Service() {
                 workload.linuxEnabled -> "linux"
                 else -> name
             }
-            if (action != null && !stopping) {
-                getSystemService(NotificationManager::class.java)?.notify(47102, notification(title, workload.linuxEnabled))
+            if ((action != null || notifiedLinux != workload.linuxEnabled) && !stopping) {
+                notifiedLinux = workload.linuxEnabled
+                getSystemService(NotificationManager::class.java)?.notify(47102, notification(title, notifiedLinux))
             }
             synchronized(Companion) {
                 if (action != null) pending = null

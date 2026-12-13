@@ -3947,6 +3947,7 @@ type LinkRelay {
 type AndroidAppState {
   active: String!
   running: [String!]
+  alpineEnabled: Boolean
   installed: [String!]!
   bundled: [String!]!
   paused: Boolean!

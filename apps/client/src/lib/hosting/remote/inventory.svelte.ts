@@ -35,7 +35,9 @@ export class AndroidHost {
       // A lost reply does not mean a failed command. Only repeat the read.
       const recipe = action.slice(action.indexOf('-') + 1);
       const starting = !action.startsWith('stop-');
-      const confirmed = (state: Status) => state && runningApps(state).includes(recipe) === starting;
+      const confirmed = (state: Status) => state && (recipe === 'alpine'
+        ? state.alpineEnabled === starting
+        : runningApps(state).includes(recipe) === starting);
       this.status = confirmed(result) ? result : await this.#request('status');
       if (this.status && !confirmed(this.status)) {
         this.message = starting ? 'Start not confirmed. Check the current service before trying again.'
@@ -64,7 +66,11 @@ export class AndroidHost {
 
   filtered(search: string) {
     const query = search.trim().toLowerCase();
-    return this.apps.filter((app) => [app.name, this.machine.name, this.machine.id].some((text) => text.toLowerCase().includes(query)))
+    const rows = this.apps;
+    if (this.status?.alpineEnabled != null) {
+      rows.push({ id: 'alpine', name: 'Alpine jobs', active: this.status.alpineEnabled });
+    }
+    return rows.filter((app) => [app.name, this.machine.name, this.machine.id].some((text) => text.toLowerCase().includes(query)))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
