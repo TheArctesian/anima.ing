@@ -694,7 +694,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
       <div class="chat-top"><span>Sign-in from studio-mac</span><button>Manage</button></div>
       <label>Repository<select><option>github.com/acme/anima</option></select></label>
       <p><label><input type="checkbox" checked> Keep workspace on hub</label></p>
-      <p class="fine">Files stay on the hub. Both agents reuse this repository’s workspace, one session at a time.</p>
+      <p class="fine">Both agents share this workspace, one session at a time. The hub tries to save it when the session ends. The 512 MiB limit includes Git history. Push important changes.</p>
       <p><label><input type="checkbox"> A session on the hub uses the processor and the memory of the hub, which also runs the database and the hub program. On this hub, a session can make the hub slow.</label></p>
       <button class="btn" disabled>Use hub · Supervised</button>
     </details>

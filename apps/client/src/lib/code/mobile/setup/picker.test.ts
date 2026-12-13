@@ -129,7 +129,7 @@ it.each([false, true])('requires supervised hub consent with no desktops, suppor
   if (supported) {
     checks[0]?.click();
     flushSync();
-    expect(document.body.textContent).toContain('Files stay on the hub');
+    expect(document.body.textContent).toContain('The 512 MiB limit includes Git history. Push important changes.');
     select(0, 2);
     flushSync();
     expect(checks[0]?.checked).toBe(false);

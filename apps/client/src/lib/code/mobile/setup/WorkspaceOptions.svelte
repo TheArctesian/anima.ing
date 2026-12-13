@@ -116,7 +116,7 @@
           {#if supported}
             <label class="remote-choice"><input type="checkbox" bind:checked={keep} disabled={blocked || !project} />Keep workspace on hub</label>
           {/if}
-          <p>{keep ? 'Files stay on the hub. Both agents reuse this repository’s workspace, one session at a time.' : 'Fresh checkout. Push changes before the run ends to keep them.'}</p>
+          <p>{keep ? 'Both agents share this workspace, one session at a time. The hub tries to save it when the session ends. The 512 MiB limit includes Git history. Push important changes.' : 'Fresh checkout. Push changes before the run ends to keep them.'}</p>
         </div>
         <label class="remote-choice"><input type="checkbox" bind:checked={accepted} disabled={blocked} />{HUB_LOAD_COPY}</label>
         <button type="button" class="submit" disabled={blocked || !free || !copy || !accepted || !project}

@@ -249,6 +249,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await showHub(page);
       await page.getByRole('combobox', { name: 'Repository', exact: true }).selectOption({ index: 1 });
       await page.getByLabel('Keep workspace on hub').check();
+      await expect(page.getByText(/512 MiB limit includes Git history/)).toBeVisible();
       await page.getByText('Run on the hub', { exact: true }).evaluate((node) => node.scrollIntoView());
     },
   },
