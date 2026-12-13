@@ -107,8 +107,20 @@ impl Runs {
     /// Takes a slot for `start`, unless the run is known, the egress is open, the slice is too
     /// small or each slot is busy.
     pub fn take(&mut self, start: &Start, surroundings: Surroundings) -> Taken {
+        self.admit(start, surroundings, false)
+    }
+
+    pub(super) fn admit(
+        &mut self,
+        start: &Start,
+        surroundings: Surroundings,
+        draining: bool,
+    ) -> Taken {
         if let Some(entry) = self.entries.get(&start.run) {
             return Taken::Known(entry.state);
+        }
+        if draining {
+            return Taken::Refused(code("slots_full"));
         }
         let open = self.slots.open();
         match admission::judge(
