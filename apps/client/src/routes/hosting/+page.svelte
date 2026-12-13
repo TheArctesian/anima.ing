@@ -41,8 +41,10 @@
   $effect(() => {
     void store.load();
     void routes.load();
+    head.inventory = store;
     head.actions = install;
     return () => {
+      head.inventory = undefined;
       head.actions = undefined;
     };
   });
@@ -52,12 +54,12 @@
 {#snippet install()}
   <div class="actions">
     <a class="install" href={resolve(store.machine === '' ? '/hosting/install-history' : `/hosting/install-history?device=${encodeURIComponent(store.machine)}`)}>Recover installs</a>
-    <a class="install" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>
+    <a class="install primary" href={resolve('/hosting/catalogue')}>Install from catalogue</a>
   </div>
 {/snippet}
 
 <HostingOverview hosting={store} {routes} now={new Date()} onshow={(id, row) => void show(id, row)} />
-<HostingList canReadUsage {store} showConnections showConfiguration oninstall={(id) => { machine = id; picking = true; }} />
+<HostingList canReadUsage {store} {routes} showConnections showConfiguration oninstall={(id) => { machine = id; picking = true; }} />
 <CataloguePicker store={catalogue} machines={store.places} bind:machine open={picking} onClose={() => { picking = false; }} />
 
 <style>
@@ -66,7 +68,26 @@
   .install {
     display: inline-flex;
     align-items: center;
-    min-block-size: var(--target-min-touch);
-    color: var(--accent);
+    min-block-size: var(--control-md);
+    padding-inline: var(--space-4);
+    background: var(--surface-raised);
+    border: var(--border-thin) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+
+  .install:hover { background: var(--surface-hover); }
+  .install.primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--on-accent);
+  }
+  .install.primary:hover { background: var(--accent-hover); }
+  .install:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
   }
 </style>

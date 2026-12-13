@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { flushSync, mount, unmount } from 'svelte';
+import { afterEach, expect, it } from 'vitest';
+import HostingSections from './HostingSections.svelte';
+import { HOSTING_SECTIONS, sectionOf } from './sections';
+
+let app: ReturnType<typeof mount> | undefined;
+
+afterEach(async () => {
+  if (app !== undefined) await unmount(app);
+  app = undefined;
+  document.body.replaceChildren();
+});
+
+function open(path: string, online: number | null) {
+  const props = $state({ current: sectionOf(path), online });
+  app = mount(HostingSections, { target: document.body, props });
+  flushSync();
+  return props;
+}
+
+function toggle(name: string) {
+  const button = document.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+  expect(button).not.toBeNull();
+  button?.click();
+  flushSync();
+}
+
+function links() {
+  return Array.from(document.querySelectorAll('nav a'), (link) => [link.getAttribute('href'), link.getAttribute('aria-label')]);
+}
+
+it('H129: compact navigation keeps all eight named links and restores the Models disclosure', () => {
+  open('/hosting/catalogue', 2);
+  const expected = HOSTING_SECTIONS.map(({ path, title }) => [path, title]);
+  expect(links()).toEqual(expected);
+  toggle('Model sections');
+  expect(links()).toHaveLength(6);
+  toggle('Collapse Hosting sidebar');
+  expect(links()).toEqual(expected);
+  expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/catalogue');
+  toggle('Expand Hosting sidebar');
+  expect(links()).toHaveLength(6);
+  toggle('Model sections');
+  expect(links()).toEqual(expected);
+});
+
+it('H129: navigation to a model child reveals its active link and keeps the model overview reachable', () => {
+  const props = open('/hosting', null);
+  toggle('Model sections');
+  for (const path of ['/hosting/library', '/hosting/hugging-face']) {
+    props.current = sectionOf(path);
+    flushSync();
+    expect(document.querySelectorAll('a[aria-current="page"]')).toHaveLength(1);
+    expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe(path);
+    expect(document.querySelector('a[href="/hosting/models"]')).not.toBeNull();
+    toggle('Model sections');
+  }
+});
+
+it('H129: a missing machine list is distinct from a measured zero', () => {
+  const props = open('/hosting/machines', null);
+  expect(document.body.textContent).toContain('Online count unavailable');
+  for (const count of [0, 1, 2]) {
+    props.online = count;
+    flushSync();
+    expect(document.body.textContent).toContain(count === 1 ? '1 machine online' : `${String(count)} machines online`);
+  }
+});
+
+it('H129: Hugging Face shows the face with hands without repeating its accessible name', () => {
+  open('/hosting/hugging-face', 1);
+  for (const name of ['Collapse Hosting sidebar', 'Expand Hosting sidebar']) {
+    const link = document.querySelector('a[href="/hosting/hugging-face"]');
+    expect(link?.getAttribute('aria-label')).toBe('Hugging Face');
+    expect(link?.querySelector('[aria-hidden="true"]')?.textContent).toBe('🤗');
+    expect(document.querySelector('nav')?.textContent?.split('🤗')).toHaveLength(2);
+    toggle(name);
+  }
+});

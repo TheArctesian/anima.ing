@@ -23,6 +23,7 @@
     sort?: S;
     /** The choices of the list that come between Sort and the main action. */
     extra?: Snippet;
+    switcher?: Snippet;
     action?: Snippet;
     /** The time of the last read, in milliseconds since the epoch; Refresh and the time are left out without `onrefresh`. */
     readAt?: number | null;
@@ -42,6 +43,7 @@
     sorts,
     sort = $bindable(),
     extra,
+    switcher,
     action,
     readAt = null,
     busy = false,
@@ -49,6 +51,7 @@
   }: Props = $props();
 
   const id = $props.id();
+  const inventory = $derived(switcher !== undefined && machines !== undefined);
   const clock = new Clock();
   const words = $derived(readWords(readAt, clock.now));
   const AGE_MS = 15_000;
@@ -75,16 +78,17 @@
 <svelte:window onkeydown={slash} />
 
 <!-- HSE-021: one toolbar in one order for each list of Hosting: pills, search, Machine, Sort, main action, last read. -->
-<div class="toolbar" role="toolbar" aria-label="{find}, choices and Refresh">
+<div class="toolbar" class:inventory role="toolbar" aria-label="{find}, choices and Refresh">
   {#if pills !== undefined && pill !== undefined}
     <Segmented label={pillsLabel} size="sm" options={pills} bind:value={pill} />
   {/if}
+  {@render switcher?.()}
   <span class="search">
     <label class="hidden" for="{id}-search">{find}</label>
     <Input id="{id}-search" type="search" icon="carbon:search" placeholder={find} aria-keyshortcuts="/" bind:value={search} onkeydown={onsearchkeydown} />
   </span>
   {#if machines !== undefined}
-    <label class="choice">Machine
+    <label class="choice"><span class:hidden={inventory}>Machine</span>
       <Select bind:value={machine}>
         <option value="">All machines</option>
         {#each machines as each (each.id)}<option value={each.id}>{each.name}</option>{/each}
@@ -92,16 +96,25 @@
     </label>
   {/if}
   {#if sorts !== undefined && sort !== undefined}
-    <label class="choice">Sort
+    <label class="choice"><span class:hidden={inventory}>Sort</span>
       <Select bind:value={sort}>
         {#each sorts as each (each.value)}<option value={each.value}>{each.label}</option>{/each}
       </Select>
     </label>
   {/if}
-  {@render extra?.()}
-  <span class="grow"></span>
-  {@render action?.()}
-  {#if onrefresh !== undefined}
+  {#if !inventory}
+    {@render extra?.()}
+    <span class="grow"></span>
+    {@render action?.()}
+  {:else}
+    {#if onrefresh !== undefined}<FormButton icon="carbon:renew" label="Refresh" {busy} onclick={onrefresh} />{/if}
+    {@render action?.()}
+    <div class="secondary">
+      {#if onrefresh !== undefined}<span class="read">{words}</span>{/if}
+      {@render extra?.()}
+    </div>
+  {/if}
+  {#if onrefresh !== undefined && !inventory}
     <span class="read">{words}</span>
     <FormButton size="sm" icon="carbon:renew" {busy} onclick={onrefresh}>Refresh</FormButton>
   {/if}
@@ -113,6 +126,40 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
+  }
+
+  .inventory {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.8fr) auto auto;
+    gap: var(--space-3);
+    margin-block-end: var(--space-2);
+  }
+
+  .inventory :global(.segmented) { inline-size: fit-content; max-inline-size: 100%; }
+  .inventory :global(.segmented:first-child) { grid-area: 1 / 1 / 2 / 4; }
+  .inventory :global(.segmented:nth-child(2)) { grid-area: 1 / 3 / 2 / -1; justify-self: end; }
+  .inventory .choice, .inventory .search { min-inline-size: 0; inline-size: auto; }
+  .inventory .search :global(.with-icon), .inventory .choice :global(.select) { inline-size: 100%; }
+  .inventory .search { grid-column: 1; }
+
+  .secondary {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .secondary .read { margin-inline-end: auto; }
+
+  @container (max-width: 40rem) {
+    .inventory { display: flex; gap: var(--space-2); }
+    .inventory .search { flex-basis: 100%; }
+    .inventory .choice { flex: 1 0 calc(var(--space-16) + var(--space-6)); }
+    .inventory .choice:first-of-type { flex: 2 0 calc(var(--space-16) * 2); }
+    .secondary { flex-basis: 100%; }
+    .toolbar :global(.segmented) { max-inline-size: 100%; flex-wrap: wrap; block-size: auto; }
+    .toolbar :global(.segmented button) { min-block-size: var(--target-min-desktop); padding-inline: var(--space-2); }
   }
 
   .search {

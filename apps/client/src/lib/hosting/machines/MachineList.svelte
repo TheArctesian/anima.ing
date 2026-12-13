@@ -104,6 +104,7 @@
   }
 
   .fleet {
+    container-type: inline-size;
     min-inline-size: 0;
     overflow-x: auto;
   }
@@ -209,7 +210,7 @@
     background: var(--status-warning);
   }
 
-  @media (min-width: 48rem) and (max-width: 85rem) {
+  @container (min-width: 48rem) and (max-width: 85rem) {
     th,
     td {
       padding-inline: var(--space-1);
@@ -221,7 +222,7 @@
   }
 
   /* HSE-012: keep the reading, readiness and all three workload counts with their machine. */
-  @media (max-width: 767.98px) {
+  @container (max-width: 767.98px) {
     thead {
       position: absolute;
       inline-size: 1px;
