@@ -241,8 +241,8 @@ impl FoundModelView {
             .or_else(|| speed::reference(found.entry.bytes, &found.entry.name));
         Self {
             found,
-            place,
             speed,
+            place,
         }
     }
 }
