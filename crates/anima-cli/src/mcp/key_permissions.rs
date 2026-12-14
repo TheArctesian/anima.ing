@@ -29,6 +29,28 @@ pub async fn held(hub: &Hub) -> Result<Vec<KeyPermission>, HubError> {
         .filter_map(|permission| match permission {
             key_permissions::KeyPermission::DEVICE_POLICY => Some(KeyPermission::DevicePolicy),
             key_permissions::KeyPermission::DEVICE_LEASE => Some(KeyPermission::DeviceLease),
+            key_permissions::KeyPermission::HOSTING_REQUEST => Some(KeyPermission::HostingRequest),
+            key_permissions::KeyPermission::HOSTING_ROUTE_REQUEST => {
+                Some(KeyPermission::HostingRouteRequest)
+            }
+            key_permissions::KeyPermission::HOSTING_DOMAIN_REQUEST => {
+                Some(KeyPermission::HostingDomainRequest)
+            }
+            key_permissions::KeyPermission::HOSTING_ROUTE_REMOVAL_REQUEST => {
+                Some(KeyPermission::HostingRouteRemovalRequest)
+            }
+            key_permissions::KeyPermission::APPLICATION_HISTORY => {
+                Some(KeyPermission::ApplicationHistory)
+            }
+            key_permissions::KeyPermission::CATALOGUE_OVERRIDE_REQUEST => {
+                Some(KeyPermission::CatalogueOverrideRequest)
+            }
+            key_permissions::KeyPermission::APPLICATION_CONFIGURATION => {
+                Some(KeyPermission::ApplicationConfiguration)
+            }
+            key_permissions::KeyPermission::DEVICE_THRESHOLD_REQUEST => {
+                Some(KeyPermission::DeviceThresholdRequest)
+            }
             key_permissions::KeyPermission::Other(_) => None,
         })
         .collect())

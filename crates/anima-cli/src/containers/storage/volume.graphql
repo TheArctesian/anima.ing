@@ -1,0 +1,12 @@
+query ContainerVolumeRead($deviceId: ID!) {
+  containerStorage(deviceId: $deviceId) {
+    volumes {
+      name
+      driver
+      size
+      containerCount
+      containers
+      observedConsumers { containerId name }
+    }
+  }
+}

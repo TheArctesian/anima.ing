@@ -35,6 +35,7 @@ private:
     QVariantList reviewSelection;
     bool failed = false;
     void storage();
+    void dataDrives();
     void selectionChanged();
     void refreshReview();
 };

@@ -1,5 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+#[path = "cli/entries.rs"]
+mod entries;
 #[path = "cli/holder_mode.rs"]
 mod holder_mode;
 #[path = "cli/logging.rs"]
@@ -17,7 +19,8 @@ use anima_daemon::cli::{self, CliError, CodeSource, Command};
 use anima_daemon::config::home::Home;
 #[cfg(unix)]
 use anima_daemon::config::private_file;
-use anima_daemon::hub::{HubClient, TIMEOUT, enrolment::Enrolment};
+#[path = "cli/enroll.rs"]
+mod enroll;
 use anima_daemon::keys::{self, store::KeyStore};
 use anima_daemon::readers::Platform;
 use anima_daemon::sign_ins::switch::turn_and_say as sign_in_switch;
@@ -26,6 +29,7 @@ use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
 use anima_daemon::{remote_code::start_here, report, runtime, work_switch};
+use enroll::enrol;
 use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
 
@@ -69,13 +73,8 @@ fn main() -> ExitCode {
 }
 
 async fn daemon(args: Vec<String>) -> ExitCode {
-    #[cfg(unix)]
-    if args.first().map(String::as_str) == Some("local-terminal-helper") {
-        return anima_daemon::threads::local_terminal::helper(&args[1..]);
-    }
-    #[cfg(target_os = "linux")]
-    if args == ["screen-sharing-host"] {
-        return anima_daemon::screen_sharing::wayvnc::run().await;
+    if let Some(status) = entries::internal(&args).await {
+        return status;
     }
     #[cfg(windows)]
     let _ = anima_windows::console::attach_parent();
@@ -104,12 +103,16 @@ async fn daemon(args: Vec<String>) -> ExitCode {
     };
     match command {
         Command::Run { hosted_hub } => run(&home, hosted_hub).await,
-        Command::Threads => threads(home.dir().to_owned()).await,
+        Command::Threads => Box::pin(threads(home.dir().to_owned())).await,
         #[cfg(target_os = "linux")]
         Command::WorkspaceAuthCodex | Command::WorkspaceAuthClaude | Command::SourceArtifact => {
             ExitCode::FAILURE
         }
-        Command::Enrol { code, hub } => enrol(code, hub, &home).await,
+        Command::Enrol {
+            code,
+            hub,
+            remote_code,
+        } => enrol(code, hub, &home, remote_code).await,
         Command::Install { target } => install(target, &home),
         Command::Uninstall => uninstall(&home),
         Command::Stop => stop_unit(),
@@ -125,6 +128,8 @@ async fn daemon(args: Vec<String>) -> ExitCode {
             ExitCode::FAILURE
         }
         Command::KeyForget => done(KeyStore::open(&home).forget()),
+        #[cfg(target_os = "linux")]
+        Command::ScreenSharing(turn) => entries::screen_sharing(turn).await,
     }
 }
 
@@ -135,46 +140,6 @@ fn key_read(name: &str, home: &Home) -> ExitCode {
     let asked = (name, chrono::Utc::now());
     match keys::read(&KeyStore::open(home), asked, (&mut out, to_terminal)) {
         Ok(()) => ExitCode::SUCCESS,
-        Err(error) => failure(&error),
-    }
-}
-
-async fn enrol(
-    code: CodeSource,
-    hub: anima_daemon::config::origin::Origin,
-    home: &Home,
-) -> ExitCode {
-    let code = match code {
-        CodeSource::Given(code) => {
-            eprintln!("{}", cli::ARGV_WARNING);
-            code
-        }
-        CodeSource::Stdin => match read_code() {
-            Ok(code) => code,
-            Err(error) => return usage(&error),
-        },
-    };
-    let client = match HubClient::reaching(hub.reach(), &home.link_socket(), TIMEOUT) {
-        Ok(client) => client,
-        Err(error) => return failure(&error),
-    };
-    let store = TokenStore::open(home);
-    let enrolment = Enrolment {
-        hub: &client,
-        origin: hub,
-        home,
-        store: &store,
-        now: chrono::Utc::now(),
-    };
-    match enrolment.spend(code).await {
-        Ok(name) => {
-            // A new enrolment is a new identity: no key of an earlier one stays (R-147).
-            if let Err(error) = KeyStore::open(home).forget() {
-                return failure(&error);
-            }
-            eprintln!("Enrolled {name}. Start the daemon with `anima-daemon run`.");
-            ExitCode::SUCCESS
-        }
         Err(error) => failure(&error),
     }
 }

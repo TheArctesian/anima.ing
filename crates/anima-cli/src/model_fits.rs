@@ -31,8 +31,8 @@ pub struct FitArgs {
     device: Option<String>,
     /// The tokens of context; the default is 8192, or the context of the model when it is
     /// smaller.
-    #[arg(long)]
-    context: Option<u32>,
+    #[arg(long, value_name = "TOKENS")]
+    context_tokens: Option<u32>,
 }
 
 /// What a fit asks: the model, and optionally one device and a context.
@@ -69,17 +69,21 @@ impl FitArgs {
     /// # Errors
     /// As [`fetch`].
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        let one_device = self.device.is_some();
         let asked = Asked {
             model: self.model,
             device: self.device,
-            context: self.context,
+            context: self.context_tokens,
         };
         let fits = fetch(&invocation.hub()?, asked).await?;
         invocation.output.data(&fits, |fits| table(fits))?;
         if fits.is_empty() {
-            invocation.output.note(
-                "No machine sent its hardware values. Start anima-daemon on a machine first.",
-            );
+            let note = if one_device {
+                "The selected machine has no hardware estimate from the hub."
+            } else {
+                "No machine sent its hardware values. Start anima-daemon on a machine first."
+            };
+            invocation.output.note(note);
         }
         Ok(())
     }
@@ -87,24 +91,30 @@ impl FitArgs {
 
 fn table(fits: &[Fit]) -> Table {
     let mut table = Table::new(vec![
-        "MACHINE", "VARIANT", "SIZE", "FIT", "RUNS ON", "CONTEXT", "REASON",
+        "MACHINE",
+        "VARIANT",
+        "SIZE",
+        "FIT",
+        "RUNS ON",
+        "ESTIMATED CONTEXT",
+        "FITS AT",
+        "REASON",
     ]);
     for fit in fits {
         let runs_on = match (&fit.placement, &fit.backend) {
             (Some(placement), Some(backend)) => format!("{} ({backend})", enum_name(placement)),
             _ => "-".to_owned(),
         };
-        let context = fit
-            .largest_context
-            .or(fit.context_tokens)
-            .map_or_else(|| "-".to_owned(), |tokens| tokens.to_string());
+        let tokens =
+            |value: Option<i64>| value.map_or_else(|| "-".to_owned(), |count| count.to_string());
         table.row(vec![
             fit.place.name.as_str().into(),
             fit.variant.as_str().into(),
             gib(fit.size_bytes).into(),
             enum_name(&fit.state).into(),
             runs_on.into(),
-            context.into(),
+            tokens(fit.context_tokens).into(),
+            tokens(fit.largest_context).into(),
             fit.reason.as_str().into(),
         ]);
     }

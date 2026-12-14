@@ -1,4 +1,5 @@
-import { LIMITS, pasteDecision } from './attach';
+import { LIMITS, pasteDecision, type AttachmentSource } from './attach';
+import type { Can } from '../draft';
 import type { CardState } from '../card-state.svelte';
 import type Editor from '../editor/Editor.svelte';
 
@@ -11,4 +12,11 @@ export function pasteLongText(card: CardState, editor: Editor | undefined, canAt
   if (decision.act === 'fold') card.add([new File([text], decision.name, { type: decision.mime })], 0, 'clipboard');
   else if (decision.act === 'refuse') card.problem = `${decision.title}. ${decision.description}`;
   else editor?.insert(text);
+}
+
+/** Files that were dropped or pasted: attached when the chat takes files, else the card says why not. */
+export function offerFiles(card: CardState, can: Can, offer: { files: readonly File[]; folders: number; source: AttachmentSource }): boolean {
+  if (can.can) card.add(offer.files, offer.folders, offer.source);
+  else card.problem = can.reason;
+  return can.can;
 }

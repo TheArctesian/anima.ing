@@ -5,7 +5,7 @@ mutation BotConfirm($id: ID!, $revision: Int!, $hubLoad: Boolean!) {
     name
     handle
     program
-    place { deviceId folder }
+    place { anyDevice deviceId folder }
     state
     reason
     revision

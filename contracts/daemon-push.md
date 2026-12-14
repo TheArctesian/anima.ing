@@ -36,7 +36,10 @@ Section 12 (the key of a device: the member `hub` of `Enrolled`, the member `key
 renewal, the route `POST /daemon/v1/device-key`, the member `rotateKey` of `Accepted`, the header `Anima-Signature`
 on each route after the enrolment, and the refusal `SIGNATURE_REFUSED`) was added by R-750 (operator, 2026-12-05;
 CON-001; OD-W55; task W7). Its members are optional for an older side, and the refusal applies only to a device that
-has a key, so it needs no new version of this contract. Nothing of it is built yet.
+has a key, so it needs no new version of this contract. Nothing of it is built yet. The member `hub` of `Accepted`
+(R-812) and the token alone on `POST /daemon/v1/device-key` (R-813) were added by the operator on
+2026-12-06 (CON-001; OD-W60, OD-W61). The member is optional and the route refuses less, so they need
+no new version of this contract.
 Section 13 (the references to the agent sessions of a node: the member `sessionReferences` of `Batch` and of `Accepted`,
 and the routes `POST /daemon/v1/sessions/reads` and `POST /daemon/v1/sessions/content`) was added by R-767
 (operator, 2026-12-08; CON-001; THR-286 to THR-288; task TH200). Its members are optional and its routes are new, so it
@@ -46,6 +49,8 @@ Section 14 (the copy of a sign-in from a node: the member `signIns` of `Batch` a
 approved by R-770 (operator, 2026-12-08; CON-001; THR-264; OD-THR145 B, OD-THR146 A, OD-THR147 A) in
 [agent-sign-in-copy.md](agent-sign-in-copy.md), and task TH205 moved it here. Its members are optional and its routes
 are new, so it needs no new version of this contract. The hub side is built by TH205; the daemon side by TH206.
+The `containers` member of Section 4 was added by R-820 (operator, 2026-12-05; HOST-018, task H10; CON-001).
+It is an optional member, so it needs no new version of this contract (Section 1).
 
 This contract and the work route contract K10 ([work-route.md](work-route.md); accepted by R-209, 2026-11-19) are the whole interface between `anima-daemon` and the hub. The daemon makes the requests of K8 and of K10 and no other.
 
@@ -381,6 +386,51 @@ Request:
   limit. The hub drops a backend of a name it does not know and reads a `state` it does not know as `failed`, and a
   `usableMemory.source`, `powerSource` or `thermalState` it does not know as absent, so a newer daemon can talk to
   an older hub. A batch whose `hardware` breaks one of these rules is `MALFORMED`.
+- `containers`: optional (HOST-018, R-820). The processor and memory use of each container of
+  the Docker engine of the machine. Example:
+  `"containers": { "at": "2026-11-08T10:00:30Z", "items": [ { "id": "4f5c…", "cpuPercent": 3.5,
+  "memoryBytes": 73400320, "memoryLimitBytes": null } ] }`.
+  - *Source.* The daemon reads only files of the control groups. It opens no socket of the engine,
+    starts no command and asks no other program. It reads below `/sys/fs/cgroup` only, follows no
+    link, and reads no slice of a different user. The machine must have cgroup v2:
+    `/sys/fs/cgroup/cgroup.controllers` exists. The folder of the engine must exist: for a system
+    engine `system.slice/docker.service` (systemd driver) or `docker/` (cgroupfs driver); for a
+    rootless engine of the user of the daemon, `user.slice/user-<uid>.slice/user@<uid>.service/app.slice/docker.service`
+    or `user.slice/user-<uid>.slice/user@<uid>.service/docker.service`, where `<uid>` is the
+    identifier of the user of the daemon. With no such folder the daemon sends no member: so macOS,
+    Docker Desktop, Podman, cgroup v1, and a rootless engine with the cgroupfs driver or started by
+    hand send none.
+  - *Container folders.* `system.slice/docker-<id>.scope`, `docker/<id>`, and
+    `user.slice/user-<uid>.slice/user@<uid>.service/user.slice/docker-<id>.scope`, where `<id>` is
+    exactly 64 lower-case hexadecimal characters. From each folder the daemon reads `cpu.stat`
+    (`usage_usec`), `memory.current`, `memory.stat` (`inactive_file`) and `memory.max`, and nothing
+    else. A file larger than 64 KiB, or one it cannot read, makes it skip that container for that
+    sample.
+  - *Sample.* The daemon samples each 30 seconds. `at` is the time of the sample, a multiple of 10
+    seconds. The daemon sends a sample with the next batch until a batch is accepted, except after
+    `MALFORMED`: then it waits for the next sample, so a member that the hub refuses cannot sink each
+    later batch. A newer sample replaces one that is not sent yet. Absent means "no new sample".
+  - `items`: the containers read in this sample; a container that the daemon skipped is absent. At
+    most 256 entries, no two with the same `id`; with more containers, the 256 with the highest
+    `memoryBytes`. `[]` means that the daemon read no container. The member is at most 64 KiB as
+    JSON; `cpuPercent` has at most two decimal places.
+  - `id`: the `<id>` of the folder, the full container ID.
+  - `cpuPercent`: the growth of `usage_usec` since the sample before of the same folder (the same
+    path and inode), over the time between the two samples on a clock that does not go back, against
+    the count of the online processors of the machine (`/sys/devices/system/cpu/online`), as
+    `cpu_percent`; clamped to 0 to 100. `null` when there is no sample before: the first sample after
+    the daemon starts, the first of a new folder, and a counter that went back.
+  - `memoryBytes`: `memory.current` less `inactive_file`, a whole number of at most 2^53 − 1.
+  - `memoryLimitBytes`: `memory.max` as a whole number, or `null` when it is `max` or larger than
+    2^53 − 1.
+  - The member holds no name, label, image, command, path, environment value or other text from the
+    device. The daemon sends only values that pass these rules; a batch whose member breaks one is
+    `MALFORMED` (Section 6).
+  - The daemon in the container of a hosted hub (`--hosted-hub`) sends no `containers`.
+  - The hub keeps only the last sample of each device. It replaces it only with a sample whose `at`
+    is later, writes no series, no history and no audit entry, and deletes it with the device. A
+    sample that it received more than 90 seconds before, by its own clock, is not current.
+  - A hub older than this member ignores it, so the change needs no `/daemon/v2/`.
 - `daemonVersion`: optional (R-122). The version of the `anima-daemon` that sent the batch, in each batch. It
   is 1 to 64 bytes of ASCII letters, digits, `.`, `-` and `+`, and starts with a digit; any other text is
   `MALFORMED`. A release build carries the release version (`ANIMA_VERSION`, as `anima` does); any other build
@@ -643,7 +693,7 @@ The body of every refusal is `{ "error": "<CODE>" }` and nothing else. It never 
 | 409 | `STALE` | A screen-sharing report (Section 11) names a request that is not the device's open one, or has `request: null` without `set` | Drops that report |
 | 413 | `TOO_LARGE` | The body exceeds its limit | Drops that batch; sends smaller batches |
 | 404 | `NO_KEY` | A fetch (Section 9) names a key that does not exist, has no active version, or is not granted to the token's device: one answer for the three | Drops that fetch; asks again at the next answer that names the key |
-| 422 | `OUT_OF_RANGE` | A point's `at` is more than 1 hour before or more than 60 seconds after the hub's clock | Drops that batch |
+| 422 | `OUT_OF_RANGE` | A point's `at`, or `containers.at`, is more than 1 hour before or more than 60 seconds after the hub's clock | Drops that batch |
 | 503 | `UNAVAILABLE` | The hub cannot store now, or is busy (below) | Keeps the points; tries again |
 
 The hub runs the push checks in this order and stops at the first refusal: the bearer (before it reads the body), the size,
@@ -1186,15 +1236,23 @@ The daemon keeps it with its token.
 
 **`POST /daemon/v1/device-key`.** The body is `{ "device": "<device>", "key": { … } }`. The answer `DeviceKeyState` is
 `{ "hub": "<UUID>", "state": "waiting" }`, or `"confirmed"` for the first key in the first 7 days (K10 Section 15.4).
-This route and the two routes of the update take the token alone from a device with no `confirmed` key; from a device
-with a `confirmed` key they also need the signature. The answer gives a device that enrolled before Section 12 its
-value of `hub`.
+This route takes the token alone, also from a device that has a `confirmed` key, so a daemon that lost its key can give
+a new one (R-813; K10 Section 15.7). The hub does not check a signature on this route. A key that it adds is
+`waiting` until the operator confirms it, other than the first key in the first 7 days, and it never replaces a
+`confirmed` key by itself (K10 Section 15.4). The two routes of the update take the token alone from a device with no
+`confirmed` key; from a device with a `confirmed` key they also need the signature. The answer gives a device that
+enrolled before Section 12 its value of `hub`.
 
 **The renewal.** The body is `{ "key": { … } }` in place of `{}`, and the request is signed by the current key. The
 hub keeps the new key beside the new token (K10 Section 15.7).
 
 **`Accepted`** gains the optional member `rotateKey` (`true`) when the operator asked for a rotation at once. The daemon
 then renews at once, with a new key. The hub repeats it until a renewal with a new key arrives.
+
+**`Accepted`** also gains the optional member `hub`, the identity of the hub (R-812). The hub gives it in each
+`Accepted` of a device with no `confirmed` key. A daemon that does not know the identity of its hub (one that enrolled
+before Section 12) keeps the first value that it gets, and then gives its key to `POST /daemon/v1/device-key` with the
+proof above. A value that the daemon already keeps is not replaced.
 
 **The header `Anima-Signature`** is on each request after the enrolment, of each route of this contract other than
 `POST /daemon/v1/enrol`. Its form, the signed text and the replay window are in K10 Sections 15.5 and 15.6. The hub

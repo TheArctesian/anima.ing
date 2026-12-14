@@ -5,6 +5,8 @@
   import Input from '$lib/forms/input/Input.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
+  import { saveBlob } from '$lib/sessions/files/save';
+  import Menu from '../../kit/Menu.svelte';
   import CodeIcon from '../../icons/CodeIcon.svelte';
   import type { Bot } from '../api';
   import type { BotsState } from '../bots.svelte';
@@ -35,6 +37,16 @@
     busy = true;
     problem = await bots.change(run);
     busy = false;
+  }
+
+  /** "Export": the bot as an Anima bot file (anima.bot/1), with no sign-in, askers, place or repository (THR-292). */
+  async function exportFile(): Promise<void> {
+    const result = await bots.api.exportFile(bot.id);
+    if (!result.ok) {
+      problem = result.error.message;
+      return;
+    }
+    saveBlob(`${bot.name}.anima-bot.json`, new Blob([result.value], { type: 'application/json' }));
   }
 
   async function remove(event: SubmitEvent): Promise<void> {
@@ -70,6 +82,7 @@
       {/if}
       {#if running}<FormButton size="sm" tone="ghost" onclick={() => (stopping = true)}>Stop the run</FormButton>{/if}
       <FormButton size="sm" tone="danger" onclick={() => ((typed = ''), (deleting = true))}>Delete</FormButton>
+      <Menu label="More actions of {bot.name}" face={{ icon: 'ellipsis' }} entries={[{ kind: 'choice', id: 'export', label: 'Export the bot file', icon: 'download' }]} side={{ side: 'below', align: 'end' }} onChoose={() => void exportFile()} />
     </div>
   </header>
 

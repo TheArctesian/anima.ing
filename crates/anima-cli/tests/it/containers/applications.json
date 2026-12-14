@@ -1,0 +1,63 @@
+{
+  "readable": {
+    "id": "0190a000-0000-7000-8002-000000000091",
+    "name": "atlas"
+  },
+  "denied": {
+    "id": "0190a000-0000-7000-8002-000000000092",
+    "name": "birch"
+  },
+  "excluded": {
+    "id": "0190a000-0000-7000-8002-000000000093",
+    "name": "cedar"
+  },
+  "managed": "0190a000-0000-7000-8002-0000000000a1",
+  "other": "0190a000-0000-7000-8002-0000000000a2",
+  "containers": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "mosaic-web",
+      "state": "RUNNING",
+      "health": "HEALTHY",
+      "managedApplicationId": "0190a000-0000-7000-8002-0000000000a1",
+      "composeProject": "mosaic",
+      "composeProjectState": "FAILING"
+    },
+    {
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "mosaic-db",
+      "state": "EXITED",
+      "health": "NONE",
+      "managedApplicationId": "0190a000-0000-7000-8002-0000000000a1",
+      "composeProject": "mosaic-v2",
+      "composeProjectState": "STOPPED"
+    },
+    {
+      "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "name": "mosaic-held",
+      "state": "PAUSED",
+      "health": "NONE",
+      "managedApplicationId": null,
+      "composeProject": "mosaic",
+      "composeProjectState": "FAILING"
+    },
+    {
+      "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "name": "mosaic",
+      "state": "CREATED",
+      "health": "NONE",
+      "managedApplicationId": null,
+      "composeProject": null,
+      "composeProjectState": null
+    },
+    {
+      "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "name": "mosaic-gateway",
+      "state": "RESTARTING",
+      "health": "NONE",
+      "managedApplicationId": "0190a000-0000-7000-8002-0000000000a2",
+      "composeProject": "mosaic",
+      "composeProjectState": "FAILING"
+    }
+  ]
+}

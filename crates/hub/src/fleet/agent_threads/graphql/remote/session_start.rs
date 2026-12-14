@@ -5,6 +5,9 @@
 //! (OD-THR150 B). A start on the hub (OD-THR151 A) is a run of kind `session` on the runner of the
 //! hub, with the gates of a run of a bot there (TH210, R-780; [`super::on_hub`]). On a one-click
 //! hub the node of the same computer serves the hub: the start is a start on that node (R-782).
+//! A start on any device goes to the machine that the hub picks ([`anywhere`], THR-291).
+
+mod anywhere;
 
 use async_graphql::{Context, ID, InputObject, Object, Result};
 use uuid::Uuid;
@@ -40,6 +43,11 @@ impl SessionStartMutation {
         input: AgentSessionStartInput,
     ) -> Result<AgentThreadLaunchReceipt> {
         let (actor, account, caller) = writer(ctx)?;
+        let input = if input.any_device {
+            anywhere::placed(ctx, account, input).await?
+        } else {
+            input
+        };
         let unattended = caller == Caller::Unattended;
         if unattended && input.continues.is_some() {
             return Err(coded(
@@ -88,6 +96,9 @@ impl SessionStartMutation {
 struct AgentSessionStartInput {
     launch: ID,
     device: Option<ID>,
+    /// The hub picks the least busy machine that can take the start (THR-291).
+    #[graphql(default = false)]
+    any_device: bool,
     program: AgentThreadLaunchProgram,
     project: String,
     folder: Option<String>,

@@ -1,6 +1,42 @@
 //! The environment file of an install: the example file of the entry, with a new value for each
-//! variable that the entry generates (Section 13.6 of the stage 2 proposal, task H60). Pure: the
-//! caller gives the source of the values.
+//! variable that the entry generates (Section 13.6 of the stage 2 proposal, task H60).
+
+use super::Listed;
+
+/// The Compose file and environment file of an install of this exact recipe.
+pub(crate) fn files_of(listed: &Listed) -> Result<(String, String), getrandom::Error> {
+    let environment = filled_environment(&listed.environment, &listed.entry.anima.generated)?;
+    Ok((listed.compose.clone(), environment))
+}
+
+pub(in crate::work) fn filled_environment(
+    example: &str,
+    generated: &[String],
+) -> Result<String, getrandom::Error> {
+    let mut failed = None;
+    let environment = environment_file(example, generated, || {
+        generated_value().unwrap_or_else(|error| {
+            failed = Some(error);
+            String::new()
+        })
+    });
+    if let Some(error) = failed {
+        return Err(error);
+    }
+    Ok(environment)
+}
+
+/// A new random value for a generated variable, in hexadecimal.
+fn generated_value() -> Result<String, getrandom::Error> {
+    use std::fmt::Write as _;
+    let mut bytes = [0_u8; 32];
+    getrandom::fill(&mut bytes)?;
+    let mut text = String::with_capacity(64);
+    for byte in bytes {
+        let _ = write!(text, "{byte:02x}");
+    }
+    Ok(text)
+}
 
 /// The example environment file `example`, with each variable of `generated` set to a value from
 /// `value`. A generated variable that the example does not name is added at the end.

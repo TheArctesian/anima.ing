@@ -9,7 +9,7 @@ use zeroize::Zeroizing;
 use crate::config::origin::{Origin, OriginError};
 use crate::units::plan::Target;
 
-pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
+pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>] [--no-remote-code]
        anima-daemon run [--hosted-hub <data folder>]
        anima-daemon install [--system]
        anima-daemon uninstall
@@ -25,6 +25,7 @@ pub const USAGE: &str = "usage: anima-daemon enrol <code | -> [--hub <origin>]
        anima-daemon threads here <on | off>
        anima-daemon threads folders [<folder>...]
        anima-daemon sign-ins <allow | deny> <claude_code | codex>
+       anima-daemon screen-sharing <on [--bundle <folder>] | off | state>   (Linux)
        anima-daemon source-artifact
        anima-daemon holder <folder> [<bytes kept for each thread>]
        anima-daemon --version";
@@ -41,6 +42,7 @@ pub const ARGV_WARNING: &str = "warning: a code on the command line shows in pro
 pub enum Command {
     Enrol {
         code: CodeSource,
+        remote_code: bool,
         hub: Origin,
     },
     /// `hosted_hub` is the data folder of the hosted hub whose container runs this daemon
@@ -81,6 +83,9 @@ pub enum Command {
         program: crate::sign_ins::Program,
         allow: bool,
     },
+    /// The screen-sharing switch of the person at this computer (LVS-W4).
+    #[cfg(target_os = "linux")]
+    ScreenSharing(crate::screen_sharing::switch::Turn),
     /// Internal transient login pipe, launched only inside a managed workspace.
     #[cfg(target_os = "linux")]
     WorkspaceAuthCodex,
@@ -146,6 +151,10 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Command, CliError
         },
         Some("threads") => threads(args),
         Some("sign-ins") => sign_ins(args),
+        #[cfg(target_os = "linux")]
+        Some("screen-sharing") => crate::screen_sharing::switch::Turn::parse(args)
+            .map(Command::ScreenSharing)
+            .ok_or(CliError::Usage),
         #[cfg(target_os = "linux")]
         Some("workspace-auth-claude") if args.next().is_none() => Ok(Command::WorkspaceAuthClaude),
         #[cfg(target_os = "linux")]
@@ -287,6 +296,7 @@ fn install(mut args: impl Iterator<Item = String>) -> Result<Command, CliError> 
 
 fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
     let mut code = None;
+    let mut remote_code = true;
     let mut hub = None;
     let mut args = args;
     while let Some(arg) = args.next() {
@@ -294,6 +304,8 @@ fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
             hub = Some(args.next().ok_or(CliError::Usage)?);
         } else if let Some(text) = arg.strip_prefix("--hub=") {
             hub = Some(text.to_owned());
+        } else if arg == "--no-remote-code" && remote_code {
+            remote_code = false;
         } else if code.is_none() && (arg == "-" || !arg.starts_with("--")) {
             code = Some(arg);
         } else {
@@ -308,7 +320,11 @@ fn enrol(args: impl Iterator<Item = String>) -> Result<Command, CliError> {
         Some(text) => Origin::parse(&text)?,
         None => Origin::default_hub(),
     };
-    Ok(Command::Enrol { code, hub })
+    Ok(Command::Enrol {
+        code,
+        hub,
+        remote_code,
+    })
 }
 
 /// The most bytes read for a code from standard input: a code is under 40.

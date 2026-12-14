@@ -11,6 +11,14 @@ export interface Status {
 }
 
 export type RouteFilter = 'ALL' | 'NEEDS_YOU' | 'PUBLIC' | 'PRIVATE';
+export type RouteView = 'routes' | 'redirects' | 'certificates';
+
+const CERTIFICATE_GROUPS: readonly { tone: Tone; label: string }[] = [
+  { tone: 'down', label: 'Expired' },
+  { tone: 'degraded', label: 'Expiring soon' },
+  { tone: 'unknown', label: 'Not issued' },
+  { tone: 'up', label: 'Valid' },
+];
 
 /** The hub refuses each add and check with this sentence on a hub that is not on Linux (R-366). */
 export const NOT_LINUX = 'Routing needs a hub on Linux.';
@@ -43,21 +51,28 @@ export function target(route: ApplicationRoute, names: ReadonlyMap<string, strin
 }
 
 /** The proof of the name: a TXT record on a hosted hub, the name on the address of the hub on a hub that a person hosts. */
-export function proofStatus(route: Pick<ApplicationRoute, 'proof' | 'proofRecordName' | 'failedReads'>): Status {
-  const record = route.proofRecordName === null ? 'The name' : 'TXT record';
+export function proofStatus(route: Pick<ApplicationRoute, 'proof' | 'proofRecordName' | 'failedReads' | 'checkedAt'>): Status {
   switch (route.proof) {
     case 'PROVEN':
       return { label: 'Proven', tone: 'up', detail: `${String(route.failedReads)} failed reads.` };
     case 'WAITING':
-      return { label: route.proofRecordName === null ? 'Waits for the name' : 'Waits for TXT record', tone: 'unknown', detail: `${record} not found yet.` };
+      return {
+        label: route.proofRecordName === null ? 'Waits for the name' : 'Waits for TXT record',
+        tone: 'unknown',
+        detail: route.checkedAt === null
+          ? 'No DNS proof check recorded.'
+          : 'The last check did not verify DNS proof. The Hub cannot identify the cause.',
+      };
     case 'LOST':
-      return { label: 'Name lost', tone: 'down', detail: `${record} not found, ${String(route.failedReads)} reads.` };
+      return { label: 'Name lost', tone: 'down', detail: `Previously verified proof was lost. ${String(route.failedReads)} unsuccessful checks reported.` };
   }
 }
 
 function daysLeft(route: Pick<ApplicationRoute, 'certificateNotAfter'>, now: Date): number | null {
   if (route.certificateNotAfter === null) return null;
-  return Math.floor((new Date(route.certificateNotAfter).getTime() - now.getTime()) / DAY_MS);
+  const remaining = Date.parse(route.certificateNotAfter) - now.getTime();
+  if (!Number.isFinite(remaining)) return null;
+  return remaining <= 0 ? -1 : Math.floor(remaining / DAY_MS);
 }
 
 export function certificateStatus(route: Pick<ApplicationRoute, 'kind' | 'certificateNotAfter'>, now: Date, locale?: string): Status {
@@ -65,8 +80,26 @@ export function certificateStatus(route: Pick<ApplicationRoute, 'kind' | 'certif
   const days = daysLeft(route, now);
   if (days === null || route.certificateNotAfter === null) return { label: 'No certificate yet', tone: 'unknown', detail: 'The hub asks for one after the steps above.' };
   if (days < 0) return { label: 'Certificate ended', tone: 'down', detail: `It ended on ${shownDate(route.certificateNotAfter, locale)}.` };
-  if (days < WARNING_DAYS) return { label: `Certificate ends in ${String(days)} days`, tone: 'degraded', detail: `To ${shownDate(route.certificateNotAfter, locale)}.` };
+  if (days < WARNING_DAYS) {
+    const label = days === 0 ? 'Certificate ends today' : `Certificate ends in ${String(days)} days`;
+    return { label, tone: 'degraded', detail: `To ${shownDate(route.certificateNotAfter, locale)}.` };
+  }
   return { label: `Certificate to ${shownDate(route.certificateNotAfter, locale)}`, tone: 'up', detail: `To ${shownDate(route.certificateNotAfter, locale)}.` };
+}
+
+/** K1 reports expiry per route. Group by the observed lifecycle, without merging route identities. */
+export function certificateGroups(routes: readonly ApplicationRoute[], now: Date) {
+  const groups = new Map<Tone, ApplicationRoute[]>();
+  for (const route of routes.filter((route) => !isStream(route.kind))) {
+    const tone = certificateStatus(route, now).tone;
+    const group = groups.get(tone) ?? [];
+    group.push(route);
+    groups.set(tone, group);
+  }
+  return CERTIFICATE_GROUPS.flatMap(({ tone, label }) => {
+    const routes = groups.get(tone);
+    return routes === undefined ? [] : [{ tone, label, routes }];
+  });
 }
 
 export function needsYou(route: ApplicationRoute, now: Date): boolean {
@@ -74,7 +107,7 @@ export function needsYou(route: ApplicationRoute, now: Date): boolean {
   return route.proof !== 'PROVEN' || tone === 'degraded' || tone === 'down';
 }
 
-export function serving(route: Pick<ApplicationRoute, 'waitsFor' | 'access' | 'proof' | 'proofRecordName' | 'failedReads'>): Status {
+export function serving(route: Pick<ApplicationRoute, 'waitsFor' | 'access' | 'proof' | 'proofRecordName' | 'failedReads' | 'checkedAt'>): Status {
   switch (route.waitsFor) {
     case null:
       return { label: route.access === 'PUBLIC' ? 'Serving, public' : 'Serving, private', tone: 'up', detail: '' };

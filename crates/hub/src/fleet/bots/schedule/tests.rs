@@ -67,6 +67,7 @@ pub(super) fn bot(place: Place, schedule: Schedule) -> Bot {
         paused: false,
         skipped_while_paused: 0,
         active_run: None,
+        active_device: None,
         terms: Some(Terms {
             at: made,
             revision: 1,

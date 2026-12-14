@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use source_exchange::{Body, Normalised, Problem, Request, Response};
+use source_exchange::{Body, Normalised, Problem, Request, Response, Target};
 
 use super::*;
 
@@ -8,6 +8,7 @@ mod flow;
 mod inspection;
 mod listing;
 mod oversize;
+mod previews;
 mod sign_rules;
 mod token;
 
@@ -42,6 +43,10 @@ pub(super) struct Replies {
     pub pages: Vec<Vec<u8>>,
     pub tree: (u16, Vec<u8>),
     pub deployments: (u16, Vec<u8>),
+    /// GitHub's answer to the query of the social previews.
+    pub previews: (u16, Vec<u8>),
+    /// The answer to the fetch of each image.
+    pub image: (u16, Vec<u8>),
 }
 
 impl Replies {
@@ -50,11 +55,17 @@ impl Replies {
             pages,
             tree: (200, empty_tree()),
             deployments: (200, b"[]".to_vec()),
+            previews: (200, br#"{"data":{"nodes":[]}}"#.to_vec()),
+            image: (404, Vec::new()),
         }
     }
 
     fn answer(&self, request: &Request) -> (u16, Vec<u8>) {
-        if request.path == "/installation/repositories" {
+        if matches!(request.target, Target::Query { .. }) {
+            self.previews.clone()
+        } else if matches!(request.target, Target::Asset { .. }) {
+            self.image.clone()
+        } else if request.path == "/installation/repositories" {
             let page: usize = query(request, "page").parse().unwrap();
             (200, self.pages[page - 1].clone())
         } else if request.path.contains("/git/trees/") {
@@ -65,6 +76,21 @@ impl Replies {
             self.deployments.clone()
         }
     }
+}
+
+/// The slice after GitHub answers the query of the social previews with no node.
+pub(super) fn previews_answered(state: &Value) -> Value {
+    let request = next_request(state).unwrap();
+    assert!(
+        matches!(request.target, Target::Query { .. }),
+        "{request:?}"
+    );
+    let response = Response {
+        link: None,
+        status: 200,
+        body: Body::Read(br#"{"data":{"nodes":[]}}"#),
+    };
+    normalise(&request, &response, state).state
 }
 
 pub(super) fn query<'a>(request: &'a Request, name: &str) -> &'a str {

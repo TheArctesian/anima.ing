@@ -13,7 +13,7 @@ it('R-229: a network port mark names its port and protocols', () => {
   expect(enumWords('DATABASE')).toBe('Database');
 });
 
-const entry = (name: string, tags: string[], tier: 'TESTED' | 'GENERATED') => ({ name, tags, tier });
+const entry = (name: string, tags: string[], tier: 'TESTED' | 'GENERATED') => ({ id: name.toLowerCase(), name, tags, tier, class: 'APPLICATION' as const });
 
 it('H39: the category is the first tag that does not name the publisher', () => {
   expect(category({ tags: ['linuxserver', 'media servers', 'music'] })).toBe('Media servers');
@@ -48,8 +48,8 @@ it('H39: a row names its streams and optional parts, and the tier says where a g
   expect(rowLine({ version: '1.0', kind: 'APPLICATION', streams: [], optionalParts: [] })).toBe('1.0');
   expect(rowLine({ version: '18.7', kind: 'DATABASE', streams: [{ port: 1, protocols: ['tcp'] }, { port: 2, protocols: ['udp'] }], optionalParts: [part] })).toBe('18.7 · Database · 2 streams · 1 optional part');
   expect(protocolWords(['tcp', 'udp'])).toBe('TCP and UDP');
-  expect(tierFact({ origin: { publisher: 'LinuxServer.io', read: '2026-11-17' }, lastMachineTest: null })).toBe('From LinuxServer.io, data of 2026-11-17. Anima did not test it.');
-  expect(tierFact({ origin: null, lastMachineTest: null })).toBe('Written and read by the Anima project. Not tested on a machine.');
+  expect(tierFact({ origin: { publisher: 'LinuxServer.io', read: '2026-11-17' } })).toBe('From LinuxServer.io, data of 2026-11-17.');
+  expect(tierFact({ origin: null })).toBe('Written and read by the Anima project.');
 });
 
 it('H39: a generated entry says who read it and when, or plainly that no one did', () => {

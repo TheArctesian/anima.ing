@@ -15,7 +15,7 @@ pub(super) fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<DateTim
     parse(&text).ok_or_else(|| D::Error::custom("not a K8 time"))
 }
 
-fn parse(text: &str) -> Option<DateTime<Utc>> {
+pub(crate) fn parse(text: &str) -> Option<DateTime<Utc>> {
     if !shaped(text, FORM) {
         return None;
     }

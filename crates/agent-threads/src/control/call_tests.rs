@@ -248,10 +248,14 @@ const fn kind(action: &Action) -> usize {
         Action::Profiles => 44,
         Action::AddProfile { .. } => 45,
         Action::DefaultProfile { .. } => 46,
+        Action::Letters { .. } => 47,
+        Action::ReleaseTree { .. } => 48,
+        Action::AnswerLimit { .. } => 49,
+        Action::ApproveDone { .. } => 50,
     }
 }
 
-const KINDS: usize = 47;
+const KINDS: usize = 51;
 
 #[test]
 fn th109_each_call_reads_back_from_its_frame() {
@@ -287,6 +291,7 @@ fn th109_each_call_reads_back_from_its_frame() {
                 thread: Uuid::nil(),
             }),
         ])
+        .chain(tree::calls())
         .chain([Action::LocalTerminal {
             terminal: super::terminal::Action::Open {
                 thread: Uuid::nil(),
@@ -307,3 +312,4 @@ fn th109_each_call_reads_back_from_its_frame() {
 
 mod git;
 mod profiles;
+mod tree;

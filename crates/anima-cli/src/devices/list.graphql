@@ -11,6 +11,11 @@ query DeviceList($filter: DeviceFilter, $sort: DeviceSort, $first: Int, $after: 
         kind
         os
         status
+        metricsSource
+        metricsStale
+        readings {
+          at
+        }
         tags
         maintenance
         daemonNeed

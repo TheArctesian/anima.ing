@@ -7,10 +7,9 @@ use std::{
     path::{Component, Path, PathBuf},
 };
 
-use rustix::{
-    fs::{Mode, StatVfsMountFlags, statvfs},
-    io::Errno,
-};
+use rustix::fs::{StatVfsMountFlags, statvfs};
+#[cfg(target_os = "linux")]
+use rustix::io::Errno;
 
 use super::Error;
 use crate::start::Entry;
@@ -112,7 +111,8 @@ fn finish(
         Kind::PrivateDirectory => {
             metadata.is_dir()
                 && metadata.uid() == owner
-                && !Mode::from_bits_truncate(metadata.mode()).intersects(Mode::RWXG | Mode::RWXO)
+                // No right for the group or for others: the six lowest bits are zero.
+                && metadata.mode().trailing_zeros() >= 6
         }
     };
     if !valid {
@@ -161,22 +161,54 @@ fn ancestor(path: &Path, metadata: &Metadata, owner: u32, kind: Kind) -> Result<
 }
 
 fn protected(path: &Path, metadata: &Metadata, owner: u32) -> Result<(), Error> {
-    if !is_owner(metadata, owner) || metadata.mode() & 0o022 != 0 || has_acl(path)? {
+    if !is_owner(metadata, owner) || others_can_write(metadata) || has_acl(path)? {
         return Err(Error::UntrustedPath);
     }
     Ok(())
+}
+
+/// The group `admin` of a Mac: each member is an administrator account, which may write a
+/// folder above a program or the socket (contract K10 Section 6.4.1). `/Applications` is of it.
+#[cfg(target_os = "macos")]
+const ADMINISTRATORS: u32 = 80;
+
+/// A group other than the administrators of a Mac, or each user, can write the entry.
+fn others_can_write(metadata: &Metadata) -> bool {
+    let group = metadata.mode() & 0o020 != 0;
+    #[cfg(target_os = "macos")]
+    let group = group && metadata.gid() != ADMINISTRATORS;
+    group || metadata.mode() & 0o002 != 0
 }
 
 fn is_owner(metadata: &Metadata, owner: u32) -> bool {
     matches!(metadata.uid(), 0) || metadata.uid() == owner
 }
 
+#[cfg(target_os = "linux")]
 pub(super) fn has_acl(path: &Path) -> Result<bool, Error> {
     match rustix::fs::lgetxattr_query(path, "system.posix_acl_access") {
         Ok(_) => Ok(true),
         Err(Errno::NODATA | Errno::NOTSUP) => Ok(false),
         Err(error) => Err(error.into()),
     }
+}
+
+/// A Mac shows the access list of an entry only through `ls -led`; an entry that allows a right
+/// counts, an entry that only denies does not (Section 6.4.1).
+#[cfg(not(target_os = "linux"))]
+pub(super) fn has_acl(path: &Path) -> Result<bool, Error> {
+    let listed = std::process::Command::new("/bin/ls")
+        .arg("-led")
+        .arg(path)
+        .env_clear()
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .output()?;
+    if !listed.status.success() {
+        return Err(Error::UntrustedPath);
+    }
+    let text = std::str::from_utf8(&listed.stdout).map_err(|_| Error::UntrustedPath)?;
+    Ok(crate::start::access_list_allows(text))
 }
 
 pub(super) fn entry(metadata: &Metadata) -> Entry {

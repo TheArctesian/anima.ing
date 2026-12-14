@@ -3,7 +3,7 @@ mod transcript;
 #[cfg(test)]
 mod tests;
 
-pub(crate) use transcript::enabled as transcripts_enabled;
+pub(crate) use transcript::{enabled as transcripts_enabled, workspace};
 
 use std::{collections::BTreeMap, path::Path, time::Duration};
 
@@ -41,6 +41,7 @@ pub(in crate::runtime) async fn publish(
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut last = None;
     let mut previous_policy = None;
+    let mut recovery = transcript::Recovery::default();
     loop {
         ticks.tick().await;
         let Ok(settings) = UsageSettings::read(&home) else {
@@ -87,7 +88,8 @@ pub(in crate::runtime) async fn publish(
             last = Some(snapshot);
         }
         if let Some(snapshot) = &last {
-            transcript::publish(&home, &target, &snapshot.rows, (&settings, &permitted)).await;
+            let scan = recovery.scan(&user, &threads, (&home, &settings));
+            transcript::publish(&target, &snapshot.rows, &permitted, scan).await;
         }
     }
 }
@@ -247,5 +249,7 @@ pub(crate) fn remote_publishable(home: &Home, row: &ThreadRow) -> bool {
     let Ok(settings) = UsageSettings::read(home) else {
         return false;
     };
-    transcripts_enabled(home) && summary(row, &user, &settings).is_some()
+    (transcripts_enabled(home)
+        || workspace(home).is_some_and(|permit| permit.includes(&row.folder, row.started)))
+        && summary(row, &user, &settings).is_some()
 }

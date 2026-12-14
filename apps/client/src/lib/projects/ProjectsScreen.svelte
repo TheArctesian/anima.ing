@@ -18,6 +18,7 @@
   import SelectBar from './groups/SelectBar.svelte';
   import { SharedProjectGroups } from './groups/shared.svelte';
   import { ProjectGroups } from './groups/groups.svelte';
+  import Desk from './desk/Desk.svelte';
   import { sectionsByGroup, storedClosed, storedShowBy, storeView, type ShowBy } from './groups/view';
 
   interface Props {
@@ -46,8 +47,9 @@
   const grouped = $derived(showing === 'main' && store.byName && !byOwnGroup);
   const byGroup = $derived(GROUP_ORDER.map((group) => ({ group, title: GROUP_TITLES[group], projects: projects.filter((project) => groupOf(project) === group) })));
   /** The main view in groups, problems first, or in the operator's groups; the left-out view is one plain group. */
+  const ownSections = $derived(byOwnGroup ? sectionsByGroup(projects, projectGroups.groups, (id) => projectGroups.of(id)) : []);
   const groups = $derived.by(() => {
-    if (byOwnGroup) return sectionsByGroup(projects, projectGroups.groups, (id) => projectGroups.of(id)).map((each) => ({ key: each.id ?? '', ...each }));
+    if (byOwnGroup) return ownSections.map((each) => ({ key: each.id ?? '', ...each }));
     if (grouped) return byGroup.filter((each) => each.projects.length > 0 && (only === 'all' || only === each.group)).map((each) => ({ key: each.group, id: null, ...each }));
     return [{ key: 'all', id: null, title: null, projects }];
   });
@@ -137,6 +139,8 @@
     <EmptyState title="Nothing left out" line="Repositories you leave out appear here." />
   {:else if groups.length === 0}
     <EmptyState title="No project in this group" line="Choose All to see each project." />
+  {:else if byOwnGroup && !selecting}
+    <Desk sections={ownSections} groups={projectGroups} previews={store.previews} />
   {:else}
     {#each groups as group (group.key)}
       <section class="group" aria-label={group.title ?? (showing === 'leftOut' ? 'Left out' : 'All projects')}>

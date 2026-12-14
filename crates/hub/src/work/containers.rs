@@ -15,7 +15,7 @@ mod storage;
 mod tests;
 mod updates;
 
-use std::time::Duration;
+use std::{net::IpAddr, time::Duration};
 
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
@@ -26,6 +26,8 @@ pub use self::model::{
     Tail, UpdateState,
 };
 pub use self::storage::{DiskUsage, Image, Network, Storage, Volume};
+#[cfg(test)]
+pub(in crate::work) use self::tests::listed_container;
 pub use self::updates::ImageUpdate;
 use crate::{
     fleet::{
@@ -85,8 +87,25 @@ pub async fn list(
     now: DateTime<Utc>,
 ) -> Result<Vec<Container>, Error> {
     let device = known(reach.db, device).await?;
-    let output = run(reach, &device, &docker::list_command(), (LIST_LIMIT, now)).await?;
-    docker::containers(&output)
+    list_with_target(reach, &device, now)
+        .await
+        .map(|(rows, _)| rows)
+}
+
+/// The same inventory together with the address confirmed by its authenticated SSH link.
+pub(in crate::work) async fn list_with_target(
+    reach: Reach<'_>,
+    device: &Device,
+    now: DateTime<Utc>,
+) -> Result<(Vec<Container>, IpAddr), Error> {
+    let mut link = ssh::link(reach.db, reach.vault, reach.policy, device, now)
+        .await
+        .map_err(Error::Link)?;
+    let output = link
+        .run(&docker::list_command(), LIST_LIMIT)
+        .await
+        .map_err(Error::Link)?;
+    Ok((docker::containers(&output)?, link.target_ip()))
 }
 
 /// Both output streams, oldest first.

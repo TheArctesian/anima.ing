@@ -10,6 +10,7 @@ mod engine_records;
 mod engine_repositories;
 mod engine_sources;
 mod listing;
+mod model_library;
 mod models;
 mod permissions;
 mod reads;

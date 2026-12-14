@@ -1,0 +1,40 @@
+# `anima daemon key`: the device key with which a device's daemon signs (K10 Section 15.7). The
+# hub keeps only the public key; nothing here holds a secret.
+fragment DaemonKeyFields on Device {
+  id
+  name
+  deviceKeys {
+    keyId
+    kind
+    state
+    acceptedOnFirstUse
+    addedAt
+    address
+    confirmedAt
+    lastSignedAt
+  }
+}
+
+query DaemonKeyShow($deviceId: ID!) {
+  device(id: $deviceId) {
+    ...DaemonKeyFields
+  }
+}
+
+mutation DaemonKeyConfirm($deviceId: ID!, $keyId: String!) {
+  confirmDeviceKey(deviceId: $deviceId, keyId: $keyId) {
+    ...DaemonKeyFields
+  }
+}
+
+mutation DaemonKeyRotate($deviceId: ID!) {
+  rotateDeviceKey(deviceId: $deviceId) {
+    ...DaemonKeyFields
+  }
+}
+
+mutation DaemonKeyRemove($deviceId: ID!) {
+  removeDeviceKey(deviceId: $deviceId) {
+    ...DaemonKeyFields
+  }
+}

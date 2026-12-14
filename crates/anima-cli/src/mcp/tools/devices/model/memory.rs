@@ -31,10 +31,15 @@ pub(super) struct KeepInput {
     device: String,
     /// The variant, name:tag, such as qwen3:8b-q4_k_m.
     model: String,
-    /// A pinned copy stays loaded, and comes back when other work took its memory.
+    /// Exact copy ID from `anima_model_copies` when this machine has multiple copies at the address.
+    copy_id: Option<String>,
+    /// Ask the machine to persist or remove the pin on this exact copy.
     pinned: bool,
     /// Seconds with no use before the machine unloads the copy, 60 to 86400; 900 when not given.
     idle_seconds: Option<u32>,
+    /// Read the queued job and last reported load. Persisted policy remains unknown.
+    #[serde(default)]
+    status: bool,
 }
 
 /// The tool of the fit of the variants on the machines (FIT-005, task L1-20).
@@ -45,10 +50,10 @@ pub(super) fn fit_definition() -> Definition {
         Effect::Reads,
         "Whether each variant of a model (name:tag for one) fits each machine that sent \
          its hardware values, with the memory share of its device policy: state FITS, \
-         REDUCED_CONTEXT (largestContext fits), TOO_LARGE or UNKNOWN (no layer shape); \
-         placement GPU, PARTIAL (part in the system memory, slower) or CPU; the backend, \
-         the context, the sizes in bytes and one sentence. An estimate, not a load. \
-         Next: anima_model_pull.",
+         REDUCED_CONTEXT (largestContext fits), TOO_LARGE or UNKNOWN; placement GPU, \
+         PARTIAL (part in the system memory, slower) or CPU; the backend, evaluated context, \
+         memory amounts in bytes and reason. A selected machine with no reported hardware \
+         has an empty result. This is a read-only estimate. Next: anima_model_pull.",
     )
     .returns(&[("fits", "array", "One fit for each variant on each machine.")])
 }
@@ -62,9 +67,17 @@ pub(super) fn keep_definition() -> Definition {
         "Sets whether one machine keeps its copy of a variant name:tag loaded: pinned, it \
          stays loaded and comes back when other work took its memory; else the machine \
          unloads it after idleSeconds with no use. Only a copy on its machine \
-         (DOWNLOADED or VALIDATED). Returns the job; anima_model_copies shows the load.",
+         (DOWNLOADED or VALIDATED). Returns the queued job ID. With status, returns the request, job state \
+         and last reported load separately. The persisted policy is unknown.",
     )
-    .returns(&[("job", "string", "The ID of the job.")])
+    .returns(&[
+        ("job", "string", "The ID of the job."),
+        ("copyId", "string", "Exact copy ID when status is requested."),
+        ("deviceId", "string", "Exact machine ID when status is requested."),
+        ("requestedPinned", "boolean", "Requested pin when status is requested."),
+        ("requestedIdleSeconds", "integer", "Requested idle seconds when status is requested."),
+        ("observation", "object", "Job and load observations when status is requested."),
+    ])
 }
 
 pub(super) async fn fit(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
@@ -82,8 +95,13 @@ pub(super) async fn keep(hub: &Hub, arguments: Option<JsonObject>) -> Result<Val
     let asked = crate::model_copies::keep::Keep {
         device: &input.device,
         model: &input.model,
+        copy_id: input.copy_id.as_deref(),
         pinned: input.pinned,
         idle_seconds: input.idle_seconds,
     };
-    Ok(json!({ "job": crate::model_copies::keep::keep(hub, &asked).await? }))
+    let receipt = crate::model_copies::keep::request(hub, &asked, input.status).await?;
+    if input.status {
+        return Ok(json(&receipt));
+    }
+    Ok(json!({ "job": receipt.job }))
 }

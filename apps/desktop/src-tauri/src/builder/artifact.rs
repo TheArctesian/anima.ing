@@ -158,7 +158,7 @@ pub fn open_own(clone: &Path, path: &Path) -> Result<File, BuilderError> {
     }
 }
 
-/// `Contents/MacOS` must hold exactly it and the seven carried programs, so nothing unchecked is
+/// `Contents/MacOS` must hold exactly it and the carried programs, so nothing unchecked is
 /// notarized and shipped (INS-002, S12 2.3).
 pub fn mac_executable(clone: &Path, app: &Path) -> Result<PathBuf, BuilderError> {
     let folder = own_folder(clone, &app.join("Contents/MacOS"))?;

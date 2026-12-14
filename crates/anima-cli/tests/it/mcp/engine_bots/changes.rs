@@ -31,6 +31,27 @@ async fn thr_262_bot_make_sends_the_definition_with_no_askers_and_no_workers_by_
 }
 
 #[tokio::test]
+async fn thr_294_bot_make_takes_the_opened_issue_and_pull_request_events() {
+    let hub = hub().await;
+    hub.answer("BotMake", data(json!({ "makeBot": bot("WAITING", 1) })));
+    let mut session = writing(&hub, &Desk::new()).await;
+    session
+        .call(
+            "anima_bot_make",
+            json!({ "name": "triage", "program": "codex", "projectId": PROJECT,
+                    "repositoryId": REPOSITORY, "instructions": "Triage it.",
+                    "events": ["ISSUE_OPENED", "PULL_REQUEST_OPENED"] }),
+        )
+        .await;
+    let input = &sent(&hub, "BotMake")[0]["input"];
+    assert_eq!(
+        input["events"],
+        json!(["ISSUE_OPENED", "PULL_REQUEST_OPENED"])
+    );
+    session.finish().await;
+}
+
+#[tokio::test]
 async fn thr_262_bot_make_refuses_an_unknown_field_before_the_hub() {
     let hub = hub().await;
     let mut session = writing(&hub, &Desk::new()).await;
@@ -184,5 +205,46 @@ async fn thr_262_a_hub_refusal_of_a_change_reaches_the_agent_as_an_error() {
         .call("anima_bot_pause", json!({ "bot": "nightly" }))
         .await;
     assert_eq!(answer["isError"], true, "{answer}");
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn thr_291_bot_make_and_change_take_any_device_and_refuse_it_with_a_place() {
+    let hub = hub().await;
+    hub.answer("BotMake", data(json!({ "makeBot": bot("WAITING", 1) })));
+    listed(&hub);
+    let mut node = bot("ACTIVE", 3);
+    node["place"] = json!({ "anyDevice": false, "deviceId": "device-1", "folder": "/srv/app" });
+    hub.answer("BotGet", data(json!({ "bot": node })));
+    hub.answer("BotChange", data(json!({ "changeBot": bot("WAITING", 4) })));
+    let mut session = writing(&hub, &Desk::new()).await;
+    session
+        .call(
+            "anima_bot_make",
+            json!({ "name": "nightly", "program": "codex", "projectId": PROJECT,
+                    "repositoryId": REPOSITORY, "instructions": "Fix tests.",
+                    "anyDevice": true, "events": ["MENTION"] }),
+        )
+        .await;
+    let made = &sent(&hub, "BotMake")[0]["input"];
+    assert_eq!(made["anyDevice"], true, "{made}");
+    assert!(made["place"].is_null(), "{made}");
+    let both = session
+        .call(
+            "anima_bot_change",
+            json!({ "bot": "nightly", "anyDevice": true, "onHub": true }),
+        )
+        .await;
+    assert_eq!(both["isError"], true, "{both}");
+    assert_eq!(sent(&hub, "BotChange").len(), 0);
+    session
+        .call(
+            "anima_bot_change",
+            json!({ "bot": "nightly", "anyDevice": true }),
+        )
+        .await;
+    let changed = &sent(&hub, "BotChange")[0]["input"];
+    assert_eq!(changed["anyDevice"], true, "{changed}");
+    assert!(changed["place"].is_null(), "{changed}");
     session.finish().await;
 }

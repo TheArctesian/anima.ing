@@ -36,6 +36,14 @@ it('Modal: without a marked element the first reachable one gets the focus, and 
   expect(initialFocusIn(root).id).toBe('second');
 });
 
+it('M2-9: on a touch screen the dialog takes the focus itself, not its first field, unless an element is marked', () => {
+  const fields = dialog('<select id="access"><option>A</option></select><input id="name" />');
+  expect(initialFocusIn(fields, true)).toBe(fields);
+  expect(initialFocusIn(fields).id).toBe('access');
+  const marked = dialog('<select><option>A</option></select><input id="name" data-autofocus />');
+  expect(initialFocusIn(marked, true).id).toBe('name');
+});
+
 it('Modal: a dialog with nothing to focus takes the focus itself', () => {
   const root = dialog('<p>text</p>');
 

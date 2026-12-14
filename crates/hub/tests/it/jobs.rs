@@ -4,9 +4,11 @@
 mod application_apply;
 #[cfg(unix)]
 mod artifacts;
+mod catalogue_custody;
 mod copies;
 mod device_work;
 mod flow;
+mod follow;
 mod found;
 mod hosting;
 mod model;
@@ -16,6 +18,7 @@ mod refusals;
 mod source;
 mod surface;
 mod validation;
+mod work_shape;
 
 use anima_hub::{
     clock::Clock as _,
@@ -156,7 +159,7 @@ fn claim_of(device: &str, holds: &Value) -> Value {
         "device": device, "switch": "on", "types": ["build", "runner"], "kinds": ["container"],
         "os": "linux", "architecture": "x86_64",
         "free": { "slots": 1, "memoryBytes": 8_589_934_592_u64, "diskBytes": 68_719_476_736_u64 },
-        "holds": holds, "unclean": false
+        "holds": holds, "unclean": false, "buildRecipes": ["desktop_release"]
     })
 }
 

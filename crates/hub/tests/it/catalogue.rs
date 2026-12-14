@@ -6,8 +6,8 @@ use sqlx::PgPool;
 
 use crate::hub::{Hub, set_operator, start};
 
-const LIST: &str =
-    "{ catalogueEntries { id kind class tier lastMachineTest install { refusal } } }";
+const LIST: &str = "{ catalogueEntries { id kind class tier version tags marks digests lastMachineTest \
+        install { refusal reason needsOpenToNetwork } } }";
 const SHOW: &str = "query($id: String!) { catalogueEntry(id: $id) { id composeFile \
     environmentVariables install { refusal reason needsOpenToNetwork } } }";
 const INSTALL: &str = "mutation($entry: String!, $device: ID!, $digest: String) { \
@@ -57,6 +57,32 @@ async fn h38_the_hub_lists_and_describes_the_entries_that_pass_the_static_test(p
         .collect();
     assert!(ids.contains(&"postgresql"), "{answer}");
     assert!(!ids.contains(&"pihole"), "{answer}");
+    let postgres = entries
+        .iter()
+        .find(|entry| entry["id"] == "postgresql")
+        .unwrap();
+    assert!(
+        postgres["version"]
+            .as_str()
+            .is_some_and(|version| !version.is_empty())
+    );
+    assert!(
+        postgres["tags"]
+            .as_array()
+            .is_some_and(|tags| !tags.is_empty())
+    );
+    assert!(postgres["marks"].is_array());
+    assert!(
+        postgres["digests"][0]
+            .as_str()
+            .is_some_and(|digest| digest.starts_with("sha256:"))
+    );
+    assert!(
+        postgres["install"]["reason"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("task H6"))
+    );
+    assert_eq!(postgres["install"]["needsOpenToNetwork"], false);
     for entry in entries {
         assert_eq!(entry["lastMachineTest"], Value::Null, "{entry}");
         // A login token is not the Anima app in a browser (SF-252).

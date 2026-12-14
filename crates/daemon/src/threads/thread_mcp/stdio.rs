@@ -1,4 +1,5 @@
-//! A stdio MCP adapter. Its only tool makes a fixed request to the runner.
+//! A stdio MCP adapter: it lists the tools of a tree and sends each call, as a frame with the
+//! credential of its thread, to the runner, which checks the call again.
 
 use std::io::{self, BufRead as _, Read as _, Write as _};
 use std::os::unix::fs::MetadataExt as _;
@@ -12,10 +13,12 @@ use tokio::net::UnixStream;
 use tokio::runtime::Runtime;
 use zeroize::Zeroizing;
 
-use super::{FOLDER, REQUEST_TIME, TOKEN_BYTES, socket};
+use agent_threads::tree::{self, MOST_CALL_BYTES, MOST_REPLY_BYTES, TOKEN_BYTES, TreeCall};
 
-const TOOL: &str = "anima_thread_children";
-const FRAME_BYTES: u64 = 16 * 1024;
+use super::{ANSWER_TIME, Answer, FOLDER, UNAVAILABLE, read_reply, socket};
+
+/// The most bytes of one line of the program: a call with its text and the JSON-RPC around it.
+const FRAME_BYTES: u64 = MOST_CALL_BYTES as u64 + 4096;
 
 pub fn run(args: &[String]) -> ExitCode {
     let [path] = args else {
@@ -67,25 +70,20 @@ fn respond(request: &Value, path: &Path, client: &Runtime) -> Option<Value> {
             "serverInfo": {"name": "anima-thread", "version": env!("CARGO_PKG_VERSION")}
         }),
         Some("ping") => json!({}),
-        Some("tools/list") => json!({"tools": [{
-            "name": TOOL,
-            "description": "Read this runner thread's state and its direct delegated children.",
-            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
-            "annotations": {"readOnlyHint": true, "openWorldHint": false}
-        }]}),
+        Some("tools/list") => tree::tool_list(),
         Some("resources/list") => json!({"resources": []}),
         Some("resources/templates/list") => json!({"resourceTemplates": []}),
-        Some("tools/call") if valid_tool(&request["params"]) => {
-            if let Some(result) = read_state(path, client) {
-                json!({"content": [{"type": "text", "text": result.to_string()}]})
-            } else {
-                json!({"isError": true, "content": [{"type": "text", "text": "This thread's runner credential is unavailable."}]})
-            }
-        }
         Some("tools/call") => {
-            return Some(json!({"jsonrpc": "2.0", "id": id, "error": {
-                "code": -32602, "message": "The thread tool takes no arguments."
-            }}));
+            let params = &request["params"];
+            let name = params["name"].as_str().unwrap_or_default();
+            match TreeCall::parse(name, params.get("arguments")) {
+                Ok(call) => tool_result(&call_runner(path, &call, client)),
+                Err(bad) => {
+                    return Some(json!({"jsonrpc": "2.0", "id": id, "error": {
+                        "code": -32602, "message": bad.to_string()
+                    }}));
+                }
+            }
         }
         _ => {
             return Some(json!({"jsonrpc": "2.0", "id": id, "error": {
@@ -96,14 +94,38 @@ fn respond(request: &Value, path: &Path, client: &Runtime) -> Option<Value> {
     Some(json!({"jsonrpc": "2.0", "id": id, "result": result}))
 }
 
-fn valid_tool(params: &Value) -> bool {
-    params["name"] == TOOL
-        && params
-            .get("arguments")
-            .is_none_or(|args| args.as_object().is_some_and(serde_json::Map::is_empty))
+fn tool_result(answer: &Answer) -> Value {
+    match answer {
+        Ok(result) => json!({"content": [{"type": "text", "text": result.to_string()}]}),
+        Err(words) => json!({"isError": true, "content": [{"type": "text", "text": words}]}),
+    }
 }
 
-fn read_state(path: &Path, client: &Runtime) -> Option<Value> {
+fn call_runner(path: &Path, call: &TreeCall, client: &Runtime) -> Answer {
+    let Some(token) = read_token(path) else {
+        return Err(UNAVAILABLE.to_owned());
+    };
+    let Some(frame) = tree::call_frame(&token, call).map(Zeroizing::new) else {
+        return Err("The call is too large.".to_owned());
+    };
+    drop(token);
+    let Some(socket) = path.parent().and_then(Path::parent).map(socket) else {
+        return Err(UNAVAILABLE.to_owned());
+    };
+    client
+        .block_on(async {
+            tokio::time::timeout(ANSWER_TIME + REPLY_SLACK, read_result(&socket, frame))
+                .await
+                .ok()
+                .flatten()
+        })
+        .unwrap_or_else(|| Err(UNAVAILABLE.to_owned()))
+}
+
+/// The time past the wait of the runner that the adapter waits for the frame of its answer.
+const REPLY_SLACK: std::time::Duration = std::time::Duration::from_secs(5);
+
+fn read_token(path: &Path) -> Option<Zeroizing<[u8; TOKEN_BYTES]>> {
     let folder = path
         .parent()
         .filter(|dir| dir.file_name().is_some_and(|name| name == FOLDER))?;
@@ -130,26 +152,22 @@ fn read_state(path: &Path, client: &Runtime) -> Option<Value> {
     }
     let mut token = Zeroizing::new([0; TOKEN_BYTES]);
     file.read_exact(token.as_mut()).ok()?;
-    let socket = socket(folder.parent()?);
-    client.block_on(async {
-        tokio::time::timeout(REQUEST_TIME, read_result(&socket, token))
-            .await
-            .ok()
-            .flatten()
-    })
+    Some(token)
 }
 
-async fn read_result(socket: &Path, token: Zeroizing<[u8; TOKEN_BYTES]>) -> Option<Value> {
+async fn read_result(socket: &Path, frame: Zeroizing<Vec<u8>>) -> Option<Answer> {
     let mut stream = UnixStream::connect(socket).await.ok()?;
     let peer = stream.peer_cred().ok()?;
     if peer.uid() != rustix::process::geteuid().as_raw() {
         return None;
     }
-    stream.write_all(token.as_slice()).await.ok()?;
-    drop(token);
+    stream.write_all(&frame).await.ok()?;
+    drop(frame);
     stream.shutdown().await.ok()?;
-    let mut frame = Vec::new();
-    stream.take(1024).read_to_end(&mut frame).await.ok()?;
-    let reply: Value = serde_json::from_slice(&frame).ok()?;
-    reply.is_object().then_some(reply)
+    let mut head = [0; 4];
+    stream.read_exact(&mut head).await.ok()?;
+    let length = tree::length(head, MOST_REPLY_BYTES).ok()?;
+    let mut json = vec![0; length];
+    stream.read_exact(&mut json).await.ok()?;
+    read_reply(&json)
 }

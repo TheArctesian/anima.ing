@@ -133,6 +133,7 @@ fn inspect(files: &Files<'_>, ready: &Ready, store: &Store<'_>, id: &str) -> Res
         return Err(Error::Changed);
     }
     seen.check_mounts(store, paths, (&folders.binds(), deadline))?;
+    seen.check_networks(paths, deadline)?;
     if !startup::settings_current(files.settings, ready.settings()) {
         return Err(Error::Changed);
     }
@@ -241,5 +242,29 @@ fn terminal_user(user: &str) -> &str {
         user
     } else {
         FALLBACK_USER
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FALLBACK_USER, terminal_user};
+
+    #[test]
+    fn def_systempaths_each_form_of_root_gets_the_fallback_user() {
+        for user in [
+            "",
+            "0",
+            "0:0",
+            "00:00",
+            "-0:0",
+            "0000:0",
+            "0:1000",
+            "1000:0",
+            "root:root",
+            "1000",
+        ] {
+            assert_eq!(terminal_user(user), FALLBACK_USER, "{user}");
+        }
+        assert_eq!(terminal_user("1000:1000"), "1000:1000");
     }
 }

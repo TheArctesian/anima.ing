@@ -30,6 +30,9 @@ pub enum Cause {
         "the program at the socket of anima-link is not the Anima link, so nothing was sent to it"
     )]
     NotTheLink,
+    /// The key of the device gave no signature (K10 Section 15.3): the request was not sent.
+    #[error("the device key did not sign the request, so it was not sent")]
+    Unsigned,
 }
 
 fn from_gateway(body: &[u8]) -> bool {

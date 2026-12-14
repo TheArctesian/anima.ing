@@ -48,9 +48,10 @@ impl HubClient {
         let Some(header) = receipt_header(receipt) else {
             return false;
         };
+        let signed = header.as_bytes().to_vec();
         let mut request = request(Method::POST, receipt.source.binding.transfer, token);
         request.headers_mut().insert(HEADER, header);
-        let Some(response) = self.checkpoint(request, Some(stream)).await else {
+        let Some(response) = self.checkpoint(request, (Some(stream), signed)).await else {
             return false;
         };
         response.status == StatusCode::ACCEPTED
@@ -63,7 +64,7 @@ impl HubClient {
         receipt: &Receipt,
     ) -> Option<Response> {
         let request = request(Method::GET, receipt.source.binding.transfer, token);
-        let response = self.checkpoint(request, None).await?;
+        let response = self.checkpoint(request, (None, Vec::new())).await?;
         (response.status == StatusCode::OK && response.length == Some(receipt.bytes))
             .then_some(response)
     }
@@ -119,7 +120,7 @@ impl HubClient {
         let Ok(body) = serde_json::to_vec(report) else {
             return false;
         };
-        self.checkpoint(request, Some(exchange::single(body)))
+        self.checkpoint(request, (Some(exchange::single(body.clone())), body))
             .await
             .is_some_and(|response| response.status == StatusCode::NO_CONTENT)
     }

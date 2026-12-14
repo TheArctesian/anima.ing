@@ -1,0 +1,21 @@
+query DomainWildcardPreview($connection: ID!, $revision: Int!) {
+  hostingDomainWildcardPreview(connectionId: $connection, expectedIngressRevision: $revision) {
+    connectionId
+    zone
+    ingressRevision
+    digest
+    state
+    action
+    desired { owner kind value ttlSeconds }
+    evidence {
+      ownership
+      wildcard
+      apex
+      explicitRecords
+      delegation
+      originReachability
+      certificateCoverage
+      serving
+    }
+  }
+}

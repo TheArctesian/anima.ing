@@ -3,6 +3,7 @@
 //! Private and VPN ranges stay allowed, so the rule does not decide which host there is reached.
 
 mod link_port;
+mod public;
 mod reached;
 
 use std::{
@@ -15,6 +16,7 @@ use std::{
 use ipnet::IpNet;
 
 pub use link_port::LinkPort;
+pub use public::public_unicast;
 pub use reached::{Reached, connect, on_link, preview, provider_login};
 
 /// The default refuses loopback, link-local, cloud metadata and the other addresses the hub

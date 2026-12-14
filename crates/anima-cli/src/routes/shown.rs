@@ -7,10 +7,14 @@ use crate::output::{Cell, Table, Tone};
 
 fn text(route: &Value, field: &str) -> String {
     match route.get(field) {
-        Some(Value::String(text)) => text.to_lowercase().replace('_', " "),
+        Some(Value::String(text)) => text.clone(),
         Some(Value::Null) | None => "-".to_owned(),
         Some(other) => other.to_string(),
     }
+}
+
+fn words(route: &Value, field: &str) -> String {
+    text(route, field).to_ascii_lowercase().replace('_', " ")
 }
 
 fn state(route: &Value) -> Cell {
@@ -32,12 +36,12 @@ pub fn table<T: Serialize>(routes: &[T]) -> Table {
         table.row(vec![
             text(&route, "id").into(),
             text(&route, "name").into(),
-            text(&route, "kind").into(),
-            text(&route, "access").into(),
+            words(&route, "kind").into(),
+            words(&route, "access").into(),
             text(&route, "deviceId").into(),
             text(&route, "port").into(),
             text(&route, "listenPort").into(),
-            text(&route, "proof").into(),
+            words(&route, "proof").into(),
             state(&route),
         ]);
     }
@@ -64,13 +68,22 @@ pub fn record<T: Serialize>(route: &T) -> Table {
         ("TXT value", "proofRecordValue"),
         ("Machine consent", "machineConsent"),
         ("Certificate until", "certificateNotAfter"),
+        ("Checked at", "checkedAt"),
         ("Requests", "requests"),
         ("Bytes in", "bytesIn"),
         ("Bytes out", "bytesOut"),
         ("Refused", "refused"),
     ] {
-        table.pair(label, text(&route, field));
+        let value = match field {
+            "kind" | "access" | "proof" => words(&route, field),
+            _ => text(&route, field),
+        };
+        table.pair(label, value);
     }
+    table.pair(
+        "DNS observation",
+        super::diagnosis::Diagnosis::read(&route).dns_note(),
+    );
     table.pair("State", state(&route));
     table
 }

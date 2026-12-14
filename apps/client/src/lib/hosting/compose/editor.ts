@@ -42,7 +42,10 @@ type Problem = ComposeCheck['problems'][number];
 
 export function problemLabel(problem: Problem): string {
   const severity = problem.severity === 'ERROR' ? 'Error' : 'Warning';
-  return `Line ${problem.line}, column ${problem.column} · ${severity} · ${words(problem.code)}`;
+  const location = `Line ${problem.line}, column ${problem.column}`;
+  const service = problem.serviceNumber === null ? '' : ` · Service ${problem.serviceNumber}`;
+  const key = problem.key === null ? '' : ` · ${problem.key}`;
+  return `${location} · ${severity} · ${words(problem.code)}${service}${key}`;
 }
 
 export function checkSummary(check: ComposeCheck): string {

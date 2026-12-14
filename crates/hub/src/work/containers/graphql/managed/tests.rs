@@ -27,7 +27,7 @@ const OTHER_NODE: &str = "0190a000-0000-7000-8002-000000000001";
     migrator = "crate::MIGRATIONS",
     fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
 )]
-async fn hosting_marks_only_the_completed_apply_on_the_observed_device(pool: PgPool) {
+async fn hosting_marks_only_the_installed_generation_on_the_observed_device(pool: PgPool) {
     let bench = device(&pool, exiting(&docker_inventory(), 0)).await;
     let schema = Schema::build(Query, EmptyMutation, EmptySubscription)
         .data(pool.clone())
@@ -35,38 +35,85 @@ async fn hosting_marks_only_the_completed_apply_on_the_observed_device(pool: PgP
         .data(policy())
         .data(Arc::new(FixedClock(now())) as Arc<dyn Clock>)
         .finish();
-    let request = || {
+    let request = |read_key| {
         let operator = Operator {
             id: "0190a000-0000-7000-8000-000000000001".parse().unwrap(),
             name: "operator".to_owned(),
             actor: Actor::for_tests(),
         };
         let query = format!(
-            r#"{{ containers(deviceId:"{}") {{ name managedApplicationId }} }}"#,
+            r#"{{ containers(deviceId:"{}") {{ id name image managedApplicationId }} }}"#,
             bench.device.id
         );
-        Identity::for_tests(operator, now() + chrono::TimeDelta::days(1))
-            .attach(Request::new(query))
+        let expires = now() + chrono::TimeDelta::days(1);
+        let identity = if read_key {
+            Identity::api_key_for_tests(operator, expires)
+        } else {
+            Identity::for_tests(operator, expires)
+        };
+        identity.attach(Request::new(query))
     };
-    let observed = async || {
-        let response = schema.execute(request()).await;
+    let observed = async |read_key| {
+        let response = schema.execute(request(read_key)).await;
         assert!(response.errors.is_empty(), "{:?}", response.errors);
         response.data.into_json().unwrap()["containers"].clone()
     };
 
     let other = OTHER_NODE.parse().unwrap();
     completed_apply(&pool, other).await;
-    let foreign = observed().await;
+    let foreign = observed(false).await;
     assert!(foreign.as_array().unwrap().iter().all(unmanaged));
 
     completed_apply(&pool, bench.device.id).await;
-    assert_eq!(
-        observed().await,
-        json!([
-            {"name": "dawarich_app", "managedApplicationId": APP},
-            {"name": "other-folder", "managedApplicationId": null}
-        ])
-    );
+    let expected = json!([
+        {"id": ID, "name": "dawarich_app", "image": "freikin/dawarich:latest", "managedApplicationId": APP},
+        {"id": "b".repeat(64), "name": "other-folder", "image": "freikin/dawarich:latest", "managedApplicationId": null}
+    ]);
+    assert_eq!(observed(false).await, expected);
+    assert_eq!(observed(true).await, expected);
+
+    // The old completed job remains visible in history while the replacement is pending.
+    replace_binding(&pool).await;
+    let mut pending = expected.clone();
+    pending[0]["managedApplicationId"] = Value::Null;
+    assert_eq!(observed(false).await, pending);
+    assert_eq!(observed(true).await, pending);
+
+    // The settled binding survives pruning old work receipts or using a newer apply type.
+    settle_binding_without_apply_receipt(&pool, bench.device.id).await;
+    assert_eq!(observed(false).await, expected);
+    assert_eq!(observed(true).await, expected);
+}
+
+async fn replace_binding(pool: &PgPool) {
+    sqlx::query(
+        "UPDATE jobs.application_machines SET history_generation = gen_random_uuid(),
+             history_legacy = false, history_known = true, history_installed = false
+         WHERE application_id = $1",
+    )
+    .bind(APP.parse::<uuid::Uuid>().unwrap())
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn settle_binding_without_apply_receipt(pool: &PgPool, device: DeviceId) {
+    sqlx::query(
+        "DELETE FROM jobs.jobs WHERE machine_id = $1 AND work_type = 'application_apply'
+         AND parameters->>'application' = $2",
+    )
+    .bind(device)
+    .bind(APP)
+    .execute(pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE jobs.application_machines SET history_installed = true WHERE application_id = $1",
+    )
+    .bind(APP.parse::<uuid::Uuid>().unwrap())
+    .execute(pool)
+    .await
+    .unwrap();
 }
 
 fn unmanaged(container: &Value) -> bool {
@@ -97,8 +144,8 @@ fn docker_inventory() -> String {
 
 async fn completed_apply(pool: &PgPool, device: DeviceId) {
     sqlx::query(
-        "INSERT INTO jobs.application_machines (application_id, device_id)
-         VALUES ($1, $2) ON CONFLICT (application_id) DO UPDATE SET device_id = EXCLUDED.device_id",
+        "INSERT INTO jobs.application_machines (application_id, device_id, history_legacy)
+         VALUES ($1, $2, true) ON CONFLICT (application_id) DO UPDATE SET device_id = EXCLUDED.device_id",
     )
     .bind(APP.parse::<uuid::Uuid>().unwrap())
     .bind(device)

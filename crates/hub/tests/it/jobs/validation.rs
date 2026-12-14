@@ -2,6 +2,8 @@
 //! and 11; CMP-006, RTC-007, PULL-011): `validateModelCopy` puts a `model_measure` for the server that holds the
 //! copy ready, the state of the copy follows its job, and `modelCombinations` lists the runtime that validated it.
 
+mod endpoint;
+
 use axum::http::StatusCode;
 use serde_json::{Value, json};
 
@@ -14,6 +16,8 @@ const VALIDATE: &str = "mutation($id: ID!) { validateModelCopy(id: $id) { id sta
 const COMBINATIONS: &str =
     "{ modelCombinations { copyId variant deviceName runtime version backend state
     validatedAt } }";
+const OUTCOMES: &str = "{ modelCombinations { copyId deviceId state validatedAt }
+    modelCopies { id state reason place { id } } }";
 const SERVER: &str = "0192f6aa-0000-7000-8000-000000000001";
 
 /// A `model_report` whose one server of `llama_server` holds `copy` in `load`, with the installed release `version`.
@@ -127,14 +131,17 @@ async fn cmp_006_a_validation_measures_the_loaded_copy_and_records_its_runtime(p
     assert_eq!(copies(&work).await[0]["state"], "VALIDATED");
     let listed = combinations(&work).await;
     assert_eq!(listed[0]["state"], "VALIDATED", "{listed}");
-    assert!(listed[0]["validatedAt"].is_string(), "{listed}");
+    let previous_pass = &listed[0]["validatedAt"];
+    assert!(previous_pass.is_string(), "{listed}");
 
     // A different version of the runtime on the same server: the copy is downloaded again (K11 Section 11).
     model_report(&work, &token, &loaded(&copy, "ready", "b8200")).await;
     let listed = copies(&work).await;
     assert_eq!(listed[0]["state"], "DOWNLOADED", "{listed:?}");
     assert_eq!(listed[0]["reason"], "runtime_changed");
-    assert_eq!(combinations(&work).await[0]["state"], "DOWNLOADED");
+    let stale = combinations(&work).await;
+    assert_eq!(stale[0]["state"], "DOWNLOADED");
+    assert_eq!(&stale[0]["validatedAt"], previous_pass);
 }
 
 #[sqlx::test(
@@ -228,12 +235,17 @@ async fn pull_011_a_wrong_answer_leaves_the_copy_downloaded(pool: sqlx::PgPool) 
     let wrong =
         json!({ "outcome": "failed", "cause": "probe_failed", "seconds": 3, "cleanup": cleanup() });
     end(&work, &token, (&item, "failed", wrong)).await;
-    let listed = copies(&work).await;
-    assert_eq!(listed[0]["state"], "DOWNLOADED", "{listed:?}");
-    assert_eq!(listed[0]["reason"], "probe_failed");
-    let listed = combinations(&work).await;
-    assert_eq!(listed[0]["state"], "DOWNLOADED", "{listed}");
-    assert_eq!(listed[0]["validatedAt"], Value::Null);
+    let listed = work.daemons.operate(OUTCOMES, json!({})).await;
+    let model = &listed["data"]["modelCopies"][0];
+    let combination = &listed["data"]["modelCombinations"][0];
+    assert_eq!(model["id"], copy);
+    assert_eq!(model["place"]["id"], PVE_01);
+    assert_eq!(model["state"], "DOWNLOADED", "{listed}");
+    assert_eq!(model["reason"], "probe_failed");
+    assert_eq!(combination["copyId"], model["id"]);
+    assert_eq!(combination["deviceId"], model["place"]["id"]);
+    assert_eq!(combination["state"], model["state"]);
+    assert_eq!(combination["validatedAt"], Value::Null);
 
     let again = validate(&work, &copy).await;
     assert_eq!(

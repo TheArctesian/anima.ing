@@ -1,14 +1,26 @@
 //! Serve the local daemon's hosting requests after peer and pair checks.
+mod adopted;
 pub mod applications;
 mod apply;
+mod back;
+mod configuration;
 mod container;
+mod dispatch;
+#[cfg(target_os = "linux")]
+mod docker_peer;
+#[cfg(target_os = "linux")]
+mod follow;
 mod pairing;
+pub(crate) mod public;
 mod removal;
 mod restart;
 mod socket;
+#[cfg(target_os = "linux")]
 pub mod terminal;
 mod wire;
 
+pub use apply::adoption;
+#[cfg(target_os = "linux")]
 pub(crate) use apply::verify_candidate;
 pub use restart::exit_status;
 
@@ -24,7 +36,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anima_applications_wire::{Command, Message, Reply};
+use anima_applications_wire::Reply;
 
 use crate::{
     Pair, Plan, Refusal, Work,
@@ -35,6 +47,7 @@ use crate::{
 };
 
 use self::pairing::Pairing;
+use self::wire::start_failed;
 
 const CONNECTIONS: usize = 8;
 
@@ -60,6 +73,8 @@ struct HostingControl<'a> {
 /// Startup authority checks fail, or the private state or listener cannot be opened.
 pub fn serve(files: &Files<'_>, socket_directory: &Path) -> Result<(), Error> {
     let ready = startup::check(files)?;
+    #[cfg(target_os = "linux")]
+    follow::no_core_dump().map_err(|error| Error::Listener(error.kind()))?;
     startup::socket_directory(socket_directory)?;
     let state = Path::new(&ready.paths().root).join("control");
     Store::open(Path::new(&ready.paths().root))?
@@ -77,7 +92,7 @@ pub fn serve(files: &Files<'_>, socket_directory: &Path) -> Result<(), Error> {
             let Some(stream) = accept(&listener, ready.accepted_daemon())? else {
                 continue;
             };
-            let Some(slot) = Slot::claim(&active) else {
+            let Some(slot) = Slot::claim(&active, CONNECTIONS) else {
                 continue;
             };
             let service = &service;
@@ -105,66 +120,6 @@ impl HostingControl<'_> {
             Err(_) => refused(Refusal::MemberUnknown),
         };
         let _ = wire::send(&mut stream, &reply);
-    }
-
-    fn handle(&self, stream: &mut UnixStream, message: Message) -> Reply {
-        let start = Instant::now();
-        if !self.enabled() {
-            return refused(Refusal::ApplicationsOff);
-        }
-        let Some(pair) = Pair::of(&message.origin, &message.device) else {
-            return refused(Refusal::MemberUnknown);
-        };
-        let apply_probe = matches!(message.command, Command::ProbeApply);
-        let item = match message.command {
-            Command::Probe | Command::ProbeApply => None,
-            Command::Item { json } => match request::read(&json) {
-                Ok(item) => Some(item),
-                Err(cause) => return refused(cause),
-            },
-        };
-        let Some(managed) = self.ready.settings().managed.as_ref() else {
-            return refused(Refusal::ApplicationsOff);
-        };
-        if let Err(cause) = self.authorize(managed.set_on_at, &pair) {
-            return refused(cause);
-        }
-        let probe = if apply_probe {
-            if hosting::available(self.ready.paths()) {
-                Reply::ApplyAvailable
-            } else {
-                refused(Refusal::Busy)
-            }
-        } else {
-            Reply::Paired
-        };
-        item.map_or(probe, |item| {
-            let authorized = || self.enabled() && self.authorize(managed.set_on_at, &pair).is_ok();
-            if let Work::Apply(version) = &item.work {
-                eprintln!(
-                    "application_apply item={} application={} received",
-                    item.id, version.application
-                );
-                let deadline = start + Duration::from_secs(item.seconds);
-                let reply = apply::run((self.ready, version), stream, deadline, authorized);
-                eprintln!("application_apply item={} result={reply:?}", item.id);
-                return reply;
-            }
-            if let Work::Remove(removal) = &item.work {
-                let deadline = start + Duration::from_secs(item.seconds);
-                let reply = removal::run((self.ready, removal), stream, deadline, authorized);
-                eprintln!("application_remove item={} result={reply:?}", item.id);
-                return reply;
-            }
-            self.run(&item, start, |deadline| {
-                wire::send(stream, &Reply::Ready).map_err(|_| failed(Fault::CommandFailed))?;
-                wire::await_start(stream, deadline).map_err(|error| start_failed(error.kind()))?;
-                if !authorized() {
-                    return Err(failed(Fault::CommandFailed));
-                }
-                Ok(())
-            })
-        })
     }
 
     fn authorize(&self, set_on_at: u64, pair: &Pair) -> Result<(), Refusal> {
@@ -270,14 +225,6 @@ fn refused(cause: Refusal) -> Reply {
     }
 }
 
-fn start_failed(kind: io::ErrorKind) -> Reply {
-    if matches!(kind, io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) {
-        failed(Fault::LimitSeconds)
-    } else {
-        failed(Fault::CommandFailed)
-    }
-}
-
 fn failed(fault: Fault) -> Reply {
     let cause = match fault {
         Fault::LimitSeconds => "limit_seconds",
@@ -294,10 +241,10 @@ fn failed(fault: Fault) -> Reply {
 struct Slot<'a>(&'a AtomicUsize);
 
 impl<'a> Slot<'a> {
-    fn claim(active: &'a AtomicUsize) -> Option<Self> {
+    fn claim(active: &'a AtomicUsize, maximum: usize) -> Option<Self> {
         active
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
-                (used < CONNECTIONS).then_some(used + 1)
+                (used < maximum).then_some(used + 1)
             })
             .ok()
             .map(|_| Self(active))

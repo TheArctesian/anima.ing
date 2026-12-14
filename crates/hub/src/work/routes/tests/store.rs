@@ -28,7 +28,7 @@ async fn add(pool: &sqlx::PgPool, name: &str, port: i64) -> Result<routes::Added
 }
 
 async fn give_consent(pool: &sqlx::PgPool) {
-    sqlx::query("UPDATE routes.route SET machine_consent = true")
+    sqlx::query("UPDATE routes.route SET machine_consent = true, machine_consent_at = '2026-11-20T08:59:00Z'")
         .execute(pool)
         .await
         .unwrap();

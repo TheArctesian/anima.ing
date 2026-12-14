@@ -23,6 +23,7 @@ pub(in crate::fleet::bots) const HUB_CLIENT: ClientAddr =
 fn place(place: &Place) -> Value {
     match place {
         Place::Hub => json!("hub"),
+        Place::AnyDevice => json!("any_device"),
         Place::Node { device, folder } => {
             json!({ "deviceId": device.to_string(), "folder": folder })
         }
@@ -188,6 +189,8 @@ const fn kind_words(kind: TriggerKind) -> &'static str {
         TriggerKind::Mention => "a mention",
         TriggerKind::Label => "a label",
         TriggerKind::FailedWorkflowRun => "a failed workflow run",
+        TriggerKind::IssueOpened => "an opened issue",
+        TriggerKind::PullRequestOpened => "an opened pull request",
         TriggerKind::Schedule => "a time of the schedule",
         TriggerKind::Manual => "a run by hand",
     }

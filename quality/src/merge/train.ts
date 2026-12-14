@@ -115,6 +115,17 @@ export function batch(waiting: Tip[], conflict: (tip: Tip) => string[]): Batch {
   return { taken, conflicts };
 }
 
+/** Try the next group only if the current group yields no train after preflight. */
+export function firstReadyBatch(waiting: Tip[], conflict: (tip: Tip) => string[], attempt: (chosen: Batch) => boolean): boolean {
+  let remaining = waiting;
+  while (remaining.length > 0) {
+    const chosen = batch(remaining, conflict);
+    if (attempt(chosen)) return true;
+    remaining = remaining.slice(chosen.taken.length + chosen.conflicts.length);
+  }
+  return false;
+}
+
 export type Verdict = "start-gates" | "wait" | "land" | "retry" | "split" | "build-again";
 
 export function verdict(trainSha: string, runs: GatesRun[]): Verdict {

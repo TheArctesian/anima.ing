@@ -1,7 +1,7 @@
 //! Job admission and insertion, shared by ordinary and replayable submissions.
 mod source_submission;
 
-pub(crate) use source_submission::enqueue_source;
+pub(crate) use source_submission::{enqueue_source, submitted};
 
 use super::{
     Asker, Error, Job, NewJob, Queue, State, Target, ended, hosting, pinning, store, trail,
@@ -27,6 +27,11 @@ fn secrets_permitted(job: &NewJob) -> bool {
 }
 
 fn validate(job: &NewJob) -> Result<(), Error> {
+    if job.work_type.is_catalogue_override() {
+        return Err(Error::Invalid(
+            "a Catalogue override requires its reviewed request",
+        ));
+    }
     if job.work_type == WorkType::Unknown || job.kind == WorkKind::Unknown {
         return Err(Error::Invalid(
             "the type and the kind are of the fixed lists",
@@ -51,7 +56,31 @@ fn validate(job: &NewJob) -> Result<(), Error> {
             "a secret purpose is not one of the type of the job",
         ));
     }
-    let limits = job.limits;
+    require_limits(job.limits)?;
+    if job.kind == WorkKind::Model {
+        return model_shape(job);
+    }
+    if job.kind == WorkKind::Host {
+        return hosting::validate(job);
+    }
+    if matches!(
+        job.work_type,
+        WorkType::ContainerAction
+            | WorkType::ApplicationApply
+            | WorkType::ApplicationBack
+            | WorkType::ApplicationRemove
+            | WorkType::DockerPrune
+            | WorkType::AdoptedApply
+    ) || job.target.repository().is_none()
+    {
+        return Err(Error::Invalid(
+            "a job must have a repository and use job isolation",
+        ));
+    }
+    Ok(())
+}
+
+fn require_limits(limits: daemon_core::wire::Limits) -> Result<(), Error> {
     let all = [
         limits.seconds,
         limits.idle_seconds,
@@ -64,24 +93,6 @@ fn validate(job: &NewJob) -> Result<(), Error> {
         .any(|&limit| limit == 0 || i64::try_from(limit).is_err())
     {
         return Err(Error::Invalid("each limit is above 0"));
-    }
-    if job.kind == WorkKind::Model {
-        return model_shape(job);
-    }
-    if job.kind == WorkKind::Host {
-        return hosting::validate(job);
-    }
-    if matches!(
-        job.work_type,
-        WorkType::ContainerAction
-            | WorkType::ApplicationApply
-            | WorkType::ApplicationRemove
-            | WorkType::DockerPrune
-    ) || job.target.repository().is_none()
-    {
-        return Err(Error::Invalid(
-            "a job must have a repository and use job isolation",
-        ));
     }
     Ok(())
 }

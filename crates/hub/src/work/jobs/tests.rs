@@ -1,3 +1,5 @@
+mod catalogue_custody;
+mod going_back;
 mod lifecycle;
 mod placement;
 mod reasons;
@@ -77,7 +79,7 @@ fn queued(work_type: WorkType) -> Job {
 
 fn claim_of(text: &str) -> Claim {
     Claim {
-        build_recipes: None,
+        build_recipes: Some(vec!["desktop_release".to_owned()].try_into().unwrap()),
         applications: Switch::Off,
         device: device(text).into(),
         switch: Switch::On,
@@ -92,5 +94,7 @@ fn claim_of(text: &str) -> Claim {
         },
         holds: Vec::new(),
         unclean: false,
+        public_ports: None,
+        adopted: None,
     }
 }

@@ -30,6 +30,7 @@ pub(super) fn identity(home: &Home, socket: &Path) -> Result<Identity, Error> {
     if !intended || credential.hub != config.hub || credential.expires_at <= chrono::Utc::now() {
         return Err(Error::Enrolment);
     }
+    crate::device_key::KeyStore::sign_for(home, config.device);
     let client = HubClient::reaching(config.hub.reach(), &home.link_socket(), TIMEOUT)
         .map_err(|_| Error::Enrolment)?;
     Ok(Identity {

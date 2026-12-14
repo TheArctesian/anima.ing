@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import { repository } from '../projects.fixture';
 import { sourceBuildApi } from './api';
-import SourceBuildPanel from './SourceBuildPanel.svelte';
+import BuildsPanel from './BuildsPanel.svelte';
 
 const repo = '0190a000-0000-7000-8002-000000000002';
 const job = '0190a000-0000-7000-8002-000000000003';
@@ -31,11 +31,15 @@ function button(label: string): HTMLButtonElement {
   return entry;
 }
 
+function enter(label: string, value: string): void {
+  const field = [...document.querySelectorAll('label')].find((element) => element.textContent?.trim() === label);
+  if (!(field?.control instanceof HTMLInputElement)) throw new Error(`Missing input ${label}`);
+  field.control.value = value;
+  field.control.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 function enterCommit(): void {
-  const input = document.querySelector('form input[type="text"]');
-  if (!(input instanceof HTMLInputElement)) throw new Error('Missing commit input');
-  input.value = commit;
-  input.dispatchEvent(new Event('input', { bubbles: true }));
+  enter('Git commit', commit);
 }
 
 function choose(label: string, value: string): void {
@@ -51,11 +55,13 @@ it('recovers the same public build request after a lost reply and shows its acce
   };
   const fake = fakeHub(answers);
   const api = sourceBuildApi(fake.hub);
-  const open = () => mount(SourceBuildPanel, { target: document.body, props: { api, project } });
+  const open = () => mount(BuildsPanel, { target: document.body, props: { api, project } });
   const mutations = () => fake.requests.filter(({ operation }) => operation === 'QueueProjectSourceBuild');
   app = open();
 
   button('New build').click();
+  await tick();
+  choose('Recipe', 'SOURCE_IMAGE');
   await tick();
   enterCommit();
   await tick();
@@ -81,7 +87,7 @@ it('recovers the same public build request after a lost reply and shows its acce
   answers['ProjectSourceBuildStatus'] = { sourceBuild: { id: job, state: 'done', attempt: 1 } };
   button('Refresh builds').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('Image ready'));
-  expect(fake.requests.map(({ operation }) => operation).filter((operation) => operation !== 'ProjectBuildPlacement')).toEqual([
+  expect(fake.requests.map(({ operation }) => operation).filter((operation) => !['ProjectBuildPlacement', 'ProjectBuildList'].includes(operation))).toEqual([
     'QueueProjectSourceBuild', 'QueueProjectSourceBuild', 'ProjectSourceBuildStatus',
   ]);
 });
@@ -93,9 +99,10 @@ it('queues a private repository only after saving a capable node pin and uses it
     QueueProjectSourceBuild: { queueSourceBuild: { id: job, state: 'queued', attempt: 0 } },
     ProjectSourceBuildStatus: { sourceBuild: { id: job, state: 'failed', attempt: 1, reason: 'limit_memory' } },
   });
-  app = mount(SourceBuildPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
   button('New build').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('Workshop'));
+  choose('Recipe', 'SOURCE_IMAGE');
   choose('Repository', privateRepo);
   enterCommit();
   await tick();
@@ -116,4 +123,74 @@ it('queues a private repository only after saving a capable node pin and uses it
   });
   button('Refresh builds').click();
   await vi.waitFor(() => expect(document.body.textContent).toContain('The build ran out of memory.'));
+});
+
+const desktopJob = {
+  id: job, type: 'build', state: 'QUEUED', attempt: 0, deviceId: null, placement: 'No Mac that takes native jobs asked for work',
+  reason: null, createdAt: '2026-12-06T10:00:00Z',
+  build: { recipe: 'desktop_release', commit, target: 'darwin-universal', version: '0.9.0' },
+};
+
+it('queues a desktop build of a public repository with its version and lists the builds of the project from the hub', async () => {
+  const answers: Record<string, unknown> = {
+    ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [] } },
+    ProjectBuildList: { jobs: { nodes: [] } },
+  };
+  const fake = fakeHub(answers);
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('This project has no build yet.'));
+  button('New build').click();
+  await tick();
+  choose('Repository', privateRepo);
+  enterCommit();
+  enter('Version', '0.9.0');
+  await tick();
+  expect(document.body.textContent).toContain('A desktop build needs a public repository.');
+  expect(button('Queue build').disabled).toBe(true);
+
+  choose('Repository', repo);
+  choose('Target', 'DARWIN_UNIVERSAL');
+  enter('Version', '0.9');
+  await tick();
+  expect(button('Queue build').disabled).toBe(true);
+  enter('Version', '0.9.0');
+  await tick();
+  answers['QueueProjectDesktopBuild'] = { queueProjectBuild: desktopJob };
+  answers['ProjectBuildList'] = { jobs: { nodes: [desktopJob] } };
+  button('Queue build').click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('No Mac that takes native jobs asked for work'));
+  const sent = fake.requests.find(({ operation }) => operation === 'QueueProjectDesktopBuild')?.variables;
+  expect(sent).toMatchObject({ input: {
+    repository: repo, recipe: 'DESKTOP_RELEASE', commit, target: 'DARWIN_UNIVERSAL', version: '0.9.0',
+  } });
+  expect(document.body.textContent).toContain('macOS universal');
+  expect(document.querySelector('[aria-label="Recent requests on this device"]')).toBeNull();
+
+  answers['ProjectBuildLog'] = { job: { job: { id: job }, log: 'step checkout: done' } };
+  const row = [...document.querySelectorAll('button[aria-expanded]')].find((element) => element.textContent?.includes('Desktop build'));
+  if (!(row instanceof HTMLButtonElement)) throw new Error('Missing build row');
+  row.click();
+  await vi.waitFor(() => expect(document.querySelector('pre')?.textContent).toBe('step checkout: done'));
+});
+
+it('sends the same desktop request ID again after a lost reply', async () => {
+  const answers: Record<string, unknown> = {
+    ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [] } },
+    ProjectBuildList: { jobs: { nodes: [] } },
+  };
+  const fake = fakeHub(answers);
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  button('New build').click();
+  await tick();
+  enterCommit();
+  enter('Version', '0.9.0');
+  await tick();
+  button('Queue build').click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('The hub did not confirm the build.'));
+  answers['QueueProjectDesktopBuild'] = { queueProjectBuild: desktopJob };
+  button('Recover build request').click();
+  await vi.waitFor(() => expect(document.body.textContent).not.toContain('Recover build request'));
+  const sends = fake.requests.filter(({ operation }) => operation === 'QueueProjectDesktopBuild').map(({ variables }) => variables);
+  expect(sends).toHaveLength(2);
+  expect(sends[1]).toEqual(sends[0]);
 });

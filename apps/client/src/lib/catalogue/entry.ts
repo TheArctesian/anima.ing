@@ -30,6 +30,8 @@ export const SHELL_REASON = 'Needs a password that the machine makes. It has no 
 
 /** The tier filter above the list (OD-HOST-50). */
 export type TierChoice = 'ALL' | CatalogueEntry['tier'];
+export type ClassChoice = 'ALL' | CatalogueEntry['class'];
+export const CLASS_LABELS: Readonly<Record<ClassChoice, string>> = { ALL: 'All classes', APPLICATION: 'Applications', SHELL: 'Shells' };
 
 export const TIER_LABELS: Readonly<Record<TierChoice, string>> = { ALL: 'All', TESTED: 'Tested by Anima', GENERATED: 'Generated' };
 
@@ -38,10 +40,10 @@ export function category(entry: Pick<CatalogueEntry, 'tags'>): string {
   return tag === undefined ? 'Other' : tag.charAt(0).toUpperCase() + tag.slice(1);
 }
 
-export function matches(entry: Pick<CatalogueEntry, 'name' | 'tags'>, search: string): boolean {
+export function matches(entry: Pick<CatalogueEntry, 'id' | 'name' | 'tags'>, search: string): boolean {
   const wanted = search.trim().toLowerCase();
   if (wanted === '') return true;
-  return entry.name.toLowerCase().includes(wanted) || entry.tags.some((tag) => tag.toLowerCase().includes(wanted));
+  return entry.id.toLowerCase().includes(wanted) || entry.name.toLowerCase().includes(wanted) || entry.tags.some((tag) => tag.toLowerCase().includes(wanted));
 }
 
 export interface Group<Entry> {
@@ -49,10 +51,18 @@ export interface Group<Entry> {
   entries: Entry[];
 }
 
-export function grouped<Entry extends Pick<CatalogueEntry, 'name' | 'tags' | 'tier'>>(entries: readonly Entry[], search: string, tier: TierChoice): Group<Entry>[] {
+export function grouped<Entry extends Pick<CatalogueEntry, 'id' | 'name' | 'tags' | 'tier' | 'class'>>(
+  entries: readonly Entry[],
+  search: string,
+  tier: TierChoice,
+  { classChoice = 'ALL', tag = '' }: { classChoice?: ClassChoice; tag?: string } = {},
+): Group<Entry>[] {
   const groups = new Map<string, Entry[]>();
+  const wanted = tag.trim().toLowerCase();
   for (const entry of entries) {
     if ((tier !== 'ALL' && entry.tier !== tier) || !matches(entry, search)) continue;
+    if (classChoice !== 'ALL' && entry.class !== classChoice) continue;
+    if (wanted !== '' && !entry.tags.some((value) => value.toLowerCase() === wanted)) continue;
     const name = category(entry);
     groups.set(name, [...(groups.get(name) ?? []), entry]);
   }
@@ -79,9 +89,17 @@ export function rowLine(entry: Pick<CatalogueEntry, 'version' | 'kind' | 'stream
   return parts.join(' · ');
 }
 
-export function tierFact(entry: Pick<CatalogueEntry, 'origin' | 'lastMachineTest'>): string {
-  if (entry.origin !== null) return `From ${entry.origin.publisher}, data of ${entry.origin.read}. Anima did not test it.`;
-  return `Written and read by the Anima project. ${machineTest(entry)}.`;
+export function tierFact(entry: Pick<CatalogueEntry, 'origin'>): string {
+  if (entry.origin !== null) return `From ${entry.origin.publisher}, data of ${entry.origin.read}.`;
+  return 'Written and read by the Anima project.';
+}
+
+const FEATURED = ['uptime-kuma', 'jellyfin'] as const;
+
+/** Local display order for recipes actually supplied by this hub. */
+export function featured(entries: readonly CatalogueEntry[]): CatalogueEntry[] {
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  return FEATURED.flatMap((id) => byId.get(id) ?? []);
 }
 
 export const UNREVIEWED_NOTE = 'No person has read the settings of this entry. Read them before you install it.';

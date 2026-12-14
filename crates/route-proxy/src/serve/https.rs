@@ -85,9 +85,15 @@ pub(crate) async fn answer<H: Hub, S: AsyncRead + AsyncWrite + Unpin + Send>(
         tls.write_all(OVER_LIMIT).await.ok();
         return;
     }
-    let status = match &entry.redirect_to {
-        Some(to) => redirect(proxy, &mut tls, name, to).await,
-        None => request(proxy, &mut tls, (name, entry.application), client).await,
+    let work = async {
+        match &entry.redirect_to {
+            Some(to) => redirect(proxy, &mut tls, name, to).await,
+            None => request(proxy, &mut tls, (name, entry.application), client).await,
+        }
+    };
+    let status = tokio::select! {
+        status = work => status,
+        () = proxy.withdrawn(name, &entry) => None,
     };
     proxy.release(name);
     tracing::info!(name = %name, status = ?status, "a request of a public name");

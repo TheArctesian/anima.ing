@@ -15,12 +15,21 @@ mod sign_ins;
 #[cfg(test)]
 mod tests;
 mod thread_summaries;
-mod times;
+pub(crate) mod times;
 mod update;
 mod work;
+pub use anima_applications_wire::configuration as application_configuration;
 pub use build_recipes::{BuildRecipes, REPOSITORY_TOKEN, SOURCE_IMAGE_PRIVATE_CHECKOUT};
+pub use work::{ContainerFollow, container_follow};
 
+pub use crate::device_key::messages::{
+    DeviceKeyRequest, DeviceKeyState, KeyAlgorithm, KeyKind, KeyOffer, KeyState,
+};
 pub use agent_usage::{BatchAccount, BatchAgentUsage, BatchLimit, BatchModel, BatchSessionDay};
+pub use anima_applications_wire::{AdoptedList, AdoptedProject};
+pub use batch::container_usage::{
+    ContainerCpu, ContainerUsage, ContainerUsageBatch, MAX_CONTAINER_MEMORY, MAX_CONTAINER_USAGE,
+};
 pub use batch::{
     Announcements, Batch, BatchDrive, BatchGpu, BatchPoint, BatchSeries, DriveKind, GpuVendor,
 };
@@ -62,10 +71,14 @@ pub use update::{
     TryResult, UpdateInstruction, UpdateRequest, UpdateTry,
 };
 pub use work::{
-    ApplicationApply, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, Claim, Cleanup,
-    ContainerAction, ContainerVerb, CopyOutcome, DockerPrune, ENVIRONMENT_FILE, FileHash,
-    FoundEntry, Free, Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart, MAX_LOG_PART_BYTES,
-    MODEL_TYPES, ModelOutcome, ModelState, Progress, PruneMember, Removed, Reported, SecretRequest,
+    ADMISSION_HUB_SECONDS, ADMISSION_LOCAL_SECONDS, ADMISSION_PARAMETER_BYTES,
+    ADMISSION_QUEUE_SECONDS, ADMISSION_REPORT_SECONDS, ADMISSION_WORK_SECONDS, AdmissionPort,
+    AdoptedApply, AdoptedVerb, ApplicationAdmission, ApplicationAdmissionPassed, ApplicationApply,
+    ApplicationBack, ApplicationHealth, ApplicationRemove, COMPOSE_FILE, CatalogueOverrideApply,
+    Claim, Cleanup, ContainerAction, ContainerVerb, CopyOutcome, DockerPrune, ENVIRONMENT_FILE,
+    FileHash, FoundEntry, Free, Freed, Held, HostWork, Lease, Limits, LoadEntry, LogPart,
+    MAX_LOG_PART_BYTES, MODEL_TYPES, ModelOutcome, ModelState, OFFER_AGE_SECONDS,
+    OVERRIDE_APPLY_SECONDS, Progress, PruneMember, PublicPort, Removed, Reported, SecretRequest,
     ServerLoads, StopOrder, StopReason, Switch, WorkArchitecture, WorkJob, WorkKind, WorkOs,
     WorkReport, WorkRepository, WorkResult, WorkState, WorkType,
 };

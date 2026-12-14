@@ -13,18 +13,18 @@ macro_rules! db_test {
     };
 }
 
-mod caa;
 mod certificates;
+mod consent;
 #[cfg(unix)]
 mod door;
 mod kinds;
 mod names;
-mod proof;
+mod proof_fence;
 #[cfg(unix)]
 mod serving;
 #[cfg(unix)]
 mod socket;
 mod store;
 mod streams;
-mod support;
+pub(super) mod support;
 mod target;

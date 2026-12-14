@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::super::Error;
 use super::super::model::{Reason, TriggerKind};
-use crate::ids::{BotId, BotTriggerId, RepositoryId};
+use crate::ids::{BotId, BotTriggerId, DeviceId, RepositoryId};
 
 /// A trigger that waits for a run, with the key of its event of GitHub (none for a time of the
 /// schedule and a run by hand).
@@ -103,19 +103,49 @@ pub(in crate::fleet::bots) async fn refuse_waited_events(
         .collect()
 }
 
-/// Sets the active run of `bot` when it has none; `false` when a run is already active.
+/// Sets the active run of `bot` on `device` (`None`: the hub) when it has none, and keeps when the
+/// bot last ran on that machine (THR-291); `false` when a run is already active.
 pub(in crate::fleet::bots) async fn claim(
     conn: &mut PgConnection,
-    bot: BotId,
-    run: Uuid,
+    (bot, run): (BotId, Uuid),
+    device: Option<DeviceId>,
+    now: DateTime<Utc>,
 ) -> Result<bool, Error> {
-    let done =
-        sqlx::query("UPDATE bots.bots SET active_run = $2 WHERE id = $1 AND active_run IS NULL")
+    let done = sqlx::query(
+        "UPDATE bots.bots SET active_run = $2, active_device_id = $3 \
+         WHERE id = $1 AND active_run IS NULL",
+    )
+    .bind(bot)
+    .bind(run)
+    .bind(device)
+    .execute(&mut *conn)
+    .await?;
+    if done.rows_affected() != 1 {
+        return Ok(false);
+    }
+    sqlx::query(
+        "INSERT INTO bots.machine_runs (bot_id, device_id, last_run_at) VALUES ($1, $2, $3) \
+         ON CONFLICT (bot_id, device_id) DO UPDATE SET last_run_at = excluded.last_run_at",
+    )
+    .bind(bot)
+    .bind(device)
+    .bind(now)
+    .execute(conn)
+    .await?;
+    Ok(true)
+}
+
+/// When `bot` last started a run on each machine where it ran (a `None` device is the hub).
+pub(in crate::fleet::bots) async fn last_runs(
+    db: &PgPool,
+    bot: BotId,
+) -> Result<Vec<(Option<DeviceId>, DateTime<Utc>)>, Error> {
+    let rows =
+        sqlx::query_as("SELECT device_id, last_run_at FROM bots.machine_runs WHERE bot_id = $1")
             .bind(bot)
-            .bind(run)
-            .execute(conn)
+            .fetch_all(db)
             .await?;
-    Ok(done.rows_affected() == 1)
+    Ok(rows)
 }
 
 /// Clears the active run of `bot` when it is still `run`; `false` when it was not.
@@ -124,12 +154,14 @@ pub(in crate::fleet::bots) async fn release(
     bot: BotId,
     run: Uuid,
 ) -> Result<bool, Error> {
-    let done =
-        sqlx::query("UPDATE bots.bots SET active_run = NULL WHERE id = $1 AND active_run = $2")
-            .bind(bot)
-            .bind(run)
-            .execute(db)
-            .await?;
+    let done = sqlx::query(
+        "UPDATE bots.bots SET active_run = NULL, active_device_id = NULL \
+         WHERE id = $1 AND active_run = $2",
+    )
+    .bind(bot)
+    .bind(run)
+    .execute(db)
+    .await?;
     Ok(done.rows_affected() == 1)
 }
 

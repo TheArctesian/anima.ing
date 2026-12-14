@@ -1,0 +1,58 @@
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { expect, test } from '@playwright/test';
+import { HUB_ORIGIN } from '../../synthetic/access';
+import type { Row } from '../../synthetic/fixtures';
+import { installSyntheticHub } from '../../synthetic/synthetic-hub';
+import { HEIGHT, MODES, storedSettings } from '../shots';
+import { installDesktopShell } from '../threads/desktop-shell';
+import { EVERY_STATE } from '../threads/scenario';
+
+const folder = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
+
+for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)) {
+  test.describe(`hosting-storage-${mode.folder}`, () => {
+    test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The pictures of the Code page are made only when asked.');
+    test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });
+    test.beforeAll(() => mkdirSync(`${folder}${mode.folder}`, { recursive: true }));
+
+    test('H104 Storage and machine Docker totals', async ({ page }) => {
+      await page.context().addInitScript((stored) => {
+        for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
+      }, storedSettings(mode));
+      await installDesktopShell(page.context(), EVERY_STATE);
+      const hub = await installSyntheticHub(page.context(), {
+        fixtures: (loaded) => ({
+          ...loaded,
+          devices: loaded.devices.map((device) => device.name === 'gpu-box'
+            ? { ...device, ssh: { ...device.ssh as Row, credentialStored: true } }
+            : device),
+        }),
+      });
+      await hub.signIn();
+      await page.goto(`${HUB_ORIGIN}/hosting/storage`);
+      const group = page.locator('tr.group').filter({ has: page.getByRole('link', { name: 'gpu-box', exact: true }) });
+      const machine = group.getByRole('link', { name: 'gpu-box', exact: true });
+      const usage = group.locator('details.usage');
+      await usage.getByText('Docker disk usage').click();
+      await expect(usage.getByText('921.6MB')).toBeVisible();
+      await expect(usage.getByText('Reclaimable 13.6MB (1%)')).toBeVisible();
+      await expect(usage.getByText('Build Cache').locator('..')).toContainText('Not reported');
+      await usage.getByText('Image layers').click();
+      await expect(usage.getByText('Shared 120MB')).toBeVisible();
+      await expect(usage.getByText('Unique 350MB')).toBeVisible();
+      await page.mouse.move(5, HEIGHT - 5);
+      await page.screenshot({ path: `${folder}${mode.folder}/hosting-storage.png` });
+
+      const machinePath = await machine.getAttribute('href');
+      await machine.click();
+      await expect(page).toHaveURL(new URL(machinePath ?? '', HUB_ORIGIN).href);
+      const detail = page.locator('details.usage[open]');
+      await expect(detail.getByText('921.6MB')).toBeVisible();
+      await expect(detail.getByText('Docker disk usage')).toBeVisible();
+      await detail.scrollIntoViewIfNeeded();
+      await page.mouse.move(5, HEIGHT - 5);
+      await page.screenshot({ path: `${folder}${mode.folder}/hosting-storage-machine.png` });
+    });
+  });
+}

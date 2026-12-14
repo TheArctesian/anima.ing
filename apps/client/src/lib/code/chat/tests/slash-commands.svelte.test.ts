@@ -132,3 +132,34 @@ it('sends only an explicitly selected Codex skill as a typed catalog entry', asy
     { call: 'send', thread: THREAD, text: 'Explain $review' },
   ));
 });
+
+it('runs only the native Codex compact advertised for the selected thread', async () => {
+  const calls: Action[] = [];
+  const live = new LiveThreads({
+    call: (action: Action) => {
+      calls.push(action);
+      const payload = action.call === 'commands'
+        ? { ...catalog, commands: [{ name: 'compact', run: 'call' }, { name: 'compact:another', run: 'call' }] }
+        : { outcome: 'ok' };
+      return Promise.resolve(outcomeFrom(payload) ?? expect.fail('Unexpected runner reply'));
+    },
+    watch: async () => () => undefined,
+    notify: async () => undefined,
+  }, () => ({ front: true, chosen: THREAD }));
+  live.linked = true;
+  const thread = begun({ id: THREAD, program: 'codex', state: 'idle', folder: '/work/sample', mode: 'ask', model: null,
+    session: 'provider-thread', title: 'Keep the draft', started: AT, ended: null, open: [] }, AT);
+  view = mount(ChatFoot, { target: document.body, props: { thread, live, id: THREAD } });
+  flushSync();
+  const box = document.querySelector<HTMLElement>('[role="textbox"]') ?? expect.fail('Composer missing');
+  box.focus();
+  say(box, '/comp');
+  const list = () => document.querySelector('[role="listbox"][aria-label="Commands"]')?.textContent;
+  await vi.waitFor(() => expect(list()).toContain('/compact'));
+  expect(list()).not.toContain('/compact:another');
+  expect(calls.some(({ call }) => call === 'compact')).toBe(false);
+  press(box, 'Enter');
+  await vi.waitFor(() => expect(calls.filter(({ call }) => call === 'compact')).toEqual([{ call: 'compact', thread: THREAD }]));
+  expect(calls.some(({ call }) => call === 'send')).toBe(false);
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Context compaction requested.'));
+});

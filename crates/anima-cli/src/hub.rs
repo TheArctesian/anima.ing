@@ -5,6 +5,7 @@ pub mod account;
 pub mod answer;
 pub mod attachments;
 mod capabilities;
+pub mod cloud;
 pub mod error;
 pub mod origin;
 pub mod scalars;

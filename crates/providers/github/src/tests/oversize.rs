@@ -77,7 +77,7 @@ fn src_007_an_oversize_tree_is_the_repository_s_problem_and_the_run_moves_on() {
 fn src_007_an_oversize_tree_is_read_again_only_after_a_new_push() {
     let state = read_first(&listed(&json!({}), &three()));
     let state = answer(&state, Body::TooLarge).1.state;
-    let state = read_first(&read_history(&state));
+    let state = previews_answered(&read_first(&read_history(&state)));
     assert!(next_request(&state).is_none(), "the run ends");
 
     let again = listed(&state, &three());

@@ -123,6 +123,11 @@ select {
     /* 15 px, the mockups' size for tabs, chips and rows that a thumb taps. */
     --text-phone-row: calc((var(--text-md) + var(--text-lg)) / 2);
   }
+
+  /* The keyboard is open and the bar steps aside (bar.css, M2-9): its room goes to the page. */
+  :root[data-keyboard] {
+    --phone-bar-block-size: 0px;
+  }
 }
 
 /* On Windows and Linux the window has no frame of the system (tauri.windows.conf.json, tauri.linux.conf.json): a strip

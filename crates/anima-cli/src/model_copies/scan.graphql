@@ -1,0 +1,6 @@
+# Read the state of the model scan without projecting work logs.
+query ModelScan($id: ID!) {
+  job(id: $id) {
+    job { id type state endedAt }
+  }
+}

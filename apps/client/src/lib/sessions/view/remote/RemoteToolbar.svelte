@@ -21,8 +21,13 @@
     pasteOff: string | undefined;
     /** A one-line message over the row, with a way to dismiss it. */
     notice: string | undefined;
-    fit?: (() => void) | undefined;
-    canFit?: boolean;
+    fit?: {
+      fit(): void;
+      zoomed(): boolean;
+      toggleWidthFit(): void;
+      fittedWidth(): boolean;
+    } | undefined;
+    touchFit?: boolean;
     vnc: boolean;
     displays?: DisplayChoices | undefined;
     switching?: boolean;
@@ -33,7 +38,7 @@
     ondismiss: () => void;
   }
 
-  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, fit, canFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss }: Props = $props();
+  const { deviceName, onback, docked = false, typing, ready, policy, pasteOff, notice, fit, touchFit = false, vnc, displays, switching = false, selectDisplay, onkeys, onopenviewer, onpaste, ondismiss }: Props = $props();
 </script>
 
 <div class="toolbar" class:docked>
@@ -46,7 +51,13 @@
       <Icon name="carbon:screen" />
     </button>
   {/if}
-  {#if ready && fit !== undefined}<button type="button" onclick={fit} disabled={!canFit}>Fit</button>{/if}
+  {#if ready && fit !== undefined}
+    {#if touchFit}
+      <button type="button" onclick={fit.fit} disabled={!fit.zoomed()}>Fit</button>
+    {:else if vnc}
+      <button class="fit" type="button" onclick={fit.toggleWidthFit} aria-pressed={fit.fittedWidth()} title={fit.fittedWidth() ? 'Option-scroll to pan' : undefined}>Fit width</button>
+    {/if}
+  {/if}
   {#if ready && displays !== undefined && displays.monitors.length > 1}
     {#if docked}
       <select aria-label="Displays" value={displays.active} disabled={switching} onchange={(event) => selectDisplay(event.currentTarget.value)}>
@@ -113,6 +124,10 @@
     border-radius: var(--radius-md);
     background-color: var(--surface-base);
     color: var(--text);
+  }
+
+  .fit[aria-pressed="true"] {
+    background: var(--surface-hover);
   }
 
   select { padding-inline-end: calc(var(--select-chevron-room) + var(--space-1)); }

@@ -17,7 +17,9 @@ use super::{
 };
 use crate::fleet::metrics::ingest::{
     routes::Deadlines,
-    tests::{database_now, enrolled, enrolled_pve, enrolment::waits_for_locks, pve},
+    tests::{
+        STORED_KEYLESS, database_now, enrolled, enrolled_pve, enrolment::waits_for_locks, pve,
+    },
     turns::{ADDRESS_REQUESTS, DAEMON_REQUESTS},
 };
 
@@ -66,7 +68,7 @@ async fn met_017_a_node_whose_two_turns_are_taken_is_refused_at_once_and_others_
         &neighbour,
         batch(device(2), now),
     );
-    assert_eq!(at_once(other).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(at_once(other).await.0, STORED_KEYLESS);
     holder.rollback().await.unwrap();
     for push in waiting {
         push.await.unwrap();
@@ -101,7 +103,7 @@ async fn met_017_a_request_waits_for_a_turn_while_all_are_taken(pool: PgPool) {
     assert!(!queued.is_finished(), "sent back while it could still wait");
     holder.rollback().await.unwrap();
     let answer = within(Duration::from_secs(10), async { queued.await.unwrap() }).await;
-    assert_eq!(answer.0, StatusCode::NO_CONTENT, "{answer:?}");
+    assert_eq!(answer.0, STORED_KEYLESS, "{answer:?}");
     for push in held {
         push.await.unwrap();
     }
@@ -148,7 +150,7 @@ async fn met_017_bodies_that_never_end_hold_no_request_turn(pool: PgPool) {
             &tokens[4],
             batch(device(5), now),
         );
-        assert_eq!(at_once(honest).await.0, StatusCode::NO_CONTENT);
+        assert_eq!(at_once(honest).await.0, STORED_KEYLESS);
     }
     for push in slow {
         assert!(!push.is_finished(), "answered before its body deadline");
@@ -183,11 +185,7 @@ async fn met_017_refusal_events_that_wait_hold_no_request_turn(pool: PgPool) {
     let token = enrolled_pve(&pool, now, 1).await;
     let router = router(&hub_pool(&pool).await, now);
     let first = send(router.clone(), address(7), &token, batch(pve(), now)).await;
-    assert_eq!(
-        first.0,
-        StatusCode::NO_CONTENT,
-        "a first push writes its event now"
-    );
+    assert_eq!(first.0, STORED_KEYLESS, "a first push writes its event now");
     let mut log = pool.begin().await.unwrap();
     sqlx::query("LOCK TABLE events.event_log IN EXCLUSIVE MODE")
         .execute(&mut *log)
@@ -215,7 +213,7 @@ async fn met_017_refusal_events_that_wait_hold_no_request_turn(pool: PgPool) {
 
     let later = batch(pve(), now + TimeDelta::seconds(10));
     let honest = send(router.clone(), address(8), &token, later);
-    assert_eq!(at_once(honest).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(at_once(honest).await.0, STORED_KEYLESS);
     log.rollback().await.unwrap();
     for enrolment in junk {
         assert_eq!(enrolment.await.unwrap().0, StatusCode::UNAUTHORIZED);

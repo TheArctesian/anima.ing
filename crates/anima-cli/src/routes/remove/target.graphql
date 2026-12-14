@@ -1,0 +1,9 @@
+# Only the information needed to confirm removal of one exact route.
+query RouteRemovalTarget($id: ID!) {
+  applicationRoute(id: $id) {
+    id
+    name
+    applicationId
+    deviceId
+  }
+}

@@ -16,6 +16,8 @@ name = "anima-daemon"
 path = "src/main.rs"
 
 [features]
+# The disposable H92 holder uses a process that cannot be dumped.
+disposable-follow = []
 # THR-172: enable only after review of the real probe implementation.
 mobile-inventory = []
 # The integration tests start the daemon as a child of the test and call its runner as the

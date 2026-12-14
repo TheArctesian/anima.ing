@@ -9,6 +9,7 @@ mod samples;
 pub(super) mod session_reads;
 pub(super) mod sign_ins;
 pub(super) mod thread_upload;
+mod threshold;
 
 use std::net::IpAddr;
 
@@ -22,13 +23,16 @@ use axum::{
 use base64::Engine as _;
 use chrono::{DateTime, Utc};
 use daemon_core::{
+    device_key::KeyId,
     readings::Drive,
-    wire::{Batch, KeyVersion, PushAccepted, RefusalCode},
+    wire::{Accepted, Batch, KeyVersion, PushAccepted, RefusalCode},
 };
 
 use super::{
     admission::{Admitted, Stop, admit},
-    credential, keys,
+    credential,
+    device_key::{self, Signed},
+    keys,
     refusals::{self, Route},
     routes::{DaemonState, busy, client_of, read_body, unmounted},
     screen_sharing,
@@ -42,6 +46,8 @@ use crate::{
 use batch::{Push, Receipts, Written};
 use samples::Rows;
 use sign_ins::Copies;
+
+const PATH: &str = "/daemon/v1/push";
 
 /// The push body limit (K8 Section 1, MET-017).
 const BODY_LIMIT: usize = 512 * 1024;
@@ -94,14 +100,16 @@ async fn push(
         turn: _turn,
     } = admit(state, &token, address, now).await?;
     let refused = |code| Stop::Refused(code, Some(device));
-    let accepted = {
-        let body = read_body(state, headers, body, BODY_LIMIT)
-            .await
-            .map_err(refused)?;
-        let batch =
-            serde_json::from_slice::<Batch>(&body).map_err(|_| refused(RefusalCode::Malformed))?;
-        batch.check(device.into(), now).map_err(refused)?
-    };
+    let (accepted, verified_key) = signed_batch(state, (headers, body), device, now).await?;
+    let signed = verified_key
+        .as_ref()
+        .map_or(Signed::NoKey, |_| Signed::Confirmed);
+    // A device with no `confirmed` key keeps its metrics, but no thread summary (K10 Section
+    // 15.8).
+    let agent_threads = accepted
+        .agent_threads
+        .as_ref()
+        .filter(|_| signed == Signed::Confirmed);
     let rows = samples::rows(&accepted.points);
     let daemon_version = accepted.daemon_version;
     let held = accepted.keys;
@@ -123,12 +131,14 @@ async fn push(
         inventory: accepted.inventory.as_ref(),
         distribution: distribution.as_ref(),
         hardware: accepted.hardware.as_ref(),
+        containers: accepted.containers.as_ref(),
         daemon_version: daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),
-        agent_threads: accepted.agent_threads.as_ref(),
+        agent_threads,
         session_references: accepted.session_references.as_ref(),
         sign_ins: accepted.sign_ins.as_ref(),
         copies,
+        threshold_verification: verified_key.as_ref().map(|key| (key, state.clock.as_ref())),
     };
     drop(token);
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
@@ -137,17 +147,36 @@ async fn push(
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            answer(state, device, (held, wants_salt, receipts), now).await
+            answer(state, (device, signed), (held, wants_salt, receipts), now).await
         }
         Ok(Written::Refused(code)) => Err(refused(code)),
         Err(error) => Err(Stop::Failed(error)),
     }
 }
 
+/// The batch of the body, checked, and whether a `confirmed` key signed it.
+async fn signed_batch(
+    state: &DaemonState,
+    (headers, body): (&HeaderMap, Body),
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Result<(Accepted, Option<KeyId>), Stop> {
+    let refused = |code| Stop::Refused(code, Some(device));
+    let body = read_body(state, headers, body, BODY_LIMIT)
+        .await
+        .map_err(refused)?;
+    let subject = daemon_core::device_key::Subject::Body(&body);
+    let signed =
+        device_key::verified(state, (headers, subject), (device, ("POST", PATH)), now).await?;
+    let batch =
+        serde_json::from_slice::<Batch>(&body).map_err(|_| refused(RefusalCode::Malformed))?;
+    Ok((batch.check(device.into(), now).map_err(refused)?, signed))
+}
+
 /// The optional members of the answer to a stored batch.
 async fn answer(
     state: &DaemonState,
-    device: DeviceId,
+    (device, signed): (DeviceId, Signed),
     (held, wants_salt, receipts): (Option<Vec<KeyVersion>>, bool, Receipts),
     now: DateTime<Utc>,
 ) -> Result<Option<PushAccepted>, Stop> {
@@ -166,6 +195,23 @@ async fn answer(
     };
     // Each accepted push carries the open setup, also with no `keys` member (K8 Section 11).
     let screen_sharing = screen_sharing::asked(state, device).await;
+    // Asked until a renewal brings a new key (K8 Section 12).
+    let failed = |error: sqlx::Error| Stop::Failed(error.into());
+    let rotate_key = signed == Signed::Confirmed
+        && device_key::store::rotation_asked(&state.db, device)
+            .await
+            .map_err(failed)?;
+    // A device with no key may not know the hub, whose identity its proof signs
+    // (R-812).
+    let hub = match signed {
+        Signed::NoKey => Some(
+            device_key::store::identity(&state.db)
+                .await
+                .map_err(failed)?
+                .0,
+        ),
+        Signed::Confirmed => None,
+    };
     let accepted = PushAccepted {
         keys,
         update: None,
@@ -178,6 +224,8 @@ async fn answer(
         session_references: receipts.sessions,
         sign_ins: receipts.sign_ins,
         screen_sharing,
+        rotate_key,
+        hub,
     };
     Ok((accepted != PushAccepted::default()).then_some(accepted))
 }

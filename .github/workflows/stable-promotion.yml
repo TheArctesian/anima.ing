@@ -1,9 +1,10 @@
-# B8l. Rehearse every candidate before the opt-in Sunday promotion.
+# B8l. Rehearse every candidate before the opt-in promotion on Sunday and Wednesday (B8o of projects-and-builds-plan.md).
+# The variable ANIMA_SUNDAY_PROMOTION keeps its historical name; it switches both days.
 name: Stable promotion
 
 on:
   schedule:
-    - cron: '0 3 * * 0'
+    - cron: '0 3 * * 0,3'
       timezone: America/Los_Angeles
   workflow_dispatch:
     inputs:

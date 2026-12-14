@@ -1,5 +1,5 @@
-query JobList($first: Int!, $after: String, $state: WorkJobState) {
-  jobs(first: $first, after: $after, state: $state) {
+query JobList($first: Int!, $after: String, $state: WorkJobState, $projectId: ID) {
+  jobs(first: $first, after: $after, state: $state, projectId: $projectId) {
     nodes { ...JobView }
     pageInfo { hasNextPage endCursor }
   }
@@ -10,6 +10,10 @@ query JobDetail($id: ID!) {
 }
 
 mutation JobStop($id: ID!) { stopJob(id: $id) }
+
+mutation ProjectBuildQueue($input: ProjectRecipeBuildInput!) {
+  queueProjectBuild(input: $input) { ...JobView }
+}
 
 mutation JobDeviceWork($deviceId: ID!, $on: Boolean!) {
   setDeviceWork(deviceId: $deviceId, on: $on)
@@ -29,5 +33,6 @@ mutation JobDeviceExcluded($deviceId: ID!, $excluded: Boolean!) {
 
 fragment JobView on WorkJob {
   id type kind projectId repository state attempt deviceId
-  createdAt claimedAt changedAt endedAt placement
+  createdAt claimedAt changedAt endedAt placement reason
+  build { recipe commit target version strategy trigger origin }
 }

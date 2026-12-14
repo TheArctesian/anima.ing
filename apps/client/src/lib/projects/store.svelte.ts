@@ -1,5 +1,6 @@
 import { SvelteSet } from 'svelte/reactivity';
 import type { Project, ProjectBrowse, ProjectResource, ProjectsApi } from './api';
+import { ProjectPreviews } from './desk/previews.svelte';
 import { isLeftOut } from './words';
 
 export type ProjectsStatus = 'loading' | 'ready' | 'failed';
@@ -38,7 +39,12 @@ export class ProjectsStore {
   readonly leftOut = $derived(this.shown.filter((project) => isLeftOut(project)));
   readonly current = $derived(this.found == null ? this.found : this.#overlaid(this.#latest(this.found)));
 
-  constructor(private readonly api: ProjectsApi) {}
+  /** The custom social previews that the boxes of the desk show (PRO-074). */
+  readonly previews: ProjectPreviews;
+
+  constructor(private readonly api: ProjectsApi) {
+    this.previews = new ProjectPreviews(api);
+  }
 
   hasMore(view: View): boolean {
     return this.#next[view] !== null;

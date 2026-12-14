@@ -17,8 +17,10 @@ export class SessionsState {
   problem = $state<string | null>(null);
   /** The imported session whose content shows; `null` when none does. */
   chosen = $state<string | null>(null);
-  /** The dialog that is open: the sessions to import, or the start of a new session on a node. */
-  dialog = $state<'import' | 'start' | null>(null);
+  /** The dialog of the sessions to import is open. */
+  dialog = $state<'import' | null>(null);
+  /** The composer of a new session shows in the main column in place of a thread (THR-293): no dialog. */
+  composing = $state(false);
   /** The time of the last read: the rows say their ages as of it. */
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- raw and never changed: each read puts a new time in its place
   moment = $state.raw(new Date(0));

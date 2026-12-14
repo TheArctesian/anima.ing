@@ -1,14 +1,26 @@
+import { SvelteSet } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
 import type { RemoteCodeApi } from '../api';
 
 type Intent = 'launch' | readonly ['prompt' | 'answer' | 'stop', string];
 
-export function recoveryScope(endpoint: string, account: string, api: RemoteCodeApi) {
+const refused = {
+  ok: false as const,
+  error: { code: 'FORBIDDEN' as const, message: 'Sign in with the account that requested this action.' },
+};
+
+export function recoveryScope(endpoint: string, account: string, api: RemoteCodeApi, invalidate?: () => void) {
   let active = true;
-  const refused = {
-    ok: false as const,
-    error: { code: 'FORBIDDEN' as const, message: 'Sign in with the account that requested this action.' },
-  };
+  const pins = new SvelteSet<string>();
+  const drafts = new Map<string, string>();
+  let target: string | null = null;
+
+  function close(): void {
+    active = false;
+    drafts.clear();
+    pins.clear();
+    target = null;
+  }
 
   function key(intent: Intent): string {
     return `anima.code.receipt:${JSON.stringify([endpoint, account, intent])}`;
@@ -24,14 +36,32 @@ export function recoveryScope(endpoint: string, account: string, api: RemoteCode
         return false;
       }
     },
-    close() { active = false; },
+    close,
+    pins,
+    togglePin(id: string): void {
+      if (active && !pins.delete(id)) pins.add(id);
+    },
+    draft(thread: string): string { return drafts.get(thread) ?? ''; },
+    saveDraft(thread: string, text: string): void {
+      if (!active || text === '') drafts.delete(thread);
+      else drafts.set(thread, text);
+    },
+    get target() { return target; },
+    rememberTarget(key: string): void { if (active) target = key; },
     async authorize(): Promise<HubResult<null>> {
       if (!active) return refused;
       const result = await api.operator();
       if (!active) return refused;
-      if (!result.ok) return result;
+      if (!result.ok) {
+        if (result.error.code === 'UNAUTHENTICATED' || result.error.code === 'FORBIDDEN') {
+          close();
+          invalidate?.();
+        }
+        return result;
+      }
       if (result.value?.id !== account) {
-        active = false;
+        close();
+        invalidate?.();
         return refused;
       }
       return { ok: true, value: null };

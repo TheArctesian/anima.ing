@@ -57,3 +57,35 @@ async fn a_claim_of_the_thread_runner_keeps_the_stored_takes_work_switch(pool: P
         "the work runner's own claim still sets the switch"
     );
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn ordinary_work_does_not_withdraw_or_extend_a_code_offer(pool: PgPool) {
+    let (daemons, token) = ready(&pool, "on").await;
+    let read = || async {
+        sqlx::query_as::<_, (bool, Value, chrono::DateTime<chrono::Utc>)>(
+            "SELECT enabled, pairs, expires_at FROM agent_threads.start_offers WHERE device_id = $1::uuid",
+        )
+        .bind(PVE_01)
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+    };
+    let (status, _) = post(&daemons, &token, "/work/v1/claim", claim("off", true)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let original = read().await;
+    assert!(original.0);
+    assert_eq!(original.1, claim("off", true)["threadTargets"]);
+    let (status, _) = post(&daemons, &token, "/work/v1/claim", claim("on", false)).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    assert_eq!(read().await, original);
+    let mut off = claim("off", false);
+    off["threads"] = json!("off");
+    let (status, _) = post(&daemons, &token, "/work/v1/claim", off).await;
+    assert_eq!(status, StatusCode::NO_CONTENT);
+    let revoked = read().await;
+    assert!(!revoked.0);
+    assert_eq!(revoked.1, json!([]));
+}

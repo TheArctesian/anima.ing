@@ -1,13 +1,14 @@
 //! Collect only the engine and filesystem facts used by a managed Compose apply.
-use std::{collections::BTreeMap, io, time::Instant};
+use std::collections::BTreeMap;
+use std::{io, time::Instant};
 
 use serde::Deserialize;
 
+use crate::plan::Project;
 use crate::{
     Container, Inventory, Paths,
     execution::{Fault, check_socket, process},
     forms::{is_engine_name, is_lower_hex, is_path},
-    plan::Project,
     settings::Machine,
 };
 
@@ -17,7 +18,7 @@ const INSPECT_FIELDS: &str = concat!(
     r#""project":{{json (index .Config.Labels "com.docker.compose.project")}},"#,
     r#""folder":{{json (index .Config.Labels "com.docker.compose.project.working_dir")}},"#,
     r#""service":{{json (index .Config.Labels "com.docker.compose.service")}},"#,
-    r#""health":{{if .State.Health}}{{json .State.Health.Status}}{{else}}null{{end}}"#,
+    r#""health":{{with index .State "Health"}}{{json .Status}}{{else}}null{{end}}"#,
 );
 const CUTOVER_FIELDS: &str = concat!(
     r#","final_form":{{json (index .Config.Labels "com.docker.compose.project.config_files")}},"#,
@@ -49,12 +50,24 @@ pub(super) struct ProjectContainer {
     pub health: Option<String>,
     pub final_form: Option<String>,
     pub config_hash: Option<String>,
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+    )]
     pub image: Option<String>,
+    #[cfg_attr(
+        not(target_os = "linux"),
+        expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+    )]
     #[serde(default)]
     pub mounts: Vec<Mount>,
 }
 
 #[derive(Deserialize)]
+#[cfg_attr(
+    not(target_os = "linux"),
+    expect(dead_code, reason = "only the cutover of AnimaOS reads it")
+)]
 pub(super) struct Mount {
     #[serde(rename = "Type")]
     pub kind: String,
@@ -225,3 +238,6 @@ pub(in crate::control) fn service_hashes(
 const fn invalid() -> Fault {
     Fault::Process(io::ErrorKind::InvalidData)
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests;

@@ -262,3 +262,23 @@ pub(super) async fn insert_entry(
     .await?;
     Ok(())
 }
+
+/// The count of active threads of Code on each of `devices` that has one: the threads that start,
+/// work or wait for the person, and the launches that wait for a thread (THR-291).
+pub(super) async fn active_threads(
+    db: &PgPool,
+    devices: &[Uuid],
+) -> Result<Vec<(Uuid, i64)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT device.id, (
+            (SELECT count(*) FROM agent_threads.summaries s
+             WHERE s.device_id = device.id AND s.state IN ('starting', 'working', 'needs_you'))
+          + (SELECT count(*) FROM agent_threads.launches l
+             WHERE l.device_id = device.id AND l.thread_id IS NULL AND l.evidence IS NULL
+               AND NOT l.retired AND NOT l.withdrawn))::bigint
+         FROM unnest($1::uuid[]) AS device(id)",
+    )
+    .bind(devices)
+    .fetch_all(db)
+    .await
+}

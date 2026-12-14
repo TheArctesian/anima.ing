@@ -87,12 +87,17 @@ pub(super) async fn ancestry(
     commits::compare_parse(&reply.response()).map_err(|_| Unread::Unusable)
 }
 
-/// The text of the file `path` at the commit `at`.
+pub(super) struct FetchedCompose {
+    pub(super) text: String,
+    pub(super) exact_path: bool,
+}
+
+/// The file at `at`, with independent full-path equality for applied provenance.
 pub(super) async fn file_at(
     s: &Scheduling,
     target: &Target,
     (path, at): (&str, &str),
-) -> Result<String, Unread> {
+) -> Result<FetchedCompose, Unread> {
     if is_environment_file(path) {
         return Err(Unread::Unusable);
     }
@@ -114,7 +119,12 @@ pub(super) async fn file_at(
         {
             Err(Unread::NotFound)
         }
-        FileRead::Text { text, .. } if text.len() <= compose_rules::LARGEST_FILE => Ok(text),
+        FileRead::Text { file, text } if text.len() <= compose_rules::LARGEST_FILE => {
+            Ok(FetchedCompose {
+                exact_path: file.path == path,
+                text,
+            })
+        }
         FileRead::Directory | FileRead::Submodule { .. } | FileRead::Symlink { .. } => {
             Err(Unread::NotFound)
         }

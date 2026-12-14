@@ -7,12 +7,12 @@
 use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
-use crate::ids::BotTriggerId;
+use crate::ids::{BotTriggerId, DeviceId};
 
 use super::super::{
     Error,
     events::Mark,
-    model::{Bot, Place, Program},
+    model::{Bot, Program},
     schedule::Start as NodeStart,
     store::{self, runs as stored},
     trail::{self, HUB_CLIENT},
@@ -33,23 +33,34 @@ const fn remote_program(program: Program) -> remote::Program {
     }
 }
 
-/// Starts the oldest waiting trigger of `bot` on its node when the node takes it. Returns whether
-/// a run started.
+/// A launch that the hub is about to queue: the node, its folder, the trigger and the prompt.
+struct Planned<'a> {
+    device: DeviceId,
+    folder: &'a str,
+    trigger: BotTriggerId,
+    prompt: String,
+}
+
+/// Starts the oldest waiting trigger of `bot` on `device`, in `folder`, when the node takes it:
+/// the node of the bot, or the node that the hub picked for a bot on any device (THR-291).
+/// Returns whether a run started.
 ///
 /// # Errors
 /// `Database`, `Unreadable` or `Audit`.
-pub(super) async fn start(starter: &Starter, bot: &Bot, now: DateTime<Utc>) -> Result<bool, Error> {
+pub(super) async fn start(
+    starter: &Starter,
+    bot: &Bot,
+    (device, folder): (DeviceId, &str),
+    now: DateTime<Utc>,
+) -> Result<bool, Error> {
     let running = &starter.running;
-    let Place::Node { device, folder } = &bot.definition.place else {
-        return Ok(false);
-    };
     let program = bot.definition.program;
     let asked = NodeStart {
         project: bot.definition.project,
         folder,
         program,
     };
-    match running.nodes.node(*device, asked).await {
+    match running.nodes.node(device, asked).await {
         Ok(node) if choice::node_takes(node) => {}
         _ => return Ok(false),
     }
@@ -63,21 +74,30 @@ pub(super) async fn start(starter: &Starter, bot: &Bot, now: DateTime<Utc>) -> R
     let Some(prompt) = given::prompt(bot, &picked, &mark, remote::valid_prompt) else {
         return Ok(false);
     };
-    launch(starter, bot, (picked.trigger.id, prompt), now).await
+    let planned = Planned {
+        device,
+        folder,
+        trigger: picked.trigger.id,
+        prompt,
+    };
+    launch(starter, bot, planned, now).await
 }
 
-/// Queues the launch of `trigger` on the node of `bot`, in one transaction with the bot locked:
-/// the active run, the trigger moved to `started` and `bot.run`. Returns whether it was queued.
+/// Queues the launch of `planned` for `bot`, in one transaction with the bot locked: the active
+/// run on its node, the trigger moved to `started` and `bot.run`. Returns whether it was queued.
 async fn launch(
     starter: &Starter,
     bot: &Bot,
-    (trigger, prompt): (BotTriggerId, String),
+    planned: Planned<'_>,
     now: DateTime<Utc>,
 ) -> Result<bool, Error> {
     let running = &starter.running;
-    let Place::Node { device, folder } = &bot.definition.place else {
-        return Ok(false);
-    };
+    let Planned {
+        device,
+        folder,
+        trigger,
+        prompt,
+    } = planned;
     let launch = Uuid::now_v7();
     let mut tx = running.pool.begin().await?;
     match store::get(&mut tx, bot.id, true).await? {
@@ -85,7 +105,7 @@ async fn launch(
             if choice::may_start(&locked) && locked.definition.place == bot.definition.place => {}
         _ => return Ok(false),
     }
-    if !stored::claim(&mut tx, bot.id, launch).await?
+    if !stored::claim(&mut tx, (bot.id, launch), Some(device), now).await?
         || !stored::started(&mut tx, trigger, Some(launch)).await?
     {
         return Ok(false);
@@ -96,13 +116,13 @@ async fn launch(
     };
     let owner = Owner {
         account,
-        device: (*device).into(),
+        device: device.into(),
     };
     let request = remote::Start {
         launch,
         pair: Pair {
             project: bot.definition.project.into(),
-            folder: folder.clone(),
+            folder: folder.to_owned(),
             program: remote_program(bot.definition.program),
         },
         access: "full_access".to_owned(),
@@ -121,13 +141,18 @@ async fn launch(
     Ok(true)
 }
 
-/// Reads the receipt of the launch `run` of `bot`: names its thread on the trigger when the node
-/// bound one, and clears the active run when the launch ended; the call that cleared it posts the
-/// reply of a bound thread (THR-270). Returns whether it ended.
+/// Reads the receipt of the launch `run` of `bot` on `device`: names its thread on the trigger when
+/// the node bound one, and clears the active run when the launch ended; the call that cleared it
+/// posts the reply of a bound thread (THR-270). Returns whether it ended.
 ///
 /// # Errors
 /// `Database`.
-pub(super) async fn settle(starter: &Starter, bot: &Bot, run: Uuid) -> Result<bool, Error> {
+pub(super) async fn settle(
+    starter: &Starter,
+    bot: &Bot,
+    run: Uuid,
+    device: DeviceId,
+) -> Result<bool, Error> {
     let pool = &starter.running.pool;
     let Ok(account) = remote::operator(&mut *pool.acquire().await?).await else {
         return Ok(false);
@@ -146,14 +171,12 @@ pub(super) async fn settle(starter: &Starter, bot: &Bot, run: Uuid) -> Result<bo
         return Ok(false);
     }
     let released = stored::release(pool, bot.id, run).await?;
-    if let (true, Some(thread), Place::Node { device, .. }) =
-        (released, receipt.thread, &bot.definition.place)
-    {
+    if let (true, Some(thread)) = (released, receipt.thread) {
         let ended = Ended {
             bot: bot.id,
             run,
             thread,
-            device: Some(*device),
+            device: Some(device),
         };
         reply::post(&starter.running, ended).await;
     }

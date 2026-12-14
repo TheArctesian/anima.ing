@@ -9,7 +9,7 @@ use reqwest::{
     header::{ACCEPT, AUTHORIZATION, HeaderValue},
     redirect::Policy,
 };
-use source_exchange::{Method, Request};
+use source_exchange::{Method, Request, Target};
 
 use super::{Answer, CONNECT_TIMEOUT, Fault, TIMEOUT, Transport, address, bearer, read};
 use crate::fleet::{
@@ -38,6 +38,9 @@ impl Transport {
         key: &Secret,
     ) -> Result<Answer, Fault> {
         let Method::Get = request.method;
+        if !matches!(request.target, Target::Path) {
+            return Err(Fault::Refused);
+        }
         let plain = base.scheme() == "http";
         if !plain && base.scheme() != "https" {
             return Err(Fault::Refused);

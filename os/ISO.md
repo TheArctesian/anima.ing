@@ -51,7 +51,7 @@ assembled, it checks that the commit contains the Docker migration module and
 Workloads asset. Before writing the receipt, it checks the installed cutover
 marker, packaged source revision and the exact Workloads bytes. Use the ISO
 named `anima-os-x86_64.iso` in the output directory for installed cutover, reboot
-and rollback checks. [HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting)
+and rollback checks. [HT-371](../docs/need-human-testing.md)
 
 In **OS source and controller checks**, enable **fresh_install** for the graphical
 install, Storage, Podman cutover, Hosting terminal and private-protocol checks. Enable
@@ -99,7 +99,7 @@ loopback and workspace app authentication checks in the run.
 For first-run Hosting recovery, run the serial installation harness from the
 candidate revision with that ISO. Keep its `first-run-hosting-settings-and-service`
 result and confirm the recorded ISO checksum matches `candidate.json`.
-[HT-191](../docs/need-human-testing.md#ht-191--deploy-compose-from-animaos-hosting)
+[HT-369](../docs/need-human-testing.md)
 
 ## Console runtime packaging
 
@@ -126,7 +126,7 @@ Run [the graphical installer test](tests/vm/gui_test.py) on the rebuilt ISO to e
 2. Fullscreen Calamares opens directly. Use its Network step to scan for Wi-Fi and connect. Installation also works offline.
 3. Choose the keyboard layout and local `admin` password. Explicitly select an internal installation disk of at least 32 GiB. Optional additional data disks become separate Btrfs volumes; USB/removable drives are excluded.
 4. Review each disk's identity and erase action. Check the erase authorization, then select **Erase selected disks & install**. Changing selections clears authorization. Unselected disks remain untouched; this preview does not support dual boot or repair that preserves the selected disk's data.
-5. After completion, shut down, remove the USB and start the machine. The installed server opens the Anima graphical console. Unlock it with the local admin password chosen during installation. Network, storage, display, diagnostics, lock and power controls are available there. Root login remains locked; Ctrl+Alt+F2 provides authenticated text recovery.
+5. After completion, shut down, remove the USB and start the machine. The installed server opens the Anima graphical console. Unlock it with the owner password chosen during installation. Network, storage, display, diagnostics, lock and power controls are available there. Root login remains locked; Ctrl+Alt+F2 provides authenticated text recovery.
 
 Installer display settings follow screen geometry changes, recenter after rotation, and keep Done outside a scrolling body on short displays. Run `python3 os/tests/vm/settings_test.py --iso /path/to/image.iso --output /disk-backed/new-directory` to exercise the real dialog after rotation and at 800×600 and 640×480.
 
@@ -178,12 +178,12 @@ absent filesystem must show an unmounted row with no capacity while
 `installed-storage-capacity`, with the measured `filesystem_bytes` and a
 `console-storage-capacity.ppm` screenshot.
 
-The same guest exercises HT-192 with a rootful Podman named volume, an
+The same guest exercises HT-371 with a rootful Podman named volume, an
 independent backup, and a real Hosting apply over the installed local socket.
 After the regular persistence reboot, Docker must read the new value while
 the stopped Podman source and backup retain the old value. The report
 records `installed-podman-to-docker-cutover-and-reboot`.
-[HT-192](../docs/need-human-testing.md#ht-192--migrate-podman-data-to-docker-hosting)
+[HT-371](../docs/need-human-testing.md)
 
 The workspace smoke stops only `anima-hosting-pressure.service` and waits
 for the current sample to expire. The node must stop offering new capacity

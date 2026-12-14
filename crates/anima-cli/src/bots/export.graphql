@@ -1,0 +1,4 @@
+# `anima code bot export`: the Anima bot file of one bot (THR-292).
+query BotExport($id: ID!) {
+  botExport(id: $id)
+}

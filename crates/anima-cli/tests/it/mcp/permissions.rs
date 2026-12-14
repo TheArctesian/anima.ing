@@ -1,5 +1,7 @@
 //! Per-tool states and the flags at start (MCP-002, MCP-003, MCP-012, MCP-014, MCP-015).
 
+mod compute_policy;
+
 use serde_json::{Value, json};
 
 use super::session::{API_KEY, Desk, LOGIN_TOKEN, hub};

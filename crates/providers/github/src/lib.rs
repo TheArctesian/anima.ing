@@ -6,6 +6,7 @@ mod changes;
 mod inspection;
 pub mod live;
 mod name;
+mod previews;
 mod problem;
 mod record;
 mod registration;
@@ -19,7 +20,7 @@ use source_exchange::{Acquisition, AppKey, Declaration, Minting, Normalised, Req
 use crate::state::{Phase, Slice};
 
 pub use app_token::checkout::{CheckoutScope, CheckoutTokenReply};
-pub use record::{Origin, Record, Repository, Sign, SignKind};
+pub use record::{Image, Origin, Record, Repository, Sign, SignKind};
 
 pub const DECLARATION: Declaration = Declaration {
     key: "github",
@@ -56,6 +57,8 @@ pub const DECLARATION: Declaration = Declaration {
         render: changes::render,
         settle: changes::settle,
     }),
+    queries: &[previews::QUERY],
+    asset_hosts: previews::ASSET_HOSTS,
 };
 
 /// Starts a run. A finished or empty slice starts a new listing and keeps what was seen; a
@@ -67,11 +70,15 @@ pub fn begin(state: &Value) -> Value {
     slice.pending.retain(|pending| {
         name::check(&pending.name).is_ok() && name::check_branch(&pending.branch).is_ok()
     });
+    slice.requeue_unaddressed();
     slice.settle();
     if slice.phase == Phase::Done {
         slice.phase = Phase::List;
         slice.page = 1;
         slice.listed.clear();
+        slice.nodes.clear();
+        slice.fetches.clear();
+        slice.volatile.clear();
     }
     slice.to_value()
 }
@@ -83,6 +90,7 @@ pub fn next_request(state: &Value) -> Option<Request> {
     match slice.phase {
         Phase::List => repositories::request(slice.page),
         Phase::Signs => slice.pending.first().and_then(inspection::request),
+        Phase::Previews => previews::request(&slice),
         Phase::Done => None,
     }
 }
@@ -98,6 +106,7 @@ pub fn normalise(request: &Request, response: &Response<'_>, state: &Value) -> N
     match slice.phase {
         Phase::List => repositories::normalise(response, &slice),
         Phase::Signs => inspection::normalise(response, &slice),
+        Phase::Previews => previews::normalise(response, &slice),
         Phase::Done => out_of_step(&slice),
     }
 }
@@ -111,13 +120,17 @@ fn out_of_step(slice: &Slice) -> Normalised<Record> {
     )
 }
 
-/// Takes a repository out of the slice, so no tree request is made for it (PRO-002).
+/// Takes a repository out of the slice, so no tree or preview request is made for it (PRO-002).
 #[must_use]
 pub fn forget_repository(state: &Value, external_id: &str) -> Value {
     let mut slice = Slice::read(state);
     slice.pending.retain(|pending| pending.id != external_id);
     slice.seen.remove(external_id);
     slice.branches.remove(external_id);
+    slice.nodes.retain(|node| node.id != external_id);
+    slice.fetches.retain(|fetch| fetch.id != external_id);
+    slice.volatile.remove(external_id);
+    slice.copies.remove(external_id);
     slice.settle();
     slice.to_value()
 }

@@ -41,7 +41,7 @@ pub(super) fn queue_definition() -> Definition {
 pub(super) fn status_definition() -> Definition {
     Definition::new::<Status>(
         "anima_container_action_status", Access::Read, Effect::Reads,
-        "Read the state of a container action by its ID. Use this to confirm the outcome of anima_container_action without submitting another action.",
+        "Read the state of a container action by its ID. Use this to confirm the outcome of anima_container_action without submitting another action. After it ends, use anima_container_list for the same device and match the full container ID to check current health.",
     ).returns(&[("action", "object", "The action ID, state and refusal reason when present.")])
 }
 

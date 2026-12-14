@@ -12,6 +12,10 @@ use super::super::model::{
 use crate::ids::{BotId, DeviceId};
 
 #[derive(FromRow)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "a row of bots.bots: each bool is one column, read once into the model"
+)]
 pub(super) struct Row {
     pub(super) id: BotId,
     pub(super) name: String,
@@ -20,6 +24,7 @@ pub(super) struct Row {
     pub(super) repository_id: Uuid,
     pub(super) device_id: Option<DeviceId>,
     pub(super) folder: Option<String>,
+    pub(super) any_device: bool,
     pub(super) instructions: String,
     pub(super) schedule_time: Option<String>,
     pub(super) schedule_days: Option<Vec<String>>,
@@ -30,21 +35,24 @@ pub(super) struct Row {
     pub(super) paused: bool,
     pub(super) skipped_while_paused: i32,
     pub(super) active_run: Option<Uuid>,
+    pub(super) active_device_id: Option<DeviceId>,
     pub(super) terms_at: Option<DateTime<Utc>>,
     pub(super) terms_revision: Option<i32>,
     pub(super) terms_program: Option<String>,
     pub(super) terms_device_id: Option<DeviceId>,
     pub(super) terms_folder: Option<String>,
+    pub(super) terms_any_device: bool,
     pub(super) revision: i32,
     pub(super) created_at: DateTime<Utc>,
     pub(super) changed_at: DateTime<Utc>,
     pub(super) hub_sign_in: bool,
 }
 
-fn place(device: Option<DeviceId>, folder: Option<String>) -> Result<Place, Error> {
-    match (device, folder) {
-        (None, None) => Ok(Place::Hub),
-        (Some(device), Some(folder)) => Ok(Place::Node { device, folder }),
+fn place(device: Option<DeviceId>, folder: Option<String>, any: bool) -> Result<Place, Error> {
+    match (device, folder, any) {
+        (None, None, false) => Ok(Place::Hub),
+        (None, None, true) => Ok(Place::AnyDevice),
+        (Some(device), Some(folder), false) => Ok(Place::Node { device, folder }),
         _ => Err(Error::Unreadable),
     }
 }
@@ -83,7 +91,11 @@ fn terms(row: &Row) -> Result<Option<Terms>, Error> {
         at,
         revision,
         program: Program::parse(program).ok_or(Error::Unreadable)?,
-        place: place(row.terms_device_id, row.terms_folder.clone())?,
+        place: place(
+            row.terms_device_id,
+            row.terms_folder.clone(),
+            row.terms_any_device,
+        )?,
     }))
 }
 
@@ -101,7 +113,7 @@ impl Row {
                 program: Program::parse(&self.program).ok_or(Error::Unreadable)?,
                 project: self.project_id.into(),
                 repository: self.repository_id.into(),
-                place: place(self.device_id, self.folder)?,
+                place: place(self.device_id, self.folder, self.any_device)?,
                 instructions: self.instructions,
                 schedule,
                 events,
@@ -111,6 +123,7 @@ impl Row {
             paused: self.paused,
             skipped_while_paused: self.skipped_while_paused,
             active_run: self.active_run,
+            active_device: self.active_device_id,
             terms,
             hub_sign_in: self.hub_sign_in,
             revision: self.revision,

@@ -10,6 +10,7 @@ use axum::{
     routing::post,
 };
 use chrono::{DateTime, Utc};
+use daemon_core::device_key::Subject;
 use daemon_core::wire::{DaemonToken, RefusalCode};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::json;
@@ -17,7 +18,8 @@ use sqlx::{PgConnection, Postgres, Transaction};
 use uuid::Uuid;
 
 use super::super::{
-    credential, refusals,
+    admission::Stop,
+    credential, device_key, refusals,
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     store,
 };
@@ -30,13 +32,20 @@ use crate::{
     ids::DeviceId,
 };
 
+/// The paths of the routes, as each signature names them (K10 Section 15.5).
+const DISPATCH: &str = "/work/v1/thread-dispatch";
+const EVIDENCE: &str = "/work/v1/thread-launch-evidence";
+const CONTROL: &str = "/work/v1/thread-control";
+const COMMANDS: &str = "/work/v1/commands";
+const COMMAND_RESULT: &str = "/work/v1/command-result";
+
 pub(super) fn routes() -> Router<DaemonState> {
     Router::new()
-        .route("/work/v1/thread-dispatch", post(dispatch))
-        .route("/work/v1/thread-launch-evidence", post(evidence))
-        .route("/work/v1/thread-control", post(control))
-        .route("/work/v1/commands", post(commands))
-        .route("/work/v1/command-result", post(command_result))
+        .route(DISPATCH, post(dispatch))
+        .route(EVIDENCE, post(evidence))
+        .route(CONTROL, post(control))
+        .route(COMMANDS, post(commands))
+        .route(COMMAND_RESULT, post(command_result))
 }
 
 pub(super) struct Holder {
@@ -100,10 +109,12 @@ async fn holder(state: &DaemonState, headers: &HeaderMap) -> Result<Holder, Edge
     Ok(Holder { device, token })
 }
 
+/// The holder, then the body of at most `limit` bytes, signed for the route `path` by the
+/// `confirmed` key of the holder (K10 Sections 15.5 and 15.8).
 async fn request<T: DeserializeOwned>(
     state: &DaemonState,
     request: Request,
-    limit: usize,
+    (path, limit): (&str, usize),
 ) -> Result<(Holder, T, ClientAddr), EdgeError> {
     let client = client_of(&request).ok_or(EdgeError::Unmounted)?;
     let address = state.turns.address(client.0).ok_or(EdgeError::Busy)?;
@@ -113,6 +124,18 @@ async fn request<T: DeserializeOwned>(
     let bytes = read_body(state, &parts.headers, body, limit)
         .await
         .map_err(EdgeError::Refused)?;
+    let subject = Subject::Body(&bytes);
+    device_key::required(
+        state,
+        (&parts.headers, subject),
+        (holder.device, path),
+        state.clock.now(),
+    )
+    .await
+    .map_err(|stop| match stop {
+        Stop::Refused(code, _) => EdgeError::Refused(code),
+        Stop::Failed(_) | Stop::Busy => EdgeError::Busy,
+    })?;
     let body =
         serde_json::from_slice(&bytes).map_err(|_| EdgeError::Refused(RefusalCode::Malformed))?;
     Ok((holder, body, client))
@@ -136,10 +159,11 @@ pub(super) fn response(error: &Error) -> Response {
 }
 
 macro_rules! endpoint {
-    ($name:ident, $limit:expr, |$conn:ident, $owner:ident, $body:ident, $at:ident, $client:ident| $run:block) => {
+    ($name:ident, $path:expr, $limit:expr, |$conn:ident, $owner:ident, $body:ident, $at:ident, $client:ident| $run:block) => {
         async fn $name(State(state): State<DaemonState>, inbound: Request) -> Response {
             within(state.deadlines.answer, async {
-                let (holder, $body, $client) = match request(&state, inbound, $limit).await {
+                let (holder, $body, $client) = match request(&state, inbound, ($path, $limit)).await
+                {
                     Ok(request) => request,
                     Err(error) => return error.into_response(),
                 };
@@ -165,34 +189,44 @@ macro_rules! endpoint {
     };
 }
 
-endpoint!(dispatch, 4096, |conn, owner, body, at, _client| {
-    match remote::dispatch(conn, owner, body, at).await? {
-        DispatchDecision::Granted(grant) => refusals::json(StatusCode::OK, &grant),
-        DispatchDecision::Reconcile(authorization) => {
-            let mut body = json!({"error": "NOT_HOLDER"});
-            if let Some(authorization) = authorization {
-                body["authorization"] = json!(authorization);
+endpoint!(
+    dispatch,
+    DISPATCH,
+    4096,
+    |conn, owner, body, at, _client| {
+        match remote::dispatch(conn, owner, body, at).await? {
+            DispatchDecision::Granted(grant) => refusals::json(StatusCode::OK, &grant),
+            DispatchDecision::Reconcile(authorization) => {
+                let mut body = json!({"error": "NOT_HOLDER"});
+                if let Some(authorization) = authorization {
+                    body["authorization"] = json!(authorization);
+                }
+                refusals::json(StatusCode::CONFLICT, &body)
             }
-            refusals::json(StatusCode::CONFLICT, &body)
+            DispatchDecision::Denied(cause) => response(&Error::Refused(cause)),
         }
-        DispatchDecision::Denied(cause) => response(&Error::Refused(cause)),
     }
-});
+);
 
-endpoint!(evidence, 4096, |conn, owner, body, at, client| {
+endpoint!(evidence, EVIDENCE, 4096, |conn, owner, body, at, client| {
     let receipt = remote::evidence(conn, (owner, at), body, (Operator::hub(), client)).await?;
     refusals::json(StatusCode::OK, &receipt)
 });
 
-endpoint!(control, 65536, |conn, owner, body, at, _client| {
+endpoint!(control, CONTROL, 65536, |conn, owner, body, at, _client| {
     remote::upload(conn, owner, body, at).await?;
     StatusCode::NO_CONTENT.into_response()
 });
 
-endpoint!(command_result, 4096, |conn, owner, body, at, client| {
-    remote::result(conn, (owner, at), body, (Operator::hub(), client)).await?;
-    StatusCode::OK.into_response()
-});
+endpoint!(
+    command_result,
+    COMMAND_RESULT,
+    4096,
+    |conn, owner, body, at, client| {
+        remote::result(conn, (owner, at), body, (Operator::hub(), client)).await?;
+        StatusCode::OK.into_response()
+    }
+);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -202,7 +236,7 @@ struct Poll {
 
 async fn commands(State(state): State<DaemonState>, inbound: Request) -> Response {
     let answer = async {
-        let (holder, body, _client) = request::<Poll>(&state, inbound, 8192)
+        let (holder, body, _client) = request::<Poll>(&state, inbound, (COMMANDS, 8192))
             .await
             .map_err(IntoResponse::into_response)?;
         if body.device != Uuid::from(holder.device) {

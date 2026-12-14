@@ -32,6 +32,8 @@ fn started_by(kind: TriggerKind, reference: &str) -> String {
         TriggerKind::Mention => "a mention of the bot",
         TriggerKind::Label => "the label of the bot",
         TriggerKind::FailedWorkflowRun => "a failed workflow run",
+        TriggerKind::IssueOpened => "the opening of an issue",
+        TriggerKind::PullRequestOpened => "the opening of a pull request",
     };
     format!(
         "This run was started by {what} on GitHub, at {reference} of the repository of the bot."

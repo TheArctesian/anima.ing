@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { pageKey } from './page-keys';
+import { listKey, pageKey, type ListKeyPage } from './page-keys';
 import { workspaceKey } from './workspace/shortcuts';
 
 afterEach(() => {
@@ -101,5 +101,45 @@ describe('TC6 workspace keys use desktop and browser bindings without taking ter
     expect(workspaceKey(press(terminal, 'd', { ctrlKey: true }), document, desktop)).toBeUndefined();
     const row = place('<button data-at>Row</button><div aria-modal="true"></div>');
     expect(workspaceKey(press(row, 'p', { ctrlKey: true }), document, desktop)).toBeUndefined();
+  });
+});
+
+describe('THR-016: a thread key acts over the order of the inbox', () => {
+  function page(chosen: string | null, find?: (from: EventTarget | null) => void): ListKeyPage & { followed: string[]; searched: number } {
+    const followed: string[] = [];
+    const seen = { followed, searched: 0 };
+    return Object.assign(seen, {
+      order: ['a', 'b', 'c'], chosen, find,
+      follow: (id: string) => { followed.push(id); },
+      search: () => { seen.searched += 1; },
+    });
+  }
+
+  it('follows the next thread down and stays on the open one at the end', () => {
+    const middle = page('b');
+    expect(listKey({ kind: 'move', by: 1 }, null, middle)).toBe(true);
+    expect(middle.followed).toEqual(['c']);
+    const last = page('c');
+    listKey({ kind: 'move', by: 1 }, null, last);
+    expect(last.followed).toEqual([]);
+  });
+
+  it('jumps to a place in the order', () => {
+    const at = page(null);
+    listKey({ kind: 'jump', place: 0 }, null, at);
+    expect(at.followed).toEqual(['a']);
+  });
+
+  it('opens the search of the open thread, and leaves the key when no thread is open', () => {
+    const asked: (EventTarget | null)[] = [];
+    expect(listKey({ kind: 'find' }, null, page('a', (from) => asked.push(from)))).toBe(true);
+    expect(asked).toEqual([null]);
+    expect(listKey({ kind: 'find' }, null, page(null))).toBe(false);
+  });
+
+  it('puts the focus in the search field of the inbox', () => {
+    const at = page(null);
+    expect(listKey({ kind: 'search' }, null, at)).toBe(true);
+    expect(at.searched).toBe(1);
   });
 });

@@ -1,0 +1,30 @@
+[package]
+name = "anima-device-avc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints.rust]
+warnings = "deny"
+unsafe_code = "deny"
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+mod_module_files = "deny"
+too_many_lines = "deny"
+too_many_arguments = "deny"
+cognitive_complexity = "deny"
+excessive_nesting = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+thiserror.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+daemon-core = { path = "../daemon-core" }
+png = "0.18"
+
+[build-dependencies]
+cc = "1"

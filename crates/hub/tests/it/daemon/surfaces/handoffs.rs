@@ -251,7 +251,8 @@ async fn upload(fixture: &Fixture, body: Body) -> Response {
 async fn send(app: &Router, mut request: Request<Body>, from: &str) -> Response {
     let peer: std::net::SocketAddr = format!("{from}:50000").parse().unwrap();
     request.extensions_mut().insert(ConnectInfo(peer));
-    app.clone().oneshot(request).await.unwrap()
+    // Boxed: the signed router future is too large for the stack of a test thread.
+    Box::pin(app.clone().oneshot(request)).await.unwrap()
 }
 
 async fn contents(response: Response) -> Bytes {

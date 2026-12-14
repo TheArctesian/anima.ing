@@ -39,6 +39,12 @@ pub(in crate::work::projects) struct RepositoryRow {
     pub left_out: bool,
     pub gone: bool,
     pub listed_at: Option<DateTime<Utc>>,
+    pub primary_language: Option<String>,
+    pub stars: Option<i32>,
+    pub size_kib: Option<i32>,
+    pub last_commit_at: Option<DateTime<Utc>>,
+    pub commit_count: Option<i32>,
+    pub repository_created_at: Option<DateTime<Utc>>,
 }
 
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -158,7 +164,8 @@ pub(in crate::work::projects) async fn repositories(
     sqlx::query_as(
         "SELECT id, project_id, account_id, full_name, html_url, default_branch, private, archived, fork, \
          description, pushed_at, left_out_at IS NOT NULL AS left_out, \
-         gone_at IS NOT NULL AS gone, listed_at \
+         gone_at IS NOT NULL AS gone, listed_at, primary_language, stars, size_kib, \
+         last_commit_at, commit_count, repository_created_at \
          FROM projects.repositories WHERE project_id = ANY($1) \
          ORDER BY project_id, first_seen_at, id",
     )

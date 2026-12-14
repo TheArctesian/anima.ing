@@ -30,7 +30,7 @@
       {#each machines as each (each.id)}<option value={each.id}>{each.name}</option>{/each}
     </Select>
   </label>
-  <CatalogueView {store} {machines} installOn={chosen === null ? null : { id: chosen.id, name: chosen.name }} />
+  <CatalogueView {store} {machines} picker installOn={chosen === null ? null : { id: chosen.id, name: chosen.name }} />
 </Modal>
 
 <style>

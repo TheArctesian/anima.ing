@@ -1,5 +1,6 @@
 //! CMD-031, CMD-004.
 
+mod hosting;
 mod k1_exceptions;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -22,6 +23,14 @@ fn the_packaged_schema_is_k1() {
     assert!(
         PACKAGED_SCHEMA == SCHEMA,
         "crates/anima-cli/schema.graphql is not contracts/schema.graphql: run crates/anima-cli/schema-copy.sh"
+    );
+}
+
+#[test]
+fn the_private_follow_page_matches_the_hub_document() {
+    assert_eq!(
+        include_str!("../../src/containers/follow/page.graphql"),
+        include_str!("../../../hub/src/routing/graphql/container-follow.graphql"),
     );
 }
 
@@ -85,10 +94,10 @@ fn used_fields() -> BTreeMap<String, Vec<String>> {
             };
             for field in field_names(selection, &document.definitions) {
                 let name = path
-                    .file_name()
-                    .expect("a name")
+                    .strip_prefix(crate_source())
+                    .expect("a file under the CLI source")
                     .to_string_lossy()
-                    .into_owned();
+                    .replace('\\', "/");
                 used.entry(format!("{root}.{field}"))
                     .or_default()
                     .push(name);

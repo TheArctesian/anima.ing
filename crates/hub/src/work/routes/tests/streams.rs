@@ -26,7 +26,7 @@ pub(super) fn mail(listen_port: i64) -> NewRoute {
 /// What the proof, the consent and the record of the application will set.
 pub(super) async fn serve_all(pool: &sqlx::PgPool) {
     sqlx::query(
-        "UPDATE routes.route SET proof = 'proven', machine_consent = true, \
+        "UPDATE routes.route SET proof = 'proven', machine_consent = true, machine_consent_at = '2026-11-20T08:59:00Z', \
                                  application_recorded = true",
     )
     .execute(pool)

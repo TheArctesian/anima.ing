@@ -21,9 +21,9 @@ afterEach(async () => {
   document.body.replaceChildren();
 });
 
-async function open(): Promise<VolumeStore> {
+async function open(machineDetail = false): Promise<VolumeStore> {
   const store = new VolumeStore(calls);
-  app = mount(VolumeList, { target: document.body, props: { store } });
+  app = mount(VolumeList, { target: document.body, props: { store, machineDetail } });
   await store.load();
   flushSync();
   return store;
@@ -32,16 +32,62 @@ async function open(): Promise<VolumeStore> {
 const text = (selector: string) => [...document.querySelectorAll(selector)].map((each) => each.textContent.replace(/\s+/g, ' ').trim());
 const cells = () => [...document.querySelectorAll('tbody tr:not(.group)')].map((row) => [...row.children].map((cell) => cell.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
 
-it('HSE-015: reads the volumes of each machine and shows one group for each, with the application that uses a volume and a mark on a volume that nothing uses', async () => {
+it('HSE-015: reads the volumes of each machine and shows one group for each, with Compose display names where available and a mark on a volume that nothing uses', async () => {
   await open();
   expect(calls.storageAsked.toSorted()).toEqual(['m-mini', 'm-nas', 'm-pop']);
-  expect(text('tr.group th')).toEqual(['mini · No volumes Down', 'nas Up 1 volume, 1 not used', 'pop-os Up 3 volumes, 1 not used. 39.6GB in use, 38.4GB (96%) can be freed by a clean-up']);
+  expect(calls.containersAsked.toSorted()).toEqual(['m-mini', 'm-nas', 'm-pop']);
+  expect(text('tr.group th .name')).toEqual(['mini', 'nas', 'pop-os']);
+  expect(text('tr.group th .summary')).toEqual(['Down', 'Up', '1 volume, 1 not used', 'Up', '3 volumes, 1 not used']);
   expect(cells()).toEqual([
     'samba-shares | Not used | 0B',
     'immich_pgdata | immich | 1.2GB',
     'old-photos | Not used | 38.4GB',
     'watchtower-cache Driver nfs | watchtower | 12kB',
   ]);
+});
+
+it('H104: Storage links to the machine and shows Docker-reported zero separately from an absent category', async () => {
+  const storage = calls.storage;
+  calls.storage = async (id) => {
+    const result = await storage(id);
+    if (id === 'm-pop' && result.ok) {
+      result.value.usage.push({ type: 'Containers', totalCount: 0, activeCount: 0, size: '0B', reclaimable: '0B' });
+    }
+    return result;
+  };
+  await open();
+  const machine = document.querySelector('a[href="/hosting/machines/m-pop"]')?.closest('th');
+  const usage = machine?.querySelector('details');
+  expect(usage?.open).toBe(false);
+  usage?.querySelector('summary')?.click();
+  expect(usage?.open).toBe(true);
+  expect([...usage?.querySelectorAll('.categories div') ?? []].map((category) => [...category.children].map((entry) => entry.textContent))).toEqual([
+    ['Images', 'Not reported'],
+    ['Containers', '0B', 'Reclaimable 0B', '0 total, 0 active'],
+    ['Local Volumes', '39.6GB', 'Reclaimable 38.4GB (96%)', '3 total, 2 active'],
+    ['Build Cache', 'Not reported'],
+  ]);
+});
+
+it('H105: the Not used filter excludes unknown and mismatched observations', async () => {
+  const storage = calls.storage;
+  calls.storage = async (id) => {
+    const result = await storage(id);
+    if (id === 'm-pop' && result.ok) {
+      return { ok: true, value: { ...result.value, volumes: [
+        ...result.value.volumes,
+        { name: 'unknown', driver: 'local', size: 'N/A', containerCount: null, containers: [] },
+        { name: 'changed', driver: 'local', size: '12kB', containerCount: 0, containers: ['observed'] },
+      ] } };
+    }
+    return result;
+  };
+  const store = await open();
+  expect(cells()).toContain('unknown | Not known | N/A');
+  expect(cells()).toContain('changed | Reports disagree | 12kB');
+  store.show = 'not-used';
+  flushSync();
+  expect(text('tbody tr:not(.group) th')).toEqual(['samba-shares', 'old-photos']);
 });
 
 it('HSE-015: a machine that does not answer shows why in its group, and the other machines still show their volumes', async () => {

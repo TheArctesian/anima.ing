@@ -20,7 +20,7 @@ it('counts lines and places the cursor at a line and column', () => {
 });
 
 it('summarises a check and a conversion', () => {
-  const warning = { code: 'VERSION_OBSOLETE', severity: 'WARNING', line: 1, column: 1 } as const;
+  const warning = { code: 'VERSION_OBSOLETE', severity: 'WARNING', line: 1, column: 1, serviceNumber: null, key: null } as const;
   expect(checkSummary({ syntaxValid: true, problems: [warning], cut: false })).toBe('Syntax passed with 1 warning.');
   expect(checkSummary({ syntaxValid: false, problems: [{ ...warning, severity: 'ERROR' }], cut: true })).toContain('more problems');
   const refused: ComposeFromRun = { composeFile: null, refusal: 'PIPE', refusedAt: 12, notes: [], notConverted: [] };

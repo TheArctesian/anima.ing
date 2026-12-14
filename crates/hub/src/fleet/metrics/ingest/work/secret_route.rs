@@ -6,19 +6,19 @@ use chrono::{DateTime, Utc};
 use daemon_core::wire::{DaemonToken, REPOSITORY_TOKEN, RefusalCode, SecretRequest};
 
 use super::super::{
+    Error,
     admission::{Admitted, Stop, admit},
-    credential,
+    credential, device_key,
     routes::DaemonState,
     turns::Turn,
 };
-use super::{Asked, SECRET_LIMIT, asked, failed, secret_response};
+use super::{
+    Asked, SECRET, SECRET_LIMIT, Signed, asked, failed, secret_response, workspace_secret,
+};
 use crate::{
     fleet::events::ClientAddr,
     ids::DeviceId,
-    work::{
-        checkout,
-        jobs::{self, Queue},
-    },
+    work::{checkout, jobs},
 };
 
 pub(super) async fn serve(
@@ -28,7 +28,10 @@ pub(super) async fn serve(
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<SecretRequest> =
-        asked(state, (headers, body), address, (SECRET_LIMIT, now)).await?;
+        asked(state, (headers, body), address, (SECRET, SECRET_LIMIT, now)).await?;
+    if asked.signed == Signed::NoKey {
+        return Err(refused(asked.device));
+    }
     if asked.body.purpose != REPOSITORY_TOKEN {
         return application_file(state, client, &asked).await;
     }
@@ -57,18 +60,38 @@ async fn application_file(
     asked: &Asked<SecretRequest>,
 ) -> Result<Response, Stop> {
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-    let queue = Queue {
-        db: &state.db,
-        bus: &state.bus,
+    let mut tx = state.db.begin().await.map_err(database)?;
+    // Lock the current K8 source/token before the private job and its one-use files.
+    let enrollment = if jobs::catalogue_file_requires_enrollment(&mut tx, asked.device, &asked.body)
+        .await
+        .map_err(failed)?
+    {
+        let end = workspace_secret::enrolled_until(
+            &mut tx,
+            asked.device,
+            &asked.token,
+            state.clock.now(),
+        )
+        .await?
+        .ok_or(Stop::Refused(RefusalCode::TokenRefused, Some(asked.device)))?;
+        Some(end)
+    } else {
+        None
     };
     let file = jobs::take_application_file(
-        (queue, &state.vault, state.clock.as_ref()),
-        (asked.device, client),
+        &mut tx,
+        (&state.vault, state.clock.as_ref()),
+        (asked.device, client, enrollment),
         &asked.body,
     )
     .await
     .map_err(failed)?
     .ok_or_else(|| refused(asked.device))?;
+    if state.clock.now() >= file.expires_at {
+        tx.rollback().await.map_err(database)?;
+        return Err(refused(asked.device));
+    }
+    tx.commit().await.map_err(database)?;
     Ok(secret_response::answer(&file.value, file.expires_at))
 }
 
@@ -79,7 +102,10 @@ async fn issue(
     ticket: checkout::Ticket,
 ) -> Result<Response, Stop> {
     let token = issuer.mint(&ticket).await.map_err(|_| refused(device))?;
-    let authorization = readmit(&state, &credential, (device, client)).await;
+    let authorization = match readmit(&state, &credential, (device, client)).await {
+        Ok(admitted) => still_keyed(&state, device).await.map(|()| admitted),
+        refused => refused,
+    };
     let database_turn = state.turns.request().await;
     let can_release = authorization.is_ok() && database_turn.is_some();
     let result = issuer
@@ -124,6 +150,19 @@ pub(super) async fn readmit(
     Ok(admitted)
 }
 
+/// A key removed while the credential was made releases nothing (K10 Section 15.8).
+async fn still_keyed(state: &DaemonState, device: DeviceId) -> Result<(), Stop> {
+    let _request = state.turns.request().await.ok_or(Stop::Busy)?;
+    let confirmed = device_key::store::confirmed(&state.db, device)
+        .await
+        .map_err(|error| Stop::Failed(error.into()))?;
+    confirmed.map(|_| ()).ok_or_else(|| refused(device))
+}
+
 pub(super) fn refused(device: DeviceId) -> Stop {
     Stop::Refused(RefusalCode::SecretRefused, Some(device))
+}
+
+fn database(error: sqlx::Error) -> Stop {
+    Stop::Failed(Error::Database(error))
 }

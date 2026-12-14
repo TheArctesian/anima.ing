@@ -34,6 +34,7 @@ pub(in crate::work::projects) async fn peek(
     sqlx::query_as(CHOSEN).bind(id).fetch_optional(conn).await
 }
 
+/// A repository that is left out keeps no copy of its social preview (PRO-074).
 pub(in crate::work::projects) async fn set_left_out(
     conn: &mut PgConnection,
     id: RepositoryId,
@@ -42,9 +43,12 @@ pub(in crate::work::projects) async fn set_left_out(
     sqlx::query("UPDATE projects.repositories SET left_out_at = $2 WHERE id = $1")
         .bind(id)
         .bind(at)
-        .execute(conn)
-        .await
-        .map(drop)
+        .execute(&mut *conn)
+        .await?;
+    if at.is_some() {
+        super::previews::remove(conn, id).await?;
+    }
+    Ok(())
 }
 
 pub(in crate::work::projects) async fn resource(

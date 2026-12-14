@@ -1,0 +1,23 @@
+mutation PrepareHostingRouteCheck($routeId: ID!) {
+  prepareHostingRouteCheck(routeId: $routeId) { ...RouteCheckRequestFields }
+}
+
+fragment RouteCheckRequestFields on HostingRouteCheckRequest {
+  id
+  revision
+  expiresAt
+  state
+  blocker
+  reviewPath
+  routeId
+  name
+  kind
+  access
+  applicationId
+  deviceId
+  port
+  listenPort
+  protocol
+  rule
+  receipt { routeId checkedAt observation proof failedReads waitsFor }
+}

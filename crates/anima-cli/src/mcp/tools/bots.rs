@@ -2,7 +2,9 @@
 //! delete them (THR-281, TH195, the exception of MCP-006 for bots). No tool answers an approval
 //! or a question of a run, changes "Who may ask" (THR-268, MCP-005), or reads, copies or names
 //! the place of a sign-in (THR-264, MCP-004): the hub refuses those roots to a declared agent
-//! as well. `run` waits for the hub (TH193).
+//! as well. `run` waits for the hub (TH193). `import_preview` reads a repository or a link of
+//! GitHub, never a local file or file text (MCP-006, TH222); `botExport` has no tool, as
+//! `anima_bot_get` already returns the same definition.
 
 mod definition;
 mod descriptions;
@@ -11,12 +13,15 @@ use rmcp::model::JsonObject;
 use serde_json::{Value, json};
 
 use self::definition::{ChangeInput, MakeInput, change_input, make_variables};
-use self::descriptions::{BotInput, ConfirmInput, DeleteInput, OutcomeInput, TriggersInput};
+use self::descriptions::{
+    BotInput, ConfirmInput, DeleteInput, ImportPreviewInput, OutcomeInput, TriggersInput,
+};
 use crate::bots::definition::base;
 use crate::bots::documents::{
     BotChange, BotConfirm, BotDelete, BotMake, BotPause, BotResume, BotStop, BotTriggers,
     bot_change, bot_confirm, bot_delete, bot_pause, bot_resume, bot_stop, bot_triggers,
 };
+use crate::bots::import::{Origin, preview};
 use crate::bots::read::{find, full};
 use crate::failure::Failure;
 use crate::hub::Hub;
@@ -28,6 +33,7 @@ pub enum BotTool {
     List,
     Get,
     Triggers,
+    ImportPreview,
     Make,
     Change,
     Confirm,
@@ -51,10 +57,11 @@ const SUMMARY: [&str; 9] = [
 ];
 
 impl BotTool {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::List,
         Self::Get,
         Self::Triggers,
+        Self::ImportPreview,
         Self::Make,
         Self::Change,
         Self::Confirm,
@@ -73,6 +80,7 @@ impl BotTool {
             Self::List => list(hub).await,
             Self::Get => get(hub, arguments).await,
             Self::Triggers => triggers(hub, arguments).await,
+            Self::ImportPreview => import_preview(hub, arguments).await,
             Self::Make => make(hub, arguments).await,
             Self::Change => change(hub, arguments).await,
             Self::Confirm => confirm(hub, arguments).await,
@@ -148,6 +156,26 @@ async fn triggers(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, Too
     Ok(Value::Object(object([
         ("triggers", json(&page.nodes)),
         ("nextCursor", next),
+    ])))
+}
+
+async fn import_preview(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
+    let input: ImportPreviewInput = parse(arguments)?;
+    let origin = match (input.repository_id, input.link) {
+        (Some(id), None) => Origin::Repository(id),
+        (None, Some(link)) => Origin::Link(link),
+        _ => {
+            return Err(ToolError::Refused(
+                "Give repositoryId or link, not both. Call anima_project_get for the \
+                 repositories of a project."
+                    .to_owned(),
+            ));
+        }
+    };
+    let answer = preview(hub, input.source, origin).await?;
+    Ok(Value::Object(object([
+        ("drafts", json(&answer.drafts)),
+        ("skipped", json(&answer.skipped)),
     ])))
 }
 

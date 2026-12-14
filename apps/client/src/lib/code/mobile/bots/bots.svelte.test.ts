@@ -27,6 +27,8 @@ afterEach(async () => {
 function show(): BotsState {
   const api = {
     bots: () => Promise.resolve({ ok: true, value: { bots: [aBot({ name: 'notes', id: 'bot-2' }), aBot({ activeRun: 'th-1', activeWorkers: 2 })], nodes: new Map([['dev-1', 'studio-mac']]) } }),
+    pause: () => Promise.resolve({ ok: true, value: aBot({ state: 'PAUSED' }) }),
+    resume: () => Promise.resolve({ ok: true, value: aBot() }),
     triggers: () => Promise.resolve({ ok: true, value: [aTrigger({ thread: 'th-1' })] }),
   } as unknown as BotsApi;
   const bots = new BotsState(api, () => NOW, 'UTC');
@@ -53,4 +55,16 @@ it('THR-282: a row opens the Home of the bot as a sheet', async () => {
   flushSync();
   expect(bots.chosen).toBe('bot-1');
   await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('In progress'));
+});
+
+it('pauses and resumes the selected bot from its Home sheet', async () => {
+  const bots = show();
+  await vi.waitFor(() => expect(bots.loaded).toBe(true));
+  bots.open('bot-1');
+  flushSync();
+  const action = (name: string) => [...document.querySelectorAll('button')].find((item) => item.textContent.trim() === name);
+  action('Pause')?.click();
+  await vi.waitFor(() => expect(bots.bot?.state).toBe('PAUSED'));
+  action('Resume')?.click();
+  await vi.waitFor(() => expect(action('Pause')).toBeDefined());
 });

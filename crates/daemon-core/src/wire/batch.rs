@@ -1,5 +1,7 @@
 //! The push body: the points of one device, column by column (K8 Section 4).
 
+pub(super) mod container_usage;
+
 use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
@@ -7,8 +9,8 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
-    BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, KeyVersion,
-    SessionReferences, SignIns, ThreadSummaries,
+    BatchAgentUsage, BatchBattery, BatchInventory, BatchKeys, BatchUpdate, ContainerUsageBatch,
+    KeyVersion, SessionReferences, SignIns, ThreadSummaries,
 };
 use crate::hardware::Hardware;
 use crate::points::{Point, SeriesKey};
@@ -45,6 +47,13 @@ pub struct Batch {
     /// R-165). A daemon older than them never sends it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hardware: Option<Hardware>,
+    /// The latest observation of Docker containers read from this device’s control groups (R-820).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "container_usage::deserialize"
+    )]
+    pub containers: Option<ContainerUsageBatch>,
     /// The version of the `anima-daemon` that sent the batch (R-122, ROL-051). A daemon older
     /// than R-122 sends none, and a hub older than R-122 ignores it (K8 Section 1).
     #[serde(
@@ -231,6 +240,7 @@ impl Batch {
             inventory: announced.inventory,
             distribution: announced.distribution,
             hardware: announced.hardware,
+            containers: None,
             daemon_version: None,
             agent_usage: announced.agent_usage,
             agent_threads: announced.agent_threads,

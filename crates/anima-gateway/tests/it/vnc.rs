@@ -72,6 +72,33 @@ fn apple_layout_uses_the_backing_pixel_bounds_of_an_offset_monitor() {
             Event::Updated
         ]
     );
+    let unchanged = rfb::update(&[rfb::desktop_size(140, 80)]);
+    let mut screen = screen;
+    let events = Device::default()
+        .receive(&unchanged, &mut screen)
+        .expect("the same framebuffer size");
+    assert_eq!(events, [Event::Updated]);
+}
+
+#[test]
+fn legacy_apple_display_information_leaves_the_next_rectangle_readable() {
+    let mut legacy = vec![0; 12];
+    legacy[8..12].copy_from_slice(&0x44d_i32.to_be_bytes());
+    legacy.extend([0, 150, 0, 90, 0, 0, 0, 0, 0, 1]);
+    legacy.extend([0; 28]);
+    let area = Area {
+        x: 3,
+        y: 4,
+        width: 1,
+        height: 1,
+    };
+    let (screen, events) =
+        received(&rfb::update(&[legacy, rfb::raw(area, &[255, 0, 0])])).expect("drawn");
+    assert_eq!(events, [Event::Updated]);
+    assert_eq!(
+        screen.rows(area).expect("inside").next(),
+        Some([255, 0, 0].as_slice())
+    );
 }
 
 #[test]

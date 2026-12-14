@@ -5,19 +5,34 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::Paths;
 use anima_applications_wire::{Health, Reply};
-use compose_rules::Node;
-
-use crate::{Paths, work::apply::Prepared};
 
 use super::{
     observe::{self, ProjectContainer},
     wire,
 };
 
-pub(super) fn report(
+/// Tell the daemon that the wait began, then wait for the health of `services` (HOST-033).
+pub(in crate::control) fn waited(
     (paths, stream): (&Paths, &mut UnixStream),
-    (prepared, project, folder): (Prepared, &str, &str),
+    (services, project, folder): (&[String], &str, &str),
+    deadline: Instant,
+    authorized: impl Fn() -> bool,
+) -> Health {
+    if wire::send(stream, &Reply::CheckingHealth).is_err() {
+        return Health::NotWaited;
+    }
+    wait(paths, (project, folder, services), deadline, || {
+        authorized() && wire::connected(stream)
+    })
+}
+
+/// The wait for health of an adopted project, for the services that its containers in the
+/// recorded folder have after the command (K10 Section 6.4.7).
+pub(in crate::control) fn adopted(
+    (paths, stream): (&Paths, &mut UnixStream),
+    (project, folder): (&str, &str),
     deadline: Instant,
     authorized: impl Fn() -> bool,
 ) -> Reply {
@@ -26,24 +41,18 @@ pub(super) fn report(
             health: Health::NotWaited,
         };
     }
-    let services = services(&prepared);
-    drop(prepared);
+    let mut services: Vec<String> = observe::containers(paths, project, deadline)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|container| container.folder == folder)
+        .map(|container| container.service)
+        .collect();
+    services.sort();
+    services.dedup();
     let health = wait(paths, (project, folder, &services), deadline, || {
         authorized() && wire::connected(stream)
     });
     Reply::Applied { health }
-}
-
-fn services(prepared: &Prepared) -> Vec<String> {
-    prepared
-        .checked
-        .document
-        .get("services")
-        .and_then(Node::entries)
-        .unwrap_or_default()
-        .iter()
-        .map(|(name, _)| name.clone())
-        .collect()
 }
 
 fn wait(

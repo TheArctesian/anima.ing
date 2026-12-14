@@ -1,6 +1,7 @@
 <script lang="ts">
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import AddRoute from './AddRoute.svelte';
@@ -26,6 +27,7 @@
 </script>
 
 <div class="routes">
+  {#if store.removalNote !== ''}<p class="note" role="status">{store.removalNote}</p>{/if}
   {#if store.notLinux}
     <Notice tone="warning" title={NOT_LINUX} />
   {:else if store.status === 'failed'}
@@ -36,6 +38,10 @@
     <AddRouteForm {adding} oncancel={() => { store.adding = false; }} />
   {:else if shown !== null}
     <RouteDetails {store} route={shown} {now} />
+  {:else if store.selected !== null}
+    <EmptyState title="Route unavailable" line="Open another route from the inventory for this sign-in.">
+      {#snippet action()}<FormButton onclick={() => { store.select(null); }}>Back to routes</FormButton>{/snippet}
+    </EmptyState>
   {:else if store.routes.length === 0}
     <EmptyState
       title="No routes yet"

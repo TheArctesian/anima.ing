@@ -1,6 +1,10 @@
-use super::{Answer, Body, Cause, HubClient, answer, body, cause};
+use super::answer::answer;
+use super::body::Body;
+use super::{Answer, Cause, HubClient, body, cause};
+use crate::device_key::{CLOCK, SIGNER};
 use daemon_core::{
     artifact::{self, Offer, Receipt},
+    device_key::{HEADER, Subject},
     source_jobs::Request,
     wire::DaemonToken,
 };
@@ -40,9 +44,19 @@ impl HubClient {
         request: &Request,
         offer: &Offer,
     ) -> Answer<Receipt> {
-        let Some(headers) = headers(offer) else {
+        let Some(mut headers) = headers(offer) else {
             return Answer::Failed(Cause::Unreadable);
         };
+        match signature(offer).await {
+            Ok(Some(value)) => {
+                let Ok(value) = HeaderValue::from_str(&value) else {
+                    return Answer::Failed(Cause::Unsigned);
+                };
+                headers.insert(HEADER, value);
+            }
+            Ok(None) => {}
+            Err(cause) => return Answer::Failed(cause),
+        }
         let Ok(stream) = crate::source_artifact::export(request, offer).await else {
             return Answer::Failed(Cause::Unreadable);
         };
@@ -77,6 +91,31 @@ impl HubClient {
             Ok(response) => read(response, request, offer).await,
             Err(error) => Answer::Failed(cause(&error)),
         }
+    }
+}
+
+/// The header `Anima-Signature` of the upload, over the values of its five headers (K10
+/// Section 15.5): the hub checks it before it reads the stream.
+async fn signature(offer: &Offer) -> Result<Option<String>, Cause> {
+    let Some(signing) = SIGNER.current() else {
+        return Ok(None);
+    };
+    let values = [
+        offer.job.to_string(),
+        offer.attempt.to_string(),
+        offer.bytes.to_string(),
+        offer.archive_digest.clone(),
+        offer.manifest_digest.clone(),
+    ];
+    let signed = tokio::task::spawn_blocking(move || {
+        let [job, attempt, bytes, archive, manifest] = &values;
+        let subject = Subject::Artifact([job, attempt, bytes, archive, manifest]);
+        signing.header(artifact::ROUTE, subject, CLOCK.now())
+    })
+    .await;
+    match signed {
+        Ok(Ok(header)) => Ok(Some(header)),
+        _ => Err(Cause::Unsigned),
     }
 }
 

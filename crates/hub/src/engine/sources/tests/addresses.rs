@@ -2,7 +2,7 @@
 
 use proptest::prelude::*;
 use reqwest::Url;
-use source_exchange::{Method, Request};
+use source_exchange::{Method, Request, Target};
 
 use crate::{
     engine::sources::acquisition::transport::{Fault, Transport, address},
@@ -16,6 +16,7 @@ fn request(path: &str) -> Request {
         method: Method::Get,
         path: path.to_owned(),
         query: vec![("per_page".to_owned(), "100".to_owned())],
+        target: Target::Path,
     }
 }
 

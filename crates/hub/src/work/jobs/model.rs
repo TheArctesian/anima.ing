@@ -49,7 +49,7 @@ impl State {
         }
     }
 
-    pub(super) fn from_stored(text: &str) -> Option<Self> {
+    pub(in crate::work) fn from_stored(text: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|state| state.as_str() == text)
     }
 

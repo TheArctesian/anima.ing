@@ -32,6 +32,6 @@ checks the combined result before landing it on `dev`.
 
 After cutover, `staging` qualifies a pinned `dev` tree for the opt-in desktop nightly,
 internal TestFlight, and Anima OS preview. `main` publishes the stable release from a qualified staging tree,
-with scheduled promotion on Sunday Pacific time once enabled. For the operating rules,
+with scheduled promotion on Sunday and Wednesday at 03:00 Pacific time once enabled. For the operating rules,
 see [AGENTS.md](AGENTS.md#development-and-release-branches) and the
 [release cutover procedure](docs/procedures/releases.md#staged-release-cutover-b8l).

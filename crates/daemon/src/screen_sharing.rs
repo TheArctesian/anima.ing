@@ -9,6 +9,7 @@ mod obscure;
 mod password;
 mod record;
 mod setup;
+pub mod switch;
 #[cfg(test)]
 mod tests;
 pub mod wayvnc;

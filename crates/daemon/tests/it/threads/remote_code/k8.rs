@@ -183,6 +183,7 @@ async fn enrol(State(hub): State<Hub>, Json(request): Json<EnrolRequest>) -> Jso
             } else {
                 TimeDelta::days(180)
             },
+        hub: None,
     })
 }
 

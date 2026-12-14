@@ -1,3 +1,7 @@
+mod sharing;
+use sharing::permitted_now;
+pub(crate) use sharing::{enabled, workspace};
+mod recovery;
 use crate::runtime::thread_content::content;
 #[cfg(test)]
 use agent_threads::control::Change;
@@ -5,6 +9,7 @@ use agent_threads::control::{Action, Outcome, Update};
 use daemon_core::wire::{
     MAX_THREAD_ENTRIES, MAX_THREAD_ENTRY, ThreadEntry, ThreadSummary, ThreadUpload,
 };
+pub(super) use recovery::Recovery;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use uuid::Uuid;
@@ -21,26 +26,25 @@ const MAX_PENDING: usize = 384;
 const JOURNAL_ROOM: usize = (MAX_THREAD_ENTRY + 128) * MAX_PENDING + 128;
 const PAGE: usize = 64;
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Settings {
-    share_transcripts: bool,
-}
-
 #[derive(Default, Deserialize, Serialize)]
 struct Journal {
     observed: u64,
     accepted: i64,
     pending: Vec<ThreadEntry>,
+    // An old receipt does not prove what was uploaded. Never guess and replay it.
+    #[serde(default)]
+    only_state: bool,
 }
 
 pub(super) async fn publish(
-    home: &Home,
     target: &Target,
     rows: &[ThreadSummary],
-    (policy, permitted): (&UsageSettings, &[Uuid]),
+    permitted: &[Uuid],
+    mut scan: recovery::Scan<'_>,
 ) {
-    if !enabled(home) {
+    let (home, policy) = scan.sharing;
+    let root = workspace(home);
+    if !enabled(home) && root.is_none() {
         discard_unshared(home, target.device, &[]);
         return;
     }
@@ -55,31 +59,45 @@ pub(super) async fn publish(
         .iter()
         .filter(|row| permitted.binary_search(&row.runner_id).is_ok())
     {
-        if !authorized(home, policy) {
+        if let Some(folder) = root.as_ref()
+            && !scan.in_scope(row.runner_id, folder)
+        {
+            continue;
+        }
+        if !permitted_now(home, policy, root.as_ref()) {
             return;
         }
-        send_thread(home, target, row, (&credential, policy)).await;
+        send_thread(target, row, &credential, (&mut scan, root.as_ref())).await;
     }
 }
 
 async fn send_thread(
-    home: &Home,
     target: &Target,
     row: &ThreadSummary,
-    (credential, policy): (&Credential, &UsageSettings),
+    credential: &Credential,
+    (scan, folder): (&mut recovery::Scan<'_>, Option<&sharing::Consent>),
 ) {
+    let (home, policy) = scan.sharing;
     let name = journal_name(target.device, row.runner_id);
     let Some(mut journal) = read(home, &name) else {
         return;
     };
     if journal.pending.len() < MAX_PENDING {
         let updates = earlier(home, row.runner_id, journal.observed).await;
-        if !authorized(home, policy) {
+        if !permitted_now(home, policy, folder) {
             return;
         }
-        journal.record(updates);
+        if let Some(updates) = updates {
+            journal.record(updates);
+            if folder.is_none() && journal.can_recover() {
+                scan.recover(row, &mut journal).await;
+            }
+        }
     }
-    if journal.pending.is_empty() || !save(home, &name, &journal) || !authorized(home, policy) {
+    if journal.pending.is_empty()
+        || !save(home, &name, &journal)
+        || !permitted_now(home, policy, folder)
+    {
         return;
     }
     let upload = ThreadUpload {
@@ -105,7 +123,7 @@ async fn send_thread(
     }
 }
 
-async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Vec<Update> {
+async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Option<Vec<Update>> {
     let env = |name: &str| {
         (name == "ANIMA_DAEMON_HOME")
             .then(|| home.dir().to_str().map(str::to_owned))
@@ -113,19 +131,22 @@ async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Vec<Update> {
     };
     let mut before = u64::MAX;
     let mut pages = Vec::new();
-    while let Some(Outcome::Earlier { updates }) = runner::call(
-        env,
-        Action::Earlier {
-            thread,
-            before,
-            most: PAGE,
-        },
-    )
-    .await
-    {
+    loop {
+        let Outcome::Earlier { updates } = runner::call(
+            env,
+            Action::Earlier {
+                thread,
+                before,
+                most: PAGE,
+            },
+        )
+        .await?
+        else {
+            return None;
+        };
         let Some(first) = updates.first() else { break };
         if first.seq >= before {
-            return Vec::new();
+            return None;
         }
         before = first.seq;
         pages.push(updates);
@@ -133,36 +154,36 @@ async fn earlier(home: &Home, thread: Uuid, observed: u64) -> Vec<Update> {
             break;
         }
     }
-    pages
-        .into_iter()
-        .rev()
-        .flatten()
-        .filter(|update| update.seq > observed)
-        .collect()
+    Some(
+        pages
+            .into_iter()
+            .rev()
+            .flatten()
+            .filter(|update| update.seq > observed)
+            .collect(),
+    )
 }
 
 impl Journal {
+    fn can_recover(&self) -> bool {
+        self.only_state || (self.accepted == 0 && self.pending.is_empty() && self.observed == 0)
+    }
+
     fn record(&mut self, updates: Vec<Update>) {
         for update in updates {
             if self.pending.len() == MAX_PENDING {
                 break;
             }
+            let empty = self.can_recover();
             self.observed = self.observed.max(update.seq);
             let Some(content) = content(update.change) else {
                 continue;
             };
+            self.only_state = empty && content["change"] == "state";
             let sequence = self.accepted + i64::try_from(self.pending.len()).unwrap_or(0) + 1;
             self.pending.push(ThreadEntry { sequence, content });
         }
     }
-}
-
-pub(crate) fn enabled(home: &Home) -> bool {
-    private_file::read(&home.dir().join(SETTINGS))
-        .ok()
-        .flatten()
-        .and_then(|bytes| serde_json::from_slice::<Settings>(&bytes).ok())
-        .is_some_and(|settings| settings.share_transcripts)
 }
 
 fn journal_name(device: Uuid, thread: Uuid) -> String {
@@ -211,6 +232,7 @@ fn discard(home: &Home, name: &str) {
     if journal.pending.is_empty() {
         return;
     }
+    journal.only_state = false;
     for entry in &mut journal.pending {
         entry.content = json!({"change": "omitted", "reason": "sharing_disabled"});
     }

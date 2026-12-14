@@ -19,7 +19,9 @@
 #            it as root (sudo): only root and the hub's group can search the updater folder.
 #            The two files of the runner token (runner_token_hub, root:10001, and
 #            runner_token_runner, root:10003) have mode 0440, 44 bytes, and the same value (K12,
-#            TH214).
+#            TH214). The folder of the token of the zone of the routes (routes/, task H22) may be
+#            absent; when it is there it is root:10001 0750 with no symbolic link, and its token
+#            cloudflare_token, when there, is root:10001 0440 and not empty.
 #   firewall the host firewall rule for the network of the runner is in place (K12 Section 2.4). It
 #            says "pending", with the exact commands, when it is not, and still exits 0: the step
 #            is part of the install and the upgrade, before `docker compose up -d`, and the runner
@@ -206,6 +208,31 @@ check_secrets() {
     done
     check_runner_token "$dir"
     check_updater_key "$dir/updater"
+    check_routes_token "$dir/routes"
+}
+
+# check_routes_token FOLDER: the token of the zone of the routes (task H22), which can change each
+# record of its zone. An absent folder or token passes: the certificates of the routes stay off. A
+# folder that is there must be root:10001 0750, hold no symbolic link and warns of each other
+# name; the token must be root:10001 0440 and not empty. No message holds its value.
+check_routes_token() {
+    [ ! -L "$1" ] || fail "$1 is a symbolic link; make it a real folder (README, Route proxy)"
+    [ -e "$1" ] || return 0
+    [ -x "$1" ] || fail "cannot search $1, which only root and the hub's group may; run preflight with sudo (README, Route proxy)"
+    [ "$(file_owner "$1"):$(file_group "$1"):$(file_mode "$1")" = "$secret_owner:$hub_group:750" ] ||
+        fail "folder $1 is not owner $secret_owner, group $hub_group, mode 0750; rerun bin/make-secrets, which resets owners and modes"
+    for entry in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+        [ -e "$entry" ] || [ -L "$entry" ] || continue
+        [ ! -L "$entry" ] || fail "$entry is a symbolic link; install the file itself (README, Route proxy)"
+        case ${entry##*/} in
+        cloudflare_token) ;;
+        *) echo "preflight: warning: $1 holds '${entry##*/}', which is not the token of the zone; move it out of the folder the hub reads" >&2 ;;
+        esac
+    done
+    [ -e "$1/cloudflare_token" ] || return 0
+    [ -s "$1/cloudflare_token" ] || fail "secret file $1/cloudflare_token is empty; see README, Route proxy"
+    [ "$(file_owner "$1/cloudflare_token"):$(file_group "$1/cloudflare_token"):$(file_mode "$1/cloudflare_token")" = "$secret_owner:$hub_group:440" ] ||
+        fail "secret file $1/cloudflare_token is not owner $secret_owner, group $hub_group, mode 0440; rerun bin/make-secrets, which resets owners and modes"
 }
 
 # check_runner_token FOLDER: one token in two files, one for each side of the channel (K12 Section

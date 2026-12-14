@@ -20,6 +20,28 @@ export const FIXTURE_PROJECTS: readonly Project[] = [
 export interface FakeHub extends Pick<Hub, 'request'> {
   readonly sent: string[];
   refuse: HubError | null;
+  /** A hub older than PRO-074: it refuses each document that asks for `preview`, and these are their names. */
+  older: boolean;
+  readonly refused: string[];
+}
+
+/** The image data that the fake hub gives for each custom preview: the first bytes of a PNG file. */
+export const PREVIEW_DATA = 'iVBORw0KGgo=';
+
+const PREVIEW_ASKERS: ReadonlySet<string> = new Set(['Projects', 'Project', 'ProjectPreview', 'LeaveOutRepository', 'RestoreRepository']);
+
+const withoutPreviews = (project: Project): Project => ({ ...project, repositories: project.repositories.map((each) => ({ ...each, preview: undefined })) });
+
+/** The image data of each repository, as the hub reads it for one project (PRO-074). */
+function previewAnswer(found: Project | undefined) {
+  if (found === undefined) return null;
+  const repositories = found.repositories.map((each) => ({ id: each.id, preview: each.preview == null ? null : { mediaType: each.preview.mediaType, data: PREVIEW_DATA } }));
+  return { id: found.id, repositories };
+}
+
+function refusedAsOlder<T>(hub: FakeHub, asked: string): Promise<HubResult<T>> {
+  hub.refused.push(asked);
+  return Promise.resolve({ ok: false, error: { code: 'unserved', message: 'This hub is older than this application.' } });
 }
 
 const ok = <T>(value: unknown): Promise<HubResult<T>> => Promise.resolve({ ok: true, value } as HubResult<T>);
@@ -37,19 +59,29 @@ export function fakeHub(start: readonly Project[] = FIXTURE_PROJECTS): FakeHub {
   const hub: FakeHub = {
     sent: [],
     refuse: null,
+    older: false,
+    refused: [],
     request: <TResult, TVariables extends Record<string, unknown>>(document: TypedDocumentNode<TResult, TVariables>, variables: TVariables) => {
-      const name = (document.definitions[0] as { name?: { value: string } }).name?.value ?? '';
+      const asked = (document.definitions[0] as { name?: { value: string } }).name?.value ?? '';
+      const plain = asked.endsWith('Plain');
+      const name = asked.replace(/Plain$/u, '');
       const id = String(variables['id'] ?? variables['slug'] ?? '');
+      const shown = (project: Project): Project => (plain ? withoutPreviews(project) : project);
+      if (hub.older && !plain && PREVIEW_ASKERS.has(name)) return refusedAsOlder(hub, asked);
       if (name === 'Projects') {
         const wanted = variables['leftOut'] === true;
-        const edges = all.filter((project) => everyLeftOut(project) === wanted).map((node) => ({ node }));
+        const edges = all.filter((project) => everyLeftOut(project) === wanted).map((node) => ({ node: shown(node) }));
         return ok({ projects: { edges, pageInfo: { hasNextPage: false, endCursor: null } } });
       }
-      if (name === 'Project') return ok({ project: all.find((project) => project.slug === id) ?? null });
-      hub.sent.push(`${name}:${id}`);
+      if (name === 'Project') return ok({ project: all.filter((project) => project.slug === id).map(shown)[0] ?? null });
+      if (name === 'ProjectPreview') {
+        hub.sent.push(`${name}:${id}`);
+        return ok({ project: previewAnswer(all.find((project) => project.slug === id)) });
+      }
+      hub.sent.push(`${asked}:${id}`);
       if (hub.refuse !== null) return Promise.resolve({ ok: false, error: hub.refuse } as HubResult<TResult>);
-      if (name === 'LeaveOutRepository') return ok({ leaveOutRepository: setLeftOut(id, true) });
-      if (name === 'RestoreRepository') return ok({ restoreRepository: setLeftOut(id, false) });
+      if (name === 'LeaveOutRepository') return ok({ leaveOutRepository: shown(setLeftOut(id, true)) });
+      if (name === 'RestoreRepository') return ok({ restoreRepository: shown(setLeftOut(id, false)) });
       const confirmed = all.flatMap((project) => project.resources).find((each) => each.id === id) as ProjectResource;
       return ok({ confirmProjectResource: { ...confirmed, state: 'CONFIRMED' } });
     },

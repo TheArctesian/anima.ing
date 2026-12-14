@@ -96,11 +96,14 @@ pub(super) fn batch(device: Uuid, now: DateTime<Utc>, path: &Path) -> Option<Bat
         drives: None,
         batteries: None,
         inventory: None,
+        distribution: None,
         hardware: None,
         daemon_version: None,
         agent_usage: None,
         agent_threads: None,
         keys: None,
         update: None,
+        session_references: None,
+        sign_ins: None,
     })
 }

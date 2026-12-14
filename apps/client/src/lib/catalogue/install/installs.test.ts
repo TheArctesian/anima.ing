@@ -15,10 +15,27 @@ it('H60: the line follows each state of the apply and stops at the end', async (
   calls.applies = [{ ...QUEUED, state: 'running' }, { ...QUEUED, state: 'failed', reason: 'file_not_permitted' }];
   const installs = new Installs(calls, () => Promise.resolve());
   await installs.start(entry('owntracks-recorder'), 'm-nas');
-  expect(installs.of('owntracks-recorder')).toEqual({ line: 'The Compose or environment file failed validation on the device.', running: false });
+  expect(installs.of('owntracks-recorder')).toMatchObject({
+    line: 'The Compose or environment file failed validation on the device.', running: false,
+    apply: { id: QUEUED.id, state: 'failed' },
+  });
 });
 
-it('H60: a refusal, an error of the hub and an apply that the hub lost each end the install with their line', async () => {
+it('H76: retry reads the bound operation again and never submits another install', async () => {
+  const calls = fakeCalls();
+  calls.applies = [{ ...QUEUED, deviceId: 'different' }];
+  const installs = new Installs(calls, () => Promise.resolve());
+  const recipe = entry('owntracks-recorder');
+  await installs.start(recipe, 'm-nas');
+  expect(installs.of(recipe.id)).toMatchObject({ canRetryRead: true, apply: QUEUED });
+  await installs.start(recipe, 'm-nas');
+  calls.applies = [{ ...QUEUED, state: 'done', health: 'unhealthy' }];
+  await installs.retryRead(recipe.id);
+  expect(installs.of(recipe.id)).toMatchObject({ running: false, apply: { id: QUEUED.id, state: 'done', health: 'unhealthy' } });
+  expect(calls.installsAsked).toHaveLength(1);
+});
+
+it('H60 and H76: a refusal or missing status has its own message and only known jobs offer a read retry', async () => {
   const calls = fakeCalls();
   const installs = new Installs(
     { ...calls, install: () => Promise.resolve({ ok: true, value: { refusal: 'INSTALL_NOT_BUILT', reason: 'Needs task H6.', apply: null } }) },
@@ -36,5 +53,7 @@ it('H60: a refusal, an error of the hub and an apply that the hub lost each end 
   lost.applies = [];
   const forgotten = new Installs(lost, () => Promise.resolve());
   await forgotten.start(entry('owntracks-recorder'), 'm-nas');
-  expect(forgotten.of('owntracks-recorder')).toEqual({ line: 'The hub no longer has this install.', running: false });
+  expect(forgotten.of('owntracks-recorder')).toMatchObject({
+    line: 'This install has no readable status.', running: false, canRetryRead: true, apply: QUEUED,
+  });
 });

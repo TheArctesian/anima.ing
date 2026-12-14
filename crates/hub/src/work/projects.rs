@@ -1,8 +1,8 @@
 //! The operator's projects (XP-02; PRO-001 to PRO-004, PRO-006, PRJ-001, PRJ-016).
 //!
 //! Text from GitHub is stored as given and never interpreted or logged. Only `bots` imports this
-//! one, for the project of a repository, the repository that its events come from and the reply
-//! of a run; wiring registers the intake and merges [`graphql`].
+//! one, for the project of a repository, the repository that its events come from, the reply
+//! of a run and the reads of an import; wiring registers the intake and merges [`graphql`].
 
 mod browse;
 mod code;
@@ -134,6 +134,16 @@ pub(crate) async fn readable(db: &PgPool, id: RepositoryId) -> Option<Readable> 
         external_id: target.external_id,
         default_branch: target.default_branch,
     })
+}
+
+/// The engine's parts for one more live read of GitHub in this GraphQL request, counted against
+/// its budget (K-E1 Section 13.1): the import of bots of Code reads a repository through the App
+/// of the hub so (THR-292, task TH222).
+///
+/// # Errors
+/// `UNAVAILABLE` once the request has asked GitHub as often as it may.
+pub(crate) fn live_read(ctx: &Context<'_>) -> Result<sources::Scheduling, GraphQlError> {
+    forge::live(ctx)
 }
 
 /// GitHub did not make a comment that the hub posted by itself, or the hub could not record it.

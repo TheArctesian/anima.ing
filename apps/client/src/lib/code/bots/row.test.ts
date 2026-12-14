@@ -25,13 +25,14 @@ it('THR-284: a waiting or broken bot draws the eye and gives its reason', () => 
   expect(broken.line).toBe('The program is not signed in on studio-mac');
 });
 
-it('THR-279: a paused bot counts the triggers that it skipped', () => {
-  expect(botRow(aBot({ state: 'PAUSED', skippedWhilePaused: 3 }), FACTS).line).toBe('Paused · 3 skipped');
+it('THR-279: a paused bot counts the triggers that it skipped; with none, its line says what it starts on, not Paused again', () => {
+  expect(botRow(aBot({ state: 'PAUSED', skippedWhilePaused: 3 }), FACTS)).toMatchObject({ end: { text: 'Paused' }, line: '3 skipped while paused' });
+  expect(botRow(aBot({ state: 'PAUSED' }), FACTS).line).toBe('Mon, Tue, Wed, Thu, Fri at 09:00 (UTC)');
 });
 
 it('a bot on the hub names the hub, and a node that is not known is "its node"', () => {
-  expect(botRow(aBot({ place: { deviceId: null, folder: null } }), FACTS).line).toBe('Next run 09:00 on the hub');
-  expect(botRow(aBot({ place: { deviceId: 'gone', folder: '/w' } }), FACTS).line).toBe('Next run 09:00 on its node');
+  expect(botRow(aBot({ place: { anyDevice: false, deviceId: null, folder: null } }), FACTS).line).toBe('Next run 09:00 on the hub');
+  expect(botRow(aBot({ place: { anyDevice: false, deviceId: 'gone', folder: '/w' } }), FACTS).line).toBe('Next run 09:00 on its node');
 });
 
 it('THR-278: the section puts working bots first, then those that need the person, then by name', () => {
@@ -46,4 +47,11 @@ it('THR-284: the limit says when it resets, on the clock of the zone', () => {
 
 it('R-778: a trigger whose issue or comment changed after the check is refused in fixed words', () => {
   expect(reasonWords('EDITED', 'the hub', null, ZONE)).toBe('Refused: the issue or comment changed after the check');
+});
+
+it('THR-291: a bot on any device that no machine can take says so, and its place is "any device"', () => {
+  const row = botRow(aBot({ state: 'WAITING', reason: 'NO_MACHINE', place: { anyDevice: true, deviceId: null, folder: null } }), FACTS);
+  expect(row.line).toBe('Waiting: no machine can take the run');
+  expect(row.attention).toBe(true);
+  expect(botRow(aBot({ place: { anyDevice: true, deviceId: null, folder: null } }), FACTS).line).toBe('Next run 09:00 on any device');
 });

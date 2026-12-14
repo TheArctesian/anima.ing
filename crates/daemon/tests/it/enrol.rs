@@ -47,7 +47,12 @@ async fn met_012_enrol_posts_the_code_and_stores_the_token_the_device_and_the_hu
     .expect("enrolled");
     assert_eq!(name, "pop-os");
     let sent = &hub.seen("enrol")[0];
-    assert_eq!(sent.body, serde_json::json!({ "code": CODE }));
+    assert_eq!(sent.body["code"], CODE);
+    // The enrolment carries the new device key, with the proof that names the code (K10
+    // Section 15.4).
+    let key: daemon_core::wire::KeyOffer =
+        serde_json::from_value(sent.body["key"].clone()).expect("a key offer");
+    assert!(key.proves(&daemon_core::device_key::Proof::Enrol { code: CODE }));
     assert!(sent.bearer.is_none());
     let stored = store.load().expect("reads").expect("a token");
     assert_eq!(stored.token.expose(), token(3).expose());

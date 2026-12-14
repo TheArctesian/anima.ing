@@ -6,7 +6,7 @@ import { withProviderCommands } from './commands';
 
 type CommandReading =
   | { readonly state: 'loading' | 'failed' }
-  | { readonly state: 'ready'; readonly commands: readonly Command[]; readonly skills: readonly Skill[] };
+  | { readonly state: 'ready'; readonly commands: readonly Command[]; readonly canCompact: boolean; readonly skills: readonly Skill[] };
 
 const RETRY_DELAYS = [250, 500, 1_000];
 
@@ -21,6 +21,7 @@ function readCommands(ask: CommandSearch, show: (value: CommandReading) => void)
       if (!answer.pending) {
         show({
           state: 'ready',
+          canCompact: answer.canCompact === true,
           skills: (answer.skills ?? []).map(({ name, path, description, scope }) => ({ name, path, description, scope, origin: scope })),
           commands: answer.commands.map(({ name, description }) => ({ name, description, builtIn: false, anywhere: false, effect: 'text', available: CAN })),
         });
@@ -39,8 +40,13 @@ function readCommands(ask: CommandSearch, show: (value: CommandReading) => void)
   };
 }
 
+const COMPACT: Command = {
+  name: 'compact', description: 'Compact the context of this thread',
+  builtIn: false, anywhere: false, effect: 'act', available: CAN,
+};
+
 /** Read the current provider only while its slash list is open at the start of a prompt. */
-export function providerMenu(trigger: () => Trigger, sources: () => MentionSources) {
+export function providerMenu(trigger: () => Trigger, sources: () => MentionSources, canCompact: () => boolean) {
   let provider = $state<{ owner: CommandSearch; reading: CommandReading }>();
   const lookup = $derived.by(() => {
     const at = trigger();
@@ -57,7 +63,9 @@ export function providerMenu(trigger: () => Trigger, sources: () => MentionSourc
     get sources(): MentionSources {
       const base = sources();
       if (reading?.state !== 'ready') return base;
-      return trigger().kind === 'skill' ? { ...base, skills: reading.skills } : { ...base, commands: withProviderCommands(base.commands, reading.commands) };
+      if (trigger().kind === 'skill') return { ...base, skills: reading.skills };
+      const commands = reading.canCompact && canCompact() ? [COMPACT, ...reading.commands] : reading.commands;
+      return { ...base, commands: withProviderCommands(base.commands, commands) };
     },
     get status(): ListState | undefined {
       if (lookup === undefined) return undefined;

@@ -5,7 +5,7 @@ mutation BotChange($id: ID!, $revision: Int!, $input: BotInput!) {
     name
     handle
     program
-    place { deviceId folder }
+    place { anyDevice deviceId folder }
     state
     reason
     revision

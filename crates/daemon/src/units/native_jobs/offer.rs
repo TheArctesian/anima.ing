@@ -170,7 +170,10 @@ fn shown(step: &Step) -> String {
 
 /// Shows `heading` and `steps`, asks `question`, and runs them in order. No flag answers the
 /// question for a script (R-327).
-fn confirmed_run(steps: &[Step], (heading, question): (&str, &str)) -> Result<Done, Error> {
+pub(in crate::units) fn confirmed_run(
+    steps: &[Step],
+    (heading, question): (&str, &str),
+) -> Result<Done, Error> {
     if !io::stdin().is_terminal() {
         return Ok(Done::NoTerminal);
     }

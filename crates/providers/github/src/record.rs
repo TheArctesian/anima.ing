@@ -64,4 +64,18 @@ pub enum Record {
         origin: Origin,
         signs: Vec<Sign>,
     },
+    /// The copy of a repository's custom social preview: `Some` sets it, `None` deletes it
+    /// (PRO-074).
+    Preview {
+        external_id: String,
+        image: Option<Image>,
+    },
+}
+
+/// An image whose first bytes are those of its media type.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Image {
+    /// `image/png`, `image/jpeg`, `image/gif` or `image/webp`.
+    pub media_type: &'static str,
+    pub bytes: Vec<u8>,
 }

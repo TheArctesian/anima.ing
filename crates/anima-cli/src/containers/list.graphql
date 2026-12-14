@@ -14,5 +14,6 @@ query ContainerList($deviceId: ID!) {
     composeProjectState
     composeWorkingDir
     composeFiles
+    composeAdopted
   }
 }

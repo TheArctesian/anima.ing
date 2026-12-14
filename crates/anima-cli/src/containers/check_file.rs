@@ -22,7 +22,7 @@ type Severity = compose_file_check_run::ComposeFileProblemSeverity;
 
 #[derive(Debug, clap::Args)]
 pub struct CheckFileArgs {
-    /// The Compose file, or `-` for standard input.
+    /// The Compose file sent to the hub, or `-` for standard input. Use variable references for secret values.
     file: PathBuf,
 }
 

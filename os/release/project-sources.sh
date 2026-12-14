@@ -20,3 +20,6 @@ for crate in "${crates[@]}"; do
     cp -R "$source/tests" "$target/"
   fi
 done
+# The hardware crate's Nix build copies the profile modules for its tests.
+mkdir -p "$destination/os/profiles"
+cp "$root"/os/profiles/*.nix "$destination/os/profiles/"

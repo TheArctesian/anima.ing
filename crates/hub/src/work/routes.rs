@@ -4,7 +4,7 @@
 //! A route is one name of one application with a target that is fixed when the name is added:
 //! the device, the port that the applications program recorded and the address resolved then
 //! (SF-233). A route serves only when its name is proven (Section 12.4), the second
-//! consent at the machine is given (OD-HOST-43; nothing can give it yet), the hub's record of the
+//! consent at the machine is given (OD-HOST-43; [`consent`]), the hub's record of the
 //! application confirms the device and the port and names no socket of the engine (task H6; the
 //! hub has no such record yet, SF-331) and it has a valid certificate
 //! (Section 12.5). A route has a kind (web, redirect, TCP stream, UDP stream) and an access
@@ -15,6 +15,8 @@
 
 pub mod caa;
 pub mod certificates;
+mod checks;
+pub mod consent;
 mod dns;
 #[cfg(unix)]
 pub mod door;
@@ -24,6 +26,7 @@ mod model;
 pub mod names;
 pub mod proof;
 mod renewal;
+pub(in crate::work) mod scoped_dns;
 mod serving;
 mod store;
 mod target;
@@ -36,10 +39,13 @@ use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+pub use self::checks::check;
+pub(in crate::work) use self::checks::keep_proof;
 pub use self::dns::SystemDns;
 pub use self::model::{Added, CertificateState, NewRoute, Route, Traffic, Waits};
 pub use self::renewal::{Renewed, Round, order_due, round, warn_expiring};
 pub use self::serving::{Served, served, served_streams, target_of};
+pub(in crate::work) use self::store::{lock_removal, removal_snapshot};
 use self::{
     certificates::Issuer,
     kinds::{Access, Kind, KindRefusal, StreamRules},
@@ -62,6 +68,8 @@ use crate::{
 pub enum Error {
     #[error("no such route")]
     NotFound,
+    #[error("the route proof changed. Check its current state before trying again.")]
+    ProofSuperseded,
     #[error("no such device")]
     NoDevice,
     #[error(transparent)]
@@ -98,6 +106,8 @@ pub enum Error {
     Devices(#[source] devices::Error),
     #[error("database error")]
     Database(#[from] sqlx::Error),
+    #[error("the audit entry could not be written")]
+    Trail(#[source] crate::fleet::events::Error),
 }
 
 /// The settings of the routes on this hub.
@@ -163,6 +173,13 @@ pub async fn get(db: &PgPool, id: RouteId) -> Result<Route, Error> {
     store::get(db, id).await?.ok_or(Error::NotFound)
 }
 
+pub(in crate::work) async fn lock_route(
+    conn: &mut PgConnection,
+    id: RouteId,
+) -> Result<Route, Error> {
+    store::lock(conn, id).await?.ok_or(Error::NotFound)
+}
+
 /// Whether this hub can serve routes: the interface of the proxy is a Unix socket, so routing
 /// needs a hub on Linux (R-366). The caller gives `cfg!(unix)`.
 ///
@@ -174,6 +191,10 @@ pub fn routing_here(unix: bool) -> Result<(), Error> {
     } else {
         Err(Error::NeedsLinuxHub)
     }
+}
+
+pub(in crate::work) fn private_web_port(port: i64) -> Result<u16, Error> {
+    Ok(target::check_port(port, Access::Private)?)
 }
 
 /// Adds a name to an application, with a new token and its target fixed now. The caller has
@@ -224,8 +245,10 @@ pub async fn add(
         address,
         token: proof::new_token().map_err(Error::Random)?,
         proof: proof::Proof::Waiting,
+        proof_generation: 0,
         failed_reads: 0,
         machine_consent: false,
+        machine_consent_at: None,
         application_recorded: false,
         stream_public: false,
         checked_at: None,
@@ -257,27 +280,6 @@ async fn fixed_address(
         &settings.policy,
         &settings.hub_listeners,
     )?)
-}
-
-/// Reads the proof of a route once and keeps its new state. One failed read changes nothing;
-/// a proven name is lost only after several in a row (SF-234).
-///
-/// # Errors
-/// `NotFound`, `Database` or `Unreadable`.
-pub async fn check(
-    conn: &mut PgConnection,
-    (resolver, settings): (&dyn Resolver, &Settings),
-    id: RouteId,
-    now: DateTime<Utc>,
-) -> Result<Route, Error> {
-    let mut route = store::get(&mut *conn, id).await?.ok_or(Error::NotFound)?;
-    let read = proof::read(resolver, &settings.proof, &route.name, &route.token).await;
-    let (state, failed) = proof::after(route.proof, route.failed_reads, read);
-    store::set_proof(conn, id, (state, failed), now).await?;
-    route.proof = state;
-    route.failed_reads = failed;
-    route.checked_at = Some(now);
-    Ok(route)
 }
 
 /// Removes a route with its certificate and its key; the device and the name it had.

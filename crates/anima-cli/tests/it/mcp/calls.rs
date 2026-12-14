@@ -25,6 +25,13 @@ async fn mcp_009_devices_search_returns_names_and_ids_as_structured_content() {
     let found = &answer["structuredContent"];
     assert_eq!(found["devices"][0]["name"], devices[0]["name"]);
     assert_eq!(found["devices"][0]["id"], devices[0]["id"]);
+    assert_eq!(found["devices"][0]["metricsSource"], "DAEMON");
+    assert_eq!(found["devices"][0]["metricsStale"], true);
+    assert_eq!(
+        found["devices"][0]["readings"]["at"],
+        "2026-11-13T09:00:00Z"
+    );
+    assert_eq!(found["devices"][1].get("readings"), Some(&json!(null)));
     assert!(
         found["devices"][0].get("host").is_none(),
         "short by default"
@@ -68,6 +75,11 @@ async fn r_122_device_get_in_detail_gives_the_daemon_version() {
     let short = session
         .call("anima_device_get", json!({ "device": id }))
         .await;
+    assert_eq!(short["structuredContent"]["device"]["metricsStale"], true);
+    assert_eq!(
+        short["structuredContent"]["device"]["readings"]["at"],
+        "2026-11-13T09:00:00Z"
+    );
     assert!(
         short["structuredContent"]["device"]
             .get("daemonVersion")

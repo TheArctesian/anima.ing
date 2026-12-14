@@ -1,6 +1,6 @@
 <script lang="ts">
   import ProblemLine from './ProblemLine.svelte';
-  import { onDestroy, tick, untrack } from 'svelte';
+  import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { isMac } from '$lib/platform/mac';
   import AttachMenu from './attachments/AttachMenu.svelte';
   import ContextCards from './context/ContextCards.svelte';
@@ -10,7 +10,7 @@
   import type { ContextSources } from './context/sources';
   import Attachments from './attachments/Attachments.svelte';
   import Preview from './attachments/Preview.svelte';
-  import { pasteLongText } from './attachments/clipboard';
+  import { offerFiles, pasteLongText } from './attachments/clipboard';
   import { dropZone } from './attachments/drop';
   import { CardState } from './card-state.svelte';
   import { Favourites } from './favourites/favourites.svelte';
@@ -19,24 +19,26 @@
   import type { ComposerEngine } from './engine';
   import MentionMenu from './mentions/MentionMenu.svelte';
   import { chipReader } from './mentions/chips';
-  import { insertionOf } from './mentions/insertion';
+  import { insertionOf, type Insertion } from './mentions/insertion';
   import type { MentionEntry } from './mentions/sources';
   import { insertTool, insertWorkspaceTrigger, toolEntries, type ToolEntry } from './mentions/tools/menu';
   import { afterCaretMove, afterEdit, afterEscape, NO_TRIGGER, triggerAt } from './mentions/trigger';
   import ModelPicker from './picker/ModelPicker.svelte';
-  import PermissionsChip from './picker/popup/PermissionsChip.svelte';
+  import PermissionStrip from './picker/popup/PermissionStrip.svelte';
   import SendButton from './primary/SendButton.svelte';
   import StopButton from './primary/StopButton.svelte';
   import { enterSends, showsSend, showsStop } from './primary/send';
   import QueuedMessages from './queue/QueuedMessages.svelte';
   import { labelled, queueKeys, sendsFirst } from './queue/queue';
   import MicButton from './voice/MicButton.svelte';
+  import { insertSavedPrompt } from './stash/insert';
   import './composer.css';
   import './mentions/mentions.css';
 
   interface Props {
     engine: ComposerEngine;
     sources?: ContextSources | undefined;
+    onCompact?: (() => Promise<void>) | undefined;
     /** The key under which the unsent text of this chat is kept. */
     draft?: string | undefined;
     /** The chat's title, for the editor's name: "Message Fix the gate". */
@@ -45,6 +47,8 @@
     start?: string;
     /** The strip under the card of a chat that is not started, with the permissions at its end (03 B.6.5; T3 shows them there only on a new thread). */
     contextStrip?: boolean;
+    /** Choices of a new session beside the paperclip: where it runs and its repository (THR-293). */
+    chips?: Snippet | undefined;
   }
 
   /*
@@ -52,7 +56,7 @@
    * footer with the paperclip, the model, the microphone and the round send. The card is opaque and shows a focus
    * ring while the editor has focus: T3's is glass with no ring (R-354, D7 and D9).
    */
-  const { engine, sources, draft, title, start, contextStrip = false }: Props = $props();
+  const { engine, sources, onCompact, draft, title, start, contextStrip = false, chips: choices }: Props = $props();
   const menuId = $props.id();
   // The chat column mounts one composer for each chat (`{#key}` in Composer.svelte), so the key is read once.
   // svelte-ignore state_referenced_locally
@@ -116,9 +120,15 @@
     }
     const insertion = insertionOf(trigger, choice, card.prompt);
     watch = NO_TRIGGER;
-    if (insertion === null) return;
+    if (insertion !== null) applyChoice(choice, insertion);
+  }
+
+  function applyChoice(choice: MentionEntry, insertion: Insertion): void {
+    const asksCompact = choice.kind === 'command' && choice.command.name === 'compact' && choice.command.effect === 'act';
+    if (asksCompact && onCompact === undefined) return;
     editor?.replace(insertion.start, insertion.end, insertion.text);
     if (choice.kind === 'command' && choice.command.name === 'model') picking = true;
+    if (asksCompact) void onCompact?.();
   }
 
   function chooseTool(asked: ToolEntry): void {
@@ -218,7 +228,7 @@
     {#snippet body(prompt)}<p class="queued">{labelled(prompt, chips(prompt))}</p>{/snippet}
   </QueuedMessages>
   {#if trigger !== null}
-    <MentionMenu bind:this={menu} id={menuId} {trigger} body={surface} anchor={caret} sources={engine.sources} bind:activeOption onChoose={choose} onClose={() => (watch = afterEscape(trigger))} />
+    <MentionMenu bind:this={menu} id={menuId} {trigger} body={surface} anchor={caret} sources={engine.sources} compactAvailable={onCompact !== undefined} bind:activeOption onChoose={choose} onClose={() => (watch = afterEscape(trigger))} />
   {/if}
   <form
     class="card"
@@ -227,10 +237,7 @@
     bind:this={surface}
     {@attach dropZone({
       onOver: (now) => (over = now && engine.attach.can),
-      onFiles: (files, folders) => {
-        if (engine.attach.can) card.add(files, folders.length, 'drop');
-        else card.problem = engine.attach.reason;
-      },
+      onFiles: (files, folders) => void offerFiles(card, engine.attach, { files, folders: folders.length, source: 'drop' }),
     })}
     onsubmit={(event) => event.preventDefault()}
   >
@@ -252,10 +259,7 @@
         activeDescendant={trigger === null ? undefined : activeOption}
         onFiles={(files, how, folders) => {
           // A drop goes on to the card's own drop zone, which takes it one time.
-          if (how === 'drop') return true;
-          if (engine.attach.can) card.add(files, folders, 'clipboard');
-          else card.problem = engine.attach.reason;
-          return engine.attach.can;
+          return how === 'drop' || offerFiles(card, engine.attach, { files, folders: folders ?? 0, source: 'clipboard' });
         }}
         onLongPaste={(text) => pasteLongText(card, editor, engine.attach.can, text)}
       />
@@ -263,7 +267,9 @@
     {#if card.problem !== null}<ProblemLine words={card.problem} onRetry={card.unsent ? () => void card.submit(false) : undefined} busy={card.busy} />{/if}
     <div class="footer">
       <AttachMenu can={engine.attach} onFiles={(files, source) => card.add(files, 0, source)} {tools} onTool={chooseTool} {sources}
-        workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace} />
+        workspace={engine.sources.search?.can === false ? undefined : referenceWorkspace}
+        draft={card.prompt} onInsertSaved={(text) => insertSavedPrompt(editor, card.prompt, text)} />
+      {@render choices?.()}
       <div class="actions">
         <ModelPicker catalogue={favourites.apply(engine.catalogue)} onFavourite={favourites.set} value={card.shownChoice(engine.choice)} onChange={(next) => void card.choose(next)} can={engine.pick} onAsk={engine.askModels} shortcut={card.modifier === '⌘' ? '⌘⇧M' : 'Ctrl+Shift+M'} align="end" bind:open={picking} />
         <!-- T3 mounts the microphone only where dictation works (`ChatComposer.tsx:3897`); ours has none yet. -->
@@ -275,9 +281,7 @@
   </form>
   {#if contextStrip && engine.pick.can}
     {@const shown = card.shownChoice(engine.choice)}
-    <div class="context-strip" data-slot="composer-context-strip">
-      <PermissionsChip modes={engine.catalogue.modes} value={shown.mode} onChange={(mode) => void card.choose({ ...shown, mode })} />
-    </div>
+    <PermissionStrip modes={engine.catalogue.modes} value={shown.mode} onChange={(mode) => void card.choose({ ...shown, mode })} />
   {/if}
 </div>
 <Preview {images} openId={previewed} onOpen={(id) => (previewed = id)} onClose={() => (previewed = null)} />
@@ -305,15 +309,6 @@
     outline-offset: calc(var(--border-thin) * -1);
   }
 
-  .context-strip {
-    display: flex;
-    gap: var(--space-1);
-    align-items: center;
-    inline-size: 100%;
-    padding: var(--space-2) var(--space-2) 0;
-    font-size: var(--code-text-meta);
-  }
-
   /* Files are dragged over it (03 B.2.6): a fill and a line in the accent. */
   .card.over {
     border-color: var(--accent);
@@ -326,16 +321,20 @@
     font-size: var(--code-text-body);
   }
 
+  /* The choices of a start (Runs on, the repository) can be wider than a phone: the actions then take a line of their own. */
   .footer {
     display: flex;
+    flex-wrap: wrap;
+    row-gap: var(--space-2);
     align-items: center;
     min-inline-size: 0;
     padding: 0 var(--code-composer-footer-pad) var(--code-composer-footer-pad);
   }
 
+  /* The model and the send keep their width: with no room left they go to a line of their own, never under the choices. */
   .actions {
     display: flex;
-    flex: 1;
+    flex: 1 0 auto;
     gap: var(--code-composer-actions-gap);
     align-items: center;
     justify-content: flex-end;

@@ -4,14 +4,14 @@ use axum::{
     http::{HeaderMap, StatusCode, header::CONTENT_LENGTH},
     response::Response,
 };
-use daemon_core::{artifact, wire::RefusalCode};
+use daemon_core::{artifact, device_key::Subject, wire::RefusalCode};
 use futures_util::TryStreamExt as _;
 use tokio_util::io::StreamReader;
 
 use super::super::{
     Error as DaemonError,
     admission::{Admitted, Stop, admit},
-    credential,
+    credential, device_key,
     refusals::{self, Route},
     routes::{DaemonState, busy, client_of, unmounted},
 };
@@ -60,8 +60,7 @@ pub(super) async fn serve(
         let admitted = authenticate().await?;
         let device = admitted.device;
         drop(admitted);
-        let offer =
-            offer(&parts.headers).ok_or(Stop::Refused(RefusalCode::Malformed, Some(device)))?;
+        let offer = signed_offer(&state, &parts.headers, device).await?;
         let pending = delivery
             .prepare(device, offer, input)
             .await
@@ -81,6 +80,22 @@ pub(super) async fn serve(
                 .await
         }
     }
+}
+
+/// The artifact that the headers offer, signed by the device's `confirmed` key (K10 Section
+/// 15.8).
+async fn signed_offer(
+    state: &DaemonState,
+    headers: &HeaderMap,
+    device: DeviceId,
+) -> Result<Offer, Stop> {
+    let malformed = || Stop::Refused(RefusalCode::Malformed, Some(device));
+    let offer = offer(headers).ok_or_else(malformed)?;
+    let signed = artifact_values(headers).ok_or_else(malformed)?;
+    let at = state.clock.now();
+    let subject = Subject::Artifact(signed);
+    device_key::required(state, (headers, subject), (device, artifact::ROUTE), at).await?;
+    Ok(offer)
 }
 
 async fn retain(
@@ -108,12 +123,26 @@ async fn retain(
     .map_err(|_| Stop::Busy)?
 }
 
+/// The one value of the header `key`, of at most 71 characters.
+fn field<'a>(headers: &'a HeaderMap, key: &str) -> Option<&'a str> {
+    let mut values = headers.get_all(key).iter();
+    let value = values.next()?.to_str().ok()?;
+    (values.next().is_none() && value.len() <= 71).then_some(value)
+}
+
+/// The five offer headers as the signature covers them (K10 Section 15.5).
+fn artifact_values(headers: &HeaderMap) -> Option<[&str; 5]> {
+    Some([
+        field(headers, artifact::JOB)?,
+        field(headers, artifact::ATTEMPT)?,
+        field(headers, artifact::BYTES)?,
+        field(headers, artifact::ARCHIVE)?,
+        field(headers, artifact::MANIFEST)?,
+    ])
+}
+
 fn offer(headers: &HeaderMap) -> Option<Offer> {
-    let field = |key: &str| {
-        let mut values = headers.get_all(key).iter();
-        let value = values.next()?.to_str().ok()?;
-        (values.next().is_none() && value.len() <= 71).then_some(value)
-    };
+    let field = |key: &str| field(headers, key);
     let offer = Offer {
         job: field(artifact::JOB)?.parse().ok()?,
         attempt: field(artifact::ATTEMPT)?.parse().ok()?,

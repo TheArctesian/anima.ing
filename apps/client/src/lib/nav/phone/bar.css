@@ -30,6 +30,11 @@
     padding-inline: calc(var(--space-3) + var(--safe-inline-start)) calc(var(--space-3) + var(--safe-inline-end));
   }
 
+  /* The keyboard is open (`data-keyboard`, M2-9): the bar steps aside, as in the apps of iOS, so the field keeps the room. */
+  :root[data-keyboard] #main-nav {
+    display: none;
+  }
+
   #main-nav > * {
     display: none;
   }

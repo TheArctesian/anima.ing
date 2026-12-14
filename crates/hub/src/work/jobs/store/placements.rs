@@ -37,8 +37,12 @@ pub(in crate::work::jobs) async fn save_said(
                 kind,
                 WorkType::ContainerAction
                     | WorkType::ApplicationApply
+                    | WorkType::ApplicationBack
                     | WorkType::ApplicationRemove
                     | WorkType::DockerPrune
+                    | WorkType::AdoptedApply
+                    | WorkType::ApplicationAdmission
+                    | WorkType::CatalogueOverrideApply
             ) || crate::work::jobs::hosting::can_take(claim)
         })
         .collect();

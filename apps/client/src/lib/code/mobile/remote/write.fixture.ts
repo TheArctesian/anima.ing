@@ -1,3 +1,4 @@
+import { flushSync } from 'svelte';
 import { vi } from 'vitest';
 
 export function button(text: string): HTMLButtonElement {
@@ -26,4 +27,12 @@ export async function resumeStart(): Promise<void> {
   button('History').click();
   await vi.waitFor(() => { button('Check previous start'); });
   button('Check previous start').click();
+}
+
+export function selectSupervised(): void {
+  document.querySelector<HTMLButtonElement>('.targets button')?.click();
+  flushSync();
+  select(0, 1);
+  flushSync();
+  button('Done').click();
 }

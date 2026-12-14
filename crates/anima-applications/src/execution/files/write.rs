@@ -1,5 +1,7 @@
 //! Write private application files by replacing the directory entry after syncing.
-use std::{ffi::CStr, fs::File, io, io::Write as _};
+#[cfg(target_os = "linux")]
+use std::ffi::CStr;
+use std::{fs::File, io, io::Write as _};
 
 use rustix::{
     fs::{self, AtFlags, Mode, OFlags, RenameFlags},
@@ -10,6 +12,7 @@ use super::{Fault, Target};
 
 const TEMPORARY_PREFIX: &str = ".write-";
 
+#[cfg(target_os = "linux")]
 pub(super) fn is_temporary(name: &CStr) -> bool {
     name.to_str()
         .ok()
@@ -21,6 +24,7 @@ pub(super) fn replace(target: &Target<'_>, bytes: &[u8]) -> Result<(), Fault> {
     populate(target, |file| file.write_all(bytes))
 }
 
+#[cfg(target_os = "linux")]
 pub(super) fn create(target: &Target<'_>, bytes: &[u8]) -> Result<(), Fault> {
     publish(target, |file| file.write_all(bytes), RenameFlags::NOREPLACE)
 }

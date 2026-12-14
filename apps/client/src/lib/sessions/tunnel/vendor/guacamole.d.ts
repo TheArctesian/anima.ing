@@ -89,6 +89,8 @@ declare namespace Guacamole {
     scale(scale: number): void;
     getScale(): number;
     flush(callback: () => void): void;
+    /** A new canvas with every layer of the display drawn into it, at the display's own size. */
+    flatten(): HTMLCanvasElement;
     showCursor?(shown: boolean): void;
     onresize: ((width: number, height: number) => void) | null;
   }

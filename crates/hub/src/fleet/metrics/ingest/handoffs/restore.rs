@@ -6,6 +6,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
 };
+use daemon_core::device_key::Subject;
 use daemon_core::wire::RefusalCode;
 use uuid::Uuid;
 
@@ -71,6 +72,7 @@ async fn report(
         let bytes = read_body(&access.state, &parts.headers, body, 4096)
             .await
             .map_err(|code| Stop::Refused(code, None))?;
+        access.signed(&parts.headers, Subject::Body(&bytes)).await?;
         let mut guard = access.lock().await?;
         record(
             &mut guard.tx,

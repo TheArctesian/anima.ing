@@ -16,13 +16,14 @@ use sqlx::{PgPool, postgres::PgPoolOptions};
 use tokio::{task::JoinHandle, time::Instant};
 use tower::ServiceExt as _;
 
-use super::{database_now, enrolled, enrolled_pve, enrolment::waits_for_locks, pve};
+use super::{
+    STORED_KEYLESS, database_now, enrolled, enrolled_pve, enrolment::waits_for_locks, pve, renewed,
+};
 use crate::{
     clock::{Clock, FixedClock},
     fleet::{
         events::{Bus, ClientAddr},
         metrics::ingest::{
-            renewal::renew,
             routes::{Deadlines, daemon_router_within},
             turns::{ADDRESS_REQUESTS, DAEMON_REQUESTS, Turns},
         },
@@ -140,7 +141,7 @@ async fn renewed_pve(pool: &PgPool, now: DateTime<Utc>) -> DaemonToken {
     let current = enrolled_pve(pool, now, 1).await;
     let next = DaemonToken::from_random([9; 32]);
     let presented = DaemonToken::parse(next.expose()).unwrap();
-    renew(pool, &current, next, now).await.unwrap().unwrap();
+    renewed(pool, (&current, next), now).await.unwrap();
     presented
 }
 
@@ -240,16 +241,12 @@ async fn met_017_a_second_push_of_a_device_is_unavailable_at_once_and_others_are
         &neighbour,
         batch(device(2), now),
     );
-    assert_eq!(at_once(other).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(at_once(other).await.0, STORED_KEYLESS);
 
     holder.rollback().await.unwrap();
-    assert_eq!(first.await.unwrap().0, StatusCode::NO_CONTENT);
+    assert_eq!(first.await.unwrap().0, STORED_KEYLESS);
     let next = send(router.clone(), address(7), &token, batch(pve(), now));
-    assert_eq!(
-        next.await.0,
-        StatusCode::NO_CONTENT,
-        "the turn ended with the push"
-    );
+    assert_eq!(next.await.0, STORED_KEYLESS, "the turn ended with the push");
 }
 
 /// Ten pushes wait to promote a renewed token while the daemon row is held; only
@@ -301,6 +298,6 @@ async fn met_017_daemon_requests_never_hold_more_than_their_share_of_the_pool(po
     assert!(refused.count() >= 10 - DAEMON_REQUESTS, "{answers:?}");
     let stored = answers
         .iter()
-        .filter(|(status, _)| *status == StatusCode::NO_CONTENT);
+        .filter(|(status, _)| *status == STORED_KEYLESS);
     assert!(stored.count() >= 1, "{answers:?}");
 }

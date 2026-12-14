@@ -1,5 +1,9 @@
 //! A loopback stand-in for GitHub; tests never reach the real GitHub (LOG-007, PRJ-018).
 
+// A path of its own, so the file resolves the same when another suite takes it by `#[path]`.
+#[path = "stub/answers.rs"]
+mod answers;
+
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     net::SocketAddr,
@@ -9,9 +13,9 @@ use std::{
 
 use axum::{
     Router,
-    body::{Body, Bytes},
+    body::Bytes,
     extract::State,
-    http::{HeaderMap, Method, StatusCode, Uri, header},
+    http::{HeaderMap, Method, Uri, header},
     response::Response,
 };
 use reqwest::Url;
@@ -19,6 +23,8 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 use tokio::sync::Semaphore;
 use uuid::Uuid;
+
+use self::answers::{dropped, endless, github_default, image, respond};
 
 #[derive(Clone)]
 pub struct Reply {
@@ -61,6 +67,8 @@ pub struct Script {
     pub gates: HashMap<String, Arc<Semaphore>>,
     pub dropped: HashSet<String>,
     pub queued: HashMap<String, VecDeque<Reply>>,
+    /// Bytes served by path, as an image host would.
+    pub images: HashMap<String, Vec<u8>>,
 }
 
 #[derive(Clone)]
@@ -88,6 +96,7 @@ impl Stub {
             gates: HashMap::new(),
             dropped: HashSet::new(),
             queued: HashMap::new(),
+            images: HashMap::new(),
         };
         let stub = Self {
             script: Arc::new(Mutex::new(script)),
@@ -151,6 +160,10 @@ impl Stub {
         });
     }
 
+    pub fn image(&self, path: &str, bytes: &[u8]) {
+        self.with(|s| s.images.insert(path.to_owned(), bytes.to_vec()));
+    }
+
     pub fn drop_answer(&self, path: &str) {
         self.with(|s| s.dropped.insert(path.to_owned()));
     }
@@ -167,39 +180,6 @@ impl Stub {
     pub fn hook(&self, path: &str, sql: &str) {
         self.with(|s| s.hooks.insert(path.to_owned(), sql.to_owned()));
     }
-}
-
-fn respond(status: u16, headers: &[(&'static str, String)], body: String) -> Response {
-    let mut response = Response::builder().status(StatusCode::from_u16(status).unwrap());
-    for (name, value) in headers {
-        response = response.header(*name, value);
-    }
-    response
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from(body))
-        .unwrap()
-}
-
-fn endless() -> Response {
-    let chunk = Bytes::from(vec![b' '; 64 * 1024]);
-    let chunks = futures_util::stream::repeat_with(move || Ok::<_, std::io::Error>(chunk.clone()));
-    Response::builder()
-        .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from_stream(chunks))
-        .unwrap()
-}
-
-fn dropped() -> Response {
-    let chunks = futures_util::stream::iter([
-        Ok::<_, std::io::Error>(Bytes::from_static(b"{\"partial\":")),
-        Err(std::io::Error::other("dropped")),
-    ]);
-    Response::builder()
-        .status(StatusCode::CREATED)
-        .header(header::CONTENT_TYPE, "application/json")
-        .body(Body::from_stream(chunks))
-        .unwrap()
 }
 
 fn hear(
@@ -270,6 +250,9 @@ async fn answer(
     if stub.with(|s| s.dropped.contains(uri.path())) {
         return dropped();
     }
+    if let Some(bytes) = stub.with(|s| s.images.get(uri.path()).cloned()) {
+        return image(bytes);
+    }
     let (reply, mint_status, token, pages) = stub.with(|s| {
         (
             scripted_reply(s, &method, &uri),
@@ -281,17 +264,8 @@ async fn answer(
     if let Some(reply) = reply {
         return respond(reply.status, &reply.headers, reply.body);
     }
-    if method == Method::POST && uri.path().starts_with("/app/installations/") {
-        let body = json!({ "token": token, "expires_at": "2099-01-01T00:00:00Z" });
-        return respond(mint_status, &[], body.to_string());
-    }
-    if method == Method::GET
-        && uri.path().ends_with("/commits")
-        && uri
-            .query()
-            .is_some_and(|query| query.split('&').any(|pair| pair == "per_page=1"))
-    {
-        return respond(409, &[], "{}".to_owned());
+    if let Some(fixed) = github_default(&method, &uri, (mint_status, &token)) {
+        return fixed;
     }
     let page: Option<usize> = uri
         .path()

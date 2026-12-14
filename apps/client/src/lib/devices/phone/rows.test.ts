@@ -57,3 +57,14 @@ it('mockup 4: the button opens a session with the first protocol that the device
   buttons[0]?.click();
   expect(connected).toEqual(['nas SSH']);
 });
+
+it('MOB-056: identifies handheld devices and respects a reported Linux distribution over the name', () => {
+  const page = show([
+    device('a', { name: 'iphone-old', kind: 'phone' }),
+    device('b', { name: 'iPad', kind: 'tablet' }),
+    device('c', { name: 'Bazzite', os: 'LINUX' }),
+    device('d', { name: 'bazzite', os: 'LINUX', distribution: 'ubuntu' }),
+    device('e', { name: 'bazzite-lab', os: 'LINUX' }),
+  ]);
+  expect([...page.querySelectorAll('.os')].map((mark) => mark.getAttribute('aria-label'))).toEqual(['Phone', 'Tablet', 'Bazzite', 'Ubuntu', 'Linux']);
+});

@@ -65,7 +65,7 @@
   });
 </script>
 
-<Modal open solid title="Sign in to {device.name}" describedBy="credential-why" closeOnScrim={false} width={7} lowered onClose={escape}>
+<Modal open solid title="Sign in to {device.name}" describedBy="credential-why" closeOnScrim={false} width={7} centered onClose={escape}>
   <div class="content">
     <p id="credential-why">
       Sent to this {protocol} session only. The hub keeps the password only with "Save password".

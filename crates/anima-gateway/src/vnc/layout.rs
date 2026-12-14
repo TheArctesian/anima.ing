@@ -3,6 +3,7 @@
 use crate::screen::Area;
 
 pub(super) const EXTENDED_SIZE: i32 = -308;
+pub(super) const APPLE_DISPLAY_INFO: i32 = 0x44d;
 pub(super) const APPLE_LAYOUT: i32 = 0x451;
 pub(super) const MAX_DISPLAYS: usize = 64;
 

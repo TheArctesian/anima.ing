@@ -34,8 +34,10 @@ pub struct Draft {
     pub program: Program,
     pub project: String,
     pub repository: String,
-    /// The device and the folder; `None` for the hub.
+    /// The device and the folder; `None` for the hub, or for any device.
     pub place: Option<(String, String)>,
+    /// Any device (THR-291): the hub picks the machine of each run. With `place`, refused.
+    pub any_device: bool,
     pub instructions: String,
     pub schedule: Option<DraftSchedule>,
     pub events: Vec<EventKind>,
@@ -100,7 +102,7 @@ pub fn check(draft: Draft) -> Result<Definition, Vec<Refusal>> {
             .is_none()
             .then_some(refusal("repositoryId", "Not a valid ID.")),
     );
-    let place = place(draft.place.as_ref());
+    let place = place(draft.place.as_ref(), draft.any_device);
     note(place.as_ref().err().copied());
     note(instructions_refusal(&draft.instructions).map(|m| refusal("instructions", m)));
     let schedule = draft.schedule.as_ref().map(schedule).transpose();
@@ -136,10 +138,20 @@ pub fn check(draft: Draft) -> Result<Definition, Vec<Refusal>> {
     }
 }
 
-fn place(place: Option<&(String, String)>) -> Result<Place, Refusal> {
+fn place(place: Option<&(String, String)>, any_device: bool) -> Result<Place, Refusal> {
     let Some((device, folder)) = place else {
-        return Ok(Place::Hub);
+        return Ok(if any_device {
+            Place::AnyDevice
+        } else {
+            Place::Hub
+        });
     };
+    if any_device {
+        return Err(refusal(
+            "anyDevice",
+            "Choose any device or a node with its folder, not both.",
+        ));
+    }
     let device = device
         .parse::<DeviceId>()
         .map_err(|_| refusal("place.deviceId", "Not a valid ID."))?;

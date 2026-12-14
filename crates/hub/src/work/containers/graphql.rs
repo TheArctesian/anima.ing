@@ -3,14 +3,17 @@
 //! can hold a secret (D-23, MCP-004).
 
 mod actions;
+mod adopted;
 mod apply;
+mod back;
 mod compose_file;
 mod disk;
-mod managed;
+pub(in crate::work) mod managed;
 mod objects;
 mod prune;
 mod removal;
 mod sentences;
+mod usage;
 
 use std::sync::Arc;
 
@@ -77,6 +80,20 @@ impl Query {
         if ctx.look_ahead().field("managedApplicationId").exists() {
             managed::mark(reach.db, device, &mut containers).await?;
         }
+        let look = ctx.look_ahead();
+        if look.field("use").exists() && !containers.is_empty() {
+            usage::mark(reach.db, device, &mut containers, now).await?;
+        }
+        if [
+            "composeAdopted",
+            "composeAdoptedWorkingDir",
+            "composeAdoptedFiles",
+        ]
+        .iter()
+        .any(|field| look.field(field).exists())
+        {
+            adopted::mark(reach.db, device, &mut containers).await?;
+        }
         Ok(containers)
     }
 
@@ -98,6 +115,37 @@ impl Query {
         id: ID,
     ) -> Result<Option<apply::ApplicationApplyRequest>> {
         apply::status(ctx, id).await
+    }
+
+    /// The managed Compose applies of one device that run, or that ended in the last 15 minutes, the newest first
+    /// (HSE-025, R-825). At most 50.
+    #[graphql(guard = "Authenticated")]
+    async fn application_applies(
+        &self,
+        ctx: &Context<'_>,
+        device_id: ID,
+    ) -> Result<Vec<apply::ApplicationApplyRequest>> {
+        apply::of_device(ctx, device_id).await
+    }
+
+    /// The status of one way back of an application to its kept images. Null for an unknown ID.
+    #[graphql(guard = "Authenticated")]
+    async fn application_back(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> Result<Option<back::ApplicationBackRequest>> {
+        back::status(ctx, id).await
+    }
+
+    /// The status of one `adopted_apply`. Null for an unknown ID. Open to each read credential.
+    #[graphql(guard = "Authenticated")]
+    async fn adopted_apply(
+        &self,
+        ctx: &Context<'_>,
+        id: ID,
+    ) -> Result<Option<adopted::AdoptedApplyRequest>> {
+        adopted::status(ctx, id).await
     }
 
     /// The status of one application removal. Null for an unknown removal ID.

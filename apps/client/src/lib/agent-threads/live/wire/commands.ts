@@ -14,6 +14,7 @@ export interface CommandsOutcome {
   readonly outcome: 'commands';
   readonly pending: boolean;
   readonly commands: readonly TextCommand[];
+  readonly canCompact?: true;
   readonly skills?: readonly CatalogSkill[];
 }
 
@@ -52,10 +53,18 @@ export function scopedSkills(answer: CommandsOutcome, root: string): readonly Ca
   ));
 }
 
-/** The plain text command subset from the runner. Calls and commands requiring confirmation stay off this path. */
+function compactOffered(value: unknown): boolean {
+  return typeof value === 'object' && value !== null &&
+    'name' in value && value.name === 'compact' && 'run' in value && value.run === 'call' &&
+    (!('leaves_computer' in value) || value.leaves_computer === false);
+}
+
+/** Read the command catalog and the one native call this UI knows how to invoke. */
 export function commandsFrom(value: Record<string, unknown>): CommandsOutcome | null {
   if (typeof value.pending !== 'boolean' || !Array.isArray(value.commands)) return null;
-  const commands = (value.commands as unknown[]).slice(0, MAX_COMMANDS).map(commandFrom).filter((command) => command !== null);
+  const rows: unknown[] = value.commands.slice(0, MAX_COMMANDS);
+  const commands = rows.map(commandFrom).filter((command) => command !== null);
+  const compact = rows.some(compactOffered);
   const skills = Array.isArray(value.skills) ? (value.skills as unknown[]).slice(0, MAX_COMMANDS).map(skillFrom).filter((skill) => skill !== null) : [];
-  return { outcome: 'commands', pending: value.pending, commands, ...(skills.length === 0 ? {} : { skills }) };
+  return { outcome: 'commands', pending: value.pending, commands, ...(compact ? { canCompact: true as const } : {}), ...(skills.length === 0 ? {} : { skills }) };
 }

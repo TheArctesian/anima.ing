@@ -1,3 +1,4 @@
+mod adopted;
 mod graphql;
 
 use anima_hub::{

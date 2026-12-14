@@ -1,15 +1,17 @@
 //! A daemon's enrolment: the operator makes a one-use code, the daemon swaps it for a token, and
 //! the operator may revoke that token (K8 Section 3, MET-011, MET-012, MET-013).
 
+use std::net::IpAddr;
+
 use async_graphql::Object;
 use chrono::{DateTime, SecondsFormat, Utc};
 use daemon_core::wire::{
-    CODE_BYTES, CodeHash, DaemonToken, Enrolled, EnrolmentCode, is_device_name,
+    CODE_BYTES, CodeHash, DaemonToken, Enrolled, EnrolmentCode, KeyOffer, is_device_name,
 };
 use serde_json::json;
 use sqlx::{PgConnection, PgPool};
 
-use super::{CODE_LIFETIME, Error, TOKEN_LIFETIME, store};
+use super::{CODE_LIFETIME, Error, TOKEN_LIFETIME, device_key, store};
 use crate::{
     fleet::{
         devices,
@@ -137,8 +139,9 @@ pub(super) async fn redeem(
     Ok(device.map(|device| Redeemed { device, code: hash }))
 }
 
-/// Makes `token` the device's only token for 365 days from `now`, sets the device's metrics
-/// source to `daemon` and writes one event naming the device, together (MET-011, MET-013);
+/// Makes `token` the device's only token for 365 days from `now`, and `key` its only key
+/// (K10 Section 15.4), sets the device's metrics source to `daemon` and writes one event
+/// naming the device, together (MET-011, MET-013);
 /// `None`, storing nothing, when the operator revoked the device's daemon after the code was
 /// redeemed, or when the device's stored name is not one the daemon keeps (K8 Section 3).
 ///
@@ -148,7 +151,7 @@ pub(super) async fn redeem(
 pub(super) async fn enrol(
     db: &PgPool,
     bus: &Bus,
-    (redeemed, token): (Redeemed, DaemonToken),
+    (redeemed, token, key): (Redeemed, DaemonToken, Option<(&KeyOffer, IpAddr)>),
     now: DateTime<Utc>,
 ) -> Result<Option<Enrolled>, Error> {
     let Redeemed { device, code } = redeemed;
@@ -163,6 +166,9 @@ pub(super) async fn enrol(
         return Ok(None);
     }
     let needed = store::replace_token(&mut tx, device, token.hash(), expires_at).await?;
+    let (offer, address) = key.unzip();
+    device_key::store::enrol(&mut tx, device, offer, (address, now)).await?;
+    let (hub, _) = device_key::store::identity(&mut *tx).await?;
     if needed {
         events::record(&mut tx, bus, now, super::need_gone(device, &name)).await?;
     }
@@ -180,6 +186,7 @@ pub(super) async fn enrol(
         device_name: name,
         token,
         expires_at,
+        hub: Some(hub),
     }))
 }
 
@@ -187,14 +194,18 @@ pub(super) async fn enrol(
 /// renewal with that token is refused, and so is an exchange whose code was already redeemed.
 /// The device row is locked first, so an exchange in flight either commits before the revoke,
 /// which then deletes its token, or finds its code gone. The metrics source stays `daemon`
-/// until the operator changes it (MET-013, R-092 D-7). Whether the device had a token.
+/// until the operator changes it (MET-013, R-092 D-7). The device's keys are `retired` (K10
+/// Section 15.7). Whether the device had a token.
 ///
 /// # Errors
 /// `NoDevice` when the device was deleted meanwhile; `Database` when a delete fails.
 pub(in crate::fleet::metrics) async fn revoke(
     conn: &mut PgConnection,
     device: DeviceId,
+    now: DateTime<Utc>,
 ) -> Result<bool, Error> {
     devices::lock(conn, device).await?;
-    Ok(store::revoke(conn, device).await?)
+    let revoked = store::revoke(conn, device).await?;
+    device_key::store::retire_all(conn, device, now).await?;
+    Ok(revoked)
 }

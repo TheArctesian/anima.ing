@@ -5,6 +5,11 @@ use super::{
 use serde_json::{Value, json};
 use zeroize::Zeroizing;
 
+mod profile;
+
+/// `NetworkManager` reads its system profiles here (a bind mount of the persistent folder).
+const PROFILES: &str = "/etc/NetworkManager/system-connections";
+
 pub fn fields(line: &str) -> Vec<String> {
     let mut fields = vec![String::new()];
     let mut escaped = false;
@@ -86,32 +91,94 @@ async fn connect(args: Value) -> Result<Value> {
         ));
     };
     let ssid = network["ssid"].as_str().unwrap_or_default().to_owned();
+    let security = network["security"].as_str().unwrap_or_default();
     // nmcli reuses a saved profile of the network, with the password of an earlier attempt, and
     // keeps the profile of an attempt that failed: each attempt starts from no saved profile.
+    let key_management = profile::KeyManagement::of(security);
+    let open = security.is_empty() || security == "--";
+    if key_management.is_none() && !open {
+        return Err(Error::Refused(
+            "This network needs enterprise or WEP settings, which this page does not offer.",
+        ));
+    }
+    if key_management
+        .as_ref()
+        .is_some_and(|key| !key.accepts(&password))
+    {
+        return Err(Error::Refused("A WPA password has 8 to 63 characters."));
+    }
     forget(&ssid).await?;
-    let input = Zeroizing::new(format!("{}\n", password.as_str()));
-    let connected = run(
-        "nmcli",
-        &[
-            "--wait",
-            "35",
-            "--ask",
-            "device",
-            "wifi",
-            "connect",
-            &connection.bssid,
-            "ifname",
-            &connection.device,
-        ],
-        Some(input.as_bytes()),
-        40,
-    )
-    .await;
+    let connected = match key_management {
+        None => {
+            run(
+                "nmcli",
+                &[
+                    "--wait",
+                    "35",
+                    "device",
+                    "wifi",
+                    "connect",
+                    &connection.bssid,
+                    "ifname",
+                    &connection.device,
+                ],
+                None,
+                40,
+            )
+            .await
+        }
+        Some(key_management) => {
+            join_secured(&connection.device, &ssid, &key_management, &password).await
+        }
+    };
     if let Err(error) = connected {
         forget(&ssid).await?;
         return Err(error);
     }
     status().await
+}
+
+/// Saves the profile of a secured network with its password, then connects it.
+async fn join_secured(
+    device: &str,
+    ssid: &str,
+    key_management: &profile::KeyManagement,
+    password: &str,
+) -> Result<String> {
+    use std::{io::Write as _, os::unix::fs::OpenOptionsExt as _};
+    if ssid.is_empty() {
+        return Err(Error::Refused(
+            "Use advanced settings for a hidden network.",
+        ));
+    }
+    let uuid = uuid::Uuid::now_v7().to_string();
+    let path = format!("{PROFILES}/anima-{uuid}.nmconnection");
+    let text = profile::keyfile(
+        &uuid,
+        &profile::Network { device, ssid },
+        key_management,
+        password,
+    );
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&path)
+        .and_then(|mut file| {
+            file.write_all(text.as_bytes())?;
+            file.sync_all()
+        })?;
+    if let Err(error) = run("nmcli", &["connection", "load", &path], None, 15).await {
+        let _ = std::fs::remove_file(&path);
+        return Err(error);
+    }
+    run(
+        "nmcli",
+        &["--wait", "35", "connection", "up", "uuid", &uuid],
+        None,
+        40,
+    )
+    .await
 }
 
 /// Deletes the saved Wi-Fi profiles of a network that are not in use.

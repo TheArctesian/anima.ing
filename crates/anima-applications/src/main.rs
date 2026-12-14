@@ -1,7 +1,7 @@
 //! Local entry point for the applications program.
 use std::process::ExitCode;
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn main() -> ExitCode {
     use anima_applications::{
         control,
@@ -42,13 +42,26 @@ fn main() -> ExitCode {
             control::applications::classify(Path::new(applications), std::io::stdin().lock())
                 .map_or_else(|error| report(&error), |observed| print_record(&observed))
         }
+        #[cfg(target_os = "linux")]
+        arguments => of_linux(arguments),
+        #[cfg(not(target_os = "linux"))]
+        _ => usage(),
+    }
+}
+
+/// The commands of a Linux machine only: the terminal of a container, the dispatch of `AnimaOS`
+/// and the import of an older `AnimaOS` node.
+#[cfg(target_os = "linux")]
+fn of_linux(arguments: &[std::ffi::OsString]) -> ExitCode {
+    match arguments {
         [command, ..]
             if command == "console-target"
                 || command == "console-terminal"
                 || command == "console-watch" =>
         {
-            terminal(&arguments)
+            terminal(arguments)
         }
+        [command, ..] if command == "adopt" => adopt(arguments),
         [command] if command == "dispatch-status" => anima_os_maintenance::hosting::status()
             .map_or_else(|error| report(&error), |receipt| print_record(&receipt)),
         [command, id, confirmation] if command == "release-dispatch" => {
@@ -63,7 +76,7 @@ fn main() -> ExitCode {
 }
 
 /// A start failure that can pass exits 75 so that the unit starts again (OS3-R16).
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn report_service_error(error: &anima_applications::control::Error) -> ExitCode {
     eprintln!("anima-applications: {error}");
     ExitCode::from(anima_applications::control::exit_status(error))
@@ -103,6 +116,51 @@ fn terminal(arguments: &[std::ffi::OsString]) -> ExitCode {
         }
         _ => usage(),
     }
+}
+
+/// K10 Section 6.4.7: the administrator adopts a project at the machine. With no `--record` it
+/// shows what it would record and writes nothing.
+#[cfg(target_os = "linux")]
+fn adopt(arguments: &[std::ffi::OsString]) -> ExitCode {
+    use anima_applications::{control::adoption, startup::Files};
+    use std::path::Path;
+
+    let (arguments, record) = match arguments {
+        [head @ .., flag] if flag == "--record" => (head, true),
+        all => (all, false),
+    };
+    let [_, settings, configuration, applications, project] = arguments else {
+        return usage();
+    };
+    let Some(project) = project.to_str() else {
+        return usage();
+    };
+    let files = Files {
+        settings: Path::new(settings),
+        configuration: Path::new(configuration),
+        applications: Path::new(applications),
+    };
+    let result = if record {
+        adoption::adopt(&files, project)
+    } else {
+        adoption::examine(&files, project)
+    };
+    let adopted = match result {
+        Ok(adopted) => adopted,
+        Err(error) => return report(&error),
+    };
+    for sentence in adoption::NOTICE {
+        println!("{sentence}");
+    }
+    let code = print_record(&adopted);
+    if record {
+        println!("Adopted. Restart the applications program so that it reads the new list.");
+    } else {
+        println!(
+            "Nothing is recorded. To adopt the project as shown, run the same command with --record."
+        );
+    }
+    code
 }
 
 #[cfg(target_os = "linux")]
@@ -192,13 +250,13 @@ fn prepare_compose(arguments: &[std::ffi::OsString]) -> ExitCode {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn report(error: &dyn std::fmt::Display) -> ExitCode {
     eprintln!("anima-applications: {error}");
     ExitCode::FAILURE
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn print_record(record: &impl serde::Serialize) -> ExitCode {
     match serde_json::to_string(record) {
         Ok(record) => {
@@ -212,7 +270,7 @@ fn print_record(record: &impl serde::Serialize) -> ExitCode {
     }
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 fn usage() -> ExitCode {
     eprintln!(
         "Usage: anima-applications check <settings> <docker-config-directory> <application-root>\n\
@@ -225,14 +283,15 @@ fn usage() -> ExitCode {
          or anima-applications import-binds <application-root> <application-id> <import-id>\n\
          or anima-applications authorize-cutover <application-root> <application-id> <import-id> --source-startup-disabled\n\
          or anima-applications confirm-cutover <settings> <docker-config-directory> <application-root> <application-id> <import-id> <final-form-sha256> --verified-persistent-write\n\
+         or anima-applications adopt <settings> <docker-config-directory> <application-root> <project> [--record]\n\
          or anima-applications dispatch-status\n\
          or anima-applications release-dispatch <receipt-id> --verified-no-pending-command"
     );
     ExitCode::FAILURE
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(unix))]
 fn main() -> ExitCode {
-    eprintln!("anima-applications: runtime startup checks are available on Linux.");
+    eprintln!("anima-applications: the applications program runs on Linux and on a Mac.");
     ExitCode::FAILURE
 }

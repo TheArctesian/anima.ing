@@ -23,7 +23,7 @@ export function usedBy(count: number | null | undefined, names: readonly string[
 }
 
 /** `repository:tag`; the repository alone for an image with no tag; the first digits of the identifier for one with no name. */
-function imageName(image: ContainerImage): string {
+export function imageName(image: ContainerImage): string {
   if (image.repository == null) return image.id.replace(/^sha256:/, '').slice(0, 12);
   return image.tag == null ? image.repository : `${image.repository}:${image.tag}`;
 }

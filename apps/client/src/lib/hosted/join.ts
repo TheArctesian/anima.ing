@@ -16,8 +16,14 @@ export interface JoinParts {
   readonly saveAddress: (origin: string) => void;
 }
 
-/** A link that did not answer is a network problem; any other refusal of the link is a refusal. */
+/** A link that did not answer is a network problem; only the hub's own answers are a refusal; the rest fails on this device (M2-9). */
 const OFFLINE_LINK: ReadonlySet<LinkProblem> = new Set(['no-answer']);
+const REFUSED_LINK: ReadonlySet<LinkProblem> = new Set(['refused', 'bad-invite']);
+
+function linkProblem(problem: LinkProblem): Problem {
+  if (OFFLINE_LINK.has(problem)) return 'offline';
+  return REFUSED_LINK.has(problem) ? 'refused' : 'device';
+}
 const OFFLINE_HUB: ReadonlySet<string> = new Set(['unreachable', 'UNAVAILABLE']);
 
 /**
@@ -40,11 +46,12 @@ export async function joinHostedHub(access: HubAccess, parts: JoinParts): Promis
 async function linkPort(invite: string | null, parts: JoinParts): Promise<Answer<number>> {
   if (invite !== null) {
     const joined = await parts.join(invite);
-    if (!joined.ok) return refusal(OFFLINE_LINK.has(joined.problem) ? 'offline' : 'refused');
+    if (!joined.ok) return refusal(linkProblem(joined.problem));
     return answer(joined.value.port);
   }
   const link = await parts.link();
-  if (!link.ok || !link.value.joined || link.value.port === undefined) return refusal('refused');
+  if (!link.ok) return refusal(linkProblem(link.problem));
+  if (!link.value.joined || link.value.port === undefined) return refusal('refused');
   return answer(link.value.port);
 }
 
@@ -62,7 +69,7 @@ async function keyStore(change: () => Promise<void>): Promise<Problem | null> {
     await change();
     return null;
   } catch {
-    return 'refused';
+    return 'device';
   }
 }
 

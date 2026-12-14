@@ -101,7 +101,11 @@ pub(super) fn containers(output: &CommandOutput) -> Result<Vec<Container>, Error
 fn container(line: Line) -> Container {
     Container {
         actions_available: false,
+        usage: None,
         managed_application_id: None,
+        compose_adopted: None,
+        adopted_working_dir: None,
+        adopted_files: Vec::new(),
         id: line.id,
         name: shown_name(&line.names),
         image: line.image,

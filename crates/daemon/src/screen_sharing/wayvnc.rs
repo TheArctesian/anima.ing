@@ -84,10 +84,29 @@ pub(super) fn remote_guard(home: &Home) -> Option<std::fs::File> {
     }
 }
 
-/// Internal app pipe. No tokens, credentials or server output are printed.
-pub async fn run() -> ExitCode {
+/// `screen-sharing-host` is the app's pipe; `screen-sharing-host --unit` is the user unit of
+/// `anima-daemon screen-sharing on` (LVS-W4). No tokens, credentials or server output are printed.
+pub async fn run(args: &[String]) -> ExitCode {
+    match args {
+        [] => pipe().await,
+        [flag] if flag == "--unit" => unit().await,
+        _ => ExitCode::FAILURE,
+    }
+}
+
+/// Stdin carries the request, then holds the host open until the app closes it.
+async fn pipe() -> ExitCode {
     let mut input = BufReader::new(tokio::io::stdin());
-    let result = serve(&mut input).await;
+    let result = match request(&mut input).await {
+        Ok(request) => {
+            let ended = async move {
+                let mut byte = [0];
+                let _closed = input.read(&mut byte).await;
+            };
+            serve(&request, Lifetime::Pipe, ended).await
+        }
+        Err(error) => Err(error),
+    };
     if let Err(ref error) = result {
         let message = format!("error:{}\n", error.code());
         let mut out = tokio::io::stdout();
@@ -102,7 +121,37 @@ pub async fn run() -> ExitCode {
     }
 }
 
-async fn serve(input: &mut BufReader<tokio::io::Stdin>) -> Result<(), Error> {
+/// systemd holds the host: ready goes to its notify socket and `SIGTERM` stops it.
+async fn unit() -> ExitCode {
+    let ended = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut terminate) => {
+                terminate.recv().await;
+            }
+            Err(_) => std::future::pending().await,
+        }
+    };
+    let result = match super::switch::unit_paths() {
+        Some((program, socket)) => {
+            let request = Request {
+                program,
+                socket,
+                output: None,
+            };
+            serve(&request, Lifetime::Unit, ended).await
+        }
+        None => Err(Error::Bundle),
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+async fn request(input: &mut BufReader<tokio::io::Stdin>) -> Result<Request, Error> {
     let mut line = Vec::new();
     tokio::time::timeout(
         Duration::from_secs(5),
@@ -114,7 +163,34 @@ async fn serve(input: &mut BufReader<tokio::io::Stdin>) -> Result<(), Error> {
     if line.len() > 4096 || !line.ends_with(b"\n") {
         return Err(Error::Request);
     }
-    let request: Request = serde_json::from_slice(&line).map_err(|_| Error::Request)?;
+    serde_json::from_slice(&line).map_err(|_| Error::Request)
+}
+
+/// Who holds the host, and so where its ready line goes.
+#[derive(Clone, Copy)]
+enum Lifetime {
+    Pipe,
+    Unit,
+}
+
+impl Lifetime {
+    async fn announce(self) -> Result<(), Error> {
+        match self {
+            Self::Pipe => {
+                let mut out = tokio::io::stdout();
+                out.write_all(b"ready\n").await.map_err(|_| Error::Host)?;
+                out.flush().await.map_err(|_| Error::Host)
+            }
+            Self::Unit => super::switch::notify_ready().map_err(|_| Error::Host),
+        }
+    }
+}
+
+async fn serve(
+    request: &Request,
+    lifetime: Lifetime,
+    ended: impl Future<Output = ()>,
+) -> Result<(), Error> {
     let home =
         Home::locate(|name| std::env::var(name).ok(), false).map_err(|_| Error::Enrolment)?;
     home.ensure().map_err(|_| Error::Enrolment)?;
@@ -130,8 +206,13 @@ async fn serve(input: &mut BufReader<tokio::io::Stdin>) -> Result<(), Error> {
     let password = super::password::from_os().ok_or(Error::Host)?;
     let runtime = launch::runtime()?;
     let mut selection = consent::Selection::start(&home)?;
-    let mut child = launch::start(&request, &runtime, password.expose()).await?;
-    let result = active(input, &mut child, (&identity, password), &mut selection).await;
+    let mut child = launch::start(request, &runtime, password.expose()).await?;
+    let held = Held {
+        lifetime,
+        child: &mut child,
+        selection: &mut selection,
+    };
+    let result = active(std::pin::pin!(ended), held, (&identity, password)).await;
     let stopped = child.kill().await;
     if stopped.is_err() && child.try_wait().map_err(|_| Error::Host)?.is_none() {
         return Err(Error::Host);
@@ -139,28 +220,31 @@ async fn serve(input: &mut BufReader<tokio::io::Stdin>) -> Result<(), Error> {
     result
 }
 
+/// The running host and what keeps it.
+struct Held<'a> {
+    lifetime: Lifetime,
+    child: &'a mut tokio::process::Child,
+    selection: &'a mut consent::Selection,
+}
+
 async fn active(
-    input: &mut BufReader<tokio::io::Stdin>,
-    child: &mut tokio::process::Child,
+    mut ended: std::pin::Pin<&mut impl Future<Output = ()>>,
+    held: Held<'_>,
     publication: (&publication::Identity, daemon_core::wire::VncPassword),
-    selection: &mut consent::Selection,
 ) -> Result<(), Error> {
     let (identity, password) = publication;
-    let mut byte = [0];
     tokio::select! {
-        _ = input.read(&mut byte) => return Ok(()),
-        result = authentication::ready(child, password.expose()) => result?,
+        () = ended.as_mut() => return Ok(()),
+        result = authentication::ready(held.child, password.expose()) => result?,
     }
     tokio::select! {
-        _ = input.read(&mut byte) => return Ok(()),
+        () = ended.as_mut() => return Ok(()),
         result = identity.publish(password) => result?,
     }
-    let mut out = tokio::io::stdout();
-    out.write_all(b"ready\n").await.map_err(|_| Error::Host)?;
-    out.flush().await.map_err(|_| Error::Host)?;
-    selection.keep();
+    held.lifetime.announce().await?;
+    held.selection.keep();
     tokio::select! {
-        _ = input.read(&mut byte) => Ok(()),
-        _ = child.wait() => Err(Error::Host),
+        () = ended => Ok(()),
+        _ = held.child.wait() => Err(Error::Host),
     }
 }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The LaunchAgent that keeps run-jobs running (task B8y). README.md of this folder gives the
+  install steps: they replace @CHECKOUT@ with the folder of a checkout of the repository and
+  @HOME@ with the home folder of the operator.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>ing.anima.gate-runner</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>@CHECKOUT@/deploy/gate-runner/run-jobs</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+  <key>ProcessType</key>
+  <string>Standard</string>
+  <key>StandardOutPath</key>
+  <string>@HOME@/Library/Logs/anima-gate-runner.log</string>
+  <key>StandardErrorPath</key>
+  <string>@HOME@/Library/Logs/anima-gate-runner.log</string>
+</dict>
+</plist>

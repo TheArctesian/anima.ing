@@ -1,0 +1,11 @@
+query ModelEndpoint($device: ID!, $target: String!) {
+  device(id: $device) { id name os }
+  libraryModel(name: $target) { name aliases variants { tag address } }
+  modelAddressModels {
+    id
+    anima {
+      alias
+      variants { tag copies { node { id } load } }
+    }
+  }
+}

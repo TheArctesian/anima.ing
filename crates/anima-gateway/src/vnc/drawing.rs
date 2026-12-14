@@ -64,10 +64,10 @@ impl Inflaters {
                 }
                 Body::Ignored => {}
                 Body::NewSize | Body::Layout(_) => {
+                    resized |= (area.width, area.height) != (screen.width(), screen.height());
                     screen
                         .resize(area.width, area.height)
                         .map_err(|_| Malformed::BadSize)?;
-                    resized = true;
                 }
             }
         }

@@ -74,13 +74,13 @@ describe("the gates workflow (gates.yml)", () => {
     }
   });
 
-  test("PRO-044 no pull request starts it, and no job runs on a self-hosted runner", () => {
+  test("PRO-044 no pull request starts it, and only the job macos can leave the machines of GitHub", () => {
     expect(Object.keys(workflow.on).sort()).toEqual(["push", "workflow_call", "workflow_dispatch"]);
     // A branch image/* only starts the hub image (hub-image.yml) at a commit that passed already.
     expect(workflow.on["push"]).toEqual({ "branches-ignore": ["main", "staging", "train/**", "image/**", "platform/windows-desktop"] });
     for (const [name, job] of jobs) {
       expect(job.uses, name).toBeUndefined();
-      expect(job["runs-on"], name).toBe(name === "macos" ? "macos-15" : "ubuntu-24.04");
+      if (name !== "macos") expect(job["runs-on"], name).toBe("ubuntu-24.04");
     }
   });
 

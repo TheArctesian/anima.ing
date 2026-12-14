@@ -6,6 +6,8 @@ mod final_forms;
 mod going_back;
 mod hub_pair;
 mod pruning;
+#[cfg(target_os = "linux")]
+mod public_ports;
 mod reaching;
 mod removing;
 mod requests;

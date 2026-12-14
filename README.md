@@ -39,9 +39,9 @@ A signed, notarised release of the macOS client is published at [releases.anima.
 
 ## Release countdowns
 
-[![Snapshot of the nightly and Sunday release countdowns](https://www.anima.ing/releases/clock.svg)](https://www.anima.ing/releases)
+[![Snapshot of the nightly and twice-weekly stable release countdowns](https://www.anima.ing/releases/clock.svg)](https://www.anima.ing/releases)
 
-[Open the live countdowns](https://www.anima.ing/releases). GitHub may queue builds after their scheduled start. The Sunday release runs when stable promotion is enabled.
+[Open the live countdowns](https://www.anima.ing/releases). GitHub may queue builds after their scheduled start. The stable release runs on Sunday and Wednesday at 03:00 Pacific time when stable promotion is enabled.
 
 ## Features
 

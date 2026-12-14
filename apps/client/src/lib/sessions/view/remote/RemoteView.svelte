@@ -19,9 +19,12 @@
   import ConnectionPanel from '../steps/ConnectionPanel.svelte';
   import { playStartFeedback } from '../steps/feedback.svelte';
   import { displayScale, fillDisplay } from './fit';
+  import { lastFrame } from './frame/frame';
+  import LastFrame from './frame/LastFrame.svelte';
   import { followPixelRatio, remotePane, type RemotePane } from './pane';
   import { gatewayAsk, PROMPT_CANCELLED, PROMPT_REFUSED } from './prompt';
   import RemoteToolbar from './RemoteToolbar.svelte';
+  import { vncReconnect } from './reconnect/state.svelte';
   import RemoteDisplay from './RemoteDisplay.svelte';
 
   type Client = SessionTunnel['client'];
@@ -84,6 +87,7 @@
   const stage = $derived(connection.stage);
   const client = $derived(connection.tunnel?.client);
   const ready = $derived(connection.ready);
+  const reconnecting = untrack(() => protocol === 'VNC' ? vncReconnect(connection, { mobile, visible: () => visible, reconnect }) : () => false);
   playStartFeedback(() => progressOf(connection.stage));
   const displayState = $derived(protocol === 'VNC' && stage.kind === 'open' ? stage.state : undefined);
   const rules = $derived(!viewOnly && stage.kind === 'open' ? clipboardRules(stage.policy) : NO_CLIPBOARD);
@@ -104,12 +108,11 @@
     void connection.connect(display);
   }
 
+  /** The last picture of the display that went; shown under the steps and the end panel while no display is (RA-088). */
+  let frame: HTMLCanvasElement | undefined = $state.raw();
+
   /** The ended panel, so that the certificate warning gives focus back to its button. */
   let ended: EndedPanel | undefined = $state();
-
-  function checkCertificate() {
-    dismissed = undefined;
-  }
 
   function reconnect() {
     dismissed = stage;
@@ -128,7 +131,7 @@
     if (viewOnly || client === undefined || !ready) return;
     event.preventDefault();
     if (!rules.paste) notice = PASTE_REFUSED;
-    else pasteText(client, event.clipboardData?.getData('text/plain') ?? '', filter.held);
+    else pasteText(client, event.clipboardData?.getData('text/plain') ?? '', filter.held, protocol === 'VNC' && device.os === 'MACOS');
   }
 
   function sendKeys(combination: KeyCombination) {
@@ -141,7 +144,7 @@
     if (target === undefined || !rules.paste) return;
     navigator.clipboard.readText().then(
       (text) => {
-        if (target === client && rules.paste) pasteText(target, text, filter.held);
+        if (target === client && rules.paste) pasteText(target, text, filter.held, protocol === 'VNC' && device.os === 'MACOS');
         paneElement?.focus({ preventScroll: true });
       },
       () => {
@@ -199,6 +202,8 @@
     const gone = untrack(() => onclient?.(target));
     const sizes = protocol === 'RDP' && !viewOnly ? pane?.sendSizes(target, startedAt) : undefined;
     return () => {
+      // The tunnel goes when its stage leaves `open`; its display still holds the last picture it drew.
+      frame = lastFrame(display) ?? frame;
       sizes?.();
       gone?.();
       display.onresize = null;
@@ -249,8 +254,8 @@
     pasteOff={rules.pasteOff}
     {onopenviewer}
     {notice}
-    fit={mobile ? () => displayView?.fit() : undefined}
-    canFit={displayView?.zoomed() ?? false}
+    fit={displayView ?? undefined}
+    touchFit={mobile}
     vnc={protocol === 'VNC'}
     displays={displayState?.displays}
     switching={displayState?.displayPending ?? false}
@@ -278,21 +283,24 @@
       {@attach attachPane}
     >
       {#if ready && client !== undefined}
-        <RemoteDisplay bind:this={displayView} {client} pane={paneElement} paneSize={paneSize ?? remote} fitKey={displayState?.displays} {remote} {scale} {mobile} {viewOnly} interactive={visible && ask.kind !== 'ask' && displayState?.displayPending !== true} />
+        <RemoteDisplay bind:this={displayView} {client} pane={paneElement} paneSize={paneSize ?? remote} fitKey={displayState?.displays} {remote} {scale} {mobile} centered={protocol === 'VNC'} {viewOnly} interactive={visible && ask.kind !== 'ask' && displayState?.displayPending !== true} />
       {/if}
     </div>
+    {#if !ready && frame !== undefined}<LastFrame {frame} />{/if}
     {#if !ready}
-      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name}>
+      <ConnectionPanel progress={progressOf(stage)} deviceName={device.name} see={frame !== undefined}>
         {#snippet end(underSteps)}
           {#if stage.kind === 'ending' || stage.kind === 'ended'}
             {@const changed = stage.kind === 'ended' && stage.certificateChanged}
             <EndedPanel
               bind:this={ended}
               ending={stage.ending}
+              reconnecting={reconnecting()}
               settled={stage.kind === 'ended'}
               certificateChanged={changed}
-              onreconnect={changed ? checkCertificate : reconnect}
+              onreconnect={changed ? () => { dismissed = undefined; } : reconnect}
               {underSteps}
+              over={frame !== undefined}
             />
           {/if}
         {/snippet}

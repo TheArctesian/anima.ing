@@ -103,7 +103,10 @@ impl Hub {
         let mut request = request;
         let peer: SocketAddr = format!("{}:50000", self.client).parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
-        let response = self.router.clone().oneshot(request).await.unwrap();
+        // Boxed: the router future of the whole schema is too large for the stack of a test thread.
+        let response = Box::pin(self.router.clone().oneshot(request))
+            .await
+            .unwrap();
         let status = response.status();
         let bytes = response.into_body().collect().await.unwrap().to_bytes();
         (status, String::from_utf8_lossy(&bytes).into_owned())

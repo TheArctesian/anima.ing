@@ -4,15 +4,19 @@
 //! (R-771): their commands say so and send nothing, and they have no MCP tool (MCP-004,
 //! MCP-005). The copy of a sign-in from a node and the read of its sources (TH207) take the
 //! command-line token too (R-771), and have no MCP tool either.
+//! `import` and `export` read the bots of other apps and write the Anima bot file (TH222); the
+//! MCP tool `anima_bot_import_preview` reads only a repository or a link, never local files.
 //! `anima code runner` (TH215) reads the runner of the hub that runs the bots.
 
 pub mod definition;
 pub mod documents;
+pub mod import;
 pub mod in_app;
 pub mod read;
 pub mod render;
 pub mod runner;
 pub mod sign_ins;
+pub mod source_files;
 pub mod state;
 
 pub use runner::RunnerArgs;
@@ -50,6 +54,8 @@ pub enum BotCommand {
     /// Confirm the terms of a bot before its first run, and after each change.
     Confirm(state::ConfirmArgs),
     #[command(flatten)]
+    File(import::BotFileCommand),
+    #[command(flatten)]
     SignIn(sign_ins::SignInCommand),
 }
 
@@ -58,6 +64,10 @@ impl BotCommand {
     ///
     /// # Errors
     /// [`Failure`] for an unknown bot, a refusal or a missing token.
+    #[expect(
+        clippy::cognitive_complexity,
+        reason = "a flat dispatch with one arm for each command"
+    )]
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::List(args) => args.run(invocation).await,
@@ -73,6 +83,7 @@ impl BotCommand {
             Self::Delete(args) => args.run(invocation).await,
             Self::Askers(_) => Err(in_app::refused("change who may ask a bot")),
             Self::Confirm(args) => args.run(invocation).await,
+            Self::File(command) => command.run(invocation).await,
             Self::SignIn(command) => command.run(invocation).await,
         }
     }

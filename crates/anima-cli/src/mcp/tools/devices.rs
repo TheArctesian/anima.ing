@@ -6,16 +6,18 @@ mod capabilities;
 mod change;
 mod compose_file;
 mod compute_policy;
+mod container_summary;
 mod containers;
 mod daemon;
 mod metrics;
 pub mod model;
 mod os_update;
 mod read;
+pub mod thresholds;
 /// Its own tool set, kept with the other application tools of a device (H21).
 pub use applications::routes;
 
-use applications::catalogue_entries;
+use applications::{catalogue_entries, configuration, history, inventory, removal, repositories};
 
 use rmcp::model::JsonObject;
 use serde_json::Value;
@@ -37,21 +39,37 @@ pub enum DeviceTool {
     AgentUsage,
     AgentSessions,
     ContainerList,
+    ContainerInspect,
     ContainerStorage,
+    ContainerVolume,
+    ContainerPrunePlan,
     ContainerNetworks,
     ContainerUpdates,
     ContainerAction,
     ContainerActionStatus,
+    ApplicationList,
+    ApplicationGet,
+    ApplicationHistory,
+    ApplicationConfiguration,
+    ApplicationRemovePlan,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
+    ApplicationApplies,
     ApplicationRemoveStatus,
     ApplicationSource,
+    ApplicationRepositories,
+    ApplicationBack,
+    ApplicationBackStatus,
+    AdoptedApplyStatus,
     ComposeCheck,
     ComposeFromRun,
     CatalogueList,
     CatalogueShow,
     CatalogueInstall,
     CatalogueProfiles,
+    CataloguePlan,
+    CatalogueApply,
+    CatalogueOverrideStatus,
     Create,
     SiteCreate,
     Wake,
@@ -63,7 +81,7 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 34] = [
+    pub const ALL: [Self; 50] = [
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -74,21 +92,37 @@ impl DeviceTool {
         Self::AgentUsage,
         Self::AgentSessions,
         Self::ContainerList,
+        Self::ContainerInspect,
         Self::ContainerStorage,
+        Self::ContainerVolume,
+        Self::ContainerPrunePlan,
         Self::ContainerNetworks,
         Self::ContainerUpdates,
         Self::ContainerAction,
         Self::ContainerActionStatus,
+        Self::ApplicationList,
+        Self::ApplicationGet,
+        Self::ApplicationHistory,
+        Self::ApplicationConfiguration,
+        Self::ApplicationRemovePlan,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
+        Self::ApplicationApplies,
         Self::ApplicationRemoveStatus,
         Self::ApplicationSource,
+        Self::ApplicationRepositories,
+        Self::ApplicationBack,
+        Self::ApplicationBackStatus,
+        Self::AdoptedApplyStatus,
         Self::ComposeCheck,
         Self::ComposeFromRun,
         Self::CatalogueList,
         Self::CatalogueShow,
         Self::CatalogueInstall,
         Self::CatalogueProfiles,
+        Self::CataloguePlan,
+        Self::CatalogueApply,
+        Self::CatalogueOverrideStatus,
         Self::Create,
         Self::SiteCreate,
         Self::Wake,
@@ -104,6 +138,7 @@ impl DeviceTool {
     pub fn definition(self) -> Definition {
         match self {
             Self::OsUpdate => os_update::definition(),
+            Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
             Self::CapabilityList => capabilities::definition(),
             Self::ComputePolicyList | Self::ComputePolicySet => compute_policy::definition_of(self),
@@ -115,19 +150,34 @@ impl DeviceTool {
             Self::AgentSessions => agent_sessions::definition(),
             Self::ContainerList
             | Self::ContainerStorage
+            | Self::ContainerVolume
+            | Self::ContainerPrunePlan
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
             | Self::ContainerActionStatus => containers::definition_of(self),
+            Self::ApplicationList => inventory::list_definition(),
+            Self::ApplicationGet => inventory::get_definition(),
+            Self::ApplicationHistory => history::definition(),
+            Self::ApplicationConfiguration => configuration::definition(),
+            Self::ApplicationRepositories => repositories::definition(),
+            Self::ApplicationRemovePlan => removal::definition(),
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
+            | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::definition_of(self),
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus
+            | Self::AdoptedApplyStatus => application_apply::definition_of(self),
             Self::ComposeCheck | Self::ComposeFromRun => compose_file::definition_of(self),
             Self::CatalogueList
             | Self::CatalogueShow
             | Self::CatalogueInstall
-            | Self::CatalogueProfiles => catalogue_entries::definition_of(self),
+            | Self::CatalogueProfiles
+            | Self::CataloguePlan
+            | Self::CatalogueApply
+            | Self::CatalogueOverrideStatus => catalogue_entries::definition_of(self),
             Self::FleetOverview | Self::Search | Self::Get => read::definition(self),
             other => change::definition(other),
         }
@@ -137,6 +187,7 @@ impl DeviceTool {
     /// [`ToolError`] for wrong arguments or the hub's refusal.
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
+            Self::ContainerInspect => container_summary::read(hub, arguments).await,
             Self::OsUpdate => os_update::call(hub, arguments).await,
             Self::FleetOverview => read::overview(hub).await,
             Self::Search => read::search(hub, arguments).await,
@@ -163,21 +214,36 @@ impl DeviceTool {
         match self {
             Self::ContainerList
             | Self::ContainerStorage
+            | Self::ContainerVolume
+            | Self::ContainerPrunePlan
             | Self::ContainerNetworks
             | Self::ContainerUpdates
             | Self::ContainerAction
             | Self::ContainerActionStatus => containers::call(self, hub, arguments).await,
+            Self::ApplicationList => inventory::list(hub, arguments).await,
+            Self::ApplicationGet => inventory::get(hub, arguments).await,
+            Self::ApplicationHistory => history::call(hub, arguments).await,
+            Self::ApplicationConfiguration => configuration::call(hub, arguments).await,
+            Self::ApplicationRepositories => repositories::call(hub, arguments).await,
+            Self::ApplicationRemovePlan => removal::call(hub, arguments).await,
             Self::ApplicationApplyStatus
             | Self::ApplicationApplyTargets
+            | Self::ApplicationApplies
             | Self::ApplicationRemoveStatus
-            | Self::ApplicationSource => application_apply::call(self, hub, arguments).await,
+            | Self::ApplicationSource
+            | Self::ApplicationBack
+            | Self::ApplicationBackStatus
+            | Self::AdoptedApplyStatus => application_apply::call(self, hub, arguments).await,
             Self::ComposeCheck | Self::ComposeFromRun => {
                 compose_file::call(self, hub, arguments).await
             }
             Self::CatalogueList
             | Self::CatalogueShow
             | Self::CatalogueInstall
-            | Self::CatalogueProfiles => catalogue_entries::call(self, hub, arguments).await,
+            | Self::CatalogueProfiles
+            | Self::CataloguePlan
+            | Self::CatalogueApply
+            | Self::CatalogueOverrideStatus => catalogue_entries::call(self, hub, arguments).await,
             other => change::call(other, hub, arguments).await,
         }
     }

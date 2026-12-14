@@ -3,9 +3,9 @@
 //!
 //! Each 60 seconds the hub reads, through its GitHub App and the live reads of K-E1 Section 13,
 //! the repository of each bot that listens to an event: the new comments and the new issues and
-//! pull requests (a mention of `@anima-<name>`), the added labels (`anima-<name>`) and the
-//! failed workflow runs. The comments and the issues are read from a cursor; the labels and the
-//! runs are the newest page. Each event is used one time for each bot, by its GitHub ID
+//! pull requests (a mention of `@anima-<name>`, or the opening itself, THR-294), the added labels
+//! (`anima-<name>`) and the failed workflow runs. The comments and the issues are read from a
+//! cursor; the labels, the runs and the sides of the pull requests are the newest page. Each event is used one time for each bot, by its GitHub ID
 //! (`bots.events`). The gate compares the numeric account only ([`gate`]). An event that passes
 //! waits for a run: the runner is TH193.
 //!

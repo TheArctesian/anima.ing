@@ -40,6 +40,18 @@ pub(in crate::work::jobs) async fn locked_submission(
     .await?)
 }
 
+pub(in crate::work::jobs) async fn submission_exists(
+    conn: &mut PgConnection,
+    request: Uuid,
+) -> Result<bool, Error> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (SELECT FROM jobs.source_build_submissions WHERE request=$1)",
+    )
+    .bind(request)
+    .fetch_one(conn)
+    .await?)
+}
+
 pub(in crate::work::jobs) async fn insert_submission(
     conn: &mut PgConnection,
     (job, operator): (JobId, OperatorId),

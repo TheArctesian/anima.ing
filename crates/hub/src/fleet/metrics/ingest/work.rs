@@ -8,7 +8,10 @@
 
 #[cfg(unix)]
 mod artifact_upload;
+mod configuration;
+mod follow;
 mod remote_threads;
+mod report;
 mod secret_response;
 mod secret_route;
 mod workspace_secret;
@@ -22,28 +25,29 @@ use axum::{
     body::Body,
     extract::{Request, State},
     http::{HeaderMap, StatusCode},
-    response::Response,
+    response::{IntoResponse, Response},
     routing::post,
 };
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{DaemonToken, RefusalCode, WorkReport};
-use serde::{Deserialize, de::DeserializeOwned};
+use daemon_core::device_key::{KeyId, Subject};
+use daemon_core::wire::{DaemonToken, RefusalCode};
+use serde::de::DeserializeOwned;
+use zeroize::Zeroizing;
 
+use self::report::reported;
 use self::secret_route::serve as secret;
 use self::workspace_secret::serve as workspace_credential;
 use super::{
     Error,
     admission::{Admitted, Stop, admit},
-    credential, refusals,
+    credential,
+    device_key::{self, Signed},
+    refusals,
     refusals::Route,
     routes::{DaemonState, busy, client_of, read_body, unmounted, within},
     turns::Turn,
 };
-use crate::{
-    fleet::events::{ClientAddr, Operator},
-    ids::DeviceId,
-    work::jobs::{self, Reporting},
-};
+use crate::{fleet::events::ClientAddr, ids::DeviceId, work::jobs};
 
 #[cfg(unix)]
 type ArtifactStore = crate::work::artifacts::Store;
@@ -52,8 +56,17 @@ type ArtifactStore = ();
 
 /// The body limits of K10 Section 2.
 const CLAIM_LIMIT: usize = 8 * 1024;
+/// A claim with the member `adopted` (K10 version 0.9, Section 2).
+const ADOPTED_CLAIM_LIMIT: usize = 72 * 1024;
 const REPORT_LIMIT: usize = 96 * 1024;
 const SECRET_LIMIT: usize = 4 * 1024;
+
+/// The paths of the routes, as each signature names them (K10 Section 15.5).
+const CLAIM: &str = "/work/v1/claim";
+const REPORT: &str = "/work/v1/report";
+const SECRET: &str = "/work/v1/secret";
+/// A route of `contracts/managed-code.md`, signed as K10 says (R-811).
+const CHECKOUT: &str = "/daemon/v3/workspaces/checkout";
 
 /// A request of a daemon whose token is usable, with its body read by the form `T`.
 struct Asked<T> {
@@ -61,16 +74,22 @@ struct Asked<T> {
     name: String,
     body: T,
     token: DaemonToken,
+    /// What the `Anima-Signature` of the request says (K10 Section 15.8).
+    signed: Signed,
+    signer: Option<KeyId>,
+    raw: Zeroizing<Vec<u8>>,
+    body_digest: [u8; 32],
     /// The turn of the device, held until the answer is made (K8 Section 6).
     _turn: Turn<DeviceId>,
 }
 
-/// The bearer before the body, the size, then the JSON (as a renewal).
+/// The bearer before the body, the size, the signature of the route `path`, then the JSON (as
+/// a renewal).
 async fn asked<T: DeserializeOwned>(
     state: &DaemonState,
     (headers, body): (&HeaderMap, Body),
     address: Turn<IpAddr>,
-    (limit, now): (usize, DateTime<Utc>),
+    (path, limit, now): (&str, usize, DateTime<Utc>),
 ) -> Result<Asked<T>, Stop> {
     let token =
         credential::bearer(headers).ok_or(Stop::Refused(RefusalCode::TokenRefused, None))?;
@@ -79,12 +98,27 @@ async fn asked<T: DeserializeOwned>(
     let bytes = read_body(state, headers, body, limit)
         .await
         .map_err(refused)?;
+    let confirmed_key = device_key::verified(
+        state,
+        (headers, Subject::Body(&bytes)),
+        (device, ("POST", path)),
+        now,
+    )
+    .await?;
+    let signed = confirmed_key
+        .as_ref()
+        .map_or(Signed::NoKey, |_| Signed::Confirmed);
+    let body_digest = <sha2::Sha256 as sha2::Digest>::digest(&bytes).into();
     let body = serde_json::from_slice::<T>(&bytes).map_err(|_| refused(RefusalCode::Malformed))?;
     Ok(Asked {
         device,
         name,
         body,
         token,
+        signed,
+        signer: confirmed_key,
+        raw: bytes,
+        body_digest,
         _turn: turn,
     })
 }
@@ -110,11 +144,11 @@ macro_rules! served {
 /// The three routes of K10, each answering within the deadline of a daemon route.
 pub(super) fn routes() -> Router<DaemonState> {
     let routes = Router::new()
-        .route("/work/v1/claim", post(claim))
-        .route("/work/v1/report", post(report))
-        .route("/work/v1/secret", post(secret_of_job))
+        .route(CLAIM, post(claim))
+        .route(REPORT, post(report))
+        .route(SECRET, post(secret_of_job))
         .merge(remote_threads::routes())
-        .route("/daemon/v3/workspaces/checkout", post(secret_of_workspace));
+        .route(CHECKOUT, post(secret_of_workspace));
     #[cfg(unix)]
     let routes = routes.route(daemon_core::artifact::ROUTE, post(artifact_upload::serve));
     routes
@@ -130,6 +164,7 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
     #[cfg(not(unix))]
     let private_output = false;
     let policy = request.extensions().get::<jobs::ModelPolicy>().copied();
+    let follow = request.extensions().get::<jobs::FollowRegistry>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
         served!(
@@ -138,7 +173,8 @@ async fn claim(State(state): State<DaemonState>, request: Request) -> Response {
             Route::WorkClaim,
             claimed,
             private_output,
-            policy
+            policy,
+            follow
         )
     })
     .await
@@ -151,9 +187,18 @@ async fn report(State(state): State<DaemonState>, request: Request) -> Response 
     #[cfg(not(unix))]
     let artifacts = None;
     let note = request.extensions().get::<jobs::ReportNote>().copied();
+    let follow = request.extensions().get::<jobs::FollowRegistry>().cloned();
     let limit = state.deadlines.answer;
     within(limit, async move {
-        served!(state, request, Route::WorkReport, reported, artifacts, note)
+        served!(
+            state,
+            request,
+            Route::WorkReport,
+            reported,
+            artifacts,
+            note,
+            follow
+        )
     })
     .await
 }
@@ -196,102 +241,45 @@ fn failed(error: jobs::Error) -> Stop {
 async fn claimed(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, client, private_output, policy): (
+    (address, client, private_output, policy, follow): (
         Turn<IpAddr>,
         ClientAddr,
         bool,
         Option<jobs::ModelPolicy>,
+        Option<jobs::FollowRegistry>,
     ),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (CLAIM_LIMIT, now)).await?;
+        asked(state, request, address, (CLAIM, ADOPTED_CLAIM_LIMIT, now)).await?;
+    if asked.signed == Signed::NoKey {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    }
+    if asked.body.get("adopted").is_none()
+        && serde_json::to_vec(&asked.body).map_or(usize::MAX, |body| body.len()) > CLAIM_LIMIT
+    {
+        return Err(Stop::Refused(RefusalCode::TooLarge, Some(asked.device)));
+    }
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     let holder = remote_threads::Holder {
         device: asked.device,
         token: asked.token,
     };
+    let follow = follow.map(|service| (service, follow::advertised(&asked.raw)));
     Ok(threads::claim(
         state,
         holder,
         (asked.body, &asked.name),
-        (client, private_output, policy),
+        threads::ClaimDispatch {
+            client,
+            private_output,
+            policy,
+            negotiation: threads::Negotiation {
+                signer: asked.signer,
+                configuration: configuration::advertised(&asked.raw),
+                follow,
+            },
+        },
     )
     .await)
-}
-
-async fn reported(
-    state: &DaemonState,
-    request: (&HeaderMap, Body),
-    (address, client, artifacts, note): (
-        Turn<IpAddr>,
-        ClientAddr,
-        Option<ArtifactStore>,
-        Option<jobs::ReportNote>,
-    ),
-    now: DateTime<Utc>,
-) -> Result<Response, Stop> {
-    let asked: Asked<serde_json::Value> =
-        asked(state, request, address, (REPORT_LIMIT, now)).await?;
-    let device = asked.device;
-    let refused = |code| Stop::Refused(code, Some(device));
-    let _request = state.turns.request().await.ok_or(Stop::Busy)?;
-    let holder = remote_threads::Holder {
-        device,
-        token: asked.token,
-    };
-    match threads::report(state, &holder, &asked.body, (Operator::hub(), client)).await {
-        Ok(Some(response)) => return Ok(response),
-        Ok(None) => {}
-        Err(error) => return Ok(remote_threads::response(&error)),
-    }
-    let report =
-        WorkReport::deserialize(&asked.body).map_err(|_| refused(RefusalCode::Malformed))?;
-    #[cfg(unix)]
-    let retained = artifact_retained(artifacts.as_ref(), device, &report).await;
-    #[cfg(not(unix))]
-    let retained = {
-        let _ = artifacts;
-        false
-    };
-    let (mut tx, _) = match holder.locked(state).await {
-        Ok(locked) => locked,
-        Err(error) => return Ok(remote_threads::response(&error)),
-    };
-    let answer = jobs::report_in(
-        &mut tx,
-        &state.bus,
-        (device, &report, retained),
-        (client, state.clock.now()),
-    )
-    .await
-    .map_err(failed)?;
-    if let (Reporting::Reported(_), Some(note)) = (&answer, note) {
-        note(&mut tx, device, &asked.body, now)
-            .await
-            .map_err(failed)?;
-    }
-    tx.commit().await.map_err(|error| failed(error.into()))?;
-    match answer {
-        Reporting::Reported(answer) => Ok(refusals::json(StatusCode::OK, &answer)),
-        Reporting::NotHolder => Err(refused(RefusalCode::NotHolder)),
-        Reporting::Malformed => Err(refused(RefusalCode::Malformed)),
-        Reporting::Off => Err(refused(RefusalCode::WorkOff)),
-    }
-}
-
-#[cfg(unix)]
-async fn artifact_retained(
-    store: Option<&ArtifactStore>,
-    device: DeviceId,
-    report: &WorkReport,
-) -> bool {
-    if report.state == daemon_core::wire::WorkState::Done
-        && let Some(store) = store
-    {
-        return store
-            .confirms_retention(device.into(), report.id, report.attempt)
-            .await;
-    }
-    false
 }

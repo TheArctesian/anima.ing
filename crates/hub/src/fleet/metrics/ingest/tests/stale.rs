@@ -5,7 +5,7 @@ use chrono::{DateTime, DurationRound as _, TimeDelta, Utc};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
-use super::{database_now, enrolled_pve, push, pve};
+use super::{STORED_KEYLESS, database_now, enrolled_pve, push, pve};
 use crate::fleet::{events::Bus, metrics::ingest::stale::mark_stale};
 
 fn batch(at: DateTime<Utc>, kind: &str) -> Value {
@@ -41,7 +41,7 @@ async fn met_018_stale_after_more_than_30_seconds_then_fresh_with_one_event_each
     let bus = Bus::new(16);
     assert_eq!(
         push(&pool, now, &token, &batch(now, "cpu_percent")).await,
-        StatusCode::NO_CONTENT
+        STORED_KEYLESS
     );
 
     let thirty = now + TimeDelta::seconds(30);
@@ -63,11 +63,11 @@ async fn met_018_stale_after_more_than_30_seconds_then_fresh_with_one_event_each
     let back = later + TimeDelta::seconds(9);
     assert_eq!(
         push(&pool, back, &token, &batch(back, "cpu_percent")).await,
-        StatusCode::NO_CONTENT
+        STORED_KEYLESS
     );
     assert_eq!(
         push(&pool, back, &token, &batch(back, "memory_percent")).await,
-        StatusCode::NO_CONTENT
+        STORED_KEYLESS
     );
     assert_eq!(events(&pool).await, [STALE, FRESH]);
     assert_eq!(
@@ -88,7 +88,7 @@ async fn r_098_a_a_refused_batch_keeps_the_timer_and_an_unknown_kind_resets_it(p
     let bus = Bus::new(16);
     assert_eq!(
         push(&pool, now, &token, &batch(now, "cpu_percent")).await,
-        StatusCode::NO_CONTENT
+        STORED_KEYLESS
     );
 
     let refused_at = now + TimeDelta::seconds(20);
@@ -115,7 +115,7 @@ async fn r_098_a_a_refused_batch_keeps_the_timer_and_an_unknown_kind_resets_it(p
     let unknown = batch(unknown_at, "fan_rpm");
     assert_eq!(
         push(&pool, unknown_at, &token, &unknown).await,
-        StatusCode::NO_CONTENT
+        STORED_KEYLESS
     );
     assert_eq!(events(&pool).await, [STALE, FRESH]);
     let samples: i64 = sqlx::query_scalar("SELECT count(*) FROM metrics.samples")
@@ -148,7 +148,7 @@ async fn met_018_a_device_switched_away_from_the_daemon_is_marked_without_an_eve
     let bus = Bus::new(16);
     assert_eq!(
         push(&pool, now, &token, &batch(now, "cpu_percent")).await,
-        StatusCode::NO_CONTENT
+        STORED_KEYLESS
     );
     sqlx::query("UPDATE devices.devices SET metrics_source = 'ssh' WHERE id = $1")
         .bind(pve())

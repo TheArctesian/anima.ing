@@ -1,3 +1,5 @@
+mod removal;
+
 use daemon_core::wire::{Cleanup, StopReason, WorkReport, WorkResult, WorkState, WorkType};
 
 use super::{JOB, MAC, PVE, at, device, queued};
@@ -17,6 +19,8 @@ fn report(state: WorkState) -> WorkReport {
         seconds: 12,
         health: None,
         removed: None,
+        data_not_restored: None,
+        admission: None,
         cleanup: Cleanup {
             isolation: "deleted".to_owned(),
             checkout: "deleted".to_owned(),
@@ -50,6 +54,24 @@ fn k10_4_a_claim_starts_attempt_1_with_a_lease_of_90_seconds() {
     assert_eq!((job.state, job.attempt), (State::Claimed, 1));
     assert_eq!(job.holder, Some(device(PVE)));
     assert_eq!(job.lease_ends_at, Some(at(90)));
+}
+
+#[test]
+fn h75_probe_reports_cannot_extend_the_original_attempt_deadline() {
+    let mut job = queued(WorkType::ApplicationAdmission);
+    job.asked.kind = daemon_core::wire::WorkKind::Host;
+    job.asked.limits.seconds = 8;
+    let claimed = lifecycle::claimed(&job, device(PVE), at(0));
+    let prepare = report(WorkState::Preparing);
+    assert_eq!(claimed.lease_ends_at, Some(at(12)));
+    let preparing = lifecycle::reported(&claimed, device(PVE), &prepare, at(1)).unwrap();
+    let running =
+        lifecycle::reported(&preparing, device(PVE), &report(WorkState::Running), at(6)).unwrap();
+    assert_eq!(running.lease_ends_at, Some(at(12)));
+    assert_eq!(
+        lifecycle::reported(&running, device(PVE), &report(WorkState::Finishing), at(12)),
+        Err(Refusal::NotHolder)
+    );
 }
 
 #[test]
@@ -248,4 +270,33 @@ fn k10_7_a_result_keeps_only_codes_of_the_fixed_lists() {
     assert_eq!(outcome, Err(Refusal::Malformed));
     let cleanup = with(|result| result.cleanup.keychain = "see https://example".to_owned());
     assert_eq!(cleanup, Err(Refusal::Malformed));
+}
+
+#[test]
+fn a_host_log_holds_only_the_steps_and_the_output_lines_of_an_apply() {
+    use super::super::lifecycle::apply_lines as step_lines;
+    use daemon_core::wire::WorkType;
+    let steps = "application_apply step=fetch_files\napplication_apply step=pull_and_start\n";
+    assert!(step_lines(WorkType::ApplicationApply, steps));
+    assert!(!step_lines(WorkType::ContainerAction, steps));
+    assert!(!step_lines(
+        WorkType::ApplicationApply,
+        "application_apply step=stage\nError: password=hunter2\n"
+    ));
+    assert!(step_lines(
+        WorkType::ApplicationApply,
+        "application_apply output: Error: pull access denied\n"
+    ));
+    assert!(!step_lines(
+        WorkType::ContainerAction,
+        "application_apply output: Error\n"
+    ));
+    assert!(!step_lines(
+        WorkType::ApplicationApply,
+        "application_apply step=other\n"
+    ));
+    assert!(!step_lines(
+        WorkType::ApplicationApply,
+        "application_apply step=stage"
+    ));
 }

@@ -13,13 +13,15 @@ workspace = true
 test-support = []
 
 [dependencies]
+anima-applications-wire = { path = "../anima-applications-wire" }
 quick-xml = { version = "0.42", features = ["serialize"] }
+ring = { workspace = true }
 base64 = { workspace = true }
 chrono = { workspace = true }
 hmac = { workspace = true }
 power = { path = "../power" }
 serde = { workspace = true }
-serde_json = { workspace = true }
+serde_json = { workspace = true, features = ["raw_value"] }
 sha2 = { workspace = true }
 thiserror = { workspace = true }
 uuid = { workspace = true }
@@ -28,3 +30,4 @@ zeroize = { workspace = true }
 [dev-dependencies]
 proptest = "1.12"
 static_assertions = { workspace = true }
+tempfile = { workspace = true }

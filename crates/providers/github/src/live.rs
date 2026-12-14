@@ -6,6 +6,7 @@ pub mod activity;
 pub mod checks;
 pub mod comments;
 pub mod commits;
+pub use commits::compare;
 pub mod contents;
 pub mod issues;
 pub mod paging;

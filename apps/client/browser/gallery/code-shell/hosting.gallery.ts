@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
+import type { Fixtures } from '../../synthetic/fixtures';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../shots';
 import { installDesktopShell } from '../threads/desktop-shell';
@@ -14,15 +15,26 @@ const SHOTS = [
   { name: 'hosting-1-applications', path: '/hosting', heading: 'Applications' },
   { name: 'hosting-2-catalogue', path: '/hosting/catalogue', heading: 'Catalogue' },
   { name: 'hosting-3-routes', path: '/hosting/routes', heading: 'Routes' },
-  { name: 'hosting-4-machines', path: '/hosting/machines', heading: 'Machines are not listed here yet' },
+  { name: 'hosting-4-machines', path: '/hosting/machines', heading: 'Machines' },
 ] as const;
+
+function withMachineReadings(fixtures: Fixtures): Fixtures {
+  const at = new Date(Date.now() - 45_000).toISOString();
+  const readings = { at, cpuPercent: 18.5, memoryPercent: 41.2, diskPercent: 63, diskMount: '/', otherDrives: 0, vramPercent: null, vramGpu: null };
+  const devices = fixtures.devices.map((device) => {
+    if (device.name === 'gpu-box') return { ...device, metricsSource: 'DAEMON', metricsStale: true, readings };
+    if (device.name === 'build-box') return { ...device, metricsSource: 'DAEMON', metricsStale: true, readings: null };
+    return device;
+  });
+  return { ...fixtures, devices };
+}
 
 async function opened(page: Page, path: string, settings: Record<string, string>): Promise<void> {
   await page.context().addInitScript((stored) => {
     for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
   }, settings);
   await installDesktopShell(page.context(), EVERY_STATE);
-  const hub = await installSyntheticHub(page.context(), {});
+  const hub = await installSyntheticHub(page.context(), path.startsWith('/hosting/machines') ? { fixtures: withMachineReadings } : {});
   await hub.signIn();
   await page.goto(`${HUB_ORIGIN}${path}`);
 }
@@ -46,7 +58,32 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
         await expect(page.getByRole('navigation', { name: 'Hosting sections' })).toBeVisible();
         await expect(page.getByRole('heading', { name: each.heading }).first()).toBeVisible();
         if (each.path === '/hosting/routes') await expect(page.locator('main header').getByRole('button', { name: 'Add a route' })).toBeVisible();
+        if (each.path === '/hosting/machines') {
+          const table = page.getByRole('table', { name: 'Machines with SSH enabled' });
+          const gpu = table.getByRole('row', { name: /gpu-box/u });
+          const build = table.getByRole('row', { name: /build-box/u });
+          await expect(gpu.locator('time')).toBeVisible();
+          await expect(gpu.getByText('Stale metrics')).toBeVisible();
+          await expect(build.getByText('No recent reading')).toBeVisible();
+          await expect(table.getByRole('link', { name: 'mac-mini' })).toHaveCount(0);
+          const inventory = page.getByRole('region', { name: 'Machine inventory' });
+          const cleanup = gpu.getByRole('button', { name: 'Clean up gpu-box' });
+          await inventory.evaluate((region) => { region.scrollLeft = region.scrollWidth; });
+          await expect(cleanup).toBeInViewport({ ratio: 1 });
+          await inventory.evaluate((region) => { region.scrollLeft = 0; });
+        }
         await shot(page, `${FOLDER}${chosen.folder}/${each.name}.png`);
+        if (each.path === '/hosting/machines') {
+          await page.getByRole('link', { name: 'gpu-box', exact: true }).click();
+          const heading = page.getByRole('heading', { name: 'gpu-box', exact: true });
+          await expect(heading).toBeVisible();
+          await expect(page.getByRole('link', { name: 'Device page' })).toHaveAttribute('href', /\/devices\/0190a000-0000-7000-8012-000000000004$/u);
+          await expect(page.getByText('Stale metrics')).toBeVisible();
+          await shot(page, `${FOLDER}${chosen.folder}/hosting-4-machine-detail.png`);
+          await page.setViewportSize({ width: 390, height: HEIGHT });
+          await expect(page.getByText('Stale metrics')).toBeInViewport();
+          await shot(page, `${FOLDER}${chosen.folder}/hosting-4-machine-detail-narrow.png`);
+        }
       });
     }
 

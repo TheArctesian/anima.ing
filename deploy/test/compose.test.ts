@@ -193,7 +193,8 @@ describe("host integration (AlmaLinux host firewall)", () => {
         expect(volume.bind?.selinux).toBe("z");
       }
     }
-    expect(binds).toBe(4);
+    // The hub's folder of the token of the DNS zone of the routes is the fifth (task H22).
+    expect(binds).toBe(5);
   });
 
   test("NET-003 no network sets a bridge name (the forward chain relies on the default br-* names)", () => {

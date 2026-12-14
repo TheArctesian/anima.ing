@@ -17,6 +17,7 @@
     /** The caret's place on screen. */
     anchor: DOMRect | null;
     sources: MentionSources;
+    compactAvailable?: boolean;
     /** The index of the highlighted row. */
     active?: number;
     /** The id of the highlighted row, for the editor's `aria-activedescendant`; undefined while the list is empty. */
@@ -25,7 +26,7 @@
     onClose: () => void;
   }
 
-  let { id, trigger, body, anchor, sources, active = $bindable(0), activeOption = $bindable(), onChoose, onClose }: Props = $props();
+  let { id, trigger, body, anchor, sources, compactAvailable = false, active = $bindable(0), activeOption = $bindable(), onChoose, onClose }: Props = $props();
 
   let found = $state<{ readonly query: string; readonly paths: readonly FoundPath[] }>();
   let search = $state<'idle' | 'running' | 'failed'>('idle');
@@ -34,7 +35,7 @@
   let keyed = $state(false);
 
   const pathQuery = $derived(trigger.kind === 'path' ? trigger.query.trim() : undefined);
-  const provider = providerMenu(() => trigger, () => sources);
+  const provider = providerMenu(() => trigger, () => sources, () => compactAvailable);
   const entries = $derived(mentionEntries(trigger, provider.sources, trigger.kind === 'path' ? (found?.paths ?? []) : []));
   const current = $derived(Math.min(Math.max(active, 0), entries.length - 1));
   const listState = $derived.by((): ListState => {

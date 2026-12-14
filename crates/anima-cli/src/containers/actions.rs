@@ -15,13 +15,16 @@ use super::{
 
 #[derive(Debug, clap::Subcommand)]
 pub enum Command {
-    /// Queue a start on one Docker container.
+    /// Queue a start on one Docker container. Track the returned ID with action-status.
     Start(Target),
-    /// Queue a stop on one Docker container.
+    /// Queue a stop on one Docker container. Track the returned ID with action-status.
     Stop(Target),
-    /// Queue a restart on one Docker container.
+    /// Queue a restart on one Docker container. Track the returned ID with action-status.
     Restart(Target),
     /// Read the state of a queued container action.
+    ///
+    /// A queue receipt only acknowledges the request. Read the target again with
+    /// `anima containers list <device>` after the action ends to check its current health.
     ActionStatus(Status),
 }
 

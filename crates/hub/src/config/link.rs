@@ -1,5 +1,6 @@
 //! The link mode (S5), on with `ANIMA_LINK_SOCKET`: the hub listens on loopback and that socket
-//! only (NET-003), and permits this computer and the devices of the link (NET-001).
+//! only (NET-003), and permits this computer and the devices of the link (NET-001). Also the
+//! networks the hub may and may never reach, in each mode.
 
 use std::{
     collections::BTreeMap,
@@ -9,7 +10,7 @@ use std::{
 
 use ipnet::{IpNet, Ipv4Net, Ipv6Net};
 
-use super::{Error, PERMITTED_NETWORKS, optional_socket};
+use super::{Error, PERMITTED_NETWORKS, PROBE_DENY, optional_socket, value};
 
 pub(super) const LINK_SOCKET: &str = "ANIMA_LINK_SOCKET";
 pub(super) const LINK_CONTROL: &str = "ANIMA_LINK_CONTROL";
@@ -87,6 +88,52 @@ pub(super) const HOSTED_RULE: &str = "must be set only with ANIMA_LINK_CONTROL: 
                                        makes its device invites through the link (R-129)";
 pub(super) const CONTROL_RULE: &str = "must be set only with ANIMA_LINK_SOCKET: the control \
                                        socket belongs to the link mode (FRN-009)";
+
+/// The permitted networks: the link mode's own, or `ANIMA_PERMITTED_NETWORKS`.
+pub(super) fn permitted_networks_of(
+    env: &BTreeMap<String, String>,
+    link_mode: bool,
+) -> Result<Vec<ipnet::IpNet>, Error> {
+    if link_mode {
+        return Ok(permitted_networks());
+    }
+    networks(
+        PERMITTED_NETWORKS,
+        value(env, PERMITTED_NETWORKS, "100.64.0.0/10")?,
+    )
+}
+
+/// The networks that the hub never reaches; empty by default, but never on a hosted hub.
+pub(super) fn probe_deny(
+    env: &BTreeMap<String, String>,
+    hosted: bool,
+) -> Result<Vec<ipnet::IpNet>, Error> {
+    let denied = match env.get(PROBE_DENY).map(String::as_str) {
+        None | Some("") => Vec::new(),
+        Some(text) => networks(PROBE_DENY, text)?,
+    };
+    if hosted && denied.is_empty() {
+        return Err(Error::HostedWithoutProbeDeny);
+    }
+    Ok(denied)
+}
+
+/// Comma-separated CIDR networks from `variable`.
+fn networks(variable: &'static str, text: &str) -> Result<Vec<ipnet::IpNet>, Error> {
+    text.split(',')
+        .map(|entry| {
+            let entry = entry.trim();
+            if entry.is_empty() {
+                return Err(Error::NetworkEmpty { variable });
+            }
+            entry.parse().map_err(|source| Error::Network {
+                variable,
+                entry: entry.to_owned(),
+                source,
+            })
+        })
+        .collect()
+}
 
 #[cfg(test)]
 mod tests {

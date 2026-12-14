@@ -77,9 +77,33 @@ it('H39: the choice of the tier and the search keep only the entries that match;
   search.dispatchEvent(new Event('input', { bubbles: true }));
   flushSync();
   expect(document.body.textContent).toContain('No entry matches the search');
-  button('Clear the search')?.click();
+  button('Clear filters')?.click();
   flushSync();
   expect(rows()).toHaveLength(4);
+});
+
+it('H72: class and exact tag filters narrow the list and featured links open only available recipes', async () => {
+  await openCatalogue();
+  const featured = document.querySelector('section[aria-label="Featured recipes"]');
+  expect(featured?.querySelectorAll('button')).toHaveLength(1);
+  button('View jellyfin recipe')?.click();
+  await settle();
+  const recipe = document.querySelector('[role="group"][aria-label="jellyfin recipe"]');
+  expect(document.activeElement).toBe(recipe);
+  expect(recipe?.textContent).toContain('Not tested on a machine');
+  expect(recipe?.textContent).toContain('sha256:0');
+
+  const [classPicker, tagPicker] = document.querySelectorAll<HTMLSelectElement>('select');
+  if (classPicker === undefined || tagPicker === undefined) throw new Error('expected Catalogue filters');
+  classPicker.value = 'SHELL';
+  classPicker.dispatchEvent(new Event('change', { bubbles: true }));
+  tagPicker.value = 'linuxserver';
+  tagPicker.dispatchEvent(new Event('change', { bubbles: true }));
+  flushSync();
+  expect(rows().map((item) => item.querySelector('.name')?.textContent)).toEqual(['code-serverShellNot reviewed']);
+  expect(document.querySelector('section[aria-label="Featured recipes"]')).toBeNull();
+  expect(calls.entriesAsked).toBe(1);
+  expect(calls.installsAsked).toEqual([]);
 });
 
 it('H39: the description gives the stream with its protocols and the optional part with its state', async () => {
@@ -87,7 +111,7 @@ it('H39: the description gives the stream with its protocols and the optional pa
   row('jellyfin')?.click();
   flushSync();
   const about = document.querySelector('section[aria-label="About jellyfin"]');
-  expect(about?.textContent).toContain('From LinuxServer.io, data of 2026-11-17. Anima did not test it.');
+  expect(about?.textContent).toContain('From LinuxServer.io, data of 2026-11-17.');
   expect(about?.textContent).toContain('Reviewed by Ada Lovelace on 2026-11-21');
   expect(about?.textContent).not.toContain('No person has read');
   expect(about?.textContent).toContain('7359TCP and UDP');

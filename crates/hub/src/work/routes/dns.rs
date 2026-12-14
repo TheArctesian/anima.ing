@@ -93,4 +93,15 @@ impl Resolver for SystemDns {
             })
             .collect())
     }
+
+    async fn cname(&self, name: &str) -> Result<Option<String>, LookupFailed> {
+        Ok(self
+            .ask(name, RecordType::CNAME)
+            .await?
+            .into_iter()
+            .find_map(|data| match data {
+                RData::CNAME(target) => Some(target.0.to_ascii()),
+                _ => None,
+            }))
+    }
 }

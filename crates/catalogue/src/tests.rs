@@ -5,6 +5,7 @@ mod commands;
 mod database;
 mod generator;
 mod linuxserver;
+mod overrides;
 mod ports;
 mod privileges;
 mod refused;

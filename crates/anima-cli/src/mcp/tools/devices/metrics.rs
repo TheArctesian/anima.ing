@@ -6,21 +6,12 @@ use serde_json::{Value, json};
 use super::read::gone;
 use crate::devices::documents::{DeviceMetrics, device_metrics};
 use crate::devices::get::resolve;
+use crate::devices::metrics::{Range, Series, gap_count, unit};
 use crate::hub::Hub;
-use crate::mcp::arguments::{json, object, parse};
+use crate::mcp::arguments::{object, parse};
 use crate::mcp::catalogue::Access;
 use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
-
-/// How far back the metrics go.
-#[derive(Clone, Copy, Debug, Default, Deserialize, JsonSchema)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum RangeInput {
-    #[default]
-    Hour,
-    Day,
-    Week,
-}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -29,7 +20,7 @@ pub struct MetricsInput {
     device: String,
     /// HOUR (default), DAY or WEEK.
     #[serde(default)]
-    range: RangeInput,
+    range: Range,
     /// Add up to 60 points to each series.
     #[serde(default)]
     detail: bool,
@@ -49,7 +40,17 @@ pub fn definition() -> Definition {
     )
     .returns(&[
         ("device", "object", "The device: id and name."),
-        ("series", "array", "One entry per metric series."),
+        ("range", "string", "The selected HOUR, DAY or WEEK."),
+        (
+            "resolutionSeconds",
+            "integer",
+            "Width of one Hub aggregation bucket.",
+        ),
+        (
+            "series",
+            "array",
+            "Each unit, timestamps, gap and detail truncation.",
+        ),
     ])
 }
 
@@ -68,50 +69,37 @@ pub async fn metrics(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, 
     let series: Vec<Value> = device
         .metrics
         .iter()
-        .map(|series| summary(json(series), input.detail))
+        .map(|series| summary(series, input.range, input.detail))
         .collect();
     Ok(Value::Object(object([
         ("device", json!({ "id": device.id, "name": device.name })),
         ("series", Value::Array(series)),
+        ("range", json!(input.range)),
+        ("resolutionSeconds", json!(input.range.resolution_seconds())),
     ])))
 }
 
-/// One series with its last, lowest and highest value; `detail` keeps up to 60 points.
-fn summary(mut series: Value, detail: bool) -> Value {
-    let points = series
-        .as_object_mut()
-        .and_then(|fields| fields.remove("points"))
-        .and_then(|points| match points {
-            Value::Array(points) => Some(points),
-            _ => None,
-        })
-        .unwrap_or_default();
-    let values: Vec<f64> = points
-        .iter()
-        .filter_map(|point| point["value"].as_f64())
-        .collect();
-    let lowest = values.iter().copied().reduce(f64::min);
-    let highest = values.iter().copied().reduce(f64::max);
-    series["last"] = json!(values.last());
-    series["lowest"] = json!(lowest);
-    series["highest"] = json!(highest);
-    series["pointCount"] = json!(points.len());
+/// Keep the entire source range when computing summaries and gaps.
+fn summary(series: &Series, range: Range, detail: bool) -> Value {
+    let points = &series.points;
+    let values = points.iter().map(|point| point.value);
+    let last = points.last();
+    let mut item = json!({
+        "kind": series.kind, "label": series.label, "gpuIndex": series.gpu_index,
+        "unit": unit(&series.kind),
+        "last": last.map(|point| point.value), "lastAt": last.map(|point| &point.at),
+        "lowest": values.clone().reduce(f64::min), "highest": values.reduce(f64::max),
+        "pointCount": points.len(), "gapCount": gap_count(series, range),
+        "truncated": detail && points.len() > POINTS_SHOWN,
+    });
     if detail {
-        let step = points.len().div_ceil(POINTS_SHOWN).max(1);
-        let shown: Vec<Value> = points.into_iter().step_by(step).collect();
-        series["points"] = Value::Array(shown);
+        let count = points.len().min(POINTS_SHOWN);
+        let shown: Vec<_> = (0..count)
+            .map(|index| &points[index * (points.len() - 1) / (count.saturating_sub(1).max(1))])
+            .collect();
+        item["points"] = json!(shown);
     }
-    series
-}
-
-impl RangeInput {
-    const fn k1(self) -> device_metrics::MetricRange {
-        match self {
-            Self::Hour => device_metrics::MetricRange::HOUR,
-            Self::Day => device_metrics::MetricRange::DAY,
-            Self::Week => device_metrics::MetricRange::WEEK,
-        }
-    }
+    item
 }
 
 #[cfg(test)]
@@ -120,20 +108,34 @@ mod tests {
 
     #[test]
     fn mcp_009_a_series_is_short_unless_detail_asks_for_points() {
-        let points: Vec<Value> = (0..200).map(|index| json!({ "value": index })).collect();
-        let series = json!({ "kind": "CPU_PERCENT", "points": points });
-        let brief = summary(series.clone(), false);
+        let points: Vec<Value> = (0_i32..168)
+            .map(|index| {
+                let at = chrono::DateTime::UNIX_EPOCH + chrono::TimeDelta::hours(i64::from(index));
+                json!({ "at": at, "value": f64::from(index), "min": null, "max": null })
+            })
+            .collect();
+        let series: Series = serde_json::from_value(json!({
+            "kind": "CPU_PERCENT", "label": "", "gpuIndex": null, "points": points,
+        }))
+        .unwrap();
+        let brief = summary(&series, Range::Week, false);
         assert_eq!(
             (
                 brief["last"].clone(),
                 brief["lowest"].clone(),
-                brief["highest"].clone()
+                brief["highest"].clone(),
             ),
-            (json!(199.0), json!(0.0), json!(199.0))
+            (json!(167.0), json!(0.0), json!(167.0))
         );
         assert!(brief.get("points").is_none());
-        let full = summary(series, true);
-        let shown = full["points"].as_array().map_or(0, Vec::len);
-        assert!(shown <= POINTS_SHOWN && shown > 30, "{shown}");
+        let detailed = summary(&series, Range::Week, true);
+        assert_eq!(detailed["truncated"], true);
+        assert_eq!(detailed["unit"], "%");
+        assert_eq!(detailed["gapCount"], 0);
+        let shown = detailed["points"].as_array().unwrap();
+        assert_eq!(shown.len(), POINTS_SHOWN);
+        assert_eq!(shown.first(), points.first());
+        assert_eq!(shown.last(), points.last());
+        assert_eq!(detailed["lastAt"], points[167]["at"]);
     }
 }

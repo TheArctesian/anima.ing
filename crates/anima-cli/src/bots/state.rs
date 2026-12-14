@@ -152,7 +152,13 @@ impl ConfirmArgs {
         let hub = invocation.hub()?;
         let bot = full(&hub, &self.bot).await?;
         let place = bot.place.device_id.as_deref().map_or_else(
-            || "the hub".to_owned(),
+            || {
+                if bot.place.any_device {
+                    "any device that can take a run (the hub or a node)".to_owned()
+                } else {
+                    "the hub".to_owned()
+                }
+            },
             |device| {
                 format!(
                     "node {device}, folder {}",

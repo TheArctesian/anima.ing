@@ -63,12 +63,14 @@ const compose = Bun.YAML.parse(readFileSync(join(ROOT, "deploy", "compose.yaml")
 /** The broker's folder, read-only, so a socket restart is seen (VP-7, BD-10). */
 const BROKER_FOLDER = { type: "bind", source: "/run/anima-broker", target: "/run/anima-broker", read_only: true };
 const UPDATER_FOLDER = { type: "bind", source: "./secrets/updater", target: "/run/secrets/updater", read_only: true, bind: { selinux: "z" } };
+const ROUTES_SECRETS = { type: "bind", source: "./secrets/routes", target: "/run/secrets/routes", read_only: true, bind: { selinux: "z" } };
 
 describe("hub configuration", () => {
   test("every ANIMA_* variable the hub receives is read by config.rs or listed in the conventions.md environment table", () => {
-    // config.rs and the files of its domains, such as config/routes.rs.
+    // config.rs and the files of its domains, such as config/routes.rs and config/routes/certificates.rs.
     const folder = join(ROOT, "crates", "hub", "src", "config");
-    const parts = readdirSync(folder).filter((file) => file.endsWith(".rs")).map((file) => readFileSync(join(folder, file), "utf8"));
+    const files = readdirSync(folder, { recursive: true, encoding: "utf8" });
+    const parts = files.filter((file) => file.endsWith(".rs")).map((file) => readFileSync(join(folder, file), "utf8"));
     const source = [readFileSync(CONFIG_PATH, "utf8"), ...parts].join("\n");
     const conventions = readFileSync(join(ROOT, "contracts", "conventions.md"), "utf8");
     // Phase 2 variables (K7) are frozen in phase-2-contracts.md until conventions.md absorbs them.
@@ -144,7 +146,7 @@ describe("hub deny list, notify network and mounts", () => {
     const hub = compose.services["hub"] as Container & { tmpfs?: string[] };
     expect(hub.read_only).toBe(true);
     // R-747 adds the named volume of the socket folder; K12 (TH214) adds the one of the runner.
-    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, BROKER_FOLDER, "routes_socket:/run/anima-routes", "runner_socket:/run/anima-runner"]);
+    expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, ROUTES_SECRETS, BROKER_FOLDER, "routes_socket:/run/anima-routes", "runner_socket:/run/anima-runner"]);
     expect(hub.tmpfs).toEqual(["/tmp"]);
   });
 

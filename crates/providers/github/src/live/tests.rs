@@ -2,6 +2,7 @@ use source_exchange::{Body, Request, Response};
 
 mod activity;
 mod checks;
+mod compare;
 mod contents_directory;
 mod contents_file;
 mod history;

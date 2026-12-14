@@ -27,11 +27,12 @@ beforeEach(() => {
 });
 
 describe('Manage applications of this computer (task H32)', () => {
-  it('shows the switch only for this computer on Linux', async () => {
-    const here = made(LINUX);
-    await here.check();
-    expect(here.state).toBe('off');
-    for (const other of [made({ ...LINUX, os: 'MACOS' }), made(LINUX, {}, '100.64.0.10'), made(null)]) {
+  it('shows the switch only for this computer on Linux or a Mac', async () => {
+    for (const here of [made(LINUX), made({ ...LINUX, os: 'MACOS' })]) {
+      await here.check();
+      expect(here.state).toBe('off');
+    }
+    for (const other of [made({ ...LINUX, os: 'WINDOWS' }), made(LINUX, {}, '100.64.0.10'), made(null)]) {
       await other.check();
       expect(other.state).toBeNull();
     }
@@ -75,14 +76,32 @@ describe('Manage applications of this computer (task H32)', () => {
     tauri.invoke.mockResolvedValueOnce('/home/ada/.local/bin');
     expect(await readManageApplications()).toBeNull();
     tauri.invoke.mockResolvedValueOnce('already-on');
-    expect(await turnManageApplications(true)).toEqual({ ok: true, on: true });
+    expect(await turnManageApplications(true, 'LINUX')).toEqual({ ok: true, on: true });
     tauri.invoke.mockResolvedValueOnce('docker-right');
-    const refused = await turnManageApplications(true);
+    const refused = await turnManageApplications(true, 'LINUX');
     expect(refused.ok).toBe(false);
     expect(!refused.ok && refused.message).toContain('group docker');
     tauri.invoke.mockResolvedValueOnce('something new');
-    const unknown = await turnManageApplications(false);
+    const unknown = await turnManageApplications(false, 'LINUX');
     expect(!unknown.ok && unknown.message).toContain('`anima-daemon applications on` or `off`');
     expect(tauri.invoke).toHaveBeenLastCalledWith('daemon_applications_turn', { on: false });
+  });
+});
+
+describe('Manage applications of a Mac (task H32, R-799)', () => {
+  it('gives a Mac the steps of Docker Desktop (R-799)', async () => {
+    const { refusal } = await import('./applications');
+    expect(refusal('no-engine', 'MACOS')).toContain('Docker Desktop');
+    expect(refusal('no-engine', 'LINUX')).toContain('Docker Engine');
+    expect(refusal('declined', 'MACOS')).toBe(refusal('declined', 'LINUX'));
+    expect(refusal('something new', 'MACOS')).toContain('`anima-daemon applications on` or `off`');
+  });
+
+  it('asks the shell with the system of the device', async () => {
+    const turn = vi.fn<ApplicationsCalls['turn']>().mockResolvedValue({ ok: true, on: true });
+    const here = made({ ...LINUX, os: 'MACOS' }, { turn });
+    await here.check();
+    await here.turn(true);
+    expect(turn).toHaveBeenCalledWith(true, 'MACOS');
   });
 });

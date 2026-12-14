@@ -13,6 +13,7 @@ const VNC_PASSWORD: u8 = 2;
 const APPLE: u8 = 30;
 /// The newest standard version; macOS announces 003.889 and accepts this answer.
 const VERSION: &[u8; 12] = b"RFB 003.008\n";
+const APPLE_VERSION: &[u8; 12] = b"RFB 003.889\n";
 const LONGEST_REASON: u32 = 4096;
 const LONGEST_NAME: u32 = 1 << 16;
 
@@ -39,15 +40,14 @@ pub enum SignInError {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Method {
+enum Method {
     None,
     VncPassword,
     Apple,
 }
 
 impl Method {
-    #[must_use]
-    pub const fn needs(self) -> &'static [Credential] {
+    const fn needs(self) -> &'static [Credential] {
         match self {
             Self::None => &[],
             Self::VncPassword => &[Credential::Password],
@@ -65,11 +65,14 @@ impl Method {
 }
 
 #[derive(Clone, Debug)]
-pub struct Offered(Vec<u8>);
+pub struct Offered {
+    types: Vec<u8>,
+    apple_server: bool,
+}
 
 impl Offered {
     pub(crate) fn supports_vencrypt(&self) -> bool {
-        self.0.contains(&19)
+        self.types.contains(&19)
     }
 
     /// The method to use for what the hub has. An account's password never goes by the weaker VNC
@@ -78,8 +81,8 @@ impl Offered {
     /// # Errors
     /// [`SignInError::UserNameNotUsed`] when only the user name stops a method the device offers
     /// (LVS-008); else [`SignInError::NoMethod`] when the device offers no method that may be used.
-    pub fn method(&self, has_username: bool, has_password: bool) -> Result<Method, SignInError> {
-        let has = |method: Method| self.0.contains(&method.number());
+    pub fn choose(&self, has_username: bool, has_password: bool) -> Result<SignIn, SignInError> {
+        let has = |method: Method| self.types.contains(&method.number());
         let order: &[Method] = match (has_username, has_password) {
             (true, _) => &[Method::Apple],
             (false, true) => &[Method::VncPassword, Method::Apple],
@@ -89,13 +92,58 @@ impl Offered {
             .iter()
             .copied()
             .find(|method| has(*method))
+            .map(|method| SignIn {
+                method,
+                apple_server: self.apple_server,
+            })
             .ok_or_else(|| {
-                if has_username && self.method(false, has_password).is_ok() {
+                if has_username && self.choose(false, has_password).is_ok() {
                     SignInError::UserNameNotUsed
                 } else {
                     SignInError::NoMethod
                 }
             })
+    }
+}
+
+/// The chosen sign-in and the server capability announced before authentication.
+#[derive(Clone, Copy, Debug)]
+pub struct SignIn {
+    method: Method,
+    apple_server: bool,
+}
+
+impl SignIn {
+    #[must_use]
+    pub const fn needs(self) -> &'static [Credential] {
+        self.method.needs()
+    }
+
+    /// Signs in and completes the init exchange; returns the device's screen size.
+    ///
+    /// # Errors
+    /// [`SignInError`]; `Refused` when the device does not accept the account.
+    pub async fn sign_in<S>(
+        self,
+        device: &mut S,
+        account: Account<'_>,
+        random: &mut (dyn FnMut(&mut [u8]) + Send),
+    ) -> Result<(usize, usize), SignInError>
+    where
+        S: AsyncRead + AsyncWrite + Unpin,
+    {
+        device.write_u8(self.method.number()).await?;
+        match self.method {
+            Method::None => {}
+            Method::VncPassword => {
+                let mut challenge = [0; 16];
+                device.read_exact(&mut challenge).await?;
+                let answer = auth::vnc_password_answer(challenge, account.password);
+                device.write_all(&answer).await?;
+            }
+            Method::Apple => apple(device, account, random).await?,
+        }
+        finish(device, self.apple_server).await
     }
 }
 
@@ -131,37 +179,16 @@ where
     }
     let mut types = vec![0; usize::from(count)];
     device.read_exact(&mut types).await?;
-    Ok(Offered(types))
+    Ok(Offered {
+        types,
+        apple_server: &banner == APPLE_VERSION,
+    })
 }
 
-/// Signs in with `method` and completes the init exchange; returns the device's screen size.
-///
-/// # Errors
-/// [`SignInError`]; `Refused` when the device does not accept the account.
-pub async fn sign_in<S>(
+pub(super) async fn finish<S>(
     device: &mut S,
-    method: Method,
-    account: Account<'_>,
-    random: &mut (dyn FnMut(&mut [u8]) + Send),
+    apple_server: bool,
 ) -> Result<(usize, usize), SignInError>
-where
-    S: AsyncRead + AsyncWrite + Unpin,
-{
-    device.write_u8(method.number()).await?;
-    match method {
-        Method::None => {}
-        Method::VncPassword => {
-            let mut challenge = [0; 16];
-            device.read_exact(&mut challenge).await?;
-            let answer = auth::vnc_password_answer(challenge, account.password);
-            device.write_all(&answer).await?;
-        }
-        Method::Apple => apple(device, account, random).await?,
-    }
-    finish(device, method == Method::Apple).await
-}
-
-pub(super) async fn finish<S>(device: &mut S, apple: bool) -> Result<(usize, usize), SignInError>
 where
     S: AsyncRead + AsyncWrite + Unpin,
 {
@@ -181,7 +208,7 @@ where
         return Err(SignInError::BadNumbers);
     }
     device.write_all(&requests::pixel_format()).await?;
-    device.write_all(&requests::encodings(apple)).await?;
+    device.write_all(&requests::encodings(apple_server)).await?;
     Ok(size)
 }
 

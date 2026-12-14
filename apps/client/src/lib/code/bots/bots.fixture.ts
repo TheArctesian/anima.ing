@@ -12,10 +12,10 @@ export function aBot(change: Partial<Bot> = {}): Bot {
     state: 'ACTIVE', reason: null, reasonUntil: null, nextAt: '2026-12-08T09:00:00Z', upcoming: ['2026-12-08T09:00:00Z', '2026-12-09T09:00:00Z'],
     activeRun: null, activeWorkers: 0, skippedWhilePaused: 0, hubLoadWarning: false, revision: 3,
     createdAt: '2026-12-01T08:00:00Z', changedAt: '2026-12-01T08:00:00Z',
-    place: { deviceId: 'dev-1', folder: '/w/anima' },
+    place: { anyDevice: false, deviceId: 'dev-1', folder: '/w/anima' },
     schedule: { time: '09:00', days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'], everyHours: null, timeZone: 'UTC' },
     askers: [{ account: '1001', login: 'octo' }],
-    terms: { confirmedAt: '2026-12-01T08:00:00Z', revision: 3, program: 'claude_code', place: { deviceId: 'dev-1', folder: '/w/anima' } },
+    terms: { confirmedAt: '2026-12-01T08:00:00Z', revision: 3, program: 'claude_code', place: { anyDevice: false, deviceId: 'dev-1', folder: '/w/anima' } },
     ...change,
   };
 }

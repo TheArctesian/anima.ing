@@ -72,7 +72,11 @@ fn prj_016_an_unchanged_pushed_at_makes_no_tree_request() {
     let second = run(&first.state, &replies);
 
     assert_eq!(tree_requests(&second), 0);
-    assert_eq!(second.requests.len(), 1, "only the listing");
+    assert_eq!(
+        second.requests.len(),
+        2,
+        "only the listing and the query of the social previews"
+    );
     assert_eq!(
         repositories_in(&second).len(),
         1,

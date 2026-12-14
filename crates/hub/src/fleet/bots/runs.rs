@@ -15,6 +15,7 @@
 //! (CQ-021). No prompt, sign-in, token or text of GitHub reaches a log line, an audit entry or an
 //! error (THR-280, LOG-007).
 
+mod anywhere;
 mod by_hand;
 mod choice;
 mod compose;
@@ -45,7 +46,7 @@ pub use self::compose::HUB_PROMPT_MOST;
 pub use self::forge::{Forge, Live, Posted, PushToken, Repository, Unreached, Wanted};
 use super::{
     Error,
-    model::{Bot, Place, Reason, TriggerOutcome},
+    model::{Bot, Place, Program, Reason, TriggerOutcome},
     runner::channel::Link,
     schedule::{Nodes, WAIT_MOST},
     store::{self, runs as stored},
@@ -58,6 +59,7 @@ use crate::{
         credentials::Vault,
         events::{Bus, Operator, Trail, TrailEntry},
     },
+    ids::DeviceId,
 };
 
 /// How often the hub looks for a trigger that can become a run.
@@ -152,43 +154,41 @@ impl Starter {
     }
 
     /// Starts the oldest waiting trigger of `bot` when it may start and its account is not
-    /// Limited. Returns whether a run started.
+    /// Limited; a bot on any device starts on the machine that the hub picks (THR-291). Returns
+    /// whether a run started.
     async fn start(&self, bot: &Bot, now: DateTime<Utc>) -> Result<bool, Error> {
-        if !choice::may_start(bot) || self.waits_for_limit(bot, now).await? {
+        if !choice::may_start(bot) {
             return Ok(false);
         }
-        match &bot.definition.place {
-            Place::Hub => hub::start(self, bot, now).await,
-            Place::Node { .. } => node::start(self, bot, now).await,
+        let node = match &bot.definition.place {
+            Place::AnyDevice => return anywhere::start(self, bot, now).await,
+            Place::Hub => None,
+            Place::Node { device, folder } => Some((*device, folder.as_str())),
+        };
+        if self
+            .waits_for_limit(bot, node.map(|(device, _)| device), now)
+            .await?
+        {
+            return Ok(false);
+        }
+        match node {
+            None => hub::start(self, bot, now).await,
+            Some(node) => node::start(self, bot, node, now).await,
         }
     }
 
-    /// Whether the account of the program of `bot` is Limited now (THR-276, OD-THR135 B): its
-    /// waiting triggers then say `LIMITED`, and `RUNNER_NOT_READY` again after the reset. The
-    /// account is the one of its node, or of the node that the copy of the hub came from. When the
-    /// facts cannot be read, the trigger waits for the next round.
-    async fn waits_for_limit(&self, bot: &Bot, now: DateTime<Utc>) -> Result<bool, Error> {
-        let program = bot.definition.program;
-        let device = match &bot.definition.place {
-            Place::Node { device, .. } => Some(*device),
-            Place::Hub => {
-                let mut tx = self.running.pool.begin().await?;
-                store::sign_ins::current(&mut tx, program)
-                    .await?
-                    .map(|(device, _)| device)
-            }
+    /// Whether the account of the program of `bot` on its node (`None`: the hub) is Limited now
+    /// (THR-276, OD-THR135 B): its waiting triggers then say `LIMITED`, and `RUNNER_NOT_READY`
+    /// again after the reset.
+    async fn waits_for_limit(
+        &self,
+        bot: &Bot,
+        node: Option<DeviceId>,
+        now: DateTime<Utc>,
+    ) -> Result<bool, Error> {
+        let Some(limited) = self.limited(bot.definition.program, node, now).await? else {
+            return Ok(true);
         };
-        let Some(device) = device else {
-            return Ok(false);
-        };
-        let windows = match self.running.nodes.windows(device, program).await {
-            Ok(windows) => windows,
-            Err(error) => {
-                tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
-                return Ok(true);
-            }
-        };
-        let limited = choice::limited(&windows, now).is_some();
         let change = if limited {
             (Reason::RunnerNotReady, Reason::Limited)
         } else {
@@ -198,16 +198,44 @@ impl Starter {
         Ok(limited)
     }
 
+    /// Whether the account of `program` on `node` is Limited at `now`. The account is the one of
+    /// the node, or, on the hub (`None`), of the node that the copy of the hub came from. `None`
+    /// when the facts cannot be read: the trigger waits for the next round.
+    async fn limited(
+        &self,
+        program: Program,
+        node: Option<DeviceId>,
+        now: DateTime<Utc>,
+    ) -> Result<Option<bool>, Error> {
+        let device = if node.is_some() {
+            node
+        } else {
+            let mut tx = self.running.pool.begin().await?;
+            store::sign_ins::current(&mut tx, program)
+                .await?
+                .map(|(device, _)| device)
+        };
+        let Some(device) = device else {
+            return Ok(Some(false));
+        };
+        match self.running.nodes.windows(device, program).await {
+            Ok(windows) => Ok(Some(choice::limited(&windows, now).is_some())),
+            Err(error) => {
+                tracing::warn!(job = "bot_runs", %error, "the limits of an account were not read");
+                Ok(None)
+            }
+        }
+    }
+
     /// Settles the run of `bot` when it ended: a run on the hub that no task follows (the hub
     /// restarted; the runner stops it at its next `ready`, K12 Section 4.4), or a launch on a node
-    /// whose receipt says that it ended. Returns whether the round released it.
+    /// whose receipt says that it ended. The machine is the one of the run, which for a bot on any
+    /// device is the one that the hub picked. Returns whether the round released it.
     async fn settle(&self, bot: &Bot, run: Uuid) -> Result<bool, Error> {
-        match &bot.definition.place {
-            Place::Hub if !self.follows(run) => {
-                stored::release(&self.running.pool, bot.id, run).await
-            }
-            Place::Hub => Ok(false),
-            Place::Node { .. } => node::settle(self, bot, run).await,
+        match bot.active_device {
+            Some(device) => node::settle(self, bot, run, device).await,
+            None if !self.follows(run) => stored::release(&self.running.pool, bot.id, run).await,
+            None => Ok(false),
         }
     }
 

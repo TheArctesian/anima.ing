@@ -86,7 +86,7 @@ pub(super) async fn from_repository(
     if input.follow != Follow::Pinned && branch.is_none() {
         return Err(bad("follow", "Following needs a branch, not a commit."));
     }
-    let text = reading::file_at(&forge::live(ctx)?, &target, (&input.path, &at))
+    let fetched = reading::file_at(&forge::live(ctx)?, &target, (&input.path, &at))
         .await
         .map_err(unread)?;
     let parts = parts(ctx)?;
@@ -98,7 +98,9 @@ pub(super) async fn from_repository(
         path: input.path,
         branch,
         follow: input.follow,
-        variables: compose_rules::referenced(&text).into_iter().collect(),
+        variables: compose_rules::referenced(&fetched.text)
+            .into_iter()
+            .collect(),
         commit: at,
         pending: None,
         held: None,
@@ -114,10 +116,10 @@ pub(super) async fn from_repository(
         updated_at: parts.clock.now(),
     };
     let files = ApplicationFiles {
-        compose: Secret::from(text),
+        compose: Secret::from(fetched.text),
         environment,
     };
-    queued(ctx, (parts, asker), &source, files).await
+    queued(ctx, (parts, asker), &source, (files, fetched.exact_path)).await
 }
 
 /// Queues the apply, then records its source with one audit entry.
@@ -125,7 +127,7 @@ async fn queued(
     ctx: &Context<'_>,
     (parts, asker): (Parts<'_>, jobs::Asker),
     source: &Source,
-    files: ApplicationFiles,
+    (files, exact_path): (ApplicationFiles, bool),
 ) -> Result<ApplicationApplyRequest> {
     if let Some(known) = store::one(parts.db, source.application)
         .await
@@ -146,10 +148,15 @@ async fn queued(
         bus: parts.bus,
     };
     let target = (source.application, source.device, source.pull, source.keep);
-    let job =
-        jobs::enqueue_application_apply((queue, parts.vault), target, files, (asker.clone(), now))
-            .await
-            .map_err(|error| failed(Error::Queue(error)))?;
+    let provenance = applying::provenance(source, &source.commit, exact_path);
+    let job = jobs::enqueue_repository_apply(
+        (queue, parts.vault),
+        target,
+        (files, provenance),
+        (Some(asker.clone()), now),
+    )
+    .await
+    .map_err(|error| failed(Error::Queue(error)))?;
     let mut tx = begin(ctx).await?;
     if !store::put(&mut tx, source, now).await.map_err(internal)? {
         return Err(coded(

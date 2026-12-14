@@ -111,6 +111,8 @@ pub fn result(
         model: None,
         health: None,
         removed: None,
+        data_not_restored: None,
+        admission: None,
     };
     (state, result)
 }

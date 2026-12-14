@@ -90,6 +90,8 @@ fn succeeded() -> daemon_core::wire::WorkResult {
         seconds: 10,
         health: None,
         removed: None,
+        data_not_restored: None,
+        admission: None,
         cleanup: daemon_core::wire::Cleanup {
             isolation: "deleted".into(),
             checkout: "deleted".into(),

@@ -1,14 +1,22 @@
 //! A holder's report (K10 Section 7), and the end of leases that ran out and attempts too long.
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{Lease, Reported, StopOrder, WorkKind, WorkReport, WorkState, WorkType};
+use daemon_core::{
+    device_key::KeyId,
+    wire::{
+        Lease, Reported, StopOrder, StopReason, WorkKind, WorkReport, WorkState, WorkType,
+        application_configuration::Projection,
+    },
+};
 use sqlx::PgConnection;
 
 use super::{
-    Error, Queue, Reporting, application_apply, ended,
+    Error, Queue, Reporting, application_apply, catalogue_overrides, ended,
     lifecycle::{self, Refusal},
     model::{Fault, Job, State},
-    placement, results, store, trail,
+    placement,
+    repository_source::SourceConfirmation,
+    results, store, trail,
 };
 use crate::{
     fleet::events::{Bus, ClientAddr},
@@ -29,18 +37,38 @@ pub async fn report(
     let outcome = report_in(
         &mut tx,
         queue.bus,
-        (device, report, artifact_retained),
+        (device, report, artifact_retained, ReportEvidence::default()),
         (client, now),
     )
     .await;
     ended(tx, outcome).await
 }
 
+/// Private H89 evidence verified against the original body and locked confirmed signer.
+pub(crate) struct ConfigurationReport<'a> {
+    pub confirmed_key: &'a KeyId,
+    pub projection: &'a Projection,
+    pub evidence_until: DateTime<Utc>,
+}
+
+/// Evidence from the signed transport, withdrawn before the generic report is recorded.
+#[derive(Default)]
+pub(crate) struct ReportEvidence<'a> {
+    pub digest: Option<&'a [u8; 32]>,
+    pub configuration: Option<ConfigurationReport<'a>>,
+    pub source_confirmation: Option<&'a mut SourceConfirmation>,
+}
+
 /// Records the report in the caller's transaction, which can also hold daemon authentication locks.
 pub(crate) async fn report_in(
     conn: &mut PgConnection,
     bus: &Bus,
-    (device, report, artifact_retained): (DeviceId, &WorkReport, bool),
+    (device, report, artifact_retained, evidence): (
+        DeviceId,
+        &WorkReport,
+        bool,
+        ReportEvidence<'_>,
+    ),
     (client, now): (ClientAddr, DateTime<Utc>),
 ) -> Result<Reporting, Error> {
     let work_off = store::machine_locked(conn, device)
@@ -57,10 +85,20 @@ pub(crate) async fn report_in(
     if work_off && !host {
         return Ok(Reporting::Off);
     }
-    if let Some(answer) = final_replay(&job, device, report) {
+    let is_override = job.asked.work_type.is_catalogue_override();
+    if is_override {
+        if evidence.digest.is_none() {
+            return Ok(Reporting::NotHolder);
+        }
+        if let Some(answer) =
+            catalogue_overrides::replay(conn, &job, device, (report, evidence.digest)).await?
+        {
+            return Ok(Reporting::Reported(answer));
+        }
+    } else if let Some(answer) = final_replay(&job, device, report) {
         return Ok(Reporting::Reported(answer));
     }
-    let mut next = match lifecycle::reported(&job, device, report, now) {
+    let next = match lifecycle::reported(&job, device, report, now) {
         Ok(next) => next,
         Err(Refusal::NotHolder) => return Ok(Reporting::NotHolder),
         Err(Refusal::Malformed) => return Ok(Reporting::Malformed),
@@ -71,23 +109,68 @@ pub(crate) async fn report_in(
     {
         return Ok(Reporting::Malformed);
     }
+    save_report(
+        conn,
+        bus,
+        (device, &job, next, report, evidence),
+        (client, now),
+    )
+    .await
+}
+
+async fn save_report(
+    conn: &mut PgConnection,
+    bus: &Bus,
+    (device, job, mut next, report, evidence): (
+        DeviceId,
+        &Job,
+        Job,
+        &WorkReport,
+        ReportEvidence<'_>,
+    ),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<Reporting, Error> {
     if let Some(part) = &report.log
-        && lifecycle::log_fits(&job, part.from, part.text.len())
+        && lifecycle::log_fits(job, part.from, part.text.len())
     {
         store::append_log(conn, job.id, part.from, &trail::clean_log(&part.text)).await?;
         next.log_end = job.log_end + part.text.len() as u64;
     }
+    if job.asked.work_type == WorkType::CatalogueOverrideApply
+        && !next.state.is_final()
+        && next.stop.is_none()
+        && !catalogue_overrides::still_authorized(conn, job, now).await?
+    {
+        next.stop = Some(StopReason::Superseded);
+    }
+    if job.asked.work_type.is_catalogue_override()
+        && let Some(digest) = evidence.digest
+        && !catalogue_overrides::record(conn, (device, job), (&mut next, report, digest), now)
+            .await?
+    {
+        return Ok(Reporting::Malformed);
+    }
     store::save(conn, &next).await?;
-    if next.state == State::Done && job.asked.work_type == WorkType::ApplicationApply {
+    if next.state == State::Done
+        && matches!(
+            job.asked.work_type,
+            WorkType::ApplicationApply | WorkType::CatalogueOverrideApply
+        )
+    {
         application_apply::watch::add(conn, &next, now).await?;
     }
-    if report.state == WorkState::Refused {
-        if counts_toward_cooldown(job.asked.kind) {
-            fault(conn, bus, (device, Fault::Refused), now).await?;
-        }
-        trail::attempt_ended(conn, &next, (device, "refused"), (client, now)).await?;
-    } else if next.state.is_final() {
-        trail::attempt_ended(conn, &next, (device, next.state.as_str()), (client, now)).await?;
+    if next.state == State::Done
+        && let Some(configuration) = evidence.configuration
+    {
+        store::configuration::settle(conn, &next, (device, configuration), now).await?;
+    }
+    record_end(conn, bus, (device, job, &next, report.state), (client, now)).await?;
+    if next.state == State::Done
+        && job.stop.is_none()
+        && job.asked.work_type == WorkType::ApplicationApply
+        && let Some(proof) = evidence.source_confirmation
+    {
+        proof.accept(&next);
     }
     Ok(Reporting::Reported(Reported {
         lease: Lease {
@@ -96,6 +179,23 @@ pub(crate) async fn report_in(
         stop: next.stop.map(|reason| StopOrder { reason }),
         log_end: Some(next.log_end),
     }))
+}
+
+async fn record_end(
+    conn: &mut PgConnection,
+    bus: &Bus,
+    (device, job, next, reported): (DeviceId, &Job, &Job, WorkState),
+    (client, now): (ClientAddr, DateTime<Utc>),
+) -> Result<(), Error> {
+    if reported == WorkState::Refused {
+        if counts_toward_cooldown(job.asked.kind) {
+            fault(conn, bus, (device, Fault::Refused), now).await?;
+        }
+        trail::attempt_ended(conn, next, (device, "refused"), (client, now)).await?;
+    } else if next.state.is_final() {
+        trail::attempt_ended(conn, next, (device, next.state.as_str()), (client, now)).await?;
+    }
+    Ok(())
 }
 
 fn counts_toward_cooldown(kind: WorkKind) -> bool {
@@ -122,12 +222,18 @@ fn final_replay(job: &Job, device: DeviceId, report: &WorkReport) -> Option<Repo
     }
     let sent = report.result.as_ref()?;
     let accepted = if host {
-        results::host(sent, report.state, job.asked.work_type)?
+        results::for_host_job(sent, report.state, job)?
     } else {
         results::checked(sent, job.asked.kind)?
     };
-    if job.result.as_ref() != Some(&accepted) {
-        return None;
+    let stored = job.result.as_ref()?;
+    if stored != &accepted {
+        // Older Hubs accepted a volume count even when the removal kept its data.
+        let mut stored = stored.clone();
+        results::mask_unrequested_removal_volumes(job, &mut stored);
+        if stored != accepted {
+            return None;
+        }
     }
     Some(Reported {
         lease: Lease {

@@ -69,6 +69,7 @@ impl Delivery {
             return Err(EnrolledError::Enrollment);
         }
         let own_socket = home.link_socket();
+        crate::device_key::KeyStore::sign_for(home, config.device);
         Ok(Self {
             hub: HubClient::reaching(config.hub.reach(), &own_socket, TIMEOUT)?,
             commands: HubClient::reaching(config.hub.reach(), &own_socket, COMMAND_TIMEOUT)?,

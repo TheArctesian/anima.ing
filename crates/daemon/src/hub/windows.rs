@@ -5,6 +5,7 @@ use super::{
     body::Body,
 };
 use bytes::Bytes;
+use daemon_core::device_key::HEADER;
 use http_body_util::{BodyExt, Full};
 use hyper::{
     Request,
@@ -31,7 +32,7 @@ impl Local {
 
     pub(super) async fn post<T>(
         &self,
-        call: Call<'_>,
+        call: (Call<'_>, Option<String>),
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
         match tokio::time::timeout(self.limit, self.exchange(call, read_ok)).await {
@@ -42,7 +43,7 @@ impl Local {
 
     async fn exchange<T>(
         &self,
-        call: Call<'_>,
+        (call, signature): (Call<'_>, Option<String>),
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T> {
         let uri: hyper::Uri = Uri::new(&self.socket, &format!("/{}", call.route)).into();
@@ -53,12 +54,16 @@ impl Local {
         if let Some(token) = call.bearer {
             request = request.header(AUTHORIZATION, format!("Bearer {}", token.expose()));
         }
+        if let Some(signature) = signature {
+            request = request.header(HEADER, signature);
+        }
         let Ok(request) = request.body(Full::new(Bytes::from_owner(call.body))) else {
             return Answer::Failed(Cause::Unreadable);
         };
         let Ok(response) = self.client.request(request).await else {
             return Answer::Failed(Cause::Network);
         };
+        super::observe_date(response.headers());
         let status = response.status().as_u16();
         let mut incoming = response.into_body();
         let mut bytes = Body::bounded(call.response_limit + 1);

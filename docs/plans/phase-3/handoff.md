@@ -1,5 +1,12 @@
 # Programme handoff — 2026-11-12
 
+> **Historical record (marked 2026-12-10).** This file is the state of 2026-11-12 to 2026-11-16. It is
+> not the current state and it gives no instruction. Do not take a task from it. The rules of a
+> session are in [AGENTS.md](../../../AGENTS.md): work starts from `origin/dev`, and work goes into
+> `dev`, never directly into `main` (R-198). The current state is in [work-plan.md](../../work-plan.md),
+> [priorities.md](../../plan/priorities.md) and the task tables. R5 is done, and the release workflow
+> publishes the releases: [releases.md](../../procedures/releases.md) holds the release record.
+
 The programme orchestrator stopped at the operator's usage limit. This file is the state at the stop.
 Read it first, then the rulings listed in section 5 and R-093 to R-111, CR-17 to CR-21 in `programme.md`.
 
@@ -224,22 +231,9 @@ table first.
   merge again. If the merge changes code, run the gates again. If it changes only `docs/`, the
   results stay valid.
 
-### 8.4 Prompt for the next session
+### 8.4 Prompt for the next session (retired)
 
-Paste this to start the next session:
-
-```text
-Continue the release correction of Anima. Read AGENTS.md, then Section 8 of
-docs/plans/phase-3/handoff.md, then "The builder today" and "Tasks" in
-docs/plans/projects-and-builds-plan.md.
-
-Do task R5 (D2, OD-W19): one name for the macOS application, Anima.ing.app. Change the
-design specification Section 3.11, local_hub/carried.rs and the builder (artifact.rs and its tests).
-The release file names stay Anima_* (UPD-010).
-
-Work in a new worktree from origin/main. Set CARGO_BUILD_BUILD_DIR=$PWD/target for cargo.
-Change the state of R5 in the task table in the same commit. Cite the requirement IDs.
-Run `BASE_REF=origin/main bun run gates`, then merge and push to main as a fast-forward.
-Do not do R6 (T9 of s4-local-hub-tasks.md owns it) or R7 (the operator does it).
-Never read .env*, secrets or key files. No VPS, R2 or Cloudflare change.
-```
+This section held a prompt for the session after 2026-11-16. It is retired on 2026-12-10 and its
+text is removed: it told a session to work from `origin/main` and to push to `main`, which R-198
+does not permit, and its task R5 is done. Git history keeps the old text. Start a session with
+"Start of a session" in [AGENTS.md](../../../AGENTS.md).

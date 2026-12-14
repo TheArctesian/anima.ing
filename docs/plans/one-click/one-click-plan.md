@@ -9,10 +9,10 @@ evidence: Its status: the operator accepted the direction and the spikes on 2026
 | Item | Value |
 | --- | --- |
 | Document | One-click install plan: Tailcat link, hub in the application, native remote display, stay awake, many hubs, shares and teams |
-| Version | 0.8 (the change of LNK-007 for R-670 is approved, R-672; before: 0.7, a proposed change of LNK-007 and of Section 1.3 for R-670, and the name of the default relay map; before: 0.6, with the new text of LNK-007 for the relay of a hosted hub, approved by R-667; before: 0.5, with the operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2; OD-LNK2 to OD-LNK8 decided on 2026-12-02) |
-| Date | 2026-12-03 |
+| Version | 0.9 (2026-12-10: the spike reports are done, OI-1 and OI-4 are closed, and the AWK requirements are in the design specification; before: 0.8, the change of LNK-007 for R-670 is approved, R-672; before: 0.7, a proposed change of LNK-007 and of Section 1.3 for R-670, and the name of the default relay map; before: 0.6, with the new text of LNK-007 for the relay of a hosted hub, approved by R-667; before: 0.5, with the operator rulings of 2026-11-14 folded in, Section 9; proposed requirements of the sweeps of 2026-11-28, Sections 4.1.1 and 4.1.2; OD-LNK2 to OD-LNK8 decided on 2026-12-02) |
+| Date | 2026-12-10 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
-| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The work items wait for the spike reports. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault). They are not approved. Version 0.4 also adds LNK-029 and OD-LNK8 (Section 4.1.2) from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved. Version 0.5 (2026-12-02) records the decisions of OD-LNK2 (R-587), OD-LNK3 (R-648), OD-LNK4 (R-584), OD-LNK5 (R-586), OD-LNK6 (R-588), OD-LNK7 (R-585) and OD-LNK8 (R-629): LNK-010 to LNK-029 are approved as changed, and they are not built. |
+| Status | The header of this document holds the state (PLN-020). History: Direction and spikes accepted by the operator, 2026-11-14 (Section 9). The spike reports are done ([spike-link.md](spike-link.md), [spike-display.md](spike-display.md), [spike-database.md](spike-database.md)), and the task breakdowns of this folder hold the work. Version 0.4 (2026-11-28) adds LNK-010 to LNK-028 and the open decisions OD-LNK1 to OD-LNK7 (Section 4.1.1), from the mesh VPN sweep of 2026-11-28 (the note "Ideas from Mesh VPN" of the business vault). They are not approved. Version 0.4 also adds LNK-029 and OD-LNK8 (Section 4.1.2) from the remote access sweep of 2026-11-28 (the note "Ideas from Remote Access" of the business vault); they are not approved. Version 0.5 (2026-12-02) records the decisions of OD-LNK2 (R-587), OD-LNK3 (R-648), OD-LNK4 (R-584), OD-LNK5 (R-586), OD-LNK6 (R-588), OD-LNK7 (R-585) and OD-LNK8 (R-629): LNK-010 to LNK-029 are approved as changed, and they are not built. |
 | Base | Branch `main` at `baa7eeeb`. All paths and requirement IDs in this plan are on that branch. |
 | Related | [design-spec.md](../../spec/design-spec.md) Sections 3, 4.1, 4.2, 7, 13; [vpn-plan.md](../vpn-plan.md); `docs/procedures/setup/vpn.md`; <https://github.com/tailscale/tailcat>; <https://github.com/No-Instructions/Relay> |
 
@@ -134,7 +134,7 @@ A small Go program, `anima-link`, is in the application bundle, the hub image an
 hub it listens and sends each stream to the hub on loopback. On a client it gives a local port
 that goes to the hub.
 
-Proposed requirements (prefix `LNK`, free on `main`):
+Proposed requirements (prefix `LNK`). Section 5 of [s1-link-tasks.md](s1-link-tasks.md) holds the text that S1 builds to, with the changes of the spike. LNK-001 to LNK-009 stay proposals until the spec delta (OI-2):
 
 - **LNK-001.** The hub must have one saved link key. The hub address must stay the same after a restart.
 - **LNK-002.** The hub must accept a link only from a device key in its list of permitted keys.
@@ -281,7 +281,7 @@ a LAN address, not a VPN name.
 The hub does no checks while its computer sleeps. The application gets a "Stay awake" control
 with two levels.
 
-Proposed requirements (prefix `AWK`, free on `main`):
+Requirements (prefix `AWK`). The design specification Section 3.13 holds AWK-001 to AWK-008 as approved and built; it wins over the text below:
 
 - **AWK-001:** The control must have three states: off, "Keep awake" and "Keep awake with the lid closed".
 - **AWK-002:** "Keep awake" must stop idle sleep of the computer. The display can sleep.
@@ -438,7 +438,7 @@ or a builder.
 
 | ID | Item | Owner |
 | --- | --- | --- |
-| OI-1 | The three spike reports (Section 5) | Spike sessions |
+| OI-1 | The three spike reports (Section 5). Done: [spike-link.md](spike-link.md), [spike-display.md](spike-display.md), [spike-database.md](spike-database.md) | Spike sessions |
 | OI-2 | The spec delta for a new phase (OR-2): Sections 4.1, 4.2 and 9, and the `LNK`, `AWK`, `MHB`, `SHR` and `MBR` requirements | After the spike reports |
 | OI-3 | Split custody for the hosted mode: the size is about one large work package. It is not planned in this document. | Operator, with the business session |
-| OI-4 | macOS: does "Keep awake with the lid closed" need administrator rights? (Section 4.8) | S8 task |
+| OI-4 | macOS: does "Keep awake with the lid closed" need administrator rights? (Section 4.8). Answered: yes, once ([s8-stay-awake-tasks.md](s8-stay-awake-tasks.md), facts F-2 and F-3) | S8 task |

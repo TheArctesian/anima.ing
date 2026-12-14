@@ -6,13 +6,15 @@
 //! events of GitHub that start a run ([`events`], TH191) and the times of the schedule
 //! ([`schedule`], TH190), and keeps them waiting until [`runs`] starts them (TH193). The copies of the
 //! sign-ins that the hub keeps are [`sign_ins`], and the runner of the hub that reads them is
-//! [`runner`] (TH204). Each change writes its audit entry in its own
+//! [`runner`] (TH204). The import of the bots of other apps and the Anima bot file are
+//! [`import`] (TH222). Each change writes its audit entry in its own
 //! transaction ([`trail`]). No error, no entry and no log holds the instructions (THR-280).
 
 pub mod askers;
 pub mod definition;
 pub mod events;
 pub mod graphql;
+pub mod import;
 pub mod model;
 pub mod runner;
 pub mod runs;
@@ -238,7 +240,7 @@ pub async fn stop(
     let Some(run) = bot.active_run else {
         return Ok((bot, None));
     };
-    if !matches!(bot.definition.place, Place::Hub) {
+    if bot.active_device.is_some() {
         return Err(Error::NodeRun);
     }
     match link.stop(run, anima_runner_channel::message::StopReason::BotStopped) {
@@ -289,11 +291,11 @@ pub async fn set_askers(
     Ok((reread(conn, id).await?, added, removed))
 }
 
-/// Whether a confirmation of the terms needs `hubLoad`: a bot on the hub, when the hub is small
-/// (THR-290, [`runner::load`]).
+/// Whether a confirmation of the terms needs `hubLoad`: a bot that may run on the hub (on the hub,
+/// or on any device, THR-291), when the hub is small (THR-290, [`runner::load`]).
 #[must_use]
 pub const fn hub_load_warning(bot: &Bot, small_hub: bool) -> bool {
-    small_hub && matches!(bot.definition.place, Place::Hub)
+    small_hub && bot.definition.place.may_use_hub()
 }
 
 /// Confirms the terms of a bot at `revision` (THR-273), by any write token (OD-THR141 B). A bot

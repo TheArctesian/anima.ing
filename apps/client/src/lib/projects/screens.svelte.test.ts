@@ -5,7 +5,7 @@ import { installAnimations, played } from '$lib/forms/animations.fixture';
 import { projectsApi, type ProjectsApi } from './api';
 import { forgeApi } from './forge/api';
 import { fakeForgeHub } from './forge/forge.fixture';
-import { FIXTURE_PROJECTS, fakeHub, type FakeHub } from './projects.fixture';
+import { FIXTURE_PROJECTS, fakeHub, repository, type FakeHub } from './projects.fixture';
 import ProjectScreen from './detail/ProjectScreen.svelte';
 import ProjectsScreen from './ProjectsScreen.svelte';
 import { ProjectsStore } from './store.svelte';
@@ -146,6 +146,22 @@ it('PRO-001: the detail page holds the name, the status and Open in GitHub in on
   const github = [...(header?.querySelectorAll('a') ?? [])].find((link) => link.textContent.trim() === 'Open in GitHub');
   expect(github?.getAttribute('href')).toBe('https://github.com/acme/acme-site');
   expect(text()).not.toContain('Builds');
+});
+
+it('PRO-071: the About panel gives the facts that the hub stores, and leaves out the ones it does not know', async () => {
+  const facts = { primaryLanguage: 'Rust', stars: 12, sizeKib: 3584, lastCommitAt: '2026-12-07T23:18:33Z', commitCount: 1234, createdAt: '2025-03-01T10:00:00Z' };
+  hub = fakeHub([{ id: 'p1', slug: 'acme-site', name: 'acme-site', repositories: [repository('r1', 'acme/acme-site', facts)], resources: [] }]);
+  store = new ProjectsStore(projectsApi(hub));
+  await openDetail('acme-site');
+  const about = document.querySelector('aside[aria-label="About this project"]')?.textContent ?? '';
+  for (const shown of ['Rust', '2026-12-07', '1,234', '12', '3.5 MiB', '2025-03-01']) expect(about).toContain(shown);
+
+  if (app !== undefined) await unmount(app);
+  hub = fakeHub([{ id: 'p1', slug: 'acme-site', name: 'acme-site', repositories: [repository('r1', 'acme/acme-site')], resources: [] }]);
+  store = new ProjectsStore(projectsApi(hub));
+  await openDetail('acme-site');
+  const unknown = document.querySelector('aside[aria-label="About this project"]')?.textContent ?? '';
+  for (const label of ['Language', 'Last commit', 'Commits', 'Stars', 'Size', 'Created']) expect(unknown).not.toContain(label);
 });
 
 it('PRO-001: an unknown slug says Project not found', async () => {

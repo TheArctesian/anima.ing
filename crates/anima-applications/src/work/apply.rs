@@ -16,7 +16,7 @@ use crate::{
     inventory::project_is_protected,
 };
 
-#[cfg(target_os = "linux")]
+#[cfg(unix)]
 pub(crate) use records::MAX_PULLED_BYTES;
 pub(crate) use version::plan_version;
 
@@ -87,6 +87,8 @@ pub struct Planned {
     /// The SHA-256 of the final form, for the log of the machine (Section 9).
     pub final_form_sha256: String,
     pub holds_volumes: bool,
+    /// The services of the file, whose containers the wait for health reads (HOST-033).
+    pub services: Vec<String>,
 }
 
 pub(crate) fn sha256(bytes: &[u8]) -> String {

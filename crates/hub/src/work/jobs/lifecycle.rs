@@ -2,7 +2,8 @@
 
 use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{
-    MAX_LOG_PART_BYTES, StopReason, WorkKind, WorkReport, WorkResult, WorkState, WorkType,
+    ADMISSION_REPORT_SECONDS, MAX_LOG_PART_BYTES, StopReason, WorkKind, WorkReport, WorkResult,
+    WorkState, WorkType,
 };
 
 use super::{
@@ -30,13 +31,23 @@ pub(super) enum Refusal {
     Malformed,
 }
 
+fn lease_end(kind: WorkType, now: DateTime<Utc>) -> DateTime<Utc> {
+    if kind == WorkType::ApplicationAdmission {
+        now + TimeDelta::seconds(
+            i64::try_from(ADMISSION_REPORT_SECONDS).expect("small K10 interval"),
+        )
+    } else {
+        lease::end(now)
+    }
+}
+
 pub(super) fn claimed(job: &Job, device: DeviceId, now: DateTime<Utc>) -> Job {
     Job {
         state: State::Claimed,
         attempt: job.attempt.saturating_add(1),
         holder: Some(device),
         last_device: Some(device),
-        lease_ends_at: Some(lease::end(now)),
+        lease_ends_at: Some(lease_end(job.asked.work_type, now)),
         claimed_at: Some(now),
         stop: None,
         changed_at: now,
@@ -67,7 +78,7 @@ pub(super) fn reported(
     let holds = job.holder == Some(device)
         && job.attempt == report.attempt
         && job.state.is_held()
-        && if host {
+        && if host && job.asked.work_type != WorkType::ApplicationAdmission {
             !overdue(job, now)
         } else {
             !lease::ended(job.lease_ends_at, now)
@@ -77,14 +88,18 @@ pub(super) fn reported(
     }
     if report.state.is_final() != report.result.is_some()
         || !progress_fits(job, report)
-        || (host && report.log.is_some())
+        || (host
+            && report
+                .log
+                .as_ref()
+                .is_some_and(|part| !apply_lines(job.asked.work_type, &part.text)))
     {
         return Err(Refusal::Malformed);
     }
     // Only codes of the fixed lists are kept: a result is never text of the machine.
     let result = match &report.result {
         Some(sent) if host => {
-            Some(results::host(sent, report.state, job.asked.work_type).ok_or(Refusal::Malformed)?)
+            Some(results::for_host_job(sent, report.state, job).ok_or(Refusal::Malformed)?)
         }
         Some(sent) => Some(results::checked(sent, job.asked.kind).ok_or(Refusal::Malformed)?),
         None => None,
@@ -103,7 +118,9 @@ pub(super) fn reported(
         next.result = result;
         next.ended_at = Some(now);
     } else {
-        next.lease_ends_at = Some(lease::end(now));
+        if job.asked.work_type != WorkType::ApplicationAdmission {
+            next.lease_ends_at = Some(lease::end(now));
+        }
         next.progress = report.progress.or(job.progress);
         if host && next.stop.is_none() && past_limit(job, now, 0) {
             next.stop = Some(StopReason::Expired);
@@ -255,4 +272,21 @@ pub(super) fn stop_asked(job: &Job, reason: StopReason, now: DateTime<Utc>) -> O
 
 pub(super) fn log_fits(job: &Job, from: u64, bytes: usize) -> bool {
     from == job.log_end && bytes <= MAX_LOG_PART_BYTES
+}
+
+/// The steps that an `application_apply` may name in its log (K10 Section 7, container types).
+const APPLY_STEPS: [&str; 4] = ["fetch_files", "stage", "pull_and_start", "check_health"];
+
+/// Whether a log part of a host item holds only the lines of an `application_apply`: a fixed
+/// step, or a line of the redacted Docker output of a failed apply (K10 Section 7,
+/// R-819). The hub cleans and redacts each line again when it stores it.
+pub(super) fn apply_lines(work_type: WorkType, text: &str) -> bool {
+    work_type == WorkType::ApplicationApply
+        && text.ends_with('\n')
+        && text.lines().all(|line| {
+            line.starts_with("application_apply output: ")
+                || line
+                    .strip_prefix("application_apply step=")
+                    .is_some_and(|step| APPLY_STEPS.contains(&step))
+        })
 }

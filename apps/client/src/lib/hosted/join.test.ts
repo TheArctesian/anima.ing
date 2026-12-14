@@ -95,7 +95,9 @@ describe('joinHostedHub (R-129, HMD-037, S3)', () => {
     ['no-answer', 'offline'],
     ['refused', 'refused'],
     ['bad-invite', 'refused'],
-  ] as const)('a link join refused with %s is %s, and nothing is kept', async (problem, expected) => {
+    ['folder', 'device'],
+    ['failed', 'device'],
+  ] as const)('M2-9: a link join that fails with %s is %s, and nothing is kept', async (problem, expected) => {
     const join = parts({ join: { ok: false, problem, message: 'x' } });
     expect(await joinHostedHub(access(), join)).toEqual({ ok: false, problem: expected });
     expect(join.claim).not.toHaveBeenCalled();
@@ -113,9 +115,9 @@ describe('joinHostedHub (R-129, HMD-037, S3)', () => {
     expect(join.saveAddress).not.toHaveBeenCalled();
   });
 
-  it('S3: a key store that refuses the token saves no address', async () => {
+  it('S3, M2-9: a key store that refuses the token saves no address, and the problem is this device, not the hub', async () => {
     const join = parts({ write: () => Promise.reject(new Error('denied')) });
-    expect(await joinHostedHub(access(), join)).toEqual({ ok: false, problem: 'refused' });
+    expect(await joinHostedHub(access(), join)).toEqual({ ok: false, problem: 'device' });
     expect(join.saveAddress).not.toHaveBeenCalled();
   });
 

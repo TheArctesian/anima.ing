@@ -1,0 +1,63 @@
+#!/bin/sh
+# Makes the base VM that run-jobs clones for each job of the workflow `gates` (task B8y,
+# R-805). Run it once on the Mac, and again after a change of the pins below or of
+# rust-toolchain.toml. The base VM is never started by run-jobs: each job gets a new clone.
+#
+# The base image is the Xcode image of Cirrus Labs for macOS Sequoia with Xcode 16.4, the Xcode
+# of `macos-15` on GitHub, pinned by its digest. prepare-vm adds what the job `macos` of
+# .github/workflows/gates.yml does not install itself: the runner of GitHub Actions (pinned by
+# version and SHA-256), rustup with the Rust version of rust-toolchain.toml, and PostgreSQL 17.
+# The job installs bun, Go and cargo-nextest itself, as on `macos-15`.
+set -eu
+
+IMAGE=${ANIMA_GATE_IMAGE:-ghcr.io/cirruslabs/macos-sequoia-xcode@sha256:d25b1ba480166790c90326c33f9add68c745f38bad443db0bf803ddb50931f72}
+BASE_VM=${ANIMA_GATE_BASE_VM:-anima-gate-base}
+RUNNER_VERSION=2.338.2
+RUNNER_SHA256=25a065af409ffa317ab4d5a3b614dd15fc9c40f2172bc1b35a1b1258e919a388
+# By default the VM gets all cores but two and three quarters of the memory of the Mac.
+CPUS=${ANIMA_GATE_CPUS:-$(($(sysctl -n hw.ncpu) - 2))}
+MEMORY_MB=${ANIMA_GATE_MEMORY_MB:-$(($(sysctl -n hw.memsize) / 1048576 * 3 / 4))}
+# Empty: keep the disk of the image. A number of GB: make the disk that large.
+DISK_GB=${ANIMA_GATE_DISK_GB:-}
+
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../.." && pwd)
+
+[ "$(uname -sm)" = "Darwin arm64" ] || { echo "build-image: needs a Mac with Apple silicon" >&2; exit 2; }
+command -v tart >/dev/null || { echo "build-image: tart is not on PATH (brew install openai/tools/tart)" >&2; exit 2; }
+if tart get "$BASE_VM" >/dev/null 2>&1; then
+  echo "build-image: $BASE_VM exists; run 'tart delete $BASE_VM' to make it again" >&2
+  exit 2
+fi
+toolchain=$(sed -n 's/^channel *= *"\(.*\)"$/\1/p' "$root/rust-toolchain.toml")
+
+tart clone "$IMAGE" "$BASE_VM"
+tart set "$BASE_VM" --cpu "$CPUS" --memory "$MEMORY_MB"
+grow=no
+if [ -n "$DISK_GB" ]; then
+  tart set "$BASE_VM" --disk-size "$DISK_GB"
+  grow=yes
+fi
+
+tart run --no-graphics "$BASE_VM" >/dev/null 2>&1 &
+pid=$!
+trap 'tart stop --timeout 60 "$BASE_VM" >/dev/null 2>&1 || true; wait "$pid" 2>/dev/null || true' EXIT
+waited=0
+until tart exec "$BASE_VM" /usr/bin/true >/dev/null 2>&1; do
+  kill -0 "$pid" 2>/dev/null || { echo "build-image: $BASE_VM stopped" >&2; exit 1; }
+  [ "$waited" -lt 300 ] || { echo "build-image: $BASE_VM did not answer in 300s" >&2; exit 1; }
+  sleep 5
+  waited=$((waited + 5))
+done
+
+# The script goes in as an argument, not on standard input, so that no command of it reads its rest.
+tart exec "$BASE_VM" /bin/sh -c "$(cat "$here/prepare-vm")" prepare-vm \
+  "$RUNNER_VERSION" "$RUNNER_SHA256" "$toolchain" "$grow"
+# A stop from the host can end the VM before macOS writes its last files to the disk: the
+# first base VM lost the PATH file of the runner that way. Flush the disk first; a shutdown
+# from inside does not end `tart run`, so the stop comes from the host.
+tart exec "$BASE_VM" /bin/sync
+tart stop --timeout 60 "$BASE_VM" >/dev/null 2>&1 || true
+wait "$pid" 2>/dev/null || true
+trap - EXIT
+echo "build-image: $BASE_VM is ready ($CPUS cores, $MEMORY_MB MB, Rust $toolchain, runner $RUNNER_VERSION)"

@@ -3,12 +3,15 @@ import { readManageApplications, turnManageApplications, type ApplicationsState,
 
 export interface ApplicationsCalls {
   readonly read: () => Promise<ApplicationsState | null>;
-  readonly turn: (on: boolean) => Promise<ApplicationsTurn>;
+  readonly turn: (on: boolean, os: string) => Promise<ApplicationsTurn>;
 }
 
 const SHELL_CALLS: ApplicationsCalls = { read: readManageApplications, turn: turnManageApplications };
 
-/** The switch of the device's Settings, shown only for this computer on Linux, where the applications program runs (task H32). */
+/** The systems where the applications program runs: Linux, and a Mac with Docker Desktop (task H32, R-799). */
+const SYSTEMS: ReadonlySet<string> = new Set(['LINUX', 'MACOS']);
+
+/** The switch of the device's Settings, shown only for this computer on a system where the applications program runs (task H32). */
 export class ManageApplications {
   /** `null` while it is not known, and for each other device. */
   state = $state<ApplicationsState | null>(null);
@@ -25,7 +28,7 @@ export class ManageApplications {
   ) {}
 
   async check(): Promise<void> {
-    if (this.shell === null || this.device.os !== 'LINUX') return;
+    if (this.shell === null || !SYSTEMS.has(this.device.os)) return;
     const epoch = this.epoch;
     const here = await this.shell.ownsHost(this.device.host);
     if (epoch !== this.epoch || !here) return;
@@ -39,7 +42,7 @@ export class ManageApplications {
     const epoch = this.epoch;
     this.busy = true;
     this.message = null;
-    const done = await this.calls.turn(on);
+    const done = await this.calls.turn(on, this.device.os);
     if (epoch !== this.epoch) return false;
     this.busy = false;
     if (!done.ok) {

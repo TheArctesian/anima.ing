@@ -192,3 +192,55 @@ async fn r_new_daemonneed_daemon_need_sets_and_clears_what_the_daemon_waits_for(
     assert_eq!(run.code, 0, "{run:?}");
     assert_eq!(run.json()["daemonNeed"], Value::Null);
 }
+
+#[tokio::test]
+async fn w7_daemon_key_confirm_needs_yes_and_sends_the_compared_key_identifier() {
+    let hub = FakeHub::start().await;
+    let key = "kT3w0b1Zq9mQ2nV8xY4cE7rH6uJ5sA1dF0gL3pO9iK2";
+    hub.answer(
+        "DaemonKeyConfirm",
+        data(
+            json!({ "confirmDeviceKey": { "id": DEVICE, "name": "nas", "deviceKeys": [
+            { "keyId": key, "kind": "FILE", "state": "CONFIRMED", "acceptedOnFirstUse": false,
+              "addedAt": "2026-12-05T09:00:00+00:00", "address": "100.64.0.7",
+              "confirmedAt": "2026-12-05T09:05:00+00:00", "lastSignedAt": null } ] } }),
+        ),
+    );
+    let run = signed_in()
+        .run(&[
+            "daemon",
+            "key",
+            "confirm",
+            DEVICE,
+            key,
+            "--hub",
+            &hub.origin,
+        ])
+        .await;
+    assert_eq!(run.code, 2, "{run:?}");
+    assert!(hub.seen().is_empty());
+
+    let run = signed_in()
+        .run(&[
+            "daemon",
+            "key",
+            "confirm",
+            DEVICE,
+            key,
+            "--yes",
+            "--hub",
+            &hub.origin,
+        ])
+        .await;
+    assert_eq!(run.code, 0, "{run:?}");
+    assert!(
+        run.stdout.contains(key) && run.stdout.contains("confirmed"),
+        "{}",
+        run.stdout
+    );
+    let sent = variables(&hub, "DaemonKeyConfirm");
+    assert_eq!(
+        (sent["deviceId"].clone(), sent["keyId"].clone()),
+        (json!(DEVICE), json!(key))
+    );
+}

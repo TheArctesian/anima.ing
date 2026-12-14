@@ -50,9 +50,9 @@ it('HOST-021: a row has no mark before the operator asked, and then the answer o
   expect(projectGroups(CONTAINERS).flatMap((group) => group.rows.map((row) => row.update))).toEqual([null, null, null, null]);
   const marks = Object.fromEntries(projectGroups(CONTAINERS, UPDATES).flatMap((group) => group.rows.map((row) => [row.name, row.update])));
   expect(marks).toEqual({
-    'tracks-app-1': { newer: true, words: 'Newer image' },
-    'tracks-worker-1': { newer: false, words: 'Up to date' },
-    recorder: { newer: false, words: 'Built here, or the tag moved' },
+    'tracks-app-1': { newer: true, state: 'NEWER_IMAGE', words: 'Newer image' },
+    'tracks-worker-1': { newer: false, state: 'UP_TO_DATE', words: 'Up to date' },
+    recorder: { newer: false, state: 'NOT_KNOWN', words: 'Built here, or the tag moved' },
     ollama: null,
   });
 });

@@ -16,6 +16,7 @@ mod choice;
 mod queue;
 mod send;
 mod set;
+pub mod tree;
 use crate::failure::Failure;
 use crate::invocation::Invocation;
 use crate::output::stream::{self, Reader};

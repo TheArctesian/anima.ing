@@ -40,19 +40,29 @@ impl Program {
     }
 }
 
-/// Where a run goes (THR-264): the hub, the default, or a node and a folder that it offered.
+/// Where a run goes (THR-264): the hub, the default, a node and a folder that it offered, or any
+/// device, where the hub picks the machine of each run (THR-291).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Place {
     Hub,
     Node { device: DeviceId, folder: String },
+    AnyDevice,
 }
 
 impl Place {
-    pub(super) fn parts(&self) -> (Option<DeviceId>, Option<&str>) {
+    /// The device, the folder and "any device", as their columns.
+    pub(super) fn parts(&self) -> (Option<DeviceId>, Option<&str>, bool) {
         match self {
-            Self::Hub => (None, None),
-            Self::Node { device, folder } => (Some(*device), Some(folder.as_str())),
+            Self::Hub => (None, None, false),
+            Self::Node { device, folder } => (Some(*device), Some(folder.as_str()), false),
+            Self::AnyDevice => (None, None, true),
         }
+    }
+
+    /// Whether a run may go to the runner of the hub: on the hub, and on any device (THR-290).
+    #[must_use]
+    pub const fn may_use_hub(&self) -> bool {
+        matches!(self, Self::Hub | Self::AnyDevice)
     }
 }
 
@@ -86,9 +96,10 @@ words!(
 );
 
 words!(
-    /// The events of GitHub that start a run (OD-THR129, R-765).
+    /// The events of GitHub that start a run (OD-THR129, R-765; THR-294).
     EventKind as "BotEventKind" {
         Mention = "mention", Label = "label", FailedWorkflowRun = "failed_workflow_run",
+        IssueOpened = "issue_opened", PullRequestOpened = "pull_request_opened",
     }
 );
 
@@ -96,19 +107,20 @@ words!(
     /// What started a trigger.
     TriggerKind as "BotTriggerKind" {
         Schedule = "schedule", Mention = "mention", Label = "label",
-        FailedWorkflowRun = "failed_workflow_run", Manual = "manual",
+        FailedWorkflowRun = "failed_workflow_run", IssueOpened = "issue_opened",
+        PullRequestOpened = "pull_request_opened", Manual = "manual",
     }
 );
 
 impl TriggerKind {
     /// Whether a trigger of this kind with this outcome names its author in K1
-    /// (`BotTrigger.author`): a mention, a label, and a refused failed workflow run, which names
-    /// the account that caused the run (R-769). A schedule, a run by hand and a failed
-    /// run that was not refused have none.
+    /// (`BotTrigger.author`): a mention, a label, an opened issue or pull request (THR-294), and a
+    /// refused failed workflow run, which names the account that caused the run (R-769). A
+    /// schedule, a run by hand and a failed run that was not refused have none.
     #[must_use]
     pub const fn names_author(self, outcome: TriggerOutcome) -> bool {
         match self {
-            Self::Mention | Self::Label => true,
+            Self::Mention | Self::Label | Self::IssueOpened | Self::PullRequestOpened => true,
             Self::FailedWorkflowRun => matches!(outcome, TriggerOutcome::Refused),
             Self::Schedule | Self::Manual => false,
         }
@@ -126,7 +138,7 @@ words!(
     /// Why a bot waits or is broken, and why a trigger waited, was skipped or was refused. Fixed
     /// words; never text of a run or of GitHub.
     Reason as "BotReason" {
-        TermsNotConfirmed = "terms_not_confirmed", NodeDown = "node_down", Limited = "limited",
+        NoMachine = "no_machine", TermsNotConfirmed = "terms_not_confirmed", NodeDown = "node_down", Limited = "limited",
         Cap = "cap", ActiveRun = "active_run", Paused = "paused", NotOnList = "not_on_list",
         Fork = "fork", PendingFull = "pending_full", WaitedTooLong = "waited_too_long",
         ProgramMissing = "program_missing", NotSignedIn = "not_signed_in",
@@ -206,6 +218,9 @@ pub struct Bot {
     pub skipped_while_paused: i32,
     /// The thread of the active run, which the runner sets (TH193).
     pub active_run: Option<Uuid>,
+    /// The node of the active run; `None` for a run on the hub and with no active run. A bot on
+    /// any device runs where the hub picked (THR-291).
+    pub active_device: Option<DeviceId>,
     pub terms: Option<Terms>,
     /// Whether the hub holds a copy of the sign-in of the program of the bot (THR-264). Only a
     /// bot on the hub needs it.

@@ -1,0 +1,14 @@
+query ModelMemoryPolicy {
+  modelCopies {
+    id
+    address
+    place { id kind }
+    load { state pinned idleSeconds readAt }
+  }
+}
+
+query ModelKeepJob($id: ID!) {
+  job(id: $id) {
+    job { id kind type deviceId state reason createdAt changedAt endedAt }
+  }
+}

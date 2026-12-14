@@ -261,13 +261,11 @@ pub(super) fn recipe_fits(job: &Job, offer: &Offer) -> bool {
     job.asked.parameters["recipe"]
         .as_str()
         .is_some_and(|recipe| {
-            offer
-                .build_recipes
-                .as_ref()
-                .map_or(recipe == "desktop_release", |recipes| {
-                    recipes.supports(recipe)
-                        && (!needs_private_checkout(&job.asked)
-                            || recipes.supports(SOURCE_IMAGE_PRIVATE_CHECKOUT))
-                })
+            // A claim with no list can do no recipe (K10, R-809).
+            offer.build_recipes.as_ref().is_some_and(|recipes| {
+                recipes.supports(recipe)
+                    && (!needs_private_checkout(&job.asked)
+                        || recipes.supports(SOURCE_IMAGE_PRIVATE_CHECKOUT))
+            })
         })
 }

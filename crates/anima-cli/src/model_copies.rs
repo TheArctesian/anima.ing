@@ -9,6 +9,7 @@ pub mod copies;
 pub mod documents;
 pub mod found;
 pub mod keep;
+pub(crate) mod policy;
 pub mod pull;
 pub mod remove;
 pub mod validate;

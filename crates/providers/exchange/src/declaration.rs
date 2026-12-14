@@ -27,6 +27,10 @@ pub struct Declaration {
     pub api_base: &'static str,
     /// `None`: a read-only source. `Some`: the named changes it can make (OD-E14).
     pub changes: Option<Changes>,
+    /// The only GraphQL documents the engine sends, each a `query` (K-E1 Section 1a, PRJ-017).
+    pub queries: &'static [&'static str],
+    /// The only hosts of an asset, in lower case (K-E1 Section 1a).
+    pub asset_hosts: &'static [&'static str],
 }
 
 /// How the hub gets a token for the source.

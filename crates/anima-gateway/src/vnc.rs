@@ -15,7 +15,7 @@ pub(crate) use vencrypt::{plain_sign_in, secure};
 use crate::screen::Screen;
 pub use layout::Monitor;
 use messages::{Body, Start};
-pub use sign_in::{Account, Method, Offered, SignInError, offered, sign_in};
+pub use sign_in::{Account, Offered, SignIn, SignInError, offered};
 
 /// One update may send this many times the screen's pixels, so one message cannot keep the gateway busy.
 const MOST_SCREENS_IN_AN_UPDATE: usize = 2;
@@ -172,10 +172,7 @@ impl Device {
             events.push(Event::Resized);
         }
         if let Some(monitors) = layout {
-            events.push(Event::Displays {
-                monitors,
-                resized: size != (screen.width(), screen.height()),
-            });
+            events.push(Event::Displays { monitors, resized });
         }
         update.rects_left -= 1;
         if update.rects_left == 0 {

@@ -98,7 +98,6 @@ pub fn update_at_start<R: Runtime>(app: &AppHandle<R>) {
         };
         let result = update::update_here(&swap);
         log_result(result);
-        #[cfg(target_os = "linux")]
         if sealed && result.is_ok() {
             super::applications::place_beside(&carried, &copy, user);
         }

@@ -1,7 +1,12 @@
 import type { AddCalls, Added } from './api';
 import { EMPTY_DRAFT, kindOff, missing, routeInput, withKind, type Draft } from './draft';
 import type { RouteTarget } from './targets';
-import type { ApplicationRouteKind } from '$lib/hub/generated/graphql';
+import type { ApplicationRouteInput, ApplicationRouteKind } from '$lib/hub/generated/graphql';
+
+export interface RouteReview {
+  readonly input: ApplicationRouteInput;
+  readonly target: RouteTarget;
+}
 
 export type TargetsStatus = 'loading' | 'ready' | 'failed';
 
@@ -15,6 +20,7 @@ export class RouteAdding {
   /** The person pressed Add route: the form now says what is missing. */
   tried = $state(false);
   sending = $state(false);
+  review = $state.raw<RouteReview | null>(null);
   /** The refusal of the hub, in its words; empty when it did not refuse. */
   refusal = $state('');
 
@@ -58,13 +64,29 @@ export class RouteAdding {
     this.draft = { ...this.draft, target: target.key, port };
   }
 
+  edit(): void {
+    this.review = null;
+    this.refusal = '';
+  }
+
   async submit(): Promise<void> {
     this.tried = true;
-    const target = this.target;
-    if (this.sending || this.lacks !== null || target === undefined) return;
+    if (this.sending) return;
+    let input = this.review?.input;
+    if (input === undefined) {
+      const target = this.target;
+      if (this.lacks !== null || target === undefined) return;
+      input = routeInput(this.draft, target);
+      if (input.kind !== 'WEB') {
+        this.refusal = '';
+        this.review = { input, target };
+        return;
+      }
+    }
+
     this.sending = true;
     this.refusal = '';
-    const result = await this.calls.add(routeInput(this.draft, target));
+    const result = await this.calls.add(input);
     this.sending = false;
     if (result.ok) this.onAdded(result.value);
     else this.refusal = result.error.message;

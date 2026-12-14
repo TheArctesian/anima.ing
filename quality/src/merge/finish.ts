@@ -36,10 +36,16 @@ export function finishMerge(root: string, source: string, into: string): Finishe
   return failed === undefined ? { numbers } : { failure: `\`${failed}\` failed on the merge commit${firstFault(said)}` };
 }
 
-export function firstFault(said: string): string {
+/** The first line that a failed gate wrote, shortened to 300 characters, or undefined when it wrote nothing. */
+export function faultLine(said: string): string | undefined {
   // `bun run` first prints the command that it runs, after "$ ".
   const line = said.split("\n").map((each) => each.trim()).find((each) => each !== "" && !each.startsWith("$ "));
-  return line === undefined ? "" : `: ${line.length > 300 ? `${line.slice(0, 300)}...` : line}`;
+  return line === undefined ? undefined : line.length > 300 ? `${line.slice(0, 300)}...` : line;
+}
+
+export function firstFault(said: string): string {
+  const line = faultLine(said);
+  return line === undefined ? "" : `: ${line}`;
 }
 
 /** The generated files take the side of HEAD; `bun quality/bin/register.ts` then writes them again. */

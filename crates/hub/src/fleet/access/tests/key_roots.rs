@@ -106,6 +106,19 @@ async fn d_23_an_api_key_is_refused_each_listed_root_in_any_spelling() {
 }
 
 #[tokio::test]
+async fn h63_hosting_operator_roots_refuse_a_write_key() {
+    for document in [
+        "{ containerDetail(deviceId: \"device\", containerId: \"container\") { id } }",
+        "{ containerLog(deviceId: \"device\", containerId: \"container\") { cut } }",
+        "mutation Prune($input: DockerPruneInput!) { queueDockerPrune(input: $input) { id } }",
+        "mutation Add($input: ApplicationRouteInput!) { addApplicationRoute(input: $input) { route { id } } }",
+    ] {
+        let response = run(TokenKind::ApiKey, Scope::Write, Request::new(document)).await;
+        assert_refused(&response, KIND_REFUSED, document);
+    }
+}
+
+#[tokio::test]
 async fn d_23_an_api_key_is_refused_any_root_fragment() {
     for document in [
         "{ ...F } fragment F on Query { open }",

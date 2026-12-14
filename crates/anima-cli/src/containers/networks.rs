@@ -14,7 +14,7 @@ const SHORT_ID: usize = 12;
 
 #[derive(Debug, clap::Args)]
 pub struct NetworksArgs {
-    /// The device's ID or its exact name.
+    /// The device's ID or its exact name. Membership is reported by container name on that device.
     device: String,
 }
 

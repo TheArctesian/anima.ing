@@ -1,0 +1,3 @@
+query CatalogueOverrideRevision($id: String!) {
+  catalogueEntry(id: $id) { id hostingRevision }
+}

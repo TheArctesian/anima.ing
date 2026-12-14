@@ -41,7 +41,7 @@ the same deny-all proxy as the browser tests; nothing reaches a network.
 | 28-32 | Device overview (gpu-box with metrics, 24 hour range, device without metrics, device with a warning, a Mac) |
 | 33-36 | Device Checks tab, check history open, Add check, Edit check |
 | 37-41 | Device Sessions, Logs and Settings tabs, Edit, device not found |
-| 42-51 | Settings: whole page, each section (Account, Appearance, Notifications, Default check settings, Data retention, API keys, VPN), scrolled to the end, scrolled to Notifications |
+| 42-51 | Settings: whole page, each section (Account, Appearance, Notifications, Default check settings, Data retention, API keys, VPN), Plan and billing on a hosted hub with the sample figures of `usage.fixture.ts` (HM-T68), scrolled to the end, scrolled to Notifications |
 | 52-59 | Settings dialogs: Add channel, Edit channel (webhook, email, ntfy, Apprise), delete and revoke confirms, invalid retention value |
 | 60-68 | VPN: Add a computer (choice, Linux key, Mac registration, registered), Add a router (choice, key), Approve route confirm, status error, loading |
 | 69-79 | Sessions: SSH terminal, connecting, files panel, ended, host key modal; VNC; RDP; credential modals (RDP, VNC); certificate modal; two tabs |
@@ -75,6 +75,21 @@ GALLERY_THREADS=1 GALLERY_WIDTHS=800,1440 bun run --cwd apps/client gallery thre
 ```
 
 Pictures go to `apps/client/gallery-shots/threads/<theme>-<width>/`.
+
+## The Code page at the width of a phone
+
+`code-phone/code-phone.gallery.ts` (TH226) photographs the bots and sessions of the Code page at 390 × 844 and 720 × 900, dark
+and light, with touch: the list, the menu of the "+" of Bots, New bot, the import and its review, the start of a session and
+Runs on. With the iPhone user agent the stand-in shell answers as the phone app, so the same file also photographs the phone
+Code tab with its section Bots and the Home sheet of a bot. `code-phone/answers.ts` answers the documents of bots, sessions,
+the hub runner and the import preview with invented data; the synthetic hub answers the rest.
+
+```sh
+bun run --cwd apps/client build
+GALLERY_CODE_PHONE=1 bun run --cwd apps/client gallery code-phone
+```
+
+Pictures go to `apps/client/gallery-shots/code-phone/<theme>-<390|720|phone>/`.
 
 ## The pictures of the Extensions page
 

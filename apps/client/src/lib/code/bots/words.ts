@@ -18,6 +18,8 @@ export const KIND_WORDS: Readonly<Record<BotTriggerKind, string>> = {
   MENTION: 'Mention',
   LABEL: 'Label',
   FAILED_WORKFLOW_RUN: 'Failed run',
+  ISSUE_OPENED: 'Issue opened',
+  PULL_REQUEST_OPENED: 'PR opened',
   MANUAL: 'Run by hand',
 };
 
@@ -34,8 +36,9 @@ const DAY_WORDS: Readonly<Record<BotWeekday, string>> = {
 
 export const WEEKDAYS: readonly BotWeekday[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
-/** Where a run goes, in words: "the hub", or the name of the node. */
+/** Where a run goes, in words: "any device", "the hub", or the name of the node. */
 export function placeName(bot: Pick<Bot, 'place'>, nodes: ReadonlyMap<string, string>): string {
+  if (bot.place.anyDevice) return 'any device';
   const device = bot.place.deviceId;
   return device === null ? 'the hub' : (nodes.get(device) ?? 'its node');
 }
@@ -64,6 +67,7 @@ interface ReasonFacts {
 }
 
 const REASONS: Readonly<Record<BotReason, (facts: ReasonFacts) => string>> = {
+  NO_MACHINE: () => 'Waiting: no machine can take the run',
   TERMS_NOT_CONFIRMED: () => 'Waits for your confirmation',
   NODE_DOWN: ({ place }) => `Waits for ${place}`,
   LIMITED: ({ until, zone }) => (until === null ? 'Waits for the limit' : `Waits for the limit: resets at ${clock(until, zone)}`),
@@ -91,12 +95,23 @@ export function reasonWords(reason: BotReason, place: string, until: Date | null
   return REASONS[reason]({ place, until, zone });
 }
 
-/** The words of one event of GitHub that starts a run (THR-267, OD-THR129). */
+/** The short words of each event on its toggle of "Runs when" (THR-293); the long words say what it is. */
+export const EVENT_CHIPS: Readonly<Record<BotEventKind, string>> = {
+  MENTION: '@mentioned',
+  LABEL: 'Labelled',
+  FAILED_WORKFLOW_RUN: 'CI fails',
+  ISSUE_OPENED: 'Issue opened',
+  PULL_REQUEST_OPENED: 'PR opened',
+};
+
+/** The words of one event of GitHub that starts a run (THR-267, OD-THR129, THR-294). */
 export function eventWords(kind: BotEventKind, handle: string): string {
   switch (kind) {
     case 'MENTION': return `A comment that names ${handle}`;
     case 'LABEL': return `The label ${handle.replace(/^@/, '')} on an issue or a pull request`;
     case 'FAILED_WORKFLOW_RUN': return 'A failed workflow run on a branch of the repository';
+    case 'ISSUE_OPENED': return 'An issue opened in the repository';
+    case 'PULL_REQUEST_OPENED': return 'A pull request opened in the repository, not from a fork';
   }
 }
 

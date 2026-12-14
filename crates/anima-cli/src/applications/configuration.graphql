@@ -1,0 +1,15 @@
+query ApplicationConfiguration($applicationId: ID!, $deviceId: ID!) {
+  managedApplicationConfig(applicationId: $applicationId, deviceId: $deviceId) {
+    applicationId
+    deviceId
+    state
+    recorded {
+      version
+      recordedAt
+      services {
+        service
+        restartPolicy { mode failureLimit }
+      }
+    }
+  }
+}

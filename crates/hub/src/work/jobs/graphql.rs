@@ -1,24 +1,31 @@
 mod application_work;
 mod change;
+mod configuration;
+mod follow;
+mod history_summary;
 mod view;
 
 use async_graphql::{Context, ID, Object, Result};
 use daemon_core::wire::StopReason;
 
+use sqlx::PgPool;
+
 use super::store::{admin, history};
-use super::{Asker, Queue};
+use super::{Asker, Job, Queue};
 use crate::{
     api_errors::{ErrorCode, FieldError, coded, internal, invalid, pool, schema_dependency},
     fleet::{
         access::{Authenticated, operator_only, person_only},
         events::{Bus, ClientAddr},
     },
-    ids::JobId,
+    ids::{JobId, ProjectId},
 };
 
 pub use change::Mutation;
+pub(crate) use view::WorkJob;
+pub(crate) use view::WorkJobState;
 
-use view::{WorkJobDetail, WorkJobPage, WorkJobState};
+use view::{WorkJobDetail, WorkJobPage};
 
 #[derive(Default)]
 pub struct Query;
@@ -26,9 +33,18 @@ pub struct Query;
 #[Object(name = "JobsQuery")]
 impl Query {
     #[graphql(guard = "Authenticated")]
+    async fn container_follow_status(
+        &self,
+        ctx: &Context<'_>,
+        request_id: ID,
+    ) -> Result<Option<follow::ContainerFollowReceipt>> {
+        follow::status(ctx, request_id).await
+    }
+
+    #[graphql(guard = "Authenticated")]
     #[expect(
         clippy::too_many_arguments,
-        reason = "K1 declares three independent paging arguments plus context"
+        reason = "K1 declares four independent list arguments plus context"
     )]
     async fn jobs(
         &self,
@@ -36,6 +52,7 @@ impl Query {
         #[graphql(default_with = "Some(50)")] first: Option<i32>,
         after: Option<String>,
         state: Option<WorkJobState>,
+        project_id: Option<ID>,
     ) -> Result<WorkJobPage> {
         let first = first.unwrap_or(50);
         let limit = usize::try_from(first)
@@ -43,12 +60,15 @@ impl Query {
             .filter(|value| (1..=100).contains(value))
             .ok_or_else(|| bad("first"))?;
         let after = after.as_deref().map(view::cursor).transpose()?;
+        let project = project_id
+            .map(|id| id.parse::<ProjectId>().map_err(|_| bad("projectId")))
+            .transpose()?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
         let rows = admin::page(
             &mut tx,
             i64::from(first) + 1,
             after,
-            state.map(WorkJobState::word),
+            (state.map(WorkJobState::word), project),
         )
         .await
         .map_err(internal)?;
@@ -87,14 +107,56 @@ impl Query {
         application_work::page(rows, limit)
     }
 
+    /// The bounded history of a currently granted application and machine pair (H82).
+    #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "K1 declares the exact pair and independent page arguments"
+    )]
+    async fn application_history_summary(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        device_id: ID,
+        #[graphql(default_with = "Some(20)")] first: Option<i32>,
+        after: Option<String>,
+    ) -> Result<Option<history_summary::ApplicationHistorySummaryConnection>> {
+        history_summary::read(ctx, (application_id, device_id), (first, after)).await
+    }
+
+    /// The recorded declaration of one exact installed application and device (H89).
+    #[graphql(guard = "Authenticated")]
+    async fn managed_application_config(
+        &self,
+        ctx: &Context<'_>,
+        application_id: ID,
+        device_id: ID,
+    ) -> Result<Option<configuration::ManagedApplicationConfig>> {
+        configuration::read(ctx, (application_id, device_id)).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn job(&self, ctx: &Context<'_>, id: ID) -> Result<Option<WorkJobDetail>> {
         let id = id.parse::<JobId>().map_err(|_| bad("id"))?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-        let detail = view::detail(&mut tx, id).await?;
+        let mut detail = view::detail(&mut tx, id).await?;
         tx.commit().await.map_err(internal)?;
+        if person_only(ctx).is_err()
+            && let Some(found) = detail.as_mut()
+        {
+            found.hide_apply_log();
+        }
         Ok(detail)
     }
+}
+
+/// The K1 `WorkJob` of `job`, as `jobs` reads it.
+///
+/// # Errors
+/// An internal error when the database cannot be read.
+pub(crate) async fn work_job(db: &PgPool, job: Job) -> Result<WorkJob> {
+    let mut conn = db.acquire().await.map_err(internal)?;
+    view::work(&mut conn, job).await
 }
 
 fn queue<'a>(ctx: &Context<'a>) -> Result<Queue<'a>> {

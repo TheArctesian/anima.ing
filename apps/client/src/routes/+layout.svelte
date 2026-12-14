@@ -57,7 +57,7 @@
   if (capabilities().overlayTitleBar) document.documentElement.dataset['titlebar'] = 'overlay';
   if (capabilities().framelessWindow) document.documentElement.dataset['titlebar'] = 'frameless';
   if (isAndroid(navigator)) document.documentElement.dataset['os'] = 'android';
-  $effect(() => followVisualTop(document.documentElement, window.visualViewport));
+  $effect(() => followVisualTop(document.documentElement, window.visualViewport, window));
   // Set before the first render so the bar's width never changes after load.
   let nav = $state({ iconOnly: false, compact: false });
   const folding = new BarFolding(storedCollapsed(localStorage), () => page.url.pathname, (next) => storeCollapsed(localStorage, next));

@@ -759,3 +759,25 @@ The root execution owner accepts `{operation:"build-logs", attempt:UUID}` for ex
 The worker retains stdout/stderr from the most recently completed Railpack or BuildKit subprocess, not an unbounded transcript or live stream. Each complete stream is limited to 64 KiB in memory; exceeding that limit drains and omits the entire stream rather than retaining a potentially truncated secret. The shared redaction owner processes complete bounded output before it is persisted; multiline private-key material is masked. Control characters other than newline/tab are removed. Redacted output that exceeds the same bound is omitted. This is pattern-based redaction, not a guarantee for arbitrary unnamed secrets; build-secret injection remains a separate unimplemented boundary.
 
 Diagnostics are atomically published as mode-0600 worker storage and removed with build storage. Reads revalidate the schema/program/size and redact again. Records name the stage and whether subprocess collection finished. A timeout replaces older output with a fixed deadline diagnostic and `finished:false`; incomplete streams are not retained. While a subprocess runs, a prior record remains a prior-stage observation. No live-stream or full-history claim is made.
+
+## Device key
+
+Accepted by R-811 (operator, 2026-12-06; CON-001; OD-W59; task W7). K10 Section 15
+([work-route.md](work-route.md#15-the-key-of-a-device-version-07-task-w7)) owns the key of a device, the header
+`Anima-Signature`, the signed text and the replay window. This section says only how they apply to the daemon routes of
+this contract.
+
+- Each daemon route of this contract carries the header: `POST /daemon/v1/code/poll`, `POST /daemon/v2/code/poll`,
+  `POST /daemon/v1/workspaces/poll`, `POST /daemon/v2/workspaces/poll`, `POST /daemon/v3/workspaces/poll`,
+  `POST /daemon/v3/workspaces/checkout`, and each route under `/daemon/v1/workspace-handoffs/`.
+- The hub checks the token first, then the signature, then the body. The signature must be by the `confirmed` key of the
+  device of the token. A failed signature gets `401 SIGNATURE_REFUSED` (K10 Section 15.6).
+- A device with no `confirmed` key gets nothing of this contract (K10 Section 15.8). Its polls and its hand-off routes
+  get `401 SIGNATURE_REFUSED`, so it gets no command, no offer and no checkpoint. Its checkout gets `409 SECRET_REFUSED`:
+  the repository token is a secret of K10 Section 15.8.
+- The `GET` of a checkpoint signs an empty body: the method line is `GET` and its path, and the last line is the
+  SHA-256 of zero bytes.
+- The upload of a checkpoint streams its body, so its last line is the SHA-256 of the exact bytes of the value of the
+  header `anima-workspace-checkpoint` in place of the hash of the body, as K10 Section 15.5 does for
+  `POST /work/v1/artifact`. The receipt in that header holds the length and the digest of the archive, and the hub
+  checks the bytes against it as before.

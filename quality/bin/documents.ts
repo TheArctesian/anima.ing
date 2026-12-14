@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { checkDocuments, MOCKUP, parseKnown } from "../src/documents/documents.ts";
+import { hostingParity } from "../src/documents/hosting-parity.ts";
 import { placeholdersInScreens } from "../src/documents/mockups.ts";
 import { QUEUE } from "../src/documents/queue.ts";
 import { REGISTER } from "../src/documents/register.ts";
@@ -24,6 +25,7 @@ const violations = checkDocuments(documents, exists, known, (screen, commit) => 
 for (const [path, signal] of [[REGISTER, "register-without-list"], [QUEUE, "queue-without-list"]] as const) {
   if (!exists(path)) violations.push({ path, signal, detail: "the file is missing" });
 }
+violations.push(...hostingParity((path) => readRepoFile(REPO_ROOT, path)));
 violations.push(...placeholdersInScreens(documents, paths, (path) => readRepoFile(REPO_ROOT, path)));
 // PLN-021: a branch can hold a placeholder of a number; `dev` and `main` cannot.
 const head = spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" }).stdout.trim();

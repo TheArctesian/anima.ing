@@ -230,3 +230,49 @@ async fn th211_a_start_needs_a_place_and_on_the_hub_it_sends_no_device() {
     assert_ne!(run.code, 0, "{run:?}");
     assert!(start_input(&hub)["device"].is_null());
 }
+
+/// `anima code sessions start --any-device` with `extra` flags, a program, a project and a prompt.
+async fn start_anywhere(hub: &FakeHub, extra: &[&str]) -> crate::kit::Outcome {
+    let mut args = vec!["code", "sessions", "start", "--any-device"];
+    args.extend_from_slice(extra);
+    args.extend_from_slice(&[
+        "--program",
+        "claude_code",
+        "--project",
+        "github.com/acme/app",
+        "--prompt",
+        "x",
+    ]);
+    anima(hub, LOGIN).run(&args).await
+}
+
+#[tokio::test]
+async fn thr_291_any_device_takes_no_node_and_no_folder() {
+    let hub = FakeHub::start().await;
+    let both = start_anywhere(&hub, &["--on", DEVICE]).await;
+    assert_ne!(both.code, 0, "{both:?}");
+    let with_folder = start_anywhere(&hub, &["--folder", "/work/app"]).await;
+    assert_ne!(with_folder.code, 0, "{with_folder:?}");
+    assert!(hub.seen().is_empty(), "a refused flag sends nothing");
+}
+
+#[tokio::test]
+async fn thr_291_any_device_lets_the_hub_pick_and_shows_when_no_machine_can() {
+    let hub = FakeHub::start().await;
+    hub.answer(
+        "HubSessionStart",
+        refusal("UNAVAILABLE", "No machine can take this session now."),
+    );
+    let run = start_anywhere(&hub, &["--hub-load"]).await;
+    assert_ne!(run.code, 0, "{run:?}");
+    assert!(
+        run.stderr.contains("No machine can take this session now."),
+        "{}",
+        run.stderr
+    );
+    let input = start_input(&hub);
+    assert_eq!(input["anyDevice"], true, "{input}");
+    assert_eq!(input["hubLoad"], true, "{input}");
+    assert!(input["device"].is_null(), "{input}");
+    assert!(input["folder"].is_null(), "{input}");
+}

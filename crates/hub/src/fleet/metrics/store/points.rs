@@ -1,5 +1,7 @@
 //! MET-015, DB-008, K8 Section 4. Every statement runs in the caller's transaction.
 
+pub(in crate::fleet::metrics) mod threshold;
+
 use std::collections::BTreeSet;
 
 use chrono::{DateTime, NaiveDate, NaiveTime, Utc};

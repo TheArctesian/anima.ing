@@ -8,7 +8,10 @@ use anima_os_maintenance::{
 
 use crate::{Command, Paths};
 
-use super::{Fault, process};
+use super::{
+    Fault,
+    process::{self, Tail},
+};
 
 pub(crate) fn available(paths: &Paths) -> bool {
     paths.root != APPLICATION_ROOT || hosting::available().is_ok()
@@ -18,16 +21,20 @@ pub(super) fn run(
     paths: &Paths,
     operation: Operation,
     command: &Command,
-    deadline: Instant,
+    (deadline, tail): (Instant, Option<&Tail>),
 ) -> Result<(), Fault> {
+    let run = || match tail {
+        Some(tail) => process::run_kept(paths, command, deadline, tail),
+        None => process::run(paths, command, deadline),
+    };
     if paths.root != APPLICATION_ROOT {
-        return process::run(paths, command, deadline);
+        return run();
     }
     let dispatch = Dispatch::begin(operation).map_err(|error| {
         eprintln!("hosting dispatch: {error}");
         Fault::HostingBusy
     })?;
-    let result = process::run(paths, command, deadline);
+    let result = run();
     if !matches!(result, Ok(()) | Err(Fault::UnsafePlan | Fault::Spawn(_))) {
         return Err(Fault::HostingUnconfirmed);
     }

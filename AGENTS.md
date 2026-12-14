@@ -74,14 +74,14 @@ open decisions of the plan, run `bun run quality:register` so that it is in
   The desktop nightly has separate updater keys, feeds and storage. A failed qualification leaves the
   last qualified staging tree in place.
 - **`main`** serves the signed stable release. A push that changes an application can publish
-  production updates (R-182, R-198). Once the operator enables Sunday promotion, it selects a
+  production updates (R-182, R-198). Scheduled promotion (Sunday and Wednesday) is enabled since 2026-12-03; it selects a
   fully qualified staging tree. Each promotion uses current `main` as its first parent and the
   pinned candidate as its second parent. The tested tree must match the result, and the first-parent
   count gives the version (R-201). A manual move of `main` requires explicit release approval.
 
 The operator commissions the stages in the [cutover procedure](docs/procedures/releases.md#staged-release-cutover-b8l).
-Until staging promotion is enabled, an approved release can still promote an exact candidate
-from `dev` through the current release procedure. Use the merge train for development work.
+Staging promotion is enabled: the releases from 0.8.30 are promotions of `staging`
+([release record](docs/procedures/releases.md#release-record)). Use the merge train for development work.
 Staging holds full release qualification. An integration pass on `dev` proves only its selected
 checks. The baseline gate still compares with `BASE_REF`, which defaults to `origin/dev`.
 

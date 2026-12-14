@@ -2,7 +2,7 @@
 //! stored.
 
 use serde_json::Value;
-use source_exchange::{Body, Request, Response};
+use source_exchange::{Body, Request, Response, stored_slice};
 
 use super::{CLAIM_FOR, Claim, Failure, Stop};
 use crate::engine::sources::{
@@ -27,7 +27,8 @@ pub(super) enum Stored {
 }
 
 /// A failure of the intake or of a write rolls the whole page back, so the stored slice still asks
-/// for this page.
+/// for this page. The [`source_exchange::VOLATILE`] key of the slice is never stored: it stays in
+/// the memory of the run only.
 pub(super) async fn store(
     scheduling: &Scheduling,
     claim: &Claim,
@@ -81,7 +82,7 @@ async fn write(
     store::write_slice(
         &mut tx,
         id,
-        (intake.slice_key(), &taken.slice),
+        (intake.slice_key(), &stored_slice(&taken.slice)),
         now + CLAIM_FOR,
     )
     .await?;

@@ -1,5 +1,6 @@
 use super::*;
 
+mod asset;
 mod change;
 mod parts;
 mod text;

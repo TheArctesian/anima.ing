@@ -14,8 +14,17 @@ query DeviceGet($id: ID!) {
     macAddress
     metricsSource
     metricsStale
+    readings {
+      at
+    }
     daemonVersion
     daemonNeed
+    deviceKeys {
+      keyId
+      kind
+      state
+      lastSignedAt
+    }
     work {
       onAtMachine
       onInHub

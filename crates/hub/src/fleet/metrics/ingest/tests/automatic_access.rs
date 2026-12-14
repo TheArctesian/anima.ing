@@ -1,11 +1,10 @@
 //! An authenticated announcement initializes only untouched private-device settings.
 
-use axum::http::StatusCode;
 use chrono::{DurationRound as _, TimeDelta};
 use serde_json::json;
 use sqlx::PgPool;
 
-use super::{database_now, enrolled, push, pve};
+use super::{STORED_KEYLESS, database_now, enrolled, push, pve};
 use crate::{fleet::devices, ids::DeviceId};
 
 async fn computer(pool: &PgPool, host: &str) -> DeviceId {
@@ -31,10 +30,7 @@ async fn private_access_defaults_and_owner_overrides(pool: PgPool) {
         "architecture":"x86_64", "os":"linux", "osVersion":"26.11", "tools":[], "buildTargets":[],
         "remoteAccess":{"sshUser":"admin", "rdpUser":"admin"}, "remoteVncUser":"admin"
     }});
-    assert_eq!(
-        push(&pool, now, &token, &batch).await,
-        StatusCode::NO_CONTENT
-    );
+    assert_eq!(push(&pool, now, &token, &batch).await, STORED_KEYLESS);
     let ready = devices::get(&pool, id).await.unwrap();
     assert!(ready.ssh.enabled);
     assert_eq!(ready.ssh.username, "admin");
@@ -57,20 +53,14 @@ async fn private_access_defaults_and_owner_overrides(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
-    assert_eq!(
-        push(&pool, now, &token, &batch).await,
-        StatusCode::NO_CONTENT
-    );
+    assert_eq!(push(&pool, now, &token, &batch).await, STORED_KEYLESS);
     let kept = devices::get(&pool, id).await.unwrap();
     assert!(!kept.ssh.enabled);
     assert_eq!(kept.rdp.port, 3390);
     assert!(!kept.vnc.enabled);
     let mut other = batch;
     other["device"] = json!(pve());
-    assert_ne!(
-        push(&pool, now, &token, &other).await,
-        StatusCode::NO_CONTENT
-    );
+    assert_ne!(push(&pool, now, &token, &other).await, STORED_KEYLESS);
 }
 
 #[sqlx::test(
@@ -87,10 +77,7 @@ async fn access_announcement_does_not_enable_lan_device(pool: PgPool) {
         "architecture":"x86_64", "os":"linux", "osVersion":"26.11", "tools":[], "buildTargets":[],
         "remoteAccess":{"sshUser":"admin", "rdpUser":"admin"}, "remoteVncUser":"admin"
     }});
-    assert_eq!(
-        push(&pool, now, &token, &batch).await,
-        StatusCode::NO_CONTENT
-    );
+    assert_eq!(push(&pool, now, &token, &batch).await, STORED_KEYLESS);
     let kept = devices::get(&pool, id).await.unwrap();
     assert!(!kept.ssh.enabled);
     assert!(!kept.rdp.enabled);

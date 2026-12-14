@@ -19,7 +19,8 @@ type Refusal = compose_from_docker_run_read::ComposeRunRefusal;
 #[derive(Debug, clap::Args)]
 pub struct FromRunArgs {
     /// The `docker run` command, after `--`. Your shell fills its variables and removes its
-    /// quotes first. With no command here, it is read from standard input as you wrote it.
+    /// quotes first. Give nonsecret text with literal variable references over standard input
+    /// to preserve those references in the text sent to the hub.
     #[arg(last = true, value_name = "COMMAND")]
     command: Vec<String>,
 }

@@ -105,6 +105,11 @@ pub async fn call(
 
 async fn set(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
     let input: SetInput = parse(arguments)?;
+    if input.no_quiet_hours && input.quiet_hours.is_some() {
+        return Err(ToolError::Refused(
+            "Give quietHours to set the quiet hours, or noQuietHours to remove them.".to_owned(),
+        ));
+    }
     let rows = fetch(hub).await?;
     let current = find(&rows, &input.device)?;
     let kept = current.quiet_hours.as_ref().map(|hours| QuietInput {

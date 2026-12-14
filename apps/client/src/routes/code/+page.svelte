@@ -10,6 +10,8 @@
   import { keepFresh, threadsStore } from '$lib/agent-threads/watch.svelte';
   import { capabilities } from '$lib/platform/platform';
   import NodeCode from '$lib/code/nodes/NodeCode.svelte';
+  import { accessApi } from '$lib/access/api';
+  import { providePromptStash, stashKey } from '$lib/code/composer/stash/store';
   import { readLimits } from '$lib/code/limits/api';
   import { provideLimits } from '$lib/code/limits/context';
   import { readNodes } from '$lib/code/node-choice/api';
@@ -27,18 +29,33 @@
 
   const client = capabilities();
   const here = client.agentThreads;
+  const hub = useHub();
+  const access = accessApi(hub);
+  providePromptStash(async () => {
+    const result = await access.me();
+    const id = result.ok ? result.value.id : undefined;
+    return typeof id === 'string' && id.trim() !== '' && id.length <= 128 ? stashKey(hub.address.origin, id) : null;
+  });
   const mobile = isMobile(navigator);
   const phone = client.deviceLink && mobile;
   const store = threadsStore();
-  const hub = useHub();
   provideLimits(() => readLimits(hub));
   provideNodes(nodesRead(hub, () => thisComputerDevice.id));
   provideBots(new BotsState(botsApi(hub)));
   provideSessions(new SessionsState(sessionsApi(hub)));
+  let localProject = $state(false);
+  function showNodes(): void {
+    localProject = false;
+    remote = true;
+  }
+  function createHere(): void {
+    localProject = true;
+    remote = false;
+  }
   let remote = $state(!here && !mobile);
   /** The node that the start question chose; the node view opens on it (TH182). */
   let startOn = $state('');
-  provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; remote = true; } });
+  provideNodeChoice({ read: () => readNodes(hub, navigator.platform), choose: (device) => { startOn = device; showNodes(); } });
   let chatEnabled = $state(here && chatModeEnabled());
   $effect(() => (here ? keepFresh(store) : undefined));
 </script>
@@ -46,12 +63,12 @@
 <svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
-  <NodeCode {startOn} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
+  <NodeCode {startOn} oncreatehere={here && store.live !== null && store.live.linked !== false ? createHere : undefined} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
 {:else if here}
   {#if chatEnabled}
-    <DesktopModes {store} onnodes={() => (remote = true)} />
+    <DesktopModes {store} {localProject} onnodes={showNodes} />
   {:else}
-    <CodePage {store} onnodes={() => (remote = true)} />
+    <CodePage {store} {localProject} onnodes={showNodes} />
   {/if}
 {:else if phone}
   <MobileCode onnodes={() => (remote = true)} />

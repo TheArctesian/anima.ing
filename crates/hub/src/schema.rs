@@ -1,154 +1,44 @@
-//! GraphQL schema root: merges each domain's `Query`, `Mutation` and `Subscription` (CQ-033, K3).
+//! GraphQL schema root: merges each domain's `Query`, `Mutation` and `Subscription` (CQ-033, K3);
+//! `roots` groups the `Query` and the `Mutation`.
 
 mod device_removal;
 mod loaders;
+mod roots;
+mod threshold_fixture;
 mod token_revocation;
 
 use std::{sync::Arc, time::Duration};
 
-use async_graphql::{MergedObject, MergedSubscription, Schema, SchemaBuilder};
+use async_graphql::{MergedSubscription, Schema, SchemaBuilder};
 use axum::Router;
 use sqlx::PgPool;
 
 pub use device_removal::DeviceRemoval;
+pub use roots::{Mutation, Query};
+#[cfg(any(test, feature = "test-support"))]
+pub use threshold_fixture::{FixtureThresholdError, evaluate_threshold_fixture};
 pub use token_revocation::TokenRevocation;
 
-use loaders::with_devices_loaders;
+use loaders::{with_devices_loaders, with_field_loaders};
 
 use crate::{
     clock::Clock,
     config::Config,
-    engine::{
-        extensions, files, links, locations, places, reminders, sealed_records, sources, timeline,
-    },
+    engine::{files, links, locations, places, reminders, sources, timeline},
     fleet::{
-        access, agent_threads, agent_usage, bots, builds, checks, compute,
-        credentials::{self, Vault},
-        devices,
+        access, agent_threads, bots, builds, checks,
+        credentials::Vault,
         events::{
             self, Bus,
             process_log::{InternalErrors, RequestSpan},
         },
-        link, maintenance, metrics, notifications, os_updates, retention,
+        link, metrics,
         sessions::{self, Live},
         targets::AddressPolicy,
-        trust, vpn, web_interfaces,
+        vpn,
     },
-    work::{catalogue, containers, jobs, projects, routes},
+    work::projects,
 };
-
-#[derive(MergedObject, Default)]
-pub struct Query(
-    os_updates::graphql::Query,
-    access::graphql::Query,
-    agent_threads::graphql::Query,
-    agent_threads::managed::graphql::Query,
-    agent_threads::provisioning::graphql::Query,
-    agent_threads::graphql::RemoteQuery,
-    agent_threads::sessions::graphql::Query,
-    agent_usage::graphql::Query,
-    agent_usage::graphql::SessionsQuery,
-    bots::graphql::Query,
-    bots::graphql::runner::Query,
-    bots::graphql::sign_ins::Query,
-    bots::graphql::sign_in_copy::Query,
-    builds::graphql::Query,
-    catalogue::graphql::Query,
-    compute::library::graphql::Query,
-    compute::model_search::graphql::Query,
-    compute::copies::graphql::Query,
-    compute::copies::graphql::ValidationQuery,
-    checks::graphql::Query,
-    compute::graphql::Query,
-    compute::model_key::graphql::Query,
-    compute::model_address::operator::Query,
-    containers::graphql::Query,
-    credentials::graphql::Query,
-    devices::graphql::Query,
-    events::graphql::Query,
-    extensions::graphql::Query,
-    link::graphql::Query,
-    link::graphql::RelayQuery,
-    links::graphql::Query,
-    maintenance::graphql::Query,
-    metrics::graphql::Query,
-    notifications::graphql::Query,
-    places::graphql::Query,
-    projects::graphql::Query,
-    jobs::graphql::Query,
-    routes::graphql::Query,
-    retention::graphql::Query,
-    sessions::graphql::Query,
-    sources::graphql::Query,
-    sources::graphql::GithubConnectQuery,
-    timeline::graphql::Query,
-    vpn::graphql::Query,
-    files::graphql::Query,
-    files::graphql::ProposalQuery,
-    locations::graphql::Query,
-    reminders::graphql::Query,
-    sealed_records::graphql::Query,
-);
-
-#[derive(MergedObject, Default)]
-pub struct Mutation(
-    agent_threads::managed::provider_login::Mutation,
-    agent_threads::managed::graphql::Mutation,
-    agent_threads::provisioning::graphql::Mutation,
-    os_updates::graphql::Mutation,
-    access::graphql::Mutation,
-    agent_threads::graphql::RemoteMutation,
-    agent_threads::graphql::SessionStartMutation,
-    agent_threads::sessions::graphql::Mutation,
-    bots::graphql::Mutation,
-    bots::graphql::sign_ins::Mutation,
-    bots::graphql::by_hand::Mutation,
-    bots::graphql::sign_in_copy::Mutation,
-    builds::graphql::Mutation,
-    builds::graphql::BuilderMutation,
-    catalogue::graphql::Mutation,
-    checks::graphql::Mutation,
-    compute::graphql::Mutation,
-    compute::model_key::graphql::Mutation,
-    compute::model_address::operator::Mutation,
-    compute::library::graphql::Mutation,
-    compute::model_search::graphql::Mutation,
-    compute::copies::graphql::Mutation,
-    compute::copies::graphql::ValidationMutation,
-    containers::graphql::Mutation,
-    credentials::graphql::Mutation,
-    devices::graphql::Mutation,
-    devices::graphql::screen_sharing::ScreenSharingMutation,
-    DeviceRemoval,
-    extensions::graphql::Mutation,
-    link::graphql::Mutation,
-    link::graphql::HostedMutation,
-    link::graphql::ComputerMutation,
-    links::graphql::Mutation,
-    maintenance::graphql::Mutation,
-    metrics::graphql::Mutation,
-    TokenRevocation,
-    notifications::graphql::Mutation,
-    places::graphql::Mutation,
-    projects::graphql::Mutation,
-    jobs::graphql::Mutation,
-    routes::graphql::Mutation,
-    retention::graphql::Mutation,
-    sessions::graphql::Mutation,
-    sessions::FilesMutation,
-    sessions::WakeMutation,
-    sources::graphql::Mutation,
-    sources::graphql::GithubConnectMutation,
-    trust::graphql::Mutation,
-    vpn::graphql::Mutation,
-    vpn::graphql::RouteMutation,
-    web_interfaces::graphql::Mutation,
-    files::graphql::Mutation,
-    files::graphql::ProposalMutation,
-    locations::graphql::Mutation,
-    reminders::graphql::Mutation,
-    sealed_records::graphql::Mutation,
-);
 
 #[derive(MergedSubscription, Default)]
 pub struct Subscription(
@@ -229,6 +119,20 @@ pub struct Dependencies {
 /// API-007).
 #[must_use]
 pub fn build_schema(dependencies: Dependencies) -> HubSchema {
+    schema_builder(dependencies).finish()
+}
+
+/// Install a disposable DNS observation at the H111 boundary.
+#[cfg(feature = "test-support")]
+#[must_use]
+pub fn build_schema_with_route_check_dns(
+    dependencies: Dependencies,
+    dns: crate::work::hosting::graphql::route_check::TestDns,
+) -> HubSchema {
+    schema_builder(dependencies).data(dns).finish()
+}
+
+fn schema_builder(dependencies: Dependencies) -> Builder {
     let Dependencies {
         config,
         clock,
@@ -268,15 +172,8 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
     .data(vault);
     let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
     let builder = with_pending_requests(builder).data(session_reads);
-    let builder = with_devices_loaders(builder, &pool, &clock)
-        .data(checks::graphql::check_status_loader(pool.clone(), clock.clone()).delay(BATCH_WINDOW))
-        .data(checks::graphql::last_heartbeat_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(checks::graphql::heartbeats_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(checks::graphql::check_uptime_loader(pool.clone(), clock).delay(BATCH_WINDOW))
-        .data(checks::graphql::check_notifications_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(notifications::graphql::last_delivery_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(trust::graphql::host_key_loader(pool.clone()).delay(BATCH_WINDOW))
-        .data(trust::graphql::server_certificate_loader(pool.clone()).delay(BATCH_WINDOW))
+    let builder = with_devices_loaders(builder, &pool, &clock);
+    let builder = with_field_loaders(builder, &pool, &clock)
         .data(live.sightings().clone())
         .data(live)
         .data(policy)
@@ -287,7 +184,7 @@ pub fn build_schema(dependencies: Dependencies) -> HubSchema {
         .data(vpn_broker)
         .data(sources)
         .data(projects::KeyChanges::default());
-    with_shared_records(builder, files, reminders).finish()
+    with_shared_records(builder, files, reminders)
 }
 
 /// The engine's routes beside `/graphql`, logged by their templates only, so that an owner,
@@ -371,6 +268,10 @@ pub fn harden<Q, M, S>(
     production: bool,
 ) -> SchemaBuilder<Q, M, S> {
     let builder = builder
+        .data(threshold_fixture::issuer())
+        .data(threshold_fixture::ProjectionBudget::new())
+        .data(threshold_fixture::ReviewTime::new())
+        .extension(threshold_fixture::Limits)
         .limit_depth(MAX_DEPTH)
         .limit_complexity(MAX_COMPLEXITY)
         .extension(RequestSpan)

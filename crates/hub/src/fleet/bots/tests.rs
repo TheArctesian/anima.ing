@@ -4,6 +4,7 @@
 use chrono::{TimeZone, Utc};
 use uuid::Uuid;
 
+mod any_device;
 mod hostile;
 
 use super::{
@@ -23,6 +24,7 @@ fn draft() -> Draft {
         project: Uuid::now_v7().to_string(),
         repository: Uuid::now_v7().to_string(),
         place: None,
+        any_device: false,
         instructions: SECRET_LOOKING.to_owned(),
         schedule: Some(DraftSchedule {
             time: Some("03:30".to_owned()),
@@ -51,6 +53,7 @@ pub(in crate::fleet::bots) fn bot() -> Bot {
         paused: false,
         skipped_while_paused: 0,
         active_run: None,
+        active_device: None,
         terms: None,
         hub_sign_in: true,
         revision: 1,

@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import socket
 from pathlib import Path
 import sys
 import time
@@ -70,6 +71,11 @@ class Bridge(QObject):
         self.telemetry_timer = QTimer(self)
         self.telemetry_timer.timeout.connect(self.telemetry)
         self.telemetry_timer.start(5000)
+
+    @Slot(result=str)
+    def hostname(self):
+        # The lock screen names the node before the session can report its status.
+        return socket.gethostname()
 
     @Slot()
     def telemetry(self):
@@ -202,7 +208,7 @@ class Bridge(QObject):
         self.process = None
         self.pending = {}
         if not self.unlocked:
-            self.emit_error('unlock', 'Authentication failed. Enter the local admin password.')
+            self.emit_error('unlock', 'Authentication failed. Check the owner password, Caps Lock and the keyboard layout.')
         self.closed()
         self.locked.emit()
         process.deleteLater()

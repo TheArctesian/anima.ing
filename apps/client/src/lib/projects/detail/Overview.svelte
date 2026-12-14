@@ -4,10 +4,11 @@
   import Section from '$lib/page/Section.svelte';
   import type { Project } from '../api';
   import type { SourceBuildApi } from '../builds/api';
-  import SourceBuildPanel from '../builds/SourceBuildPanel.svelte';
+  import BuildsPanel from '../builds/BuildsPanel.svelte';
   import RepositoryRow from '../RepositoryRow.svelte';
   import ResourceRow from '../ResourceRow.svelte';
   import { primaryRepository } from '../words';
+  import { repositoryFacts } from './facts';
 
   interface Props {
     project: Project;
@@ -27,6 +28,7 @@
           { label: 'Visibility', value: primary.private ? 'Private' : 'Public', icon: 'carbon:locked' },
           ...(primary.fork ? [{ label: 'Fork', value: 'Yes', icon: 'carbon:branch' } as const] : []),
           ...(primary.description == null || primary.description === '' ? [] : [{ label: 'About', value: primary.description, icon: 'carbon:information' } as const]),
+          ...repositoryFacts(primary),
         ],
   );
 </script>
@@ -53,7 +55,7 @@
       </ul>
     </Section>
     {#if builds !== undefined}
-      {#key project.id}<SourceBuildPanel api={builds} {project} />{/key}
+      {#key project.id}<BuildsPanel api={builds} {project} />{/key}
     {/if}
   </div>
   {#if about.length > 0}

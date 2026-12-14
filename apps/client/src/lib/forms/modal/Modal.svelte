@@ -29,6 +29,7 @@
     /** Controls on the title row, between the title and the close button. */
     headerActions?: Snippet;
     lowered?: boolean;
+    centered?: boolean;
     icon?: IconName;
     dismissible?: boolean;
     /** Solid, not frosted: for a dialog that can open over a live remote display (MAT-008). */
@@ -36,10 +37,12 @@
     children: Snippet;
   }
 
-  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, icon, dismissible = false, solid = false, children }: Props = $props();
+  const { open, title, onClose, size = 'content', warning = false, describedBy, closeOnScrim = true, returnTo, width = 8, preset, footer, headerActions, lowered = false, centered = false, icon, dismissible = false, solid = false, children }: Props = $props();
   const PRESET_WIDTH = { sm: 6, md: 8, lg: 12 } as const;
   const span = $derived(preset === undefined ? width : PRESET_WIDTH[preset]);
   const titleId = $props.id();
+  /** A touch screen: the dialog takes the focus itself, so iOS opens no menu or keyboard unasked. */
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   coverWhile(() => open);
 
   /** Each showing is its own entry, so a replaced form removes only its own actions; raw, as a deep proxy never equals its value. */
@@ -91,14 +94,14 @@
     const dialog = surface;
     const entry = stacked;
     if (!open || dialog === undefined || entry === undefined) return;
-    initialFocusIn(dialog).focus();
+    initialFocusIn(dialog, touch).focus();
     const outside = (event: KeyboardEvent) => {
       // Svelte delegates onkeydown to the document: a key a dialog's surface already handled is not handled twice.
       if (event.defaultPrevented) return;
       if (!dialog.contains(event.target as Node | null) && entry.isTopmost()) keydown(event, dialog);
     };
     const pullBack = (event: FocusEvent) => {
-      if (!dialog.contains(event.target as Node | null) && entry.isTopmost()) initialFocusIn(dialog).focus();
+      if (!dialog.contains(event.target as Node | null) && entry.isTopmost()) initialFocusIn(dialog, touch).focus();
     };
     document.addEventListener('keydown', outside);
     document.addEventListener('focusin', pullBack);
@@ -129,6 +132,7 @@
       class="frame"
       role="presentation"
       class:lowered
+      class:centered
       class:screened={size === 'screen'}
       onmousedown={(event) => {
         // A press on the scrim keeps the focus where it is, so Tab and Escape still reach the dialog.
@@ -189,6 +193,8 @@
     display: grid;
     /* One row of the window's height, not of the surface's content, so `100%` below is the window. */
     grid-template-rows: minmax(0, 1fr);
+    /* One column of the window's width: a wide content never makes the surface wider than the window. */
+    grid-template-columns: minmax(0, 1fr);
     justify-items: center;
     align-items: start;
     --dialog-gutter: var(--space-4);
@@ -198,6 +204,10 @@
 
   .lowered {
     --dialog-gutter: var(--space-16);
+  }
+
+  .centered {
+    align-items: center;
   }
 
   .surface {

@@ -3,6 +3,7 @@
 use async_graphql::{ID, Object};
 use chrono::{DateTime, Utc};
 
+use super::super::model::ContainerUse;
 use crate::work::containers::{
     Container, ContainerDetail, ContainerLog, ContainerState, Health, HealthCheck, HealthRun,
     Label, LogLine, Mount, NetworkAddress, Process, ProjectState,
@@ -12,6 +13,11 @@ use crate::work::containers::{
 impl Container {
     async fn id(&self) -> &str {
         &self.id
+    }
+
+    #[graphql(name = "use")]
+    async fn current_usage(&self) -> Option<&ContainerUse> {
+        self.usage.as_ref()
     }
 
     /// The daemon recently advertised container actions on this device.
@@ -73,6 +79,21 @@ impl Container {
     /// The one state of the container's Compose project (HOST-019); null with no project.
     async fn compose_project_state(&self) -> Option<ProjectState> {
         self.project_state
+    }
+
+    /// Whether the machine reports the project as adopted (K10 Section 7); null when not known.
+    async fn compose_adopted(&self) -> Option<bool> {
+        self.compose_adopted
+    }
+
+    /// The folder recorded at the adoption, a path on the device; null when not adopted.
+    async fn compose_adopted_working_dir(&self) -> Option<&str> {
+        self.adopted_working_dir.as_deref()
+    }
+
+    /// The Compose files recorded at the adoption, paths on the device; empty when not adopted.
+    async fn compose_adopted_files(&self) -> &[String] {
+        &self.adopted_files
     }
 }
 

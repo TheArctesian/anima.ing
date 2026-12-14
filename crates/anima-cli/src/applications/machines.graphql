@@ -1,0 +1,12 @@
+query ApplicationMachines($first: Int, $after: String) {
+  devices(first: $first, after: $after) {
+    edges {
+      node {
+        id
+        name
+        ssh { enabled }
+      }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}

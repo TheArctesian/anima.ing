@@ -1,0 +1,10 @@
+.thread-swipe { display: grid; grid-template-columns: 100% auto; align-items: center; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .thread-swipe a, .thread-swipe .pin { scroll-snap-align: start; }
+  .thread-swipe .pin {
+    inline-size: var(--space-16);
+    min-block-size: var(--target-min-touch);
+    background: var(--accent-tint);
+    border: 0;
+    color: var(--accent);
+    border-radius: var(--space-3);
+  }

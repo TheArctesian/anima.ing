@@ -1,6 +1,9 @@
 //! The only SQL on `metrics.daemons` and `metrics.enrolments` (K2 0710, 0712, 0716, 0717, 0718,
 //! 0722); lookups are by hash only.
 
+mod enrolment;
+pub(super) use enrolment::{replace_token, revoke};
+
 use daemon_core::wire::{CodeHash, TokenHash};
 use std::collections::HashMap;
 
@@ -54,43 +57,17 @@ pub(super) async fn use_code(
     .await
 }
 
-/// Staleness, version and need are cleared: the new daemon has sent no batch yet (MET-018, R-122,
-/// R-364). Returns whether the replaced daemon waited for a person.
-pub(super) async fn replace_token(
-    conn: &mut PgConnection,
-    device: DeviceId,
-    token: TokenHash,
-    expires_at: DateTime<Utc>,
-) -> Result<bool, sqlx::Error> {
-    let needed: Option<bool> = sqlx::query_scalar(
-        "SELECT need IS NOT NULL FROM metrics.daemons WHERE device_id = $1 FOR UPDATE",
-    )
-    .bind(device)
-    .fetch_optional(&mut *conn)
-    .await?;
-    sqlx::query(
-        "INSERT INTO metrics.daemons (device_id, token_sha256, expires_at) VALUES ($1, $2, $3) \
-         ON CONFLICT (device_id) DO UPDATE SET token_sha256 = excluded.token_sha256, \
-             expires_at = excluded.expires_at, next_token_sha256 = NULL, next_expires_at = NULL, \
-             last_batch_at = NULL, stale_at = NULL, daemon_version = NULL, need = NULL",
-    )
-    .bind(device)
-    .bind(token.to_bytes().as_slice())
-    .bind(expires_at)
-    .execute(&mut *conn)
-    .await?;
-    crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
-    Ok(needed.unwrap_or(false))
-}
-
-/// A renewed token is promoted on first use, ending the one it replaced (MET-013). The promotion
-/// runs first, so a concurrent first use waits for the row and then finds the token current.
+/// A renewed token is promoted on first use, ending the one it replaced (MET-013), and the key
+/// its renewal brought becomes `confirmed` in the same transaction (K10 Section 15.7). The
+/// promotion runs first, so a concurrent first use waits for the row and then finds the token
+/// current.
 pub(super) async fn holder(
     db: &PgPool,
     token: TokenHash,
     now: DateTime<Utc>,
 ) -> Result<Option<DeviceId>, sqlx::Error> {
     let hash = token.to_bytes();
+    let mut tx = db.begin().await?;
     let promoted: Option<DeviceId> = sqlx::query_scalar(
         "UPDATE metrics.daemons SET token_sha256 = next_token_sha256, \
              expires_at = next_expires_at, next_token_sha256 = NULL, next_expires_at = NULL \
@@ -98,23 +75,26 @@ pub(super) async fn holder(
     )
     .bind(hash.as_slice())
     .bind(now)
-    .fetch_optional(db)
+    .fetch_optional(&mut *tx)
     .await?;
-    if promoted.is_some() {
+    if let Some(device) = promoted {
+        super::device_key::store::promote_next(&mut tx, device, now).await?;
+        tx.commit().await?;
         return Ok(promoted);
     }
+    // Nothing was written: the transaction rolls back when it drops.
     sqlx::query_scalar(
         "SELECT device_id FROM metrics.daemons WHERE token_sha256 = $1 AND expires_at > $2",
     )
     .bind(hash.as_slice())
     .bind(now)
-    .fetch_optional(db)
+    .fetch_optional(&mut *tx)
     .await
 }
 
 /// Replaces an unused renewed token (K8 Section 5); `None` when `current` was revoked or replaced.
 pub(super) async fn set_next(
-    db: &PgPool,
+    conn: &mut PgConnection,
     current: TokenHash,
     next: TokenHash,
     (now, expires_at): (DateTime<Utc>, DateTime<Utc>),
@@ -127,7 +107,7 @@ pub(super) async fn set_next(
     .bind(next.to_bytes().as_slice())
     .bind(now)
     .bind(expires_at)
-    .fetch_optional(db)
+    .fetch_optional(conn)
     .await
 }
 
@@ -144,20 +124,6 @@ pub(super) async fn code_kept(
     .bind(device)
     .fetch_one(conn)
     .await
-}
-
-/// Deletes used codes too, so an exchange whose code was redeemed before the revoke finds it gone.
-pub(super) async fn revoke(conn: &mut PgConnection, device: DeviceId) -> Result<bool, sqlx::Error> {
-    let deleted = sqlx::query("DELETE FROM metrics.daemons WHERE device_id = $1")
-        .bind(device)
-        .execute(&mut *conn)
-        .await?;
-    sqlx::query("DELETE FROM metrics.enrolments WHERE device_id = $1")
-        .bind(device)
-        .execute(&mut *conn)
-        .await?;
-    crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
-    Ok(deleted.rows_affected() > 0)
 }
 
 /// Whether the batch's daemon was marked stale, and whether it waited for a person (R-364).
@@ -338,3 +304,5 @@ pub(super) async fn without_fresh_daemon(
     .fetch_all(db)
     .await
 }
+
+pub(in crate::fleet::metrics) mod follow;

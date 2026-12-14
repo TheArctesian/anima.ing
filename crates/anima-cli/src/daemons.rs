@@ -3,6 +3,7 @@
 pub mod documents;
 pub mod enrol;
 pub mod install;
+pub mod key;
 pub mod need;
 pub mod revoke;
 pub mod status;
@@ -22,6 +23,9 @@ pub enum DaemonCommand {
     Revoke(revoke::RevokeArgs),
     /// Say what a device's daemon waits for from a person (keychain), or clear it (none).
     Need(need::NeedArgs),
+    /// Show, confirm, rotate or remove the key with which a device's daemon signs.
+    #[command(subcommand)]
+    Key(key::KeyCommand),
 }
 
 impl DaemonCommand {
@@ -36,6 +40,7 @@ impl DaemonCommand {
             Self::Enrol(args) => args.run(invocation).await,
             Self::Revoke(args) => args.run(invocation).await,
             Self::Need(args) => args.run(invocation).await,
+            Self::Key(command) => command.run(invocation).await,
         }
     }
 }

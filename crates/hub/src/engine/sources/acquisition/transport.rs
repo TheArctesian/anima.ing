@@ -4,8 +4,10 @@
 //! marks the token header sensitive.
 
 mod address;
+mod asset;
 mod at_account;
 mod installation;
+mod query;
 
 use std::{error::Error as StdError, net::IpAddr, sync::Arc, time::Duration};
 
@@ -15,7 +17,7 @@ use reqwest::{
     header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue},
     redirect::Policy,
 };
-use source_exchange::{Change, Declaration, Limit, Method, Request, Verb};
+use source_exchange::{Change, Declaration, Limit, Method, Request, Target, Verb};
 use zeroize::Zeroizing;
 
 pub use self::address::address;
@@ -210,8 +212,12 @@ impl Transport {
     }
 
     /// # Errors
-    /// [`Fault::Refused`] when the base is not allowed or the path could leave it.
+    /// [`Fault::Refused`] when the base is not allowed, the path could leave it, or the request
+    /// is not a path below the base.
     pub fn url(&self, api_base: &str, request: &Request) -> Result<Url, Fault> {
+        if !matches!(request.target, Target::Path) {
+            return Err(Fault::Refused);
+        }
         let base = match &self.base_override {
             Some(stub) => stub.clone(),
             None => Url::parse(api_base)
@@ -236,6 +242,9 @@ impl Transport {
         token: &Secret,
     ) -> Result<Answer, Fault> {
         let Method::Get = request.method;
+        if !matches!(request.target, Target::Path) {
+            return Err(Fault::Refused);
+        }
         let sent = self
             .client
             .get(url)
@@ -312,7 +321,11 @@ fn bearer(token: &[u8]) -> Result<HeaderValue, Fault> {
     Ok(value)
 }
 
-async fn read(mut response: Response) -> Result<Answer, Fault> {
+async fn read(response: Response) -> Result<Answer, Fault> {
+    read_capped(response, BODY_CAP).await
+}
+
+async fn read_capped(mut response: Response, cap: usize) -> Result<Answer, Fault> {
     let status = response.status().as_u16();
     let limits = Limits::of(response.headers());
     let link = response
@@ -320,7 +333,7 @@ async fn read(mut response: Response) -> Result<Answer, Fault> {
         .get(reqwest::header::LINK)
         .and_then(|header| header.to_str().ok())
         .map(str::to_owned);
-    let content = content(&mut response).await?;
+    let content = content(&mut response, cap).await?;
     Ok(Answer {
         status,
         limits,
@@ -329,16 +342,18 @@ async fn read(mut response: Response) -> Result<Answer, Fault> {
     })
 }
 
-async fn content(response: &mut Response) -> Result<Content, Fault> {
+/// Past `cap` it stops reading and keeps none of the body; a stated length is trusted only to
+/// refuse early, never to size a buffer past `cap`.
+async fn content(response: &mut Response, cap: usize) -> Result<Content, Fault> {
     let expected = response
         .content_length()
         .and_then(|n| usize::try_from(n).ok());
-    if expected.is_some_and(|n| n > BODY_CAP) {
+    if expected.is_some_and(|n| n > cap) {
         return Ok(Content::TooLarge);
     }
     let mut body = Zeroizing::new(Vec::with_capacity(expected.unwrap_or(0)));
     while let Some(chunk) = response.chunk().await.map_err(|_| Fault::Network)? {
-        if body.len() + chunk.len() > BODY_CAP {
+        if body.len() + chunk.len() > cap {
             return Ok(Content::TooLarge);
         }
         body.extend_from_slice(&chunk);

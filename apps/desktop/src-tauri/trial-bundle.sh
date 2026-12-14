@@ -24,14 +24,10 @@ case "$IDENTITY" in *\"* | *\\*) echo "trial-bundle: SIGN_IDENTITY holds a quote
 echo "$VERSION" | grep -Eq '^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})$' || { echo "trial-bundle: the version is not like 0.1.0" >&2; exit 1; }
 TARGET_FOLDER=${CARGO_TARGET_DIR:-$ROOT/target}
 STAGE=$HERE/binaries
-RUST_PROGRAMS="anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon"
-# The programs of Manage applications are in the Linux bundle only, until OD-HOST-25 (H33).
-LINUX_PROGRAMS="anima-applications anima-hosting-settings"
-EXTERNAL='"binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-link"'
-carried() {
-    echo "\"externalBin\":[$EXTERNAL$1],\"resources\":{\"database\":\"database\"}"
-}
-CARRIED=$(carried "")
+# The programs of Manage applications are in the Linux and the macOS bundle (H33, R-799).
+RUST_PROGRAMS="anima anima-local-hub anima-hub anima-database anima-gateway anima-daemon anima-applications anima-hosting-settings"
+EXTERNAL='"binaries/anima","binaries/anima-local-hub","binaries/anima-hub","binaries/anima-database","binaries/anima-gateway","binaries/anima-daemon","binaries/anima-applications","binaries/anima-hosting-settings","binaries/anima-link"'
+CARRIED="\"externalBin\":[$EXTERNAL],\"resources\":{\"database\":\"database\"}"
 export CI=true
 # A trial must not check the feed: the published version can be lower, and it would install it (DEF-001).
 # The shell checks only whether its mark is set, so the marks are unset, never emptied.
@@ -57,7 +53,8 @@ cargo_build() {
         --package anima-hub --bin anima-hub \
         --package anima-database --bin anima-database \
         --package anima-gateway --bin anima-gateway \
-        --package anima-daemon --bin anima-daemon "$@" )
+        --package anima-daemon --bin anima-daemon \
+        --package anima-applications --bin anima-applications --bin anima-hosting-settings "$@" )
 }
 
 tauri() {
@@ -102,9 +99,8 @@ Linux)
     /bin/sh "$HERE/appimage-runtime/build.sh" "$go_arch" "$runtime"
     /bin/sh "$HERE/database-tree/build.sh" linux "$TARGET_FOLDER/database-tree" "$HERE/database"
     /bin/sh "$ROOT/link/build.sh"
-    cargo_build --package anima-applications --bin anima-applications --bin anima-hosting-settings
-    CARRIED=$(carried ',"binaries/anima-applications","binaries/anima-hosting-settings"')
-    for name in $RUST_PROGRAMS $LINUX_PROGRAMS; do cp "$TARGET_FOLDER/release/$name" "$STAGE/$name-$triple"; done
+    cargo_build
+    for name in $RUST_PROGRAMS; do cp "$TARGET_FOLDER/release/$name" "$STAGE/$name-$triple"; done
     cp "$ROOT/link/bin/anima-link-linux-$go_arch" "$STAGE/anima-link-$triple"
     tauri build --no-bundle --config "{\"version\":\"$VERSION\",\"bundle\":{$CARRIED}}"
     LDAI_RUNTIME_FILE="$runtime" APPIMAGE_EXTRACT_AND_RUN=1 tauri bundle --bundles appimage --no-sign \

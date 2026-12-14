@@ -48,3 +48,21 @@ pub struct RouteCheck;
     variables_derives = "Debug"
 )]
 pub struct RouteRemove;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/routes/prepare.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct PrepareHostingRouteRequest;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/routes/request_status.graphql",
+    response_derives = "Debug, Serialize",
+    variables_derives = "Debug"
+)]
+pub struct HostingRouteRequestStatus;

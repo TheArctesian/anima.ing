@@ -3,11 +3,14 @@
 
 use chrono::{DateTime, Utc};
 use compose_rules::published::{Port, Published};
-use daemon_core::wire::ApplicationApply;
+use daemon_core::wire::{ApplicationApply, CatalogueOverrideApply, WorkType};
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 
-use super::super::{Error, Job, store::application_files};
+use super::super::{
+    Error, Job,
+    store::{application_files, history::binding},
+};
 use crate::{
     fleet::{
         checks, devices,
@@ -17,7 +20,7 @@ use crate::{
 };
 
 /// Keeps what the file publishes with the queued job.
-pub(super) async fn keep(
+pub(in crate::work::jobs) async fn keep(
     conn: &mut PgConnection,
     job: JobId,
     published: &Published,
@@ -47,12 +50,14 @@ pub(in crate::work::jobs) async fn add(
     let Some(device) = job.asked.machine else {
         return Ok(());
     };
+    let application = application(job.asked.work_type, &job.asked.parameters)?;
+    if !binding::installed(conn, job, (application, device)).await? {
+        return Ok(());
+    }
     let Some((services, ports)) = application_files::watch(conn, job.id).await? else {
         return Ok(());
     };
-    let parameters: ApplicationApply =
-        serde_json::from_value(job.asked.parameters.clone()).map_err(|_| Error::Unreadable)?;
-    let project = project(parameters.application);
+    let project = project(application);
     for service in &services {
         checks::containers::add_container_check(conn, device, &container(&project, service))
             .await
@@ -63,6 +68,20 @@ pub(in crate::work::jobs) async fn add(
         add_entries(conn, device, entries, now).await?;
     }
     Ok(())
+}
+
+fn application(kind: WorkType, parameters: &Value) -> Result<uuid::Uuid, Error> {
+    if kind == WorkType::CatalogueOverrideApply {
+        let input: CatalogueOverrideApply =
+            serde_json::from_value(parameters.clone()).map_err(|_| Error::Unreadable)?;
+        if !input.sound() {
+            return Err(Error::Unreadable);
+        }
+        return Ok(input.application);
+    }
+    let input: ApplicationApply =
+        serde_json::from_value(parameters.clone()).map_err(|_| Error::Unreadable)?;
+    Ok(input.application)
 }
 
 async fn add_entries(
@@ -108,5 +127,49 @@ pub(in crate::work::jobs) fn url(host: &str, port: u64) -> String {
         format!("http://[{host}]:{port}/")
     } else {
         format!("http://{host}:{port}/")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use daemon_core::wire::{ApplicationApply, CatalogueOverrideApply, WorkType};
+    use uuid::Uuid;
+
+    use super::application;
+
+    #[test]
+    fn h75_watch_reads_the_exact_application_from_each_versioned_apply() {
+        let application_id = Uuid::from_u128(42);
+        let hash = "a".repeat(64);
+        let legacy = ApplicationApply {
+            application: application_id,
+            file_sha256: hash.clone(),
+            environment_sha256: None,
+            pull: true,
+            keep: 1,
+        };
+        let override_apply = CatalogueOverrideApply {
+            version: 1,
+            request_id: Uuid::from_u128(7),
+            request_revision: 1,
+            plan_digest: hash.clone(),
+            application: application_id,
+            admission_id: Uuid::parse_str("00000000-0000-4000-8000-000000000003").unwrap(),
+            file_sha256: hash,
+            environment_sha256: None,
+            pull: true,
+            keep: 1,
+        };
+        let ordinary = serde_json::to_value(legacy).unwrap();
+        let exact = serde_json::to_value(override_apply).unwrap();
+        assert_eq!(
+            application(WorkType::ApplicationApply, &ordinary).unwrap(),
+            application_id
+        );
+        assert_eq!(
+            application(WorkType::CatalogueOverrideApply, &exact).unwrap(),
+            application_id
+        );
+        assert!(application(WorkType::CatalogueOverrideApply, &ordinary).is_err());
     }
 }

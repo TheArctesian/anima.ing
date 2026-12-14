@@ -65,9 +65,9 @@ fn ins_003_hmd_052_the_six_rust_programs_are_built_in_one_cargo_run_with_the_rel
     );
     assert_eq!(linux.env, [("ANIMA_VERSION", "0.1.12".to_owned())]);
     let mac = rust_programs::build(Path::new("/c"), Target::DarwinUniversal, &version);
-    assert_eq!(args(&mac)[..27], args(&linux)[..27]);
+    assert_eq!(args(&mac)[..35], args(&linux)[..]);
     assert_eq!(
-        args(&mac)[27..],
+        args(&mac)[35..],
         [
             "--target",
             "aarch64-apple-darwin",
@@ -96,7 +96,7 @@ fn ins_002_each_half_is_put_under_the_name_tauri_reads_for_its_target() {
     );
     assert!(carried::joined(clone, Target::LinuxX86_64, "anima").is_none());
     let halves = rust_programs::copies(clone, Target::DarwinUniversal);
-    assert_eq!(halves.len(), 12);
+    assert_eq!(halves.len(), 16);
     assert_eq!(
         halves[3],
         (
@@ -131,7 +131,7 @@ fn ins_002_hmd_052_the_bundle_names_the_seven_programs_the_tree_and_the_licence_
         .collect();
     assert_eq!(
         bins,
-        carried::programs(Target::DarwinUniversal).collect::<Vec<_>>()
+        carried::programs(Target::WindowsX86_64).collect::<Vec<_>>()
     );
     assert_eq!(
         bins,
@@ -152,19 +152,20 @@ fn ins_002_hmd_052_the_bundle_names_the_seven_programs_the_tree_and_the_licence_
 }
 
 #[test]
-fn h33_only_the_linux_bundle_carries_the_programs_of_manage_applications() {
-    let linux: Vec<&str> = carried::programs(Target::LinuxX86_64).collect();
-    assert_eq!(
-        linux[6..],
-        ["anima-applications", "anima-hosting-settings", "anima-link"]
-    );
-    let settings = carried::bundle_settings(Target::LinuxX86_64);
-    assert_eq!(settings["externalBin"].as_array().map(Vec::len), Some(9));
-    for target in [Target::DarwinUniversal, Target::WindowsX86_64] {
-        assert!(carried::programs(target).all(
-            |name| !name.starts_with("anima-applications") && name != "anima-hosting-settings"
-        ));
+fn h33_the_linux_and_the_mac_bundle_carry_the_programs_of_manage_applications() {
+    for target in [Target::LinuxX86_64, Target::DarwinUniversal] {
+        let carried: Vec<&str> = carried::programs(target).collect();
+        assert_eq!(
+            carried[6..],
+            ["anima-applications", "anima-hosting-settings", "anima-link"]
+        );
+        let settings = carried::bundle_settings(target);
+        assert_eq!(settings["externalBin"].as_array().map(Vec::len), Some(9));
     }
+    assert!(
+        carried::programs(Target::WindowsX86_64)
+            .all(|name| !name.starts_with("anima-applications") && name != "anima-hosting-settings")
+    );
 }
 
 #[test]
@@ -194,14 +195,14 @@ fn ins_002_only_a_64_bit_x86_64_elf_file_is_a_linux_program() {
 }
 
 #[test]
-fn s12_2_3_the_mac_app_holds_exactly_its_own_executable_and_the_seven_programs() {
+fn s12_2_3_h33_the_mac_app_holds_exactly_its_own_executable_and_the_nine_programs() {
     let root = tempfile::tempdir().unwrap();
     let clone = fs::canonicalize(root.path()).unwrap();
     let app = clone.join("Anima.app");
     let macos = app.join("Contents/MacOS");
     fs::create_dir_all(&macos).unwrap();
     fs::write(macos.join("anima-desktop"), b"app").unwrap();
-    for program in carried::programs(Target::DarwinUniversal).take(6) {
+    for program in carried::programs(Target::DarwinUniversal).take(8) {
         fs::write(macos.join(program), b"program").unwrap();
     }
     assert_eq!(

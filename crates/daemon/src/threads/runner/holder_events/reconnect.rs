@@ -11,7 +11,7 @@ impl Runner {
     pub(in crate::threads::runner) async fn reconnect(&mut self) {
         tracing::warn!("the link to the holder closed; connecting again");
         self.holder.fits = false;
-        if let Some(broker) = &mut self.tree_mcp {
+        if let Some(broker) = &mut self.tree.broker {
             broker.revoke_all();
         }
         self.remote.disconnect();

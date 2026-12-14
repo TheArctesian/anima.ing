@@ -210,6 +210,11 @@
     }}
   />
   <LimitDialog open={live.overLimit !== null} onRaise={() => raise(live)} onKeep={() => live.keepLimit()} />
+  {#if live.treeAtLimit !== null}
+    {@const tree = live.treeAtLimit}
+    <!-- A tree that an agent took to its limit waits for this answer alone (THR-114). -->
+    <LimitDialog open words={tree.words} onRaise={() => live.answerTreeLimit(tree.thread, true)} onKeep={() => void live.answerTreeLimit(tree.thread, false)} />
+  {/if}
 {/if}
 
 <style>

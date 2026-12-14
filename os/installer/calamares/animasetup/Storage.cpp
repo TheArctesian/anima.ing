@@ -1,4 +1,5 @@
 #include "Setup.h"
+#include "Review.h"
 #include "GlobalStorage.h"
 #include "JobQueue.h"
 #include <QFile>
@@ -10,10 +11,11 @@
 
 static QString diskText(const QJsonObject& disk) {
     const auto model = disk["model"].toString().trimmed();
-    return QString("%1 · %2 GiB · Serial: %3%4")
+    const auto serial = disk["serial"].toString().trimmed();
+    return QString("%1 · %2 GiB%3%4")
         .arg(model.isEmpty() ? disk["path"].toString() : model)
         .arg(disk["size"].toVariant().toLongLong() / (1024*1024*1024))
-        .arg(disk["serial"].toString().isEmpty() ? "not reported" : disk["serial"].toString())
+        .arg(serial.isEmpty() ? QString{} : " · Serial: " + serial)
         .arg(model.isEmpty() ? QString{} : " · " + disk["path"].toString());
 }
 static bool needsRelease(const QJsonObject& disk) { return disk["release"].toBool(); }
@@ -24,6 +26,21 @@ static bool confirmRelease(QWidget* parent, const QJsonObject& disk) {
         diskText(disk) + "\n\n" + disk["reason"].toString() +
         "\nThey are not used by another disk. Continue only if you do not need their data.",
         QMessageBox::Cancel | QMessageBox::Yes, QMessageBox::Cancel) == QMessageBox::Yes;
+}
+// Devices that cannot hold Anima OS, listed behind a collapsed toggle.
+static QWidget* excludedDrives(const QJsonArray& disks, QWidget* parent) {
+    auto* content = new QWidget(parent); auto* list = new QVBoxLayout(content);
+    list->setContentsMargins(12,0,0,0); list->setSpacing(8); int count = 0;
+    for (const auto& value : disks) {
+        const auto disk = value.toObject(); const auto type = disk["type"].toString();
+        if (disk["eligible"].toBool() || (type != "disk" && type != "rom")) continue;
+        const auto reason = disk["reason"].toString();
+        auto* label = description("Excluded — " + diskText(disk) + (reason.isEmpty() ? QString{} : " · " + reason), content);
+        label->setObjectName("animaMuted"); list->addWidget(label); ++count;
+    }
+    auto* group = disclosure(QString("Drives not shown (%1)").arg(count), content, parent);
+    if (!count) group->hide();
+    return group;
 }
 void Setup::storage() {
     QFile file("/run/anima-installer-disks.json");
@@ -37,15 +54,37 @@ void Setup::storage() {
         auto disk = value.toObject();
         if (disk["eligible"].toBool()) systemDisk->addItem(diskText(disk) + (needsRelease(disk) ? " · Old volumes" : ""), disk["path"].toString());
     }
-    systemDisk->setMaximumWidth(1100); layout->addWidget(systemDisk);
+    systemDisk->setMaximumWidth(720); layout->addWidget(systemDisk);
     layout->addWidget(description("This disk will be erased. Its remaining space is available for workloads.",page));
     layout->addSpacing(16);
+    // A second eligible disk is the only reason to offer data drives.
+    if (systemDisk->count() > 2) dataDrives();
+    layout->addWidget(excludedDrives(disks, page));
+    if (systemDisk->count() <= 2) layout->addStretch();
+    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] {
+        for (const auto& value : disks) {
+            const auto disk = value.toObject();
+            if (disk["path"].toString() == systemDisk->currentData().toString() && !confirmRelease(page, disk)) {
+                QSignalBlocker blocker(systemDisk); systemDisk->setCurrentIndex(0);
+            }
+        }
+        selectionChanged();
+    });
+    if (systemDisk->count() == 2) {
+        for (const auto& value : disks) {
+            const auto disk = value.toObject();
+            if (disk["path"].toString() == systemDisk->itemData(1).toString() && !needsRelease(disk)) systemDisk->setCurrentIndex(1);
+        }
+    }
+    selectionChanged();
+}
+void Setup::dataDrives() {
     layout->addWidget(description("Additional data drives — optional", page));
     auto* scroll = new QScrollArea(page); auto* rows = new QWidget(scroll); auto* list = new QVBoxLayout(rows);
     scroll->setWidgetResizable(true); scroll->setWidget(rows); layout->addWidget(scroll);
     for (const auto& value : disks) {
         auto disk = value.toObject();
-        if (!disk["eligible"].toBool()) { if(disk["type"].toString() == "disk" || disk["type"].toString() == "rom") list->addWidget(description("Excluded — " + diskText(disk) + (disk["reason"].toString().isEmpty() ? QString{} : " · " + disk["reason"].toString()), rows)); continue; }
+        if (!disk["eligible"].toBool()) continue;
         auto* row = new QWidget(rows); row->setObjectName("animaDiskRow");
         auto* columns = new QHBoxLayout(row); columns->setContentsMargins(0,12,0,12);
         auto* check = new QCheckBox(row); columns->addWidget(check);
@@ -62,16 +101,6 @@ void Setup::storage() {
     }
     list->addStretch();
     layout->addWidget(description("Added drives become separate data volumes, not a RAID array. Unselected drives stay untouched. Disk encryption is not available.",page));
-    connect(systemDisk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this] {
-        for (const auto& value : disks) {
-            const auto disk = value.toObject();
-            if (disk["path"].toString() == systemDisk->currentData().toString() && !confirmRelease(page, disk)) {
-                QSignalBlocker blocker(systemDisk); systemDisk->setCurrentIndex(0);
-            }
-        }
-        selectionChanged();
-    });
-    selectionChanged();
 }
 void Setup::selectionChanged() {
     QVariantList selected;

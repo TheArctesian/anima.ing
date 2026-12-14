@@ -3,11 +3,13 @@
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
-use daemon_core::wire::{EnrolmentCode, RefusalCode, is_device_name};
+use daemon_core::device_key::Proof;
+use daemon_core::wire::{EnrolmentCode, KeyState, RefusalCode, is_device_name};
 
 use crate::config::Config;
 use crate::config::home::{Home, HomeError};
 use crate::config::origin::Origin;
+use crate::device_key::{KeyError, KeyRecord, KeyStore, Slot};
 use crate::hub::HubClient;
 use crate::hub::answer::{Answer, Cause};
 use crate::token_store::{Credential, TokenStore, TokenStoreError};
@@ -42,6 +44,10 @@ pub enum EnrolError {
     Token(TokenStoreError),
     #[error("enrolled, but the configuration could not be kept: {0}")]
     Home(#[from] HomeError),
+    #[error("the code was not sent; no device key could be made: {0}")]
+    Key(KeyError),
+    #[error("enrolled, but the device key could not be kept: {0}; make a new code and enrol again")]
+    KeyNotKept(KeyError),
 }
 
 pub struct Enrolment<'a> {
@@ -64,7 +70,16 @@ impl Enrolment<'_> {
         self.home.ensure().map_err(EnrolError::Folder)?;
         let store = self.store.waiting(KEYCHAIN_DEADLINE);
         ready(store.load())?;
-        let enrolled = match self.hub.enrol(code).await {
+        let keys = KeyStore::open(self.home);
+        let offer = keys
+            .make(Slot::Next)
+            .and_then(|key| {
+                key.offer(&Proof::Enrol {
+                    code: code.expose(),
+                })
+            })
+            .map_err(EnrolError::Key)?;
+        let enrolled = match self.hub.enrol(code, Some(offer)).await {
             Answer::Accepted(enrolled) => enrolled,
             Answer::Refused(RefusalCode::EnrolmentRefused) => return Err(EnrolError::Refused),
             Answer::Refused(other) => {
@@ -90,8 +105,23 @@ impl Enrolment<'_> {
             device: enrolled.device,
             device_name: enrolled.device_name.clone(),
         })?;
+        keep_key(&keys, enrolled.hub).map_err(EnrolError::KeyNotKept)?;
         Ok(enrolled.device_name)
     }
+}
+
+/// The key of the enrolment becomes the key in use, `confirmed` at the hub that `hub` names
+/// (K10 Section 15.4). A hub of a version before task W7 gives no identity and keeps no key:
+/// the daemon then keeps none.
+fn keep_key(keys: &KeyStore, hub: Option<uuid::Uuid>) -> Result<(), KeyError> {
+    let Some(hub) = hub else {
+        return keys.forget();
+    };
+    keys.promote()?;
+    keys.save_record(KeyRecord {
+        hub: Some(hub),
+        state: Some(KeyState::Confirmed),
+    })
 }
 
 fn ready<T>(loaded: Result<T, TokenStoreError>) -> Result<(), EnrolError> {

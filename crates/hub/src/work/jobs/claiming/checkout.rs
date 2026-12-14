@@ -26,6 +26,9 @@ pub(crate) struct SourceSubmission {
     pub request: Uuid,
     pub repository: RepositoryId,
     pub checkout: Option<CheckoutSource>,
+    /// The caller skipped a check because the request was already submitted: when no submission
+    /// holds the request now, nothing is queued.
+    pub replay: bool,
 }
 
 pub(in crate::work) struct Held {

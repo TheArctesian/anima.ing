@@ -1,11 +1,15 @@
 //! Run a managed Compose apply on the authenticated owner socket.
+pub mod adoption;
+#[cfg(target_os = "linux")]
 mod cutover;
-mod health;
+pub(in crate::control) mod health;
 mod images;
 pub(in crate::control) mod observe;
+mod output;
 pub(in crate::control) mod records;
 mod retired;
 
+#[cfg(target_os = "linux")]
 pub(crate) use cutover::verify_candidate;
 
 use std::{os::unix::net::UnixStream, time::Instant};
@@ -14,8 +18,9 @@ use anima_applications_wire::Reply;
 
 use crate::{
     Apply, Inventory, PairFile, Records, Refusal,
-    execution::{Executor, Fault, files::Store, hosting},
+    execution::{Executor, Fault, files::Store, hosting, process::TAIL_BYTES},
     forms::project_of,
+    plan::Folders,
     settings::Machine,
     startup::Ready,
     work::{
@@ -29,27 +34,13 @@ use super::{failed, refused, start_failed, wire};
 pub(super) fn run(
     (ready, apply): (&Ready, &Apply),
     stream: &mut UnixStream,
-    deadline: Instant,
+    (deadline, configuration): (Instant, bool),
     authorized: impl Fn() -> bool,
 ) -> Reply {
-    if !hosting::available(ready.paths()) {
-        return refused(Refusal::Busy);
-    }
-    let mut executor = match ready.executor() {
-        Ok(executor) => executor,
-        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return refused(Refusal::Busy),
-        Err(fault) => return failed(fault),
+    let (mut executor, folders) = match open_application(ready, &apply.application, deadline) {
+        Ok(open) => open,
+        Err(reply) => return reply,
     };
-    let folders = ready.paths().application(&apply.application);
-    if crate::migration::check_start(
-        executor.store(),
-        (&folders, &ready.paths().socket),
-        deadline,
-    )
-    .is_err()
-    {
-        return refused(Refusal::MigrationHeld);
-    }
     let project = project_of(&apply.application);
     let inputs = match Inputs::read(ready, &executor, (apply, &project), deadline) {
         Ok(inputs) => inputs,
@@ -79,17 +70,72 @@ pub(super) fn run(
         inputs,
         (deadline, permitted),
     );
+    let recorded = (configuration && result.is_ok())
+        .then(|| super::configuration::recorded(executor.store(), &folders, &project))
+        .flatten();
+    let tail = executor.tail().take();
     drop(executor);
-    if let Err(failure) = result {
-        return failure.reply();
+    let services = match result {
+        Ok(services) => services,
+        Err(failure) => return failure.reply_with(stream, &tail, &prepared.environment),
+    };
+    drop((tail, prepared));
+    applied(
+        (ready, &apply.application),
+        stream,
+        (&services, &project),
+        (deadline, authorized, configuration, recorded),
+    )
+}
+
+pub(super) fn open_application<'a>(
+    ready: &'a Ready,
+    application: &str,
+    deadline: Instant,
+) -> Result<(Executor<'a>, Folders), Reply> {
+    let paths = ready.paths();
+    if !hosting::available(paths) {
+        return Err(refused(Refusal::Busy));
     }
-    let folder = ready.paths().application(&apply.application).files();
-    health::report(
+    let executor = match ready.executor() {
+        Ok(executor) => executor,
+        Err(Fault::Storage(std::io::ErrorKind::WouldBlock)) => return Err(refused(Refusal::Busy)),
+        Err(fault) => return Err(failed(fault)),
+    };
+    let folders = paths.application(application);
+    if crate::migration::check_start(executor.store(), (&folders, &paths.socket), deadline).is_err()
+    {
+        return Err(refused(Refusal::MigrationHeld));
+    }
+    Ok((executor, folders))
+}
+
+fn applied(
+    (ready, application): (&Ready, &str),
+    stream: &mut UnixStream,
+    (services, project): (&[String], &str),
+    (deadline, authorized, configuration, recorded): (
+        Instant,
+        impl Fn() -> bool,
+        bool,
+        Option<anima_applications_wire::configuration::Projection>,
+    ),
+) -> Reply {
+    let folder = ready.paths().application(application).files();
+    let health = health::waited(
         (ready.paths(), stream),
-        (prepared, &project, &folder),
+        (services, project, &folder),
         deadline,
         authorized,
-    )
+    );
+    if configuration {
+        Reply::AppliedWithConfigurationV1 {
+            health,
+            configuration: recorded,
+        }
+    } else {
+        Reply::Applied { health }
+    }
 }
 
 /// Remove the images that the apply left unused; a fault leaves them for the next apply.
@@ -166,7 +212,7 @@ fn execute(
     (prepared, project): (&Prepared, &str),
     mut inputs: Inputs,
     (deadline, permitted): (Instant, impl Fn() -> Result<(), Fault>),
-) -> Result<(), Failure> {
+) -> Result<Vec<String>, Failure> {
     let paths = ready.paths();
     let mut digests = Vec::with_capacity(prepared.pulls.len());
     for request in &prepared.pulls {
@@ -177,7 +223,7 @@ fn execute(
             return Err(Refusal::LimitDisk.into());
         }
         permitted()?;
-        let pulled = images::pull(paths, request, deadline)?;
+        let pulled = images::pull(paths, request, (deadline, executor.tail()))?;
         eprintln!(
             "application_apply project={project} image_digest={}",
             pulled.digest
@@ -201,7 +247,7 @@ fn execute(
         (&prepared.application, project),
         deadline,
     );
-    Ok(())
+    Ok(plan.services)
 }
 
 enum Failure {
@@ -210,6 +256,14 @@ enum Failure {
 }
 
 impl Failure {
+    /// The reply of a failed run, after the redacted end of its Docker output (R-819).
+    fn reply_with(self, stream: &mut UnixStream, tail: &[u8], environment: &[u8]) -> Reply {
+        if let Some(text) = output::redacted(tail, environment, tail.len() >= TAIL_BYTES) {
+            let _ = wire::send(stream, &Reply::Output { text });
+        }
+        self.reply()
+    }
+
     fn reply(self) -> Reply {
         match self {
             Self::Fault(fault) => failed(fault),
