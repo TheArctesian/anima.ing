@@ -450,10 +450,15 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .fig b { font-size: var(--t-2xl); font-weight: 500; font-variant-numeric: tabular-nums; }
 .v2 .fig span + span { color: var(--text-secondary); }
 .v2 .fig .w { color: var(--status-warning-text); }
-.v2 .concerns { list-style: none; margin: 0; padding: 0; border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font-size: var(--t-sm); }
-.v2 .concerns li { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
+.v2 .concerns { container-type: inline-size; list-style: none; margin: 0; padding: 0; border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font-size: var(--t-sm); }
+.v2 .concerns li { display: grid; grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) max-content; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); }
 .v2 .concerns li + li { border-top: var(--border-thin) solid var(--border-subtle); }
-.v2 .concerns .sec { flex: 1; }
+.v2 .concerns b, .v2 .concerns .sec { overflow-wrap: anywhere; }
+@container (max-width: 38rem) {
+  .v2 .concerns li { grid-template-columns: minmax(0, 1fr) max-content; row-gap: var(--space-1); }
+  .v2 .concerns .sec { grid-column: 1; }
+  .v2 .concerns a { grid-area: 1 / 2 / 3; }
+}
 /* ---------- The Hosting page of one machine (Frame 14, task H51). Only tokens; no new value. ---------- */
 .v2 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
 .v2 .tile { display: grid; gap: var(--space-1); padding: var(--space-3) var(--space-4); background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font-size: var(--t-sm); }
@@ -749,7 +754,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
     <ul class="concerns" aria-label="What needs you">
       <li><b>mini</b><span class="sec">Offline 2 h</span><a class="link" href="#">Open device</a></li>
-      <li><b>Tracks on pop-os</b><span class="sec">1 of 2 running</span><a class="link" href="#">Show</a></li>
+      <li><b>Tracks on pop-os · Managed …000000a1</b><span class="sec">Partly running</span><a class="link" href="#">Show</a></li>
       <li><b>Uptime Kuma on pop-os</b><span class="sec">Stopped</span><a class="link" href="#">Show</a></li>
       <li><b>Jellyfin on nas</b><span class="sec">A newer image: 10.10.4</span><a class="link" href="#">Show</a></li>
       <li><b>wiki.example.com</b><span class="sec">Waits for TXT record</span><a class="link" href="#">Open route</a></li>
@@ -950,7 +955,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     </div>
     <ul class="concerns" aria-label="What needs you">
       <li><b>mini</b><span class="sec">Offline 2 h</span><a class="link" href="#">Open device</a></li>
-      <li><b>Tracks on pop-os</b><span class="sec">1 of 2 running</span><a class="link" href="#">Show</a></li>
+      <li><b>Tracks on pop-os · Managed …000000a1</b><span class="sec">Partly running</span><a class="link" href="#">Show</a></li>
       <li><b>Uptime Kuma on pop-os</b><span class="sec">Stopped</span><a class="link" href="#">Show</a></li>
       <li><b>Jellyfin on nas</b><span class="sec">A newer image: 10.10.4</span><a class="link" href="#">Show</a></li>
       <li><b>wiki.example.com</b><span class="sec">Waits for TXT record</span><a class="link" href="#">Open route</a></li>
