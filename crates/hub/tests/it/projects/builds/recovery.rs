@@ -40,7 +40,9 @@ async fn a2r_recovers_only_a_bound_source_without_a_second_job(pool: PgPool) {
         changed["input"][field] = value;
         assert_eq!(kit.post(LOOKUP, changed).await, missing, "{field}");
     }
-    retired(&kit, &input).await;
+    linked_access(&kit, &input).await;
+    repository_access(&kit, &input).await;
+    missing_evidence(&kit, &input).await;
     assert_eq!(
         sqlx::query_scalar::<_, i64>("select count(*) from jobs.jobs")
             .fetch_one(&pool)
@@ -50,8 +52,7 @@ async fn a2r_recovers_only_a_bound_source_without_a_second_job(pool: PgPool) {
     );
 }
 
-async fn retired(kit: &Kit, input: &Value) {
-    linked_access(kit, input).await;
+async fn repository_access(kit: &Kit, input: &Value) {
     crate::sources::set_projects(&kit.pool, false).await;
     assert!(kit.post(LOOKUP, input.clone()).await["errors"].is_array());
     crate::sources::set_projects(&kit.pool, true).await;
@@ -61,13 +62,16 @@ async fn retired(kit: &Kit, input: &Value) {
     ] {
         sqlx::query(change).execute(&kit.pool).await.unwrap();
         let reply = kit.post(LOOKUP, input.clone()).await;
-        assert_eq!(reply, json!({"data":{"sourceBuildRecovery":null}}))
+        assert_eq!(reply, json!({"data":{"sourceBuildRecovery":null}}));
     }
     sqlx::query("update projects.repositories set external_id='1'")
         .execute(&kit.pool)
         .await
         .unwrap();
     assert!(kit.post(LOOKUP, input.clone()).await["data"]["sourceBuildRecovery"]["id"].is_string());
+}
+
+async fn missing_evidence(kit: &Kit, input: &Value) {
     for change in [
         "update jobs.source_build_submissions set public_account=gen_random_uuid()",
         "update jobs.source_build_submissions set public_account=null,public_repository=null",
@@ -77,7 +81,7 @@ async fn retired(kit: &Kit, input: &Value) {
         assert_eq!(
             kit.post(LOOKUP, input.clone()).await,
             json!({"data":{"sourceBuildRecovery":null}})
-        )
+        );
     }
 }
 
