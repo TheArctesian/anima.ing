@@ -117,7 +117,7 @@ for (const mode of MODES) {
     await page.goto(`${HUB_ORIGIN}/hosting/catalogue/settings/${ENTRY}`);
     await expect(page.getByRole('heading', { name: 'Configure Relay' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Hosting sections' }).getByRole('link', { name: 'Catalogue' })).toHaveAttribute('aria-current', 'page');
-    await page.getByLabel('Machine').selectOption(MACHINE);
+    await page.getByRole('combobox', { name: 'Machine', exact: true }).selectOption(MACHINE);
     await page.getByLabel(/^Loopback host port/).fill('41001');
     await page.getByLabel('Display details').selectOption('true');
     await page.getByRole('button', { name: 'Preview exact settings' }).press('Enter');

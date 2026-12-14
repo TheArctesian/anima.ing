@@ -60,6 +60,7 @@ for (const mode of MODES.filter((each) => !each.dyslexic && (each.width === 1280
       }, storedSettings(mode));
       await inventory(page);
       await page.goto(`${HUB_ORIGIN}/hosting`);
+      await page.getByRole('radio', { name: 'Containers', exact: true }).click();
       const link = page.getByRole('link', { name: 'relay', exact: true });
       await expect(link).toHaveAttribute('href', PATH);
       await link.click();

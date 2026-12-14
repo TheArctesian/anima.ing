@@ -83,7 +83,7 @@ for (const mode of MODES) {
     const { observed, applied, mutations } = await injectSource(page);
 
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    const menu = page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: 'mosaic', exact: true });
+    const menu = page.locator(`tr.summary[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: `mosaic on ${inventory.readable.name}`, exact: true });
     await expect(menu).toBeVisible();
     expect(observed).toEqual([]);
     expect(applied).toEqual([]);
