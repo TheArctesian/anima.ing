@@ -92,6 +92,27 @@ fixture and a pinned worker role with no executable. No raw worker or model was 
 in these checks. The hardware measurements below used a separate
 transport harness. A generation across deployed CUDA and Metal daemons remains to verify.
 
+### End-to-end Linux load
+
+A third check used the actual Hub and two daemon processes on one RTX A5000 machine.
+Both ran under delegated user scopes. The Hub used a temporary database and signed
+device requests. The coordinator had a CUDA source and the worker had an explicit pin.
+An isolated `model_load` job in the test database specified a 20% automatic share for
+a temporary copy of the 29 GiB Qwen4-35B-A3B UD-Q3_K_XL shards. The b13146 CUDA 12.8
+archive needed compatible CUDA runtime and cuBLAS libraries in the loader search path.
+On this host those libraries were available only in another runtime's installation.
+Making them available to the temporary bundle enabled CUDA. Check `llama-server
+--list-devices` in the runtime environment before relying on GPU acceleration.
+
+The planner chose five local CUDA layers and 22 worker layers. The rest stayed on CPU.
+The worker reservation was 12,282,009,600 bytes. Three 16-token trials completed in
+7.21 seconds total, with a combined decode rate of 12.16 tokens/s. The managed load
+including those trials took 55.3 seconds. The Hub marked the job done. Switching the
+coordinator into maintenance closed the peer listener. No inference process remained
+after shutdown. Temporary runtimes and weights were removed. Sharing one physical
+GPU tests the protocol, launch and cleanup. These rates cannot predict a LAN split
+across independent devices or establish a win over local service.
+
 ## Decision and limitations
 
 The planner reads the GGUF tensor directory, applies per-device budgets and accounts for

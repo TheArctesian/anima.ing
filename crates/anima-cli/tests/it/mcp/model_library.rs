@@ -132,6 +132,7 @@ fn estimate(state: &str, placement: Option<&str>, reason: &str) -> Value {
         "contextTokens": measured.then_some(32768),
         "largestContext": (state == "REDUCED_CONTEXT").then_some(12288), "sizeBytes": BYTES,
         "neededBytes": measured.then_some(5_200_000_000.0),
+        "speed": measured.then(|| json!({ "low": 8.5, "high": 21.5, "basis": "GPU + CPU" })),
         "usableBytes": measured.then_some(6_000_000_000.0),
         "reason": reason
     })
