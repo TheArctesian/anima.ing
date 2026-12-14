@@ -81,6 +81,7 @@ for (const mode of modes) {
     await installDesktopShell(page.context(), EVERY_STATE);
     const trace = await lifecycleHub(page);
     await page.goto(`${HUB_ORIGIN}/hosting`);
+    await page.getByRole('radio', { name: 'Containers', exact: true }).click();
     const actions = page.getByRole('button', { name: `Actions for ${NAME}` });
     await expect(actions).toBeVisible();
     await actions.press('Enter');
