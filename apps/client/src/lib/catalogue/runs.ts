@@ -1,5 +1,6 @@
 import { composeImages } from '$lib/brands/mark';
 import type { CatalogueEntry } from './api';
+import { dockerPorts, portName, requirements, type Port } from './plan/requirements';
 
 /** A machine as the Catalogue needs it: the status of the device, and the containers that the hub read on it (a place of Hosting). */
 export interface CatalogueMachine {
@@ -42,34 +43,6 @@ export function runsOn(entry: Pick<CatalogueEntry, 'composeFile'>, machines: rea
   return machines.filter((machine) => machine.containers.some((container) => sameProgram(wanted, repository(container.image)))).map((machine) => machine.name);
 }
 
-/** A port on the machine: its number and its protocol in lower case. */
-interface HostPort {
-  readonly port: number;
-  readonly protocol: string;
-}
-
-/** The ports that a Compose file of the catalogue publishes on the machine, from the long form that each entry uses. */
-export function publishedPorts(composeFile: string): readonly HostPort[] {
-  const items = composeFile.split(/^\s*-\s+target:/m).slice(1);
-  return items.flatMap((item) => {
-    const block = item.split(/^\s*-\s/m)[0] ?? '';
-    const published = /^\s*published:\s*["']?(\d+)/m.exec(block)?.[1];
-    const protocol = /^\s*protocol:\s*["']?(\w+)/m.exec(block)?.[1] ?? 'tcp';
-    return published === undefined ? [] : [{ port: Number(published), protocol: protocol.toLowerCase() }];
-  });
-}
-
-/** The ports of the machine that one container publishes, from the text of Docker: `0.0.0.0:8080->80/tcp` or a range. */
-function usedPorts(ports: readonly string[]): readonly HostPort[] {
-  return ports.flatMap((text) => {
-    const found = /:(\d+)(?:-(\d+))?->[^/]*\/(\w+)/.exec(text);
-    if (found === null) return [];
-    const first = Number(found[1]);
-    const last = found[2] === undefined ? first : Number(found[2]);
-    return Array.from({ length: Math.max(last - first + 1, 0) }, (_, at) => ({ port: first + at, protocol: (found[3] ?? 'tcp').toLowerCase() }));
-  });
-}
-
 /** The fit words of HSE-023, in the manner of the fit of a model in the Library. */
 export type FitWord = 'Can run' | 'Port in use' | 'Not read' | 'Offline' | 'Reading';
 
@@ -83,16 +56,18 @@ export interface Fit {
 
 const ORDER: Readonly<Record<FitWord, number>> = { 'Can run': 0, 'Port in use': 1, Reading: 2, 'Not read': 3, Offline: 4 };
 
-function fitOn(wanted: readonly HostPort[], machine: CatalogueMachine): Fit {
+function fitOn(wanted: readonly Port[] | undefined, machine: CatalogueMachine): Fit {
   const fit = (word: FitWord, reason: string): Fit => ({ id: machine.id, machine: machine.name, word, reason });
   if (machine.state === 'DOWN') return fit('Offline', 'The machine is offline, so the hub cannot read it.');
   if (machine.status === 'failed') return fit('Not read', machine.problem);
   if (machine.status === 'loading') return fit('Reading', 'The hub is reading the containers of the machine.');
-  const clashes = machine.containers.flatMap((container) =>
-    usedPorts(container.ports)
-      .filter((used) => wanted.some((port) => port.port === used.port && port.protocol === used.protocol))
-      .map((used) => `Port ${String(used.port)}/${used.protocol} is in use by the container ${container.name}.`));
-  if (clashes.length > 0) return fit('Port in use', [...new Set(clashes)].join(' '));
+  if (wanted === undefined) return fit('Not read', 'The recipe requirements could not be read.');
+  const { overlaps, complete } = dockerPorts(machine.containers, wanted);
+  if (overlaps.length > 0) {
+    const conflicts = overlaps.map((port) => `Port ${portName(port)} is in use by the container ${port.container}.`);
+    return fit('Port in use', conflicts.join(' '));
+  }
+  if (!complete) return fit('Not read', 'One or more Docker bindings could not be read.');
   return fit('Can run', wanted.length === 0 ? 'The entry publishes no port, and Docker answered.' : 'Docker answered, and no container of the machine uses a port of the entry.');
 }
 
@@ -102,7 +77,7 @@ function fitOn(wanted: readonly HostPort[], machine: CatalogueMachine): Fit {
  * Memory, disk and the processor type need data that the entries do not give yet.
  */
 export function fits(entry: Pick<CatalogueEntry, 'composeFile'>, machines: readonly CatalogueMachine[]): readonly Fit[] {
-  const wanted = publishedPorts(entry.composeFile);
+  const wanted = requirements(entry.composeFile)?.publishedPorts;
   return machines.map((machine) => fitOn(wanted, machine)).sort((a, b) => ORDER[a.word] - ORDER[b.word] || a.machine.localeCompare(b.machine));
 }
 
