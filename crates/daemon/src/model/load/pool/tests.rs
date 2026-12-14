@@ -75,25 +75,13 @@ async fn simulate(listener: TcpListener, tls: tokio_rustls::TlsAcceptor) {
         .accept(listener.accept().await.unwrap().0)
         .await
         .unwrap();
-    assert_eq!(control.read_u8().await.unwrap(), b'C');
-    for n in [16_384, PROBE] {
-        let mut buf = vec![0; n];
-        control.read_exact(&mut buf).await.unwrap();
-        control.write_all(&buf).await.unwrap();
-        control.flush().await.unwrap();
-    }
-    control.write_u64(9 * GIB).await.unwrap();
-    assert_eq!(control.read_u64().await.unwrap(), 4 * GIB);
-    control.write_all(&[1, 2]).await.unwrap();
-    assert_eq!(control.read_u8().await.unwrap(), 1);
+    negotiate(&mut control).await;
+    signal_pressure(&mut control).await;
     let mut rpc = tls
         .accept(listener.accept().await.unwrap().0)
         .await
         .unwrap();
-    assert_eq!(rpc.read_u8().await.unwrap(), b'R');
-    let n = rpc.read_u64().await.unwrap();
-    rpc.write_u64(n + 1).await.unwrap();
-    rpc.flush().await.unwrap();
+    echo_rpc(&mut rpc).await;
     assert!(control.read_u8().await.is_err());
     assert!(rpc.read_u8().await.is_err());
 }
@@ -123,4 +111,30 @@ async fn mutual_tls_cap_pressure_and_revocation_close_every_stream() {
         );
     };
     timeout(Duration::from_secs(8), test).await.unwrap();
+}
+
+type Stream = tokio_rustls::server::TlsStream<TcpStream>;
+
+async fn negotiate(control: &mut Stream) {
+    assert_eq!(control.read_u8().await.unwrap(), b'C');
+    for n in [16_384, PROBE] {
+        let mut buf = vec![0; n];
+        control.read_exact(&mut buf).await.unwrap();
+        control.write_all(&buf).await.unwrap();
+        control.flush().await.unwrap();
+    }
+}
+
+async fn signal_pressure(control: &mut Stream) {
+    control.write_u64(9 * GIB).await.unwrap();
+    assert_eq!(control.read_u64().await.unwrap(), 4 * GIB);
+    control.write_all(&[1, 2]).await.unwrap();
+    assert_eq!(control.read_u8().await.unwrap(), 1);
+}
+
+async fn echo_rpc(rpc: &mut Stream) {
+    assert_eq!(rpc.read_u8().await.unwrap(), b'R');
+    let n = rpc.read_u64().await.unwrap();
+    rpc.write_u64(n + 1).await.unwrap();
+    rpc.flush().await.unwrap();
 }
