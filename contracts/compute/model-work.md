@@ -2,7 +2,7 @@
 
 Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
 SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
-operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.9, 2026-12-05 (R-751, task L1-NEW-open: the setting `organisations` has no default list, so the machine takes a pull from each organisation until its owner writes a list; Sections 7 and 10.1). Version 0.8, 2026-11-23 (task L1-15,
+operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.10, 2026-12-13 (R-878, automatic local offload under the CUDA router, Section 11.1). Version 0.9, 2026-12-05 (R-751, task L1-NEW-open: the setting `organisations` has no default list, so the machine takes a pull from each organisation until its owner writes a list; Sections 7 and 10.1). Version 0.8, 2026-11-23 (task L1-15,
 R-484: Section 11.1, the loading, the memory and the pin,
 after a design read and a security read by separate reviewers; the type `model_keep`; the members `reserveBytes`
 and `keep` of `model_load`; the cause `memory_busy`; the members `models` and `memory` of the runtime report;
@@ -89,7 +89,7 @@ a command, an argument, a flag or an environment variable.
 | `copy_adopt` | `{ "copy": "<uuid>", "found": "<64 hexadecimal characters>" }` | Makes the found model with that key a found copy: reads each of its files, records the size and the SHA-256 of each, and uses the files where they are (Section 2.3; PULL-012). |
 | `server_start` | `{ "server": "<uuid>", "runtime": "llama_server", "version": "b8100", "backend": "metal", "settings": { … } }` | Starts one server of an installed runtime on loopback and checks the listener (Section 9). |
 | `server_stop` | `{ "server": "<uuid>" }` | Stops the server: it asks it to end, waits at most 10 seconds, then ends the process. |
-| `model_load` | `{ "server": "<uuid>", "copy": "<uuid>", "settings": { … }, "reserveBytes": 7516192768, "keep": { "idleSeconds": 900, "pinned": false } }` | Makes room by the rules of Section 11.1, then loads a copy on a server. `reserveBytes` and `keep` are optional (Section 11.1). For a runtime that cannot unload (vLLM), the daemon stops and starts the process with the new copy (RTC-004). llama-server runs in router mode and loads with no restart (RTC-005). |
+| `model_load` | `{ "server": "<uuid>", "copy": "<uuid>", "settings": { … }, "reserveBytes": 7516192768, "keep": { "idleSeconds": 900, "pinned": false } }` | Makes room by the rules of Section 11.1, then loads a copy on a server. `reserveBytes`, `keep` and the Hub-only `automaticShare` are optional (Section 11.1). For a runtime that cannot unload (vLLM), the daemon stops and starts the process with the new copy (RTC-004). llama-server runs in router mode and loads with no restart (RTC-005). |
 | `model_unload` | `{ "server": "<uuid>", "copy": "<uuid>" }` | Unloads the copy from the server, or stops the process when the runtime cannot unload (RTC-004). |
 | `model_measure` | `{ "server": "<uuid>", "copy": "<uuid>", "probe": "text_short" }` | Sends a fixed request of the daemon to the server and reports the result (PULL-011, CMP-006). |
 | `model_keep` | `{ "copy": "<uuid>", "keep": { "idleSeconds": 900, "pinned": true } }` | Sets the idle time and the pin of a copy on this node (Section 11.1). It loads and unloads nothing by itself; the rules of Section 11.1 then apply to the copy. |
@@ -820,6 +820,13 @@ A copy goes from `ready` to `unloading` at the moment the daemon selects it, und
 state of this list. The hub shows the copy state of Section 11 and, for each server, this state; it never joins
 them into one word.
 
+**Managed loads (C3-SERVE, R-880).** On a local request the Hub can send `automaticShare`
+as a whole percentage from 1 to 100. The server ID is the device ID. The settings contain only
+`contextTokens` of 4096. The order omits `keep` and `reserveBytes`. The daemon starts the managed
+router if needed, using the verified releases of the local source list. A failed start or a crash
+on an empty router may try another configured backend. Explicit server orders retain their own
+lifecycle. The work switch, isolation and release checks still apply.
+
 **The reservation of a copy (FIT-024).** Each copy that is `loading`, `ready`, `active` or `unloading` holds a
 reservation of memory, in bytes. The daemon's own lower estimate is the sum of the `sizeBytes` of the files of the
 copy and 25 % of that sum, for the cache and the runtime; for a runtime that takes a share of a GPU at its start
@@ -828,6 +835,29 @@ estimate and `reserveBytes`. The hub gives `reserveBytes` from its fit estimate 
 load (the context, the cache type, the parallel slots). Thus a wrong hub can make the daemon too careful, never
 too bold. The reservation of an active request is in the reservation of its copy: the parallel slots of Section
 2.1 are counted in the estimate, so a request adds no reservation.
+
+**Automatic CUDA placement (C3-SERVE).** For a compatible CUDA router with automatic layer
+placement and measured cards, replace the 25 % allowance with 1 GiB of host workspace and an
+estimated 256 KiB per context token per parallel slot. The planned weights and cache use the cards
+in proportion to their usable budgets. Main memory covers the remainder. The reservation still
+honours any larger explicit floor. A missing inventory uses the host estimate. Explicit contexts
+reserve at least the file bytes plus their context allowance. Metal uses the shared host budget.
+
+**Automatic disk offload (C3-MAG).** Before applying the file-size estimate, the daemon can serve
+one sparse GGUF on behalf of an otherwise empty CUDA router on Linux x64. This is a private worker,
+not a runtime the hub can request. It requires a single GPU, a private model address, the default
+settings or 4096 tokens, no pin and no explicit reservation. The worker gets only one pulled GGUF
+folder. The fixed Magnitude 0.3.29 archive comes through the fetch child from the GitHub release,
+with a compiled size and digest. The launcher and tree checks of Section 9 still apply.
+
+The host budget is the smaller of usable RAM and available memory under host and cgroup limits.
+The GPU budget leaves 3 GiB of the card for other uses, including existing allocations, and always leaves at least 1 GiB of current free VRAM aside. When the weights exceed the combined budgets less
+2 GiB for host overhead, try that smaller sum as a weight cap across tiers. The CUDA startup claim
+must leave 1 GiB for context within the GPU budget. Reserve both budgets while this worker is
+resident and admit no second copy. A conflicting load can release an idle, unpinned worker after the settling time. A spill can take the node only after the same check for every resident copy. The worker must pass the fixed text probe. On failure the ordinary
+reservation rules apply. The server keeps its router identity. Its sole entry in `models` carries
+`engine` set to `magnitude-0.3.29` while offloaded. The hub uses that engine version and CUDA for
+validation so a change of engine invalidates the result.
 
 **The memories of a load.** The node counts its reservations for each memory apart: `main` (the main memory) and
 `gpu` with the index of each GPU of its inventory that has its own memory (`gpu0`, `gpu1`). The usable memory of
@@ -983,3 +1013,44 @@ the minute, when each copy was last used. The person cannot name a command, a fl
 an address, a path or a host outside the lists of the machine, and cannot make the daemon read a folder that is
 not in Section 10.2 or write in one that is. The security review (SEC-C-012) reads this
 section.
+
+## Single-site layer sharing (C3-POOL, R-879)
+
+An enrolled Linux x86-64 CUDA coordinator and Apple Silicon Metal worker with the approved
+b13146 source can discover each other automatically. The worker needs the installed,
+digest-checked sibling `ggml-rpc-server`. Only devices with confirmed signing keys, work
+enabled and compute permission in the same site participate. Sandbox prevents participation.
+A private `model-pool.json` in the daemon home replaces discovery with a device pin, a
+private endpoint, a byte ceiling and, on a worker, its binary. An invalid file or
+`{"enabled":false}` disables pairing. A hub job cannot supply the file.
+
+Each daemon sends a signed `POST /work/v1/model-pool` using its bearer token. The body
+is bounded to 8192 bytes. It contains `peer` (nil UUID for discovery), `worker`, `release`,
+the public DER `certificate` as bytes, optional private TLS `endpoint`, byte `capacity`
+and optional `placement`. The hub keeps an exclusive fresh match and prefers larger
+available workers for new matches. It checks both devices, site, maintenance and policy.
+It returns 204 without a match or 200 with the peer ID, public certificate, optional worker
+endpoint and caller's memory share in percent. Offers expire after 30 seconds. The daemon
+renews every eight seconds. Network errors cannot extend a grant. A change of identity,
+endpoint or reduced grant ends use.
+
+K1 `ModelCopy.pool` exposes the matched worker name, local GPU and remote layer counts,
+remote bytes reserved and optional measured synthetic decode tokens per second. No endpoint
+or certificate is included. `ModelFit.speed` and `ModelCopy.speed` give projected local
+single-stream decode ranges. `ModelVariant.referenceSpeed` provides the memory-resident
+reference for machines without hardware data. A missing size leaves speed unknown.
+These projections never grant memory or override compatibility checks.
+
+Only the TLS 1.3 listener is reachable over the LAN. Both endpoints authenticate the boot
+certificates. The coordinator probes latency and transfer time, then reserves capacity. A
+control connection with acknowledgments owns all data connections. The worker verifies
+the executable digest, process and loopback listener. It accepts one reservation and blocks
+competing local loads during it. Only trusted devices may join. A layer host handles model
+weights and activations that can reveal information about the prompt. The hub handles neither.
+
+The coordinator reserves a CPU prefix, a contiguous remote block and the CUDA suffix with
+the output layer. It evaluates synthetic completions before making a candidate ready.
+Changing the placement requires unloading the copy first. A worker in warning pressure
+requests a drain. Critical pressure or a lost connection can interrupt an active response.
+The daemon attempts a local reload when the remaining memory permits one. It never replays
+a user's request. The copy retains its ordinary model identity and authorization.

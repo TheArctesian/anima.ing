@@ -69,7 +69,10 @@ pub(super) async fn all(db: impl PgExecutor<'_>) -> Result<Vec<Copy>, Error> {
 }
 
 /// The copy, locked until the transaction ends.
-pub(super) async fn locked(conn: &mut PgConnection, id: CopyId) -> Result<Option<Copy>, Error> {
+pub(in crate::fleet::compute) async fn locked(
+    conn: &mut PgConnection,
+    id: CopyId,
+) -> Result<Option<Copy>, Error> {
     let sql = format!("{SELECT}WHERE id = $1 FOR UPDATE");
     let row: Option<CopyRow> = sqlx::query_as(&sql).bind(id).fetch_optional(conn).await?;
     row.map(Copy::try_from).transpose()

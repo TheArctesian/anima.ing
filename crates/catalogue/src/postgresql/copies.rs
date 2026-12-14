@@ -1,8 +1,6 @@
 //! The copy of an application's database, the way back and its test (Section 14.3), as
 //! argument lists that the program runs in the server container.
 
-use std::collections::BTreeSet;
-
 use super::{
     names::{DatabaseName, NameError, Names},
     statements::{Statement, drop_database, new_database},
@@ -11,7 +9,11 @@ use super::{
 /// The superuser of the official image.
 const SUPERUSER: &str = "--username=postgres";
 
-const TABLES: &str = "SELECT schemaname || '.' || tablename FROM pg_catalog.pg_tables \
+// Check both identifiers before psql writes the row. A newline in a name could
+// otherwise turn one table into two apparent matches. Never filter bad rows out.
+const TABLES: &str = "SELECT CASE WHEN pg_catalog.octet_length(pg_catalog.translate(schemaname::text || tablename::text, \
+     'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_', '')) = 0 \
+     THEN 't:' || schemaname || '.' || tablename ELSE '!' END FROM pg_catalog.pg_tables \
      WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1";
 
 /// The file of one copy in the server container: an absolute path with no `..` part.
@@ -68,7 +70,7 @@ pub fn restore_command(
     ]
 }
 
-/// The table of contents of `copy`, which [`tables_in_list`] reads.
+/// The table of contents of `copy`, which [`super::compare_tables`] reads.
 #[must_use]
 pub fn list_command(copy: &DumpFile) -> Vec<String> {
     vec![
@@ -83,7 +85,7 @@ pub const fn tables_query() -> &'static str {
     TABLES
 }
 
-/// The tables of the database `target`, one `schema.table` on each line.
+/// The tables of the database `target`, one `t:schema.table` or refusal marker per line.
 #[must_use]
 pub fn check_command(target: &DatabaseName) -> Vec<String> {
     vec![
@@ -96,35 +98,6 @@ pub fn check_command(target: &DatabaseName) -> Vec<String> {
         format!("--dbname={target}"),
         format!("--command={TABLES}"),
     ]
-}
-
-/// Each table that `pg_restore --list` wrote, as `schema.table`; a table line is
-/// `<id>; <oid> <oid> TABLE <schema> <table> <owner>`.
-#[must_use]
-pub fn tables_in_list(list: &str) -> BTreeSet<String> {
-    list.lines()
-        .filter(|line| !line.trim_start().starts_with(';'))
-        .filter_map(|line| {
-            let words: Vec<&str> = line.split_whitespace().collect();
-            match words.as_slice() {
-                [_, _, _, "TABLE", schema, table, ..] if *schema != "DATA" => {
-                    Some(format!("{schema}.{table}"))
-                }
-                _ => None,
-            }
-        })
-        .collect()
-}
-
-/// Each table of `listed` that is not a line of `found`; an empty list means the way back is good.
-#[must_use]
-pub fn missing_tables(listed: &BTreeSet<String>, found: &str) -> Vec<String> {
-    let found: BTreeSet<&str> = found.lines().map(str::trim).collect();
-    listed
-        .iter()
-        .filter(|table| !found.contains(table.as_str()))
-        .cloned()
-        .collect()
 }
 
 /// The steps of the way back or of its test, in order.
@@ -160,7 +133,7 @@ pub fn way_back(names: &Names, copy: &DumpFile, number: u32) -> Result<Restore, 
 }
 
 /// The test of the way back: `copy` restored into `<database>__check`, each table of the copy
-/// found there ([`missing_tables`]), and the database deleted.
+/// found there ([`super::compare_tables`]), and the database deleted.
 ///
 /// # Errors
 /// [`NameError::NotPermitted`] when that name is longer than 63 bytes.

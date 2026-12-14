@@ -46,6 +46,9 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
     ))
     .layer(axum::Extension(
+        fleet::compute::policy::pool_share as crate::work::jobs::PoolPolicy,
+    ))
+    .layer(axum::Extension(
         fleet::compute::copies::runtimes::note as crate::work::jobs::ReportNote,
     ))
     .layer(axum::Extension(crate::work::checkout::Issuer(

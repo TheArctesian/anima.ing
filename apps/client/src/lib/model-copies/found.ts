@@ -1,4 +1,4 @@
-import { formatBytes } from '$lib/metrics/units';
+import { formatBytes, formatSpeed } from '$lib/metrics/units';
 import type { FoundModel } from './api';
 
 /** The programs whose folders a machine reads for found models (K11 Section 10.2), in words. */
@@ -48,7 +48,7 @@ function row(model: FoundModel): FoundRow {
     model,
     key: `${model.place.id}/${model.found}`,
     name: model.name,
-    what: [TOOLS[model.tool], model.format, plural(model.fileCount, 'file'), formatBytes(model.sizeBytes)].join(' · '),
+    what: [TOOLS[model.tool], model.format, plural(model.fileCount, 'file'), formatBytes(model.sizeBytes), formatSpeed(model.speed)].filter(Boolean).join(' · '),
     usable: model.usable,
   };
 }

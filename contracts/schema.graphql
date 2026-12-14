@@ -2937,6 +2937,7 @@ type LibraryModel {
 
 "A variant of a model (LIBM-002)."
 type ModelVariant {
+  referenceSpeed: ModelSpeed
   "name:tag (LIBM-006)."
   address: String!
   tag: String!
@@ -3007,6 +3008,7 @@ enum FoundModelTool {
 
 "A model that a machine found where a different program keeps it, with no copy that uses it (PULL-012, R-444)."
 type FoundModel {
+  speed: ModelSpeed
   "The key that the machine gave the model (K11 Section 2.3); never a path."
   found: String!
   "The machine that found it (HOST-052)."
@@ -3038,8 +3040,25 @@ enum ModelPlacement {
   CPU
 }
 
+"Projected single-stream decode tokens per second. A scenario range, independent of admission."
+type ModelSpeed {
+  low: Float!
+  high: Float!
+  basis: String!
+}
+
+"Fresh placement of a single copy. Measured speed comes from the synthetic split trial."
+type ModelPool {
+  worker: String!
+  localLayers: Int!
+  peerLayers: Int!
+  remoteBytes: Float!
+  measuredTps: Float
+}
+
 "The fit of one variant on one machine (FIT-001 to FIT-005; compute plan task L1-20). The sizes are bytes. placement, backend, contextTokens, neededBytes and usableBytes are null when state is UNKNOWN; largestContext is set only for REDUCED_CONTEXT."
 type ModelFit {
+  speed: ModelSpeed
   "The tag of the variant."
   variant: String!
   "name:tag, as a pull takes it."
@@ -3079,6 +3098,8 @@ type PullProgress {
 
 "One copy of a variant on one place (CMP-006). Its state comes from the jobs of its pull and its removal."
 type ModelCopy {
+  speed: ModelSpeed
+  pool: ModelPool
   id: ID!
   "Where the copy is (HOST-052)."
   place: HostPlace!

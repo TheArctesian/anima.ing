@@ -64,6 +64,11 @@ export class CopiesStore {
     return isMoving(this.copies);
   }
 
+  /** A split can be admitted or drained while the model page is open. */
+  get watchPlacement(): boolean {
+    return this.copies.some((copy) => copy.pool !== null || copy.state === 'VALIDATED' || copy.load !== null);
+  }
+
   /** Reads the list; an answer to an earlier read is dropped. `quiet` keeps the rows on screen while it reads. */
   async load(quiet = false): Promise<void> {
     const generation = ++this.#generation;

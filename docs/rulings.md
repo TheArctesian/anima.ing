@@ -9246,3 +9246,32 @@ installation. There is no new authority to roll back, read files, read actor nam
 The operator also chose “Require exact stamps and plan for queue drain”. Before an upgrade,
 stop new rollback submissions and let all queued and active rollbacks finish or expire. Do not
 dispatch an unstamped rollback after the upgrade. There is no deployment approval.
+## R-878 — Automatic local model serving (C3-MAG)
+
+On 2026-12-13 the operator asked first-hand for the most efficient way to host local models and said
+"turn it on by default". Anima chooses the engine for a local load without a second switch. This does not
+turn on model work on a computer where the owner has it off. The first implementation uses the
+[local measurements](research/compute/magnitude-pilot.md) to choose between llama.cpp and Magnitude.
+
+## R-880 — Load a downloaded local model on demand (C3-SERVE)
+
+On 2026-12-13 the operator asked first-hand to build the proposed local serving lifecycle on
+the default selection of R-878. A request may start a managed router, load a pulled GGUF
+and run the fixed validation probe under the existing device policy. Only the local model address and its runtime
+hold the prompt. The daemon chooses among configured releases and enforces the memory budget.
+K11 and the model request contract describe the automatic path and the wait.
+
+## R-879 — Adaptive single-site inference (C3-POOL)
+
+On 2026-12-13 the operator requested the cross-machine inference trial and its implementation
+through the side conversation. A trusted, compute-authorized peer may hold whole layers of one
+local model. Keep raw RPC on loopback, protect the peer connection with mutual authentication
+and encryption, and favor local service. Compare under a process memory limit without changing
+system memory settings. This brings forward the two-device experiment in Section 10.2 of the
+[compute plan](plans/compute-plan.md). It does not authorize opening a public port or sharing
+a device with an unrelated hub.
+
+On 2026-12-14 the operator requested automatic pairing, Hub inspection and projected tokens
+per second for any model. Extend K1 and K11 to show projected local and reference ranges,
+clearly distinguish benchmark results and expose a fresh experimental placement. Existing
+work switches and compute permissions remain the authority on both devices.

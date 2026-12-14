@@ -254,6 +254,6 @@ async fn accept_v6(listener: Option<&TcpListener>) -> io::Result<TcpStream> {
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(test)]
 #[path = "listener/tests.rs"]
 mod tests;

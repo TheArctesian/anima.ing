@@ -358,6 +358,9 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-363 | The section Hardware profiles below the Catalogue in Hosting (AOS-051) | See the entry | Open |
 | HT-358 | GPU hardware profiles: the installer takes the system of the GPUs (OS3-R21) | See the entry | Open |
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) | See the entry | Open |
+| HT-432 | First request, model switch and recovery (C3-SERVE) | A computer with a model address, permitted model work and two pulled GGUF variants | Open |
+| HT-431 | Adaptive two-device inference (C3-POOL) | Two signed compute devices, a CUDA coordinator and a trusted worker at one site | Open |
+| HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 
 ### HT-231: Linux MCP startup and connection health
@@ -11258,6 +11261,27 @@ a project whose repository has a folder on the computer:
 
 Result: Open.
 
+## HT-430 — Local Magnitude worker (C3-MAG)
+
+State: Open.
+
+The scripted tests cannot check a CUDA driver or a real model. Follow the
+[local check](research/compute/magnitude-pilot.md) on a Linux x64 machine with one CUDA GPU.
+
+1. Run the example with the archive and one model. Expect the fixed probe to pass and the
+   worker to stop. Check that `nvidia-smi` no longer lists its process.
+2. Repeat with the example question on standard input. Expect the correct answer in the
+   JSON and no prompt or answer in the diagnostics.
+3. Repeat with a GPU budget of 1 GiB and an allowance of 1023 MiB. Expect a refusal before
+   a model load. Check that the worker exits and that the model files are still in place.
+
+4. With the model work switch on and a CUDA router ready, load a pulled, unpinned sparse GGUF
+   with default settings. When the weights fit, expect llama.cpp. Repeat under a memory limit
+   that forces spill. Expect Magnitude, a successful validation and two streamed requests on the
+   same worker. Check that an idle unload and a server stop both remove the listener and free memory.
+5. Check that an invalid archive, a launcher refusal and a failed probe publish no worker. The
+   ordinary load must still pass its memory check. Repeat with model work off and expect no new worker.
+
 ## HT-370 — The model address on one computer (L1-11)
 
 Status: Open. Plan: L1-11 of [compute-plan.md](plans/compute-plan.md) (RTR-001 to RTR-016, RTR-032, RTR-035 to
@@ -12236,3 +12260,45 @@ native window, the desktop sidebar or platform rendering of the Hugging Face ico
    update notice. Check that the details identify only the affected reads.
    Retry. Other errors remain separate and healthy machines remain usable.
    Do not deploy an application or modify any route.
+
+## HT-432 — First request, model switch and recovery (C3-SERVE)
+
+Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks](research/compute/magnitude-pilot.md).
+
+Use a disposable device with an approved llama-server release in its local sources. Start with no
+runtime running. Keep the model address and daemon on the same machine.
+
+1. Request the same downloaded GGUF twice from separate clients with `Anima-Wait: 900`.
+   Check that both receive answers after one load and validation. Verify the copy, node and
+   `Anima-Engine` headers and the wait in the usage records.
+2. Keep one response streaming. Request a second model that needs the same memory. The first
+   stream must finish normally. Check that a settled idle worker can then leave and the second
+   model answers. Repeat with a pin and check that automatic offload respects it.
+3. End the disposable worker after a response. A new request should refresh the inventory,
+   load again and use a validated engine. Check that no prompt is replayed.
+4. Turn model work off. Verify a cold request starts no server. Repeat with no allowed release
+   and verify that the daemon refuses the load.
+
+Result: Open.
+
+## HT-431 — Adaptive two-device inference (C3-POOL)
+
+Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and measurements](research/compute/model-pool.md).
+
+1. Use two disposable signed devices at one site. Give them compute permission and the
+   approved b13146 runtime. Enable work and start both daemons without pool files. Verify that different sites,
+   an unrelated certificate, a missing signing key, maintenance and a denied policy fail closed.
+2. Load a small GGUF through the model address. Check that it stays local. Load a sparse GGUF
+   under a scoped memory limit. Compare logged placements, budgets, probe durations and the
+   winning copy. Verify the Library and model details label estimates, the experimental
+   worker, layers, reservation and measured rate. Check the advertised model ID and streaming.
+3. Check listeners on both machines. Only the mutual TLS endpoint may bind the private
+   network. Check that the worker refuses a second reservation, an altered digest and an
+   excessive budget. Confirm that the remote process and forwarding listeners disappear
+   after unload and daemon shutdown.
+4. Simulate a warning while a response streams. Let it finish and observe the next placement.
+   Disconnect the peer, then repeat with compute permission revoked. Confirm no replay, bounded
+   local fallback if it fits and a visible failure otherwise. Check that a long generation
+   and two clients cannot escape admission or trigger concurrent weight transfers.
+
+Result: Open.

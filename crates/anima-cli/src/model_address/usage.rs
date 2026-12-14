@@ -130,6 +130,11 @@ impl Tracking {
         }
     }
 
+    pub fn waited(&mut self) {
+        if let Some(record) = self.record.as_mut() {
+            record.waited_ms = milliseconds(self.started);
+        }
+    }
     pub fn routed(&mut self, route: &Route) {
         if let Some(record) = self.record.as_mut() {
             record.resolved.clone_from(&route.resolved);

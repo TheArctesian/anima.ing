@@ -42,7 +42,21 @@ sysread($ready_read, my $ready, 1) == 1 or die "child did not start"; close($rea
 select(undef, undef, undef, 0.3) if $mode eq 'escape';
 my $host = $mode eq 'any' ? '0.0.0.0' : '127.0.0.1';
 my $s = IO::Socket::INET->new(LocalAddr => $host, LocalPort => $port, Listen => 5, ReuseAddr => 1) or exit 2;
-while (1) { my $c = $s->accept(); close($c) if $c; }
+my $copy = "";
+while (1) {
+    my $c = $s->accept() or next;
+    if ($mode eq 'serve') {
+        my $line = <$c> // "";
+        my $length = 0;
+        while (my $h = <$c>) { last if $h eq "\r\n"; $length = $1 if $h =~ /^content-length: (\d+)/i; }
+        read($c, my $request, $length);
+        $copy = $1 if $line =~ /^POST / && $request =~ /"model":"([a-f0-9-]+)"/;
+        my $body = $copy ? '{"data":[{"id":"'.$copy.'","source":"preset","status":{"value":"loaded","failed":false}}]}' : '{"data":[]}';
+        $body = "llamacpp:requests_processing 0\nllamacpp:n_decode_total 0\n" if $line =~ /metrics/;
+        print $c "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: ".length($body)."\r\n\r\n".$body;
+    }
+    close($c);
+}
 "#;
 
 /// On Linux a server is contained only when the daemon's cgroup v2 is delegated to this user.

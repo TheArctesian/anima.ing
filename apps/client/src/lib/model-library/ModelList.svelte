@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatSpeed } from '$lib/metrics/units';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import FitBadge from './FitBadge.svelte';
   import { capabilityWords, factsLine, runs } from './fit';
@@ -27,12 +28,14 @@
   </div>
   <ul>
     {#each store.shown as model (model.name)}
+      {@const best = store.best(model.name)}
+      {@const speed = best?.speed ?? model.variants[0]?.referenceSpeed}
       <li>
         <button type="button" class:on={model.name === store.selected} aria-current={model.name === store.selected || undefined} onclick={() => { onopen(model.name); }}>
           <span class="mark" aria-hidden="true"><PublisherMark {model} /></span>
           <span class="name">{model.name}</span>
-          <FitBadge fit={store.best(model.name)} />
-          <span class="facts">{factsLine(model)}</span>
+          <FitBadge fit={best} />
+          <span class="facts" title={speed?.basis}>{factsLine(model)}{#if speed} · {formatSpeed(speed)}{/if}</span>
           {#if model.capabilities.length > 0}
             <span class="chips">{#each model.capabilities as capability (capability)}<span class="chip">{capabilityWords(capability)}</span>{/each}</span>
           {/if}

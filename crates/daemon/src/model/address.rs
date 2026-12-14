@@ -62,6 +62,10 @@ pub(super) struct Server {
     #[serde(rename = "server")]
     id: Uuid,
     runtime: &'static str,
+    #[serde(rename = "modelId", skip_serializing_if = "Option::is_none")]
+    pub(super) model_id: Option<String>,
+    #[serde(skip)]
+    worker: Option<Box<Server>>,
     port: u16,
     #[serde(serialize_with = "key")]
     key: Zeroizing<String>,
@@ -86,6 +90,8 @@ impl Server {
         Some(Self {
             id,
             runtime,
+            model_id: None,
+            worker: None,
             port,
             key: running.key.clone(),
             tree: Tree::of(running)?,
@@ -156,11 +162,33 @@ impl Publication {
                 if next.runtime == before.runtime && next.tree == before.tree {
                     return false;
                 }
+                next.worker = before.worker.take();
                 next.copies = std::mem::take(&mut before.copies);
             }
             servers.insert(id, next);
             true
         });
+    }
+
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    pub(super) fn worker(&self, (id, key): (Uuid, &str), copy: Uuid, mut entry: Server) -> bool {
+        let mut accepted = false;
+        self.change(|servers| {
+            let Some(parent) = servers
+                .get_mut(&id)
+                .filter(|s| s.key.as_str() == key && s.copies.is_empty())
+            else {
+                return false;
+            };
+            entry.copies.push(Copy {
+                copy,
+                load: "ready",
+            });
+            parent.worker = Some(Box::new(entry));
+            accepted = true;
+            true
+        });
+        accepted
     }
 
     /// Identify the router generation by the key used for the observed copy state.
@@ -171,6 +199,11 @@ impl Publication {
                 .filter(|server| server.key.as_str() == key)
             else {
                 return false;
+            };
+            let server = match &mut server.worker {
+                Some(worker) if worker.copies.iter().any(|c| c.copy == copy) => worker.as_mut(),
+                Some(_) => return false,
+                None => server,
             };
             let load = load.as_str();
             match server.copies.binary_search_by_key(&copy, |held| held.copy) {
@@ -187,6 +220,14 @@ impl Publication {
             let Some(server) = servers.get_mut(&server) else {
                 return false;
             };
+            if server
+                .worker
+                .as_ref()
+                .is_some_and(|w| w.copies.iter().any(|c| c.copy == copy))
+            {
+                server.worker = None;
+                return true;
+            }
             let Ok(index) = server.copies.binary_search_by_key(&copy, |held| held.copy) else {
                 return false;
             };
@@ -213,14 +254,15 @@ impl Publication {
 
 impl Published {
     fn write(&self) -> std::io::Result<()> {
-        let copies: usize = self
-            .servers
-            .values()
-            .map(|server| server.copies.len())
-            .sum();
+        let visible = || {
+            self.servers
+                .values()
+                .map(|s| s.worker.as_deref().unwrap_or(s))
+        };
+        let copies: usize = visible().map(|server| server.copies.len()).sum();
         let servers = if self.servers.len() <= address::MAX_SERVERS && copies <= address::MAX_COPIES
         {
-            self.servers.values().collect()
+            visible().collect()
         } else {
             Vec::new()
         };

@@ -48,8 +48,16 @@ struct Installed {
 
 #[derive(Deserialize)]
 struct Server {
-    server: Uuid,
+    #[serde(rename = "server")]
+    id: Uuid,
     runtime: String,
+    #[serde(default)]
+    models: Vec<Model>,
+}
+
+#[derive(Deserialize)]
+struct Model {
+    engine: Option<String>,
 }
 
 fn is_version(text: &str) -> bool {
@@ -92,13 +100,25 @@ pub fn of_report(body: &Value) -> Option<Vec<ServerRuntime>> {
         .take(MAX_SERVERS)
         .filter_map(|server| {
             let runtime = Runtime::parse(&server.runtime)?;
-            let (version, backend) = only_release(&installed, runtime);
+            let (version, backend) = match &server.models[..] {
+                [
+                    Model {
+                        engine: Some(engine),
+                    },
+                ] if runtime == Runtime::LlamaServer && engine == "magnitude-0.3.29" => {
+                    (Some(engine.clone()), Some("cuda".to_owned()))
+                }
+                models if models.iter().all(|m| m.engine.is_none()) => {
+                    only_release(&installed, runtime)
+                }
+                _ => return None,
+            };
             let release = RuntimeRelease {
                 runtime: runtime.as_str().to_owned(),
                 version,
                 backend,
             };
-            Some((server.server, release))
+            Some((server.id, release))
         })
         .collect();
     Some(

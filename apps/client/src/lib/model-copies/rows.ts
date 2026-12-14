@@ -1,6 +1,6 @@
 import type { Tone } from '$lib/containers/rows';
 import { byGreatest, matches, type Choice, type Pill } from '$lib/hosting/toolbar/toolbar';
-import { formatBytes, formatBytesPerSecond } from '$lib/metrics/units';
+import { formatBytes, formatBytesPerSecond, formatSpeed } from '$lib/metrics/units';
 import type { CopyLoad, CopyState, ModelCopy, PullMachine } from './api';
 import { keptBy } from './found';
 
@@ -140,7 +140,7 @@ function row(copy: ModelCopy): CopyRow {
   return {
     id: copy.id,
     address: copy.address,
-    what: whatOf(copy),
+    what: [whatOf(copy), copy.pool ? `Experimental pool with ${copy.pool.worker}` : formatSpeed(copy.speed)].filter(Boolean).join(' · '),
     state: word,
     tone,
     ...progressOf(copy),

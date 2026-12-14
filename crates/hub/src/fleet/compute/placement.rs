@@ -12,3 +12,4 @@ mod tests;
 pub use fit::{FitError, FitRequest, FitVerdict, KvShape, estimate_fit};
 pub use machine::{DEFAULT_CONTEXT, Estimate, Machine, Placement, Unknown, estimate};
 pub use overhead::{OverheadEntry, OverheadTable};
+pub(crate) mod speed;
