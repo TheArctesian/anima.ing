@@ -131,3 +131,45 @@ async fn h134_invalid_selection_never_reaches_the_recipe_or_machine() {
             .all(|r| matches!(r.operation.as_str(), "Me" | "KeyPermissions"))
     );
 }
+
+#[tokio::test]
+async fn h134_incomplete_docker_inventory_never_recommends_a_machine() {
+    let scenario = fixture();
+    let h = hub().await;
+    let mut second = scenario["refused"].clone();
+    second["id"] = json!(C);
+    h.answer(
+        "CataloguePlanRecipe",
+        data(json!({"catalogueEntry":scenario["recipe"]})),
+    );
+    h.answer(
+        "HostingReadinessDevice",
+        data(json!({"device":scenario["refused"]})),
+    );
+    h.answer("HostingReadinessDevice", data(json!({"device":second})));
+    h.answer(
+        "ApplicationApplyTargets",
+        refusal("FORBIDDEN", "cannot list targets"),
+    );
+    h.answer_device(
+        "CataloguePlanInventory",
+        B,
+        data(json!({"containers":[{"name":"broken","ports":["host:invalid->80/tcp"]}]})),
+    );
+    h.answer_device("CataloguePlanInventory", C, data(json!({"containers":[]})));
+    let output = anima(
+        &h,
+        &["catalogue", "plan", "relay", B, "--also", C, "--json"],
+    )
+    .await;
+    assert_eq!(output.code, 0, "{output:?}");
+    let rows = &output.json()["machines"];
+    assert_eq!(rows[0]["portFit"], "Not read");
+    assert_eq!(rows[0]["publishedPortOverlap"]["value"]["complete"], false);
+    assert_eq!(rows[1]["portFit"], "Can run");
+    assert_eq!(rows[1]["composeAdvertisement"]["state"], "refused");
+    assert_eq!(
+        rows[0]["composeAdvertisement"],
+        rows[1]["composeAdvertisement"]
+    );
+}
