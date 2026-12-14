@@ -72,7 +72,7 @@ impl Target {
                         && error.kind() == std::io::ErrorKind::ConnectionRefused
                         && self.peer.live(&self.lease) =>
                 {
-                    tokio::time::sleep(Duration::from_millis(500)).await
+                    tokio::time::sleep(Duration::from_millis(500)).await;
                 }
                 Err(_) => return None,
             }
