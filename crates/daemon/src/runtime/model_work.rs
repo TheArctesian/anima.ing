@@ -53,6 +53,7 @@ pub enum NodeError {
 
 /// Where the claims go: the client, the origin that the token must name, and the store whose
 /// token is read again before each claim, so a renewal of the pusher is used.
+#[derive(Clone)]
 pub struct Hub {
     pub client: Arc<HubClient>,
     pub origin: Origin,
@@ -204,7 +205,14 @@ impl ModelWork {
     }
 }
 
+async fn join_pool(pool: Option<JoinHandle<()>>) {
+    if let Some(pool) = pool {
+        let _ = pool.await;
+    }
+}
+
 async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receiver<bool>) {
+    let pool = load::pool::begin(&node, hub.clone(), home.clone(), halted.clone());
     let check = tokio::spawn(check(
         Arc::clone(&node.servers),
         node.folders.clone(),
@@ -243,11 +251,12 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
     }
     let _ = check.await;
     let _ = loads.await;
+    join_pool(pool).await;
     node.servers.lock().await.stop_all().await;
 }
 
 /// A switch file that does not read is off, and the log says why.
-fn switch_on(home: &Home) -> bool {
+pub(crate) fn switch_on(home: &Home) -> bool {
     switch::is_on(home.dir()).unwrap_or_else(|error| {
         report::switch_unreadable(&error);
         false

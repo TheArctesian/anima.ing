@@ -24,7 +24,7 @@ pub enum MachineFileError {
     Sources,
 }
 
-fn read(home: &Path, name: &str) -> Result<Option<String>, MachineFileError> {
+pub(crate) fn read(home: &Path, name: &str) -> Result<Option<String>, MachineFileError> {
     let path = home.join(name);
     let meta = match std::fs::symlink_metadata(&path) {
         Ok(meta) => meta,

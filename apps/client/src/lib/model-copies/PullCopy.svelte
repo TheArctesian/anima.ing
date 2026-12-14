@@ -2,7 +2,7 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
-  import { formatBytes } from '$lib/metrics/units';
+  import { formatBytes, formatSpeed } from '$lib/metrics/units';
   import { machineChoice } from './rows';
   import type { CopiesStore } from './store.svelte';
 
@@ -66,7 +66,7 @@
       <label for="{id}-variant">Model</label>
       <Select id="{id}-variant" mono bind:value={variant} disabled={store.choicesStatus !== 'ready'}>
         <option value="">Choose a variant</option>
-        {#each store.choices.variants as each (each.address)}<option value={each.address}>{each.address} · {formatBytes(each.sizeBytes)}</option>{/each}
+        {#each store.choices.variants as each (each.address)}<option value={each.address}>{each.address} · {formatBytes(each.sizeBytes)}{#if each.referenceSpeed} · {formatSpeed(each.referenceSpeed)}{/if}</option>{/each}
       </Select>
     </div>
     {#if chosen !== '' && store.choicesStatus === 'ready' && !machines.some((each) => each.id === chosen)}

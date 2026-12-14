@@ -113,6 +113,16 @@ fn cause(item: &Object, machine: &ModelMachine<'_>) -> Result<Order, Cause> {
         .and_then(Value::as_object)
         .ok_or(Cause::MemberUnknown)?;
     let parameters = parameters::read(work_type, object, machine)?;
+    if matches!(
+        parameters,
+        Parameters::Load {
+            automatic_share: Some(_),
+            ..
+        }
+    ) && actor != Actor::Hub
+    {
+        return Err(Cause::ActorNotPermitted);
+    }
     secrets_hold(item, work_type, &parameters)?;
     let reduces = bypasses_switch_and_policy(work_type)
         || matches!(parameters, Parameters::Keep { keep, .. } if !keep.pinned);

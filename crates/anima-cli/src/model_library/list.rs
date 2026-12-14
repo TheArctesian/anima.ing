@@ -36,6 +36,7 @@ fn table(models: &[model_list::ModelListLibraryModels]) -> Table {
         "ADDRESS",
         "FORMAT",
         "SIZE",
+        "REF GPU EST TOK/S",
         "CONTEXT",
         "CAPABILITIES",
         "ALIASES",
@@ -50,6 +51,11 @@ fn table(models: &[model_list::ModelListLibraryModels]) -> Table {
                 variant.address.as_str().into(),
                 enum_name(&variant.format).into(),
                 gib(variant.size_bytes).into(),
+                variant
+                    .reference_speed
+                    .as_ref()
+                    .map_or_else(|| "-".to_owned(), |s| format!("{:.2}–{:.2}", s.low, s.high))
+                    .into(),
                 context.as_str().into(),
                 capabilities.join(", ").into(),
                 model.aliases.join(", ").into(),

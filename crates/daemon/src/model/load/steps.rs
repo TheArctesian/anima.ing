@@ -1,15 +1,14 @@
 //! `model_load` and the unload of one copy (K11 Section 11.1, steps 1 to 4).
 
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use daemon_core::model_work::cause::Cause;
-use daemon_core::model_work::memory::keep::{Keep, Kept, MAX_FILES, reservation};
+use daemon_core::model_work::memory::keep::{Keep, Kept, MAX_FILES};
 use daemon_core::model_work::memory::returns::Displaced;
 use daemon_core::model_work::memory::room::{Load, Room, room};
-use daemon_core::model_work::memory::{GpuShare, Held, Memory, OnServer, llama_parts};
+use daemon_core::model_work::memory::{Held, Memory, OnServer};
 use daemon_core::model_work::names::Runtime;
-use daemon_core::model_work::router::{Entry, Status, model_files, preset};
+use daemon_core::model_work::router::{Entry, Status, preset};
 use daemon_core::model_work::settings::{self, ServerSettings};
 use uuid::Uuid;
 
@@ -34,28 +33,6 @@ pub enum By<'a> {
 }
 
 impl Loads {
-    /// The model file and the projector of a pulled copy.
-    fn files_of(&self, copy: Uuid) -> Result<(PathBuf, Option<PathBuf>), Cause> {
-        let folder = self.folders.models.join("copies").join(copy.to_string());
-        let Ok(entries) = std::fs::read_dir(&folder) else {
-            // TODO(L1-16 follow-up, MW-P15): a found copy reaches a router only by a path, which Section 2.3
-            // does not permit, so this version does not load it.
-            let found = crate::model::found::record::read(&self.folders.state, copy).is_ok();
-            return Err(if found {
-                Cause::CopyNotReady
-            } else {
-                Cause::CopyUnknown
-            });
-        };
-        let names: Vec<String> = entries
-            .filter_map(Result::ok)
-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .collect();
-        let (model, projector) = model_files(&names).ok_or(Cause::CopyNotReady)?;
-        Ok((folder.join(model), projector.map(|name| folder.join(name))))
-    }
-
     /// Writes the preset of `server` with each copy that it holds.
     fn write_preset(&self, server: Uuid) -> Result<(), Cause> {
         let entries: Vec<Entry<'_>> = self
@@ -70,6 +47,8 @@ impl Loads {
             })
             .collect();
         let text = preset(&entries).ok_or(Cause::CopyNotReady)?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        let text = self.pool.preset(text);
         write_private(&self.folders.server(server), "", PRESET, text.as_bytes())
             .map_err(|_| Cause::LimitDisk)
     }
@@ -88,6 +67,11 @@ impl Loads {
             return true;
         };
         let (server, before) = (on_node.server, on_node.held.state);
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.resident.as_ref().is_some_and(|r| r.copy == copy) {
+            self.drop_copy(copy, displaced, at.now);
+            return true;
+        }
         let Some(router) = at.routers.get(&server) else {
             self.drop_copy(copy, displaced, at.now);
             return true;
@@ -121,6 +105,12 @@ impl Loads {
         if let Some(publication) = &self.publication {
             publication.forget(on_node.server, copy);
         }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.resident.as_ref().is_some_and(|r| r.copy == copy) {
+            self.resident = None;
+        }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.pool.forget(copy);
         let _ = self.write_preset(on_node.server);
         if displaced && on_node.held.keep.pinned {
             self.mark_displaced(copy, on_node.held.parts, now);
@@ -160,8 +150,16 @@ impl Loads {
         let waited = match started.await {
             Ok(()) => {
                 let stop = || matches!(by, By::Return(stop) if stop.load(Ordering::SeqCst));
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                let wait = if self.pool.tracks(copy) {
+                    600
+                } else {
+                    super::router::WAIT_SECONDS
+                };
+                #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+                let wait = super::router::WAIT_SECONDS;
                 Ok(router
-                    .wait(copy, |state| state == Status::Loaded, stop)
+                    .wait_for(copy, |state| state == Status::Loaded, (stop, wait))
                     .await)
             }
             Err(cause) => Err(cause),
@@ -209,7 +207,7 @@ impl Loads {
     }
 
     /// The copy as it would hold memory on `server`.
-    pub(super) fn on_node(&self, ask: &Ask<'_>, keep: Keep, now: u64) -> Result<OnNode, Cause> {
+    pub(super) fn on_node(&self, ask: &Ask<'_>, keep: Keep, at: &At<'_>) -> Result<OnNode, Cause> {
         let (model, projector) = self.files_of(ask.copy)?;
         // The routers of this version are each `llama_server` (RTC-005).
         let folder = self
@@ -219,9 +217,8 @@ impl Loads {
             .join(ask.copy.to_string());
         super::files::check(&folder, Runtime::LlamaServer)?;
         let files_bytes = crate::model::pull::bytes_of(&self.folders.models, ask.copy);
-        let reserved = reservation(files_bytes, ask.reserve_bytes, 0);
-        // TODO(L1-5): the GPUs of the inventory; with none, a load is all on main memory.
-        let parts = llama_parts(reserved, &[], GpuShare::All);
+        let (reserved, parts) = self.placement(ask, files_bytes, at.usable);
+        let now = at.now;
         Ok(OnNode {
             held: Held {
                 copy: ask.copy,
@@ -240,12 +237,29 @@ impl Loads {
         })
     }
 
+    fn make_room(&mut self, at: &At<'_>, load: &Load, others: &[Held]) -> Result<Vec<Uuid>, Cause> {
+        match room(at.usable, others, load, at.now) {
+            Room::TooLarge => Err(Cause::MemoryShare),
+            Room::Busy => {
+                for (memory, _) in &load.parts {
+                    self.busy_at.insert(*memory, at.now);
+                }
+                Err(Cause::MemoryBusy)
+            }
+            Room::Unload(copies) => Ok(copies),
+            Room::Load => Ok(Vec::new()),
+        }
+    }
+
     /// `model_load`: room by the rules of Section 11.1, then the load. A check that fails changes nothing: the room
     /// counts a copy that the load replaces as free, and the daemon unloads nothing before the room is known.
     ///
     /// # Errors
     /// The cause of Section 5.
     pub async fn load(&mut self, at: &At<'_>, ask: &Ask<'_>) -> Result<(), Cause> {
+        if self.lending.load(Ordering::Acquire) {
+            return Err(Cause::MemoryBusy);
+        }
         if !at.routers.contains_key(&ask.server) {
             return Err(Cause::CopyUnknown);
         }
@@ -272,7 +286,11 @@ impl Loads {
                 }
             }
         };
-        let on_node = self.on_node(ask, keep, at.now)?;
+        let on_node = self.on_node(ask, keep, at)?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.try_automatic(at, ask, &on_node).await? {
+            return self.kept_after(ask, keep, writes);
+        }
         let load = Load {
             parts: on_node.held.parts.clone(),
         };
@@ -281,18 +299,10 @@ impl Loads {
             .into_iter()
             .filter(|held| held.copy != ask.copy)
             .collect();
-        let mut free: Vec<Uuid> = match room(at.usable, &others, &load, at.now) {
-            Room::TooLarge => return Err(Cause::MemoryShare),
-            Room::Busy => {
-                for (memory, _) in &load.parts {
-                    self.busy_at.insert(*memory, at.now);
-                }
-                return Err(Cause::MemoryBusy);
-            }
-            Room::Unload(copies) => copies,
-            Room::Load => Vec::new(),
-        };
-        if replaces {
+        let mut free = self.make_room(at, &load, &others)?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.release_worker(at, &mut free)?;
+        if replaces && !free.contains(&ask.copy) {
             free.insert(0, ask.copy);
         }
         for copy in free {
@@ -301,7 +311,9 @@ impl Loads {
                 return Err(Cause::MemoryBusy);
             }
         }
+        let started = std::time::Instant::now();
         self.load_one(at, on_node, &By::Order).await?;
+        tracing::info!(copy=%ask.copy,engine="llama.cpp",reason="fits memory budget",startup_ms=started.elapsed().as_millis(),parts=?load.parts,"Local model ready");
         self.kept_after(ask, keep, writes)
     }
 

@@ -54,7 +54,15 @@ impl CopiesArgs {
 
 fn table(copies: &[Copy]) -> Table {
     let mut table = Table::new(vec![
-        "MACHINE", "ADDRESS", "SIZE", "STATE", "LOAD", "REASON", "ID",
+        "MACHINE",
+        "ADDRESS",
+        "SIZE",
+        "EST LOCAL TOK/S",
+        "POOL",
+        "STATE",
+        "LOAD",
+        "REASON",
+        "ID",
     ]);
     for copy in copies {
         let progress = copy
@@ -65,6 +73,31 @@ fn table(copies: &[Copy]) -> Table {
             copy.place.name.as_str().into(),
             copy.address.as_str().into(),
             gib(copy.size_bytes).into(),
+            copy.speed
+                .as_ref()
+                .map_or_else(
+                    || "-".to_owned(),
+                    |s| format!("{:.2}–{:.2} ({})", s.low, s.high, s.basis),
+                )
+                .into(),
+            copy.pool
+                .as_ref()
+                .map_or_else(
+                    || "-".to_owned(),
+                    |p| {
+                        let speed = p
+                            .measured_tps
+                            .map_or_else(String::new, |v| format!(", measured {v:.1} tok/s"));
+                        format!(
+                            "{} GPU layers here, {} on {} ({}{speed})",
+                            p.local_layers,
+                            p.peer_layers,
+                            p.worker,
+                            gib(p.remote_bytes)
+                        )
+                    },
+                )
+                .into(),
             state_cell(&copy.state, progress).into(),
             load_cell(copy.load.as_ref()).into(),
             copy.reason.as_deref().unwrap_or("").into(),

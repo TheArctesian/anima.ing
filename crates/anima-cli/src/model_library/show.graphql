@@ -27,6 +27,7 @@ fragment ModelFields on LibraryModel {
     quantisation
     sourceRepository
     revision
+    referenceSpeed { low high basis }
     sizeBytes
     files {
       path

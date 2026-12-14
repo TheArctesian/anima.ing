@@ -1,6 +1,7 @@
 //! A model address has its own credential and a device-bound API.
 
 mod catalog;
+mod demand;
 pub mod graphql;
 pub(crate) mod operator;
 mod route;

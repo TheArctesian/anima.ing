@@ -30,6 +30,7 @@ pub const TEMPORARY: &str = "tmp";
 /// The preset of a server in router mode, in its folder (K11 Section 11.1).
 pub const PRESET: &str = "preset.ini";
 
+mod automatic;
 mod start;
 
 pub const BUILT: [WorkType; 12] = [
@@ -192,6 +193,15 @@ impl Node {
     pub async fn run(&mut self, order: &Order) -> Result<Option<Value>, Cause> {
         if !BUILT.contains(&order.work_type) {
             return Err(Cause::TypeUnknown);
+        }
+        if matches!(
+            order.parameters,
+            Parameters::Load {
+                automatic_share: Some(_),
+                ..
+            }
+        ) {
+            return self.automatic_load(order).await.map(|()| None);
         }
         if let Some(done) = self.loads.run(&order.parameters, &self.servers).await {
             return done.map(|()| None);

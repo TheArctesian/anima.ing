@@ -8,8 +8,14 @@
 pub mod files;
 mod kept;
 pub mod measure;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod offload;
 mod orders;
+mod plan;
+pub(crate) mod pool;
 pub mod probe;
+#[cfg(target_os = "linux")]
+mod ram;
 pub mod router;
 mod steps;
 mod tick;
@@ -51,6 +57,14 @@ pub struct OnNode {
 }
 
 pub struct Loads {
+    lending: std::sync::Arc<AtomicBool>,
+    policy_share: u8,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    pool: pool::Placements,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    cuda: BTreeMap<Uuid, PathBuf>,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    resident: Option<super::magnitude::Resident>,
     copies: BTreeMap<Uuid, OnNode>,
     kept: BTreeMap<Uuid, Kept>,
     busy_at: BTreeMap<Memory, u64>,
@@ -86,7 +100,6 @@ pub fn now() -> u64 {
 }
 
 /// The usable memory of the node: the main memory times `share` (RTC-003).
-// TODO(L1-5): the GPUs of the inventory, and the share of the device policy.
 #[must_use]
 pub fn usable(share: f64) -> Usable {
     let total = main_memory().unwrap_or(0);
@@ -102,8 +115,12 @@ pub fn usable(share: f64) -> Usable {
 
 #[cfg(target_os = "linux")]
 fn main_memory() -> Option<u64> {
-    let text = std::fs::read("/proc/meminfo").ok()?;
-    daemon_core::readings::linux::memory(&text).map(|memory| memory.total_bytes)
+    ram::read().map(|memory| memory.total)
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(super) fn available() -> Option<u64> {
+    ram::read().map(|memory| memory.available)
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -176,6 +193,7 @@ impl Shared {
         match parameters {
             Parameters::Load {
                 server,
+                automatic_share,
                 copy,
                 settings,
                 reserve_bytes,
@@ -189,6 +207,10 @@ impl Shared {
                     keep: *keep,
                 };
                 let mut loads = self.for_load().await?;
+                if let Some(share) = automatic_share {
+                    loads.policy_share = *share;
+                }
+                let memory = loads.budget(loads.policy_share).await;
                 loads.load(&at(routers, &memory), &ask).await
             }
             Parameters::Unload { server, copy } => {
@@ -212,7 +234,7 @@ impl Shared {
             return;
         };
         let permitted = self.permitted.load(Ordering::SeqCst);
-        let memory = usable(1.0);
+        let memory = loads.budget(loads.policy_share).await;
         loads
             .tick(&at(routers, &memory), permitted, &self.waiting)
             .await;
@@ -227,7 +249,14 @@ impl Shared {
         let loads = tokio::time::timeout(Duration::from_secs(5), self.loads.lock())
             .await
             .ok()?;
-        Some((loads.models(now()), loads.memory(usable)))
+        let mut available = loads.budget(loads.policy_share).await;
+        for (&memory, &cap) in usable {
+            available
+                .entry(memory)
+                .and_modify(|budget| *budget = (*budget).min(cap))
+                .or_insert(cap);
+        }
+        Some((loads.models(now()), loads.memory(&available)))
     }
 }
 
@@ -260,20 +289,19 @@ impl Loads {
     fn open(folders: Folders) -> Self {
         let kept = kept::open(&folders.state);
         Self {
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            cuda: BTreeMap::new(),
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            resident: None,
             copies: BTreeMap::new(),
             kept,
             busy_at: BTreeMap::new(),
+            lending: std::sync::Arc::new(AtomicBool::new(false)),
+            policy_share: 100,
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            pool: pool::Placements::default(),
             folders,
             publication: None,
-        }
-    }
-
-    fn publish_load(&self, at: &At<'_>, copy: Uuid) {
-        if let Some(publication) = &self.publication
-            && let Some(on_node) = self.copies.get(&copy)
-            && let Some(router) = at.routers.get(&on_node.server)
-        {
-            publication.load((on_node.server, &router.key), copy, on_node.held.state);
         }
     }
 
@@ -295,6 +323,12 @@ impl Loads {
                     "copy": held.copy, "state": held.state.as_str(), "reservedBytes": held.reserved,
                     "idleSeconds": held.keep.idle_seconds, "pinned": held.keep.pinned, "usedSecondsAgo": ago,
                 }));
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                if self.resident.as_ref().is_some_and(|w| w.copy == held.copy)
+                    && let Some(entry) = list.last_mut()
+                {
+                    entry["engine"] = json!("magnitude-0.3.29");
+                }
             }
         }
         by_server

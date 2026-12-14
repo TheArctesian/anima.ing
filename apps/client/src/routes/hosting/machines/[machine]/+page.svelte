@@ -34,9 +34,9 @@
   });
 
   $effect(() => {
-    if (!store.models.moving) return;
+    if (!store.models.moving && !store.models.watchPlacement) return;
     const models = store.models;
-    const timer = setInterval(() => void models.load(true), EVERY_MS);
+    const timer = setInterval(() => void models.load(true), store.models.moving ? EVERY_MS : 15_000);
     return () => {
       clearInterval(timer);
     };

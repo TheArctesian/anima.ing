@@ -10,6 +10,8 @@ pub mod found;
 pub mod install;
 pub mod load;
 pub mod machine_files;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub mod magnitude;
 pub mod modes;
 pub mod pull;
 pub mod reports;

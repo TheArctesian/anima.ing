@@ -29,7 +29,7 @@ fn keep(value: &Value) -> Result<Keep, Cause> {
 
 /// `model_load`: `server`, `copy` and `settings`, and the optional `reserveBytes` and `keep`.
 pub(super) fn load(object: &Object, machine: &ModelMachine<'_>) -> Result<Parameters, Cause> {
-    let optional = ["reserveBytes", "keep"];
+    let optional = ["reserveBytes", "keep", "automaticShare"];
     let required = ["server", "copy", "settings"];
     let holds = required.iter().all(|name| object.contains_key(*name))
         && object
@@ -50,6 +50,15 @@ pub(super) fn load(object: &Object, machine: &ModelMachine<'_>) -> Result<Parame
     let keep = object.get("keep").map(keep).transpose()?;
     let settings = settings_of(object, None, machine)?;
     Ok(Parameters::Load {
+        automatic_share: object
+            .get("automaticShare")
+            .map(|v| {
+                v.as_u64()
+                    .and_then(|n| u8::try_from(n).ok())
+                    .filter(|n| (1..=100).contains(n))
+                    .ok_or(Cause::MemberUnknown)
+            })
+            .transpose()?,
         server: uuid(object, "server")?,
         copy: uuid(object, "copy")?,
         settings,

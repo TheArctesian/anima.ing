@@ -4,6 +4,7 @@
 //! copy in one transaction. An API key or an agent may ask, with its actor (R-326).
 
 mod load;
+mod performance;
 mod types;
 mod validation;
 
@@ -118,13 +119,16 @@ impl Query {
         let db = pool(ctx)?;
         let listed = super::list(db).await.map_err(to_graphql)?;
         let names = device_names(db).await?;
+        let snapshot = performance::Snapshot::read(ctx, &names).await?;
         let mut loads = super::loads::by_copy(db).await.map_err(to_graphql)?;
         Ok(listed
             .into_iter()
             .map(|listed| {
                 let name = names.get(&listed.copy.device).cloned().unwrap_or_default();
                 let load = loads.remove(&(listed.copy.device, listed.copy.id));
-                ModelCopyView::new(listed, name).with_load(load)
+                ModelCopyView::new(listed, name)
+                    .with_load(load)
+                    .with_performance(&snapshot)
             })
             .collect())
     }
@@ -137,11 +141,12 @@ impl Query {
         let db = pool(ctx)?;
         let found = super::found::list(db).await.map_err(to_graphql)?;
         let names = device_names(db).await?;
+        let snapshot = performance::Snapshot::read(ctx, &names).await?;
         Ok(found
             .into_iter()
             .map(|found| {
                 let name = names.get(&found.device).cloned().unwrap_or_default();
-                FoundModelView::new(found, name)
+                FoundModelView::new(found, name, &snapshot)
             })
             .collect())
     }

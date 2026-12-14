@@ -112,7 +112,7 @@ pub(super) async fn list(db: &PgPool, now: DateTime<Utc>) -> Result<Vec<ModelAdd
         .filter(|device| !device.maintenance && permitted.contains(&device.id))
         .map(|device| (device.id, ModelAddressNode::from(device)))
         .collect();
-    let mut validated = validated_copies(&copies, &nodes, &loads, &runtimes);
+    let mut validated = eligible_copies(&copies, &nodes, &loads, &runtimes);
 
     let mut entries = Vec::new();
     for model in &models {
@@ -143,17 +143,14 @@ pub(super) async fn list(db: &PgPool, now: DateTime<Utc>) -> Result<Vec<ModelAdd
     Ok(entries)
 }
 
-fn validated_copies<'a>(
+fn eligible_copies<'a>(
     copies: &'a [copies::Listed],
     nodes: &HashMap<DeviceId, ModelAddressNode>,
     loads: &HashMap<(DeviceId, crate::ids::CopyId), Load>,
     runtimes: &HashMap<(DeviceId, Uuid), String>,
 ) -> HashMap<(&'a str, &'a str), Vec<ModelAddressCopy>> {
     let mut validated = HashMap::<_, Vec<_>>::new();
-    for listed in copies
-        .iter()
-        .filter(|one| one.status.state == CopyState::Validated)
-    {
+    for listed in copies.iter().filter(|one| super::demand::eligible(one)) {
         let copy = &listed.copy;
         if let Some(node) = nodes.get(&copy.device) {
             let load = loads.get(&(copy.device, copy.id));
@@ -166,7 +163,11 @@ fn validated_copies<'a>(
                 .push(ModelAddressCopy {
                     node: node.clone(),
                     runtime,
-                    copy_state: "validated",
+                    copy_state: match listed.status.state {
+                        CopyState::Downloaded => "downloaded",
+                        CopyState::Validating => "validating",
+                        _ => "validated",
+                    },
                     load: load.map(load_name),
                 });
         }
