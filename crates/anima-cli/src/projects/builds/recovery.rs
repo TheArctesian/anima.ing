@@ -5,7 +5,7 @@ use crate::private_file;
 use crate::{failure::Failure, hub::Hub, invocation::Invocation};
 use graphql_client::GraphQLQuery;
 use serde::{Deserialize, Serialize};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use uuid::Uuid;
 
 #[derive(GraphQLQuery)]
@@ -77,11 +77,36 @@ pub(super) async fn save(
     store(path, &contents)
 }
 
+// Windows private directory checks require an absolute path. Do not canonicalize
+// the final component: saving must never replace a file and reading must refuse links.
+fn intent_path(path: &Path) -> Option<PathBuf> {
+    path.file_name()?;
+    #[cfg(windows)]
+    {
+        use std::path::{Component, Prefix};
+        let local = path.components().all(|part| match part {
+            Component::Prefix(prefix) => {
+                path.is_absolute()
+                    && matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+            }
+            Component::RootDir => path.is_absolute(),
+            Component::ParentDir => false,
+            Component::CurDir => true,
+            Component::Normal(name) => {
+                let bytes = name.as_encoded_bytes();
+                !bytes.contains(&b':') && !matches!(bytes.last(), Some(b'.' | b' '))
+            }
+        });
+        if !local {
+            return None;
+        }
+    }
+    std::path::absolute(path).ok()
+}
+
 fn store(path: &Path, contents: &[u8]) -> Result<(), Failure> {
-    let folder = path
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
+    let path = intent_path(path).ok_or_else(cannot_save)?;
+    let folder = path.parent().ok_or_else(cannot_save)?;
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -111,11 +136,12 @@ fn validate(input: &SourceBuildInput) -> Result<(), Failure> {
 }
 
 fn load(path: &Path) -> Result<Saved, Failure> {
+    let path = intent_path(path).ok_or_else(uncertain)?;
     let meta = path.symlink_metadata().map_err(|_| uncertain())?;
     if !meta.is_file() || meta.len() > 4096 {
         return Err(uncertain());
     }
-    let bytes = private_file::read(path)
+    let bytes = private_file::read(&path)
         .map_err(|_| uncertain())?
         .ok_or_else(uncertain)?;
     if bytes.len() > 4096 {
@@ -149,4 +175,29 @@ pub(super) async fn lookup(invocation: &Invocation, path: &Path) -> Result<(), F
     invocation.output.data(&status, |build| {
         record(&build.id, &build.state, build.attempt, None)
     })
+}
+
+#[test]
+fn a2r_relative_request_uses_an_absolute_private_directory() {
+    for path in ["request.json", "./requests/pending.json"] {
+        let file = intent_path(Path::new(path)).unwrap();
+        assert!(file.is_absolute());
+        assert_eq!(file, std::env::current_dir().unwrap().join(path));
+    }
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn a2r_rejects_ambiguous_windows_request_paths() {
+    for path in [
+        r"C:file",
+        r"\file",
+        r"sub\..\file",
+        r"sub\C:file",
+        r"file:stream",
+        r"sub\.. \file",
+        r"\\.\NUL",
+    ] {
+        assert!(intent_path(Path::new(path)).is_none(), "{path}");
+    }
 }

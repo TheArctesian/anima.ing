@@ -157,3 +157,47 @@ async fn a2r_a_lost_submission_reply_is_never_retried() {
     }
     assert_eq!(hub.seen().len(), 5);
 }
+
+#[tokio::test]
+async fn a2r_relative_request_survives_a_change_of_process() {
+    let hub = FakeHub::start().await;
+    let cli = client(&hub);
+    let folder = tempfile::tempdir().unwrap();
+    let absent = data(json!({"me":{"id":"actor-a"},"sourceBuildRecovery":null}));
+    hub.answer(LOOKUP, absent.clone())
+        .answer("SourceBuildQueue", json!({}))
+        .answer(
+            "Me",
+            data(json!({"me":{"id":"actor-a","username":"one","totpEnabled":false}})),
+        )
+        .answer(LOOKUP, absent);
+    let run = |args: &[&str]| {
+        let mut cmd = cli.command(env!("CARGO_BIN_EXE_anima"));
+        cmd.current_dir(folder.path())
+            .args(["project", "build"])
+            .args(args);
+        cmd
+    };
+    let lost = run(&[
+        "queue",
+        REPOSITORY,
+        COMMIT,
+        "--target",
+        "linux-x86_64",
+        "--save-request",
+        "request.json",
+    ])
+    .output()
+    .await
+    .unwrap();
+    assert!(!lost.status.success());
+    assert!(folder.path().join("request.json").is_file());
+    let uncertain = run(&["recover", "./request.json"]).output().await.unwrap();
+    assert!(!uncertain.status.success());
+    assert!(String::from_utf8_lossy(&uncertain.stderr).contains("uncertain"));
+    let seen = hub.seen();
+    assert_eq!(seen.len(), 4);
+    assert_eq!(seen[1].operation, "SourceBuildQueue");
+    assert_eq!(seen[3].operation, LOOKUP);
+    assert_eq!(seen[1].variables, seen[3].variables);
+}
