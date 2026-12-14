@@ -106,6 +106,10 @@ impl Node {
                 .for_order()
                 .await
                 .cuda_router(server, self.launcher.clone());
+            self.loads
+                .for_order()
+                .await
+                .pool_release(server, &release.version);
         }
         self.servers.lock().await.ready_server(server, ready);
         Ok(())

@@ -1013,3 +1013,32 @@ the minute, when each copy was last used. The person cannot name a command, a fl
 an address, a path or a host outside the lists of the machine, and cannot make the daemon read a folder that is
 not in Section 10.2 or write in one that is. The security review (SEC-C-012) reads this
 section.
+
+## Single-site layer sharing (C3-POOL, R-NEW-pool)
+
+The experimental path requires reciprocal local configuration in `model-pool.json` in the
+daemon home. A coordinator names the worker device, its private IPv4 endpoint and the byte
+limit for a remote reservation. A worker names the coordinator device, its own bind endpoint,
+the byte limit and a pinned worker binary. A hub job cannot supply these settings. Sandbox,
+a disabled work switch or an expired authorization prevents a new session.
+
+Each daemon sends a signed `POST /work/v1/model-pool` using its daemon bearer. The body is
+bounded to 8192 bytes and contains `peer`, `worker`, `release` and a public DER `certificate`
+as a byte array. The hub checks both devices, site, maintenance and compute policy. It returns
+204 without a match, or 200 with the reciprocal certificate and the caller's memory share in
+percent. Offers remain in memory for 30 seconds. The daemon renews every eight seconds and
+cannot extend a grant on a network failure. A change of identity or reduced grant ends use.
+
+Only the TLS 1.3 listener is reachable over the LAN. Both endpoints authenticate the boot
+certificates. The coordinator probes latency and transfer time, then reserves capacity. A
+control connection with acknowledgments owns all data connections. The worker verifies
+the executable digest, process and loopback listener. It accepts one reservation and blocks
+competing local loads during it. Only trusted devices may join. A layer host handles model
+weights and activations that can reveal information about the prompt. The hub handles neither.
+
+The coordinator reserves a CPU prefix, a contiguous remote block and the CUDA suffix with
+the output layer. It evaluates synthetic completions before making a candidate ready.
+Changing the placement requires unloading the copy first. A worker in warning pressure
+requests a drain. Critical pressure or a lost connection can interrupt an active response.
+The daemon attempts a local reload when the remaining memory permits one. It never replays
+a user's request. The copy retains its ordinary model identity and authorization.

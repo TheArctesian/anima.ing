@@ -100,6 +100,8 @@ impl Loads {
     /// One tick: the use, the idle unloads, then at most one return. An unload that the router does not confirm
     /// is tried again at the next tick.
     pub async fn tick(&mut self, at: &At<'_>, permitted: bool, stop: &AtomicBool) {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.recover(at, permitted).await;
         self.observe(at).await;
         let pending: Vec<Uuid> = self
             .copies
@@ -121,6 +123,9 @@ impl Loads {
         }
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         if self.resident.is_some() {
+            return;
+        }
+        if self.lending.load(Ordering::Acquire) {
             return;
         }
         let waiting = self.waiting(at);

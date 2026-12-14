@@ -224,7 +224,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (399)
+## 4. Checks that only the operator can do (400)
 
 | Check | What |
 | --- | --- |
@@ -591,6 +591,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-411 | Rehearse the complete Hosting journey in Anima Nightly (H127) |
 | HT-429 | Hosting navigation and Applications in Anima Nightly |
 | HT-NEW-serving | First request, model switch and recovery (C3-SERVE) |
+| HT-NEW-pool | Adaptive two-device inference (C3-POOL) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

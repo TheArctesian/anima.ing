@@ -9,16 +9,16 @@ pub(super) fn sparse(path: &Path) -> bool {
     file.take(256 << 10).read_to_end(&mut bytes).is_ok() && experts(&bytes) == Some(true)
 }
 
-fn number<const N: usize>(data: &mut &[u8]) -> Option<[u8; N]> {
+pub(in crate::model) fn number<const N: usize>(data: &mut &[u8]) -> Option<[u8; N]> {
     data.split_off(..N)?.try_into().ok()
 }
 
-fn string<'a>(data: &mut &'a [u8]) -> Option<&'a str> {
+pub(in crate::model) fn string<'a>(data: &mut &'a [u8]) -> Option<&'a str> {
     let length = usize::try_from(u64::from_le_bytes(number(data)?)).ok()?;
     std::str::from_utf8(data.split_off(..length)?).ok()
 }
 
-fn skip(data: &mut &[u8], kind: u32) -> Option<()> {
+pub(in crate::model) fn skip(data: &mut &[u8], kind: u32) -> Option<()> {
     let (kind, count) = if kind == 9 {
         (
             u32::from_le_bytes(number(data)?),
@@ -72,7 +72,14 @@ fn experts(mut data: &[u8]) -> Option<bool> {
             skip(&mut data, kind)?;
         }
         if let (Some(a), Some((b, count)), Some((c, active))) = (arch, total, used) {
-            return Some(!a.is_empty() && a == b && b == c && active > 0 && active < count);
+            return Some(
+                a != "deepseek4"
+                    && !a.is_empty()
+                    && a == b
+                    && b == c
+                    && active > 0
+                    && active < count,
+            );
         }
     }
     None

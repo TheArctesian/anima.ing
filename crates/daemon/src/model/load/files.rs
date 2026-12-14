@@ -78,3 +78,30 @@ fn read(path: &Path) -> Result<Vec<u8>, Cause> {
         .map_err(|_| Cause::FileRejected)?;
     Ok(bytes)
 }
+
+use daemon_core::model_work::router::model_files;
+use std::path::PathBuf;
+use uuid::Uuid;
+impl super::Loads {
+    /// The model file and the projector of a pulled copy.
+    pub(super) fn files_of(&self, copy: Uuid) -> Result<(PathBuf, Option<PathBuf>), Cause> {
+        let folder = self.folders.models.join("copies").join(copy.to_string());
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            // TODO(L1-16 follow-up, MW-P15): a found copy reaches a router only by a path, which Section 2.3
+            // does not permit, so this version does not load it.
+            let found = crate::model::found::record::read(&self.folders.state, copy).is_ok();
+            return Err(if found {
+                Cause::CopyNotReady
+            } else {
+                Cause::CopyUnknown
+            });
+        };
+        let names: Vec<String> = entries
+            .filter_map(Result::ok)
+            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .collect();
+        let (model, projector) = model_files(&names).ok_or(Cause::CopyNotReady)?;
+        Ok((folder.join(model), projector.map(|name| folder.join(name))))
+    }
+}

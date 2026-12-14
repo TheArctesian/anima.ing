@@ -9244,3 +9244,13 @@ the default selection of R-NEW-magauto. A request may start a managed router, lo
 and run the fixed validation probe under the existing device policy. Only the local model address and its runtime
 hold the prompt. The daemon chooses among configured releases and enforces the memory budget.
 K11 and the model request contract describe the automatic path and the wait.
+
+## R-NEW-pool — Adaptive single-site inference (C3-POOL)
+
+On 2026-12-13 the operator requested the cross-machine inference trial and its implementation
+through the side conversation. A trusted, compute-authorized peer may hold whole layers of one
+local model. Keep raw RPC on loopback, protect the peer connection with mutual authentication
+and encryption, and favor local service. Compare under a process memory limit without changing
+system memory settings. This brings forward the two-device experiment in Section 10.2 of the
+[compute plan](plans/compute-plan.md). It does not authorize opening a public port or sharing
+a device with an unrelated hub.

@@ -1,5 +1,7 @@
 //! The work routes of model work (K10 Section 2); the daemon asks, the hub never opens a connection.
 
+#[cfg(unix)]
+use daemon_core::model_work::memory::pool;
 #[cfg(target_os = "linux")]
 use daemon_core::wire::container_follow::Accepted;
 use daemon_core::wire::{Claim, DaemonToken, Reported, WorkType};
@@ -23,6 +25,30 @@ struct ClaimEnvelope<'a> {
 }
 
 impl HubClient {
+    #[cfg(unix)]
+    pub(crate) async fn pool_lease(
+        &self,
+        token: &DaemonToken,
+        offer: &pool::Offer,
+    ) -> Answer<Option<pool::Lease>> {
+        self.post(
+            Call {
+                route: pool::ROUTE,
+                bearer: Some(token),
+                body: json(offer),
+                response_limit: 8192,
+                ok: &[200, 204],
+            },
+            |status, body| {
+                if status == 204 {
+                    Some(None)
+                } else {
+                    read_json(body).map(Some)
+                }
+            },
+        )
+        .await
+    }
     /// The caller checks the item, as it knows the fixed lists.
     pub async fn claim_work(&self, token: &DaemonToken, claim: &Claim) -> Answer<Option<Value>> {
         self.claim_work_with_configuration(token, claim, false)

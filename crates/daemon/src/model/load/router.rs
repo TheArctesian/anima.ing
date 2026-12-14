@@ -111,7 +111,15 @@ impl Router {
         reached: fn(Status) -> bool,
         stop: impl Fn() -> bool,
     ) -> Waited {
-        let end = tokio::time::Instant::now() + Duration::from_secs(WAIT_SECONDS);
+        self.wait_for(copy, reached, (stop, WAIT_SECONDS)).await
+    }
+    pub(super) async fn wait_for(
+        &self,
+        copy: Uuid,
+        reached: fn(Status) -> bool,
+        (stop, seconds): (impl Fn() -> bool, u64),
+    ) -> Waited {
+        let end = tokio::time::Instant::now() + Duration::from_secs(seconds);
         loop {
             if stop() {
                 return Waited::Stopped;
@@ -136,5 +144,39 @@ impl Router {
                 return Waited::TimedOut;
             }
         }
+    }
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+impl Router {
+    pub(super) async fn calibrate(&self, copy: Uuid) -> Option<Duration> {
+        let mut elapsed = Duration::ZERO;
+        for prompt in [
+            "Count upwards from one.",
+            "Write a sentence about rain.",
+            "List the integers from 100 to 200.",
+        ] {
+            let body = json!({"model":copy,"prompt":prompt,"temperature":0,"n_predict":16,"ignore_eos":true,"cache_prompt":false,"stream":false});
+            let start = std::time::Instant::now();
+            let answer = self
+                .client
+                .post(self.address("/completion"))
+                .bearer_auth(self.key.as_str())
+                .timeout(Duration::from_secs(90))
+                .header(reqwest::header::CONTENT_TYPE, "application/json")
+                .body(body.to_string())
+                .send()
+                .await
+                .ok()?
+                .error_for_status()
+                .ok()?;
+            let json: Value = serde_json::from_slice(&answer.bytes().await.ok()?).ok()?;
+            if json["tokens_predicted"].as_u64() != Some(16) {
+                return None;
+            }
+            tracing::info!(%copy,wall_ms=start.elapsed().as_millis(),prompt_ms=json["timings"]["prompt_ms"].as_f64(),decode_tps=json["timings"]["predicted_per_second"].as_f64(),"Synthetic model sample");
+            elapsed += start.elapsed();
+        }
+        Some(elapsed)
     }
 }

@@ -1,7 +1,7 @@
 //! Automatic single-device CUDA offload for sparse GGUF copies.
 pub(in crate::model) use choice::{cards, compatible, spills};
 mod choice;
-mod gguf;
+pub(in crate::model) mod gguf;
 pub(in crate::model) mod release;
 mod resident;
 pub(in crate::model) use resident::Resident;

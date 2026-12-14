@@ -131,3 +131,18 @@ impl Loads {
         }
     }
 }
+
+impl Loads {
+    pub(super) fn publish_load(&self, at: &At<'_>, copy: Uuid) {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.pool.trial == Some(copy) {
+            return;
+        }
+        if let Some(publication) = &self.publication
+            && let Some(on_node) = self.copies.get(&copy)
+            && let Some(router) = at.routers.get(&on_node.server)
+        {
+            publication.load((on_node.server, &router.key), copy, on_node.held.state);
+        }
+    }
+}

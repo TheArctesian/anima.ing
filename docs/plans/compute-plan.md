@@ -23,7 +23,7 @@ How to read a requirement of this version:
 
 - The requirements of Level 1 (Sections 1 to 9, 11 and 12) are approved (R-165). A session builds from a task of Section 12.4. The condition of a start of R-165 is withdrawn (R-283).
 - Section 8.1 (CHAT-008 to CHAT-045, tasks CH0 to CH20) is approved by R-537 (operator, 2026-11-28, OD-C31 (a)), built as the Chat mode of the Code page (Section 8.0, R-538).
-- Level 2 (Section 10 and the rows C4 to C6) is parked and is not approved. Section 5.2 (C3) and the row C7 are not part of R-165.
+- R-NEW-pool authorizes the single-site, two-device experiment of Section 10.2 (C3-POOL). The rest of Level 2 and rows C4 to C6 remain parked. Section 5.2 (C3) and the row C7 are not part of R-165.
 - The tool inventory (CAP-020 to CAP-031) and Section 11.1 (CUI-010 to CUI-019) have the earlier words of approval of the operator. Their text did not change.
 - Where version 0.3 changed a requirement, the line "Version 0.2:" gives the old text in short form and the source of the change.
 - "Planning context" means text that helps a design and that is not a requirement.
@@ -37,7 +37,7 @@ This plan lets Anima use the AI compute of the devices of the operator. It has t
 
 **Level 1: the model service.** Each compute node runs a runtime that is validated for its hardware. The operator pulls models to each node, as with Ollama or Unsloth. Each computer of the operator has one model address on its loopback interface, in the form of the OpenAI API. The model address lists the models of all nodes and sends each request directly to the node that has the model (R-131). The hub keeps the list of models and the record of use. The hub carries no request. The Models, Chat and Compute pages come after the foundation.
 
-**Level 2: pooled models (parked).** A model that is too large for one node runs across several nodes, one block of layers on each node. This needs a small framework of Anima's own (Section 10.3).
+**Level 2: pooled models (only the C3-POOL pilot is active).** A model that is too large for one node runs across several nodes, one block of layers on each node. This needs a small framework of Anima's own (Section 10.3).
 
 The hub decides where work can run. The compute nodes do the work. The hub never runs a model.
 
@@ -528,7 +528,7 @@ Most runtimes have no authentication by default. Some listen on all interfaces. 
 - **SEC-C-002.** A compute node must open no network port for a model request. A request from a different device must come through the private network of the hub (CMP-003) to a loopback port of the node, and only when the node is permitted (CMP-002). The node must refuse a request that the hub did not permit for that caller. Task L1-12 proves the path, and the contract of task L1-13 gives the proof that a caller sends. The pattern is the path of HMD-048 and HMD-049: the computer holds the list of what it opens, and the hub cannot change that list. Version 0.2: the daemon listens only on the VPN address of the node and accepts only requests with a token of the hub.
 - **SEC-C-003.** The hub must keep the model key and the Hugging Face token in the key vault of [E0-6](../work-items/engine/E0-6.md), which owns their storage, their distribution and the life of a cached copy (C1). The daemon token stays where K8 puts it; the three are separate credentials. Version 0.2: the hub keeps the router API keys, the node tokens and the Hugging Face token with the credentials domain (SEC-003).
 - **SEC-C-004.** A hub on the link needs no ACL change for Level 1. For a hub on the VPN, the ACLs must permit only the model traffic that Section 6 needs and the compute nodes to the Hugging Face hosts, and each ACL change needs the operator's confirmation (VPS-005); Level 1 does not build this: it builds the path for the link only (OD-C11, R-165). In Level 2, each stage reaches only the next stage of its ring. Version 0.2: the ACLs permit the hub to each daemon port, with the tag `tag:compute`.
-- **SEC-C-005.** In Level 2, `rpc-server` must listen only on the VPN or site address of the node. The ACL must permit only the host of its pool. The daemon must refuse a llama.cpp build that a published advisory covers, for example CVE-2026-34159 (builds up to b7991).
+- **SEC-C-005.** Raw RPC must listen only on loopback. Only the authenticated, encrypted transport may bind the private site address. Both devices must authorize each other. The daemon must refuse a llama.cpp build that a published advisory covers, for example CVE-2026-34159 (builds up to b7991).
 - **SEC-C-006.** In Level 2, the wire of each ring must use a key that the hub makes when it forms the ring.
 - **SEC-C-007.** The hub owns these runtime flags: model path, host, port, API key, parallel slots and remote code. The daemon must refuse them from any other source. This follows GW-012 and GW-013.
 - **SEC-C-008.** No runtime must load remote code from a model repository (`trust_remote_code` or the same in a different runtime).
@@ -537,7 +537,7 @@ Most runtimes have no authentication by default. Some listen on all interfaces. 
 - **SEC-C-011.** Do not use a remote access function of a runtime, for example LM Studio LM Link or a Cloudflare tunnel. SEC-008 applies.
 - **SEC-C-012.** Work on the model work of the daemon, the model key, the path of a request between devices, the ACLs and the ring keys has the security tag. The security reviewer must accept it (AGT-004).
 
-SEC-C-005 and SEC-C-006 are Level 2 and are parked. Version 0.3 did not change them.
+R-NEW-pool brings forward SEC-C-005 for a two-device experiment. SEC-C-006 remains parked.
 
 ### 9.1 The model launcher (task L1-6c)
 
@@ -659,10 +659,14 @@ A pipeline split gives each stage a whole block of layers. Only the hidden state
 
 ### 10.2 Single-site pool (llama.cpp RPC)
 
+R-NEW-pool authorizes [the experimental pair](../research/compute/model-pool.md)
+under C3-POOL. This covers the daemon and signed hub authorization. The hub display
+of RNG-004 and general pools of more than two devices remain open.
+
 llama.cpp has one runtime with many backends. Its RPC mode sends blocks to `rpc-server` processes on other nodes. Thus a Mac, an NVIDIA PC and an AMD PC at one site can serve one GGUF model together. This needs no framework of Anima's own.
 
 - **RNG-001.** The hub can form an RPC pool only from nodes at one site.
-- **RNG-002.** The placement must split the layers in proportion to the usable memory of each node.
+- **RNG-002.** The placement must budget whole layers against each device’s usable memory. Prefer local service and use measured performance under pressure (R-NEW-pool).
 - **RNG-003.** Each `rpc-server` must obey SEC-C-005.
 - **RNG-004.** The hub must show the RPC pool as experimental. The llama.cpp project describes RPC as a proof of concept.
 - **RNG-005.** A pooled model must show in `/v1/models` like any other model.
@@ -826,7 +830,7 @@ L1-1, L1-2 and L1-4 need no open decision. L1-1 is the first task. It only reads
 | L1-15 | The contract of loading and readiness: the states of a copy, the wait policy and its fields, the status of a request, the pin and its return, the queue limit, the timeout and the cancellation. An addition to `model-request.md` and `model-work.md`. | FIT-020 to FIT-026, RTR-031, RTR-039 | L1-10 | A ruling permits the contract change (CON-001). | In progress (branch `compute/l1-15`, 2026-11-23, R-484): the part in K11 is version 0.8 of [model-work.md](../../contracts/compute/model-work.md), Section 11.1. The part in `model-request.md` (the wait policy, the status of a request, the queue limit, the timeout and the cancellation) waits for L1-10 | — |
 | L1-16 | Loading and memory on a node: load on demand, the reservations, the unload of idle copies, the idle time as a setting, the pin and its return. Command `anima model pin` and the setting; MCP tools. | FIT-020 to FIT-026 | L1-15, L1-6 | Tests with a scripted runtime and a test clock: the first five sentences of the acceptance of C2. | In progress (branch `compute/l1-15`, 2026-11-23): builds on Section 11.1 of K11 version 0.8; it also builds the load and the unload of `model_load` and `model_unload` in the daemon, which no task built before. Built: the rules of the memory (`daemon-core` `model_work/memory/`), the router mode of `llama-server` and the loads in the daemon (`crates/daemon/src/model/load/`, tests with a fake router), the hub mutation `keepModelCopy` and `ModelCopy.load` from the last model report, `anima model pin` and `unpin` and the MCP tool `anima_model_keep`; a separate review read the daemon part and its findings are fixed. Not built: one deadline for all of a `model_load` (each wait has its own), the GPUs of a load (L1-5), the load of a found copy (MW-P15), and the stop of an idle unload that runs. The real check is HT-218 | — |
 | C3-SERVE | Automatic local serving from the first request. Load and validate, plan memory across tiers, switch models, track performance and recover on failure. | FIT-020 to FIT-026, RTC-006, RTC-007, RTR-031 | C3-MAG, operator request of 2026-12-13. | Cold and warm routes, admission, fallback and streaming. | Built, waiting for HT-NEW-serving. See [local serving](../research/compute/magnitude-pilot.md). | Branch `compute/magnitude-pilot` |
-| C3-POOL | Adaptive single-site model inference across trusted, compute-authorized devices. Plan whole layers, measure pressure and performance and keep RPC inside authenticated transport. | RNG-001 to RNG-005, SEC-C-005 | C3-SERVE, operator request on 2026-12-13. | Local and split comparison, worker cleanup and loss of a peer. | Not started | — |
+| C3-POOL | Adaptive single-site model inference across trusted, compute-authorized devices. Plan whole layers, measure pressure and performance and keep RPC inside authenticated transport. | RNG-001 to RNG-003, RNG-005, SEC-C-005 | C3-SERVE, operator request on 2026-12-13. | Local and split comparison, worker cleanup and loss of a peer. | Built, waiting for HT-NEW-pool. See [the pair](../research/compute/model-pool.md). | Branch `compute/magnitude-pilot` |
 | L1-17 | The wait policy and the status of a request at the model address. | RTR-031, RTR-039, RTR-016 | L1-15, L1-11 | Tests: wait, fail at once, too large, a timeout and a cancellation that leave no reservation; no output text that the model did not make. | Not started | — |
 | L1-18 | The Ollama form at the model address. | RTR-040 to RTR-042 | L1-11; L1-7 for `/api/pull` | A human check: an Ollama client lists and uses the models. | Not started | — |
 | L1-19 | The Compute page and the compute badge. Later delivery. Direction R-380 (relayed, 2026-11-22): copy the design of LM Studio and Unsloth Studio (their real screens first, layout and behaviour, the skin of Anima), as Code copies T3 Code; within the limits of R-386 (OD-C26): the design of both from their screens, the MIT parts of LM Studio with their notices, and Unsloth Studio code ported under its AGPL-3.0-only with the limits (1) to (6) of R-386; nothing of the application of LM Studio. | CUI-003 to CUI-006 | L1-5, L1-8, L1-9 | The interface review and a human check on a real hub. | Not started | — |

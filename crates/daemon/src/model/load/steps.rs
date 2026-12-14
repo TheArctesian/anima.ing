@@ -1,6 +1,5 @@
 //! `model_load` and the unload of one copy (K11 Section 11.1, steps 1 to 4).
 
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use daemon_core::model_work::cause::Cause;
@@ -9,7 +8,7 @@ use daemon_core::model_work::memory::returns::Displaced;
 use daemon_core::model_work::memory::room::{Load, Room, room};
 use daemon_core::model_work::memory::{Held, Memory, OnServer};
 use daemon_core::model_work::names::Runtime;
-use daemon_core::model_work::router::{Entry, Status, model_files, preset};
+use daemon_core::model_work::router::{Entry, Status, preset};
 use daemon_core::model_work::settings::{self, ServerSettings};
 use uuid::Uuid;
 
@@ -34,28 +33,6 @@ pub enum By<'a> {
 }
 
 impl Loads {
-    /// The model file and the projector of a pulled copy.
-    fn files_of(&self, copy: Uuid) -> Result<(PathBuf, Option<PathBuf>), Cause> {
-        let folder = self.folders.models.join("copies").join(copy.to_string());
-        let Ok(entries) = std::fs::read_dir(&folder) else {
-            // TODO(L1-16 follow-up, MW-P15): a found copy reaches a router only by a path, which Section 2.3
-            // does not permit, so this version does not load it.
-            let found = crate::model::found::record::read(&self.folders.state, copy).is_ok();
-            return Err(if found {
-                Cause::CopyNotReady
-            } else {
-                Cause::CopyUnknown
-            });
-        };
-        let names: Vec<String> = entries
-            .filter_map(Result::ok)
-            .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-            .filter_map(|entry| entry.file_name().into_string().ok())
-            .collect();
-        let (model, projector) = model_files(&names).ok_or(Cause::CopyNotReady)?;
-        Ok((folder.join(model), projector.map(|name| folder.join(name))))
-    }
-
     /// Writes the preset of `server` with each copy that it holds.
     fn write_preset(&self, server: Uuid) -> Result<(), Cause> {
         let entries: Vec<Entry<'_>> = self
@@ -70,6 +47,8 @@ impl Loads {
             })
             .collect();
         let text = preset(&entries).ok_or(Cause::CopyNotReady)?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        let text = self.pool.preset(text);
         write_private(&self.folders.server(server), "", PRESET, text.as_bytes())
             .map_err(|_| Cause::LimitDisk)
     }
@@ -130,6 +109,8 @@ impl Loads {
         if self.resident.as_ref().is_some_and(|r| r.copy == copy) {
             self.resident = None;
         }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.pool.forget(copy);
         let _ = self.write_preset(on_node.server);
         if displaced && on_node.held.keep.pinned {
             self.mark_displaced(copy, on_node.held.parts, now);
@@ -169,8 +150,16 @@ impl Loads {
         let waited = match started.await {
             Ok(()) => {
                 let stop = || matches!(by, By::Return(stop) if stop.load(Ordering::SeqCst));
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                let wait = if self.pool.tracks(copy) {
+                    600
+                } else {
+                    super::router::WAIT_SECONDS
+                };
+                #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+                let wait = super::router::WAIT_SECONDS;
                 Ok(router
-                    .wait(copy, |state| state == Status::Loaded, stop)
+                    .wait_for(copy, |state| state == Status::Loaded, (stop, wait))
                     .await)
             }
             Err(cause) => Err(cause),
@@ -268,6 +257,9 @@ impl Loads {
     /// # Errors
     /// The cause of Section 5.
     pub async fn load(&mut self, at: &At<'_>, ask: &Ask<'_>) -> Result<(), Cause> {
+        if self.lending.load(Ordering::Acquire) {
+            return Err(Cause::MemoryBusy);
+        }
         if !at.routers.contains_key(&ask.server) {
             return Err(Cause::CopyUnknown);
         }
@@ -296,7 +288,7 @@ impl Loads {
         };
         let on_node = self.on_node(ask, keep, at)?;
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        if self.try_offload(at, ask, &on_node).await? {
+        if self.try_automatic(at, ask, &on_node).await? {
             return self.kept_after(ask, keep, writes);
         }
         let load = Load {

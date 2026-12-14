@@ -12,6 +12,7 @@ pub mod measure;
 mod offload;
 mod orders;
 mod plan;
+pub(crate) mod pool;
 pub mod probe;
 #[cfg(target_os = "linux")]
 mod ram;
@@ -56,7 +57,10 @@ pub struct OnNode {
 }
 
 pub struct Loads {
+    lending: std::sync::Arc<AtomicBool>,
     policy_share: u8,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    pool: pool::Manager,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     cuda: BTreeMap<Uuid, PathBuf>,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -292,18 +296,12 @@ impl Loads {
             copies: BTreeMap::new(),
             kept,
             busy_at: BTreeMap::new(),
+            lending: std::sync::Arc::new(AtomicBool::new(false)),
             policy_share: 100,
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            pool: pool::Manager::default(),
             folders,
             publication: None,
-        }
-    }
-
-    fn publish_load(&self, at: &At<'_>, copy: Uuid) {
-        if let Some(publication) = &self.publication
-            && let Some(on_node) = self.copies.get(&copy)
-            && let Some(router) = at.routers.get(&on_node.server)
-        {
-            publication.load((on_node.server, &router.key), copy, on_node.held.state);
         }
     }
 

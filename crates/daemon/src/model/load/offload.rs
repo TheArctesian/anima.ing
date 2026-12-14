@@ -11,6 +11,27 @@ use std::time::Duration;
 use uuid::Uuid;
 
 impl Loads {
+    pub(super) async fn try_automatic(
+        &mut self,
+        at: &At<'_>,
+        ask: &Ask<'_>,
+        node: &OnNode,
+    ) -> Result<bool, Cause> {
+        if self.try_pool(at, ask, node).await? {
+            return Ok(true);
+        }
+        if self.try_offload(at, ask, node).await? {
+            return Ok(true);
+        }
+        self.paged_local(at, ask, node).await
+    }
+
+    pub(in crate::model) fn pool_release(&mut self, server: Uuid, version: &str) {
+        self.pool.releases.remove(&server);
+        if version == daemon_core::model_work::memory::pool::RELEASE {
+            self.pool.releases.insert(server);
+        }
+    }
     pub(in crate::model) fn cuda_router(&mut self, server: Uuid, launcher: std::path::PathBuf) {
         self.cuda.insert(server, launcher);
     }
