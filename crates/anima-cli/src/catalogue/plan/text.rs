@@ -4,7 +4,7 @@ use super::{Observation, Plan, PortOverlap, catalogue_plan_recipe::CatalogueInst
 use crate::output::Table;
 
 impl<T> Observation<T> {
-    fn show(&self, value: impl FnOnce(&T) -> String) -> String {
+    pub(super) fn show(&self, value: impl FnOnce(&T) -> String) -> String {
         match self {
             Self::Observed {
                 read_at,
@@ -23,7 +23,7 @@ fn explanation(state: &str, code: &str, read_at: Option<&str>) -> String {
     )
 }
 
-fn port_summary(observed: &PortOverlap) -> String {
+pub(super) fn port_summary(observed: &PortOverlap) -> String {
     let overlaps = observed
         .overlaps
         .iter()

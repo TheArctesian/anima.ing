@@ -140,6 +140,7 @@ impl Node {
             pinned,
         };
         let load = Parameters::Load {
+            automatic_share: None,
             server: self.server,
             copy,
             settings: ServerSettings::default(),

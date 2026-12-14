@@ -192,7 +192,7 @@ impl RuntimeMutation {
 
     #[expect(
         clippy::too_many_arguments,
-        reason = "the runtime GraphQL wire names three separate arguments"
+        reason = "the runtime GraphQL wire names the route arguments"
     )]
     async fn route_model_request(
         &self,
@@ -200,13 +200,14 @@ impl RuntimeMutation {
         model: String,
         node: Option<String>,
         wait: i32,
+        refresh: Option<bool>,
     ) -> Result<route::ModelAddressRoute> {
         let bound = schema_dependency::<Bound>(ctx)?;
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
         route::route(
             pool(ctx)?,
-            bound.device,
-            (&model, node.as_deref(), wait),
+            (bound, client(ctx)),
+            (&model, node.as_deref(), wait, refresh.unwrap_or(false)),
             now,
         )
         .await

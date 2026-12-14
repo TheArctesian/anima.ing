@@ -16,7 +16,7 @@ use crate::fleet::compute::library::{self, Model};
 use crate::fleet::compute::placement::{
     Estimate, FitVerdict, Machine, OverheadTable, Placement, Unknown, estimate,
 };
-use crate::fleet::compute::policy;
+use crate::fleet::compute::{placement::speed, policy};
 use crate::fleet::{devices, metrics};
 use crate::ids::DeviceId;
 
@@ -65,6 +65,7 @@ pub struct ModelFitView {
     pub context_tokens: Option<i32>,
     pub largest_context: Option<i32>,
     pub size_bytes: f64,
+    pub(crate) speed: Option<speed::ModelSpeed>,
     /// The weights, the KV cache and the overhead at the context of the estimate.
     pub needed_bytes: Option<f64>,
     /// The share of the memory that the device policy gives to models.
@@ -187,7 +188,14 @@ fn of_model(
         .filter(|variant| tag.is_none_or(|tag| variant.tag == tag))
         .map(|variant| {
             let found = estimate(&model.facts, variant, machine, asked.context);
+            let speed = speed::project(
+                variant.size_bytes(),
+                &variant.repository,
+                machine,
+                found.as_ref().ok(),
+            );
             let mut view = view(found);
+            view.speed = speed;
             view.variant.clone_from(&variant.tag);
             view.address = library::address(&model.name, &variant.tag);
             view.place = place.clone();
@@ -213,6 +221,7 @@ fn view(found: Result<Estimate, Unknown>) -> ModelFitView {
         context_tokens: None,
         largest_context: None,
         size_bytes: 0.0,
+        speed: None,
         needed_bytes: None,
         usable_bytes: None,
         reason: String::new(),

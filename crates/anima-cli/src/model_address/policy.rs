@@ -43,6 +43,26 @@ pub(super) struct Refusal {
 }
 
 impl Refusal {
+    pub const WAIT: Self = Self::new(
+        StatusCode::BAD_REQUEST,
+        "wait_refused",
+        "Anima-Wait must be a whole number from 0 to 900.",
+    );
+    pub const TIMEOUT: Self = Self::new(
+        StatusCode::GATEWAY_TIMEOUT,
+        "wait_timeout",
+        "The model did not become ready before the deadline.",
+    );
+    pub const BUSY: Self = Self::new(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "memory_busy",
+        "The device memory is in use.",
+    );
+    pub const FIT: Self = Self::new(
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "does_not_fit",
+        "This model exceeds the device budget.",
+    );
     pub const KEY: Self = Self::new(
         StatusCode::UNAUTHORIZED,
         "key_wrong",

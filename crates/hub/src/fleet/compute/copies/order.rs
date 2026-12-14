@@ -196,3 +196,16 @@ pub fn adopt(copy: CopyId, found: &str, (machine, actor): (DeviceId, Actor)) -> 
         ..model_job(WorkType::CopyAdopt, (machine, actor), parameters)
     }
 }
+
+/// The node chooses a trusted router and checks both host and device memory.
+pub(in crate::fleet::compute) fn demand(machine: DeviceId, copy: CopyId, share: u8) -> NewJob {
+    let parameters = json!({"server": machine, "copy": copy, "settings": {"contextTokens":4096}, "automaticShare": share});
+    NewJob {
+        limits: Limits {
+            seconds: 1800,
+            idle_seconds: 1800,
+            ..DELETE_LIMITS
+        },
+        ..model_job(WorkType::ModelLoad, (machine, Actor::Hub), parameters)
+    }
+}

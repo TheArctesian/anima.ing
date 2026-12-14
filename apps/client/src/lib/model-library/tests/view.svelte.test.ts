@@ -99,3 +99,30 @@ it('H96: compares one selected variant and machine at a custom context without c
   expect(calls.comparisons.at(-1)?.deviceId).toBe('m-no-reading');
   expect(disclosure.textContent).not.toContain('Fits on the GPU');
 });
+
+it('FIT-005 labels per-machine decode rates and keeps a reference for a variant without hardware', async () => {
+  const calls = fakeLibrary();
+  const fits = calls.fits;
+  calls.fits = async (...args) => {
+    const answer = await fits(...args);
+    if (!answer.ok) return answer;
+    return { ok: true, value: answer.value.filter((fit) => fit.address.endsWith('8b-q4_k_m')).map((fit) => ({ ...fit, speed: { low: 21, high: 52, basis: 'GPU' } })) };
+  };
+  const models = calls.models;
+  calls.models = async () => {
+    const answer = await models();
+    if (!answer.ok) return answer;
+    return { ok: true, value: answer.value.map((model) => ({
+      ...model,
+      variants: model.variants.map((variant) => ({ ...variant, referenceSpeed: { low: 4, high: 9, basis: 'Reference GPU' } })),
+    })) };
+  };
+  const store = new LibraryStore(calls);
+  app = mount(LibraryView, { target: document.body, props: { store } });
+  await store.load();
+  store.select('qwen3');
+  flushSync();
+  expect(text('.machines li').join(' ')).toContain('Est. 21–52 tok/s · GPU');
+  expect(text('.variants button').join(' ')).toContain('Ref. GPU est. 4.0–9.0 tok/s');
+  expect(text('.variants [aria-checked="true"]').join(' ')).toContain('Est. 21–52 tok/s');
+});

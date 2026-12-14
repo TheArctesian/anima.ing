@@ -3,6 +3,7 @@
 //! clock in seconds and does each load and unload.
 
 pub mod keep;
+pub mod pool;
 pub mod returns;
 pub mod room;
 #[cfg(test)]

@@ -13,6 +13,7 @@ query ModelFits($model: String!, $filter: ModelFitFilter) {
     backend
     contextTokens
     largestContext
+    speed { low high basis }
     sizeBytes
     neededBytes
     usableBytes

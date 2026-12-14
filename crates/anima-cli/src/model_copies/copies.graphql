@@ -11,6 +11,8 @@ query ModelCopies {
     createdAt
     state
     reason
+    speed { low high basis }
+    pool { worker localLayers peerLayers remoteBytes measuredTps }
     sizeBytes
     place {
       kind

@@ -12,6 +12,7 @@ const variant = (tag: string, sizeBytes: number, format: 'GGUF' | 'MLX' = 'GGUF'
   tag,
   format,
   quantisation: tag.split('-').pop() ?? '',
+  referenceSpeed: null,
   sizeBytes,
 });
 
@@ -36,7 +37,7 @@ export const LLAMA: LibraryModel = {
   licence: null,
   publisher: 'Meta',
   aliases: [],
-  variants: [{ address: 'llama3.3:70b-q4_k_m', tag: '70b-q4_k_m', format: 'GGUF', quantisation: 'Q4_K_M', sizeBytes: 42e9 }],
+  variants: [{ referenceSpeed: null, address: 'llama3.3:70b-q4_k_m', tag: '70b-q4_k_m', format: 'GGUF', quantisation: 'Q4_K_M', sizeBytes: 42e9 }],
 };
 
 const manifest = (model: LibraryModel, sourceRepository: string): ModelManifest => ({
@@ -68,6 +69,7 @@ export function fit(address: string, machine: string, shape: Shape): ModelFit {
     backend: null,
     contextTokens: 8192,
     largestContext: null,
+    speed: null,
     sizeBytes: 1,
     neededBytes: null,
     usableBytes: null,

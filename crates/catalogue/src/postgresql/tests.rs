@@ -1,6 +1,6 @@
 use super::{
-    Address, DatabaseName, DumpFile, NameError, Names, Password, PasswordError, dump_command,
-    missing_tables, removal, setup, tables_in_list, values, way_back, way_back_test,
+    Address, DatabaseName, DumpFile, NameError, Names, Password, PasswordError, TableComparison,
+    TableReport, compare_tables, dump_command, removal, setup, values, way_back, way_back_test,
 };
 use crate::entry::Variables;
 
@@ -267,14 +267,16 @@ fn h24_the_test_of_the_way_back_finds_each_table_of_the_copy_then_deletes_its_da
         216; 1259 16390 TABLE public tags notes\n\
         3301; 0 16386 TABLE DATA public notes notes\n\
         3150; 2606 16394 CONSTRAINT public notes notes_pkey notes\n";
-    let listed = tables_in_list(list);
+    let listed = TableReport::Verified(list);
     assert_eq!(
-        listed.iter().map(String::as_str).collect::<Vec<_>>(),
-        ["public.notes", "public.tags"]
+        compare_tables(
+            listed,
+            TableReport::Verified("t:public.notes\nt:public.tags\n")
+        ),
+        TableComparison::SameNames
     );
     assert_eq!(
-        missing_tables(&listed, "public.notes\npublic.tags\n"),
-        Vec::<String>::new()
+        compare_tables(listed, TableReport::Verified("t:public.notes\n")),
+        TableComparison::Missing(vec!["public.tags".to_owned()])
     );
-    assert_eq!(missing_tables(&listed, "public.notes\n"), ["public.tags"]);
 }

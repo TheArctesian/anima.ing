@@ -2,7 +2,7 @@
   import { tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
-  import { formatBytes } from '$lib/metrics/units';
+  import { formatBytes, formatSpeed } from '$lib/metrics/units';
   import type { LibraryModel } from './api';
   import FitBadge from './FitBadge.svelte';
   import CompareFit from './CompareFit.svelte';
@@ -92,11 +92,13 @@
   <div class="title"><h3>Variants</h3><span class="aside">{store.deviceId === undefined ? 'Best fit on any machine' : 'Fit on this machine'}</span></div>
   <div class="variants" bind:this={choices} role="radiogroup" aria-label="Variants of {model.name}">
     {#each model.variants as each, index (each.address)}
+      {@const speed = store.best(model.name, each.address)?.speed ?? each.referenceSpeed}
       <button type="button" role="radio" aria-checked={each.address === store.variant}
         tabindex={each.address === store.variant ? 0 : -1} onkeydown={(event) => void chooseVariant(event, index)}
         onclick={() => { store.variant = each.address; }}>
         <span class="dot" aria-hidden="true"></span>
-        <span><span class="tag">{each.tag}</span> <span class="aside">{each.format} · {each.quantisation} · {formatBytes(each.sizeBytes)}</span></span>
+        <span><span class="tag">{each.tag}</span> <span class="aside">{each.format} · {each.quantisation} · {formatBytes(each.sizeBytes)}</span>
+          {#if speed}<span class="aside" title={speed.basis}> · {formatSpeed(speed)}</span>{/if}</span>
         <FitBadge fit={store.best(model.name, each.address)} />
       </button>
     {/each}
@@ -112,7 +114,7 @@
   {:else}
     <ul class="machines">
       {#each store.machines as fit (fit.place.id)}
-        <li><span class="machine">{fit.place.name}</span><span class="aside">{fit.reason}</span><FitBadge {fit} /></li>
+        <li><span class="machine">{fit.place.name}</span><span class="aside">{fit.reason}{#if fit.speed}<br />{formatSpeed(fit.speed)} · {fit.speed.basis}{/if}</span><FitBadge {fit} /></li>
       {/each}
     </ul>
   {/if}
