@@ -54,6 +54,11 @@ fn facts(mut plan: Value, h: &FakeHub) -> Value {
     assert_eq!(rows[0]["record"]["value"]["metricsStale"], true);
     assert_eq!(rows[1]["record"]["state"], "refused");
     assert_eq!(rows[2]["composeAdvertisement"]["value"], false);
+    assert_read_scope(h);
+    plan
+}
+
+fn assert_read_scope(h: &FakeHub) {
     let calls = h.seen();
     let count = |name| calls.iter().filter(|r| r.operation == name).count();
     assert_eq!(count("CataloguePlanRecipe"), 1);
@@ -61,7 +66,6 @@ fn facts(mut plan: Value, h: &FakeHub) -> Value {
     assert_eq!(count("HostingReadinessDevice"), 3);
     assert_eq!(count("CataloguePlanInventory"), 1);
     assert!(calls.iter().all(|r| !r.query.contains("mutation")));
-    plan
 }
 
 #[tokio::test]
