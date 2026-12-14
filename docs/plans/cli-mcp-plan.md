@@ -642,6 +642,13 @@ published-port overlaps and the dated Compose advertisement. The default request
 recipe-level refusal. Machine policy, final paths and host sockets remain unknown, and an install
 requires its separate authorization and request.
 
+H134 adds `anima catalogue plan ENTRY DEVICE_ID --also OTHER_DEVICE_ID`. Repeat `--also`
+to compare up to eight distinct machine UUIDs. For `anima_catalogue_plan`, give the first
+UUID in `device` and the remaining UUIDs in the `also` array. Omit overrides and the revision.
+The comparison reads one recipe revision and one Compose target list. The rows in `machines`
+keep input order. Port fit uses R-678. Read the monitoring status, freshness, Compose
+advertisement and default request refusal separately before requesting a single install.
+
 H74 adds explicit preparation to `anima catalogue install ID --device DEVICE --request` and
 `anima_catalogue_install` with `request: true`. The command accepts `--recipe-revision`; the
 tool accepts `recipeRevision`. They can pin the revision from the advisory plan or read the

@@ -23,7 +23,7 @@ pub enum CatalogueCommand {
     /// the hub does not install it, the names of its environment variables and its Compose
     /// file.
     Show(show::ShowArgs),
-    /// Read an advisory Catalogue plan for one exact machine. Queues no work.
+    /// Read a Catalogue plan or compare port fit on up to eight machines. Queues no work.
     Plan(plan::Args),
     /// Prepare a typed override plan for exact operator review.
     Apply(overrides::ApplyArgs),
