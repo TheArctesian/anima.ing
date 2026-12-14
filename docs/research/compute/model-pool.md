@@ -81,8 +81,15 @@ On 2026-12-14 two separate Linux daemon processes ran with temporary homes, inde
 enrolments and a disposable Unix socket hub fixture. The coordinator used automatic
 discovery with a configured CUDA source. The second process used a pinned worker role.
 Both sent signed offers. The worker presented the expected boot certificate, rejected
-a client without the paired key and closed its listener on withdrawal. No model or raw
-worker was started in that check. The hardware measurements below used a separate
+a client without the paired key and closed its listener on withdrawal.
+
+A second run used the built Hub binary with a disposable PostgreSQL cluster, the runtime
+database role, two synthetic same-site devices and privately forwarded Unix sockets.
+The Hub confirmed both keys and recorded two signed devices. The worker TLS listener
+appeared after ten seconds, rejected an unpaired client and disappeared after the
+coordinator entered maintenance. Both runs used temporary daemon homes, a CUDA source
+fixture and a pinned worker role with no executable. No raw worker or model was started
+in these checks. The hardware measurements below used a separate
 transport harness. A generation across deployed CUDA and Metal daemons remains to verify.
 
 ## Decision and limitations
