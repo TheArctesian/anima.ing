@@ -158,10 +158,11 @@ db_test! {
         hub.proxy_uid = std::fs::metadata(&path).unwrap().uid();
         let serving = tokio::spawn(serve(listener, Arc::new(hub)));
 
+        // Only the private listener binds. macOS does not configure the second loopback alias.
         let env: BTreeMap<String, String> = [
-            ("ANIMA_ROUTE_PROXY_LISTEN", "127.0.0.1:8443"),
+            ("ANIMA_ROUTE_PROXY_LISTEN", "127.0.0.2:8443"),
             ("ANIMA_ROUTE_PROXY_HUB_SOCKET", path.to_str().unwrap()),
-            ("ANIMA_ROUTE_PROXY_PRIVATE_ADDRESS", "127.0.0.2"),
+            ("ANIMA_ROUTE_PROXY_PRIVATE_ADDRESS", "127.0.0.1"),
             ("ANIMA_ROUTE_PROXY_PRIVATE_NETWORKS", "127.0.0.0/8"),
         ]
         .into_iter()
@@ -172,7 +173,7 @@ db_test! {
         let (names, left_out) = proxy.refresh().await.unwrap();
         assert_eq!((names, left_out.len()), (1, 0), "only the private route serves");
 
-        let private = TcpListener::bind("127.0.0.2:0").await.unwrap();
+        let private = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = private.local_addr().unwrap();
         let proxying = tokio::spawn(https::serve(Arc::clone(&proxy), private, Reach::Private));
         let chains = issuer.chains.lock().unwrap().clone();

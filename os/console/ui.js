@@ -29,8 +29,8 @@ let page='Overview';
 
 const {action,html,icon,notice,pageHeader,pageLink,row,section,trusted,utility}=AnimaParts;
 const button=(label,name,tone)=>action({label,action:name,tone});
-root.querySelector('.identity').innerHTML='<span>Local session · admin</span>'+utility('Lock screen (Ctrl+Alt+L) — node keeps running','lock','locked');
-root.querySelector('footer').innerHTML='<span id="node-label">Anima OS</span><div class="actions">'+utility('Administration terminal','terminal','terminal')+utility('Turn screen off','screen-off','screen',true)+utility('Restart computer','restart','renew')+utility('Shut down computer','shutdown','power')+'</div>';
+root.querySelector('.identity').innerHTML='<span>Local session · admin</span>'+utility('Lock screen (Ctrl+Alt+L) — this computer keeps running','lock','locked');
+root.querySelector('footer').innerHTML='<span id="node-label">Anima OS</span><div class="actions">'+utility('Terminal','terminal','terminal',true)+utility('Turn screen off','screen-off','screen',true)+utility('Restart','restart','renew',true)+utility('Shut down','shutdown','power',true)+'</div>';
 
 nav.innerHTML='<small>This computer</small>'+names.map(n=>`<button data-page="${n}" aria-label="${n}" title="${n}">${icon(n)}<span>${n}</span></button>`).join('');
 let state=null,available=[],signedIn=false,email='',locked=true,pending=0,bridge=null,poll=null,selected=null,scanState='not-scanned',scanVersion=0,networkScans=0,refreshFailed=false;
@@ -289,7 +289,7 @@ lock();
 new QWebChannel(qt.webChannelTransport,channel=>{
  bridge=channel.objects.console;
  bridge.telemetryChanged.connect(text=>{const sample=JSON.parse(text);AnimaTelemetry.update(sample,motion);showConnectionStatus(sample?.remoteConnections);});
- bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));bridge.telemetry();bridge.hostname(AnimaLockWelcome.nameNode);
+ bridge.hardwareChanged.connect(text=>AnimaHardware.update(JSON.parse(text)));bridge.telemetry();bridge.hostname(AnimaLockWelcome.nameComputer);
  bridge.answer.connect(text=>{const answer=JSON.parse(text),task=waiting.get(answer.id);if(!task)return;waiting.delete(answer.id);if(!task.quiet)pending=Math.max(0,pending-1);answer.ok?task.resolve(answer.value):task.reject(Error(answer.error));});
  bridge.locked.connect(()=>{
   const heroMotion=!screenOffPending;screenOffPending=false;lockEpoch++;

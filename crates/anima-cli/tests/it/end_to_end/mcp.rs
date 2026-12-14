@@ -1,5 +1,7 @@
 //! `anima mcp` against the real hub (MCP-002, MCP-007, MCP-013, MCP-014).
 
+mod hosting;
+
 use serde_json::{Value, json};
 use sqlx::PgPool;
 

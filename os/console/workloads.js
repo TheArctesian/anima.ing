@@ -50,7 +50,7 @@ window.AnimaWorkloads=(()=>{
   return `Storage used ${value} · ${quota}`;
  }
  function recorded(heading,data,kind){
-  if(!data)return section({title:heading,children:notice({tone:'warning',title:'Recorded state is unavailable. This does not mean the node is idle.'})});
+  if(!data)return section({title:heading,children:notice({tone:'warning',title:'Recorded state is unavailable. This does not mean this computer is idle.'})});
   const rows=data.entries.map(entry=>{
    const id=kind==='Build'?entry.attempt:entry.workspace;
    const detail=kind==='Build'?`${entry.strategy==='dockerfile'?'Dockerfile':entry.strategy==='railpack'?'Railpack':'Strategy pending'} · workspace ${entry.workspace.slice(0,8)}`:`Generation ${entry.generation}`;
@@ -92,7 +92,7 @@ window.AnimaWorkloads=(()=>{
    command='sudo anima-enable-hosting --enable';
   }else if(setup==='pairing-retained'){
    title='Restore Hosting settings';
-   detail='The node still has its saved pairing. Restore the local settings before starting the service.';
+   detail='This computer still has its saved pairing. Restore the local settings before starting the service.';
   }else if(setup==='settings-saved'){
    switch(service){
     case 'failed': case 'inactive':
@@ -102,7 +102,7 @@ window.AnimaWorkloads=(()=>{
      break;
     case 'active':
      title=socket===true?'Local applications service running':'Local applications socket unavailable';
-     detail=socket===true?'Check deployment availability in Hosting in Anima.':'Refresh Workloads. If the socket is still unavailable, check the service journal.';
+     detail=socket===true?'This computer can run applications. Deploy them from Hosting in the Anima app.':'Refresh Workloads. If the socket is still unavailable, check the service journal.';
      break;
     case 'activating': case 'deactivating':
      title=service==='activating'?'Hosting service is starting':'Hosting service is stopping';
@@ -159,16 +159,22 @@ window.AnimaWorkloads=(()=>{
   const time=observedAt.toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'});
   return html`${warning}<p class="workloads-read">Last read <time data-workloads-read datetime="${observedAt.toISOString()}">${time}</time></p>`;
  }
+ const noEntries=data=>data?.entries?.length===0;
+ const inventoryEmpty=inventory=>inventory.dockerAvailable!==false&&!inventory.containers.length
+  &&noEntries(inventory.managed?.workspaces)&&noEntries(inventory.managed?.builds);
  function render(){
   const {value:inventory,loading,failed,observedAt}=inventoryReading;
-  const heading=pageHeader({title:'Workloads',detail:'Docker containers, managed workspaces and builds on this node.'});
+  const heading=pageHeader({title:'Workloads',detail:'Docker containers, managed workspaces and builds on this computer.'});
   const refresh=action({label:loading?'Refreshing…':'Refresh',action:'workloads-refresh',glyph:null,busy:loading});
   if(!inventory)return html`${heading}${failed?[notice({tone:'warning',title:'Workload information is unavailable.',live:true}),refresh]:AnimaParts.loading({label:'Reading workloads…'})}`;
+  const observedEmpty=inventoryEmpty(inventory);
   const dockerFilters=includes('containers')?[select('health','Health',healthChoices),select('management','Docker ownership',management)]:'';
-  const toolbar=html`<div class="workloads-toolbar actions">${select('view','View',views)}${select('state','State',stateChoices(inventory))}${dockerFilters}<span class="workloads-commands">${refresh}${action({label:'Legacy Podman inventory',action:'migration-accounts',glyph:null,tone:'quiet'})}</span></div>`;
+  const filterControls=observedEmpty?'':html`${select('view','View',views)}${select('state','State',stateChoices(inventory))}${dockerFilters}`;
+  const toolbar=html`<div class="workloads-toolbar actions">${filterControls}<span class="workloads-commands">${refresh}${action({label:'Legacy Podman inventory',action:'migration-accounts',glyph:null,tone:'quiet'})}</span></div>`;
   const previous=inventory.managed?.admissionReconciled===false?'reconciling':null;
   const observed=Object.hasOwn(inventory,'workAdmission')?inventory.workAdmission:previous;
   const admission=filters.view==='containers'?'':trusted(AnimaWorkAdmission.render(failed?null:observed));
+  if(observedEmpty)return html`${heading}${toolbar}${freshness(observedAt,failed)}${admission}${hostingStatus(inventory.hosting)}${section({title:'No workloads yet',children:empty({title:'Applications you deploy from Anima appear here.'})})}`;
   return html`${heading}${toolbar}${freshness(observedAt,failed)}${admission}${includes('containers')?[hostingStatus(inventory.hosting),dockerContainers(inventory)]:''}${includes('workspaces')?recorded('Managed workspaces',filteredReceipts(inventory.managed?.workspaces),'Workspace'):''}${includes('builds')?builds(filteredReceipts(inventory.managed?.builds)):''}${notice({title:'Open Code for coding sessions and Hosting for deployments. Workspace and build states come from their most recent local records. CPU time is cumulative for the running group.'})}`;
  }
  function legacyContext(context){

@@ -1,4 +1,7 @@
-//! H68. Readiness uses independent observations from four existing Hub reads.
+//! H68. Readiness uses independent observations from existing Hub reads.
+
+#[path = "readiness/version.rs"]
+mod version;
 
 use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as GraphqlValue};
 use serde_json::{Value, json};
@@ -48,6 +51,12 @@ fn seed(hub: &FakeHub, fixture: &Value, machine: &Value, reject_secondary: bool)
         "HostingReadinessDevice",
         data(json!({"device": machine["device"]})),
     );
+    let version = if reject_secondary {
+        refusal("FORBIDDEN", "Synthetic version refusal.")
+    } else {
+        data(json!({"device": machine["device"]}))
+    };
+    hub.answer("HostingDaemonVersion", version);
     answer_docker(hub, machine);
     if reject_secondary {
         hub.answer(
@@ -118,6 +127,7 @@ fn assert_root(query: &str, field_name: &str, variable: Option<&str>) {
 fn assert_reads(hub: &FakeHub, machine: &Value, mcp: bool) {
     let mut names = vec![
         "ApplicationApplyTargets",
+        "HostingDaemonVersion",
         "HostingReadinessDevice",
         "HostingReadinessTools",
     ];
@@ -137,7 +147,7 @@ fn assert_reads(hub: &FakeHub, machine: &Value, mcp: bool) {
     assert_eq!(actual, names);
     for read in &requests {
         let (root, arg) = match read.operation.as_str() {
-            "HostingReadinessDevice" => ("device", Some("id")),
+            "HostingDaemonVersion" | "HostingReadinessDevice" => ("device", Some("id")),
             "HostingReadinessDocker" => ("containers", Some("deviceId")),
             "HostingReadinessTools" => ("capabilities", None),
             "ApplicationApplyTargets" => ("applicationApplyTargets", None),
@@ -177,6 +187,7 @@ async fn h68_cli_treats_empty_docker_inventory_as_readable_despite_unknown_targe
     seed(&hub, &fixture, &atlas, true);
     let answer = cli(&hub, &atlas).await;
     assert_eq!(answer["deviceStatus"], "DOWN");
+    assert_eq!(answer["daemonVersion"]["code"], "FORBIDDEN");
     assert_eq!(answer["deviceId"], atlas["device"]["id"]);
     assert_eq!(answer["docker"], atlas["docker"]);
     assert_eq!(
@@ -199,6 +210,10 @@ async fn h68_mcp_retains_a_docker_refusal_separately_from_a_compose_advertisemen
     assert_eq!(called["isError"], false, "{called}");
     let answer = &called["structuredContent"]["readiness"];
     assert_eq!(answer["deviceId"], elm["device"]["id"]);
+    assert_eq!(
+        answer["daemonVersion"],
+        json!({"state":"observed","value":"1.2.3-rc.1"})
+    );
     assert_eq!(answer["work"], elm["device"]["work"]);
     assert_eq!(answer["docker"], elm["docker"]);
     assert_eq!(
@@ -219,6 +234,7 @@ async fn h68_cli_reports_missing_ssh_setup_without_a_docker_probe() {
     seed(&hub, &fixture, cedar, false);
     let answer = cli(&hub, cedar).await;
     assert_eq!(answer["docker"], cedar["docker"]);
+    assert_eq!(answer["daemonVersion"]["code"], "NON_DAEMON_SOURCE");
     assert_eq!(
         answer["composeAdvertisement"],
         json!({"state":"observed","value":false})

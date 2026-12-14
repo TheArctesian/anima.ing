@@ -1,0 +1,8 @@
+query HostingDaemonVersion($id: ID!) {
+  device(id: $id) {
+    id
+    metricsSource
+    metricsStale
+    daemonVersion
+  }
+}

@@ -115,9 +115,24 @@ export async function checkWorkAdmission({js,click,assert}) {
     'Inventory can remain visible after a failed refresh while the prior admission reason clears');
   await js('fixture.failWorkloads=false;delete fixture.workAdmission');
   await click('main [data-action=workloads-refresh]');
-  await assert(`${panel}?.textContent.includes('Local policy checks are clear') &&
-    ${panel}?.textContent.includes('Anima checks capacity and access when assigning work')`,
-    'Clear local checks leave capacity and authorization with Anima');
+  await assert(`!${panel}`, 'Clear local checks on a computer that is not enrolled show no admission notice');
+  await js('fixture.enrolled=true;localStorage.setItem("enrolled","1")');
+  await click('main [data-action=workloads-refresh]');
+  await assert(`${panel}?.textContent.includes('accepted') && !${panel}.classList.contains('warning')`,
+    'An enrolled computer with clear checks shows one quiet line');
+  await js('fixture.enrolled=false;localStorage.setItem("enrolled","0")');
+  await click('main [data-action=workloads-refresh]');
+  await js('fixture.containers=[];fixture.workspaces=[]');
+  await click('main [data-action=workloads-refresh]');
+  await assert(`document.querySelector('main h2')?.textContent==='No workloads yet'
+    && !document.querySelector('#workload-view,#workload-state,#workload-health,#workload-management')
+    && document.querySelector('[data-action=workloads-refresh]')
+    && document.querySelector('main').textContent.includes('Applications you deploy from Anima appear here.')`,
+    'An inventory with no workloads hides the filters and says how workloads arrive');
+  await js('delete fixture.workspaces;delete fixture.containers');
+  await click('main [data-action=workloads-refresh]');
+  await assert("!!document.querySelector('#workload-view')", 'Filters return once a workload exists');
+
 }
 
 export async function checkWorkloadViews({js, click, assert, cmd}) {
@@ -202,7 +217,7 @@ async function checkHostingStatus({js,click,assert,cmd}) {
     [{setup:'not-configured',service:'inactive',socket:false},'Hosting setup required',enable],
     [{setup:'settings-saved',service:'failed',socket:false},'Hosting service failed',recovery],
     [{setup:'settings-saved',service:'active',socket:false},'Local applications socket unavailable',null],
-    [{setup:'settings-saved',service:'active',socket:true},'Check deployment availability in Hosting in Anima',null],
+    [{setup:'settings-saved',service:'active',socket:true},'Deploy them from Hosting in the Anima app',null],
     [{setup:'pairing-retained',service:'inactive',socket:false},'Restore Hosting settings',null],
     [{setup:null,service:'unknown',socket:null},'Local Hosting status unavailable',null],
   ];

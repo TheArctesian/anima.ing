@@ -77,6 +77,7 @@ two more users of the same API, with one change to the hub: the actor kind of ea
 
 | Tool | What Anima takes | What Anima does not take |
 | --- | --- | --- |
+| Azure CLI (Hosting benchmark, 2026-12-13) | Browser sign-in, explicit account and project selection, discoverable commands, stable JSON, readable tables, queries and resumable operations. See [Hosting acceptance](hosted-applications-plan.md#phase-1-acceptance). | No Azure runtime requirement or implied authority to provision. Keep Anima command names and output contracts. |
 | Tailscale CLI | `--json` on each read command. Secrets from a file or standard input, never as an argument. | An output format that can change. Anima's JSON is the K1 field names, which are frozen. |
 | Coolify CLI | Noun then verb (`server list`). Named contexts for more than one instance. | A token in a plain configuration file. |
 | GitHub CLI (`gh`) | `auth login`, `auth status`, a token from standard input, a token from an environment variable, exit code 4 for "sign in". The `api` command for a raw request. | |

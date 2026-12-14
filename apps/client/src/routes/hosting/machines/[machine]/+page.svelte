@@ -9,7 +9,7 @@
   import MachinePage from '$lib/hosting/machines/MachinePage.svelte';
   import { MachinePageStore } from '$lib/hosting/machines/page.svelte';
   import { computePolicyApi } from '$lib/hosting/policy/api';
-  import { machineToolProbe } from '$lib/hosting/readiness/api';
+  import { machineToolProbe, machineVersion } from '$lib/hosting/readiness/api';
   import { thresholdApi } from '$lib/hosting/thresholds/api';
   import { hubIsHosted } from '$lib/hosted/mark';
   import { useHub } from '$lib/hub/context';
@@ -21,7 +21,8 @@
   const store = $derived(
     new MachinePageStore(
       page.params['machine'] ?? '',
-      { android: new AndroidInventory(remoteApps(hub)), hosting: hostingApi(hub), metrics: metricsApi(hub), copies: copiesApi(hub), routes: routesApi(hub), catalogue: catalogueApi(hub), tools: machineToolProbe(hub) },
+      { android: new AndroidInventory(remoteApps(hub)), hosting: hostingApi(hub), metrics: metricsApi(hub), copies: copiesApi(hub), routes: routesApi(hub), catalogue: catalogueApi(hub),
+        tools: machineToolProbe(hub), version: machineVersion(hub) },
       hubIsHosted(hub.address.origin),
     ),
   );

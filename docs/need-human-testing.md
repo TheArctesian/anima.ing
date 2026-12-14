@@ -3888,7 +3888,14 @@ Steps, on a laptop with Anima OS of this build, with a panel scale above 1 (for 
    "Drives not shown (N)" opens the excluded list; on Review the button "Erase disks and install" is red. On a 768 px
    panel, each page scrolls and no text is cut.
 8. After the install, look at the first lock screen. Expected: "Welcome to anima-node-…", with no line about remote
-   connections. After Add this computer and a lock, it says "Your node keeps working." again.
+   connections. After Add this computer and a lock, it says "This computer keeps working." again.
+9. OS3-R26 polish. On the installer Ready page: Expected: one instruction (shut down, remove the USB drive, turn the
+   computer on) and Shut down is the filled button. With one disk, Storage says "Choose the disk to install Anima OS
+   on.", Review says "I authorize erasing this disk." and the button "Erase disk and install"; the install USB is not
+   listed as an untouched drive.
+10. In the console, look at the footer and Workloads. Expected: Terminal, Turn screen off, Restart and Shut down each
+    have a visible label on a wide screen; Workloads with nothing deployed shows "No workloads yet" and no filters; the
+    phone sign-in page shows the confirm code once, in the large box.
 
 Result: Open.
 
@@ -11975,7 +11982,7 @@ HT-408. Leave the test Hub's public routing address unset.
 Result: Open.
 ## HT-414 — Follow Hosting readiness to the right machine owner (H69)
 
-Status: Open. Related: H69 of [the Hosting plan](plans/hosted-applications-plan.md).
+Status: Open. Related: H69 and H130 of [the Hosting plan](plans/hosted-applications-plan.md).
 
 Use Anima Nightly, a disposable Hub and a designated test machine.
 
@@ -11988,6 +11995,13 @@ Use Anima Nightly, a disposable Hub and a designated test machine.
 3. For a machine with a work switch disabled locally, check that the owner
    step points to the machine. Refresh readiness after an owner-approved
    test change and compare the fresh observations across the three surfaces.
+4. For H130, compare **Daemon version at last check** with the exact device's
+   `anima hosting readiness DEVICE --json` and `anima_hosting_readiness`.
+   Use fixtures with a fresh version, a stale report and an SSH metrics source.
+   Refresh with the keyboard. Only the fresh daemon report should show its version.
+   With an older Hub that lacks the version field, confirm that the Docker and
+   Compose observations still appear.
+
 ## HT-415 — Trace one machine's workloads in Anima Nightly (H70)
 
 Status: Open. Related: H70 of [the Hosting plan](plans/hosted-applications-plan.md).
