@@ -81,7 +81,7 @@ pub(super) struct Query;
 
 #[Object(name = "SourceBuildQuery")]
 impl Query {
-    /// Recover an exact source submission without queueing. Original operator only (A2r).
+    /// Recover an exact source submission without queueing. Original operator with a current sign-in or linked CLI, never an API key (A2r, D-23).
     #[graphql(guard = "Authenticated")]
     async fn source_build_recovery(
         &self,
