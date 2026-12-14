@@ -109,6 +109,7 @@ fn can_switch(held: &Held, now: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use daemon_core::model_work::memory::keep::Keep;
     #[test]
     fn switching_protects_the_stream_settle_time_and_pin() {
         let mut held = Held {
@@ -116,7 +117,7 @@ mod tests {
             state: OnServer::Ready,
             reserved: 1,
             parts: vec![],
-            keep: Default::default(),
+            keep: Keep::default(),
             used_at: 2,
             returned_unused: false,
         };
