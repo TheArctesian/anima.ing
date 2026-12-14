@@ -33,10 +33,11 @@ pub(in crate::mcp::tools::devices) fn definition() -> Definition {
         "anima_application_config",
         Access::PermittedRead(KeyPermission::ApplicationConfiguration),
         Effect::Reads,
-        "Read the recorded restart declarations, version and receipt time of one current managed installation. Requires operator access or a current grant for this exact application and machine.",
+        "Read the recorded restart declarations of one current managed installation, and the restart ladder for that application. The downtime threshold is the platform default of 15 minutes until a per-app override is stored. Health-check restart is the wired method. This read does not move the workload.",
     ).returns(&[
         ("applicationId", "string", "The requested managed application."),
         ("deviceId", "string", "The requested machine."),
+        ("reliability", "object", "Effective downtime threshold and the five failover methods. action.movesWorkload is false. Only health-check restart is wired."),
     ]).returns_nullable("configuration", "object", "The exact recorded observation or null when the tuple is unavailable.")
 }
 

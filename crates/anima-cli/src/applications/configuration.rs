@@ -2,6 +2,10 @@
 
 pub(crate) mod diff;
 
+use anima_applications_wire::{
+    configuration::Mode,
+    reliability::{self, RestartLadder},
+};
 use serde::Serialize;
 use uuid::Uuid;
 
@@ -28,6 +32,7 @@ pub(crate) struct RecordedObservation {
     application_id: Uuid,
     device_id: Uuid,
     configuration: Option<k1::ApplicationConfigurationManagedApplicationConfig>,
+    reliability: RestartLadder,
 }
 
 impl Args {
@@ -69,8 +74,32 @@ pub(crate) async fn read(
     Ok(RecordedObservation {
         application_id,
         device_id,
+        reliability: reliability::ladder(None, supervisor_restarts(configuration.as_ref())),
         configuration,
     })
+}
+
+fn supervisor_restarts(
+    configuration: Option<&k1::ApplicationConfigurationManagedApplicationConfig>,
+) -> bool {
+    let Some(recorded) = configuration.and_then(|row| row.recorded.as_ref()) else {
+        return false;
+    };
+    recorded.services.iter().any(|service| {
+        service.restart_policy.as_ref().is_some_and(|policy| {
+            recorded_mode(&enum_name(&policy.mode)).is_some_and(reliability::restarts_exit)
+        })
+    })
+}
+
+fn recorded_mode(name: &str) -> Option<Mode> {
+    match name {
+        "NO" => Some(Mode::No),
+        "ALWAYS" => Some(Mode::Always),
+        "UNLESS_STOPPED" => Some(Mode::UnlessStopped),
+        "ON_FAILURE" => Some(Mode::OnFailure),
+        _ => None,
+    }
 }
 
 fn detail(value: &RecordedObservation) -> Table {
@@ -79,6 +108,7 @@ fn detail(value: &RecordedObservation) -> Table {
     table.pair("Machine", value.device_id.to_string());
     let Some(config) = &value.configuration else {
         table.pair("Configuration", "Unavailable for this installation.");
+        ladder_rows(&mut table, &value.reliability);
         return table;
     };
     table.pair("Configuration", enum_name(&config.state));
@@ -86,19 +116,50 @@ fn detail(value: &RecordedObservation) -> Table {
         table.pair("Version", recorded.version.as_str());
         table.pair("Recorded", recorded.recorded_at.as_str());
         for service in &recorded.services {
-            let policy = service.restart_policy.as_ref().map_or_else(
-                || "No declaration".to_owned(),
-                |restart| {
-                    let mode = enum_name(&restart.mode);
-                    match (mode.as_str(), restart.failure_limit.as_deref()) {
-                        ("ON_FAILURE", Some("0")) => "On failure (no retry limit)".to_owned(),
-                        (_, Some(limit)) => format!("{mode} ({limit} retries)"),
-                        (_, None) => mode,
-                    }
-                },
-            );
-            table.pair(&service.service, policy);
+            table.pair(&service.service, policy_text(service));
         }
     }
+    ladder_rows(&mut table, &value.reliability);
     table
+}
+
+fn policy_text(
+    service: &k1::ApplicationConfigurationManagedApplicationConfigRecordedServices,
+) -> String {
+    service.restart_policy.as_ref().map_or_else(
+        || "No declaration".to_owned(),
+        |restart| {
+            let mode = enum_name(&restart.mode);
+            match (mode.as_str(), restart.failure_limit.as_deref()) {
+                ("ON_FAILURE", Some("0")) => "On failure (no retry limit)".to_owned(),
+                (_, Some(limit)) => format!("{mode} ({limit} retries)"),
+                (_, None) => mode,
+            }
+        },
+    )
+}
+
+fn ladder_rows(table: &mut Table, ladder: &RestartLadder) {
+    let downtime = if ladder.downtime_threshold_is_default {
+        format!(
+            "{} seconds (platform default)",
+            ladder.downtime_threshold_seconds
+        )
+    } else {
+        format!(
+            "{} seconds (this application)",
+            ladder.downtime_threshold_seconds
+        )
+    };
+    table.pair("Downtime threshold", downtime);
+    table.pair(
+        "Same-machine restart",
+        if ladder.action.supervisor_restarts_exit {
+            "Docker restarts the container after it exits."
+        } else {
+            "Docker does not restart the container after it exits."
+        },
+    );
+    table.pair("Failover", "Health-check restart");
+    table.pair("Another machine", "Not moved");
 }

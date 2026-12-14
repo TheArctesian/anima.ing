@@ -6,6 +6,7 @@ use std::{
 };
 
 use crate::Paths;
+use anima_applications_wire::reliability::held;
 use anima_applications_wire::{Health, Reply};
 
 use super::{
@@ -21,7 +22,7 @@ pub(in crate::control) fn waited(
     authorized: impl Fn() -> bool,
 ) -> Health {
     if wire::send(stream, &Reply::CheckingHealth).is_err() {
-        return Health::NotWaited;
+        return held(Health::NotWaited);
     }
     wait(paths, (project, folder, services), deadline, || {
         authorized() && wire::connected(stream)
@@ -38,7 +39,7 @@ pub(in crate::control) fn adopted(
 ) -> Reply {
     if wire::send(stream, &Reply::CheckingHealth).is_err() {
         return Reply::Applied {
-            health: Health::NotWaited,
+            health: held(Health::NotWaited),
         };
     }
     let mut services: Vec<String> = observe::containers(paths, project, deadline)
@@ -62,14 +63,14 @@ fn wait(
     continue_waiting: impl Fn() -> bool,
 ) -> Health {
     if services.is_empty() {
-        return Health::NotWaited;
+        return held(Health::NotWaited);
     }
     loop {
         if Instant::now() >= deadline || !continue_waiting() {
-            return Health::NotWaited;
+            return held(Health::NotWaited);
         }
         let Ok(containers) = observe::containers(paths, project, deadline) else {
-            return Health::NotWaited;
+            return held(Health::NotWaited);
         };
         let names = services.iter().map(String::as_str);
         if let Some(health) = state(&containers, folder, names) {
@@ -95,26 +96,26 @@ pub(super) fn state<'a>(
             .iter()
             .filter(|one| one.service == name && one.folder == folder);
         let Some(first) = targets.next() else {
-            return Some(Health::Unhealthy);
+            return Some(held(Health::Unhealthy));
         };
         for container in std::iter::once(first).chain(targets) {
             if !container.running {
-                return Some(Health::Unhealthy);
+                return Some(held(Health::Unhealthy));
             }
             match container.health.as_deref() {
                 None => (),
                 Some("healthy") => checked = true,
                 Some("starting") => waiting = true,
-                Some("unhealthy") => return Some(Health::Unhealthy),
-                Some(_) => return Some(Health::NotWaited),
+                Some("unhealthy") => return Some(held(Health::Unhealthy)),
+                Some(_) => return Some(held(Health::NotWaited)),
             }
         }
     }
     if waiting {
         None
     } else if checked {
-        Some(Health::Healthy)
+        Some(held(Health::Healthy))
     } else {
-        Some(Health::NoCheck)
+        Some(held(Health::NoCheck))
     }
 }

@@ -136,6 +136,18 @@ mod tests {
             public,
             json!({"services":[{"service":"web","restartPolicy":{"mode":"on_failure","failureLimit":"0"}}]})
         );
+        let reading = anima_applications_wire::reliability::ladder(
+            None,
+            proof.services.iter().any(|service| {
+                service.restart_policy.as_ref().is_some_and(|policy| {
+                    anima_applications_wire::reliability::restarts_exit(policy.mode)
+                })
+            }),
+        );
+        assert!(reading.action.supervisor_restarts_exit);
+        assert!(!reading.action.moves_workload);
+        assert!(!reading.action.rolls_back);
+        assert_eq!(reading.downtime_threshold_seconds, 15 * 60);
         assert!(!format!("{proof:?}").contains("web"));
         assert!(project_form(&bytes, "anima-wrong", std::slice::from_ref(&pulled)).is_none());
         let duplicate = form.to_string().replace(
