@@ -219,3 +219,11 @@ function matches(row: ApplicationRow, words: string): boolean {
 function running(containers: readonly Container[]): string {
   return `${String(containers.filter((container) => container.state === 'RUNNING').length)} of ${String(containers.length)} running`;
 }
+
+/** HOST-021: a row says Up to date only when the hub said so of each of its containers. */
+export function update(row: ApplicationRow): string {
+  if (row.newer === null) return '';
+  if (row.newer > 0) return 'Newer image';
+  if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
+  return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
+}

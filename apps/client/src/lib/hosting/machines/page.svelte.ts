@@ -17,6 +17,7 @@ import type { TimeWindow } from '$lib/charts/scales';
 
 /** What the page of one machine asks of the hub: the calls of the sections of Hosting, and the metrics of the device page. */
 export interface MachinePageCalls {
+  readonly android?: import('../remote/inventory.svelte').AndroidInventory;
   readonly hosting: HostingCalls;
   readonly metrics: { series(deviceId: string, range: MetricRange): Promise<HubResult<DeviceMetricsView | null>> };
   readonly copies: CopyCalls;
@@ -67,7 +68,7 @@ export class MachinePageStore {
     private readonly clock: () => number = Date.now,
   ) {
     const only = () => Promise.resolve({ ok: true as const, value: this.machine === null ? [] : [this.machine] });
-    this.applications = new HostingStore(calls.hosting);
+    this.applications = new HostingStore(calls.hosting, calls.android);
     this.volumes = new VolumeStore({ ...calls.hosting, machines: only });
     this.models = new CopiesStore({ ...calls.copies, list: () => ofMachine(calls.copies.list(), (copy) => copy.place.id === id) });
     this.routes = new RoutesStore(
@@ -103,13 +104,17 @@ export class MachinePageStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();
+    if (machine.androidNode) {
+      await Promise.all([this.readMetrics(this.metricsRange), this.#readTools(generation), this.calls.android?.load([machine])]);
+      return;
+    }
     await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation), this.#readVersion(generation),
       this.models.load(), this.routes.load(), this.readDocker()]);
   }
 
   async readDocker(): Promise<void> {
     const machine = this.machine;
-    if (machine === null || setupProblem(machine.setup) !== null) return;
+    if (machine === null || machine.androidNode || setupProblem(machine.setup) !== null) return;
     // Both panels consume one observation from this refresh of the exact machine.
     const observed = this.calls.hosting.containers(machine.id, this.applications.usageVisible);
     await Promise.all([this.applications.load(() => observed), this.volumes.load(() => observed)]);
@@ -144,7 +149,7 @@ export class MachinePageStore {
       this.metricsStatus = 'failed';
       return;
     }
-    const { primary, additional } = result.value === null ? { primary: [], additional: [] } : metricTiles(result.value);
+    const { primary, additional } = result.value === null ? { primary: [], additional: [] } : metricTiles(result.value, this.machine?.androidNode);
     this.tiles = primary;
     this.additional = additional;
     this.span = metricSpan([...primary, ...additional], range, this.clock());

@@ -7,6 +7,7 @@
   import { press } from '$lib/motion/roles/press';
 
   interface Props {
+    appCpu?: boolean;
     readings: BarReadings | null;
     source: MetricsSource;
     battery: BatteryBar | null;
@@ -17,8 +18,8 @@
     onSelect: (key: string) => void;
   }
 
-  const { readings, source, battery, container, memoryBytes, charts, active, onSelect }: Props = $props();
-  const row = $derived(container ? containerRow(readings, source, memoryBytes) : barRow(readings, source, battery));
+  const { appCpu = false, readings, source, battery, container, memoryBytes, charts, active, onSelect }: Props = $props();
+  const row = $derived(container ? containerRow(readings, source, memoryBytes) : barRow(readings, source, battery, appCpu));
   const sample = $derived(readings?.at === undefined ? null : new Date(readings.at));
 
   function keyFor(bar: Bar): string {

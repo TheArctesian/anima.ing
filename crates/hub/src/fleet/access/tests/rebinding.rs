@@ -127,3 +127,29 @@ fn hmd_061_a_hub_that_is_not_hosted_answers_no_other_name_and_no_other_origin() 
         None
     ));
 }
+
+#[test]
+fn m6_6_local_ui_requires_the_exact_loopback_authority_and_origin() {
+    use crate::fleet::access::{PublicOrigin, rebinding::local_origin};
+    let ui = PublicOrigin::new("http://127.0.0.1:8132".into());
+    let allowed = local_origin("127.0.0.1:8132", &ui);
+    assert!(origin_permitted(
+        &with_origins(&[b"http://127.0.0.1:8132"]),
+        &[],
+        allowed
+    ));
+    assert!(!origin_permitted(
+        &with_origins(&[b"http://127.0.0.1:8133"]),
+        &[],
+        allowed
+    ));
+    assert!(local_origin("localhost:8132", &ui).is_none());
+    assert!(local_origin("127.0.0.1:8133", &ui).is_none());
+    assert!(
+        local_origin(
+            "example.org",
+            &PublicOrigin::new("https://example.org".into())
+        )
+        .is_none()
+    );
+}

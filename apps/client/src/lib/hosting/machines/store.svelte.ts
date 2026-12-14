@@ -1,3 +1,4 @@
+import type { AndroidInventory } from '../remote/inventory.svelte';
 import type { CopyCalls } from '$lib/model-copies/api';
 import type { HubResult } from '$lib/hub/hub';
 import type { HostingCalls, Machine } from '../api';
@@ -33,6 +34,7 @@ export class MachineStore {
     private readonly calls: Pick<HostingCalls, 'machines' | 'containers' | 'storage' | 'apply'>,
     private readonly copies: Pick<CopyCalls, 'list'>,
     private readonly clock: () => number = Date.now,
+    private readonly android?: AndroidInventory,
   ) {}
 
   /** Reads the machines, then their numbers; an answer to an earlier read is dropped. The last list stays on screen while the next one loads. */
@@ -52,7 +54,18 @@ export class MachineStore {
     this.readAt = this.clock();
     this.targets = null;
     this.tallies = Object.fromEntries(this.machines.map((machine) => [machine.id, { applications: READING, models: READING, volumes: READING }]));
-    await Promise.all([this.#readTargets(generation), this.#readModels(generation), ...this.machines.map((machine) => this.#readMachine(machine, generation))]);
+    await Promise.all([this.#readAndroid(generation), this.#readTargets(generation), this.#readModels(generation), ...this.machines.map((machine) => this.#readMachine(machine, generation))]);
+  }
+
+  async #readAndroid(generation: number) {
+    if (!this.android) return;
+    await this.android.load(this.machines);
+    if (generation !== this.#generation) return;
+    for (const host of this.android.hosts) {
+      this.#set(host.machine.id, { applications: host.status
+        ? { kind: 'counted', count: host.apps.length }
+        : { kind: 'unknown', reason: 'Check Remote deployments on the phone.' } });
+    }
   }
 
   async #readTargets(generation: number): Promise<void> {
@@ -69,6 +82,7 @@ export class MachineStore {
 
   /** The containers and the volumes of one machine, through SSH; a machine that is down is not asked. */
   async #readMachine(machine: Machine, generation: number): Promise<void> {
+    if (machine.androidNode && this.android) return;
     const reason = setupProblem(machine.setup);
     if (reason !== null) {
       const blocked = { kind: 'unknown' as const, reason };

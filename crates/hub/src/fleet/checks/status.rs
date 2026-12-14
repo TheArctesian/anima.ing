@@ -117,3 +117,40 @@ pub(super) fn by_device(
         })
         .collect()
 }
+
+/// Android has no default network probe. Use the authenticated reporter only
+/// until the operator configures a check, including a paused one.
+pub(super) async fn with_reporters(
+    db: &sqlx::PgPool,
+    (requested, known): (&[DeviceId], &[Device]),
+    checks: &[Standing],
+    active: &ActiveTargets,
+) -> Result<HashMap<DeviceId, Status>, super::Error> {
+    use crate::fleet::devices::{MetricsSource, OperatingSystem};
+    let mut shown = by_device(requested, checks, known, active);
+    let checked: std::collections::HashSet<_> = checks.iter().map(|c| c.device).collect();
+    let mut phones = Vec::new();
+    for device in known {
+        if device.os != OperatingSystem::Android
+            || device.metrics_source != MetricsSource::Daemon
+            || !shown.contains_key(&device.id)
+            || checked.contains(&device.id)
+        {
+            continue;
+        }
+        if device.maintenance || active.covers(device.id, None, &device.tags) {
+            shown.insert(device.id, Status::Maintenance);
+        } else {
+            phones.push(device.id);
+        }
+    }
+    if !phones.is_empty() {
+        let stale = crate::fleet::devices::stale_reporters(db, &phones).await?;
+        for id in phones {
+            if !stale.contains(&id) {
+                shown.insert(id, Status::Up);
+            }
+        }
+    }
+    Ok(shown)
+}

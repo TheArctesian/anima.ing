@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AndroidRows from '../remote/AndroidRows.svelte';
+  import type { AndroidHost } from '../remote/inventory.svelte';
   import type { Snippet } from 'svelte';
   import { resolve } from '$app/paths';
   import type { RoutesStore } from '$lib/application-routes/store.svelte';
@@ -9,8 +11,9 @@
   import type { HostingStore } from '../store.svelte';
   import ResourceUsage from '../usage/ResourceUsage.svelte';
 
-  let { store, routes, groups, groupHeader, inventoryRow, update, inventoryTable = $bindable() }: {
+  let { store, phones, routes, groups, groupHeader, inventoryRow, update, inventoryTable = $bindable() }: {
     store: HostingStore;
+    phones: readonly AndroidHost[];
     routes: RoutesStore;
     groups: readonly PlaceGroup[];
     groupHeader: Snippet<[PlaceGroup]>;
@@ -33,8 +36,9 @@
 
 <table bind:this={inventoryTable} tabindex="-1" aria-label="Applications across machines">
   <thead>
-    <tr><th scope="col">Application</th><th scope="col">Machine</th><th scope="col">State</th><th scope="col">Route</th></tr>
+    <tr><th scope="col">Application</th><th scope="col">Machine</th><th scope="col">State</th><th scope="col">{phones.length ? 'Route or controls' : 'Route'}</th></tr>
   </thead>
+  <AndroidRows {store} {phones} fleet />
   {#each summaries as group (group.id)}
     <tbody>{@render groupHeader(group)}</tbody>
   {/each}
@@ -83,9 +87,9 @@
       {/if}
     </tbody>
   {:else}
-    {#if store.status === 'ready' && summaries.length === 0}
+    {#if store.status === 'ready' && summaries.length === 0 && phones.length === 0}
       <tbody><tr><td colspan="4" class="empty">
-        {store.places.length === 0 ? 'No machines available.' : groups.length === 0 && unavailable
+        {store.places.length === 0 && !store.android?.hosts.length ? 'No machines available.' : groups.length === 0 && unavailable
           ? 'Inventory unavailable for this selection.' : 'No matching applications.'}
       </td></tr></tbody>
     {/if}

@@ -1,7 +1,8 @@
 //! The link GraphQL part (K1; FRN-009, LNK-003, LNK-004, OR-S6-3).
-//! Both mutations are for a login or browser token only, refused before any resolver and again by `operator_only` (D-23).
-//! Each writes one audit entry and one event, never the invite (LOG-005, LOG-007).
+//! Link changes require a signed-in operator, checked before dispatch and by the resolver (D-23).
+//! Each successful change writes an audit entry and event without the invite or public key.
 
+mod android;
 mod change;
 mod computer;
 mod hosted;
@@ -120,6 +121,23 @@ pub struct Mutation;
 
 #[Object(name = "LinkMutation")]
 impl Mutation {
+    /// Manage only the fixed recipes on an opted-in Android phone.
+    #[graphql(guard = "Authenticated")]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "Keep the existing K1 key and action arguments compatible when adding optional job input"
+    )]
+    async fn android_applications(
+        &self,
+        ctx: &Context<'_>,
+        key: String,
+        action: String,
+        job: Option<android::AlpineJobInput>,
+    ) -> Result<android::AndroidAppState> {
+        operator_only(ctx, "androidApplications")?;
+        android::apps(ctx, key, action, job).await
+    }
+
     /// An invite for a new device. An empty `name` lets the device supply its own. Login or browser token only (D-23).
     #[graphql(guard = "Authenticated")]
     async fn create_link_invite(&self, ctx: &Context<'_>, name: String) -> Result<LinkInvite> {
@@ -207,6 +225,10 @@ fn control_of(ctx: &Context<'_>) -> Result<Control> {
 /// fault word and, for an exposed socket, the rule it breaks; never a reply (LOG-007).
 fn to_graphql(error: &Error, field: Option<&'static str>) -> GraphQlError {
     match (error, field) {
+        (Error::Refused(_), Some("android")) => coded(
+            "Check the device connection, remote deployment permission and current application state before retrying.",
+            ErrorCode::Unavailable,
+        ),
         (Error::Off, _) => coded(LINK_OFF, ErrorCode::Unavailable),
         (
             Error::Exposed(_)

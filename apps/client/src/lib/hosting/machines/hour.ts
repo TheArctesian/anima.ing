@@ -17,13 +17,13 @@ export interface HourTile {
  * the VRAM of the first GPU with its own memory. The charts are those of the device page (MET-007), so a machine with no
  * series of a kind has no tile of it.
  */
-export function metricTiles(view: Pick<DeviceMetricsView, 'series' | 'gpus' | 'readings'>): { primary: readonly HourTile[]; additional: readonly HourTile[] } {
-  const charts = chartsOf(view.series, view.gpus);
+export function metricTiles(view: Pick<DeviceMetricsView, 'series' | 'gpus' | 'readings'>, appCpu = false): { primary: readonly HourTile[]; additional: readonly HourTile[] } {
+  const charts = chartsOf(view.series, view.gpus, appCpu);
   const find = (test: (chart: Chart) => boolean) => charts.find(test);
   const disks = charts.filter((chart) => chart.key.startsWith('disk:'));
   const mount = view.readings?.diskMount;
   const chosen: readonly (readonly [string, Chart | undefined])[] = [
-    ['Processor', find((chart) => chart.key === 'cpu')],
+    [appCpu ? 'Anima process CPU' : 'Processor', find((chart) => chart.key === 'cpu')],
     ['Memory', find((chart) => chart.key === 'memory')],
     ['', disks.find((chart) => chart.key === `disk:${mount ?? ''}`) ?? disks[0]],
     ['VRAM', find((chart) => /^gpu:\d+:vram$/.test(chart.key))],

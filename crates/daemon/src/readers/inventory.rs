@@ -147,6 +147,7 @@ async fn read_os_release() -> Option<Vec<u8>> {
 
 async fn os_version(os: Os) -> Option<String> {
     match os {
+        Os::Android => None, // The app reads Build.VERSION.RELEASE on Android.
         Os::Windows => windows_version(),
         Os::Macos => macos_version(&SW_VERS.run().await.ok()?),
         Os::Linux => {

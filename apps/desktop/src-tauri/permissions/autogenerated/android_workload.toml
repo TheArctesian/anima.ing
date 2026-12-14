@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-android-workload"
+description = "Enables the android_workload command without any pre-configured scope."
+commands.allow = ["android_workload"]
+
+[[permission]]
+identifier = "deny-android-workload"
+description = "Denies the android_workload command without any pre-configured scope."
+commands.deny = ["android_workload"]

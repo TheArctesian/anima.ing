@@ -3,7 +3,7 @@ import type { Status } from '$lib/hub/generated/graphql';
 import type { CardDevice } from '../api';
 import type { ListQuery } from '../query';
 
-export type LookDevice = Pick<CardDevice, 'id' | 'status' | 'checks'>;
+export type LookDevice = Pick<CardDevice, 'id' | 'status' | 'checks'> & Partial<Pick<CardDevice, 'os' | 'metricsSource'>>;
 
 /** The groups of a list sorted by status (UR-7, D18), in the hub's STATUS order. */
 export type GroupKey = 'look' | 'maintenance' | 'up';
@@ -78,6 +78,9 @@ const WORDS: Record<Status, string> = { UP: 'up', DOWN: 'down', DEGRADED: 'degra
 export function reasonOf(device: LookDevice, beats: readonly Beat[] | undefined, now: number): Reason | null {
   if (device.status === 'UP') return null;
   if (device.status === 'MAINTENANCE') return { text: 'In maintenance', since: null };
+  if (device.checks.length === 0 && device.os === 'ANDROID' && device.metricsSource === 'DAEMON') {
+    return { text: 'Waiting for a recent report from Anima', since: null };
+  }
   if (device.checks.length === 0) return { text: 'No checks yet', since: null };
   const running = device.checks.filter((check) => !check.paused);
   if (running.length === 0) return { text: 'All checks paused', since: null };

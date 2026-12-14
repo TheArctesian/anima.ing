@@ -39,6 +39,7 @@ pub use remote::{
 };
 pub use rules::FieldError;
 pub use screen_sharing::{SCREEN_SHARING_PORT, ScreenSharingSetup, SetupState};
+pub(super) use store::stale_reporters;
 pub use work::{DeviceWork, WorkStates, WorkUnreadable};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,14 +122,14 @@ pub async fn record_distribution(
     store::set_distribution(db, id, distribution, source).await
 }
 
-/// Records the operating system detected on the device over SSH while the stored one is Other
+/// Records the operating system detected over SSH or by the Android reporter while the stored one is Other
 /// (DEV-025); returns whether it was written. An operating system the operator chose is never
 /// changed, and the device keeps its `updated_at`: the operator did not change it.
 ///
 /// # Errors
 /// `Database` when the write fails. A deleted device is not an error: nothing is written.
 pub async fn record_detected_os(
-    db: &PgPool,
+    db: impl sqlx::PgExecutor<'_>,
     id: DeviceId,
     os: OperatingSystem,
 ) -> Result<bool, Error> {

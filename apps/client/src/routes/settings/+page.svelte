@@ -186,7 +186,7 @@
   {#if runnerReport}
     <div class="panel" hidden={active !== SECTIONS.runner.id}>
       <SettingsSection {...SECTIONS.runner}>
-        <PhoneRunner />
+        <PhoneRunner origin={active === SECTIONS.runner.id ? hub.address.origin : undefined} />
       </SettingsSection>
     </div>
   {/if}

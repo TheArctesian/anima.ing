@@ -12,10 +12,21 @@ pub(super) const MAX_LINE: usize = 1 << 20;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Request<'a> {
     DevicesList,
-    DevicesRevoke { key: &'a str },
-    InvitesMake { name: &'a str },
+    AndroidApps {
+        key: &'a str,
+        action: &'a str,
+        job: Option<&'a Value>,
+    },
+    DevicesRevoke {
+        key: &'a str,
+    },
+    InvitesMake {
+        name: &'a str,
+    },
     InvitesList,
-    InvitesCancel { id: &'a str },
+    InvitesCancel {
+        id: &'a str,
+    },
     RelayShow,
     AddressShow,
 }
@@ -24,6 +35,13 @@ impl Request<'_> {
     /// A verb with no arguments sends none: the link refuses an argument field it does not know.
     pub fn line(self) -> Vec<u8> {
         let request: Value = match self {
+            Self::AndroidApps { key, action, job } => {
+                let mut args = json!({"key":key,"action":action});
+                if let Some(job) = job {
+                    args["job"] = job.clone();
+                }
+                json!({"verb":"android.apps","args":args})
+            }
             Self::DevicesList => json!({ "verb": "devices.list" }),
             Self::DevicesRevoke { key } => {
                 json!({ "verb": "devices.revoke", "args": { "key": key } })

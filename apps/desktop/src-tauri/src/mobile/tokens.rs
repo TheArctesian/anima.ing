@@ -77,6 +77,8 @@ pub async fn access_token_write(
 #[tauri::command]
 pub async fn access_token_clear(webview: Webview, origin: String) -> Result<(), TokenProblem> {
     let account = account_for(&webview, &origin)?;
+    #[cfg(target_os = "android")]
+    super::runner::stop(webview.app_handle()).await;
     store(&webview)
         .clear(HUB_SCOPE, &account)
         .await

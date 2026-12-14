@@ -20,7 +20,7 @@ export function machineToolProbe(hub: Pick<Hub, 'request'>): (id: string) => Pro
     if (!result.ok) return result;
     const reported = result.value.capabilities.find((row) => row.device.id === id);
     if (reported === undefined) return { ok: true, value: null };
-    return { ok: true, value: { ...reported, tools: reported.tools.filter((tool) => tool.name === 'docker' || tool.name === 'podman') } };
+    return { ok: true, value: { ...reported, tools: reported.tools.filter((tool) => tool.name === 'docker' || tool.name === 'podman' || tool.name === 'proot') } };
   };
 }
 

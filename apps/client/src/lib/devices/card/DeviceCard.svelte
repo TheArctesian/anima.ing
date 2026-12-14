@@ -76,7 +76,7 @@
   <p class="host"><span title={line.host}>{line.host}</span>{#if line.ip !== null}<span class="ip">{line.ip}</span>{/if}</p>
   <div class="middle">
     {#if device.status !== 'UP'}<Why {device} {beats} wrap />{/if}
-    {#if device.status === 'UP' || device.readings != null}<Meters readings={device.readings ?? null} source={device.metricsSource} {battery} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />{/if}
+    {#if device.status === 'UP' || device.readings != null}<Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} readings={device.readings ?? null} source={device.metricsSource} {battery} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />{/if}
   </div>
   <p class="uptime">
     {#if beats !== undefined}<HeartbeatBar {beats} />{/if}

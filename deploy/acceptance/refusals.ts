@@ -69,6 +69,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "mergePullRequests",
   "createLinkInvite",
   "createComputerInstall",
+  "androidApplications",
   "revokeLinkDevice",
   "createOperationalKey",
   "updateOperationalKey",
