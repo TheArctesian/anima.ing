@@ -6325,6 +6325,8 @@ type Query {
   sourceAccounts(sourceKey: String): [SourceAccount!]!
   "Lookup by build ID. Login or browser token only (D-23, R-100)."
   sourceBuild(id: ID!): SourceBuild
+  "Recover an exact source submission without queueing. Original operator only (A2r)."
+  sourceBuildRecovery(input: SourceBuildInput!): SourceBuild
   "Read the current build pin and candidate nodes. Login or browser token only (D-23, R-100)."
   projectBuildPlacement(project: ID!): ProjectBuildPlacement!
   "By name, then ID. leftOut false: the projects with at least one repository that is not left out. leftOut true: only the projects whose repositories are all left out. The two lists hold every project once. first is 1 to 200. CONFLICT while Projects is off."

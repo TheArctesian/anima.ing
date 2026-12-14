@@ -4,6 +4,8 @@
     reason = "the async-graphql Enum derive generates async trait impls"
 )]
 
+mod recovery;
+
 use std::sync::Arc;
 
 use async_graphql::{Context, Enum, ID, InputObject, Object, Result, SimpleObject};
@@ -79,6 +81,16 @@ pub(super) struct Query;
 
 #[Object(name = "SourceBuildQuery")]
 impl Query {
+    /// Recover an exact source submission without queueing. Original operator only (A2r).
+    #[graphql(guard = "Authenticated")]
+    async fn source_build_recovery(
+        &self,
+        ctx: &Context<'_>,
+        input: SourceBuildInput,
+    ) -> Result<Option<SourceBuild>> {
+        recovery::read(ctx, &input).await
+    }
+
     /// Lookup by build ID. Login or browser token only (D-23, R-100).
     #[graphql(guard = "Authenticated")]
     async fn source_build(&self, ctx: &Context<'_>, id: ID) -> Result<Option<SourceBuild>> {
@@ -144,6 +156,7 @@ impl Mutation {
                     request,
                     repository: target.repository,
                     checkout,
+                    public_identity: public_identity(&target)?,
                     replay: false,
                 };
                 jobs::enqueue_source(queue, (wanted, source), asker, now).await
@@ -210,6 +223,18 @@ fn request(target: &Target, input: &SourceBuildInput) -> Result<NewJob> {
         },
         machine: None,
     })
+}
+
+fn public_identity(target: &Target) -> Result<Option<CheckoutSource>> {
+    if !cfg!(any(test, feature = "test-support"))
+        || target.build_visibility != BuildVisibility::Public
+    {
+        return Ok(None);
+    }
+    Ok(Some(CheckoutSource {
+        account: target.account,
+        forge_repository: target.external_id.parse().map_err(internal)?,
+    }))
 }
 
 fn checkout_source(target: &Target) -> Result<Option<CheckoutSource>> {

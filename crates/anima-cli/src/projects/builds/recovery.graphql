@@ -1,0 +1,4 @@
+query SourceBuildRecovery($input: SourceBuildInput!) {
+  me { id }
+  sourceBuildRecovery(input: $input) { id state attempt }
+}

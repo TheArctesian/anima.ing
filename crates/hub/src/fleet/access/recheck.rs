@@ -242,3 +242,6 @@ pub(super) async fn claim_step(
 
 mod follow_session;
 pub(crate) use follow_session::current as current_follow_session;
+
+mod source_recovery;
+pub(crate) use source_recovery::current as source_recovery_session;

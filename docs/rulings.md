@@ -9229,3 +9229,20 @@ press of the button with the copy command of ROL-054, with the hub stopped while
 daily backup, run at the press. They answered: "B, copy at the press". Thus the export uses no backup and no backup
 key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
 press. A copy is deleted 7 days after it is made, and a new press makes a new one.
+
+## R-NEW-sourcebuildrecovery — Recover one exact source submission (A2r, PRO-031, CMD-030)
+
+Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable
+CLI tests and a narrow K3 read for disposable implementation. Save the UUID before submission.
+Only the original signed-in operator may look it up with matching source inputs and current
+project and repository access. Missing evidence stays uncertain. Recovery cannot submit work.
+Projects may ask Jobs in its read transaction for the matching job ID, state and attempt only.
+No other credential, archive, deployment, activation or automatic retry is approved.
+
+The operator also approved the K2 pair on new public requests without backfill and the K3
+transactional extension check for disposable tests. The pair is separate from private checkout
+authority. The check reads the Projects switch in the recovery snapshot.
+
+The operator approved current linked command-line sessions for the same operator while the
+parent sign-in is valid. Access may answer one read-only K3 session check inside the Projects
+snapshot. It returns a boolean and never returns a credential.
