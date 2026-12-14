@@ -12278,12 +12278,13 @@ Result: Open.
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and measurements](research/compute/model-pool.md).
 
-1. Use two disposable signed devices at one site. Give them reciprocal model pool files and
-   compute permission, enable model work and start the daemons. Verify that different sites,
+1. Use two disposable signed devices at one site. Give them compute permission and the
+   approved b13146 runtime. Enable work and start both daemons without pool files. Verify that different sites,
    an unrelated certificate, a missing signing key, maintenance and a denied policy fail closed.
 2. Load a small GGUF through the model address. Check that it stays local. Load a sparse GGUF
    under a scoped memory limit. Compare logged placements, budgets, probe durations and the
-   winning copy. Check the advertised model ID and ordinary streaming and metrics.
+   winning copy. Verify the Library and model details label estimates, the experimental
+   worker, layers, reservation and measured rate. Check the advertised model ID and streaming.
 3. Check listeners on both machines. Only the mutual TLS endpoint may bind the private
    network. Check that the worker refuses a second reservation, an altered digest and an
    excessive budget. Confirm that the remote process and forwarding listeners disappear

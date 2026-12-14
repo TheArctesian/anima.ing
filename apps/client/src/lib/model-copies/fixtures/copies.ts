@@ -6,6 +6,8 @@ export const GIB = 1024 * 1024 * 1024;
 
 export function copy(change: Partial<ModelCopy> & Pick<ModelCopy, 'id'>): ModelCopy {
   return {
+    speed: null,
+    pool: null,
     place: { kind: 'MACHINE', id: 'm-pop', name: 'pop-os' },
     address: 'qwen3:8b-q4_k_m',
     origin: 'PULLED',

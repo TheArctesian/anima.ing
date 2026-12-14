@@ -25,6 +25,7 @@ pub(in crate::model::load) struct Placements {
 }
 
 struct Placement {
+    measured_tps: Option<f64>,
     copy: Uuid,
     plan: Plan,
     session: Option<Session>,
@@ -63,7 +64,7 @@ impl Placements {
 }
 
 async fn probe(peer: Peer) -> Option<Probe> {
-    timeout(Duration::from_secs(7), Probe::connect(peer))
+    timeout(Duration::from_secs(12), Probe::connect(peer))
         .await
         .ok()?
 }
@@ -179,6 +180,7 @@ impl Loads {
         copy.held.reserved = plan.ram + plan.gpu;
         copy.held.state = OnServer::Loading;
         self.pool.current = Some(Placement {
+            measured_tps: None,
             copy: id,
             plan,
             session,
@@ -195,10 +197,15 @@ impl Loads {
     ) -> Result<Duration, Cause> {
         self.apply(at, node, placement).await?;
         let router = at.routers.get(&node.server).ok_or(Cause::CopyUnknown)?;
-        let elapsed = router
+        let (elapsed, rate) = router
             .calibrate(node.held.copy)
             .await
             .ok_or(Cause::StartFailed)?;
+        self.pool
+            .current
+            .as_mut()
+            .ok_or(Cause::StartFailed)?
+            .measured_tps = rate;
         tracing::info!(copy=%node.held.copy,elapsed_ms=elapsed.as_millis(),"Model placement benchmark");
         Ok(elapsed)
     }
@@ -306,3 +313,4 @@ impl Loads {
 
 #[cfg(test)]
 mod lifecycle;
+mod report;

@@ -3,6 +3,7 @@
 mod client;
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod controller;
+mod discovery;
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod history;
 mod identity;
@@ -80,8 +81,12 @@ impl Peer {
     }
 
     fn live(&self, lease: &Lease) -> bool {
-        self.lease()
-            .is_some_and(|next| next.certificate == lease.certificate && next.share >= lease.share)
+        self.lease().is_some_and(|next| {
+            next.peer == lease.peer
+                && next.endpoint == lease.endpoint
+                && next.certificate == lease.certificate
+                && next.share >= lease.share
+        })
     }
 }
 
@@ -91,25 +96,37 @@ pub(crate) fn begin(
     home: Home,
     halt: watch::Receiver<bool>,
 ) -> Option<JoinHandle<()>> {
-    let cfg = config(&home)?;
-    if cfg.peer == node.device || node.settings.sandbox {
+    if node.settings.sandbox {
         return None;
     }
-    let (tx, access) = watch::channel(None);
-    let peer = Peer {
-        config: cfg.clone(),
-        id: Arc::new(identity::Identity::new()?),
-        access,
-    };
-    let offer = Offer {
-        peer: cfg.peer,
-        worker: cfg.worker.is_some(),
-        release: RELEASE.to_owned(),
-        certificate: peer.id.der.clone(),
-    };
+    let mode = discovery::Mode::read(node, &home)?;
     let dirs = (node.folders.clone(), node.launcher.clone());
     let loads = node.loads.clone();
     Some(tokio::spawn(async move {
+        let mut stop = halt.clone();
+        let cfg = tokio::select! {
+            _=stop.changed()=>return,
+            cfg=mode.wait()=>cfg,
+        };
+        let Some(id) = identity::Identity::new() else {
+            return;
+        };
+        let (tx, access) = watch::channel(None);
+        let peer = Peer {
+            config: cfg.clone(),
+            id: Arc::new(id),
+            access,
+        };
+        let offer = Offer {
+            peer: cfg.peer,
+            worker: cfg.worker.is_some(),
+            release: RELEASE.to_owned(),
+            certificate: peer.id.der.clone(),
+            endpoint: cfg.worker.as_ref().map(|_| cfg.endpoint),
+            capacity: 0,
+            placement: None,
+        };
+        let shared = loads.clone();
         let serve = async move {
             if peer.config.worker.is_some() {
                 worker::serve(peer, dirs, loads).await;
@@ -123,14 +140,14 @@ pub(crate) fn begin(
         };
         tokio::select! {
             ()=serve=>{},
-            ()=renew((home,hub),(cfg,offer),tx,halt)=>{},
+            ()=renew((home,hub),(cfg,offer,shared),tx,halt)=>{},
         }
     }))
 }
 
 async fn renew(
     (home, hub): (Home, Hub),
-    (cfg, offer): (Config, Offer),
+    (cfg, mut offer, loads): (Config, Offer, Arc<super::Shared>),
     tx: watch::Sender<Option<Access>>,
     mut halt: watch::Receiver<bool>,
 ) {
@@ -140,10 +157,11 @@ async fn renew(
             _=halt.changed()=>return,
             _=ticks.tick()=>{}
         }
-        if !switch_on(&home) || config(&home).as_ref() != Some(&cfg) {
+        if !switch_on(&home) || !discovery::allowed(&home, &cfg) {
             tx.send_replace(None);
             continue;
         }
+        discovery::advertise(&mut offer, &loads, &cfg).await;
         let until = Instant::now() + Duration::from_secs(TTL);
         let tokens = hub.tokens.clone();
         let Ok(Ok(Some(token))) = tokio::task::spawn_blocking(move || tokens.load()).await else {
@@ -158,7 +176,10 @@ async fn renew(
             reply=hub.client.pool_lease(&token.token,&offer)=>reply
         };
         match reply {
-            Answer::Accepted(Some(lease)) if (1..=100).contains(&lease.share) => {
+            Answer::Accepted(Some(lease))
+                if (1..=100).contains(&lease.share)
+                    && (lease.peer == cfg.peer || cfg.peer.is_nil() || lease.peer.is_nil()) =>
+            {
                 tx.send_replace(Some(Access { lease, until }));
             }
             Answer::Failed(_) => {} // A transient failure cannot extend the deadline.

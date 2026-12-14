@@ -21,10 +21,10 @@ pub struct ModelBudget {
 
 pub type PoolPolicy = for<'a> fn(
     &'a sqlx::PgPool,
-    [DeviceId; 2],
+    DeviceId,
     DateTime<Utc>,
 ) -> std::pin::Pin<
-    Box<dyn Future<Output = Result<Option<u8>, Error>> + Send + 'a>,
+    Box<dyn Future<Output = Result<Option<(crate::ids::SiteId, u8)>, Error>> + Send + 'a>,
 >;
 
 pub type ModelPolicy = for<'a> fn(

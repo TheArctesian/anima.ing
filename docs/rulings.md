@@ -9254,3 +9254,8 @@ and encryption, and favor local service. Compare under a process memory limit wi
 system memory settings. This brings forward the two-device experiment in Section 10.2 of the
 [compute plan](plans/compute-plan.md). It does not authorize opening a public port or sharing
 a device with an unrelated hub.
+
+On 2026-12-14 the operator requested automatic pairing, Hub inspection and projected tokens
+per second for any model. Extend K1 and K11 to show projected local and reference ranges,
+clearly distinguish benchmark results and expose a fresh experimental placement. Existing
+work switches and compute permissions remain the authority on both devices.

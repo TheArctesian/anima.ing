@@ -94,6 +94,7 @@ fn table(fits: &[Fit]) -> Table {
         "MACHINE",
         "VARIANT",
         "SIZE",
+        "EST TOK/S",
         "FIT",
         "RUNS ON",
         "ESTIMATED CONTEXT",
@@ -111,6 +112,13 @@ fn table(fits: &[Fit]) -> Table {
             fit.place.name.as_str().into(),
             fit.variant.as_str().into(),
             gib(fit.size_bytes).into(),
+            fit.speed
+                .as_ref()
+                .map_or_else(
+                    || "-".to_owned(),
+                    |s| format!("{:.2}–{:.2} ({})", s.low, s.high, s.basis),
+                )
+                .into(),
             enum_name(&fit.state).into(),
             runs_on.into(),
             tokens(fit.context_tokens).into(),

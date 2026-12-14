@@ -91,36 +91,25 @@ pub async fn statuses(
         .collect())
 }
 
-/// The reciprocal pool gate. Read both switches, hardware and policies on each renewal.
+type PoolAccess = Option<(crate::ids::SiteId, u8)>;
+
+/// Called for each party on every renewal.
 pub fn pool_share(
     db: &PgPool,
-    ids: [DeviceId; 2],
+    device: DeviceId,
     now: DateTime<Utc>,
-) -> std::pin::Pin<Box<dyn Future<Output = Result<Option<u8>, jobs::Error>> + Send + '_>> {
+) -> std::pin::Pin<Box<dyn Future<Output = Result<PoolAccess, jobs::Error>> + Send + '_>> {
     Box::pin(async move {
-        if ids[0] == ids[1] {
-            return Ok(None);
-        }
-        let a = devices::get(db, ids[0])
+        let node = devices::get(db, device)
             .await
             .map_err(|_| jobs::Error::ModelPolicy)?;
-        let b = devices::get(db, ids[1])
+        let policies = statuses(db, &[device], now)
             .await
             .map_err(|_| jobs::Error::ModelPolicy)?;
-        if a.site != b.site || a.maintenance || b.maintenance {
-            return Ok(None);
-        }
-        let policies = statuses(db, &ids, now)
-            .await
-            .map_err(|_| jobs::Error::ModelPolicy)?;
-        if policies.len() != 2
-            || policies
-                .iter()
-                .any(|p| p.verdict.is_err() || p.policy.memory_share == 0)
-        {
-            return Ok(None);
-        }
-        Ok(policies.first().map(|p| p.policy.memory_share))
+        Ok(policies
+            .first()
+            .filter(|p| !node.maintenance && p.verdict.is_ok() && p.policy.memory_share > 0)
+            .map(|p| (node.site, p.policy.memory_share)))
     })
 }
 

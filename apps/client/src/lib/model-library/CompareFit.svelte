@@ -4,7 +4,7 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import type { HubResult } from '$lib/hub/hub';
-  import { formatBytes } from '$lib/metrics/units';
+  import { formatBytes, formatSpeed } from '$lib/metrics/units';
   import type { FitMachine, FitRequest, ModelFit } from './api';
   import FitBadge from './FitBadge.svelte';
   import type { LibraryStore } from './store.svelte';
@@ -107,6 +107,7 @@
         <div class="result" role="status">
           <div class="verdict"><strong>{fit.place.name}</strong><FitBadge {fit} /></div>
           <p>{fit.reason}</p>
+          {#if fit.speed}<p>{formatSpeed(fit.speed)} · {fit.speed.basis}</p>{/if}
           <dl>
             {#if fit.contextTokens != null}
               <div><dt>Estimated context</dt><dd>{number.format(fit.contextTokens)} tokens</dd></div>

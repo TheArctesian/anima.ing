@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 mod fits;
+mod pool;
 
 use crate::daemon::{
     batches::cpu_batch,

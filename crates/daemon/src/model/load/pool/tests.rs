@@ -11,6 +11,8 @@ fn lease(id: &Identity) -> Lease {
     Lease {
         certificate: id.der.clone(),
         share: 65,
+        peer: Uuid::nil(),
+        endpoint: None,
     }
 }
 

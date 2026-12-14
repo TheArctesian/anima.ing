@@ -214,15 +214,16 @@ async fn forward(socket: TcpStream, tls: TlsAcceptor, port: u16) -> Option<()> {
     Some(())
 }
 
-fn verified(bin: &Binary) -> Option<()> {
+pub(super) const DIGEST: &str = if cfg!(target_os = "macos") {
+    "49328546e556f1e8700ef3b3434524ac5d3ae05dbbfde288bd4616c1ddc79a3e"
+} else {
+    "7f8f4a788f8c2fee8d2ead139d1a0d97e2336051dff0115f2847229da1dbb156"
+};
+
+pub(super) fn verified(bin: &Binary) -> Option<()> {
     use sha2::{Digest, Sha256};
     use std::io::Read as _;
-    let expected = if cfg!(target_os = "macos") {
-        "49328546e556f1e8700ef3b3434524ac5d3ae05dbbfde288bd4616c1ddc79a3e"
-    } else {
-        "7f8f4a788f8c2fee8d2ead139d1a0d97e2336051dff0115f2847229da1dbb156"
-    };
-    if bin.sha256 != expected
+    if bin.sha256 != DIGEST
         || !bin.path.is_absolute()
         || !bin.path.symlink_metadata().ok()?.is_file()
     {

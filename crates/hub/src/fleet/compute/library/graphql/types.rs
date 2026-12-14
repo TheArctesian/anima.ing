@@ -1,6 +1,7 @@
 //! The output types of the library (K1 `LibraryModel`, `ModelVariant`, `ModelFile`,
 //! `ModelAlias`).
 
+use crate::fleet::compute::placement::speed;
 use async_graphql::{Object, SimpleObject};
 use chrono::{DateTime, Utc};
 
@@ -114,6 +115,10 @@ impl VariantOf<'_> {
 
     async fn revision(&self) -> &str {
         &self.variant.revision
+    }
+
+    async fn reference_speed(&self) -> Option<speed::ModelSpeed> {
+        speed::reference(self.variant.size_bytes(), &self.variant.repository)
     }
 
     async fn size_bytes(&self) -> f64 {

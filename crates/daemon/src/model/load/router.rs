@@ -149,7 +149,8 @@ impl Router {
 
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 impl Router {
-    pub(super) async fn calibrate(&self, copy: Uuid) -> Option<Duration> {
+    pub(super) async fn calibrate(&self, copy: Uuid) -> Option<(Duration, Option<f64>)> {
+        let mut decode = Some(0.0);
         let mut elapsed = Duration::ZERO;
         for prompt in [
             "Count upwards from one.",
@@ -175,8 +176,15 @@ impl Router {
                 return None;
             }
             tracing::info!(%copy,wall_ms=start.elapsed().as_millis(),prompt_ms=json["timings"]["prompt_ms"].as_f64(),decode_tps=json["timings"]["predicted_per_second"].as_f64(),"Synthetic model sample");
+            decode = decode
+                .zip(
+                    json["timings"]["predicted_per_second"]
+                        .as_f64()
+                        .filter(|n| n.is_finite() && *n > 0.0),
+                )
+                .map(|(seconds, rate)| seconds + 16.0 / rate);
             elapsed += start.elapsed();
         }
-        Some(elapsed)
+        Some((elapsed, decode.map(|seconds| 48.0 / seconds)))
     }
 }

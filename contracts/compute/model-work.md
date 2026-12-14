@@ -1016,18 +1016,30 @@ section.
 
 ## Single-site layer sharing (C3-POOL, R-NEW-pool)
 
-The experimental path requires reciprocal local configuration in `model-pool.json` in the
-daemon home. A coordinator names the worker device, its private IPv4 endpoint and the byte
-limit for a remote reservation. A worker names the coordinator device, its own bind endpoint,
-the byte limit and a pinned worker binary. A hub job cannot supply these settings. Sandbox,
-a disabled work switch or an expired authorization prevents a new session.
+An enrolled Linux x86-64 CUDA coordinator and Apple Silicon Metal worker with the approved
+b13146 source can discover each other automatically. The worker needs the installed,
+digest-checked sibling `ggml-rpc-server`. Only devices with confirmed signing keys, work
+enabled and compute permission in the same site participate. Sandbox prevents participation.
+A private `model-pool.json` in the daemon home replaces discovery with a device pin, a
+private endpoint, a byte ceiling and, on a worker, its binary. An invalid file or
+`{"enabled":false}` disables pairing. A hub job cannot supply the file.
 
-Each daemon sends a signed `POST /work/v1/model-pool` using its daemon bearer. The body is
-bounded to 8192 bytes and contains `peer`, `worker`, `release` and a public DER `certificate`
-as a byte array. The hub checks both devices, site, maintenance and compute policy. It returns
-204 without a match, or 200 with the reciprocal certificate and the caller's memory share in
-percent. Offers remain in memory for 30 seconds. The daemon renews every eight seconds and
-cannot extend a grant on a network failure. A change of identity or reduced grant ends use.
+Each daemon sends a signed `POST /work/v1/model-pool` using its bearer token. The body
+is bounded to 8192 bytes. It contains `peer` (nil UUID for discovery), `worker`, `release`,
+the public DER `certificate` as bytes, optional private TLS `endpoint`, byte `capacity`
+and optional `placement`. The hub keeps an exclusive fresh match and prefers larger
+available workers for new matches. It checks both devices, site, maintenance and policy.
+It returns 204 without a match or 200 with the peer ID, public certificate, optional worker
+endpoint and caller's memory share in percent. Offers expire after 30 seconds. The daemon
+renews every eight seconds. Network errors cannot extend a grant. A change of identity,
+endpoint or reduced grant ends use.
+
+K1 `ModelCopy.pool` exposes the matched worker name, local GPU and remote layer counts,
+remote bytes reserved and optional measured synthetic decode tokens per second. No endpoint
+or certificate is included. `ModelFit.speed` and `ModelCopy.speed` give projected local
+single-stream decode ranges. `ModelVariant.referenceSpeed` provides the memory-resident
+reference for machines without hardware data. A missing size leaves speed unknown.
+These projections never grant memory or override compatibility checks.
 
 Only the TLS 1.3 listener is reachable over the LAN. Both endpoints authenticate the boot
 certificates. The coordinator probes latency and transfer time, then reserves capacity. A

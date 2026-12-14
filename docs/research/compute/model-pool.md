@@ -8,8 +8,20 @@ trust at both ends and the daemon automatically makes the placement decision.
 
 Use the same hub and site, confirmed device signing keys and compute authorization on
 both devices. Leave model work enabled. Use a private network between machines whose
-operators may see the model and its activations. Choose an unused private port. Do not
-forward the RPC port. Only use a trusted local account on each machine.
+operators may see the model and its activations. Keep the RPC port on loopback.
+Only use a trusted local account on each machine.
+
+With the approved b13146 CUDA and Metal sources configured, use the ordinary model flow.
+The Mac must have the official Metal runtime installed with its verified worker beside
+`llama-server`. It advertises a private IPv4 TLS endpoint when the pair is eligible.
+The hub matches signed devices at one site and keeps one coordinator per worker.
+Inspect **Hosting → Models** for an experimental pool. Expand the copy to see the local
+GPU layers, worker layers and memory reservation. The synthetic trial rate measures
+decoding with three short prompts. It excludes startup and prompt processing.
+
+### Optional device pin
+
+Choose an unused private port for a fixed worker.
 
 Place a private `model-pool.json` beside `model-work.json` on the Linux x86-64 CUDA
 coordinator. Substitute the real peer UUID, the worker's private address and a ceiling
@@ -43,8 +55,35 @@ Restart both daemons after configuring the pair. Use a managed CUDA b13146 route
 default settings, one slot and a default or 4096-token context. Use an unpinned text
 model without explicit reservation or projector. An existing resident copy blocks a
 new trial. No public port, cloud credential or persistent TLS private key is needed.
-Remove either file to stop renewing the pairing. Keep all ordinary model validation
+Write `{"enabled":false}` to either file to stop renewing. Removing the file restores
+automatic selection after restart. Keep all ordinary model validation
 and machine policy checks in place.
+
+## Estimated speed
+
+The Library shows a projected single-stream decode range before a download. Each machine
+uses the variant's actual byte size, reported accelerator, policy share and, when available,
+the fit calculation's runtime and context cache. Unknown shapes and local copies assume
+2 GiB overhead including cache. An explicit parameter pair such as 35B-A3B in the source
+name scales active weight traffic by 3/35. Otherwise the model is treated as dense.
+
+The heuristic adds time for successive memory tiers at effective rates of 300 GiB/s
+for dedicated GPU memory, 145 for unified memory, 32 for system RAM and 1 for SSD.
+It adds 2 ms per token and a cache read above the first GiB of overhead. The range is
+55–145% of the resulting rate. These scenario assumptions have no statistical confidence
+level. They cannot establish that a model will load. SSD hits, specific chips, contention,
+batching and long prompts can change the result substantially. Without a hardware report,
+a reference GPU estimate assumes all weights are resident at 300 GiB/s.
+
+## Daemon smoke check
+
+On 2026-12-14 two separate Linux daemon processes ran with temporary homes, independent
+enrolments and a disposable Unix socket hub fixture. The coordinator used automatic
+discovery with a configured CUDA source. The second process used a pinned worker role.
+Both sent signed offers. The worker presented the expected boot certificate, rejected
+a client without the paired key and closed its listener on withdrawal. No model or raw
+worker was started in that check. The hardware measurements below used a separate
+transport harness. A generation across deployed CUDA and Metal daemons remains to verify.
 
 ## Decision and limitations
 

@@ -12,7 +12,9 @@ use super::super::found::Found;
 use super::super::loads::Load;
 use super::super::{CopyState, Listed, Origin};
 use super::load::ModelLoad;
+use super::performance::{ModelPool, Snapshot};
 use crate::fleet::compute::library::Format;
+use crate::fleet::compute::placement::speed;
 
 /// A count as a GraphQL `Float`: exact up to 2^53, which no model size reaches.
 #[expect(clippy::cast_precision_loss, reason = "exact below 2^53")]
@@ -77,6 +79,8 @@ pub struct ModelCopyView {
     listed: Listed,
     place: String,
     load: Option<Load>,
+    pool: Option<ModelPool>,
+    speed: Option<speed::ModelSpeed>,
 }
 
 impl ModelCopyView {
@@ -86,7 +90,16 @@ impl ModelCopyView {
             listed,
             place,
             load: None,
+            pool: None,
+            speed: None,
         }
+    }
+
+    pub(super) fn with_performance(mut self, snapshot: &Snapshot<'_>) -> Self {
+        let copy = &self.listed.copy;
+        self.speed = snapshot.speed(copy.device, copy.size_bytes, &copy.repository);
+        self.pool = snapshot.placement(&self.listed.copy);
+        self
     }
 
     /// The copy with its load, from the last model report of its machine.
@@ -98,6 +111,17 @@ impl ModelCopyView {
 
 #[Object(name = "ModelCopy")]
 impl ModelCopyView {
+    async fn pool(&self) -> Option<&ModelPool> {
+        self.pool.as_ref()
+    }
+
+    async fn speed(&self) -> Option<speed::ModelSpeed> {
+        let copy = &self.listed.copy;
+        self.speed
+            .clone()
+            .or_else(|| speed::reference(copy.size_bytes, &copy.repository))
+    }
+
     async fn id(&self) -> ID {
         ID(self.listed.copy.id.to_string())
     }
@@ -205,18 +229,30 @@ impl FoundTool {
 /// A model that a machine found where a different program keeps it, with no copy that uses it.
 pub struct FoundModelView {
     found: Found,
+    speed: Option<speed::ModelSpeed>,
     place: String,
 }
 
 impl FoundModelView {
     #[must_use]
-    pub const fn new(found: Found, place: String) -> Self {
-        Self { found, place }
+    pub(super) fn new(found: Found, place: String, snapshot: &Snapshot<'_>) -> Self {
+        let speed = snapshot
+            .speed(found.device, found.entry.bytes, &found.entry.name)
+            .or_else(|| speed::reference(found.entry.bytes, &found.entry.name));
+        Self {
+            found,
+            place,
+            speed,
+        }
     }
 }
 
 #[Object(name = "FoundModel")]
 impl FoundModelView {
+    async fn speed(&self) -> Option<&speed::ModelSpeed> {
+        self.speed.as_ref()
+    }
+
     /// The key that the machine gave the model (K11 Section 2.3); never a path.
     async fn found(&self) -> &str {
         &self.found.entry.found

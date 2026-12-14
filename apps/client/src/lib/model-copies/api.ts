@@ -16,6 +16,8 @@ void graphql(`
     format
     quantisation
     repository
+    speed { low high basis }
+    pool { worker localLayers peerLayers remoteBytes measuredTps }
     sizeBytes
     fileCount
     state
@@ -58,6 +60,7 @@ const CHOICES = graphql(`
     libraryModels {
       variants {
         address
+        referenceSpeed { low high basis }
         sizeBytes
       }
     }
@@ -110,6 +113,7 @@ const FOUND = graphql(`
       format
       fileCount
       sizeBytes
+      speed { low high basis }
       usable
       readAt
     }
@@ -182,6 +186,7 @@ export interface PullMachine {
 export interface PullVariant {
   readonly address: string;
   readonly sizeBytes: number;
+  readonly referenceSpeed?: ModelCopy['speed'];
 }
 
 export interface PullChoices {

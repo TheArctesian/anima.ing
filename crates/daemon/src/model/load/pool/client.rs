@@ -53,7 +53,30 @@ impl Target {
         if !self.peer.live(&self.lease) {
             return None;
         }
-        let socket = TcpStream::connect(self.peer.config.endpoint).await.ok()?;
+        let endpoint = if self.peer.config.peer.is_nil() {
+            let addr = self.lease.endpoint?;
+            if !addr.ip().is_private() || addr.port() < 1024 {
+                return None;
+            }
+            addr
+        } else {
+            self.peer.config.endpoint
+        };
+        // The coordinator may receive a fresh lease first. Allow the worker
+        // one renewal to bind its TLS listener. Never retry a failed handshake.
+        let socket = loop {
+            match TcpStream::connect(endpoint).await {
+                Ok(socket) => break socket,
+                Err(error)
+                    if code == b'C'
+                        && error.kind() == std::io::ErrorKind::ConnectionRefused
+                        && self.peer.live(&self.lease) =>
+                {
+                    tokio::time::sleep(Duration::from_millis(500)).await
+                }
+                Err(_) => return None,
+            }
+        };
         socket.set_nodelay(true).ok()?;
         let mut stream = self.tls.connect(NAME.try_into().ok()?, socket).await.ok()?;
         stream.write_u8(code).await.ok()?;

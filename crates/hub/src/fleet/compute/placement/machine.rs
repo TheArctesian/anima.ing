@@ -110,7 +110,7 @@ pub fn estimate(
 }
 
 /// `percent` of `memory`, 1 to 100 percent (CAP-011).
-fn share_of(memory: u64, percent: u8) -> u64 {
+pub(super) fn share_of(memory: u64, percent: u8) -> u64 {
     let part = u128::from(memory) * u128::from(percent.clamp(1, 100)) / 100;
     u64::try_from(part).unwrap_or(memory)
 }
@@ -156,7 +156,7 @@ const fn runtime(format: Format) -> &'static str {
     }
 }
 
-fn gpu_backend(hardware: &Hardware) -> Option<BackendName> {
+pub(super) fn gpu_backend(hardware: &Hardware) -> Option<BackendName> {
     GPU_BACKENDS.into_iter().find(|name| {
         hardware
             .backends
@@ -167,7 +167,7 @@ fn gpu_backend(hardware: &Hardware) -> Option<BackendName> {
 
 /// The memory of a GPU backend: the usable memory of Apple silicon (CAP-005), else the video
 /// memory, else the system memory.
-fn gpu_memory(hardware: &Hardware, gpu: BackendName) -> u64 {
+pub(super) fn gpu_memory(hardware: &Hardware, gpu: BackendName) -> u64 {
     let unified = hardware
         .usable_memory
         .map(|usable| usable.bytes)

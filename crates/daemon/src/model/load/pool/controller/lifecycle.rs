@@ -43,6 +43,7 @@ fn stopping_or_replacing_a_router_releases_its_placement_and_capability() {
             },
         );
         loads.pool.current = Some(Placement {
+            measured_tps: None,
             copy,
             plan: Plan {
                 ram: 1,
