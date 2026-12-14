@@ -1965,9 +1965,12 @@ Where the build differs from Sections 14.1 to 14.3:
 - **The way back.** The new database is `<database>__back_<number>`, the database of the test is
   `<database>__check`. No name of an application has `__`, so neither is the name of a different
   application. A name longer than 63 bytes is refused, not cut.
-- **The test of the way back** compares the tables of `pg_restore --list` with the tables of the
-  restored database. A table whose name has a space is reported as missing: the list does not
-  quote names. That is a false failure, never a false pass.
+- **The test of the way back** compares table names only (H137). Splitting a name at a space can
+  hide a missing table when another table has the same prefix. The pure helper requires complete,
+  verified reports from the same check. It accepts a limited set of list entries and simple names.
+  The query marks unsupported characters before writing each row so a newline in a name cannot
+  split it into two. Empty, ambiguous or unsupported reports are inconclusive. Matching names alone cannot prove
+  that the data was restored. The helper runs no command and does not implement HOST-042.
 
 Not built: the networks `anima-db-<application>` and the change of contract K10 that they need
 (Section 14.1, CON-001), each part on a machine (task H6), and a replica (OD-HOST-38).
