@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fits, installTarget, publishedPorts, repository, runsOn, type CatalogueMachine } from './runs';
+import { fits, installTarget, repository, runsOn, type CatalogueMachine } from './runs';
+import { requirements } from './plan/requirements';
 
 describe('repository', () => {
   it('leaves out the registry, the tag, the digest and the library of Docker Hub', () => {
@@ -54,8 +55,8 @@ const machine = (change: Partial<CatalogueMachine>): CatalogueMachine => ({ id: 
 
 describe('publishedPorts', () => {
   it('reads the published port and its protocol of each long-form port, and no volume target', () => {
-    expect(publishedPorts(COMPOSE)).toEqual([{ port: 8084, protocol: 'tcp' }, { port: 5353, protocol: 'udp' }]);
-    expect(publishedPorts('services:\n  db:\n    image: postgres@sha256:bb\n')).toEqual([]);
+    expect(requirements(COMPOSE)?.publishedPorts).toEqual([{ port: 5353, protocol: 'udp' }, { port: 8084, protocol: 'tcp' }]);
+    expect(requirements('services:\n  db:\n    image: postgres@sha256:bb\n')?.publishedPorts).toEqual([]);
   });
 });
 
@@ -63,6 +64,22 @@ describe('fits (HSE-023)', () => {
   it('says Port in use with the container that holds a port of the entry, on the same protocol only', () => {
     const nas = machine({ id: 'm-nas', name: 'nas', containers: [{ name: 'other', image: 'x', ports: ['0.0.0.0:8080-8090->80/tcp', '[::]:5353->53/tcp'] }] });
     expect(fits({ composeFile: COMPOSE }, [nas])).toEqual([{ id: 'm-nas', machine: 'nas', word: 'Port in use', reason: 'Port 8084/tcp is in use by the container other.' }]);
+  });
+
+  it('H135: refuses to suggest a target with an incomplete binding or unsupported recipe', () => {
+    const partial = machine({ containers: [{ name: 'other', image: 'x', ports: ['127.0.0.1:bad->80/tcp'] }] });
+    for (const result of [fits({ composeFile: COMPOSE }, [partial]), fits({ composeFile: 'services:\n  app:\n    ports: ["8084:80"]' }, [machine({})])]) {
+      expect(result[0]?.word).toBe('Not read');
+      expect(installTarget(result, null)).toBeNull();
+    }
+  });
+
+  it('H135: detects a conflict even when the published field comes first and another binding is unreadable', () => {
+    const composeFile = 'services:\n  app:\n    ports:\n      - published: "8084"\n        target: 80';
+    const busy = machine({ containers: [{ name: 'other', image: 'x', ports: ['127.0.0.1:bad->80/tcp', '[::]:8084->80/tcp'] }] });
+    const result = fits({ composeFile }, [busy]);
+    expect(result[0]?.word).toBe('Port in use');
+    expect(installTarget(result, null)).toBeNull();
   });
 
   it('puts the machines where the entry can run first, then gives the reason of the hub or of the device', () => {
@@ -79,7 +96,7 @@ describe('fits (HSE-023)', () => {
   });
 
   it('names the chosen machine for Install, else the first where the entry can run', () => {
-    const machineFits = fits({ composeFile: '' }, [machine({ status: 'loading' }), machine({ id: 'm-nas', name: 'nas' })]);
+    const machineFits = fits({ composeFile: 'services:\n  db:\n    image: postgres\n' }, [machine({ status: 'loading' }), machine({ id: 'm-nas', name: 'nas' })]);
     expect(machineFits.map((fit) => fit.word)).toEqual(['Can run', 'Reading']);
     expect(installTarget(machineFits, null)).toEqual({ id: 'm-nas', name: 'nas' });
     expect(installTarget(machineFits, { id: 'm-mini', name: 'mini' })).toEqual({ id: 'm-mini', name: 'mini' });
