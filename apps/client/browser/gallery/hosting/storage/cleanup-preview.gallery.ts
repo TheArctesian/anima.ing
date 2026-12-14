@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
 import { HUB_ORIGIN } from '../../../synthetic/access';
+import { loadFixtures } from '../../../synthetic/fixtures';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings } from '../../shots';
 import { installDesktopShell } from '../../threads/desktop-shell';
@@ -11,8 +12,8 @@ import { EVERY_STATE } from '../../threads/scenario';
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/hosting-cleanup/', import.meta.url));
 const RECEIPT = '0190a000-0000-7000-8000-000000000106';
 
-async function cleanupFixture(page: Page) {
-  let deviceId: string | undefined;
+async function cleanupFixture(page: Page, deviceId: string) {
+  let storageRead = false;
   let submissions = 0;
   const checked: string[] = [];
   const chosen = ['CONTAINERS', 'IMAGES'];
@@ -21,12 +22,13 @@ async function cleanupFixture(page: Page) {
     const wire = route.request().postDataJSON() as { query: string; variables: { deviceId?: string; id?: string; input?: unknown } };
     switch (getOperationAST(parse(wire.query))?.name?.value) {
       case 'ContainerStorage':
-        deviceId = wire.variables.deviceId;
+        expect(wire.variables.deviceId).toBe(deviceId);
+        storageRead = true;
         await route.fallback();
         break;
       case 'HostingQueuePrune':
         submissions += 1;
-        expect(deviceId).toBeDefined();
+        expect(storageRead).toBe(true);
         expect(wire.variables.input).toEqual({ deviceId, what: chosen });
         await route.fulfill({ json: { data: { queueDockerPrune: receipt() } } });
         break;
@@ -59,9 +61,18 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
         for (const [key, value] of Object.entries(stored)) localStorage.setItem(key, value);
       }, storedSettings(mode));
       await installDesktopShell(page.context(), EVERY_STATE);
-      const hub = await installSyntheticHub(page.context(), {});
+      const deviceId = loadFixtures().devices.find((device) => device.name === 'gpu-box')?.id;
+      if (typeof deviceId !== 'string') throw new Error('The cleanup fixture needs gpu-box.');
+      const hub = await installSyntheticHub(page.context(), {
+        fixtures: (loaded) => ({
+          ...loaded,
+          devices: loaded.devices.map((device) => device.id === deviceId
+            ? { ...device, ssh: { enabled: true, credentialStored: true, hostKey: { __typename: 'HostKey' } } }
+            : device),
+        }),
+      });
       await hub.signIn();
-      const observed = await cleanupFixture(page);
+      const observed = await cleanupFixture(page, deviceId);
       await page.goto(`${HUB_ORIGIN}/hosting/machines`);
       const open = page.getByRole('button', { name: 'Clean up gpu-box' });
       await expect(open).toBeVisible();

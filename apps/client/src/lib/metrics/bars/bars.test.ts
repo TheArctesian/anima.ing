@@ -65,3 +65,8 @@ it('MET-030: one other drive is singular, and none or a broken count is no note'
   expect(otherDrivesText(-2)).toBeNull();
   expect(otherDrivesText(1.5)).toBeNull();
 });
+
+it('labels the Android app CPU share and retains small samples', () => {
+  const row = barRow(readings({ cpuPercent: 0.28 }), 'DAEMON', null, true);
+  expect(row.kind === 'bars' && row.bars[0]).toMatchObject({ label: 'App CPU', text: '0.28 %' });
+});

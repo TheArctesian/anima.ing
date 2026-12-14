@@ -133,7 +133,8 @@
   }
 
   .concerns li {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) max-content;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
@@ -148,8 +149,6 @@
   }
 
   .why {
-    flex: 1;
-    min-inline-size: 0;
     color: var(--text-secondary);
   }
 
@@ -169,8 +168,13 @@
   }
 
   .what, .why { overflow-wrap: anywhere; }
-  .concerns li { flex-wrap: wrap; }
   @container (max-width: 38rem) {
+    .concerns li {
+      grid-template-columns: minmax(0, 1fr) max-content;
+      row-gap: var(--space-1);
+    }
+    .why { grid-column: 1; }
+    .concerns a, .concerns button { grid-area: 1 / 2 / 3; }
     .figures { gap: var(--space-2); }
     .figures a { padding: var(--space-2); grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
     .word { grid-area: auto; }

@@ -170,3 +170,14 @@ it('H68 counts online devices, Docker reads and recent Compose advertisements in
     expect(calls.storageAsked).not.toContain(id);
   }
 });
+
+it('M6-4: an online Android node without SSH does not need Docker setup', async () => {
+  calls.machines = () => Promise.resolve({ ok: true, value: [{ id: 'phone', name: 'Galaxy', state: 'UP',
+    androidNode: true, metricsSource: 'DAEMON', setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
+  await open();
+  expect(document.querySelector('tbody')?.textContent).toContain('Android · On-device workloads');
+  expect([...document.querySelectorAll('tbody td.count')].map((cell) => cell.getAttribute('data-label'))).toEqual(['Applications', 'Models', 'Volumes']);
+  expect(document.querySelector('tbody')?.textContent).not.toContain('Docker');
+  expect(calls.containersAsked).toEqual([]);
+  expect(calls.storageAsked).toEqual([]);
+});

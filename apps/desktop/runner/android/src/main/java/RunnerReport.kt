@@ -22,6 +22,21 @@ import java.util.Locale
 import java.util.TimeZone
 
 internal object RunnerReport {
+    // Process CPU is available without privileged access to system-wide counters.
+    // Use monotonic uptime to exclude deep sleep. Do not report an invented first sample.
+    private var previousCpu: Pair<Long, Long>? = null
+
+    @Synchronized
+    private fun appCpuPercent(cores: Int): Double? {
+        val now = android.os.SystemClock.uptimeMillis()
+        val cpu = android.os.Process.getElapsedCpuTime()
+        val before = previousCpu
+        if (before != null && now - before.first < 1000) return null
+        previousCpu = now to cpu
+        if (before == null || cpu < before.second || cores < 1) return null
+        return (100.0 * (cpu - before.second) / (now - before.first) / cores).coerceIn(0.0, 100.0)
+    }
+
     fun read(activity: Activity): JSObject {
         val runtime = Runtime.getRuntime()
         val power = checkNotNull(activity.getSystemService(PowerManager::class.java))
@@ -40,10 +55,15 @@ internal object RunnerReport {
             put("sdkVersion", Build.VERSION.SDK_INT)
             put("logicalCPUCount", maxOf(logicalCpus, activeCpus.toLong()))
             put("activeCPUCount", activeCpus)
+            appCpuPercent(activeCpus)?.let { put("appCpuPercent", it) }
             put("physicalMemoryBytes", memory.totalMem)
             put("availableSystemMemoryBytes", memory.availMem)
             put("javaHeapHeadroomBytes", runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory()))
             put("availableStorageBytes", StatFs(activity.filesDir.absolutePath).availableBytes)
+            val battery = activity.getSystemService(BatteryManager::class.java)
+            val percent = battery?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+            if (percent != null && percent in 0..100) put("batteryPercent", percent)
+            LinuxJobs.version(activity)?.let { put("prootVersion", it) }
             put("charging", charging(activity))
             put("thermal", thermal(power))
             put("lowPowerMode", power.isPowerSaveMode)

@@ -139,7 +139,7 @@ fn cap_024_a_missing_tool_is_left_out_and_a_failed_one_is_listed_with_its_reason
 fn cap_022_every_probe_only_asks_its_program_for_a_version() {
     let mut tools: Vec<ToolName> = PROBES.iter().map(|probe| probe.tool).collect();
     tools.dedup();
-    assert_eq!(tools, ToolName::ALL, "one probe per tool, in name order");
+    assert_eq!(tools, ToolName::PROBED, "one probe per tool, in name order");
     for probe in PROBES {
         assert_eq!(probe.program.name, probe.tool.as_str());
         let asks = probe.program.args;

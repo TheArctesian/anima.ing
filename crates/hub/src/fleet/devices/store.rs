@@ -301,3 +301,19 @@ pub(super) async fn tags(db: &PgPool) -> Result<Vec<String>, Error> {
     .fetch_all(db)
     .await?)
 }
+
+/// Of `devices`, those with no fresh daemon: no token, no batch yet, or marked stale (MET-018).
+pub(in crate::fleet) async fn stale_reporters(
+    db: &PgPool,
+    devices: &[DeviceId],
+) -> Result<std::collections::HashSet<DeviceId>, sqlx::Error> {
+    let stale = sqlx::query_scalar(
+        "SELECT d FROM unnest($1::uuid[]) AS d WHERE NOT EXISTS ( \
+            SELECT 1 FROM metrics.daemons a WHERE a.device_id = d \
+            AND a.last_batch_at IS NOT NULL AND a.stale_at IS NULL)",
+    )
+    .bind(devices)
+    .fetch_all(db)
+    .await?;
+    Ok(stale.into_iter().collect())
+}

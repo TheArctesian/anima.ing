@@ -452,6 +452,7 @@ enum OperatingSystem {
   WINDOWS
   "An iPad; the Anima app on it enrolls it with this value (M3-9 of mobile-plan.md, MOB-044)."
   IPADOS
+  ANDROID
   OTHER
 }
 
@@ -1300,7 +1301,7 @@ type DeviceCapabilities {
   device: Device!
   "aarch64 or x86_64."
   architecture: String!
-  "macos or linux."
+  "macos, linux, windows or android."
   os: String!
   "For example 27.0 (macOS) or 24.04 (the Linux distribution; the kernel release when it has none). 1 to 64 bytes of [0-9A-Za-z.+_-]."
   osVersion: String!
@@ -3940,6 +3941,31 @@ type LinkRelay {
   next: LinkRelayPlace
   "When the hub began to move to next by itself (HMD-079); null for an announcement of the operator, which does not switch by itself."
   moveStartedAt: DateTime
+}
+
+"""The bundled PRoot services reported by a paired Android node (M6-6)."""
+input AlpineJobInput {
+  id: String!
+  steps: [String!]!
+  input: String!
+}
+
+type AlpineJob {
+  id: String!
+  steps: [String!]!
+  state: String!
+  completed: Int!
+  output: String!
+}
+
+type AndroidAppState {
+  jobs: [AlpineJob!]
+  active: String!
+  running: [String!]
+  alpineEnabled: Boolean
+  installed: [String!]!
+  bundled: [String!]!
+  paused: Boolean!
 }
 
 """A device the link permits (LNK-004)."""
@@ -6844,6 +6870,8 @@ type Mutation {
   createLinkInvite(name: String!): LinkInvite!
   "Removes the device with this key from the link and closes its streams; returns how many it closed (LNK-004). NOT_FOUND when the link does not list the key. Writes an audit entry. Login or browser token only (D-23)."
   revokeLinkDevice(key: String!): Int!
+  "Manage bundled services and Alpine jobs on a paired Android device with remote deployments enabled. Login or browser token only (D-23)."
+  androidApplications(key: String!, action: String!, job: AlpineJobInput): AndroidAppState!
   # The hosted mode: the Anima.ing account is the only way in (hosted-mode.md HMD-037, R-129)
   "An invite and a one-time claim for the device named name, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key. The response is no-store."
   hostedDeviceInvite(cloudKey: String!, name: String!): HostedDeviceInvite!

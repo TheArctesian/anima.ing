@@ -113,8 +113,8 @@ for (const mode of modes) {
     await installDesktopShell(page.context(), EVERY_STATE);
     const traffic = await fixtures(page);
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    const mosaic = page.locator(`tr[data-selection-id="${MOSAIC}"]`);
-    const notes = page.locator(`tr[data-selection-id="${NOTES}"]`);
+    const mosaic = page.locator(`tr.summary[data-selection-id="${MOSAIC}"]`);
+    const notes = page.locator(`tr.summary[data-selection-id="${NOTES}"]`);
     const usage = page.getByRole('button', { name: 'Resource use', exact: true });
     await expect(mosaic).toContainText('mosaic');
     expect(traffic).toEqual({ inventory: 1, usage: 0, inspect: 0 });
@@ -125,7 +125,7 @@ for (const mode of modes) {
     await expect(mosaic).toContainText('1.0 GiB');
     await expect(notes).toContainText('1 of 2 readings');
     await expect(page.getByRole('rowheader', { name: /recorder/ })).toContainText('No current reading');
-    await mosaic.getByRole('button', { name: 'mosaic', exact: true }).click();
+    await mosaic.getByRole('button', { name: 'mosaic on atlas', exact: true }).click();
     const web = page.getByRole('rowheader', { name: /^mosaic-web/ });
     await expect(web).toContainText('0.0.0.0:8080->80/tcp');
     await expect(web).not.toContainText('9000/tcp');
@@ -159,7 +159,7 @@ for (const mode of modes) {
     await expect(usage).toHaveAttribute('aria-pressed', 'false');
     await expect(mosaic).not.toContainText('127.5 %');
     expect(traffic).toEqual({ inventory: 1, usage: 1, inspect: 1 });
-    const inventoryToolbar = page.getByRole('toolbar', { name: /^Find on all machines/ });
+    const inventoryToolbar = page.getByRole('toolbar', { name: /^Find an application/ });
     await inventoryToolbar.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect.poll(() => traffic.inventory).toBe(2);
     await expect(mosaic).toContainText('mosaic');

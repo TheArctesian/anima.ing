@@ -6,20 +6,18 @@
   import ContainerPane from '$lib/containers/ContainerPane.svelte';
   import ContainerActionDialog from '$lib/containers/action/ContainerActionDialog.svelte';
   import InventorySummaryLink from '$lib/containers/summary/InventorySummaryLink.svelte';
-  import FormButton from '$lib/forms/FormButton.svelte';
-  import Segmented from '$lib/forms/segmented/Segmented.svelte';
+  import InventoryToolbar from './toolbar/InventoryToolbar.svelte';
+  import AndroidRows from './remote/AndroidRows.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
   import ApplicationPlacement from './ApplicationPlacement.svelte';
   import ApplicationEvidence from './source/ApplicationEvidence.svelte';
-  import { needingYou, placeGroups, type ApplicationRow, type PlaceGroup, type Show, type View } from './list';
-  import ComposeApply from './compose/ComposeApply.svelte';
+  import { placeGroups, update, type ApplicationRow, type PlaceGroup } from './list';
   import InstallRows from './installs/InstallRows.svelte';
   import AdoptedProject from './adopted/AdoptedProject.svelte';
   import { adoption } from './adopted/adopted';
   import HostingRowActions from './HostingRowActions.svelte';
   import RemoveApplication from './removal/RemoveApplication.svelte';
-  import HostingToolbar from './toolbar/HostingToolbar.svelte';
   import type { HostingStore } from './store.svelte';
   import ResourceUsage from './usage/ResourceUsage.svelte';
 
@@ -45,26 +43,12 @@
 
   const inventory = $derived(routes === undefined ? store.places : fleetInventory(store.places, store.installs, store.view));
   const groups = $derived(placeGroups(inventory, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
-  const all = $derived(placeGroups(inventory, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
-  /** HOST-034: the same list, with each container of each machine as its own row. */
-  const VIEWS = [
-    { value: 'applications' as View, label: 'Applications' },
-    { value: 'containers' as View, label: 'Containers' },
-  ];
-  const options = $derived([
-    { value: 'all' as Show, label: 'All', count: all.length },
-    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(inventory, store.view) },
-    { value: 'not-managed' as Show, label: routes === undefined ? 'Not managed' : 'Unmanaged', count: all.filter((row) => row.managedApplicationId === null).length },
-  ]);
+  const phones = $derived((store.android?.hosts ?? []).filter((host) =>
+    (!store.machine || store.machine === host.machine.id) && store.view === 'applications'
+    && store.show !== 'not-managed' && (store.show === 'all' || host.attention)
+    && (!store.search.trim() || host.filtered(store.search).length)));
   $effect(() => () => { store.stopFollowing(); });
   const count = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
-  /** HOST-021: a row says Up to date only when the hub said so of each of its containers. */
-  function update(row: ApplicationRow): string {
-    if (row.newer === null) return '';
-    if (row.newer > 0) return 'Newer image';
-    if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
-    return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
-  }
 </script>
 
 {#snippet groupHeader(group: PlaceGroup)}
@@ -133,29 +117,9 @@
 {#if store.status === 'failed'}
   {#if routes === undefined || !store.olderHub}<ErrorState message={store.problem} onRetry={() => void readInventory()} />{/if}
 {:else}
-  <HostingToolbar find={store.only !== null ? 'Find a container' : routes === undefined ? 'Find on all machines' :
-    store.view === 'applications' ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
-    machines={store.only === null ? store.places : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
-    readAt={store.readAt} busy={store.status === 'loading' || store.usageReading} onrefresh={() => { void readInventory(); void routes?.load(); }}>
-    {#snippet switcher()}
-      <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
-    {/snippet}
-    {#snippet extra()}
-      {#if canReadUsage}
-        <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
-          busy={store.usageReading && !store.usageVisible} onclick={() => void store.toggleUsage(readInventory)}>Resource use</FormButton>
-      {/if}
-      <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
-    {/snippet}
-    {#snippet action()}
-      {#if store.view === 'applications'}
-        <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
-      {/if}
-    {/snippet}
-  </HostingToolbar>
-  {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
+  <InventoryToolbar {store} {routes} {inventory} {canReadUsage} {readInventory} />
   {#if routes !== undefined && store.view === 'applications'}
-    <FleetApplications {store} {routes} {groups} {groupHeader} {inventoryRow} {update} bind:inventoryTable />
+    <FleetApplications {phones} {store} {routes} {groups} {groupHeader} {inventoryRow} {update} bind:inventoryTable />
   {:else}
     <div style:container-type="inline-size">
       <table bind:this={inventoryTable} tabindex="-1">
@@ -163,6 +127,7 @@
         <thead>
           <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
         </thead>
+        <AndroidRows {store} {phones} />
         {#each groups as group (group.id)}
           <tbody>
             {@render groupHeader(group)}
@@ -185,12 +150,6 @@
 {/if}
 
 <style>
-  .note {
-    margin: var(--space-2) 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
   table {
     inline-size: 100%;
     table-layout: fixed;

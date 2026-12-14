@@ -53,6 +53,7 @@ impl Control {
     pub async fn call<T: DeserializeOwned>(&self, request: Request<'_>) -> Result<T, Error> {
         let limit = match request {
             Request::InvitesMake { .. } => INVITE_LIMIT,
+            Request::AndroidApps { .. } => Duration::from_secs(22),
             _ => CALL_LIMIT,
         };
         let line = tokio::time::timeout(limit, self.exchange(request))

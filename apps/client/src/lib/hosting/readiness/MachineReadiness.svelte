@@ -3,10 +3,11 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Machine } from '../api';
   import type { MachinePageStore } from '../machines/page.svelte';
-  import { composeAdvertisement, refusalCode, savedSetupText } from './observations';
+  import { composeAdvertisement, refusalCode, savedSetupText, versionDetail } from './observations';
 
   const { machine, store }: { machine: Machine; store: MachinePageStore } = $props();
   const docker = $derived(store.applications.places.find((place) => place.id === machine.id));
+  const version = $derived(versionDetail(store.version));
   const tools = $derived(store.tools);
   const targets = $derived(store.targets);
   const devicePath = $derived(`/devices/${encodeURIComponent(machine.id)}` as const);
@@ -18,56 +19,82 @@
     <h3 id="readiness">Hosting readiness</h3>
     <FormButton size="sm" tone="ghost" icon="carbon:renew" busy={store.status === 'loading'} onclick={() => void store.load()}>Refresh readiness</FormButton>
   </header>
-  <dl>
-    <div>
-      <dt>Saved SSH setup</dt>
-      <dd>{savedSetupText(machine.setup)}</dd>
-      {#if store.dockerSetupProblem !== null}
-        <dd class="next"><a href={resolve(`${devicePath}?tab=settings&section=ssh`)}>Open SSH settings</a></dd>
-      {/if}
-    </div>
-    <div>
-      <dt>Docker access</dt>
-      {#if store.dockerSetupProblem !== null}<dd>Not checked</dd>
-      {:else if docker?.status === 'ready'}<dd>Docker readable · {docker.containers.length} containers</dd>
-      {:else if docker?.status === 'failed'}
-        <dd>{docker.problemCode} · {docker.problem}</dd>
-        <dd class="next"><a href={resolve(`${devicePath}?tab=settings&section=test`)}>Open device connection check</a></dd>
-      {:else}<dd>Reading Docker…</dd>{/if}
-    </div>
-    <div>
-      <dt>Compose advertisement</dt>
-      <dd>{composeAdvertisement(targets, machine.id)}</dd>
-      {#if targets !== null && !targets.ok}<dd class="secondary">{refusalCode(targets.error)} · {targets.error.message}</dd>{/if}
-      {#if composeMissing}<dd class="next">Machine owner · Check Hosting and the applications program on this machine.</dd>{/if}
-    </div>
-    <div>
-      <dt>Work controls</dt>
-      {#if machine.work == null}<dd>No work report</dd>
-      {:else}
-        <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
-        {#if !machine.work.onInHub}
-          <dd class="next"><a href={resolve(`${devicePath}?tab=settings#daemon`)}>Review device work settings</a></dd>
+  {#if machine.androidNode}
+    <dl>
+      <div>
+        <dt>Android node</dt>
+        <dd>Start or stop one workload on this device in Settings → Runner capabilities.</dd>
+        <dd class="secondary">Workloads use the paired link on port 47102. Docker and Compose installs require a separate host.</dd>
+      </div>
+      <div>
+        <dt>Alpine Linux jobs</dt>
+        {#if tools === null}<dd>Reading inventory…</dd>
+        {:else if !tools.ok}<dd>Inventory unavailable · {tools.error.message}</dd>
+        {:else if tools.value === null}<dd>No inventory received</dd>
+        {:else}
+          {@const runtime = tools.value.tools.find((tool) => tool.name === 'proot' && tool.usable)}
+          <dd>{runtime ? `PRoot ${runtime.version ?? ''} reported · gzip, line count and sort` : 'PRoot not reported'}</dd>
+          <dd class="secondary">Last inventory <time datetime={tools.value.foundAt}>{tools.value.foundAt}</time></dd>
         {/if}
-        {#if !machine.work.onAtMachine}
-          <dd class="next">Machine owner · Review the local work setting.</dd>
+      </div>
+    </dl>
+  {:else}
+    <dl>
+      <div>
+        <dt>Saved SSH setup</dt>
+        <dd>{savedSetupText(machine.setup)}</dd>
+        {#if store.dockerSetupProblem !== null}
+          <dd class="next"><a href={resolve(`${devicePath}?tab=settings&section=ssh`)}>Open SSH settings</a></dd>
         {/if}
-        {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
-      {/if}
-    </div>
-    <div>
-      <dt>Daemon tool probe</dt>
-      {#if tools === null}<dd>Reading probe…</dd>
-      {:else if !tools.ok}<dd>{refusalCode(tools.error)} · {tools.error.message}</dd>
-      {:else if tools.value === null}<dd>No tool report</dd>
-      {:else}
-        {#each tools.value.tools as tool (tool.name)}
-          <dd>{tool.name} · {tool.usable ? (tool.version ?? 'Usable') : (tool.reason ?? 'Unusable')}</dd>
-        {:else}<dd>Neither Docker nor Podman reported</dd>{/each}
-        <dd class="secondary"><time datetime={tools.value.foundAt}>{tools.value.foundAt}</time></dd>
-      {/if}
-    </div>
-  </dl>
+      </div>
+      <div>
+        <dt>Docker access</dt>
+        {#if store.dockerSetupProblem !== null}<dd>Not checked</dd>
+        {:else if docker?.status === 'ready'}<dd>Docker readable · {docker.containers.length} containers</dd>
+        {:else if docker?.status === 'failed'}
+          <dd>{docker.problemCode} · {docker.problem}</dd>
+          <dd class="next"><a href={resolve(`${devicePath}?tab=settings&section=test`)}>Open device connection check</a></dd>
+        {:else}<dd>Reading Docker…</dd>{/if}
+      </div>
+      <div>
+        <dt>Compose advertisement</dt>
+        <dd>{composeAdvertisement(targets, machine.id)}</dd>
+        {#if targets !== null && !targets.ok}<dd class="secondary">{refusalCode(targets.error)} · {targets.error.message}</dd>{/if}
+        {#if composeMissing}<dd class="next">Machine owner · Check Hosting and the applications program on this machine.</dd>{/if}
+      </div>
+      <div>
+        <dt>Work controls</dt>
+        {#if machine.work == null}<dd>No work report</dd>
+        {:else}
+          <dd>Device {machine.work.onAtMachine ? 'on' : 'off'} · Hub {machine.work.onInHub ? 'on' : 'off'}</dd>
+          {#if !machine.work.onInHub}
+            <dd class="next"><a href={resolve(`${devicePath}?tab=settings#daemon`)}>Review device work settings</a></dd>
+          {/if}
+          {#if !machine.work.onAtMachine}
+            <dd class="next">Machine owner · Review the local work setting.</dd>
+          {/if}
+          {#if machine.work.heldOffUntil != null}<dd class="secondary">Hold until <time datetime={machine.work.heldOffUntil}>{machine.work.heldOffUntil}</time></dd>{/if}
+        {/if}
+      </div>
+      <div>
+        <dt>Daemon tool probe</dt>
+        {#if tools === null}<dd>Reading probe…</dd>
+        {:else if !tools.ok}<dd>{refusalCode(tools.error)} · {tools.error.message}</dd>
+        {:else if tools.value === null}<dd>No tool report</dd>
+        {:else}
+          {#each tools.value.tools as tool (tool.name)}
+            <dd>{tool.name} · {tool.usable ? (tool.version ?? 'Usable') : (tool.reason ?? 'Unusable')}</dd>
+          {:else}<dd>Neither Docker nor Podman reported</dd>{/each}
+          <dd class="secondary"><time datetime={tools.value.foundAt}>{tools.value.foundAt}</time></dd>
+        {/if}
+      </div>
+      <div>
+        <dt>Daemon version at last check</dt>
+        <dd>{version.text}</dd>
+        {#if version.code}<dd class="secondary"><code>{version.code}</code></dd>{/if}
+      </div>
+    </dl>
+  {/if}
 </section>
 
 <style>
@@ -92,6 +119,7 @@
   dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
   dt { margin-block-end: var(--space-1); font-weight: var(--weight-medium); }
   dd { overflow-wrap: anywhere; }
+  .secondary code { font-size: var(--text-xs); }
   .next { margin-block-start: var(--space-2); }
   .next a { color: var(--accent); }
   .secondary { color: var(--text-secondary); font-size: var(--text-sm); }

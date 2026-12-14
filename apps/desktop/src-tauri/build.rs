@@ -79,6 +79,7 @@ const APP_COMMANDS: &[&str] = &[
     "command_line_sign_out",
     "system_browser_open",
     "runner_capabilities_read",
+    "android_workload",
     "haptic_play",
     "phone_name_read",
     "mobile_preview_open",

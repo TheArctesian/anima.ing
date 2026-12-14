@@ -57,8 +57,11 @@
     ...(platform.deviceLink && isMobile(navigator) ? { enableMetrics: (host: string) => enableMobileMetrics(hub, host) } : {}),
   };
   const tablet = deviceName === 'iPad' || (android && Math.min(screen.width, screen.height) >= 600);
-  /** An iPad names its system; an iPhone or Android device stays at Other (M3-9 of mobile-plan.md). */
-  const mobileDevice = { name: deviceName, kind: tablet ? 'tablet' : 'phone', ...(deviceName === 'iPad' ? { os: 'IPADOS' as const } : {}) };
+  const mobileDevice = {
+    name: deviceName,
+    kind: tablet ? 'tablet' : 'phone',
+    os: android ? 'ANDROID' : deviceName === 'iPad' ? 'IPADOS' : 'OTHER',
+  } as const;
   let panel = $state<'choose' | 'invite' | null>(null);
   let busy = $state(false);
   let result = $state<DeviceEnrolment | null>(null);

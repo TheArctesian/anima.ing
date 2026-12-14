@@ -42,6 +42,7 @@ const responses: Readonly<Record<string, object>> = {
   } })), pageInfo: { hasNextPage: false, endCursor: null } } }),
   HostingApplyTargets: data({ applicationApplyTargets: [target, peer] }),
   HostingApplies: data({ applicationApplies: [] }),
+  HostingDaemonVersion: data({ device: null }),
   HostingMachineTools: data({ capabilities: [] }),
   DeviceMetrics: data({ device: null }),
   HostingModelCopies: data({ modelCopies: [copyOn(target, 'target-copy'), copyOn(peer, 'peer-copy')] }),

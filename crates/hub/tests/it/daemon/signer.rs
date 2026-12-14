@@ -7,83 +7,24 @@ use std::{
 };
 
 use anima_hub::clock::Clock;
+pub use anima_hub::fleet::metrics::worker_fixture::{Signer, offer};
 use axum::{
     Router,
     body::Body,
     http::{HeaderValue, Request, header},
 };
-use chrono::{DateTime, SubsecRound as _, Utc};
+use chrono::{DateTime, Utc};
 use daemon_core::{
     artifact,
-    device_key::{FileKey, HEADER, Header, NONCE_BYTES, Proof, Request as Signed, Subject},
-    wire::{KeyAlgorithm, KeyKind, KeyOffer},
+    device_key::{FileKey, HEADER, Subject},
 };
 use http_body_util::BodyExt as _;
-use uuid::Uuid;
-
 /// The receipt header of the upload of a checkpoint (`contracts/managed-code.md`).
 const CHECKPOINT_RECEIPT: &str = "anima-workspace-checkpoint";
 
 /// A request the harness leaves unsigned: a test of a thief with the token alone.
 #[derive(Clone, Copy)]
 pub struct Unsigned;
-
-/// The key of one enrolled daemon, with what its signatures name.
-#[derive(Clone)]
-pub struct Signer {
-    pub key: Arc<FileKey>,
-    pub device: Uuid,
-    pub hub: Uuid,
-}
-
-impl Signer {
-    /// The `Anima-Signature` of a `POST` to `path` covering `subject` at `time`.
-    pub fn header(&self, path: &str, subject: Subject<'_>, time: DateTime<Utc>) -> String {
-        self.header_for(("POST", path), subject, time)
-    }
-
-    /// As [`Self::header`], for a request of `method`.
-    pub fn header_for(
-        &self,
-        (method, path): (&str, &str),
-        subject: Subject<'_>,
-        time: DateTime<Utc>,
-    ) -> String {
-        let time = time.trunc_subsecs(0);
-        let mut nonce = [0; NONCE_BYTES];
-        getrandom::fill(&mut nonce).unwrap();
-        let nonce_text = Header::nonce_text(nonce);
-        let text = Signed {
-            hub: self.hub,
-            method,
-            path,
-            device: self.device,
-            time,
-            nonce: &nonce_text,
-            subject,
-        }
-        .text();
-        let signature = self.key.sign(&text).unwrap();
-        Header::new(self.key.public().id(), time, nonce, signature).render()
-    }
-}
-
-/// A new key and its offer, with the proof of `proof`.
-pub fn offer(proof: &Proof<'_>) -> (Arc<FileKey>, KeyOffer) {
-    let key = FileKey::generate().unwrap();
-    let offer = offer_of(&key, proof);
-    (Arc::new(key), offer)
-}
-
-/// The offer of `key`, with the proof of `proof`.
-pub fn offer_of(key: &FileKey, proof: &Proof<'_>) -> KeyOffer {
-    KeyOffer {
-        algorithm: KeyAlgorithm::Es256,
-        public: key.public(),
-        kind: KeyKind::File,
-        proof: key.sign(&proof.text()).unwrap(),
-    }
-}
 
 /// The signer of each bearer token the harness gave out.
 #[derive(Clone, Default)]

@@ -109,7 +109,7 @@ fn from_devices(error: devices::Error) -> Error {
 }
 
 /// The worst of each device's checks, with pause, groups and maintenance applied (CHK-004,
-/// CHK-006); three queries however many devices (API-005).
+/// CHK-006); batched across devices (API-005).
 ///
 /// # Errors
 /// `Database`, `Devices` or `Maintenance` when a read fails.
@@ -123,7 +123,7 @@ pub async fn statuses(
     let active = maintenance::active_targets(db, now)
         .await
         .map_err(Error::Maintenance)?;
-    Ok(status::by_device(devices, &checks, &known, &active))
+    status::with_reporters(db, (devices, &known), &checks, &active).await
 }
 
 /// CHK-004.
@@ -140,7 +140,7 @@ pub async fn device_status(
     let active = maintenance::active_targets(db, now)
         .await
         .map_err(Error::Maintenance)?;
-    let mut shown = status::by_device(&[device], &checks, &[known], &active);
+    let mut shown = status::with_reporters(db, (&[device], &[known]), &checks, &active).await?;
     Ok(shown.remove(&device).unwrap_or(Status::Unknown))
 }
 

@@ -662,6 +662,19 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
             <div class="kv"><span>Font</span><span class="v"><span>IBM Plex Sans</span><svg class="i sm"><use href="#i-right"/></svg></span></div>
           </div>
           <div class="set" hidden><span class="cap">Runner capabilities</span>
+            <div data-workloads>
+              <strong>Server workloads</strong>
+              <p class="fine">Alpine jobs can run alongside Valkey and Caddy. Only the paired hub can reach them on port 47102. Stop in the Android notification ends all workloads.</p>
+              <p role="status">Stopped</p>
+              <p class="fine">SQLite store · 256 keys · 64 KiB per value. Stopping retains data.</p>
+              <button class="btn" data-service="SQLite store">Start SQLite store</button>
+              <p class="fine">SHA-256 checksums · 64 KiB per request.</p>
+              <button class="btn" data-service="SHA-256 checksums">Start SHA-256 checksums</button>
+              <p class="fine">Remote deployments · Allow the paired hub to manage bundled applications and run Alpine pipelines and read their results.</p>
+              <button class="btn" data-service="Remote deployments">Start Remote deployments</button>
+              <p class="fine">Alpine Linux jobs · gzip, line count and sort · 64 KiB per request on PRoot builds.</p>
+              <button class="btn" data-service="Alpine Linux jobs">Start Alpine Linux jobs</button>
+            </div>
             <p class="fine">Memory, storage, power, and thermal state.</p>
             <div class="kv"><span>Last checked <time datetime="2026-11-20T10:21:00Z">2:21 AM</time></span><button class="btn">Refresh</button></div>
           </div>
@@ -675,7 +688,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
           </div>
         </div>
       </div></div></div>
-        <figcaption><b>7 · Settings</b><span class="tag">dark, iOS</span><p>Search and collapsible category groups select one panel at a time. Account is selected. Runner capabilities and Leave each have their own menu entry.</p></figcaption></figure>
+        <figcaption><b>7 · Settings</b><span class="tag">dark, Android</span><p>Search and collapsible category groups select one panel at a time. Account is selected. Runner capabilities and Leave each have their own menu entry.</p></figcaption></figure>
     </div>
   </section>
 
@@ -895,6 +908,22 @@ Failed with result 'exit-code'.
 
 <script>
 const settingsFrame = document.querySelector('[data-tabs="settings"]');
+const workloads = settingsFrame.querySelector('[data-workloads]');
+const activeServices = new Set();
+const compatible = new Set(['Alpine Linux jobs', 'Remote deployments']);
+workloads.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+  const name = button.dataset.service;
+  if (!activeServices.has(name)) activeServices.add(name);
+  else if (name === 'Remote deployments') activeServices.clear();
+  else activeServices.delete(name);
+  workloads.querySelector('[role=status]').textContent = activeServices.size ? [...activeServices].join(' · ') + ' · running · 0 completed' : 'Stopped';
+  workloads.querySelectorAll('button').forEach(other => {
+    const service = other.dataset.service;
+    const active = activeServices.has(service);
+    other.disabled = !active && activeServices.size > 0 && !(compatible.has(name) && compatible.has(service));
+    other.textContent = !active ? 'Start ' + service : service === 'Remote deployments' ? 'Stop all workloads and remote deployments' : activeServices.size > 1 ? 'Stop Alpine jobs' : 'Stop';
+  });
+}));
 settingsFrame.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
   settingsFrame.querySelectorAll('.set').forEach(panel => panel.hidden = panel.querySelector('.cap').textContent !== button.dataset.choice);
 }));

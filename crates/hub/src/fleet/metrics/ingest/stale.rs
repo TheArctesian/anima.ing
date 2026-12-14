@@ -3,7 +3,7 @@
 //! Stale writes no heartbeat and changes no check, so a stale daemon is never a Down check.
 //! Only [`spawn_stale_watch`] reads the clock (CQ-021).
 
-use std::{collections::HashSet, sync::Arc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::PgPool;
@@ -111,17 +111,4 @@ fn went_stale(device: DeviceId, name: &str) -> NewEvent {
         message: format!("The daemon on {name} sent no metrics for 30 seconds; they are stale."),
         actor: ActorKind::Hub,
     }
-}
-
-/// Of `devices`, those with no fresh daemon: revoked, not yet pushed, or marked stale (MET-018,
-/// R-092 D-7).
-///
-/// # Errors
-/// The database error when the query fails.
-pub(in crate::fleet::metrics) async fn without_fresh_daemon(
-    db: &PgPool,
-    devices: &[DeviceId],
-) -> Result<HashSet<DeviceId>, sqlx::Error> {
-    let stale = store::without_fresh_daemon(db, devices).await?;
-    Ok(stale.into_iter().collect())
 }

@@ -64,7 +64,7 @@
               </span>
               {#if reason !== null}<span class="why">{reason.text}</span>{/if}
               {#if (device.metricsSource !== 'NONE' && device.metricsSource != null) || device.batteries?.length}
-                <Meters phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />
+                <Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} phone readings={device.readings ?? null} source={device.metricsSource} battery={batteryBar(device.batteries, charges?.of(device.id))} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />
               {/if}
             </div>
           </a>

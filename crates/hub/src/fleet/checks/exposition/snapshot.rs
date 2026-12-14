@@ -65,7 +65,9 @@ pub(super) async fn take(db: &PgPool, now: DateTime<Utc>) -> Result<Snapshot, Er
         response_times,
         uptimes,
     };
-    Ok(assemble(&reads))
+    let shown =
+        status::with_reporters(db, (&ids, &reads.devices), &reads.standings, &reads.active).await?;
+    Ok(assemble(&reads, &shown))
 }
 
 fn labels(device: &Device) -> DeviceLabels {
@@ -77,9 +79,7 @@ fn labels(device: &Device) -> DeviceLabels {
 }
 
 /// Devices in name order, checks by device in that order, then by name.
-fn assemble(reads: &Reads) -> Snapshot {
-    let ids: Vec<DeviceId> = reads.devices.iter().map(|device| device.id).collect();
-    let shown = status::by_device(&ids, &reads.standings, &reads.devices, &reads.active);
+fn assemble(reads: &Reads, shown: &HashMap<DeviceId, Status>) -> Snapshot {
     let mut by_device: HashMap<DeviceId, Vec<status::Standing>> = HashMap::new();
     for standing in &reads.standings {
         by_device

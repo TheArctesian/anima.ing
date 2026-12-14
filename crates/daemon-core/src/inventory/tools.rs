@@ -18,10 +18,12 @@ pub enum ToolName {
     Nix,
     Claude,
     Codex,
+    /// Bundled by Android only. Never probed on the desktop.
+    Proot,
 }
 
 impl ToolName {
-    pub const ALL: [Self; 13] = [
+    pub const PROBED: [Self; 13] = [
         Self::Git,
         Self::Rustc,
         Self::Cargo,
@@ -54,12 +56,16 @@ impl ToolName {
             Self::Nix => "nix",
             Self::Claude => "claude",
             Self::Codex => "codex",
+            Self::Proot => "proot",
         }
     }
 
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|tool| tool.as_str() == text)
+        Self::PROBED
+            .into_iter()
+            .chain([Self::Proot])
+            .find(|tool| tool.as_str() == text)
     }
 }
 

@@ -196,6 +196,8 @@ async fn blocking<T: Send + 'static>(
 
 #[tauri::command]
 pub async fn link_join<R: Runtime>(app: AppHandle<R>, invite: String) -> Result<Joined, LinkError> {
+    #[cfg(target_os = "android")]
+    crate::mobile::runner::stop(&app).await;
     let invite = zeroize::Zeroizing::new(invite);
     let name = crate::mobile::phone_name::read(&app)
         .await
@@ -258,6 +260,8 @@ pub async fn hub_listener_check(
 
 #[tauri::command]
 pub async fn link_leave<R: Runtime>(app: AppHandle<R>) -> Result<(), LinkError> {
+    #[cfg(target_os = "android")]
+    crate::mobile::runner::stop(&app).await;
     blocking(move || {
         let link = app.try_state::<PhoneLink>().ok_or(LinkError::NoHome)?;
         link.leave()

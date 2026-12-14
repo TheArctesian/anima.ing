@@ -8,7 +8,7 @@ import type { CopyCalls } from '$lib/model-copies/api';
 import { CopiesStore } from '$lib/model-copies/store.svelte';
 import type { HostingCalls, Machine } from '../api';
 import type { ApplyTarget } from '../compose/api';
-import type { ToolProbe } from '../readiness/api';
+import type { ToolProbe, VersionReport } from '../readiness/api';
 import { setupProblem } from '../readiness/observations';
 import { VolumeStore } from '../storage/store.svelte';
 import { HostingStore, type ReadStatus } from '../store.svelte';
@@ -17,11 +17,13 @@ import type { TimeWindow } from '$lib/charts/scales';
 
 /** What the page of one machine asks of the hub: the calls of the sections of Hosting, and the metrics of the device page. */
 export interface MachinePageCalls {
+  readonly android?: import('../remote/inventory.svelte').AndroidInventory;
   readonly hosting: HostingCalls;
   readonly metrics: { series(deviceId: string, range: MetricRange): Promise<HubResult<DeviceMetricsView | null>> };
   readonly copies: CopyCalls;
   readonly routes: RouteCalls;
   readonly catalogue: CatalogueCalls;
+  readonly version?: (id: string) => Promise<HubResult<VersionReport>>;
   readonly tools?: (id: string) => Promise<HubResult<ToolProbe | null>>;
 }
 
@@ -39,6 +41,7 @@ export class MachinePageStore {
   /** When the machine last loaded, in milliseconds since the epoch. */
   readAt = $state<number | null>(null);
   targets = $state.raw<HubResult<readonly ApplyTarget[]> | null>(null);
+  version = $state.raw<HubResult<VersionReport> | null>(null);
   tools = $state.raw<HubResult<ToolProbe | null> | null>(null);
   dockerSetupProblem = $derived(setupProblem(this.machine?.setup));
   metricsStatus = $state<ReadStatus>('idle');
@@ -65,7 +68,7 @@ export class MachinePageStore {
     private readonly clock: () => number = Date.now,
   ) {
     const only = () => Promise.resolve({ ok: true as const, value: this.machine === null ? [] : [this.machine] });
-    this.applications = new HostingStore(calls.hosting);
+    this.applications = new HostingStore(calls.hosting, calls.android);
     this.volumes = new VolumeStore({ ...calls.hosting, machines: only });
     this.models = new CopiesStore({ ...calls.copies, list: () => ofMachine(calls.copies.list(), (copy) => copy.place.id === id) });
     this.routes = new RoutesStore(
@@ -87,6 +90,7 @@ export class MachinePageStore {
     this.status = 'loading';
     this.targets = null;
     this.tools = null;
+    this.version = null;
     const result = await this.calls.hosting.machines(true);
     if (generation !== this.#generation) return;
     const machine = result.ok ? (result.value.find((each) => each.id === this.id) ?? null) : null;
@@ -100,13 +104,17 @@ export class MachinePageStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();
-    await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation),
+    if (machine.androidNode) {
+      await Promise.all([this.readMetrics(this.metricsRange), this.#readTools(generation), this.calls.android?.load([machine])]);
+      return;
+    }
+    await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation), this.#readVersion(generation),
       this.models.load(), this.routes.load(), this.readDocker()]);
   }
 
   async readDocker(): Promise<void> {
     const machine = this.machine;
-    if (machine === null || setupProblem(machine.setup) !== null) return;
+    if (machine === null || machine.androidNode || setupProblem(machine.setup) !== null) return;
     // Both panels consume one observation from this refresh of the exact machine.
     const observed = this.calls.hosting.containers(machine.id, this.applications.usageVisible);
     await Promise.all([this.applications.load(() => observed), this.volumes.load(() => observed)]);
@@ -115,6 +123,12 @@ export class MachinePageStore {
   async #readTargets(generation: number): Promise<void> {
     const result = await this.calls.hosting.apply.targets();
     if (generation === this.#generation) this.targets = result;
+  }
+
+  async #readVersion(generation: number): Promise<void> {
+    if (this.calls.version === undefined) return;
+    const result = await this.calls.version(this.id);
+    if (generation === this.#generation) this.version = result;
   }
 
   async #readTools(generation: number): Promise<void> {
@@ -135,7 +149,7 @@ export class MachinePageStore {
       this.metricsStatus = 'failed';
       return;
     }
-    const { primary, additional } = result.value === null ? { primary: [], additional: [] } : metricTiles(result.value);
+    const { primary, additional } = result.value === null ? { primary: [], additional: [] } : metricTiles(result.value, this.machine?.androidNode);
     this.tiles = primary;
     this.additional = additional;
     this.span = metricSpan([...primary, ...additional], range, this.clock());

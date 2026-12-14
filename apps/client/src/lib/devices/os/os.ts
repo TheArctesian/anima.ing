@@ -8,6 +8,7 @@ const SYSTEMS: Record<OperatingSystem, { readonly icon: IconName; readonly label
   MACOS: { icon: 'simple-icons:apple', label: 'macOS' },
   WINDOWS: { icon: 'simple-icons:windows', label: 'Windows' },
   IPADOS: { icon: 'simple-icons:apple', label: 'iPadOS' },
+  ANDROID: { icon: 'carbon:mobile', label: 'Android' },
   OTHER: { icon: 'carbon:screen', label: 'Other OS' },
 };
 
@@ -26,6 +27,7 @@ export function osLabel(os: OperatingSystem, distribution?: string | null): stri
 
 /** Enrolled phones and tablets can report OTHER. A reported Linux ID always wins over a display name. */
 export function deviceMark(os: OperatingSystem, distribution?: string | null, device?: { kind: string; name: string }): { icon: IconName; label: string } {
+  if (os === 'ANDROID' && device?.kind === 'tablet') return { icon: 'carbon:tablet', label: 'Android' };
   if (os === 'OTHER' && device?.kind === 'phone') return { icon: 'carbon:mobile', label: 'Phone' };
   if (os === 'IPADOS' || (os === 'OTHER' && device?.kind === 'tablet')) {
     return { icon: 'carbon:tablet', label: os === 'IPADOS' ? 'iPadOS' : 'Tablet' };

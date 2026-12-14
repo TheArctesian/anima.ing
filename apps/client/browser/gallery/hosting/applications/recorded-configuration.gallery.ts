@@ -88,7 +88,7 @@ for (const mode of MODES) {
     await installDesktopShell(page.context(), EVERY_STATE);
     const { reads, mutations } = await seed(page);
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    const managed = page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: 'mosaic', exact: true });
+    const managed = page.locator(`tr.summary[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: `mosaic on ${inventory.readable.name}`, exact: true });
     await managed.click();
     const panel = page.getByRole('region', { name: 'Recorded configuration' });
     await expect(panel.getByRole('button', { name: 'Read configuration', exact: true })).toBeVisible();

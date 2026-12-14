@@ -114,7 +114,7 @@
             <td class="c-beats">{#if deviceBeats !== undefined}<HeartbeatBar beats={deviceBeats} />{/if}</td>
             <td class="c-detail">
               {#if hasLiveUsage(device.status)}
-                <Meters readings={device.readings ?? null} source={device.metricsSource} compact {slots}
+                <Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} readings={device.readings ?? null} source={device.metricsSource} compact {slots}
                   battery={batteryBar(device.batteries, charges?.of(device.id))}
                   container={isHubDevice(device)}
                   memoryBytes={memory?.of(device.id) ?? null}

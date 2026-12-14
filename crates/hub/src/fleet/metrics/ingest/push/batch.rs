@@ -193,7 +193,12 @@ async fn write_machine(
     let mut changed = false;
     if let Some(inventory) = push.inventory {
         metrics_store::write_inventory(&mut *tx, push.device, inventory, now).await?;
-        changed = configure_access(tx, push.device, inventory).await?;
+        if inventory.os == daemon_core::inventory::Os::Android {
+            devices::record_detected_os(&mut *tx, push.device, devices::OperatingSystem::Android)
+                .await?;
+        } else {
+            changed = configure_access(tx, push.device, inventory).await?;
+        }
     }
     if let Some(distribution) = push.distribution {
         devices::record_distribution(
