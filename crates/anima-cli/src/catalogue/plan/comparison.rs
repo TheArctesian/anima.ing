@@ -38,13 +38,13 @@ pub(crate) struct Comparison {
     recipe_read_at: String,
     default_install: CataloguePlanRecipeCatalogueEntryInstall,
     requirements: Option<Requirements>,
-    machines: Vec<Machine>,
+    machines: Vec<Target>,
     scope: &'static str,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Machine {
+struct Target {
     machine_id: String,
     record: Observation<Record>,
     compose_advertisement: Observation<bool>,
@@ -95,7 +95,7 @@ async fn observe(
     machine_id: String,
     requirements: Option<&Requirements>,
     compose_advertisement: Observation<bool>,
-) -> Machine {
+) -> Target {
     let (record, ports) = match read_device(hub, &machine_id).await {
         Ok((device, ssh)) => {
             let status = enum_name(&device.status);
@@ -125,7 +125,7 @@ async fn observe(
         Observation::Observed { value, .. } if value.complete => "Can run",
         _ => "Not read",
     };
-    Machine {
+    Target {
         machine_id,
         record,
         compose_advertisement,
