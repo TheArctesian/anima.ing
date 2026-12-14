@@ -98,12 +98,30 @@ async function scriptAdoptedAction(page: Page, adopted: AdoptedFixture): Promise
   return { reads, queues };
 }
 
+async function checkAttentionLayout(concerns: Locator, mode: Mode): Promise<void> {
+  await concerns.page().evaluate(() => document.fonts.ready);
+  mkdirSync(FOLDER, { recursive: true });
+  await concerns.evaluate((list) => { list.scrollIntoView({ block: 'center' }); });
+  await concerns.screenshot({ path: `${FOLDER}${mode.folder}-attention.png` });
+  const partial = concerns.getByText('Partly running', { exact: true });
+  await expect(partial.first()).toBeVisible();
+  const lineCounts = await partial.evaluateAll((labels) => labels.map((label) => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return range.getClientRects().length;
+  }));
+  expect(Math.max(...lineCounts)).toBe(1);
+}
+
 const cases: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
-for (const mode of cases) {
+for (const mode of [
+  ...cases,
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'narrow-dark' },
+] satisfies readonly Mode[]) {
   test(`H78 Applications inventory at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
@@ -120,6 +138,7 @@ for (const mode of cases) {
     await expect(page.getByRole('table').getByText(refusal, { exact: true })).toBeVisible();
     await page.locator('summary').filter({ hasText: /issues? needs? your attention/ }).click();
     const concerns = page.getByRole('list', { name: 'What needs you' });
+    await checkAttentionLayout(concerns, mode);
     const show = (label: string) => concerns.getByRole('listitem').filter({ hasText: label }).getByRole('button', { name: 'Show' });
     const row = (id: string) => page.locator(`tr.summary[data-selection-id="${id}"]`);
     const standalone = inventory.containers.find((member) => member.name === 'mosaic');
@@ -154,7 +173,6 @@ for (const mode of cases) {
     expect(fits).toBe(true);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => window.scrollTo(0, 0));
-    mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}.png` });
     if (mode.width === 390) {
       await managed.evaluate((row) => { row.scrollIntoView({ block: 'center' }); });
