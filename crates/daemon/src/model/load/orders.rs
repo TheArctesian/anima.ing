@@ -91,8 +91,15 @@ impl Loads {
     /// `server_start`: the server starts again with no copy, so its copies free their reservations, and a pinned one
     /// waits for its return; a mark of an earlier run stays.
     pub fn server_started(&mut self, server: Uuid, now: u64) {
+        self.release_copies(server, now, true);
+    }
+
+    fn release_copies(&mut self, server: Uuid, now: u64, displaced: bool) {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        self.cuda.remove(&server);
+        {
+            self.cuda.remove(&server);
+            self.pool.releases.remove(&server);
+        }
         let lost: Vec<Uuid> = self
             .copies
             .values()
@@ -100,26 +107,14 @@ impl Loads {
             .map(|copy| copy.held.copy)
             .collect();
         for copy in lost {
-            self.drop_copy(copy, true, now);
+            self.drop_copy(copy, displaced, now);
         }
     }
 
     /// `server_stop`: the copies of the server free their reservations, and the marks of the copies of the server
     /// end.
     pub fn server_stopped(&mut self, server: Uuid) {
-        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        {
-            self.cuda.remove(&server);
-            if let Some(worker) = &self.resident
-                && self
-                    .copies
-                    .get(&worker.copy)
-                    .is_some_and(|node| node.server == server)
-            {
-                self.drop_copy(worker.copy, false, super::now());
-            }
-        }
-        self.copies.retain(|_, copy| copy.server != server);
+        self.release_copies(server, super::now(), false);
         let marked: Vec<Uuid> = self
             .kept
             .iter()

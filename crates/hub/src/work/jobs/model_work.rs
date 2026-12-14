@@ -19,6 +19,14 @@ pub struct ModelBudget {
     pub disk_bytes: u64,
 }
 
+pub type PoolPolicy = for<'a> fn(
+    &'a sqlx::PgPool,
+    [DeviceId; 2],
+    DateTime<Utc>,
+) -> std::pin::Pin<
+    Box<dyn Future<Output = Result<Option<u8>, Error>> + Send + 'a>,
+>;
+
 pub type ModelPolicy = for<'a> fn(
     &'a mut PgConnection,
     (DeviceId, bool),

@@ -4,7 +4,7 @@ use super::{
     Response, Route, Router, State, StatusCode, Stop, Turn, Utc, asked, busy, client_of, post,
     unmounted, within,
 };
-use crate::fleet::{compute::policy, devices};
+use crate::work::jobs::PoolPolicy;
 use daemon_core::model_work::memory::pool::{Lease, Offer, RELEASE, TTL};
 use std::{
     collections::HashMap,
@@ -27,8 +27,9 @@ async fn exchange(
     axum::Extension(book): axum::Extension<Book>,
     request: Request,
 ) -> Response {
+    let policy = request.extensions().get::<PoolPolicy>().copied();
     within(state.deadlines.answer, async move {
-        served!(state, request, Route::WorkClaim, paired, book)
+        served!(state, request, Route::WorkClaim, paired, book, policy)
     })
     .await
 }
@@ -36,7 +37,7 @@ async fn exchange(
 async fn paired(
     state: &DaemonState,
     request: (&HeaderMap, Body),
-    (address, _, book): (Turn<IpAddr>, ClientAddr, Book),
+    (address, _, book, policy): (Turn<IpAddr>, ClientAddr, Book, Option<PoolPolicy>),
     now: DateTime<Utc>,
 ) -> Result<Response, Stop> {
     let a = asked::<Offer>(state, request, address, (PATH, 8192, now)).await?;
@@ -49,7 +50,10 @@ async fn paired(
     }
     let _permit = state.turns.request().await.ok_or(Stop::Busy)?;
     let ids = [a.device, DeviceId::from(a.body.peer)];
-    let Some(share) = authorized(state, ids, now).await? else {
+    let Some(policy) = policy else {
+        return Ok(empty);
+    };
+    let Some(share) = policy(&state.db, ids, now).await.map_err(|_| Stop::Busy)? else {
         book.0.lock().map_err(|_| Stop::Busy)?.remove(&a.device);
         return Ok(empty);
     };
@@ -59,36 +63,6 @@ async fn paired(
             axum::Json(Lease { certificate, share }).into_response()
         }),
     )
-}
-
-async fn authorized(
-    state: &DaemonState,
-    ids: [DeviceId; 2],
-    now: DateTime<Utc>,
-) -> Result<Option<u8>, Stop> {
-    if ids[0] == ids[1] {
-        return Ok(None);
-    }
-    let a = devices::get(&state.db, ids[0])
-        .await
-        .map_err(|_| Stop::Busy)?;
-    let b = devices::get(&state.db, ids[1])
-        .await
-        .map_err(|_| Stop::Busy)?;
-    if a.site != b.site || a.maintenance || b.maintenance {
-        return Ok(None);
-    }
-    let policies = policy::statuses(&state.db, &ids, now)
-        .await
-        .map_err(|_| Stop::Busy)?;
-    if policies.len() != 2
-        || policies
-            .iter()
-            .any(|s| s.verdict.is_err() || s.policy.memory_share == 0)
-    {
-        return Ok(None);
-    }
-    Ok(policies.first().map(|s| s.policy.memory_share))
 }
 
 fn pair(

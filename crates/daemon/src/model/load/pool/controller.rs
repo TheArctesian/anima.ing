@@ -15,7 +15,7 @@ use tokio::time::timeout;
 use uuid::Uuid;
 
 #[derive(Default)]
-pub(in crate::model::load) struct Manager {
+pub(in crate::model::load) struct Placements {
     pub(in crate::model::load) releases: BTreeSet<Uuid>,
     pub(in crate::model::load) peer: Option<Peer>,
     current: Option<Placement>,
@@ -35,7 +35,7 @@ struct Choice {
     split: Plan,
 }
 
-impl Manager {
+impl Placements {
     pub(in crate::model::load) fn preset(&self, text: String) -> String {
         let Some(p) = &self.current else {
             return text;
@@ -303,3 +303,6 @@ impl Loads {
         }
     }
 }
+
+#[cfg(test)]
+mod lifecycle;

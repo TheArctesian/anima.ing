@@ -91,6 +91,39 @@ pub async fn statuses(
         .collect())
 }
 
+/// The reciprocal pool gate. Read both switches, hardware and policies on each renewal.
+pub fn pool_share(
+    db: &PgPool,
+    ids: [DeviceId; 2],
+    now: DateTime<Utc>,
+) -> std::pin::Pin<Box<dyn Future<Output = Result<Option<u8>, jobs::Error>> + Send + '_>> {
+    Box::pin(async move {
+        if ids[0] == ids[1] {
+            return Ok(None);
+        }
+        let a = devices::get(db, ids[0])
+            .await
+            .map_err(|_| jobs::Error::ModelPolicy)?;
+        let b = devices::get(db, ids[1])
+            .await
+            .map_err(|_| jobs::Error::ModelPolicy)?;
+        if a.site != b.site || a.maintenance || b.maintenance {
+            return Ok(None);
+        }
+        let policies = statuses(db, &ids, now)
+            .await
+            .map_err(|_| jobs::Error::ModelPolicy)?;
+        if policies.len() != 2
+            || policies
+                .iter()
+                .any(|p| p.verdict.is_err() || p.policy.memory_share == 0)
+        {
+            return Ok(None);
+        }
+        Ok(policies.first().map(|p| p.policy.memory_share))
+    })
+}
+
 /// The policy gate passed to the work route by the hub router.
 pub fn model_budget(
     conn: &mut PgConnection,

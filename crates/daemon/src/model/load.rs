@@ -60,7 +60,7 @@ pub struct Loads {
     lending: std::sync::Arc<AtomicBool>,
     policy_share: u8,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-    pool: pool::Manager,
+    pool: pool::Placements,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     cuda: BTreeMap<Uuid, PathBuf>,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -299,7 +299,7 @@ impl Loads {
             lending: std::sync::Arc::new(AtomicBool::new(false)),
             policy_share: 100,
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-            pool: pool::Manager::default(),
+            pool: pool::Placements::default(),
             folders,
             publication: None,
         }

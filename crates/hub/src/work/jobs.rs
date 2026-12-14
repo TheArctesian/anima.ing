@@ -17,7 +17,7 @@ mod hosting;
 mod lifecycle;
 mod model;
 mod model_work;
-pub use model_work::{ModelBudget, ModelPolicy, ReportNote};
+pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote};
 mod pinning;
 mod placement;
 mod reasons;

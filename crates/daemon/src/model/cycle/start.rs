@@ -102,14 +102,9 @@ impl Node {
         if release.backend == daemon_core::model_work::names::Backend::Cuda
             && crate::model::magnitude::compatible(settings)
         {
-            self.loads
-                .for_order()
-                .await
-                .cuda_router(server, self.launcher.clone());
-            self.loads
-                .for_order()
-                .await
-                .pool_release(server, &release.version);
+            let mut loads = self.loads.for_order().await;
+            loads.cuda_router(server, self.launcher.clone());
+            loads.pool_release(server, &release.version);
         }
         self.servers.lock().await.ready_server(server, ready);
         Ok(())

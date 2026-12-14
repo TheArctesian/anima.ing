@@ -46,8 +46,7 @@ impl Layout {
             {
                 continue;
             }
-            let file = std::fs::File::open(&path).ok()?;
-            let size = file.metadata().ok()?.len();
+            let (file, size) = super::super::files::open(&path).ok()?;
             let mut bytes = Vec::new();
             file.take(32 << 20).read_to_end(&mut bytes).ok()?;
             layout.shard(&bytes, size)?;

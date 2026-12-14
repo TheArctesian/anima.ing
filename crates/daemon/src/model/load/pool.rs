@@ -11,7 +11,7 @@ mod planner;
 mod pressure;
 mod worker;
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-pub(super) use controller::Manager;
+pub(super) use controller::Placements;
 
 use crate::{
     config::home::Home,
