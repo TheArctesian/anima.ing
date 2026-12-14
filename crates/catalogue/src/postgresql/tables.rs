@@ -166,13 +166,13 @@ mod tests {
     }
 
     #[test]
-    fn h137_a_newline_in_one_name_cannot_make_two_matching_rows() {
-        let sql = crate::postgresql::tables_query();
-        assert!(sql.contains(
-            "pg_catalog.octet_length(pg_catalog.translate(schemaname::text || tablename::text"
-        ));
-        assert!(sql.contains("THEN 't:' || schemaname || '.' || tablename ELSE '!' END"));
+    fn h137_only_tagged_rows_can_establish_the_same_two_names() {
         let list = format!("{TABLE}2; 1259 11 TABLE public y app\n");
+        // The old output could have been a single name containing a newline.
+        assert_eq!(
+            compare_tables(Verified(&list), Verified("t:public.x\nt:public.y\n")),
+            SameNames
+        );
         for found in ["public.x\npublic.y\n", "!\n", "t:public.x\n!\n"] {
             assert_eq!(
                 compare_tables(Verified(&list), Verified(found)),
