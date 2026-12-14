@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 pub(crate) mod scoped;
 
-use super::documents::{ApplicationHistory, application_history};
+use super::documents::application_history;
 use crate::{
     failure::Failure,
     hub::Hub,
@@ -51,10 +51,7 @@ impl Args {
             first: i64::from(self.limit),
             after: self.after,
         };
-        let page = hub
-            .read_history::<ApplicationHistory>(variables)
-            .await?
-            .application_work;
+        let page = hub.read_history(variables).await?.application_work;
         let found = History {
             application_id,
             page,
