@@ -4,7 +4,7 @@ import type { Hub, HubResult } from '$lib/hub/hub';
 
 const WORK = graphql(`
   query HostingApplicationWork($applicationId: ID!, $first: Int) {
-    applicationWork(applicationId: $applicationId, first: $first) {
+    applicationWork(applicationId: $applicationId, first: $first, includeBack: true) {
       nodes { id kind state reason queuedAt endedAt actorName }
       pageInfo { hasNextPage }
     }
@@ -13,7 +13,7 @@ const WORK = graphql(`
 
 export type WorkEntry = HostingApplicationWorkQuery['applicationWork']['nodes'][number];
 
-/** HOST-036: the applies and the removals of one application, newest first, with the person who queued each. */
+/** HOST-036: the applies, rollbacks and removals of one application, newest first, with the person who queued each. */
 export interface HistoryCalls {
   work(applicationId: string): Promise<HubResult<readonly WorkEntry[]>>;
 }

@@ -1702,6 +1702,7 @@ type ApplicationRemoveRequest {
 
 "What an item of the work of an application did (HOST-036). An apply is UPDATE when the application was installed when it was queued, else INSTALL."
 enum ApplicationWorkKind {
+  BACK
   INSTALL
   UPDATE
   REMOVE
@@ -1709,7 +1710,7 @@ enum ApplicationWorkKind {
 
 "One item of container work of an application (HOST-036)."
 type ApplicationWorkItem {
-  "The job ID: the ID of applicationApply or applicationRemove, and of job."
+  "The job ID: the ID of applicationApply, applicationBack or applicationRemove, and of job."
   id: ID!
   kind: ApplicationWorkKind!
   state: WorkJobState!
@@ -6398,10 +6399,10 @@ type Query {
   applicationRemove(id: ID!): ApplicationRemoveRequest
   "The status of one clean-up of a machine. Null for an unknown clean-up ID (task H11, OD-HOST-69)."
   dockerPrune(id: ID!): DockerPruneRequest
-  "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
-  applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
-  "The bounded history of a currently granted application and machine pair (H82)."
-  applicationHistorySummary(applicationId: ID!, deviceId: ID!, first: Int = 20, after: String): ApplicationHistorySummaryConnection
+  "The applies and removals of one application, plus rollbacks when includeBack is true, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
+  applicationWork(applicationId: ID!, first: Int = 20, after: String, includeBack: Boolean = false): ApplicationWorkConnection!
+  "The bounded history of a currently granted application and machine pair (H82). With includeBack, include rollbacks stamped on this installation (H128)."
+  applicationHistorySummary(applicationId: ID!, deviceId: ID!, first: Int = 20, after: String, includeBack: Boolean = false): ApplicationHistorySummaryConnection
   managedApplicationConfig(applicationId: ID!, deviceId: ID!): ManagedApplicationConfig
   "The status of one adopted_apply. Null for an unknown ID."
   adoptedApply(id: ID!): AdoptedApplyRequest

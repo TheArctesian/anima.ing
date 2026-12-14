@@ -38,7 +38,7 @@
   {:else if status === 'failed'}
     <span class="sub problem" role="alert">{problem}</span> <button type="button" class="again" onclick={() => void load()}>Read again</button>
   {:else if lines.length === 0}
-    <span class="sub">No install, update or removal yet.</span>
+    <span class="sub">No install, update, rollback or removal yet.</span>
   {:else}
     <ol>
       {#each lines as line (line.id)}

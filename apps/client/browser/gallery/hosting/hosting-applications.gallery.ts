@@ -14,8 +14,8 @@ const ROW_FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/host
 const LONG_IMAGE = `registry.example.invalid/hosting/standalone/very-long-container-image@sha256:${'5'.repeat(64)}`;
 const ADOPTED_FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h90/', import.meta.url));
 const adoptedReceipt = { id: 'paper-stop', deviceId: inventory.readable.id, project: 'paper', action: 'STOP', pull: false, state: 'finishing', reason: null, health: null };
+const rollback = { id: 'back-1', kind: 'BACK', state: 'DONE', queuedAt: '2026-12-11T12:00:00Z', endedAt: '2026-12-11T12:02:00Z', reason: null, actorName: 'Sam' };
 const refusal = 'Docker was not read: this machine has no SSH credential.';
-
 function containers() {
   return inventory.containers.map((member) => ({
     ...member,
@@ -24,9 +24,7 @@ function containers() {
     composeAdopted: false, composeAdoptedWorkingDir: null, composeAdoptedFiles: [],
   }));
 }
-
 interface AdoptedFixture { stopped: boolean }
-
 async function injectInventory(page: Page, adopted?: AdoptedFixture): Promise<void> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
@@ -55,7 +53,7 @@ async function injectInventory(page: Page, adopted?: AdoptedFixture): Promise<vo
       case 'HostingApplicationWork':
         expect([inventory.managed, inventory.other]).toContain(request.variables.applicationId);
         await route.fulfill({ json: { data: { applicationWork: {
-          nodes: [], pageInfo: { hasNextPage: false },
+          nodes: request.variables.applicationId === inventory.managed ? [rollback] : [], pageInfo: { hasNextPage: false },
         } } } });
         break;
       default:
@@ -166,7 +164,9 @@ for (const mode of [
     await expect(open).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByText('1 of 2 running', { exact: true })).toBeVisible();
     await expect(page.getByText(inventory.managed, { exact: true })).toBeVisible();
-    await expect(page.getByText('No install, update or removal yet.', { exact: true })).toBeVisible();
+    const history = page.getByRole('listitem').filter({ hasText: 'Back to earlier images' });
+    await expect(history).toContainText('by Sam');
+    await history.screenshot({ path: `${FOLDER}${mode.folder}-rollback.png` });
     await expect(page.getByRole('rowheader', { name: /mosaic-db/ })).toBeVisible();
     await expect(page.getByRole('rowheader', { name: /mosaic-web/ })).toBeVisible();
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);

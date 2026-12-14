@@ -23,6 +23,7 @@ pub(super) enum ApplicationWorkKind {
     Install,
     Update,
     Remove,
+    Back,
 }
 
 #[derive(SimpleObject)]
@@ -48,6 +49,7 @@ pub(super) struct ApplicationWorkConnection {
 
 fn entry(row: WorkRow) -> async_graphql::Result<ApplicationWorkEntry> {
     let kind = match (row.work_type.as_str(), row.update) {
+        ("application_back", _) => ApplicationWorkKind::Back,
         ("application_remove", _) => ApplicationWorkKind::Remove,
         ("application_apply", true) => ApplicationWorkKind::Update,
         ("application_apply", false) => ApplicationWorkKind::Install,

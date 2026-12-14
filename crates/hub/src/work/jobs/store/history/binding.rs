@@ -24,6 +24,7 @@ pub(in crate::work::jobs) async fn stamp(
              (job_id, application_id, device_id, generation, ordinal, kind)
          SELECT $1, $2, $3, history_generation, history_ordinal,
                 CASE WHEN $4 THEN 'remove'
+                     WHEN $5 THEN CASE WHEN history_installed THEN 'back' END
                      WHEN NOT history_known THEN NULL
                      WHEN history_installed THEN 'update'
                      ELSE 'install' END
@@ -33,6 +34,7 @@ pub(in crate::work::jobs) async fn stamp(
     .bind(application)
     .bind(device)
     .bind(removal)
+    .bind(job.asked.work_type == WorkType::ApplicationBack)
     .execute(conn)
     .await?;
     if saved.rows_affected() != 1 {

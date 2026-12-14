@@ -5250,6 +5250,13 @@ has seen a real apply fail on a machine or read the notice on a real channel.
 3. Free the disk and remove the application with Remove. Expected: the newest line of History says Remove and Done.
 4. With an API key of read scope, ask the hub for `applicationWork` of the same application. Expected: FORBIDDEN.
 
+H128 (R-NEW-h128history) adds a separate check on a disposable Hub and client from
+`hosted/h128-rollback-history`. Use a fixture with an earlier rollback and a new stamped rollback for the same
+installation. In Applications, open its History. Verify that both entries say “Back to earlier images” and show
+the right result, time and actor. An older client must still read the other entries without seeing rollbacks.
+With an H82 grant for this installation, verify that the CLI and MCP list only the stamped rollback of the two
+and disclose neither the actor nor the log. The fixture needs no deployment or rollback on a live machine.
+
 Result: Open.
 
 ## HT-264 — Remove of an application in Hosting

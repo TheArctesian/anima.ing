@@ -48,5 +48,13 @@ it('HOST-036: an application with no work says so, and a read that failed can be
   const again = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Read again');
   again?.click();
   await settle();
-  expect(document.body.textContent).toContain('No install, update or removal yet.');
+  expect(document.body.textContent).toContain('No install, update, rollback or removal yet.');
+});
+
+it('H128: identifies a rollback separately from its outcome', async () => {
+  const [update] = WORK;
+  if (update === undefined) throw new Error('Missing update fixture');
+  show([{ ok: true, value: [{ ...update, kind: 'BACK' }] }]);
+  await settle();
+  expect(document.querySelector('li')?.textContent.replace(/\s+/g, ' ').trim()).toMatch(/^Back to earlier images Failed limit_disk .+ · by Sam$/);
 });

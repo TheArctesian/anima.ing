@@ -22,7 +22,7 @@ pub struct Args {
     /// Read scoped history on this exact machine with an opted-in agent key.
     #[arg(long)]
     device: Option<Uuid>,
-    /// Work items per page, newest first.
+    /// Work items per page, newest first. Includes rollbacks on supported Hubs.
     #[arg(long, default_value_t = 20, value_parser = clap::value_parser!(u16).range(1..=100))]
     limit: u16,
     /// Continue with the end cursor of the previous page for this application.
@@ -52,7 +52,7 @@ impl Args {
             after: self.after,
         };
         let page = hub
-            .run::<ApplicationHistory>(variables)
+            .read_history::<ApplicationHistory>(variables)
             .await?
             .application_work;
         let found = History {

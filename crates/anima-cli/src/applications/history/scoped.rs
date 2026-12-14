@@ -34,7 +34,7 @@ pub(crate) async fn read(
         });
     }
     let history = hub
-        .run::<ApplicationHistorySummary>(k1::Variables {
+        .read_history::<ApplicationHistorySummary>(k1::Variables {
             application_id: application_id.to_string(),
             device_id: device_id.to_string(),
             first: i64::from(limit),

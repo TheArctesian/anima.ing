@@ -9229,3 +9229,20 @@ press of the button with the copy command of ROL-054, with the hub stopped while
 daily backup, run at the press. They answered: "B, copy at the press". Thus the export uses no backup and no backup
 key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
 press. A copy is deleted 7 days after it is made, and a new press makes a new one.
+
+## R-NEW-h128history — Rollback in application history
+
+Operator, 2026-12-13, Hosting orchestration session. The answers were “Approve the scoped history API and disposable tests”,
+“Approve new rollback stamps and disposable K2 tests” and “Approve the opt-in compatibility amendment for disposable tests”.
+Under CON-001 the programme orchestrator approves the H128 amendments to K1 and K2 for disposable implementation and tests.
+This completes the choice left open by R-824. The Hub, CLI, MCP and client use the
+[scoped history amendment](../contracts/hosting-application-history.md#h128-rollback-history).
+
+Use `BACK` for `application_back` and show “Back to earlier images”. Only readers that ask for
+`includeBack: true` receive these entries. New jobs get an exact installation stamp at queue time. No earlier job gets
+a stamp. The operator can see earlier entries. R-864 still limits the agent summary to an active grant on the same
+installation. There is no new authority to roll back, read files, read actor names or operate a machine.
+
+The operator also chose “Require exact stamps and plan for queue drain”. Before an upgrade,
+stop new rollback submissions and let all queued and active rollbacks finish or expire. Do not
+dispatch an unstamped rollback after the upgrade. There is no deployment approval.
