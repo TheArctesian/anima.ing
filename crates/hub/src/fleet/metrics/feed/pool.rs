@@ -149,29 +149,33 @@ mod tests {
     fn largest_eligible_worker_stays_exclusive_until_expiry() {
         let book = Directory::default();
         let now = Utc::now();
-        let [a, b, c, d, e] = [1, 2, 3, 4, 5].map(|v| DeviceId::from(Uuid::from_u128(v)));
+        let [small, large, away, host, second] =
+            [1, 2, 3, 4, 5].map(|v| DeviceId::from(Uuid::from_u128(v)));
         let site = SiteId::from(Uuid::from_u128(10));
-        assert_eq!(book.offer((a, site), offer(true, 5), now), None);
-        book.offer((b, site), offer(true, 8), now);
-        book.offer((c, SiteId::from(Uuid::nil())), offer(true, 12), now);
-        assert_eq!(book.offer((d, site), offer(false, 0), now), Some(b));
-        assert_eq!(book.offer((e, site), offer(false, 0), now), Some(a));
-        assert_eq!(book.offer((b, site), offer(true, 1), now), Some(d));
-        assert_eq!(book.lease([d, b], site, 45).unwrap().share, 45);
+        assert_eq!(book.offer((small, site), offer(true, 5), now), None);
+        book.offer((large, site), offer(true, 8), now);
+        book.offer((away, SiteId::from(Uuid::nil())), offer(true, 12), now);
+        assert_eq!(book.offer((host, site), offer(false, 0), now), Some(large));
+        assert_eq!(
+            book.offer((second, site), offer(false, 0), now),
+            Some(small)
+        );
+        assert_eq!(book.offer((large, site), offer(true, 1), now), Some(host));
+        assert_eq!(book.lease([host, large], site, 45).unwrap().share, 45);
         let mut report = offer(false, 0);
         report.placement = Some(Placement {
             copy: Uuid::nil(),
-            peer: b.into(),
+            peer: large.into(),
             peer_layers: 6,
             local_layers: 9,
             remote_bytes: 100,
             measured_tps: None,
         });
-        book.offer((d, site), report, now);
-        assert!(book.placement(d, Uuid::nil(), now).is_some());
+        book.offer((host, site), report, now);
+        assert!(book.placement(host, Uuid::nil(), now).is_some());
         let expired = now + chrono::Duration::seconds(30);
-        assert!(book.placement(d, Uuid::nil(), expired).is_none());
-        assert_eq!(book.offer((d, site), offer(false, 0), expired), None);
+        assert!(book.placement(host, Uuid::nil(), expired).is_none());
+        assert_eq!(book.offer((host, site), offer(false, 0), expired), None);
     }
     #[test]
     fn pins_and_withdrawal_are_respected() {

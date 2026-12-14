@@ -8,7 +8,7 @@ use daemon_core::model_work::memory::pool::RELEASE;
 
 async fn exchange(hub: &Daemons, token: &str, worker: bool, signed: bool) -> (StatusCode, Value) {
     let endpoint = worker.then_some("192.168.4.2:43000");
-    let body = json!({"worker": worker,"capacity": 4000000000_u64, "release":RELEASE,
+    let body = json!({"worker": worker,"capacity": 4_000_000_000_u64, "release":RELEASE,
         "peer":uuid::Uuid::nil(),"certificate":vec![if worker{1}else{2};128],"endpoint":endpoint});
     let mut req = Request::post("/work/v1/model-pool")
         .header(header::CONTENT_TYPE, "application/json")
