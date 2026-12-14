@@ -32,7 +32,7 @@ impl Steps {
     }
 
     // RFC 6238's public SHA-1 fixture. The clock advances in the test without sleeping.
-    fn next(&self) -> String {
+    pub(super) fn next(&self) -> String {
         self.0.fetch_add(30, Ordering::SeqCst);
         let counter = u64::try_from(self.now().timestamp() / 30).unwrap();
         let mut mac = Hmac::<Sha1>::new_from_slice(b"12345678901234567890").unwrap();
@@ -66,11 +66,16 @@ impl Steps {
             .to_owned()
     }
 
-    pub(super) async fn key(&self, hub: &RealHub, login: &str, name: &str) -> (Value, String) {
+    pub(super) async fn key(
+        &self,
+        hub: &RealHub,
+        login: &str,
+        (name, permission): (&str, &str),
+    ) -> (Value, String) {
         let query =
             "mutation($input: ApiKeyInput!) { createApiKey(input: $input) { key { id } secret } }";
         let input = json!({"input":{"name":name,"scope":"WRITE","madeFor":"AGENT",
-            "permissions":["HOSTING_REQUEST"],"expiresAt":self.now()+TimeDelta::days(2)}});
+            "permissions":[permission],"expiresAt":self.now()+TimeDelta::days(2)}});
         let response = hub.data(login, query, input).await;
         let key = &response["createApiKey"];
         (
@@ -110,23 +115,32 @@ impl Steps {
         }";
         let input = json!({"id":row["id"],"revision":row["revision"],
             "recipeRevision":row["recipeRevision"],"totpCode":self.next()});
-        let body = json!({"query":query,"variables":{"input":input}}).to_string();
-        let answer = browser
-            .try_clone()
-            .unwrap()
-            .body(body)
-            .send()
-            .await
-            .unwrap()
-            .text()
-            .await
-            .unwrap();
-        let response: Value = serde_json::from_str(&answer).unwrap();
-        assert!(response.get("errors").is_none(), "{response}");
-        let receipt = &response["data"]["approveHostingRequest"];
+        let response = browser_data(browser, query, json!({"input":input})).await;
+        let receipt = &response["approveHostingRequest"];
         assert_eq!(receipt["id"], row["id"]);
         assert_eq!(receipt["deviceId"], row["deviceId"]);
         assert_eq!(receipt["jobState"], "QUEUED");
         receipt.clone()
     }
+}
+
+pub(super) async fn browser_data(
+    browser: &reqwest::RequestBuilder,
+    query: &str,
+    variables: Value,
+) -> Value {
+    let body = json!({"query":query,"variables":variables}).to_string();
+    let answer = browser
+        .try_clone()
+        .unwrap()
+        .body(body)
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let response: Value = serde_json::from_str(&answer).unwrap();
+    assert!(response.get("errors").is_none(), "{response}");
+    response["data"].clone()
 }

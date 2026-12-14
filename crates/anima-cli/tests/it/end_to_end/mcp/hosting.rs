@@ -1,6 +1,7 @@
 //! H127 exercises fresh CLI and stdio MCP clients against the same loopback Hub.
 //! Two disposable workers sign synthetic reports and never run the approved applications.
 mod approval;
+mod removal;
 mod worker;
 
 use serde_json::{Value, json};
@@ -195,8 +196,12 @@ async fn h127_connected_recovery_follows_two_approved_installs_and_stops_on_revo
     let devices = fleet(&hub, &login).await;
     let a = Worker::enrol(&hub, &login, &devices[0], clock.as_ref()).await;
     let b = Worker::enrol(&hub, &login, &devices[1], clock.as_ref()).await;
-    let (id, token) = clock.key(&hub, &login, "requester").await;
-    let (_, sibling) = clock.key(&hub, &login, "sibling").await;
+    let (id, token) = clock
+        .key(&hub, &login, ("requester", "HOSTING_REQUEST"))
+        .await;
+    let (_, sibling) = clock
+        .key(&hub, &login, ("sibling", "HOSTING_REQUEST"))
+        .await;
     let requests = prepare(&hub, &token, &devices).await;
     let count = sqlx::query_scalar::<_, i64>("select count(*) from jobs.jobs")
         .fetch_one(&pool)
@@ -210,6 +215,16 @@ async fn h127_connected_recovery_follows_two_approved_installs_and_stops_on_revo
     assert_ne!(first["jobId"], second["jobId"]);
     a.settle(&b, &first, "healthy").await;
     b.settle(&a, &second, "unhealthy").await;
+    let (_, remover) = clock
+        .key(&hub, &login, ("remover", "HOSTING_ROUTE_REMOVAL_REQUEST"))
+        .await;
+    removal::remove_one(
+        &pool,
+        (&hub, &remover),
+        (&clock, &browser),
+        [&first, &second],
+    )
+    .await;
     let counts: (i64, i64) = sqlx::query_as(
         "select (select count(*) from jobs.jobs), (select count(*) from jobs.application_files)",
     )
