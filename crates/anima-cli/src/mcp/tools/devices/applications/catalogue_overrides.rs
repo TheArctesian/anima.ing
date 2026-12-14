@@ -98,6 +98,9 @@ struct PlanInput {
     entry: String,
     /// The exact machine ID or name.
     device: String,
+    /// Additional device UUIDs for a default recipe comparison. All IDs must be distinct UUIDs.
+    #[schemars(length(min = 1, max = 7))]
+    also: Option<Vec<String>>,
     /// Exact recipe revision for a typed override plan. Omit to read the current revision.
     recipe_revision: Option<String>,
     /// Reviewed override values. Omitting them keeps the existing advisory plan.
@@ -110,7 +113,7 @@ pub(super) fn plan_definition() -> Definition {
         "anima_catalogue_plan",
         Access::Read,
         Effect::Reads,
-        "Read an advisory plan for one exact Catalogue recipe and machine. Shows shipped recipe facts, the recent Compose advertisement and matching ports reported by Docker. Each read can be refused or unknown. With typed overrides, an opted-in requester gets the exact Hub plan without contacting the machine. Install requires a separate request.",
+        "Read an advisory plan for one exact Catalogue recipe and machine. Use also with up to seven more exact machine UUIDs to compare port fit without overrides. Shows shipped recipe facts, the recent Compose advertisement and matching ports reported by Docker. Each read can be refused or unknown. With typed overrides, an opted-in requester gets the exact Hub plan without contacting the machine. Install requires a separate request.",
     )
     .returns(&[("plan", "object", "The machine, recipe revision and image digests, declared requirements, and dated observations with their scope.")])
 }
@@ -120,6 +123,14 @@ pub(super) async fn read_plan(
     arguments: Option<JsonObject>,
 ) -> Result<Value, ToolError> {
     let input: PlanInput = parse(arguments)?;
+    if let Some(also) = input.also {
+        let ids = plan::comparison::ids(
+            &input.device,
+            &also,
+            input.recipe_revision.is_some() || input.overrides.is_some(),
+        )?;
+        return Ok(json!({"plan": plan::comparison::read(hub, &input.entry, ids).await?}));
+    }
     if let Some(changes) = input.overrides {
         let proposal = api::proposal(
             hub,
