@@ -188,7 +188,7 @@ extends the Devices list and its [approved mockup](../mockup/devices-v2/index.ht
 
 | Task | Work and acceptance | State |
 |---|---|---|
-| D18-ATLAS | Put one 3D map behind the desktop Devices page. Enable it on first use. Keep the title, controls, list or grid and Logs stationary while the camera moves. Use one camera for globe, neighborhood and street views. Keep wheel, pinch, drag, zoom buttons and the World reset available. Keep reduced motion and the existing phone layout. | In progress |
+| D18-ATLAS | Put one 3D map behind the desktop Devices page. Enable it on first use. Keep the title, controls, list or grid and Logs stationary while the camera moves. Use one camera for globe, neighborhood and street views. Keep wheel, pinch, drag, zoom buttons and the World reset available. Keep reduced motion and the existing phone layout. | Built in `51c730fb3`. Installed desktop acceptance remains open (HT-NEW-devicesatlas). |
 | D18-ATLAS-LOCATIONS | Plan for location shared between clients, opt-in device reports and more detailed regions. Confirm accuracy, visibility, retention and offline tile hosting before changing the contracts. | Not started |
 
 Build D18-ATLAS in this order.
