@@ -10,6 +10,7 @@
 
 mod adopted;
 pub mod configuration;
+pub mod reliability;
 
 pub use adopted::{
     AdoptedList, AdoptedProject, MAX_ADOPTED_BYTES, MAX_ADOPTED_FILES, MAX_ADOPTED_PATH_BYTES,
