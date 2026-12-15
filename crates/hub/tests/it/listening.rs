@@ -132,6 +132,7 @@ async fn h128_a_later_version_cannot_clear_a_missing_or_changed_history_entry(po
     std::fs::write(&url, crate::start::url_for(&database)).unwrap();
     let env = [("ANIMA_DATABASE_URL_FILE", url.to_str().unwrap())];
     for change in [
+        "DELETE FROM _sqlx_migrations WHERE version = 2225",
         "UPDATE _sqlx_migrations SET checksum = 'wrong' WHERE version = 1134",
         "DELETE FROM _sqlx_migrations WHERE version = 1134",
     ] {

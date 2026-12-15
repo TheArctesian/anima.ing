@@ -28,8 +28,9 @@ pub(super) async fn require_schema(db: &mut PgConnection) -> Result<(), StartErr
           WHERE conrelid = to_regclass('jobs.application_history_work')
             AND conname = 'application_history_work_kind_check'
             AND contype = 'c' AND convalidated
-            AND position('''back''' in pg_get_constraintdef(oid)) > 0)",
+            AND pg_get_constraintdef(oid) = $1)",
         )
+        .bind("CHECK ((kind = ANY (ARRAY['install'::text, 'update'::text, 'remove'::text, 'back'::text])))")
         .fetch_one(db)
         .await?,
     )
@@ -72,7 +73,17 @@ async fn inspect(db: &mut PgConnection) -> Result<State, StartError> {
         hash.update(migration.version.to_be_bytes());
         hash.update(&migration.checksum);
     }
-    let mut current = false;
+    let current = rows.iter().any(|row| row.0 == BACK);
+    // The first H128 release already includes the out-of-order device migrations.
+    // Later migrations may still be pending on a compatible installation.
+    if current {
+        require(
+            MIGRATIONS
+                .iter()
+                .filter(|m| m.version <= 2226)
+                .all(|m| rows.iter().any(|row| row.0 == m.version)),
+        )?;
+    }
     for (version, success, checksum) in rows {
         require(
             success
@@ -82,7 +93,6 @@ async fn inspect(db: &mut PgConnection) -> Result<State, StartError> {
         )?;
         hash.update(version.to_be_bytes());
         hash.update(checksum);
-        current |= version == BACK;
     }
     if current {
         require_schema(db).await?;
@@ -188,6 +198,20 @@ pub(super) async fn migrate(config: &Config, review: bool) -> Result<(), StartEr
     Ok(())
 }
 
+fn bounded_file(path: &std::path::Path) -> Result<zeroize::Zeroizing<String>, StartError> {
+    let hold = |_| StartError::HistoryHold;
+    let meta = path.symlink_metadata().map_err(hold)?;
+    require(meta.is_file() && meta.len() <= 4096)?;
+    let mut text = zeroize::Zeroizing::new(String::new());
+    std::fs::File::open(path)
+        .map_err(hold)?
+        .take(4097)
+        .read_to_string(&mut text)
+        .map_err(hold)?;
+    require(text.len() <= 4096)?;
+    Ok(text)
+}
+
 // Only the desktop supervisor calls this read-only probe. Compare its checked
 // address before connecting, then match the live postmaster to the local cluster.
 pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartError> {
@@ -197,7 +221,7 @@ pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartErr
     let pid = path.join("postmaster.pid");
     let hold = |_| StartError::HistoryHold;
     require(path.is_absolute() && !path.is_symlink() && !pid.is_symlink())?;
-    let before = fs::read_to_string(&pid).map_err(hold)?;
+    let before = bounded_file(&pid)?;
     let lines: Vec<_> = before.lines().collect();
     require(
         lines.len() >= 8
@@ -213,9 +237,16 @@ pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartErr
         !url.is_empty()
             && url.len() <= 4096
             && url.trim() == url.as_str()
-            && url == Zeroizing::new(fs::read_to_string(&config.database_url_file).map_err(hold)?),
+            && url == bounded_file(&config.database_url_file)?,
     )?;
-    let mut db = PgConnection::connect(&url).await?;
+    let options = url.parse::<sqlx::postgres::PgConnectOptions>()?;
+    #[cfg(unix)]
+    require(
+        options
+            .get_socket()
+            .is_some_and(|socket| socket == Path::new(lines[4])),
+    )?;
+    let mut db = PgConnection::connect_with(&options).await?;
     let mut tx = db.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .execute(&mut *tx)
@@ -233,16 +264,13 @@ pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartErr
     )?;
     #[cfg(unix)]
     require(
-        sqlx::query_scalar(
-            "SELECT inet_server_addr() IS NULL AND current_setting('unix_socket_directories') = $1",
-        )
-        .bind(lines[4])
-        .fetch_one(&mut *tx)
-        .await?,
+        sqlx::query_scalar("SELECT inet_server_addr() IS NULL")
+            .fetch_one(&mut *tx)
+            .await?,
     )?;
     require(matches!(inspect(&mut tx).await?, State::Ready))?;
     tx.commit().await?;
-    require(before == fs::read_to_string(pid).map_err(hold)?)?;
+    require(before == bounded_file(&pid)?)?;
     println!("history-1134-ready");
     Ok(())
 }
