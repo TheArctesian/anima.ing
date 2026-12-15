@@ -81,7 +81,8 @@
   const vpn = $derived(vpnLive.picture?.nodes.find((node) => node.device?.id === device?.id) ?? null);
 
   $effect(() => {
-    void vpnLive.load();
+    const opened = detail.vpn;
+    if (opened !== undefined) vpnLive.adopt(opened);
     return () => {
       vpnLive.stop();
     };
@@ -195,7 +196,7 @@
     <PhoneHeadWaiting />
     <div class="phone-device-tabs"><PhoneDeviceTabs selected={place.tab} onSelect={selectDeviceTab} /></div>
   {:else}
-    <DeviceBar {device} checks={detail.checks} onConnect={connect} onOpenWeb={openWeb} {screenSharing} onSettings={settings} tabs={device !== null || loading ? deviceTabs : undefined} />
+    <DeviceBar device={device ?? detail.seed} checks={detail.checks} onConnect={connect} onOpenWeb={openWeb} {screenSharing} onSettings={settings} tabs={device !== null || loading ? deviceTabs : undefined} />
   {/if}
   {#if page.state.credentialError !== undefined}
     <p class="notice" role="alert">

@@ -94,12 +94,26 @@ export function event(id: string, deviceId: string | null, message: string): Log
   return { id, at: '2026-11-04T10:00:00Z', severity: 'INFO', source: 'CHECK', deviceId, deviceName: 'nas', message };
 }
 
+/** A hub error in an answer makes the merged request fail, as the hub fails a request when one field of it fails. */
+function failure(...parts: unknown[]): unknown {
+  return parts.find((part) => typeof part === 'object' && part !== null && 'code' in part && 'message' in part);
+}
+
+/**
+ * The answers of the detail page. `DeviceOpen` is the one request that opens it; unless a test gives it, it is made from the
+ * answers of `Device`, `DeviceChecks` and `Vpn`, so that a test names what the page shows and an error of one part fails the merge.
+ */
 export function answers(overrides: Record<string, unknown> = {}): Record<string, unknown> {
-  return {
+  const parts: Record<string, unknown> = {
     Device: { device: device() },
     DeviceChecks: { device: { id: ID, checks: [check()] } },
     ...overrides,
   };
+  const known = (parts.Device as { device: DeviceDetail | null }).device;
+  const checks = (parts.DeviceChecks as { device?: { checks?: unknown } }).device?.checks ?? [];
+  const vpn = (parts.Vpn as { vpn?: unknown } | undefined)?.vpn ?? null;
+  const open = failure(parts.Device, parts.DeviceChecks, parts.Vpn) ?? { device: known === null ? null : { ...known, checks }, vpn };
+  return { DeviceOpen: open, ...parts };
 }
 
 /** What `$app/state` shows the page; state, so a test can move the URL as Back would. */

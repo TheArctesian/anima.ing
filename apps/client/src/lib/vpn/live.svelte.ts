@@ -19,8 +19,13 @@ export class VpnLive {
       this.error = result.error;
       return;
     }
+    this.adopt(result.value);
+  }
+
+  /** The picture came with another request; only the live updates start here. */
+  adopt(picture: VpnPicture | null): void {
     this.error = null;
-    this.picture = result.value;
+    this.picture = picture;
     this.#unwatch ??= this.api.watch({
       next: (picture) => {
         this.picture = picture;

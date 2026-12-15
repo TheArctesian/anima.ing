@@ -14,7 +14,7 @@ export type HeaderDevice = Pick<
   'id' | 'name' | 'status' | 'host' | 'ip' | 'os' | 'distribution' | 'metricsSource' | 'accessWarnings' | 'webInterfaces'
 > &
   Partial<Pick<DeviceDetail, 'kind'>> & {
-  readonly ssh: Pick<DeviceDetail['ssh'], 'enabled' | 'hostKey'>;
+  readonly ssh: { readonly enabled: boolean; readonly hostKey?: { readonly fingerprintSha256: string } | null };
   readonly rdp: Pick<DeviceDetail['rdp'], 'enabled'>;
   readonly vnc: Pick<DeviceDetail['vnc'], 'enabled' | 'username'>;
 };

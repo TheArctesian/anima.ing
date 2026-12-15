@@ -1,6 +1,7 @@
 import { untrack } from 'svelte';
 import type { Hub } from '$lib/hub/hub';
 import type { LoadingClock } from '$lib/motion/loading/loading';
+import type { CardDevice } from '../api';
 import { Sites } from '../toolbar/sites.svelte';
 import { Tags } from '../toolbar/tags.svelte';
 import { freshness, Listing } from './listing.svelte';
@@ -71,6 +72,11 @@ export function standingDevices(hub: Hub, clock: LoadingClock): StandingDevices 
   const made = new StandingDevices(hub, clock);
   held.set(hub, made);
   return made;
+}
+
+/** The row that the held list shows for device `id`, if any: the detail page draws its header from it before the hub answers. */
+export function listedDevice(hub: Hub, id: string): CardDevice | null {
+  return untrack(() => held.get(hub)?.listing.list?.devices.find((device) => device.id === id)) ?? null;
 }
 
 /** At a sign-out or a refusal by the hub: the live updates end and no device of the session stays for the next one. */

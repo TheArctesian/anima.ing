@@ -7,11 +7,12 @@ import { ID, OTHER_ID, answers } from '../page.fixture.svelte';
 const showVpn = (vpn: unknown) => show(answers({ Vpn: { vpn } }));
 const vpnCard = () => [...document.querySelectorAll('section')].find((one) => one.querySelector('h2')?.textContent.endsWith('VPN'));
 
-it('VPN-005: the page reads the VPN once and the Overview shows the card for this device\'s node', async () => {
+it('VPN-005: the page reads the VPN with the device, once, and the Overview shows the card for this device\'s node', async () => {
   const mine = node({ address: '100.64.0.9', device: { id: ID, name: 'nas' } });
   const other = node({ name: 'other', address: '100.64.0.8', device: { id: OTHER_ID, name: 'other' } });
   const fake = await showVpn(picture({ nodes: [other, mine] }));
-  expect(fake.requests.filter((request) => request.operation === 'Vpn')).toHaveLength(1);
+  expect(fake.requests.filter((request) => request.operation === 'DeviceOpen')).toHaveLength(1);
+  expect(fake.requests.filter((request) => request.operation === 'Vpn')).toHaveLength(0);
   expect(fake.subscriptions.filter((request) => request.operation === 'VpnChanged')).toHaveLength(1);
   expect(vpnCard()?.textContent).toContain('100.64.0.9');
   expect(vpnCard()?.textContent).not.toContain('100.64.0.8');

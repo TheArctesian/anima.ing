@@ -16,6 +16,7 @@ import {
   CreateSite,
   DeleteDevice,
   Device,
+  DeviceOpen,
   Devices,
   DeviceStatusChanged,
   Sites,
@@ -23,12 +24,14 @@ import {
   Tags,
   UpdateDevice,
   type DeviceDetail,
+  type DeviceOpened,
   type DevicePage,
   type Site,
   type ReadingsChange,
   type StatusChange,
   type StoredCredential,
 } from './api';
+import type { VpnPicture } from '$lib/vpn/api';
 import { readHosts } from './address/api';
 import { DeviceWrites, type DeviceWrite } from './live/api';
 import { ScreenSharingSetupOf, SetUpScreenSharing, type ScreenSharingSetup } from './screen-sharing/api';
@@ -125,6 +128,11 @@ export function devicesApi(hub: Hub) {
     get: async (id: string): Promise<HubResult<DeviceDetail | null>> => {
       const result = await hub.request(Device, { id });
       return result.ok ? { ok: true, value: result.value.device ?? null } : result;
+    },
+    /** The device with its checks, and the VPN picture, in one request; `device` is `null` when the hub has none. */
+    open: async (id: string): Promise<HubResult<{ device: DeviceOpened | null; vpn: VpnPicture | null }>> => {
+      const result = await hub.request(DeviceOpen, { id });
+      return result.ok ? { ok: true, value: { device: result.value.device ?? null, vpn: result.value.vpn ?? null } } : result;
     },
     sites: async (): Promise<HubResult<readonly Site[]>> => {
       const result = await hub.request(Sites, {});

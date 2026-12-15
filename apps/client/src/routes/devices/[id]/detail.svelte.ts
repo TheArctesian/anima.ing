@@ -1,5 +1,6 @@
 import { checksApi, type DeviceCheck, type HeartbeatPage, type NewHeartbeat } from '$lib/checks/api';
-import type { DeviceDetail, StatusChange } from '$lib/devices/api';
+import type { CardDevice, DeviceDetail, DeviceOpened, StatusChange } from '$lib/devices/api';
+import { listedDevice } from '$lib/devices/screen/standing.svelte';
 import { devicesApi } from '$lib/devices/client';
 import { watchLive } from '$lib/devices/live/live';
 import { DEFAULT_LOG_FILTER } from '$lib/events/log';
@@ -9,6 +10,7 @@ import type { CheckFormValues } from '$lib/checks/form/model/values';
 import { addBeat, beatOf, type Beat } from '$lib/checks/heartbeats';
 import type { MetricRange } from '$lib/metrics/api';
 import { sessionsApi } from '$lib/sessions/api';
+import { vpnApi, type VpnPicture } from '$lib/vpn/api';
 import type { DeviceId } from './device-id';
 import { DeviceMetrics } from './overview/metrics.svelte';
 import { Pages } from './pages.svelte';
@@ -42,6 +44,8 @@ function newer(beat: HistoryBeat, last: HistoryBeat | null | undefined): boolean
 /** The device of the detail page and its hub calls (D-5, D-9, D-10, D-11, D-14). */
 export class Detail {
   device = $state.raw<DeviceDetail | null>(null);
+  /** The VPN picture, from the request that opened the device; `undefined` until it answers. */
+  vpn = $state.raw<VpnPicture | null | undefined>(undefined);
   /** The hub has no such device, or the ID is malformed. */
   missing = $state(false);
   error = $state.raw<HubError | null>(null);
@@ -53,6 +57,8 @@ export class Detail {
   beats = $state.raw<readonly Beat[] | null>(null);
 
   readonly id: DeviceId;
+  /** The listed row of this device, if the held list had it: the header draws from it before the hub answers. */
+  readonly seed: CardDevice | null;
   readonly metrics: DeviceMetrics;
   readonly sessionPages: Pages<DeviceSession>;
   readonly feed: LogFeed;
@@ -66,6 +72,7 @@ export class Detail {
   #stopped = false;
 
   constructor(hub: Hub, id: DeviceId, now: () => Date) {
+    this.seed = listedDevice(hub, id);
     this.#hub = hub;
     this.#devices = devicesApi(hub);
     this.#checks = checksApi(hub);
@@ -79,6 +86,8 @@ export class Detail {
 
   start(): void {
     this.#stopped = false;
+    // The device's request brings the checks too, so the first tab asks for none.
+    this.#checksAsked = true;
     void this.load();
     this.#stopLive = watchLive(this.#hub, {
       onStatus: (change) => {
@@ -115,7 +124,7 @@ export class Detail {
 
   /** D-5: the Overview's metrics load when it shows and when the range or source changes; leaving it stops the live points. */
   showMetrics(tab: TabName, range: MetricRange): void {
-    const source = this.device?.metricsSource ?? null;
+    const source = this.device?.metricsSource ?? this.seed?.metricsSource ?? null;
     const key = `${range}:${source ?? ''}`;
     if (tab !== 'overview') {
       if (this.#metricsKey !== '') this.metrics.stop();
@@ -127,13 +136,41 @@ export class Detail {
     void this.metrics.load(range, source);
   }
 
+  /** One request for the device, its checks and the VPN; if it fails, each part is asked alone, so a failure stays with its part. */
   async load(): Promise<void> {
+    const opened = await this.#devices.open(this.id);
+    if (this.#stopped) return;
+    if (opened.ok) {
+      this.#adopt(opened.value.device, opened.value.vpn);
+      return;
+    }
+    this.#checksAsked = false;
+    void this.loadChecks();
+    void this.#loadVpn();
+    await this.#loadDevice();
+  }
+
+  #adopt(device: DeviceOpened | null, vpn: VpnPicture | null): void {
+    this.error = null;
+    this.device = device;
+    this.vpn = vpn;
+    this.missing = device === null;
+    this.checks = device?.checks ?? [];
+  }
+
+  async #loadDevice(): Promise<void> {
     const result = await this.#devices.get(this.id);
     if (this.#stopped) return;
     this.error = result.ok ? null : result.error;
     if (!result.ok) return;
     this.device = result.value;
     this.missing = result.value === null;
+  }
+
+  /** A failure leaves the VPN card out; the Overview does not show it. */
+  async #loadVpn(): Promise<void> {
+    const result = await vpnApi(this.#hub).picture();
+    if (!this.#stopped && result.ok) this.vpn = result.value;
   }
 
   async loadChecks(): Promise<void> {

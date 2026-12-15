@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BROWSER, DESKTOP_MAC } from '$lib/platform/answers.fixture';
+import type { Hub } from '$lib/hub/hub';
 import { fakeHub } from '$lib/devices/hub.fixture';
+import { CARDS, device as cardDevice, devicesAnswer } from '$lib/devices/screen/screen.fixture.svelte';
+import { forgetStandingDevices, standingDevices } from '$lib/devices/screen/standing.svelte';
+import { browserClock } from '$lib/motion/loading/loading';
 import { current, mountPage, settle, show } from '../harness/page.harness';
 import { ID, OTHER_ID, answers, device, event, route } from '../page.fixture.svelte';
 
@@ -81,7 +85,7 @@ describe('the device page while the device loads (D-9)', () => {
     current.hub = {
       ...fake.hub,
       request: async (document: Parameters<typeof fake.hub.request>[0], variables: Parameters<typeof fake.hub.request>[1]) => {
-        if (document.definitions.some((each) => 'name' in each && each.name?.value === 'Device')) await held;
+        if (document.definitions.some((each) => 'name' in each && each.name?.value === 'DeviceOpen')) await held;
         return fake.hub.request(document, variables);
       },
     };
@@ -93,5 +97,29 @@ describe('the device page while the device loads (D-9)', () => {
     release();
     await settle();
     expect(panel()?.id).toBe('device-panel-sessions');
+  });
+
+  it('D-9: a device of the held list draws its header from the row before the hub answers, and the answer then replaces it', async () => {
+    const fake = fakeHub(answers({ Devices: devicesAnswer([cardDevice(ID, { name: 'listed nas' })]), Tags: { tags: [] }, Sites: { sites: [] } }));
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const hub: Hub = {
+      ...fake.hub,
+      request: (async (document: Parameters<typeof fake.hub.request>[0], variables: Parameters<typeof fake.hub.request>[1]) => {
+        if (document.definitions.some((each) => 'name' in each && each.name?.value === 'DeviceOpen')) await held;
+        return fake.hub.request(document, variables);
+      }) as Hub['request'],
+    };
+    current.hub = hub;
+    await standingDevices(hub, browserClock).listing.load(CARDS);
+    await mountPage();
+    expect(document.querySelector('h1')?.textContent).toContain('listed nas');
+    release();
+    await settle();
+    expect(document.querySelector('h1')?.textContent).toContain('nas');
+    expect(document.querySelector('h1')?.textContent).not.toContain('listed');
+    forgetStandingDevices(hub);
   });
 });

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
+import { CARDS, device as cardDevice, devicesAnswer } from '$lib/devices/screen/screen.fixture.svelte';
+import { forgetStandingDevices, standingDevices } from '$lib/devices/screen/standing.svelte';
+import { browserClock } from '$lib/motion/loading/loading';
+import { node, picture } from '$lib/vpn/vpn.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import { Detail } from './detail.svelte';
 import { parseDeviceId, type DeviceId } from './device-id';
@@ -27,6 +31,60 @@ async function started(extra: Record<string, unknown> = {}) {
   await settle();
   return { fake, detail };
 }
+
+describe('Detail opens with one request (D-9)', () => {
+  const FAILED = { code: 'INTERNAL', message: 'The checks could not be read.' } as const;
+
+  it('D-9: the device, its checks and the VPN picture come in one request', async () => {
+    const vpn = picture({ nodes: [node({ device: { id: ID, name: 'nas' } })] });
+    const fake = fakeHub(answers({ Vpn: { vpn } }));
+    const detail = new Detail(fake.hub, DEVICE, NOW);
+    detail.start();
+    await settle();
+    expect(fake.requests.map((request) => request.operation)).toEqual(['DeviceOpen']);
+    expect(fake.requests[0]?.variables).toEqual({ id: ID });
+    expect(detail.device?.name).toBe('nas');
+    expect(detail.checks?.map((known) => known.id)).toEqual(['c1']);
+    expect(detail.vpn).toEqual(vpn);
+  });
+
+  it('D-6: a checks error leaves the device and the VPN, and the checks show the error', async () => {
+    const vpn = picture({ nodes: [] });
+    const fake = fakeHub(answers({ DeviceChecks: FAILED, Vpn: { vpn } }));
+    const detail = new Detail(fake.hub, DEVICE, NOW);
+    detail.start();
+    await settle();
+    expect(detail.device?.name).toBe('nas');
+    expect(detail.error).toBeNull();
+    expect(detail.checks).toBeNull();
+    expect(detail.checksError).toEqual(FAILED);
+    expect(detail.vpn).toEqual(vpn);
+  });
+
+  it('D-14: a device error leaves the checks, and a missing device has no checks to wait for', async () => {
+    const failing = new Detail(fakeHub(answers({ Device: FAILED })).hub, DEVICE, NOW);
+    failing.start();
+    await settle();
+    expect(failing.error).toEqual(FAILED);
+    expect(failing.device).toBeNull();
+    expect(failing.checks?.map((known) => known.id)).toEqual(['c1']);
+    const missing = new Detail(fakeHub(answers({ Device: { device: null } })).hub, DEVICE, NOW);
+    missing.start();
+    await settle();
+    expect(missing.missing).toBe(true);
+    expect(missing.checks).toEqual([]);
+  });
+
+  it('D-9: the header seed is the row of the held list, and a device that the list does not hold has none', async () => {
+    const fake = fakeHub(answers({ Devices: devicesAnswer([cardDevice(ID, { name: 'listed nas' })]), Tags: { tags: [] }, Sites: { sites: [] } }));
+    const standing = standingDevices(fake.hub, browserClock);
+    await standing.listing.load(CARDS);
+    expect(new Detail(fake.hub, DEVICE, NOW).seed?.name).toBe('listed nas');
+    expect(new Detail(fake.hub, deviceId(OTHER_ID), NOW).seed).toBeNull();
+    forgetStandingDevices(fake.hub);
+    expect(new Detail(fake.hub, DEVICE, NOW).seed).toBeNull();
+  });
+});
 
 describe('Detail live updates (D-11)', () => {
   it('D-11: a heartbeat of another device, or an older one, leaves the row as it is', async () => {
