@@ -98,8 +98,10 @@ export function createHub(options: HubOptions): Hub {
   return {
     address,
     request: (document, variables, limit = http.timeoutMs) => {
-      const send = () => sendRequest({ ...http, timeoutMs: limit }, document, variables);
-      return recent === undefined ? send() : recent.answer(document, variables, send);
+      const request = limit === http.timeoutMs ? http : { ...http, timeoutMs: limit };
+      return recent === undefined
+        ? sendRequest(request, document, variables)
+        : recent.answer(document, variables, (answerLength) => sendRequest(request, document, variables, answerLength));
     },
     subscribe: (document, variables, sink, options) => socket.subscribe(document, variables, sink, options),
     status: connection.status,
