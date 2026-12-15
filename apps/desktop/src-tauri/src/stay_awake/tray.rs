@@ -36,7 +36,6 @@ pub fn level_of(id: &str) -> Option<Level> {
 pub fn lid_text(lid: Lid) -> &'static str {
     match lid {
         Lid::Ready => "Keep awake with the lid closed",
-        #[cfg(unix)]
         Lid::NeedsSetUp => "Keep awake with the lid closed (set up in Settings)",
         Lid::Unsupported => "Keep awake with the lid closed (not available on this desktop)",
     }
@@ -77,6 +76,18 @@ pub fn build(app: &AppHandle, status: Status) -> tauri::Result<()> {
         true,
         none,
     )?)?;
+    {
+        menu.append(&PredefinedMenuItem::separator(app)?)?;
+        for (id, label) in [
+            ("vpn-connect", "VPN · Quick Connect"),
+            ("vpn-5", "Pause VPN for 5 minutes"),
+            ("vpn-15", "Pause VPN for 15 minutes"),
+            ("vpn-60", "Pause VPN for 1 hour"),
+            ("vpn-stop", "Disconnect VPN"),
+        ] {
+            menu.append(&MenuItem::with_id(app, id, label, true, none)?)?;
+        }
+    }
     let mut tray = TrayIconBuilder::with_id("anima")
         .menu(&menu)
         .tooltip("Anima.ing")
@@ -115,6 +126,14 @@ fn on_menu_event(app: &AppHandle, event: &MenuEvent) {
                 app.dialog().message("Anima could not finish turning off Remote Desktop. Try again from Settings.").show(|_| {});
             }
         }));
+        return;
+    }
+    if let Some(command) = id.strip_prefix("vpn-") {
+        use tauri::Emitter as _;
+        if command == "stop" {
+            crate::link::exit::disconnect(app.clone());
+        }
+        let _ = app.emit_to(MAIN, "vpn-control", command);
         return;
     }
     if let Some(level) = level_of(id) {

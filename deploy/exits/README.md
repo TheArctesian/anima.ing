@@ -1,26 +1,45 @@
 # System VPN
 
-On macOS or Linux, open **Extensions → System VPN** as the hub operator. Select **Quick Connect** or choose **Connect** on an online node. **Profiles** lets you choose a preferred node and mark existing nodes on the globe using approximate city locations. Quick Connect shows the node it will use and falls back to a direct peer or another online node when the preferred node is offline. It never rents a server. **Switch** requests the next exit before stopping the current connection. The adapter stays up during a switch. Approve the operating system prompt. If this computer has no Link enrollment, the app joins it to this hub. Existing enrollment stays intact. Update the hub, desktop and exit devices together. Older devices can appear online without understanding exit requests.
+On a desktop, open **Extensions → System VPN** as the hub operator. Choose **Quick Connect** or an online Link node. The first connection enrolls this desktop if needed. Existing enrollment stays intact. The operator never handles a pairing code or SSH session. Update the hub, desktop and exit devices together. Use only networks you administer.
 
-The hub uses the target's authenticated reverse stream to request a temporary exit for this computer's enrolled key. The desktop passes the private reply to Link over stdin. Revoking either device ends the lease. Only use this with nodes whose network you administer. The operator can use a running desktop or server Link as an exit without someone at the remote keyboard.
+The hub requests a temporary exit for the caller’s enrolled key using the target’s authenticated reverse stream. The desktop passes the reply to Link on standard input. Revoking either device ends the lease. The exit accepts public destinations. There is no hosted VPN account.
 
-The desktop downloads sing-box 1.14.9 from GitHub and verifies its pinned SHA-256 before running it. Linux needs polkit, iproute2, curl and a working TUN device. The fixed profile routes IPv4 and IPv6 internet traffic and sends DNS to Cloudflare through the exit. Link transport is exempt to avoid a routing loop. The desktop allocates temporary loopback SOCKS ports. The exit accepts only public destinations.
+## Desktop service
+
+- macOS and systemd Linux release builds carry the route helper and a SHA-256 verified sing-box 1.14.9 archive. Approve the OS installation prompt on first connection. Linux requires polkit, iproute2 and TUN. The installer uses launchd or systemd. It assigns the control socket to the installing account. The routing service runs independently of the UI and starts idle. No order or hub credentials go to the service.
+- Run `sh deploy/exits/pack-windows.sh` to prepare the Windows service kit under `link/bin/windows-exit`. Install once as administrator for the intended user with `install-windows.ps1 -RouterSha256 <digest>` using the router digest from a trusted build for the machine architecture. The app connects through a local named pipe. Support for Intel and ARM needs Windows host verification.
+- Anima OS includes the service in the appliance image for the admin user. The existing Link unit serves as an exit. The route helper alone does not add a console VPN screen.
+- The iOS and Android Link libraries expose exit open, statistics and close calls. The phone UI stays disabled until native packet routing and OS permission flows are in place.
+
+For an offline macOS or Linux build, set `ANIMA_EXIT_ARCHIVE` to the absolute path of the pinned target archive. Debug builds omit both embedded binaries unless this variable is set and can reuse an installed service. Release builds download the archive at build time if necessary. Build from the repository root with the Go toolchain on PATH.
+
+## Choose a connection
+
+**Profiles** lets you select a preferred node, measure connected peers and choose the fastest measured exit, mark trusted backups, or assign approximate map locations. Measurement uses authenticated Link round trips without changing routes. Latencies expire after a day. Stream counts indicate current activity. They do not measure CPU or bandwidth saturation.
+
+**Quick Connect** shows its choice. If the saved node is unavailable it can use a direct peer or another online node. It never rents a server. **Switch** requests the next exit before replacing the peer inside the same adapter. **Locations** lets you star a country or city. Cities without coordinates remain searchable.
+
+Closing the main window while connected keeps the app in the tray. Use the tray to connect, pause for 5, 15 or 60 minutes, or disconnect. A pause restores ordinary routing until Anima can resume the same node. The app must be running and signed in to resume. Disconnect from the tray also works without hub access.
 
 ## VPN settings
 
-Disconnect before changing **Settings**. Preferences are saved locally for this hub.
+Disconnect before changing settings. Preferences and recent node keys are stored locally per hub.
 
-- **Kill switch** is enabled by default. If the Link peer drops, the running adapter holds VPN routes and rejects tunneled traffic. Disconnecting, quitting the desktop or losing the adapter releases this protection. It does not install persistent firewall rules. With the switch disabled, losing the peer restores ordinary routing.
-- **Auto-reconnect** is enabled by default. While signed in, the app requests a fresh connection to the same node, backing off to one attempt per minute. The hub must remain reachable. If the only path to the hub is through the failed tunnel, disconnect to restore ordinary routing before reconnecting.
-- **Split tunneling** lets up to 32 comma- or space-separated IP addresses or CIDR ranges use the normal network, including while blocked. Prefix length zero is rejected. The port 53 DNS rule takes priority.
-- **Show public IP** is off by default. Enabling it sends a request to api64.ipify.org through the selected exit when a peer connects. An unavailable result does not trigger a direct lookup.
+- **Kill switch** defaults on. Peer loss blocks tunneled traffic. If the desktop quits or crashes the routing service keeps the adapter and refuses new traffic until reconnection or explicit disconnect. Reopen Anima and use **Disconnect VPN** in the tray to release it. Service failure, routing engine failure and reboot are outside this guarantee. There is no persistent firewall rule. With this option off, peer loss releases the adapter.
+- **Auto-reconnect** defaults on. The signed-in app requests a new offer for the same node and backs off to one attempt per minute. If enabled, trusted failover can select a marked backup after repeated errors. The hub must remain reachable. If the hub depends on the failed route, disconnect first.
+- **Startup**, **Wi-Fi**, **notifications** and **trusted failover** are opt-in. Startup refers to opening the app. Wi-Fi rules require the OS to report a network name. Hidden or redacted names cannot trigger them. A trusted name does not authenticate an access point.
+- **Split tunneling** accepts up to 32 IP addresses or CIDR ranges and 32 exact process names. Matching traffic uses the normal connection even while blocked. Zero-length prefixes are rejected. Process matching depends on the OS and may include helper processes. Link transport is always exempt to avoid a loop.
+- **DNS** defaults to 1.1.1.1. A public TCP DNS server can be selected. The port 53 rule precedes user exclusions. **Check routing** reports service and interface state. It cannot prove the absence of DNS or IPv6 leaks.
+- **Show public IP** is off by default. If enabled, a request to api64.ipify.org goes through the selected exit when the peer connects. Failed lookups never retry directly.
 
-The connection panel shows elapsed time, transfer rates and payload totals for the current peer. Switching or reconnecting starts a new measurement. Protocol overhead and bypass traffic are excluded.
+The graph and counters show recent rates and payload totals for the current peer. Switching or reconnecting starts a new measurement. Protocol overhead and bypass traffic are excluded.
 
-## Rent or manage a Vultr node
+## Rent or manage an exit
 
-Choose a city on the Devices globe or search by country or city under **Locations**. Opening System VPN requests the live region list from Vultr. The globe uses bundled map geometry. Cities without map coordinates remain available in the list. Choose a plan, keep or edit the generated order name, supply the Vultr API key, check pricing and accept charges. Choose **Rent and connect**. Keep System VPN open for automatic connection. Check the order on the same computer if provisioning stalls. Reusing an order name looks up the original order.
+Opening System VPN fetches public Vultr regions. Choose a city, select a plan and enter an API key or use the optional OS credential store. Check the displayed rate before accepting charges. The monthly limit applies to one plan. The app checks the rate again before purchase. Estimated costs use the monthly list price divided by 672 and whole elapsed hours. This is not an account spending cap. Taxes, extras and provider billing adjustments are excluded.
 
-Before purchase the app verifies the signed Linux x86-64 Link release for the desktop version. Vultr receives a one-use hub invite in cloud-init, which checks the binary digest, joins the guest and starts Link as an unprivileged systemd service. The API key stays out of the guest and the order file. The hub must be reachable from the guest before the invite expires.
+**Rent and connect** verifies the signed Linux x86-64 Link release matching this desktop. The guest receives a one-use hub invite in cloud-init, checks the binary digest, joins the hub and starts Link as an unprivileged systemd service. The key stays out of the guest and order file. The hub must be reachable before the invite expires. Anima watches for the new node for five minutes while signed in, including on other screens.
 
-**Billing continues after disconnect and even if setup fails.** To remove the server, open **Orders**, enter the order name and API key, check the order and confirm deletion with the displayed instance ID. Verify removal in Vultr and revoke the retired device on the hub.
+**Charges continue until the instance is deleted**, even if setup fails. With a saved key you can select expiration or automatic deletion on disconnect, pause or switch. Disconnect cleanup requires a previously observed connection. Use a lifetime for abandoned orders. Cleanup runs only while the app is running, online and signed in to that hub. The app retries failed cleanup. Keep the local order records and key until removal is verified.
+
+For a lost reply, check **Orders** on the original desktop. An automatic lookup uses the original order label. Reusing an order name cannot purchase another instance. Manual deletion requires the matching instance ID, and the provider tag, region and plan must match the recorded order. Verify deletion in Vultr and revoke the retired Link device on the hub.

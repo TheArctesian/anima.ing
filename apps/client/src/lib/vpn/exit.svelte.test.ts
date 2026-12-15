@@ -89,8 +89,8 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     if (command === 'exit_cloud' && args) {
       const order = JSON.parse(args.request) as Record<string, string>;
       if (order.action === 'regions') return [{ id: 'fra', country: 'DE', city: 'Frankfurt' }];
-      if (order.action === 'plans') return ['vc2-test'];
-      expect(order).toMatchObject({ action: 'create', invite: 'one-use', confirm: 'accept-charges', region: 'fra', plan: 'vc2-test' });
+      if (order.action === 'quotes') return [{ id: 'vc2-test', monthly_cost: 5 }];
+      expect(order).toMatchObject({ action: 'create', ceiling: '500', invite: 'one-use', confirm: 'accept-charges', region: 'fra', plan: 'vc2-test' });
       purchased = true;
       return { id: 'vm', status: 'pending', plan: order.plan, region: order.region };
     }

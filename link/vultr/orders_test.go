@@ -32,7 +32,9 @@ func (p *provider) RoundTrip(req *http.Request) (*http.Response, error) {
 		p.deletes++
 		return &http.Response{StatusCode: 204, Body: http.NoBody}, nil
 	default:
-		if req.URL.Path == "/v2/instances" {
+		if req.URL.Path == "/v2/plans" {
+			body = `{"plans":[{"id":"vc2-example","monthly_cost":5},{"id":"other","monthly_cost":3}]}`
+		} else if req.URL.Path == "/v2/instances" {
 			body = `{"instances":[{"id":"test-vm","region":"abc","plan":"vc2-example","tags":["` + p.tag + `"]}]}`
 		} else {
 			body = `{"available_plans":["vc2-example"]}`
@@ -64,6 +66,11 @@ func TestOrderSurvivesLostReply(t *testing.T) {
 		t.Fatal("deleted without matching ID")
 	}
 	order.Confirm = "test-vm"
+	order.Label = "other"
+	if _, err = order.Run(t.Context(), folder); err == nil || cloud.deletes != 0 {
+		t.Fatal("deleted another order")
+	}
+	order.Label = ""
 	if _, err = order.Run(t.Context(), folder); err != nil || cloud.deletes != 1 {
 		t.Fatalf("delete: %v", err)
 	}
@@ -92,5 +99,23 @@ func TestBootstrapsFromVerifiedRelease(t *testing.T) {
 	r.Version = "1.2.3; false"
 	if _, err := r.bootstrap(); err == nil {
 		t.Fatal("accepted untrusted version")
+	}
+}
+
+func TestPriceCeiling(t *testing.T) {
+	previous := client.Transport
+	client.Transport = &provider{}
+	defer func() { client.Transport = previous }()
+	r := Request{Action: "quotes", Region: "abc", Plan: "vc2-example", Ceiling: "499"}
+	q, e := r.quotes(t.Context())
+	if e != nil || len(q) != 1 || q[0].Monthly != 5 {
+		t.Fatal(q, e)
+	}
+	if r.checkPrice(t.Context()) == nil {
+		t.Fatal("over budget")
+	}
+	r.Ceiling = "500"
+	if e = r.checkPrice(t.Context()); e != nil {
+		t.Fatal(e)
 	}
 }

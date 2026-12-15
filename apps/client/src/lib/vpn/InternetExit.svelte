@@ -5,6 +5,7 @@
   import { useHub } from '$lib/hub/context';
   import { linkApi, requestExit, type LinkDevice } from '$lib/link/api';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import { invalidate, pendingAttempt, showPanel, fastest, online, read, remember, write } from './runtime/preferences';
   import Traffic from './exits/Traffic.svelte';
   import { interrupted, retry, settings } from './exits/reconnect';
   import ExitBrowser from './exits/ExitBrowser.svelte';
@@ -26,7 +27,9 @@
 
   let ordering = $state(false);
   let working = $state('');
-  const quick = $derived(preferred(nodes, profiles.quick || saved));
+  const origin = hub.address?.origin ?? '';
+  const quick = $derived(profiles.quick === 'fastest' ? fastest(origin, nodes) : preferred(nodes, profiles.quick || saved));
+  let pause = $state('');
   const active = $derived(status.action === 'connect');
   const paused = $derived(interrupted(status));
   const held = $derived(active || paused);
@@ -39,6 +42,7 @@
     if (busy) return working ? 'Connecting' : 'Disconnecting';
     if (paused) return status.action === 'blocked' ? 'Traffic blocked' : 'Connection lost';
     if (active) return 'Connected';
+    if (pause) return 'Paused';
     return pending ? 'Starting node' : 'Disconnected';
   });
   let refreshing = false;
@@ -68,17 +72,21 @@
   async function connect(key: string): Promise<void> {
     const node = nodes.find((item) => item.key === key);
     if (busy || ordering || !node || (active && status.options?.target === key)) return;
+    const cancelled = pendingAttempt();
     working = node.name;
     busy = true;
     pending = '';
+    write(origin, '.pending', '');
     error = '';
     try {
       const source = await caller();
       const secret = await requestExit(hub, key, source);
-      if (disposed) return;
+      if (disposed || cancelled()) return;
       status = await changeExit('connect', secret, {
         session: '', ...options, node: node.name, target: key, caller: source, hub: hub.address.origin,
       });
+      remember(origin, status);
+      write(origin, '.pause', '');
       saved = node.fingerprint;
       if (saved) {
         try { localStorage.setItem(storageKey, saved); } catch { /* Session only. */ }
@@ -108,10 +116,13 @@
   }
 
   async function disconnect(): Promise<void> {
+    invalidate();
     busy = true;
     error = '';
     try {
       status = await changeExit('stop');
+      write(origin, '.pause', '');
+      write(origin, '.pending', '');
     } catch {
       error = 'Check your network settings. Could not confirm that routing stopped.';
     } finally {
@@ -123,7 +134,7 @@
     const [local, all] = await Promise.all([readLink(), api.devices()]);
     if (busy || disposed) return;
     if (!local.ok || !all.ok) throw new Error('Unavailable');
-    nodes = all.value.filter((item) => item.key !== local.value.publicKey && item.lastPresent && Date.parse(item.lastPresent) > Date.now() - 45000);
+    nodes = online(all.value, local.value.publicKey ?? '');
     const added = pending && nodes.find((item) => item.name === pending);
     if (added) {
       await connect(added.key);
@@ -155,6 +166,9 @@
       if (busy || disposed) return;
       if (status.action === 'connect' && current.action === 'stop') error = 'Connection lost. Normal system routing has resumed.';
       status = current;
+      const until = Number(read(origin, '.pause'));
+      pause = until ? new Date(until).toLocaleTimeString() : '';
+      if (active || !read(origin, '.pending')) pending = '';
 
       if (!loadingNodes && Date.now() >= nextNodes) {
         nextNodes = Date.now() + 5000;
@@ -170,8 +184,11 @@
   onMount(() => {
     if (!supportsExit()) return;
     available = true;
+    const hidePanel = showPanel(origin);
     try {
       saved = localStorage.getItem(storageKey) ?? '';
+      deadline = Number(read(origin, '.deadline'));
+      if (deadline > Date.now()) pending = read(origin, '.pending');
       const stored: unknown = JSON.parse(localStorage.getItem(storageKey + '.profiles') ?? '{}');
       if (stored && typeof stored === 'object' && Object.values(stored).every((value) => typeof value === 'string')) {
         profiles = stored as Record<string, string>;
@@ -179,7 +196,7 @@
     } catch { /* Session only. */ }
     void refresh();
     const timer = setInterval(() => void refresh(), 1000);
-    return () => { disposed = true; clearInterval(timer); };
+    return () => { disposed = true; hidePanel(); clearInterval(timer); };
   });
 </script>
 
@@ -190,7 +207,9 @@
       const all = await api.devices();
       if (!all.ok || !all.value.some((item) => item.key === source)) throw 'This computer must belong to this hub.';
       return enroll(name);
-    }} created={(name) => { pending = name; deadline = Date.now() + 300000; error = ''; }}>
+    }} created={(name) => { pending = name; deadline = Date.now() + 300000; error = '';
+      write(origin, '.pending', name);
+      write(origin, '.deadline', String(deadline)); }}>
     {#snippet header()}
       <strong class:active role="status">{title}</strong>
       <span>{displayNode(working || status.value || pending || quick?.name || 'Choose a location to rent a node')}</span>
@@ -200,16 +219,24 @@
         {/key}
       {/if}
       {#if paused}
-        <small>{status.action === 'blocked' ? 'The kill switch is holding the VPN routes.' : 'The VPN routes are unavailable. Normal traffic may pass.'} {options.autoReconnect ? 'Retrying this node.' : ''}</small>
-        <FormButton fill aria-disabled={busy} onclick={() => void resume()}>Retry now</FormButton>
+        <small>{status.action === 'blocked' ? 'The kill switch is holding the VPN routes.' : 'The VPN routes are unavailable. Normal traffic may pass.'} {options.autoReconnect && status.options ? 'Retrying this node.' : ''}</small>
+        {#if status.options}
+          <FormButton fill aria-disabled={busy} onclick={() => void resume()}>Retry now</FormButton>
+        {:else}
+          <FormButton fill aria-disabled={!quick || busy} onclick={() => quick && void connect(quick.key)}>Reconnect</FormButton>
+        {/if}
       {/if}
       {#if held}
         <FormButton fill {busy} pendingLabel={title} onclick={() => void disconnect()}>Disconnect</FormButton>
       {:else if pending}
-        <span>Keep this view open to connect automatically.</span>
-        <FormButton fill onclick={() => { pending = ''; }}>Cancel automatic connection</FormButton>
+        <span>Anima will connect in the background.</span>
+        <FormButton fill onclick={() => { pending = ''; write(origin, '.pending', ''); }}>Cancel automatic connection</FormButton>
       {:else}
-        <FormButton fill size="lg" tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!quick || ordering} onclick={() => quick && void connect(quick.key)}>Quick Connect</FormButton>
+        {#if pause}
+          <small>Paused until {pause}. Traffic uses your regular connection.</small>
+          <FormButton onclick={() => { pause = ''; write(origin, '.pause', ''); }}>Cancel resume</FormButton>
+        {/if}
+        <FormButton fill size="lg"  tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!quick || ordering} onclick={() => quick && void connect(quick.key)}>Quick Connect</FormButton>
       {/if}
       <small>System-wide · Kill switch {options.killSwitch ? 'on' : 'off'} · Auto-reconnect {options.autoReconnect ? 'on' : 'off'}
         {#if options.bypass.length} · {options.bypass.length} bypass rules{/if}</small>

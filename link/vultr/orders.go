@@ -12,16 +12,16 @@ import (
 	"slices"
 )
 
-type order struct{ Region, Plan, Tag string }
+type order struct{ Region, Plan, Tag, Label string }
 
 func record(path string, r Request) (order, bool, error) {
 	var nonce [12]byte
 	rand.Read(nonce[:])
-	saved := order{r.Region, r.Plan, "anima-exit-" + hex.EncodeToString(nonce[:])}
+	saved := order{r.Region, r.Plan, "anima-exit-" + hex.EncodeToString(nonce[:]), r.Label}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if errors.Is(err, os.ErrExist) {
 		previous, readErr := load(path)
-		if readErr != nil || previous.Region != r.Region || previous.Plan != r.Plan {
+		if readErr != nil || previous.Region != r.Region || previous.Plan != r.Plan || previous.Label != r.Label {
 			return order{}, false, errors.New("order name already used")
 		}
 		return previous, false, nil
@@ -80,6 +80,9 @@ func (r Request) create(ctx context.Context, path string) (instance, error) {
 	if !slices.Contains(plans, r.Plan) {
 		return instance{}, errors.New("plan unavailable in this region")
 	}
+	if err = r.checkPrice(ctx); err != nil {
+		return instance{}, err
+	}
 	saved, fresh, err := record(path, r)
 	if err != nil {
 		return instance{}, err
@@ -97,6 +100,8 @@ func (r Request) Run(ctx context.Context, folder string) (any, error) {
 	case "regions":
 		reply, err := r.list(ctx, "regions")
 		return reply.Regions, err
+	case "quotes":
+		return r.quotes(ctx)
 	case "plans":
 		return r.plans(ctx)
 	}
@@ -110,23 +115,30 @@ func (r Request) Run(ctx context.Context, folder string) (any, error) {
 	if r.Action == "create" {
 		return r.create(ctx, path)
 	}
+	return r.manage(ctx, path)
+}
+
+func (r Request) manage(ctx context.Context, path string) (instance, error) {
 	if r.Action != "status" && r.Action != "destroy" {
-		return nil, errInput
+		return instance{}, errInput
 	}
 	saved, err := load(path)
 	if err != nil {
-		return nil, err
+		return instance{}, err
+	}
+	if r.Label != "" && r.Label != saved.Label {
+		return instance{}, errUncertain
 	}
 	vm, err := r.find(ctx, saved)
 	if err != nil {
-		return nil, err
+		return instance{}, err
 	}
 	if r.Action == "destroy" {
 		if vm.ID != r.Confirm {
-			return nil, errors.New("confirm deletion with the matching instance ID")
+			return instance{}, errors.New("confirm deletion with the matching instance ID")
 		}
 		if _, err = r.call(ctx, http.MethodDelete, "instances/"+vm.ID, nil); err != nil {
-			return nil, err
+			return instance{}, err
 		}
 		vm.Status = "deletion requested"
 	}

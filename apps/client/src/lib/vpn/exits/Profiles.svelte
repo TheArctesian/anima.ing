@@ -1,29 +1,80 @@
 <script lang="ts">
-  import type { LinkDevice } from '$lib/link/api';
+  import { onDestroy } from 'svelte';
+  import { useHub } from '$lib/hub/context';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import { readLink } from '$lib/desktop/link/shell';
+  import { changeExit } from '$lib/desktop/link/exit';
+  import { write, fastest, latency } from '../runtime/preferences';
+  import { requestExit, type LinkDevice } from '$lib/link/api';
   import Select from '$lib/forms/input/Select.svelte';
   import { displayNode, nodeRegion, type Location } from './locations';
 
-  let { nodes, locations, profiles, save }: {
+  let { nodes, locations, profiles, save, locked }: {
+    locked: boolean;
     nodes: readonly LinkDevice[];
     locations: Location[];
     profiles: Record<string, string>;
     save: (profiles: Record<string, string>) => void;
   } = $props();
+  const hub = useHub();
+  let measuring = $state(false);
+  let progress = $state('');
+  let closed = false;
+  onDestroy(() => { closed = true; });
+
+  async function probe(node: LinkDevice, caller: string): Promise<void> {
+    const origin = hub.address.origin;
+    progress = 'Measuring ' + displayNode(node.name);
+    write(origin, '.rtt.' + node.key, '');
+    try {
+      const offer = await requestExit(hub, node.key, caller);
+      if (closed || locked) return;
+      const ms = (await changeExit('measure', offer)).traffic?.latency;
+      if (ms) write(origin, '.rtt.' + node.key, Date.now() + '/' + ms);
+    } catch { /* An unavailable peer gets no sample. */ }
+  }
+
+  async function measure(): Promise<void> {
+    if (measuring || locked) return;
+    measuring = true;
+    const origin = hub.address.origin;
+    try {
+      const local = await readLink();
+      if (!local.ok || !local.value.publicKey) throw new Error();
+      for (const node of nodes) {
+        if (closed || locked) return;
+        await probe(node, local.value.publicKey);
+      }
+      const best = fastest(origin, nodes);
+      progress = best && latency(origin, best.key) ? displayNode(best.name) + ' · ' + latency(origin, best.key) + ' ms' : 'No measurements available.';
+      if (!closed && best && latency(origin, best.key)) save({ ...profiles, quick: 'fastest' });
+    } catch { progress = 'Connect this computer to Link first.'; }
+    finally { measuring = false; }
+  }
 </script>
 
 <p>Choose your usual node for Quick Connect. If it goes offline, the next available node appears above.</p>
 <Select aria-label="Quick Connect preference" value={profiles.quick ?? ''}
   onchange={(event) => save({ ...profiles, quick: event.currentTarget.value })}>
   <option value="">Last used</option>
-  {#if profiles.quick && !nodes.some((node) => node.fingerprint === profiles.quick)}
+  <option value="fastest">Fastest measured in the last day</option>
+  {#if profiles.quick && profiles.quick !== 'fastest' && !nodes.some((node) => node.fingerprint === profiles.quick)}
     <option value={profiles.quick}>Saved node offline</option>
   {/if}
   {#each nodes as node (node.key)}
     <option value={node.fingerprint}>{displayNode(node.name)} · {node.address}</option>
   {/each}
 </Select>
+<FormButton aria-disabled={locked || !nodes.length} busy={measuring} pendingLabel="Measuring" onclick={() => void measure()}>Measure and select fastest</FormButton>
+{#if progress}<p role="status">{progress}</p>{/if}
+<p>Disconnect to measure each running node through Link. Measuring leaves system routes unchanged.</p>
 <p>Place your nodes on the globe by choosing a nearby city. These labels stay on this computer.</p>
 {#each nodes as node (node.key)}
+  <label>
+    <input type="checkbox" checked={profiles['trust.' + node.key] === 'on'}
+      onchange={(event) => save({ ...profiles, ['trust.' + node.key]: event.currentTarget.checked ? 'on' : 'off' })} />
+    Trust {displayNode(node.name)} as a backup
+  </label>
   {#if !nodeRegion(node.name)}
     <label>
       {node.name}

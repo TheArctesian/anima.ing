@@ -1,14 +1,21 @@
 //! One local exit process. Dropping stdin stops it even when the app exits.
+mod adapter;
+mod credentials;
+#[cfg(unix)]
+mod install;
 mod peer;
 mod release;
 mod routing;
 mod session;
-use std::{process::Stdio, time::Duration};
+use std::{
+    process::Stdio,
+    sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
+};
 
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, Runtime, Webview};
 use tokio::{
-    io::AsyncWriteExt,
     process::{Child, Command},
     sync::Mutex,
     time::timeout,
@@ -26,6 +33,10 @@ pub enum Action {
     Lost,
     Status,
     Stop,
+    Notify,
+    Measure,
+    Wifi,
+    Diagnostics,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -40,10 +51,20 @@ pub struct Options {
     auto_reconnect: bool,
     public_ip: bool,
     bypass: Vec<String>,
+    #[serde(default)]
+    dns: String,
+    #[serde(default)]
+    apps: Vec<String>,
 }
 
 #[derive(Default)]
-pub struct Exit(Mutex<Option<session::Session>>);
+pub struct Exit(Mutex<Option<session::Session>>, AtomicU64);
+
+impl Exit {
+    pub fn active(&self) -> bool {
+        self.0.try_lock().map_or(true, |s| s.is_some())
+    }
+}
 
 #[derive(Serialize)]
 pub struct Status {
@@ -51,6 +72,31 @@ pub struct Status {
     value: String,
     options: Option<Options>,
     traffic: Option<peer::Traffic>,
+}
+
+async fn stop(current: &mut Option<session::Session>) -> Result<(), LinkError> {
+    if let Some(running) = current.take() {
+        running.stop().await?;
+    }
+    if !matches!(adapter::control("stop").await?.as_str(), "idle" | "absent") {
+        return Err(LinkError::Busy);
+    }
+    Ok(())
+}
+
+// Recovery must also work when blocked routes prevent loading the sign-in screen.
+pub fn disconnect(app: tauri::AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let exit = app.state::<Exit>();
+        exit.1.fetch_add(1, Ordering::SeqCst);
+        let mut current = exit.0.lock().await;
+        if stop(&mut current).await.is_err() {
+            use tauri_plugin_dialog::DialogExt as _;
+            app.dialog()
+                .message("Anima could not release VPN routes. Check the routing service.")
+                .show(|_| {});
+        }
+    });
 }
 
 fn status(current: Option<&session::Session>) -> Status {
@@ -99,6 +145,8 @@ fn validate(
     if old.session != options.session
         || old.hub != options.hub
         || old.caller != options.caller
+        || old.dns != options.dns
+        || old.apps != options.apps
         || old.bypass != options.bypass
         || old.kill_switch != options.kill_switch
         || (retry
@@ -107,6 +155,39 @@ fn validate(
         return Err(LinkError::Busy);
     }
     Ok(())
+}
+
+fn alert<R: Runtime>(webview: &Webview<R>, value: &str) -> Result<(), LinkError> {
+    use tauri_plugin_notification::NotificationExt as _;
+    if value.len() > 120 || value.chars().any(char::is_control) {
+        return Err(LinkError::Failed);
+    }
+    webview
+        .app_handle()
+        .notification()
+        .builder()
+        .title("System VPN")
+        .body(value)
+        .show()
+        .map_err(|_| LinkError::Failed)
+}
+
+async fn inspect(action: Action) -> Result<Status, LinkError> {
+    let mut result = status(None);
+    result.value = if matches!(action, Action::Wifi) {
+        routing::wifi().await.unwrap_or_default()
+    } else {
+        format!(
+            "Service {} · adapter {}",
+            adapter::control("status").await?,
+            if routing::routed().await {
+                "up"
+            } else {
+                "down"
+            }
+        )
+    };
+    Ok(result)
 }
 
 #[tauri::command]
@@ -118,12 +199,12 @@ pub async fn link_exit<R: Runtime>(
 ) -> Result<Status, LinkError> {
     from_main(webview.label())?;
     let exit = webview.state::<Exit>();
+    let ticket = exit.1.load(Ordering::SeqCst);
     let mut current = exit.0.lock().await;
     match action {
         Action::Stop => {
-            if let Some(running) = current.take() {
-                running.stop().await?;
-            }
+            exit.1.fetch_add(1, Ordering::SeqCst);
+            stop(&mut current).await?;
         }
         Action::Connect | Action::Retry => {
             let options = options.ok_or(LinkError::Failed)?;
@@ -138,6 +219,9 @@ pub async fn link_exit<R: Runtime>(
             .await
             .map_err(|_| LinkError::NoAnswer)??;
             current = exit.0.lock().await;
+            if exit.1.load(Ordering::SeqCst) != ticket {
+                return Err(LinkError::Busy);
+            }
             validate(current.as_ref(), &options, retry)?;
             if let Some(running) = current.as_mut()
                 && !running.worker.is_finished()
@@ -147,10 +231,24 @@ pub async fn link_exit<R: Runtime>(
                 *current = Some(session::Session::start(peer, options).await?);
             }
         }
+        Action::Measure => {
+            if current.is_some() {
+                return Err(LinkError::Busy);
+            }
+            drop(current);
+            return peer::measure(Zeroizing::new(value.ok_or(LinkError::Failed)?)).await;
+        }
+        Action::Notify => alert(&webview, value.as_deref().unwrap_or_default())?,
+        Action::Wifi | Action::Diagnostics => return inspect(action).await,
         Action::Status => (),
         Action::Blocked | Action::Lost => return Err(LinkError::Failed),
     }
-    Ok(status(current.as_ref()))
+    let mut report = status(current.as_ref());
+    if current.is_none() && adapter::control("status").await? == "blocked" {
+        report.action = Action::Blocked;
+        report.value = "Previous VPN session".into();
+    }
+    Ok(report)
 }
 
 #[tauri::command]
@@ -163,44 +261,14 @@ pub async fn exit_cloud<R: Runtime>(
     if input.len() > 16384 {
         return Err("Request too large.".into());
     }
+    let input = match credentials::prepare(&input).await? {
+        credentials::Resulting::Reply(reply) => return Ok(reply),
+        credentials::Resulting::Order(text) => text,
+    };
     let input = Zeroizing::new(
         release::prepare(&webview, &input)
             .await
             .ok_or("No verified Linux Link release for this app. No order placed.")?,
     );
-    let program = crate::carried::program(PROGRAM).ok_or("Anima Link is missing.")?;
-    let folder = folders()
-        .map_err(|_| "No application folder.")?
-        .device
-        .with_file_name("exit-orders");
-    let mut child = Command::new(program)
-        .env_clear()
-        .envs(environment(|key| std::env::var_os(key)))
-        .args(["vultr", "-state"])
-        .arg(folder)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|_| "Cannot start Anima Link.")?;
-    let mut stdin = child.stdin.take().ok_or("Missing input pipe.")?;
-    stdin
-        .write_all(input.as_bytes())
-        .await
-        .map_err(|_| "Cannot send order.")?;
-    drop(stdin);
-    let output = timeout(Duration::from_secs(60), child.wait_with_output())
-        .await
-        .map_err(|_| "Timed out. Check the order before retrying.")?
-        .map_err(|_| "Cannot read provider reply.")?;
-    if !output.status.success() {
-        let message = String::from_utf8_lossy(&output.stderr);
-        return Err(message
-            .trim()
-            .strip_prefix("anima-link: ")
-            .unwrap_or("Check the order in Vultr.")
-            .to_owned());
-    }
-    serde_json::from_slice(&output.stdout).map_err(|_| "Invalid provider reply.".to_owned())
+    credentials::run(&input).await
 }

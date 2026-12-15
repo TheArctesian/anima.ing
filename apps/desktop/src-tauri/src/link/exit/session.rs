@@ -1,8 +1,9 @@
 //! Hold the same TUN routes across exit switches and retries.
 use super::{
-    Child, Command, Duration, LinkError, Options, Stdio,
+    Duration, LinkError, Options,
+    adapter::{self, Route},
     peer::{Peer, Traffic},
-    routing, timeout,
+    timeout,
 };
 use tokio::{
     net::TcpListener,
@@ -20,8 +21,7 @@ pub(super) struct Session {
 }
 
 struct Adapter {
-    guard: Child,
-    route: Child,
+    route: Route,
     listener: TcpListener,
     kill_switch: bool,
 }
@@ -32,22 +32,12 @@ impl Adapter {
             .await
             .map_err(|_| LinkError::Failed)?;
         let port = listener.local_addr().map_err(|_| LinkError::Failed)?.port();
-        let profile = routing::profile(port, &options.bypass)?;
-        // EOF on app quit releases the privileged watcher independently of the Link peer.
-        let mut guard = Command::new("/bin/cat")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(|_| LinkError::Failed)?;
-        let route = timeout(
-            Duration::from_secs(120),
-            routing::start(&mut guard, &profile),
-        )
-        .await
-        .map_err(|_| LinkError::NoAnswer)??;
+        let route = Route::Managed(
+            timeout(Duration::from_secs(120), adapter::acquire(port, options))
+                .await
+                .map_err(|_| LinkError::NoAnswer)??,
+        );
         Ok(Self {
-            guard,
             route,
             listener,
             kill_switch: options.kill_switch,
@@ -58,8 +48,7 @@ impl Adapter {
     async fn blocked(&mut self, next: &mut mpsc::Receiver<Replacement>) -> Option<Replacement> {
         loop {
             tokio::select! {
-                _ = self.route.wait()=>return None,
-                _ = self.guard.wait()=>return None,
+                () = self.route.wait()=>return None,
                 incoming=next.recv()=>return incoming,
                 stream=self.listener.accept()=>if stream.is_err(){return None;},
             }
@@ -72,12 +61,9 @@ impl Adapter {
         mut next: mpsc::Receiver<Replacement>,
         samples: watch::Sender<Option<Traffic>>,
     ) {
-        // Child::wait closes an attached stdin. Keep the lifetime pipe until shutdown.
-        let _lifetime = self.guard.stdin.take();
         loop {
             let replacement = tokio::select! {
-                _ = self.route.wait()=>break,
-                _ = self.guard.wait()=>break,
+                () = self.route.wait()=>break,
                 incoming=next.recv()=>incoming,
                 ()=peer.run(&self.listener,&samples)=>{
                     samples.send_replace(None);
@@ -94,8 +80,7 @@ impl Adapter {
         }
         drop(peer);
         samples.send_replace(None);
-        let _ = self.guard.kill().await;
-        let _ = self.route.wait().await;
+        self.route.release().await;
     }
 }
 
@@ -141,6 +126,7 @@ impl Session {
 
 #[cfg(test)]
 mod tests {
+    use super::super::{Child, Command, Stdio};
     use super::*;
     use tokio::{
         io::{AsyncReadExt, AsyncWriteExt},
@@ -164,16 +150,10 @@ mod tests {
     }
 
     async fn fixture(kill_switch: bool) -> (Adapter, std::net::SocketAddr) {
-        let guard = process("exec /bin/cat");
-        let route = process(&format!(
-            "while kill -0 {} 2>/dev/null; do sleep 0.1; done",
-            guard.id().unwrap()
-        ));
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let adapter = Adapter {
-            guard,
-            route,
+            route: Route::Fixture(process("exec sleep 30")),
             listener,
             kill_switch,
         };

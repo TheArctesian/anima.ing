@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { latency, read } from '../runtime/preferences';
+  import { useHub } from '$lib/hub/context';
   import { onMount } from 'svelte';
   import { cloud, type Region } from '$lib/desktop/link/exit';
   import type { LinkDevice } from '$lib/link/api';
@@ -28,6 +30,8 @@
     header: import('svelte').Snippet;
   } = $props();
 
+  const origin = useHub().address.origin;
+  const favourite = (city: Location) => !!(profiles['city.' + city.id] === 'on' || profiles['country.' + city.country] === 'on');
   let locations = $state<Location[]>([]);
   let selected = $state<Location>();
   let tab = $state<'Nodes' | 'Locations' | 'Profiles' | 'Orders'>('Nodes');
@@ -38,7 +42,7 @@
   let failed = $state(false);
   let loading = $state(true);
   const match = (text: string): boolean => text.toLowerCase().includes(query.trim().toLowerCase());
-  const cities = $derived(locations.filter((row) => match([row.city, row.nation, row.country, row.id].join(' '))));
+  const cities = $derived(locations.filter((row) => match([row.city, row.nation, row.country, row.id].join(' '))).sort((a, b) => Number(favourite(b)) - Number(favourite(a))));
   const region = (item: LinkDevice): string | undefined => nodeRegion(item.name) ?? profiles[item.fingerprint];
   const current = $derived(nodes.find((item) => item.key === active));
   const activeRegion = $derived(current ? region(current) : nodeRegion(activeName));
@@ -77,9 +81,11 @@
 </script>
 
 {#snippet nodeRow(item: LinkDevice)}
+  {@const rtt = latency(origin, item.key)}
   <button class="exit-row" disabled={locked || active === item.key} onclick={() => void connect(item.key)}>
     <Icon name="carbon:server-dns" />
-    <span>{displayNode(item.name)}<small>{locations.find((place) => place.id === region(item))?.city ?? item.address}</small></span>
+    <span>{displayNode(item.name)}<small>{locations.find((place) => place.id === region(item))?.city ?? item.address}</small>
+      <small>{rtt ? rtt + ' ms last measured' : item.path} · {item.streams ?? 0} streams</small></span>
     {#if active === item.key}<small>Connected</small>{:else}<span class="verb">{active ? 'Switch' : 'Connect'}</span>{/if}
   </button>
 {/snippet}
@@ -102,9 +108,18 @@
       {#if protection}
         <Protection {profiles} {save} locked={held || locked} />
       {:else if tab === 'Profiles'}
-        <Profiles {nodes} {locations} {profiles} {save} />
+        <Profiles {nodes} {locations} {profiles} {save} locked={held || locked} />
       {:else if tab === 'Orders' || selected}
         {#if selected}
+          {@const city = selected}
+          <div class="tools">
+            {#each [['city.' + city.id, city.city], ['country.' + city.country, city.nation]] as choice (choice[0])}
+              <FormButton size="sm" aria-pressed={profiles[choice[0]] === 'on'}
+                onclick={() => save({ ...profiles, [choice[0]]: profiles[choice[0]] === 'on' ? 'off' : 'on' })}>
+                {profiles[choice[0]] === 'on' ? '★' : '☆'} {choice[1]}
+              </FormButton>
+            {/each}
+          </div>
           <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
           {#each here as item (item.key)}{@render nodeRow(item)}{/each}
         {:else}
@@ -121,6 +136,11 @@
       {:else}
         <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
         {#if tab === 'Nodes'}
+          {@const recent = read(origin, '.recent').split(',').flatMap((id) => visible.filter((n) => n.key === id))}
+          {#if !query && recent.length}
+            <p>Recent connections</p>
+            {#each recent.slice(0, 3) as item (item.key)}{@render nodeRow(item)}{/each}
+          {/if}
           <p>Online nodes ({visible.length})</p>
           {#each visible as item (item.key)}{@render nodeRow(item)}
           {:else}<p>{query ? 'No matching nodes.' : 'No other nodes online.'}</p>{/each}
@@ -134,7 +154,7 @@
           {#each cities as city (city.id)}
             <button class="exit-row" onclick={() => choose(city)}>
               <span aria-hidden="true">{city.flag}</span>
-              <span>{city.nation}<small>{city.city}</small></span>
+              <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
               <small>{online.has(city.id) ? 'Online' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
             </button>
           {:else}<p>No matching cities.</p>{/each}

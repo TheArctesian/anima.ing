@@ -76,7 +76,7 @@
   .pin::before, i { content: ''; display: block; inline-size: 0.62rem; block-size: 0.62rem; border-radius: 50%; background: var(--surface-base); border: 2px solid var(--accent); }
   .online::before, i.online { background: var(--status-up); border-color: var(--surface-base); }
   .pin span { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); }
-  .chosen, .pin:hover, .pin:focus-visible { z-index: 2; }
+  .chosen, .pin:hover, .pin:focus-visible { z-index: var(--layer-popover); }
   .chosen span, .pin:hover span, .pin:focus-visible span { display: block; }
   .pin span, strong, .legend { color: var(--text); background: var(--surface-overlay); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); white-space: nowrap; }
   strong { position: absolute; top: var(--space-4); left: 50%; transform: translateX(-50%); pointer-events: none; }

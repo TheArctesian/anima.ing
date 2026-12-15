@@ -32,6 +32,8 @@ type Request struct {
 	Version string
 	Digest  string
 	Confirm string
+	Ceiling string
+	Label   string
 }
 
 type region struct {
@@ -48,6 +50,7 @@ type instance struct {
 	Tags   []string `json:"tags"`
 }
 type page struct {
+	Plans     []quote    `json:"plans"`
 	Regions   []region   `json:"regions"`
 	Instances []instance `json:"instances"`
 	Available []string   `json:"available_plans"`
@@ -98,6 +101,7 @@ func (r Request) list(ctx context.Context, kind string) (page, error) {
 		if err != nil {
 			return page{}, err
 		}
+		all.Plans = append(all.Plans, part.Plans...)
 		all.Regions = append(all.Regions, part.Regions...)
 		all.Instances = append(all.Instances, part.Instances...)
 		query = part.Meta.Links.Next

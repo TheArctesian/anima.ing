@@ -15,6 +15,8 @@ use tokio::{
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub(super) struct Traffic {
+    #[serde(default)]
+    latency: u64,
     download: u64,
     upload: u64,
     address: String,
@@ -120,4 +122,27 @@ impl Peer {
         let lines = BufReader::new(child.stdout.take().unwrap()).lines();
         Self { child, port, lines }
     }
+}
+
+// Use an authenticated Link peer for the timing sample without acquiring a route.
+pub(super) async fn measure(offer: zeroize::Zeroizing<String>) -> Result<super::Status, LinkError> {
+    super::timeout(super::Duration::from_secs(15), async {
+        let mut peer = Peer::start(&offer, false).await?;
+        let mut result = super::status(None);
+        while let Some(line) = peer
+            .lines
+            .next_line()
+            .await
+            .map_err(|_| LinkError::Failed)?
+        {
+            let sample = serde_json::from_str::<Traffic>(&line).map_err(|_| LinkError::Failed)?;
+            if sample.latency > 0 {
+                result.traffic = Some(sample);
+                return Ok(result);
+            }
+        }
+        Err(LinkError::NoAnswer)
+    })
+    .await
+    .map_err(|_| LinkError::NoAnswer)?
 }

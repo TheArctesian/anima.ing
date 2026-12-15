@@ -15,6 +15,8 @@
     "process:allow-restart",
     "allow-process-log-folder-open",
     "allow-this-machine-read",
+    "allow-link-exit",
+    "allow-exit-cloud",
     "allow-link-join",
     "allow-link-status",
     "allow-link-access",

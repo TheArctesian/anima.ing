@@ -9,7 +9,6 @@ mod copy;
 mod copy;
 mod device;
 mod error;
-#[cfg(unix)]
 pub mod exit;
 mod folder;
 mod joining;

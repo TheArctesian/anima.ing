@@ -27,10 +27,12 @@ pub fn run() {
     // Release desktop builds only: `tauri dev` never checks for or loads an update (UPD-001).
     #[cfg(not(debug_assertions))]
     let app = with_updater(app).plugin(tauri_plugin_process::init());
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     let app = app.on_window_event(|window, event| {
+        let keep = window.state::<link::exit::Exit>().active();
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        let keep = keep || link::rdp::running();
         if window.label() == "main"
-            && link::rdp::running()
+            && keep
             && let tauri::WindowEvent::CloseRequested { api, .. } = event
         {
             api.prevent_close();

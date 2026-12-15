@@ -24,7 +24,15 @@ pub(super) async fn prepare<R: Runtime>(webview: &Webview<R>, input: &str) -> Op
     if order.as_object()?.keys().any(|key| {
         !matches!(
             key.as_str(),
-            "action" | "invite" | "region" | "plan" | "token" | "name" | "confirm"
+            "action"
+                | "invite"
+                | "region"
+                | "plan"
+                | "token"
+                | "name"
+                | "confirm"
+                | "ceiling"
+                | "label"
         )
     }) {
         return None;
@@ -32,11 +40,16 @@ pub(super) async fn prepare<R: Runtime>(webview: &Webview<R>, input: &str) -> Op
     let action = order.get("action")?.as_str()?;
     if !matches!(
         action,
-        "create" | "status" | "regions" | "plans" | "destroy"
+        "create" | "status" | "regions" | "quotes" | "plans" | "destroy"
     ) {
         return None;
     }
     if action == "create" {
+        order["ceiling"]
+            .as_str()?
+            .parse::<u32>()
+            .ok()
+            .filter(|c| *c > 0)?;
         let app = webview.app_handle();
         let version = app.package_info().version.to_string();
         let key = app

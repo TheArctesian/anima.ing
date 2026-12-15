@@ -40,4 +40,4 @@
 .exit-head strong { color: var(--text); }
 .exit-head strong.active { color: var(--status-up); }
 
-.exit-head .tools { display: flex; align-items: center; justify-content: space-between; }
+.vpn-browser .tools { flex-wrap: wrap; gap: var(--space-1); display: flex; align-items: center; justify-content: space-between; }
