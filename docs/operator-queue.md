@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (404)
+## 4. Checks that only the operator can do (405)
 
 | Check | What |
 | --- | --- |
@@ -595,6 +595,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-432 | First request, model switch and recovery (C3-SERVE) |
 | HT-431 | Adaptive two-device inference (C3-POOL) |
 | HT-436Launch | Launch time of the real desktop window (bench S1) |
+| HT-NEW-h128hold | Local Hub update across migration 1134 |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004) |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) |
 | HT-435 | The Devices map in the installed desktop client (D18-ATLAS) |
