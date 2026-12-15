@@ -282,7 +282,7 @@ fixture_test! {
         assert!(saved.errors.is_empty(), "{:?}", saved.errors);
         let missing = json!({"ids":[PVE_01,uuid::Uuid::nil()],"name":"Other"});
         let failed = with_variables(&first, write, missing).await;
-        assert!(!failed.errors.is_empty());
+        assert_eq!(validation_fields(&error_json(&failed)), ["deviceIds"]);
         let result = with_variables(&second, read, json!({})).await;
         assert!(result.errors.is_empty(), "{:?}", result.errors);
         let expected = json!([{"deviceId":PVE_01,"groupName":"Lab","latitude":null}]);
