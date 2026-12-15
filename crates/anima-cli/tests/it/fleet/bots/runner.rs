@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::signed_in;
+use super::TOKEN;
 use crate::kit::fake_hub::{FakeHub, data};
 
 fn runner(state: &str) -> Value {
@@ -24,19 +24,17 @@ async fn th215_code_runner_shows_the_state_the_slots_and_the_programs() {
         "HubRunnerRead",
         data(json!({ "hubRunner": runner("READY") })),
     );
-    let run = signed_in()
-        .run(&["code", "runner", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    for shown in [
-        "READY",
-        "0.9.3",
-        "2 (1 active)",
-        "0.71.0 (installed)",
-        "2.3.1 (on demand)",
-    ] {
-        assert!(run.stdout.contains(shown), "{shown}: {}", run.stdout);
-    }
+    hub.operator(TOKEN)
+        .run("code runner")
+        .await
+        .succeeds()
+        .prints(&[
+            "READY",
+            "0.9.3",
+            "2 (1 active)",
+            "0.71.0 (installed)",
+            "2.3.1 (on demand)",
+        ]);
 }
 
 #[tokio::test]
@@ -46,16 +44,11 @@ async fn th215_code_runner_says_why_a_runner_with_an_open_route_takes_no_run() {
         "HubRunnerRead",
         data(json!({ "hubRunner": runner("EGRESS_OPEN") })),
     );
-    let run = signed_in()
-        .run(&["code", "runner", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(
-        run.stdout
-            .contains("The runner waits for the firewall step."),
-        "{}",
-        run.stdout
-    );
+    hub.operator(TOKEN)
+        .run("code runner")
+        .await
+        .succeeds()
+        .prints(&["The runner waits for the firewall step."]);
 }
 
 #[tokio::test]
@@ -65,9 +58,6 @@ async fn th215_code_runner_json_is_the_k1_value() {
         "HubRunnerRead",
         data(json!({ "hubRunner": runner("TOO_SMALL") })),
     );
-    let run = signed_in()
-        .run(&["code", "runner", "--json", "--hub", &hub.origin])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert_eq!(run.json(), runner("TOO_SMALL"));
+    let run = hub.operator(TOKEN).run("code runner --json").await;
+    assert_eq!(run.succeeds().json(), runner("TOO_SMALL"));
 }

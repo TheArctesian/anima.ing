@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use super::{PROJECT, REPOSITORY, bot, listed, sent, signed_in};
+use super::{PROJECT, REPOSITORY, TOKEN, bot, listed};
 use crate::kit::fake_hub::{FakeHub, data};
 
 #[tokio::test]
@@ -11,44 +11,22 @@ async fn thr_291_bot_make_any_device_sends_no_place_and_refuses_a_node_with_it()
     let mut anywhere = bot("WAITING", 1);
     anywhere["place"] = json!({ "anyDevice": true, "deviceId": null, "folder": null });
     hub.answer("BotMake", data(json!({ "makeBot": anywhere })));
-    let make = |extra: &'static [&'static str]| {
-        let origin = hub.origin.clone();
-        async move {
-            let mut args = vec![
-                "code",
-                "bot",
-                "make",
-                "--name",
-                "nightly",
-                "--program",
-                "codex",
-                "--project",
-                PROJECT,
-                "--repository",
-                REPOSITORY,
-                "--instructions",
-                "Fix tests.",
-                "--events",
-                "mention",
-                "--any-device",
-                "--hub",
-                &origin,
-            ];
-            args.extend_from_slice(extra);
-            signed_in().run(&args).await
-        }
-    };
-    let refused = make(&["--device", "device-1", "--folder", "/srv/app"]).await;
+    let make = format!(
+        "code bot make --name nightly --program codex --project {PROJECT} \
+         --repository {REPOSITORY} --instructions 'Fix tests.' --events mention --any-device"
+    );
+    let operator = hub.operator(TOKEN);
+    let refused = operator
+        .run(&format!("{make} --device device-1 --folder /srv/app"))
+        .await;
     assert_ne!(refused.code, 0, "{refused:?}");
     assert_eq!(
-        sent(&hub, "BotMake"),
+        hub.sent("BotMake"),
         Value::Null,
         "a refused flag sends nothing"
     );
-    let run = make(&[]).await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("any device"), "{}", run.stdout);
-    let input = &sent(&hub, "BotMake")["input"];
+    operator.run(&make).await.succeeds().prints(&["any device"]);
+    let input = &hub.sent("BotMake")["input"];
     assert_eq!(input["anyDevice"], true, "{input}");
     assert!(input["place"].is_null(), "{input}");
 }
@@ -61,19 +39,11 @@ async fn thr_291_bot_change_moves_a_bot_to_any_device_and_back_to_a_node() {
     node["place"] = json!({ "anyDevice": false, "deviceId": "device-1", "folder": "/srv/app" });
     hub.answer("BotGet", data(json!({ "bot": node })));
     hub.answer("BotChange", data(json!({ "changeBot": bot("WAITING", 4) })));
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "change",
-            "nightly",
-            "--any-device",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    let input = &sent(&hub, "BotChange")["input"];
+    hub.operator(TOKEN)
+        .run("code bot change nightly --any-device")
+        .await
+        .succeeds();
+    let input = &hub.sent("BotChange")["input"];
     assert_eq!(input["anyDevice"], true, "{input}");
     assert!(input["place"].is_null(), "{input}");
 }
@@ -86,20 +56,11 @@ async fn thr_291_bot_change_keeps_any_device_when_another_field_changes() {
     anywhere["place"] = json!({ "anyDevice": true, "deviceId": null, "folder": null });
     hub.answer("BotGet", data(json!({ "bot": anywhere })));
     hub.answer("BotChange", data(json!({ "changeBot": bot("WAITING", 4) })));
-    let run = signed_in()
-        .run(&[
-            "code",
-            "bot",
-            "change",
-            "nightly",
-            "--workers",
-            "1",
-            "--hub",
-            &hub.origin,
-        ])
-        .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    let input = &sent(&hub, "BotChange")["input"];
+    hub.operator(TOKEN)
+        .run("code bot change nightly --workers 1")
+        .await
+        .succeeds();
+    let input = &hub.sent("BotChange")["input"];
     assert_eq!(input["anyDevice"], true, "{input}");
     assert!(input["place"].is_null(), "{input}");
     assert_eq!(input["workers"], 1);
