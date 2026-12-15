@@ -10,7 +10,7 @@ import { endTransitionsAtOnce } from '../transitions.fixture';
 import DeviceScreen from './DeviceScreen.svelte';
 import { heldHub } from './held.fixture';
 import { CARDS, device, devicesAnswer, url } from './screen.fixture.svelte';
-import { forgetStandingDevices, standingDevices } from './standing.svelte';
+import { forgetAtSignOut, forgetStandingDevices, standingDevices } from './standing.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('motion')>()),
@@ -172,4 +172,20 @@ it('FND-007: after a sign-out the next session shows no row of the one before', 
   expect(names()).toEqual([]);
   expect(held.held).toHaveLength(2);
   expect(held.listeners('HeartbeatAdded')).toBe(1);
+});
+
+it('FND-007: the shell drops the held devices on a signed-out page and keeps them on any other page', async () => {
+  const held = heldHub();
+  await visit(held.hub);
+  held.held[0]?.release([device('a')]);
+  await settle();
+  await leave();
+  forgetAtSignOut(held.hub, false);
+  expect(standingDevices(held.hub, browserClock).listing.list).not.toBeNull();
+  expect(held.listeners('HeartbeatAdded')).toBe(1);
+  forgetAtSignOut(held.hub, true);
+  expect(held.listeners('HeartbeatAdded')).toBe(0);
+  await visit(held.hub);
+  expect(names()).toEqual([]);
+  forgetStandingDevices(held.hub);
 });
