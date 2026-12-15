@@ -1,4 +1,4 @@
-import type { CheckDefaults } from '$lib/checks/api';
+import type { CheckDefaults } from '$lib/checks/defaults/api';
 import type { CheckDefaultsInput } from '$lib/hub/generated/graphql';
 import { LIMITS, toNumber } from '../form/model/range';
 import type { CheckSettingsText } from '../form/model/validate';

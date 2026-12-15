@@ -7,7 +7,7 @@ import type {
   HttpMethod,
   IpVersion,
 } from './hub-types';
-import type { CheckDefaults } from '$lib/checks/api';
+import type { CheckDefaults } from '$lib/checks/defaults/api';
 import { blankDomainExpiry, withDomainExpiryConfig, type DomainExpiryValues } from '../probes/domain-expiry';
 import { blankProbes, withProbeConfig, type ProbeValues } from '../probes/values';
 

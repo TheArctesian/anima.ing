@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { checkDefaultsApi, type CheckDefaults } from '$lib/checks/api';
+  import { checkDefaultsApi, type CheckDefaults } from '$lib/checks/defaults/api';
   import { defaultsInput, rangeText, SETTING_FIELDS } from './settings';
   import { messageFor } from '$lib/checks/form/model/errors';
   import { settingsErrors } from '$lib/checks/form/model/validate';

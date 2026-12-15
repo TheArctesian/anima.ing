@@ -12427,9 +12427,11 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 
 Status: Open. Related: FAS-001 of [the proposal faster and smaller](proposals/faster-and-smaller.md), branch `perf/client-standing-devices-list`.
 
-Built: the Devices screen keeps its list, its tags and its sites for the hub between visits (`apps/client/src/lib/devices/screen/standing.ts`).
-A return to the screen sends no request. The list reads the hub again after a write of this client, after the socket opens again
-and when a copy of recent answers was shown (FND-007). A sign-out drops it (`apps/client/src/routes/+layout.svelte`).
+Built: the Devices screen keeps its list, its tags and its sites for the hub between visits (`apps/client/src/lib/devices/screen/standing.svelte.ts`).
+A return to the screen shows the held rows at once and reads the page of devices again behind them (one request; the tags and
+the sites are read again only after a device write). A write by any client, `anima` or an agent comes as an event
+(`eventAdded`, `apps/client/src/lib/devices/live/writes.ts`) and reads the shown list again. A sign-out
+(`apps/client/src/routes/+layout.svelte`) and a refusal of the token by the hub (`refusals` of the hub status) drop it (FND-007).
 
 Not covered by the tests: the tests use a fake hub and a fake connection status in jsdom. No test ran the real socket of the
 desktop shell (WebKitGTK or WKWebView) through sleep and wake or a real network drop, and no test signed out of a real hub.
@@ -12444,5 +12446,9 @@ Use a disposable hub with a few devices. Do not use the hub of the operator.
    the rows equal those after a reload of the window.
 4. Rename a device in its settings and go back. Expected: the list shows the new name.
 5. Sign out, then sign in as a different user of the same hub who sees fewer devices. Expected: no row of the first user shows, also not for a moment.
+6. In a second window or with `anima`, rename a device and delete a different one while the first window shows Devices.
+   Expected: within a few seconds the first window shows the new name and no longer lists the deleted device.
+7. While the window shows Devices, end its session from a different client (Settings, sessions) or revoke its token on the
+   hub. Expected: the rows go at once; a return to Devices shows no row of the ended session.
 
 Result: Open.

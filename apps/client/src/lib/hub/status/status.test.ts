@@ -18,7 +18,6 @@ describe('nextStatus', () => {
     ['unreachable', 'acknowledged', 'connected', NOW],
     ['connecting', 'answered', 'connected', NOW],
     ['unreachable', 'answered', 'connected', NOW],
-    ['unreachable', 'refused', 'connected', NOW],
     ['connected', 'closed', 'connecting', EARLIER],
     ['connecting', 'closed', 'unreachable', EARLIER],
     ['unreachable', 'closed', 'unreachable', EARLIER],
@@ -28,8 +27,10 @@ describe('nextStatus', () => {
     expect(nextStatus(at(from), signal, NOW)).toEqual({ connection, lastContactAt });
   });
 
-  it('NET-004: a refused token still counts as contact', () => {
-    expect(nextStatus(INITIAL_STATUS, 'refused', NOW)).toEqual({ connection: 'connected', lastContactAt: NOW });
+  it('NET-004, FND-007: a refused token counts as contact and as a refusal, and later signals keep the count', () => {
+    const refused = nextStatus(nextStatus(INITIAL_STATUS, 'refused', EARLIER), 'refused', NOW);
+    expect(refused).toEqual({ connection: 'connected', lastContactAt: NOW, refusals: 2 });
+    expect(nextStatus(nextStatus(refused, 'failed', NOW), 'answered', NOW).refusals).toBe(2);
   });
 
   it('NET-004: a failure before any answer keeps no contact time', () => {

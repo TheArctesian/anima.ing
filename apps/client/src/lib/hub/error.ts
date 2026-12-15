@@ -60,6 +60,11 @@ export const TOKEN_UNREADABLE: HubError = {
   message: 'The access token could not be read.',
 };
 
+/** A token that this computer could not read is not a refusal by the hub. */
+export function refusedByHub(result: HubResult<unknown>): boolean {
+  return !result.ok && result.error.code === 'UNAUTHENTICATED' && result.error !== TOKEN_UNREADABLE;
+}
+
 const UNCODED_MESSAGE = 'The hub could not run the request.';
 
 export const UNSERVED: HubError = { code: 'unserved', message: 'This hub is older than this application. Update the hub to use this.' };

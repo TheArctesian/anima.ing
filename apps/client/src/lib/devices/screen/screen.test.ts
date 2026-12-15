@@ -6,7 +6,7 @@ import type { CardDevice } from '../api';
 import { fakeHub } from '../hub.fixture';
 import { listVariables, type ListQuery } from '../query';
 import DeviceScreen from './DeviceScreen.svelte';
-import { forgetStandingDevices } from './standing';
+import { forgetStandingDevices } from './standing.svelte';
 import { CARDS, device, devicesAnswer, url } from './screen.fixture.svelte';
 import { endTransitionsAtOnce } from '../transitions.fixture';
 

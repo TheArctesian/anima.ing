@@ -7,7 +7,7 @@ import { endTransitionsAtOnce } from '../transitions.fixture';
 import { manualClock } from '$lib/motion/loading/clock.fixture';
 import DeviceScreen from './DeviceScreen.svelte';
 import { heldHub } from './held.fixture';
-import { forgetStandingDevices } from './standing';
+import { forgetStandingDevices } from './standing.svelte';
 import { CARDS, device, url } from './screen.fixture.svelte';
 
 vi.mock('motion', async (importOriginal) => ({

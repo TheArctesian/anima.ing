@@ -20,6 +20,11 @@ export class Sites {
     return this.error?.message ?? 'No sites yet';
   }
 
+  forget(): void {
+    this.#all = [];
+    this.error = null;
+  }
+
   async load(): Promise<void> {
     const result = await this.#api.sites();
     if (result.ok) this.#all = result.value;

@@ -1,4 +1,4 @@
-import { checkDefaultsApi, type CheckDefaults } from '$lib/checks/api';
+import { checkDefaultsApi, type CheckDefaults } from '$lib/checks/defaults/api';
 import { useHub } from '$lib/hub/context';
 
 /** Svelte's missing-context message carries `missing_context` in development and in production. */

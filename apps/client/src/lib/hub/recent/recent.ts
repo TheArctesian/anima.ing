@@ -1,6 +1,6 @@
 import type { DocumentNode } from 'graphql';
 import type { HubAddress } from '../address';
-import { TOKEN_UNREADABLE, type HubResult } from '../error';
+import { refusedByHub, type HubResult } from '../error';
 import { copiedQuery, copyKey, isShown, type CopyPlace } from './copy';
 
 /** Every part is injected (CQ-021). */
@@ -38,11 +38,6 @@ function keep(options: RecentOptions, key: string, value: unknown): void {
   const done = text.length > limits.longest ? store.remove(key) : store.write({ key, at: options.now().getTime(), text }, limits.most);
   // The copy is extra: a failing store never fails or slows a good answer.
   done.catch(() => undefined);
-}
-
-/** A token that this computer could not read is not a refusal by the hub. */
-function refusedByHub(result: HubResult<unknown>): boolean {
-  return !result.ok && result.error.code === 'UNAUTHENTICATED' && result.error !== TOKEN_UNREADABLE;
 }
 
 export function createRecentCopy(options: RecentOptions): RecentCopy {

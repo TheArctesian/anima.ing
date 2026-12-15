@@ -19,7 +19,7 @@
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import { watchReports } from '$lib/devices/atlas/location/reporter.svelte';
-  import { forgetStandingDevices } from '$lib/devices/screen/standing';
+  import { forgetAtSignOut } from '$lib/devices/screen/standing.svelte';
   import { shiftShell } from '$lib/nav/banner-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
   import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
@@ -125,9 +125,7 @@
     const hub = startHub(address);
     guardStart(page.url, hub);
     // A sign-out may keep this page and this hub, so the devices of the session go here (FND-007).
-    $effect(() => {
-      if (showsSignedOutPage(page.url)) untrack(() => forgetStandingDevices(hub));
-    });
+    $effect(() => forgetAtSignOut(hub, showsSignedOutPage(page.url)));
     // Which extensions are on decides the bar's entries and Settings (EXT-002).
     const extensions = new ExtensionsStore(extensionsApi(hub));
     provideExtensions(extensions);

@@ -83,8 +83,6 @@ type Documents = {
     "\n  fragment SystemdCheckConfig on SystemdConfig {\n    __typename\n    unit\n    timeoutMs\n  }\n": typeof types.SystemdCheckConfigFragmentDoc,
     "\n  fragment SnmpCheckConfig on SnmpConfig {\n    __typename\n    port\n    version\n    oid\n    expected\n    username\n    timeoutMs\n  }\n": typeof types.SnmpCheckConfigFragmentDoc,
     "\n  fragment TailscalePingCheckConfig on TailscalePingConfig {\n    __typename\n    target\n    timeoutMs\n  }\n": typeof types.TailscalePingCheckConfigFragmentDoc,
-    "\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": typeof types.CheckDefaultsDocument,
-    "\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": typeof types.SetCheckDefaultsDocument,
     "\n  query DeviceChecks($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        ...CheckFields\n      }\n    }\n  }\n": typeof types.DeviceChecksDocument,
     "\n  query CheckHeartbeats($id: ID!, $first: Int, $after: String) {\n    check(id: $id) {\n      id\n      heartbeats(first: $first, after: $after) {\n        pageInfo {\n          hasNextPage\n          endCursor\n        }\n        edges {\n          node {\n            at\n            status\n            responseTimeMs\n            message\n          }\n        }\n      }\n    }\n  }\n": typeof types.CheckHeartbeatsDocument,
     "\n  mutation CreateCheck($input: CreateCheckInput!) {\n    createCheck(input: $input) {\n      ...CheckFields\n    }\n  }\n": typeof types.CreateCheckDocument,
@@ -93,6 +91,8 @@ type Documents = {
     "\n  mutation SetCheckPaused($id: ID!, $paused: Boolean!) {\n    setCheckPaused(id: $id, paused: $paused) {\n      ...CheckFields\n    }\n  }\n": typeof types.SetCheckPausedDocument,
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": typeof types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": typeof types.SetCheckNotificationsDocument,
+    "\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": typeof types.CheckDefaultsDocument,
+    "\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": typeof types.SetCheckDefaultsDocument,
     "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": typeof types.CodeFixedBotFieldsFragmentDoc,
     "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": typeof types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": typeof types.CodeBotTriggerFieldsFragmentDoc,
@@ -203,6 +203,7 @@ type Documents = {
     "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n": typeof types.ReadDeviceMapDocument,
     "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": typeof types.EditDeviceGroupDocument,
     "\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n": typeof types.EditDevicePlacementDocument,
+    "\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n": typeof types.DeviceWritesDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": typeof types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
@@ -487,8 +488,6 @@ const documents: Documents = {
     "\n  fragment SystemdCheckConfig on SystemdConfig {\n    __typename\n    unit\n    timeoutMs\n  }\n": types.SystemdCheckConfigFragmentDoc,
     "\n  fragment SnmpCheckConfig on SnmpConfig {\n    __typename\n    port\n    version\n    oid\n    expected\n    username\n    timeoutMs\n  }\n": types.SnmpCheckConfigFragmentDoc,
     "\n  fragment TailscalePingCheckConfig on TailscalePingConfig {\n    __typename\n    target\n    timeoutMs\n  }\n": types.TailscalePingCheckConfigFragmentDoc,
-    "\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": types.CheckDefaultsDocument,
-    "\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": types.SetCheckDefaultsDocument,
     "\n  query DeviceChecks($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        ...CheckFields\n      }\n    }\n  }\n": types.DeviceChecksDocument,
     "\n  query CheckHeartbeats($id: ID!, $first: Int, $after: String) {\n    check(id: $id) {\n      id\n      heartbeats(first: $first, after: $after) {\n        pageInfo {\n          hasNextPage\n          endCursor\n        }\n        edges {\n          node {\n            at\n            status\n            responseTimeMs\n            message\n          }\n        }\n      }\n    }\n  }\n": types.CheckHeartbeatsDocument,
     "\n  mutation CreateCheck($input: CreateCheckInput!) {\n    createCheck(input: $input) {\n      ...CheckFields\n    }\n  }\n": types.CreateCheckDocument,
@@ -497,6 +496,8 @@ const documents: Documents = {
     "\n  mutation SetCheckPaused($id: ID!, $paused: Boolean!) {\n    setCheckPaused(id: $id, paused: $paused) {\n      ...CheckFields\n    }\n  }\n": types.SetCheckPausedDocument,
     "\n  query CheckNotifications($id: ID!) {\n    check(id: $id) {\n      notifications {\n        channels {\n          id\n        }\n        resendEveryBeats\n      }\n    }\n  }\n": types.CheckNotificationsDocument,
     "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n": types.SetCheckNotificationsDocument,
+    "\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": types.CheckDefaultsDocument,
+    "\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n": types.SetCheckDefaultsDocument,
     "\n  fragment CodeFixedBotFields on Bot {\n    id\n    name\n    handle\n    program\n    projectId\n    repositoryId\n    place { deviceId folder }\n    instructions\n    schedule { time days everyHours timeZone }\n    events\n    askers { account login }\n    workers\n    workerCaution\n    state\n    reason\n    reasonUntil\n    nextAt\n    upcoming\n    activeRun\n    activeWorkers\n    skippedWhilePaused\n    terms { confirmedAt revision program place { deviceId folder } }\n    hubLoadWarning\n    revision\n    createdAt\n    changedAt\n  }\n": types.CodeFixedBotFieldsFragmentDoc,
     "\n  fragment CodeBotFields on Bot {\n    ...CodeFixedBotFields\n    place { anyDevice }\n    terms { place { anyDevice } }\n  }\n": types.CodeBotFieldsFragmentDoc,
     "\n  fragment CodeBotTriggerFields on BotTrigger {\n    id\n    bot\n    kind\n    reference\n    repositoryId\n    author\n    authorLogin\n    at\n    outcome\n    reason\n    thread\n  }\n": types.CodeBotTriggerFieldsFragmentDoc,
@@ -607,6 +608,7 @@ const documents: Documents = {
     "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n": types.ReadDeviceMapDocument,
     "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": types.EditDeviceGroupDocument,
     "\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n": types.EditDevicePlacementDocument,
+    "\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n": types.DeviceWritesDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
@@ -1115,14 +1117,6 @@ export function graphql(source: "\n  fragment TailscalePingCheckConfig on Tailsc
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"): (typeof documents)["\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
-export function graphql(source: "\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"): (typeof documents)["\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
 export function graphql(source: "\n  query DeviceChecks($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        ...CheckFields\n      }\n    }\n  }\n"): (typeof documents)["\n  query DeviceChecks($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        ...CheckFields\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1152,6 +1146,14 @@ export function graphql(source: "\n  query CheckNotifications($id: ID!) {\n    c
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n"): (typeof documents)["\n  mutation SetCheckNotifications($checkId: ID!, $input: CheckNotificationsInput!) {\n    setCheckNotifications(checkId: $checkId, input: $input) {\n      channels {\n        id\n      }\n      resendEveryBeats\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"): (typeof documents)["\n  query CheckDefaults {\n    checkDefaults {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"): (typeof documents)["\n  mutation SetCheckDefaults($input: CheckDefaultsInput!) {\n    setCheckDefaults(input: $input) {\n      intervalSeconds\n      retries\n      retryIntervalSeconds\n      degradedThresholdMs\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1592,6 +1594,10 @@ export function graphql(source: "\n  mutation EditDeviceGroup($deviceIds: [ID!]!
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n"): (typeof documents)["\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n"): (typeof documents)["\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

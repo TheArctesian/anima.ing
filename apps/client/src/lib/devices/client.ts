@@ -30,6 +30,7 @@ import {
   type StoredCredential,
 } from './api';
 import { readHosts } from './address/api';
+import { DeviceWrites, type DeviceWrite } from './live/api';
 import { ScreenSharingSetupOf, SetUpScreenSharing, type ScreenSharingSetup } from './screen-sharing/api';
 
 /** The hub refuses a subnet that overlaps another site's (VPN-001). */
@@ -82,6 +83,14 @@ function liveCalls(hub: Hub) {
         ...sink,
         next: (value) => {
           sink.next(value.deviceStatusChanged);
+        },
+      }),
+    /** Each event of the hub, so that a write by a different client reaches a held list. */
+    watchWrites: (sink: Sink<DeviceWrite>): (() => void) =>
+      hub.subscribe(DeviceWrites, {}, {
+        ...sink,
+        next: (value) => {
+          sink.next(value.eventAdded);
         },
       }),
     /** MET-004. */

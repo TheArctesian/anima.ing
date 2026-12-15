@@ -2,7 +2,7 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { print } from 'graphql';
 import { flushSync } from 'svelte';
-import type { CheckDefaults } from '$lib/checks/api';
+import type { CheckDefaults } from '$lib/checks/defaults/api';
 import type { Hub, HubError, HubResult } from '$lib/hub/hub';
 
 export const STORED: CheckDefaults = { intervalSeconds: 120, retries: 5, retryIntervalSeconds: 45, degradedThresholdMs: 2500 };

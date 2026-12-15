@@ -25,7 +25,7 @@
   import Toolbar from '../toolbar/Toolbar.svelte';
   import { isFiltered, withoutFilters } from '../toolbar/toolbar';
   import ErrorState from '$lib/states/ErrorState.svelte';
-  import { standingDevices } from './standing';
+  import { standingDevices } from './standing.svelte';
   import { browserClock, type LoadingClock } from '$lib/motion/loading/loading';
   import LiveNotice from '$lib/hub/notice/LiveNotice.svelte';
   import { type CardScreenSharing, type ScreenSharingCalls } from '$lib/devices/screen-sharing/setup';
@@ -110,11 +110,10 @@
     if (list !== null && (query.statuses.length === 0 || untrack(() => tally) === null)) tally = tallyOf(list.devices);
   });
 
+  // First: a return marks the held page as one to read again, then the load reads it behind the held rows.
+  $effect(() => standing.visit());
   $effect(() => {
     void listing.load(query);
-  });
-  $effect(() => {
-    standing.visit();
   });
 </script>
 

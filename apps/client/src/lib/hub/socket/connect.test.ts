@@ -118,8 +118,10 @@ describe('Hub connects when it is created, and the token is refused', () => {
       await settle(1);
       expect(FakeSocket.opened).toHaveLength(before + 1);
       await refuseNewest();
-      expect(hub.status.current).toEqual({ connection: 'connected', lastContactAt: NOW });
+      expect(hub.status.current).toMatchObject({ connection: 'connected', lastContactAt: NOW });
     }
+    // Each refusal counts, so that the data of the session goes at the first one (FND-007).
+    expect(hub.status.current.refusals).toBe(8);
     void hub.close();
   });
 

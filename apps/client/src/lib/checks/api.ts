@@ -1,7 +1,5 @@
 import { graphql } from '$lib/hub/generated';
 import type {
-  CheckDefaultsInput,
-  CheckDefaultsQuery,
   CheckHeartbeatsQuery,
   CreateCheckInput,
   DeviceChecksQuery,
@@ -149,29 +147,6 @@ void graphql(`
   }
 `);
 
-// Own documents (WP-50 F-3): the K1 default fields are @pending, so a hub without them fails these two documents only.
-const CheckDefaultsDocument = graphql(`
-  query CheckDefaults {
-    checkDefaults {
-      intervalSeconds
-      retries
-      retryIntervalSeconds
-      degradedThresholdMs
-    }
-  }
-`);
-
-const SetCheckDefaultsDocument = graphql(`
-  mutation SetCheckDefaults($input: CheckDefaultsInput!) {
-    setCheckDefaults(input: $input) {
-      intervalSeconds
-      retries
-      retryIntervalSeconds
-      degradedThresholdMs
-    }
-  }
-`);
-
 const DeviceChecks = graphql(`
   query DeviceChecks($deviceId: ID!) {
     device(id: $deviceId) {
@@ -265,9 +240,6 @@ export type NewHeartbeat = HeartbeatAddedSubscription['heartbeatAdded'];
 /** CHK-005, CHK-007, Section 6.4. */
 export type DeviceCheck = NonNullable<DeviceChecksQuery['device']>['checks'][number];
 
-/** D-26. */
-export type CheckDefaults = CheckDefaultsQuery['checkDefaults'];
-
 /** Newest first. */
 export type HeartbeatPage = NonNullable<CheckHeartbeatsQuery['check']>['heartbeats'];
 
@@ -317,19 +289,5 @@ export function checksApi(hub: Hub) {
           },
         },
       ),
-  };
-}
-
-/** D-26. */
-export function checkDefaultsApi(hub: Hub) {
-  return {
-    get: async (): Promise<HubResult<CheckDefaults>> => {
-      const result = await hub.request(CheckDefaultsDocument, {});
-      return result.ok ? { ok: true, value: result.value.checkDefaults } : result;
-    },
-    set: async (input: CheckDefaultsInput): Promise<HubResult<CheckDefaults>> => {
-      const result = await hub.request(SetCheckDefaultsDocument, { input });
-      return result.ok ? { ok: true, value: result.value.setCheckDefaults } : result;
-    },
   };
 }

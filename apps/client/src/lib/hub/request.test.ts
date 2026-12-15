@@ -100,7 +100,7 @@ describe('Hub.request', () => {
     const { hub } = hubAnswering(graphQLAnswer(refused, 401));
     const result = await hub.request(ME, {});
     expect(result).toEqual({ ok: false, error: { code: 'UNAUTHENTICATED', message: 'Log in again.' } });
-    expect(hub.status.current).toEqual({ connection: 'connected', lastContactAt: CONTACT_AT });
+    expect(hub.status.current).toEqual({ connection: 'connected', lastContactAt: CONTACT_AT, refusals: 1 });
   });
 
   it('an answer that is not GraphQL is malformed and is not contact', async () => {
@@ -120,6 +120,23 @@ describe('Hub.request', () => {
       const { hub } = hubAnswering(answer);
       expect(JSON.stringify(await hub.request(ME, {}))).not.toContain('s3cret-token');
     }
+  });
+});
+
+describe('Hub.request refused by the hub (FND-007)', () => {
+  it('an UNAUTHENTICATED answer of the gateway counts as a refusal of the session', async () => {
+    const gateway = { error: { code: 'sign_in_needed', message: 'words of the gateway' } };
+    const behind = hubAnswering(graphQLAnswer(gateway, 401)).hub;
+    await behind.request(ME, {});
+    expect(behind.status.current.refusals).toBe(1);
+  });
+
+  it('a token that this computer could not read and a FORBIDDEN answer are no refusal of the session', async () => {
+    const unread = hubAnswering(graphQLAnswer({ data: {} }), () => Promise.reject(new Error('locked'))).hub;
+    await unread.request(ME, {});
+    const forbidden = hubAnswering(graphQLAnswer({ errors: [{ message: 'no', extensions: { code: 'FORBIDDEN' } }] })).hub;
+    await forbidden.request(ME, {});
+    expect([unread.status.current.refusals, forbidden.status.current.refusals]).toEqual([undefined, undefined]);
   });
 });
 

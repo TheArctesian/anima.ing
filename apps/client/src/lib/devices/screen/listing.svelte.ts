@@ -8,6 +8,8 @@ import { appendPage, applyBeat, applyReadings, applyStatus, applyVncEnabled, ent
 import { DEFAULT_QUERY, listVariables, type ListQuery } from '../query';
 import { coalesced } from '../live/coalesce';
 import { watchLive } from '../live/live';
+import type { DeviceWrite } from '../live/api';
+import { changesFilters, changesList } from '../live/writes';
 import { LiveCharges } from '$lib/metrics/battery/charges.svelte';
 import { LiveMemory } from '$lib/metrics/container/memory.svelte';
 import { isHubDevice } from '../actions/actions';
@@ -30,6 +32,10 @@ export class Listing {
   readonly charges = new LiveCharges();
   /** The memory in use of the hub's own device (HMD-073). */
   readonly memory = new LiveMemory();
+  /** Set while the screen shows the list: a write by any client then reads the list again at once. */
+  shown = false;
+  /** Counts the writes by any client that can change the tags or the sites. */
+  filterWrites = 0;
 
   readonly #hub: Hub;
   readonly #devices;
@@ -92,6 +98,19 @@ export class Listing {
     if (this.list !== null) this.list = applyVncEnabled(this.list, id);
   }
 
+  /** A return to the screen reads the page again behind the held rows: a trust decision (`acceptHostKey`) writes no event. */
+  returned(): void {
+    this.#loadedFreshness = undefined;
+  }
+
+  /** The hub refused the session: nothing of it stays on the screen or here (FND-007). */
+  forget(): void {
+    this.stop();
+    this.list = null;
+    this.error = null;
+    this.beats.clear();
+  }
+
   /** Once: the list then stays live until `stop`, also while no screen shows it. */
   start(): void {
     if (this.#stopLive !== undefined) return;
@@ -128,6 +147,9 @@ export class Listing {
       },
       onReadings: (change) => {
         this.#onReadings(change);
+      },
+      onWrite: (write) => {
+        this.#onWrite(write);
       },
       onBeat: (added) => {
         if (this.list !== null) this.list = applyBeat(this.list, added);
@@ -211,6 +233,12 @@ export class Listing {
     const listed = this.list.devices.find((device) => device.id === change.deviceId);
     this.list = applyReadings(this.list, change);
     if (listed?.metricsSource === 'NONE') void this.#refresh();
+  }
+
+  /** Away from the screen only the count moves: the return reads the page again anyway (`returned`). */
+  #onWrite(write: DeviceWrite): void {
+    if (changesFilters(write)) this.filterWrites += 1;
+    if (this.shown && this.list !== null && changesList(write)) void this.#refresh();
   }
 
   #onStatus(change: StatusChange): void {
