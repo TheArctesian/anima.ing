@@ -19,7 +19,7 @@
   function reset(): void {
     generation += 1;
     items = [];
-    problem = 'The session changed. Read history again.';
+    problem = 'The session changed.';
     status = 'failed';
   }
 
