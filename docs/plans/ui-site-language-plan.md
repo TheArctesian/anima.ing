@@ -190,7 +190,7 @@ extends the Devices list and its [approved mockup](../mockup/devices-v2/index.ht
 |---|---|---|
 | D18-ATLAS | Put one 3D map behind the desktop Devices page. Enable it on first use. Keep the title, controls, list or grid and Logs stationary while the camera moves. Use one camera for globe, neighborhood and street views. Keep wheel, pinch, drag, zoom buttons and the World reset available. Keep reduced motion and the existing phone layout. | Built in `51c730fb3`. Installed desktop acceptance remains open (HT-NEW-devicesatlas). |
 | D18-ATLAS-LOCATIONS | Automatically place devices from their hub Site and Place (PLC-002, PLC-006). Allow a shared Site assignment, local overrides and explicit foreground location updates on the enrolled computer. Offer worldwide OpenFreeMap vector detail with informed opt-in. Keep bundled detail available offline. | Built in `721b09726`. Installed verification remains open. |
-| D18-ATLAS-GROUPS | Group nearby devices automatically from their current positions. Keep groups stable across inventory sorting. Allow local group names, separating devices and restoring automatic grouping. Keep zoom aggregation independent of membership and avoid overlapping pins at one point. | In progress under D18-ATLAS |
+| D18-ATLAS-GROUPS | Group nearby devices automatically from their current positions. Keep groups stable across inventory sorting. Allow local group names, separating devices and restoring automatic grouping. Keep zoom aggregation independent of membership and avoid overlapping pins at one point. | Built in `61cda8b1b`. |
 | D18-ATLAS-REPORTS | Remote machines without a configured site need a device reporting contract. Decide who can see a fix, precision, expiry and revocation before changing K1 or K2. Never substitute the operator phone or an IP address for a measured device position. | Not started |
 
 Build D18-ATLAS in this order.
@@ -211,6 +211,15 @@ Build D18-ATLAS in this order.
 4. Update the Devices mockup. Check the default, list and grid, position storage, status
    counts, camera drill-down and return, and stationary inventory in automated checks. Record
    native trackpad, WebView and reduced-motion checks in the human test register.
+
+### Automatic device groups
+
+Use a stable device ID order and a 50 m radius around each group anchor. Recompute from
+current positions when devices move. At smaller scales combine pins for display only.
+Locations lists the individual groups even at identical coordinates. Edit groups saves
+exceptions on this client per hub. A common name groups machines within 1 km of the
+anchor so a travelling machine still appears in its actual region. Keep separate opts
+out. Use automatic removes the exception. These controls never change a network site.
 
 ### Location sources and coverage
 
