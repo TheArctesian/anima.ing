@@ -86,3 +86,9 @@
 .exit-search + .exit-scroll { padding-top: 0; }
 
 .vpn-browser .tools { flex-wrap: wrap; gap: var(--space-1); display: flex; align-items: center; justify-content: space-between; }
+
+.exit-content:has(.atlas > canvas) .exit-panel.material-panel {
+  --material-panel-bg: var(--material-starfield-bg);
+  --material-panel-blur: var(--material-starfield-blur);
+  --material-panel-saturate: var(--material-starfield-saturate);
+}
