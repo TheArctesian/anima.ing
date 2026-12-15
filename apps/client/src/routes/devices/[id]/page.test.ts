@@ -1,22 +1,8 @@
 // @vitest-environment jsdom
-import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fakeHub } from '$lib/devices/hub.fixture';
-import { endTransitionsAtOnce } from '$lib/devices/transitions.fixture';
-import Page from './+page.svelte';
-import { parseDeviceId } from './device-id';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { button, current, settle, show, unmountPage } from './page.harness';
 import { ID, OTHER_ID, answers, beatsPage, check, device, event, heartbeat, route, session } from './page.fixture.svelte';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
-
-const current = vi.hoisted(() => ({ hub: undefined as unknown, goto: [] as [string, unknown][], opened: [] as unknown[] }));
-vi.mock('$lib/hub/context', () => ({ useHub: () => current.hub }));
-vi.mock('$lib/sessions/sessions.svelte', () => ({
-  useSessions: () => ({ openSession: (request: unknown) => current.opened.push(request), openWeb: (request: unknown) => current.opened.push(request) }),
-}));
 const browser = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 vi.mock('$lib/web-interfaces/shell/client-shell', () => ({ webViewShell: () => ({ openSystemBrowser: browser }) }));
 // These paths run with the desktop's answers: a browser opens a tab of its own instead (WEB-011).
@@ -24,70 +10,9 @@ vi.mock('$lib/platform/platform', async () => {
   const { DESKTOP_MAC } = await import('$lib/platform/answers.fixture');
   return { capabilities: () => DESKTOP_MAC };
 });
-vi.mock('$app/navigation', () => ({
-  goto: (href: string, options: unknown) => {
-    current.goto.push([href, options]);
-    return Promise.resolve();
-  },
-}));
-vi.mock('$app/state', async () => {
-  const { route: shown } = await import('./page.fixture.svelte');
-  return {
-    page: {
-      get url() {
-        return new URL(`/devices/${shown.param}${shown.search}`, 'http://localhost');
-      },
-      get params() {
-        return { id: shown.param };
-      },
-      get state() {
-        return shown.state;
-      },
-    },
-  };
-});
-
-endTransitionsAtOnce();
-
-let app: ReturnType<typeof mount> | undefined;
-
-async function settle(): Promise<void> {
-  for (let turn = 0; turn < 8; turn += 1) await tick();
-  flushSync();
-}
-
-async function show(hubAnswers = answers(), search = ''): Promise<ReturnType<typeof fakeHub>> {
-  route.search = search;
-  const fake = fakeHub(hubAnswers);
-  current.hub = fake.hub;
-  app = mount(Page, { target: document.body, props: { data: { id: parseDeviceId(route.param) } } });
-  await settle();
-  return fake;
-}
-
-/** Private-use characters in the text are icon glyphs. */
-function button(label: string, within = 'body'): HTMLButtonElement {
-  const found = [...document.querySelectorAll<HTMLButtonElement>(`${within} button`)].find((candidate) => candidate.textContent.replace(/\p{Co}/gu, '').trim() === label || candidate.getAttribute('aria-label') === label);
-  if (!found) throw new Error(`no button ${label}`);
-  return found;
-}
-
 function panel(): HTMLElement | null {
   return document.querySelector('[role="tabpanel"]');
 }
-
-beforeEach(() => {
-  current.goto = [];
-  current.opened = [];
-  route.param = ID;
-  route.state = {};
-});
-
-afterEach(async () => {
-  if (app) await unmount(app);
-  app = undefined;
-  document.body.replaceChildren();
-});
 
 describe('route edge (D-14)', () => {
   it('D-14: a malformed ID shows "Device not found" and sends no request', async () => {
@@ -269,8 +194,7 @@ describe('live updates (D-11)', () => {
     expect(fake.listeners('EventAdded')).toBe(1);
     expect(fake.listeners('DeviceStatusChanged')).toBe(1);
     expect(fake.listeners('HeartbeatAdded')).toBe(1);
-    if (app) await unmount(app);
-    app = undefined;
+    await unmountPage();
     expect(fake.listeners('DeviceStatusChanged')).toBe(0);
     expect(fake.listeners('HeartbeatAdded')).toBe(0);
     expect(fake.listeners('EventAdded')).toBe(0);
