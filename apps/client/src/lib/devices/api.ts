@@ -19,6 +19,7 @@ export const Devices = graphql(`
       edges {
         node {
           id
+          site { id name }
           name
           host
           ip

@@ -226,6 +226,7 @@ async fn mcp_003_an_api_key_never_lists_a_sign_in_tool_even_when_saved_allow() {
     assert!(names.contains(&"anima_session_end".to_owned()), "{names:?}");
     for sign_in in [
         "anima_device_update",
+        "anima_device_group",
         "anima_device_delete",
         "anima_retention_set",
         "anima_release_create",

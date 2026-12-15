@@ -69,6 +69,9 @@
   ],
   "sharedExclusions": {
     "cli": {
+      "device group": "Shared device map grouping (D18-ATLAS-REPORTS)",
+      "device placement": "Shared personal placement (D18-ATLAS-COVERAGE)",
+      "device map": "Personal device map observations (D18-ATLAS-REPORTS)",
       "device os-update": "Device OS management",
       "device create": "Fleet enrolment",
       "device delete": "Fleet enrolment",
@@ -84,6 +87,7 @@
       "device trust accept-certificate": "Remote desktop server trust"
     },
     "mcp": {
+      "anima_device_group": "Shared device map grouping (D18-ATLAS-REPORTS)",
       "anima_device_os_update": "Device OS management",
       "anima_device_create": "Fleet enrolment",
       "anima_device_delete": "Fleet enrolment",

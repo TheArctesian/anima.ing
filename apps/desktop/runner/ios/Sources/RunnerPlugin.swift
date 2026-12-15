@@ -4,6 +4,12 @@ import Tauri
 import WebKit
 
 final class RunnerPlugin: Plugin {
+  private lazy var positions = Positions()
+
+  @objc public func location(_ invoke: Invoke) {
+    DispatchQueue.main.async { self.positions.command(invoke) }
+  }
+
   private let monitor = NWPathMonitor()
   private let pathQueue = DispatchQueue(label: "ing.anima.runner.path")
 

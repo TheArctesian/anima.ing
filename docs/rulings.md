@@ -9289,3 +9289,20 @@ On 2026-12-14 the operator told a session to make the application faster and sma
 2. This work gets a new row in the priority table, tier 1 (row 4.26 of [priorities.md](plan/priorities.md)).
 3. The full gates are left to GitHub for this run. Sessions run `bun run gates:changed` on the machine of the run.
 4. A change of `contracts/schema.graphql` that only adds is approved for this run. A change that removes a field or changes its meaning is an open decision for the operator.
+
+## R-883 — Shared device map
+
+On 2026-12-14 the operator requested automatic remote machine location reporting and
+hub storage of grouping overrides across clients. D18-ATLAS-REPORTS extends K1 with
+the map read and group edit, K2 with group overrides and the latest expiring report,
+and K8 with an optional location on an enrolled machine's push (CON-001).
+Location sharing requires permission on the reporting device. The map read includes
+precise personal data and is for signed-in people. Keep it out of MCP. Group editing
+is available to the CLI and MCP without disclosing coordinates.
+
+The operator requested shared overrides and automatic remote reporting, with full
+hardware validation in nightly (D18-ATLAS-COVERAGE). Extend the same personal map
+boundary to manual pins and machine classification (K1, K2) and distinguish
+approximate cloud and network sources on K8. Keep coordinates out of MCP.
+Background and third-party network lookups need consent on the reporting machine.
+Browser street detail must stay within K7's same-origin boundary.

@@ -5,6 +5,9 @@ import { ticketBook, type TicketBook } from './tickets';
 
 /** The synthetic hub's memory for one browser context. */
 export interface HubState {
+  readonly placements: Map<string, Row>;
+  readonly mapReports: Map<string, Row>;
+  readonly mapGroups: Map<string, string>;
   readonly fixtures: Fixtures;
   readonly browserSessions: BrowserSessions;
   readonly tickets: TicketBook;
@@ -14,7 +17,7 @@ export interface HubState {
 }
 
 export function newHubState(fixtures: Fixtures, now: () => Date): HubState {
-  return { fixtures, browserSessions: browserSessions(), tickets: ticketBook(), started: [], now };
+  return { fixtures, placements: new Map(), mapReports: new Map(), mapGroups: new Map(), browserSessions: browserSessions(), tickets: ticketBook(), started: [], now };
 }
 
 const CHECK_CONFIG_TYPES: Record<string, string> = {

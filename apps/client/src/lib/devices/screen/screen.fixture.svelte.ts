@@ -5,6 +5,7 @@ export const url: { query: ListQuery; writes: ListQuery[] } = $state({ query: { 
 
 export function device(id: string, over: Partial<CardDevice> = {}): CardDevice {
   return {
+    site: { id: 'lab', name: 'Lab' },
     id,
     name: `Device ${id}`,
     host: `${id}.lan`,

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
+import { fromStore, writable } from 'svelte/store';
+import { invalidateSession } from '$lib/access/session';
 import { afterEach, expect, it } from 'vitest';
 import type { HubResult } from '$lib/hub/hub';
 import { WORK } from '../hosting.fixture';
@@ -49,4 +51,39 @@ it('HOST-036: an application with no work says so, and a read that failed can be
   again?.click();
   await settle();
   expect(document.body.textContent).toContain('No install, update or removal yet.');
+});
+
+it('H142: a session reset clears actors and discards any outstanding response', async () => {
+  let finish!: (result: HubResult<readonly WorkEntry[]>) => void;
+  const calls: HistoryCalls = { work: () => new Promise((resolve) => { finish = resolve; }) };
+  mounted = mount(ApplicationHistory, { target: document.body, props: { calls, applicationId: 'app' } });
+  await settle();
+  finish({ ok: true, value: WORK });
+  await settle();
+  expect(document.body.textContent).toContain('by Sam');
+  invalidateSession();
+  await settle();
+  expect(document.body.textContent).not.toContain('by Sam');
+  document.querySelector('button')?.click();
+  invalidateSession();
+  finish({ ok: true, value: WORK });
+  await settle();
+  expect(document.body.textContent).toContain('The session changed');
+  expect(document.body.textContent).not.toContain('by Sam');
+});
+
+it('H142: an older response cannot replace another application’s history', async () => {
+  const target = fromStore(writable('old'));
+  let finish!: (result: HubResult<readonly WorkEntry[]>) => void;
+  const calls: HistoryCalls = { work: (id) => id === 'old'
+    ? new Promise((resolve) => { finish = resolve; })
+    : Promise.resolve({ ok: true, value: [] }) };
+  mounted = mount(ApplicationHistory, { target: document.body, props: { calls, get applicationId() { return target.current; } } });
+  await settle();
+  target.current = 'new';
+  await settle();
+  finish({ ok: true, value: WORK });
+  await settle();
+  expect(document.body.textContent).toContain('No install, update or removal yet.');
+  expect(document.body.textContent).not.toContain('by Sam');
 });

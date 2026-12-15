@@ -734,6 +734,28 @@ type TransferPolicy {
   paste: Boolean!
 }
 
+input DevicePlacementInput {
+  pinName: String
+  pinLatitude: Float
+  pinLongitude: Float
+  category: String
+}
+
+"The placement, group override and newest unexpired report from the enrolled machine."
+type DeviceMapEntry {
+  pinName: String
+  pinLatitude: Float
+  pinLongitude: Float
+  category: String
+  source: String
+  deviceId: ID!
+  groupName: String
+  observedAt: DateTime
+  latitude: Float
+  longitude: Float
+  accuracy: Float
+}
+
 type Device {
   id: ID!
   site: Site!
@@ -6516,6 +6538,8 @@ type Query {
   # Places (operator, 2026-11-18; R-148; K-E4 Section 8)
   "The places that are not merged, by name."
   places: [Place!]!
+  "Signed-in person only, never an API key. Rows with a group override or a current report."
+  deviceMap: [DeviceMapEntry!]!
   "One place. A place that was merged gives the place it was merged into (PLC-004)."
   place(id: ID!): Place
 
@@ -6978,6 +7002,10 @@ type Mutation {
   deletePlace(id: ID!, replacement: ID): ID!
   "Links a site to a place, or with a null place removes the link. Returns the place, or null when the link was removed (PLC-006). NOT_FOUND when the site or the place does not exist."
   setSitePlace(site: ID!, place: ID): Place
+  "Signed-in person only, never an API key. Atomically group devices. Null restores automatic, empty keeps separate."
+  setDeviceGroup(deviceIds: [ID!]!, name: String): Boolean!
+  "Signed-in person only, never an API key. Replace the shared position and category. Null restores automatic."
+  setDevicePlacement(deviceId: ID!, input: DevicePlacementInput): Boolean!
 
   # Operational keys (R-147; K-E5 Section 2.2). A value goes in and never comes out: only a daemon gets one (K8). Each change writes one audit entry and one event, neither with a value.
   "Makes the key with its first value as version 1. VALIDATION for a field or a value of a length a key cannot have; CONFLICT when a key, removed or not, has the name. Login or browser token only (D-23, R-147)."

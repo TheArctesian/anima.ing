@@ -1,37 +1,22 @@
 // @vitest-environment jsdom
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { installAnimations } from '$lib/forms/animations.fixture';
+import { flushSync } from 'svelte';
+import { expect, it, vi } from 'vitest';
+import { useScreen } from '../screen.fixture';
 import type { SessionContent, SessionsApi } from './api';
 import { aReference, NODES } from './sessions.fixture';
 import { SessionsState } from './sessions.svelte';
 import SessionSheet from './SessionSheet.svelte';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
+vi.mock('motion', async (original) => (await import('../screen.fixture')).fakeMotion(original));
 
-let app: ReturnType<typeof mount> | undefined;
-
-beforeEach(() => {
-  installAnimations();
-});
-
-afterEach(async () => {
-  if (app !== undefined) await unmount(app);
-  app = undefined;
-  document.body.innerHTML = '';
-});
+const showScreen = useScreen();
 
 function open(answer: Omit<SessionContent, 'reference'>): ReturnType<typeof vi.fn> {
   const content = vi.fn(() => Promise.resolve({ ok: true as const, value: { reference: aReference(), ...answer } }));
   const sessions = new SessionsState({ references: () => Promise.resolve({ ok: true, value: { references: [aReference()], nodes: NODES, after: null } }), content } as unknown as SessionsApi);
   sessions.imported = [aReference()];
   sessions.nodes = NODES;
-  const target = document.createElement('div');
-  document.body.append(target);
-  app = mount(SessionSheet, { target, props: { sessions } });
+  showScreen(SessionSheet, { sessions });
   sessions.chosen = 'ref-1';
   flushSync();
   return content;
