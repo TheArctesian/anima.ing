@@ -5,15 +5,15 @@ pub(crate) async fn staging_enrollment(
     device: crate::ids::DeviceId,
     generation: uuid::Uuid,
     now: chrono::DateTime<chrono::Utc>,
-) -> Result<bool, sqlx::Error> {
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, sqlx::Error> {
     sqlx::query_scalar(
-        "SELECT EXISTS(SELECT FROM metrics.daemons
-         WHERE device_id=$1 AND threshold_enrollment_generation=$2 AND expires_at > $3)",
+        "SELECT expires_at FROM metrics.daemons
+         WHERE device_id=$1 AND threshold_enrollment_generation=$2 AND expires_at > $3",
     )
     .bind(device)
     .bind(generation)
     .bind(now)
-    .fetch_one(conn)
+    .fetch_optional(conn)
     .await
 }
 
@@ -41,11 +41,13 @@ async fn a2t_renewal_is_distinct_from_replacement(pool: sqlx::PgPool) {
         staging_enrollment(&mut db, device, before, now)
             .await
             .unwrap()
+            .is_some()
     );
     assert!(
-        !staging_enrollment(&mut db, device, before, until)
+        staging_enrollment(&mut db, device, before, until)
             .await
             .unwrap()
+            .is_none()
     );
     let renewed = super::set_next(&mut db, old, next, (now, until))
         .await
@@ -56,14 +58,16 @@ async fn a2t_renewal_is_distinct_from_replacement(pool: sqlx::PgPool) {
         staging_enrollment(&mut db, device, before, now)
             .await
             .unwrap()
+            .is_some()
     );
     super::replace_token(&mut db, device, fresh, until)
         .await
         .unwrap();
     assert!(
-        !staging_enrollment(&mut db, device, before, now)
+        staging_enrollment(&mut db, device, before, now)
             .await
             .unwrap()
+            .is_none()
     );
     let after = sqlx::query_scalar(read)
         .bind(device)
@@ -74,11 +78,13 @@ async fn a2t_renewal_is_distinct_from_replacement(pool: sqlx::PgPool) {
         staging_enrollment(&mut db, device, after, now)
             .await
             .unwrap()
+            .is_some()
     );
     super::revoke(&mut db, device).await.unwrap();
     assert!(
-        !staging_enrollment(&mut db, device, after, now)
+        staging_enrollment(&mut db, device, after, now)
             .await
             .unwrap()
+            .is_none()
     );
 }

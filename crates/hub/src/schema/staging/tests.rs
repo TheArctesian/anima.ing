@@ -66,7 +66,21 @@ async fn issue(
     selected: Value,
     action: Option<Change>,
 ) -> Value {
-    let clock: Arc<dyn Clock> = Arc::new(FixedClock(now()));
+    read(
+        pool,
+        identity,
+        selected,
+        (action, Arc::new(FixedClock(now()))),
+    )
+    .await
+}
+
+async fn read(
+    pool: &PgPool,
+    identity: Identity,
+    selected: Value,
+    (action, clock): (Option<Change>, Arc<dyn Clock>),
+) -> Value {
     let schema = Schema::build(Query, EmptyMutation, EmptySubscription)
         .data(pool.clone())
         .data(clock)

@@ -126,9 +126,71 @@ async fn a2t_publication_rechecks_enrollment_and_parent(pool: PgPool) {
         (SELECT enrollment FROM projects.staging_reviews)",
     )
     .await;
-    let expired = Change("UPDATE access.api_tokens SET expires_at='2030-01-01' WHERE kind='login'");
+    let expired =
+        Change("UPDATE access.api_tokens SET expires_at='2030-01-01 00:00:00Z' WHERE kind='login'");
     assert_eq!(
         issue(&pool, command(), input(), Some(expired)).await["errors"][0]["extensions"]["code"],
         "FORBIDDEN"
     );
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(
+        path = "../../../../tests/fixtures",
+        scripts("devices", "project_staging")
+    )
+)]
+async fn a2t_another_valid_parent_still_invalidates_the_snapshot(pool: PgPool) {
+    let reparent = Change(
+        "UPDATE access.api_tokens SET parent_id='00000000-0000-0000-0000-000000000002'
+        WHERE kind='command_line' AND parent_id IS NOT NULL",
+    );
+    let command = || session(4, TokenKind::CommandLine);
+    assert_eq!(
+        issue(&pool, command(), input(), Some(reparent)).await,
+        json!({"data":{(KEY):null}})
+    );
+    assert!(ask(&pool, command(), input()).await["data"][KEY].is_object());
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(
+        path = "../../../../tests/fixtures",
+        scripts("devices", "project_staging")
+    )
+)]
+async fn a2t_parent_and_device_deadlines_after_last_read(pool: PgPool) {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    };
+    struct Elapsed(AtomicU8);
+    impl super::Clock for Elapsed {
+        fn now(&self) -> chrono::DateTime<chrono::Utc> {
+            // Guard, then each of two snapshots samples before identity, device, and after commit.
+            if self.0.fetch_add(1, Ordering::SeqCst) >= 6 {
+                return super::now() + chrono::TimeDelta::minutes(1);
+            }
+            super::now()
+        }
+    }
+    let command = || session(4, TokenKind::CommandLine);
+    for sql in [
+        "UPDATE access.api_tokens SET expires_at='2030-01-01 00:01:00Z' WHERE kind='login'",
+        "UPDATE metrics.daemons SET expires_at='2030-01-01 00:01:00Z'",
+    ] {
+        change(&pool, sql).await;
+        assert!(ask(&pool, command(), input()).await["data"][KEY].is_object());
+        let clock = Arc::new(Elapsed(AtomicU8::new(0)));
+        let result = super::read(&pool, command(), input(), (None, clock.clone())).await;
+        assert_eq!(clock.0.load(Ordering::SeqCst), 7);
+        assert_eq!(result, json!({"data":{(KEY):null}}));
+        change(
+            &pool,
+            "UPDATE access.api_tokens SET expires_at='2031-01-01' WHERE kind='login'",
+        )
+        .await;
+    }
 }

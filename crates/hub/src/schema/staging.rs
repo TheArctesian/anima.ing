@@ -17,7 +17,7 @@ use crate::{
         events::ActorKind,
         metrics,
     },
-    ids::OperatorId,
+    ids::{OperatorId, TokenId},
     work::{
         jobs,
         projects::{Observed, staging_lookup},
@@ -95,14 +95,15 @@ impl Query {
             return Ok(None);
         }
         let selected = (binding, revision, review);
-        let Some(row) = observe(ctx, caller, selected).await? else {
+        let Some(snapshot) = observe(ctx, caller, selected).await? else {
             return Ok(None);
         };
         tests::interleave(ctx).await;
         // A new snapshot closes a revocation or replacement between assembly and publication.
-        if observe(ctx, caller, selected).await?.as_ref() != Some(&row) {
+        if observe(ctx, caller, selected).await?.as_ref() != Some(&snapshot) {
             return Ok(None);
         }
+        let row = snapshot.row;
         Ok(Some(ProjectStagingBinding {
             binding_id,
             revision,
@@ -116,11 +117,18 @@ impl Query {
     }
 }
 
+#[derive(PartialEq)]
+struct Snapshot {
+    row: Observed,
+    parent: Option<TokenId>,
+    deadline: chrono::DateTime<chrono::Utc>,
+}
+
 async fn observe(
     ctx: &Context<'_>,
     (identity, owner): (&Identity, OperatorId),
     selector: Selector,
-) -> Result<Option<Observed>> {
+) -> Result<Option<Snapshot>> {
     let db = schema_dependency::<PgPool>(ctx)?;
     let clock = schema_dependency::<Arc<dyn Clock>>(ctx)?;
     let mut tx = db.begin().await.map_err(internal)?;
@@ -131,12 +139,11 @@ async fn observe(
     extensions::require_on(&mut *tx, extensions::PROJECTS)
         .await
         .map_err(extensions::Error::into_graphql)?;
-    if !access::source_recovery_session(&mut tx, identity, clock.now())
+    let (parent, expiry) = identity
+        .staging_session(&mut tx, clock.now())
         .await
         .map_err(internal)?
-    {
-        return Err(denied());
-    }
+        .ok_or_else(denied)?;
     let Some(row) = staging_lookup(&mut tx, owner, selector)
         .await
         .map_err(internal)?
@@ -149,19 +156,21 @@ async fn observe(
     {
         return Ok(None);
     }
-    let now = clock.now();
-    if !metrics::staging_enrollment(&mut tx, row.device, row.enrollment, now)
-        .await
-        .map_err(internal)?
-    {
+    let Some(daemon) =
+        metrics::staging_enrollment(&mut tx, row.device, row.enrollment, clock.now())
+            .await
+            .map_err(internal)?
+    else {
+        return Ok(None);
+    };
+    tx.commit().await.map_err(internal)?;
+    let deadline = expiry.map_or(daemon, |end| end.min(daemon));
+    if clock.now() >= deadline {
         return Ok(None);
     }
-    if !access::source_recovery_session(&mut tx, identity, now)
-        .await
-        .map_err(internal)?
-    {
-        return Err(denied());
-    }
-    tx.commit().await.map_err(internal)?;
-    Ok(Some(row))
+    Ok(Some(Snapshot {
+        row,
+        parent,
+        deadline,
+    }))
 }
