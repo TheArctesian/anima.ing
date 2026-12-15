@@ -48,7 +48,7 @@ async fn thr_281_bot_make_without_a_project_and_change_without_a_flag_are_usage_
     for line in ["code bot make --name x", "code bot change nightly"] {
         hub.operator(TOKEN).run(line).await.exits(2);
     }
-    assert!(hub.operations().is_empty());
+    assert_eq!(hub.operations(), Vec::<String>::new());
 }
 
 #[tokio::test]

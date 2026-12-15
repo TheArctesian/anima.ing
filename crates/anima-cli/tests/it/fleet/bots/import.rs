@@ -124,7 +124,7 @@ async fn th222_import_with_no_place_to_read_is_a_usage_failure() {
         .run("code bot import orca")
         .await
         .exits(2);
-    assert!(hub.operations().is_empty());
+    assert_eq!(hub.operations(), Vec::<String>::new());
 }
 
 #[tokio::test]

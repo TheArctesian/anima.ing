@@ -102,7 +102,7 @@ async fn th211_only_a_person_continues_a_session() {
     let refused = hub.operator(API_KEY).run(&line).await;
     assert_ne!(refused.code, 0, "{refused:?}");
     refused.says("person login");
-    assert!(hub.operations().is_empty());
+    assert_eq!(hub.operations(), Vec::<String>::new());
     hub.operator(LOGIN).run(&line).await.succeeds();
     assert_eq!(start_input(&hub)["continues"], SESSION);
 }

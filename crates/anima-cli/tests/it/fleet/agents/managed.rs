@@ -74,7 +74,7 @@ async fn workspace_delete_requires_confirmation_and_preserves_zero_generation() 
     let refused = operator.run(&delete).await;
     assert_ne!(refused.code, 0, "{refused:?}");
     refused.says("--confirm");
-    assert!(hub.operations().is_empty());
+    assert_eq!(hub.operations(), Vec::<String>::new());
     operator
         .run(&format!("{delete} --confirm"))
         .await
