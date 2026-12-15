@@ -29,6 +29,11 @@
   ] as const;
 </script>
 
+<label>
+  <input type="checkbox" name="stars" checked={profiles.stars !== 'off'}
+    onchange={(event) => save({ ...profiles, stars: event.currentTarget.checked ? 'on' : 'off' })} />
+  Starry globe background
+</label>
 <fieldset disabled={locked}>
   <legend>VPN settings</legend>
   {#if locked}<small>Disconnect to change routing settings.</small>{/if}

@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { starfield } from './starfield';
   import { onMount } from 'svelte';
   import type { Globe } from '$lib/devices/atlas/map/globe';
   import { type Location } from './locations';
   import FormButton from '$lib/forms/FormButton.svelte';
 
-  let { locations, selected, counts, active, choose }: {
+  let { stars, locations, selected, counts, active, choose }: {
+    stars: boolean;
     locations: Location[];
     selected: Location | undefined;
     counts: Record<string, number>;
@@ -41,6 +43,7 @@
 </script>
 
 <div class="atlas">
+  {#if stars && !unavailable}<canvas aria-hidden="true" {@attach starfield}></canvas>{/if}
   <div class="surface" bind:this={surface}></div>
   {#if unavailable}
     <p class="fallback">3D map unavailable. Use the location list to choose a node.</p>
@@ -72,7 +75,8 @@
 
 <style>
   .atlas { position: relative; overflow: hidden; background: var(--surface-sunken); min-block-size: 0; }
-  .surface { position: absolute; inset: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .surface { position: absolute; inset: 0 0 0 var(--map-inset, 0px); }
   .pin { display: flex; align-items: center; border: 0; background: transparent; cursor: pointer; padding: var(--space-1); }
   i { display: block; inline-size: 0.62rem; block-size: 0.62rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface-base); }
   .rent i { background: var(--surface-base); border-color: var(--accent); }
@@ -83,7 +87,7 @@
   .pin span, .legend { color: var(--text); background: var(--surface-overlay); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); white-space: nowrap; }
   .zoom, .legend { position: absolute; display: flex; gap: var(--space-2); bottom: var(--space-4); }
   .zoom { right: var(--space-4); flex-direction: column; }
-  .legend { left: var(--space-4); right: var(--space-4); width: fit-content; max-width: calc(100% - 6rem); flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-xs); }
+  .legend { left: calc(var(--map-inset, 0px) + var(--space-4)); right: var(--space-4); width: fit-content; max-width: calc(100% - 6rem); flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-xs); }
   .credit { position: absolute; right: var(--space-3); top: var(--space-1); background: var(--surface-base); font-size: var(--text-xs); }
-  .fallback { position: absolute; top: 40%; text-align: center; width: 100%; }
+  .fallback { position: absolute; top: 40%; inset-inline: var(--map-inset, 0px) 0; text-align: center; }
 </style>

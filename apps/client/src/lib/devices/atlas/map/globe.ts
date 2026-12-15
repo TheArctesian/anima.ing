@@ -14,8 +14,8 @@ import { MAX_ZOOM, MIN_ZOOM } from './zoom';
 
 const DEFAULT_BEARING = 12;
 
-function overview(element: HTMLElement): number {
-  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * 0.68);
+function overview(element: HTMLElement, centered = false): number {
+  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * (centered ? 0.91 : 0.68));
   return Math.max(MIN_ZOOM, Math.log2(diameter * Math.PI / 512));
 }
 
@@ -57,7 +57,8 @@ export class Globe {
   constructor(container: HTMLElement, private readonly centered = false) {
     setWorkerUrl(new URL(workerUrl, location.href).href);
     const options = settings(container);
-    const map = new MapLibre(centered ? { ...options, center: [-22, 34], bearing: 0 } : options);
+    let home = overview(container, centered);
+    const map = new MapLibre(centered ? { ...options, zoom: home, center: [-22, 34], bearing: 0 } : options);
     this.#map = map;
     let drag: ReturnType<typeof dragFrom> | undefined;
     const start = (): void => {
@@ -81,7 +82,10 @@ export class Globe {
     map.on('zoom', () => { this.#loadDetail(map.getZoom()); });
     map.getCanvas().setAttribute('aria-label', '3D map. Drag to rotate or pan. Scroll or pinch to zoom.');
     this.#size = new ResizeObserver(() => {
+      const fit = centered && Math.abs(map.getZoom() - home) < 0.01;
+      home = overview(container, centered);
       map.resize();
+      if (fit && Math.abs(map.getZoom() - home) > 0.01) map.setZoom(home);
       map.setPadding(this.#padding());
     });
     this.#size.observe(container);
@@ -163,7 +167,7 @@ export class Globe {
 
   reset(): void {
     this.#map.flyTo({
-      center: this.centered ? [-22, 34] : [-161, 31], zoom: overview(this.#map.getContainer()), pitch: 0, bearing: this.centered ? 0 : DEFAULT_BEARING,
+      center: this.centered ? [-22, 34] : [-161, 31], zoom: overview(this.#map.getContainer(), this.centered), pitch: 0, bearing: this.centered ? 0 : DEFAULT_BEARING,
       duration: this.#duration(duration.highlight + duration.base * 3),
     });
   }

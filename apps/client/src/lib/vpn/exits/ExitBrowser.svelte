@@ -118,94 +118,96 @@
 
 <div class="vpn-browser" data-window-page bind:clientWidth={width}>
   <div class="exit-content" class:single={!showMap || narrow}>
-    <div class="exit-head">
-      <div class="vpn-nav">
-        {#if onback}<FormButton tone="ghost" icon="carbon:arrow-left" label="Back to Extensions" onclick={onback} />{/if}
-      </div>
-      {@render header()}
-      <div class="map-toggle">
-        <FormButton tone="ghost" icon="carbon:earth" label={showMap ? 'Hide map' : 'Show map'} aria-pressed={showMap}
-          onclick={() => { if (narrow) mapOnly = !mapOnly; else hidden = !hidden; }} />
-      </div>
-    </div>
-    <div class="exit-list" hidden={narrow && showMap}>
-      <div class="exit-tabs">
-        {#each ['Nodes', 'Locations'] as name (name)}
-          <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
-        {/each}
-      </div>
-      {#if !protection && !selected && (tab === 'Nodes' || tab === 'Locations')}
-        <div class="exit-search">
-          <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
-          {#if tab === 'Nodes'}<FormButton icon="carbon:add" onclick={() => browse('Locations')}>Add node</FormButton>{/if}
+    <div class="exit-panel" class:material-panel={showMap && !narrow}>
+      <div class="exit-head">
+        <div class="vpn-nav">
+          {#if onback}<FormButton tone="ghost" icon="carbon:arrow-left" label="Back to Extensions" onclick={onback} />{/if}
         </div>
-      {:else}
-        <div></div>
-      {/if}
-      <div class="exit-scroll">
-        {#if protection}
-          <Protection {profiles} {save} locked={held || locked} />
-        {:else if tab === 'Profiles'}
-          <Profiles {inventory} {nodes} {locations} {profiles} {save} locked={held || locked} />
-        {:else if tab === 'Orders' || selected}
-          {#if selected}
-            {@const city = selected}
-            <div class="tools">
-              {#each [['city.' + city.id, city.city], ['country.' + city.country, city.nation]] as choice (choice[0])}
-                <FormButton size="sm" aria-pressed={profiles[choice[0]] === 'on'}
-                  onclick={() => save({ ...profiles, [choice[0]]: profiles[choice[0]] === 'on' ? 'off' : 'on' })}>
-                  {profiles[choice[0]] === 'on' ? '★' : '☆'} {choice[1]}
-                </FormButton>
-              {/each}
-            </div>
-            <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
-            {#each here as item (item.key)}{@render nodeRow(item)}{/each}
-          {:else}
-            <b>Manage a cloud server order</b>
-          {/if}
-          {#if selected && here.length && !another}
-            {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another cloud server</FormButton>{/if}
-          {:else}
-            {#key selected?.id}
-              <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
-            {/key}
-          {/if}
-          {#if selected && held}<p>Disconnect to rent a cloud server.</p>{/if}
-        {:else}
-          {#if tab === 'Nodes'}
-            {@const recent = query ? [] : read(origin, '.recent').split(',').flatMap((id) => visible.filter((n) => n.key === id)).slice(0, 3)}
-            {@const rest = visible.filter((node) => !recent.includes(node))}
-            {#if recent.length}
-              <p>Recent connections</p>
-              {#each recent as item (item.key)}{@render nodeRow(item)}{/each}
-              {#if rest.length}<p>Other nodes</p>{/if}
-            {/if}
-            {#each rest as item (item.key)}{@render nodeRow(item)}{/each}
-            {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Choose Add node to rent a server.'}</p>{/if}
-          {:else if failed}
-            <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
-          {:else if loading}
-            <p>Loading locations…</p>
-          {:else}
-            {#each cities as city (city.id)}
-              <button class="exit-row" onclick={() => choose(city)}>
-                <span aria-hidden="true">{city.flag}</span>
-                <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
-                <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
-              </button>
-            {:else}<p>No matching cities.</p>{/each}
-          {/if}
-        {/if}
+        {@render header()}
+        <div class="map-toggle">
+          <FormButton tone="ghost" icon="carbon:earth" label={showMap ? 'Hide map' : 'Show map'} aria-pressed={showMap}
+            onclick={() => { if (narrow) mapOnly = !mapOnly; else hidden = !hidden; }} />
+        </div>
       </div>
-      <div class="exit-tabs utilities">
-        {#each ['Profiles', 'Orders'] as name (name)}
-          <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
-        {/each}
-        <button aria-pressed={protection} disabled={ordering} onclick={() => { protection = !protection; }}><Icon name="carbon:settings" />Settings</button>
+      <div class="exit-list" hidden={narrow && showMap}>
+        <div class="exit-tabs">
+          {#each ['Nodes', 'Locations'] as name (name)}
+            <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
+          {/each}
+        </div>
+        {#if !protection && !selected && (tab === 'Nodes' || tab === 'Locations')}
+          <div class="exit-search">
+            <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
+            {#if tab === 'Nodes'}<FormButton icon="carbon:add" onclick={() => browse('Locations')}>Add node</FormButton>{/if}
+          </div>
+        {:else}
+          <div></div>
+        {/if}
+        <div class="exit-scroll">
+          {#if protection}
+            <Protection {profiles} {save} locked={held || locked} />
+          {:else if tab === 'Profiles'}
+            <Profiles {inventory} {nodes} {locations} {profiles} {save} locked={held || locked} />
+          {:else if tab === 'Orders' || selected}
+            {#if selected}
+              {@const city = selected}
+              <div class="tools">
+                {#each [['city.' + city.id, city.city], ['country.' + city.country, city.nation]] as choice (choice[0])}
+                  <FormButton size="sm" aria-pressed={profiles[choice[0]] === 'on'}
+                    onclick={() => save({ ...profiles, [choice[0]]: profiles[choice[0]] === 'on' ? 'off' : 'on' })}>
+                    {profiles[choice[0]] === 'on' ? '★' : '☆'} {choice[1]}
+                  </FormButton>
+                {/each}
+              </div>
+              <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
+              {#each here as item (item.key)}{@render nodeRow(item)}{/each}
+            {:else}
+              <b>Manage a cloud server order</b>
+            {/if}
+            {#if selected && here.length && !another}
+              {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another cloud server</FormButton>{/if}
+            {:else}
+              {#key selected?.id}
+                <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
+              {/key}
+            {/if}
+            {#if selected && held}<p>Disconnect to rent a cloud server.</p>{/if}
+          {:else}
+            {#if tab === 'Nodes'}
+              {@const recent = query ? [] : read(origin, '.recent').split(',').flatMap((id) => visible.filter((n) => n.key === id)).slice(0, 3)}
+              {@const rest = visible.filter((node) => !recent.includes(node))}
+              {#if recent.length}
+                <p>Recent connections</p>
+                {#each recent as item (item.key)}{@render nodeRow(item)}{/each}
+                {#if rest.length}<p>Other nodes</p>{/if}
+              {/if}
+              {#each rest as item (item.key)}{@render nodeRow(item)}{/each}
+              {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Choose Add node to rent a server.'}</p>{/if}
+            {:else if failed}
+              <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
+            {:else if loading}
+              <p>Loading locations…</p>
+            {:else}
+              {#each cities as city (city.id)}
+                <button class="exit-row" onclick={() => choose(city)}>
+                  <span aria-hidden="true">{city.flag}</span>
+                  <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
+                  <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
+                </button>
+              {:else}<p>No matching cities.</p>{/each}
+            {/if}
+          {/if}
+        </div>
+        <div class="exit-tabs utilities">
+          {#each ['Profiles', 'Orders'] as name (name)}
+            <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
+          {/each}
+          <button aria-pressed={protection} disabled={ordering} onclick={() => { protection = !protection; }}><Icon name="carbon:settings" />Settings</button>
+        </div>
       </div>
     </div>
     {#if showMap}
-      <ExitGlobe {locations} {counts} {choose} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
+      <ExitGlobe stars={profiles.stars !== 'off'} {locations} {counts} {choose} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
     {/if}
   </div>
   {@render traffic()}

@@ -63,10 +63,18 @@ it('offers only live peers and connects without displaying the credential', asyn
     expect(document.body.textContent).not.toContain('192.0.2.1');
     click('Settings');
     expect(document.querySelector('fieldset:disabled')).toBeTruthy();
+    const sky = document.querySelector<HTMLInputElement>('input[name=stars]');
+    if (!sky) throw new Error('Missing globe preference');
+    expect(sky.closest('label')?.textContent).toContain('Starry globe background');
+    expect(sky.checked).toBe(true);
+    sky.click();
+    flushSync();
+    expect(localStorage.getItem('anima.vpn.last.https://mock.invalid.profiles')).toContain('"stars":"off"');
     click('Disconnect');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnected'));
   } finally {
     await unmount(app);
+    localStorage.removeItem('anima.vpn.last.https://mock.invalid.profiles');
     vi.restoreAllMocks();
   }
 });
