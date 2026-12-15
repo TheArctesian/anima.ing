@@ -80,6 +80,13 @@ pub(super) async fn serve_push(state: DaemonState, request: Request) -> Response
     }
 }
 
+fn wants_accounts(batch: &Accepted) -> bool {
+    batch
+        .agent_usage
+        .as_ref()
+        .is_some_and(|usage| usage.accounts.is_some())
+}
+
 /// A list of the batch as the rows of the store; `None` when the batch did not bring it.
 fn converted<T, U: From<T>>(list: Option<Vec<T>>) -> Option<Vec<U>> {
     list.map(|list| list.into_iter().map(U::from).collect())
@@ -110,15 +117,12 @@ async fn push(
         .agent_threads
         .as_ref()
         .filter(|_| signed == Signed::Confirmed);
+    let wants_salt = wants_accounts(&accepted);
     let rows = samples::rows(&accepted.points);
-    let held = accepted.keys;
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
     let drives: Option<Vec<Drive>> = converted(accepted.drives);
     let batteries: Option<Vec<Battery>> = converted(accepted.batteries);
-    let wants_salt = accepted
-        .agent_usage
-        .as_ref()
-        .is_some_and(|usage| usage.accounts.is_some());
+    let held = accepted.keys;
     let distribution = accepted.distribution.as_deref().and_then(Distribution::new);
     let pushed = Push {
         device,
@@ -147,16 +151,8 @@ async fn push(
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            let mut reply =
-                answer(state, (device, signed), (held, wants_salt, receipts), now).await?;
-            if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
-                let requested =
-                    crate::fleet::devices::map::request_estimate(&state.db, device, now)
-                        .await
-                        .unwrap_or(false);
-                reply.get_or_insert_default().request_estimate = Some(requested);
-            }
-            Ok(reply)
+            let details = (held, wants_salt, receipts);
+            answer(state, (device, signed), details, (now, headers)).await
         }
         Ok(Written::Refused(code)) => Err(refused(code)),
         Err(error) => Err(Stop::Failed(error)),
@@ -187,7 +183,7 @@ async fn answer(
     state: &DaemonState,
     (device, signed): (DeviceId, Signed),
     (held, wants_salt, receipts): (Option<Vec<KeyVersion>>, bool, Receipts),
-    now: DateTime<Utc>,
+    (now, headers): (DateTime<Utc>, &HeaderMap),
 ) -> Result<Option<PushAccepted>, Stop> {
     // The runs of each copy that a sign-out on the node deleted stop (OD-THR157 A).
     if let Some(after) = receipts.after {
@@ -221,8 +217,17 @@ async fn answer(
         ),
         Signed::Confirmed => None,
     };
+    let request_estimate = if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
+        Some(
+            crate::fleet::devices::map::request_estimate(&state.db, device, now)
+                .await
+                .unwrap_or(false),
+        )
+    } else {
+        None
+    };
     let accepted = PushAccepted {
-        request_estimate: None,
+        request_estimate,
         keys,
         update: None,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).

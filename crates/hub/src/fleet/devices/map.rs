@@ -291,12 +291,7 @@ async fn change(
                     message: "Device map settings updated.".to_owned(),
                     action: AuditAction::Update,
                     target: AuditTarget::Device(id),
-                    change: match placement {
-                        None => serde_json::json!({"mapGroupOverride": name.is_some()}),
-                        Some(DevicePlacementInput {automatic_location: Some(enabled), ..}) =>
-                            serde_json::json!({"automaticLocation": enabled}),
-                        Some(p) => serde_json::json!({"mapPin": p.pin_name.is_some(), "category": p.category}),
-                    },
+                    change: audit_change(placement, name),
                 },
             )
             .await
@@ -304,4 +299,15 @@ async fn change(
     }
     commit(tx).await?;
     Ok(true)
+}
+
+fn audit_change(placement: Option<&DevicePlacementInput>, name: Option<&str>) -> serde_json::Value {
+    match placement {
+        None => serde_json::json!({"mapGroupOverride": name.is_some()}),
+        Some(DevicePlacementInput {
+            automatic_location: Some(enabled),
+            ..
+        }) => serde_json::json!({"automaticLocation": enabled}),
+        Some(p) => serde_json::json!({"mapPin": p.pin_name.is_some(), "category": p.category}),
+    }
 }
