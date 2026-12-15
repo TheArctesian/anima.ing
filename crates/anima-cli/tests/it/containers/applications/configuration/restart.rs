@@ -71,14 +71,7 @@ async fn h139_unknown_restart_evidence_is_distinct_from_explicit_no() {
     parity(disabled, false).await;
 }
 
-async fn parity(reply: Value, enabled: bool) -> Value {
-    let hub = hub_holding(json!(["APPLICATION_CONFIGURATION"])).await;
-    hub.answer(QUERY, reply);
-    let cli = cli(&hub, API_KEY, &["--json"]).await;
-    assert_eq!(cli.code, 0, "{cli:?}");
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
-    let listed = session.request("tools/list", json!({})).await;
+fn assert_tool_description(listed: &Value) {
     let tool = listed["tools"]
         .as_array()
         .unwrap()
@@ -95,6 +88,17 @@ async fn parity(reply: Value, enabled: bool) -> Value {
         .as_str()
         .unwrap();
     assert!(meaning.contains("at least one") && meaning.contains("missing evidence"));
+}
+
+async fn parity(reply: Value, enabled: bool) -> Value {
+    let hub = hub_holding(json!(["APPLICATION_CONFIGURATION"])).await;
+    hub.answer(QUERY, reply);
+    let cli = cli(&hub, API_KEY, &["--json"]).await;
+    assert_eq!(cli.code, 0, "{cli:?}");
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
+    let listed = session.request("tools/list", json!({})).await;
+    assert_tool_description(&listed);
     let mcp = session
         .call(TOOL, json!({"applicationId":APPLICATION,"deviceId":DEVICE}))
         .await;
