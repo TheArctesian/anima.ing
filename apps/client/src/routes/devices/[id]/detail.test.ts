@@ -34,7 +34,7 @@ describe('Detail live updates (D-11)', () => {
     fake.push('HeartbeatAdded', { heartbeatAdded: heartbeat('2026-11-04T10:05:00Z', 99, { deviceId: OTHER_ID }) });
     fake.push('HeartbeatAdded', { heartbeatAdded: heartbeat('2026-11-04T09:00:00Z', 99) });
     expect(detail.checks?.[0]?.lastHeartbeat?.responseTimeMs).toBe(12);
-    fake.push('HeartbeatAdded', { heartbeatAdded: heartbeat('2026-11-04T10:05:00Z', 99, { heartbeat: { at: '2026-11-04T10:05:00Z', status: 'DOWN', responseTimeMs: null } }) });
+    fake.push('HeartbeatAdded', { heartbeatAdded: heartbeat('2026-11-04T10:05:00Z', 99, { heartbeat: { at: '2026-11-04T10:05:00Z', status: 'DOWN', responseTimeMs: null, message: null } }) });
     expect(detail.checks?.[0]).toMatchObject({ status: 'DOWN', lastHeartbeat: { status: 'DOWN', responseTimeMs: null } });
   });
 

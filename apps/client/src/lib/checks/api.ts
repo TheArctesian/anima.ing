@@ -19,6 +19,7 @@ const HeartbeatAdded = graphql(`
         at
         status
         responseTimeMs
+        message
       }
     }
   }

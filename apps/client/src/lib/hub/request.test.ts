@@ -146,6 +146,13 @@ describe('Hub.request on a lost connection', () => {
     expect(result.ok ? undefined : result.error.code).toBe('unreachable');
     expect(sent).toHaveLength(1);
   });
+
+  it('a mutation counts as a write, answered or not, and a query does not', async () => {
+    const { hub } = hubAnswering(lostOnce({ data: { me: { username: 'ada' } } }));
+    await hub.request(RENAME, {});
+    await hub.request(ME, {});
+    expect(hub.writes()).toBe(1);
+  });
 });
 
 describe('Hub.request on a stalled link', () => {

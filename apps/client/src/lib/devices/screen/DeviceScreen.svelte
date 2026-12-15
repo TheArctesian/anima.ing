@@ -23,11 +23,9 @@
   import PhoneRows from '../phone/PhoneRows.svelte';
   import type { ListQuery } from '../query';
   import Toolbar from '../toolbar/Toolbar.svelte';
-  import { Sites } from '../toolbar/sites.svelte';
-  import { Tags } from '../toolbar/tags.svelte';
   import { isFiltered, withoutFilters } from '../toolbar/toolbar';
   import ErrorState from '$lib/states/ErrorState.svelte';
-  import { Listing } from './listing.svelte';
+  import { standingDevices } from './standing';
   import { browserClock, type LoadingClock } from '$lib/motion/loading/loading';
   import LiveNotice from '$lib/hub/notice/LiveNotice.svelte';
   import { type CardScreenSharing, type ScreenSharingCalls } from '$lib/devices/screen-sharing/setup';
@@ -61,11 +59,10 @@
   const hub = useHub();
   // A hosted hub in a browser: the application adds a computer, so the empty list says so (HMD-066).
   const offersApplication = !capabilities().keyStore && hubIsHosted(hub.address.origin);
-  // The clock is fixed for the life of the screen.
+  // The list, the tags and the sites stay with the hub between visits.
   // svelte-ignore state_referenced_locally
-  const listing = new Listing(hub, clock);
-  const tags = new Tags(hub);
-  const sites = new Sites(hub);
+  const standing = standingDevices(hub, clock);
+  const { listing, tags, sites } = standing;
   const list = $derived(listing.list);
   let localDisk = $state<LocalDisk>();
   let localHost = $state<string | null>(null);
@@ -117,12 +114,7 @@
     void listing.load(query);
   });
   $effect(() => {
-    listing.start();
-    void tags.load();
-    void sites.load();
-    return () => {
-      listing.stop();
-    };
+    standing.visit();
   });
 </script>
 

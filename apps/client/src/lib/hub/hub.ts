@@ -1,4 +1,5 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
+import { getOperationAST, OperationTypeNode } from 'graphql';
 import type { HubAddress } from './address';
 import type { HubResult } from './error';
 import { sendRequest, type TokenProvider } from './request';
@@ -48,6 +49,8 @@ export interface Hub {
   ): () => void;
   /** `connected` on `connection_ack` or a refused token, `unreachable` on failure or no ack in time (NAV-003, NET-004). */
   readonly status: LiveStatus;
+  /** The count of mutations sent, answered or not: a read kept from before a later write is read again. */
+  writes(): number;
   /**
    * Ends every subscription and the socket; a later `subscribe` completes at once, and `request` keeps working. Rejects
    * only when an open socket could not be closed.
@@ -94,14 +97,17 @@ export function createHub(options: HubOptions): Hub {
     visibility: options.visibility ?? (typeof document === 'undefined' ? undefined : document),
   });
   const recent = options.recent === undefined ? undefined : createRecentCopy({ ...options.recent, address, now, served: connection.copyShown });
+  let writes = 0;
   return {
     address,
     request: (document, variables) => {
+      if (getOperationAST(document)?.operation === OperationTypeNode.MUTATION) writes += 1;
       const send = () => sendRequest(http, document, variables);
       return recent === undefined ? send() : recent.answer(document, variables, send);
     },
     subscribe: (document, variables, sink, options) => socket.subscribe(document, variables, sink, options),
     status: connection.status,
+    writes: () => writes,
     close: () => socket.close(),
   };
 }

@@ -76,7 +76,7 @@ export function check(change: Partial<DeviceCheck> = {}): DeviceCheck {
 }
 
 export function heartbeat(at: string, responseTimeMs: number | null, change: Partial<NewHeartbeat> = {}): NewHeartbeat {
-  return { checkId: 'c1', deviceId: ID, heartbeat: { at, status: 'UP', responseTimeMs }, ...change };
+  return { checkId: 'c1', deviceId: ID, heartbeat: { at, status: 'UP', responseTimeMs, message: null }, ...change };
 }
 
 export function beatsPage(ats: readonly string[], hasNextPage = false) {

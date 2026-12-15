@@ -1,3 +1,5 @@
+import type { NewHeartbeat } from '$lib/checks/api';
+import { BAR_LENGTH } from '$lib/checks/heartbeats';
 import type { DeviceSort, Status } from '$lib/hub/generated/graphql';
 import type { CardDevice, DevicePage, ReadingsChange, StatusChange } from './api';
 import type { ListQuery } from './query';
@@ -85,6 +87,34 @@ export function applyStatus(list: DeviceList, change: StatusChange, query: ListQ
     devices: reorders ? changed.toSorted(compareDevices(query.sort)) : changed,
     totalCount: leaves ? list.totalCount - 1 : list.totalCount,
   };
+}
+
+/** Worst first with more pages: a device from a later page that turns as bad as the last listed one may belong here. */
+export function entersPage(list: DeviceList, change: StatusChange, query: ListQuery): boolean {
+  const last = list.devices.at(-1);
+  if (query.sort !== 'STATUS' || !list.hasNextPage || last === undefined || change.status === 'UP') return false;
+  return SEVERITY[change.status] <= SEVERITY[last.status];
+}
+
+type ListedCheck = CardDevice['checks'][number];
+
+/** The newest beat of a check gives its status and its reason text, as the next page would (D18). */
+function withBeat(check: ListedCheck, heartbeat: NewHeartbeat['heartbeat']): ListedCheck {
+  const newest = check.heartbeats.edges.at(0)?.node;
+  if (newest !== undefined && Date.parse(newest.at) >= Date.parse(heartbeat.at)) return check;
+  if (newest?.status === heartbeat.status && newest.message === heartbeat.message && check.status === heartbeat.status) return check;
+  return { ...check, status: heartbeat.status, heartbeats: { ...check.heartbeats, edges: [{ node: heartbeat }, ...check.heartbeats.edges].slice(0, BAR_LENGTH) } };
+}
+
+/** `list` itself when the beat changes no listed check, so a steady beat redraws nothing. */
+export function applyBeat(list: DeviceList, added: NewHeartbeat): DeviceList {
+  const device = list.devices.find((listed) => listed.id === added.deviceId);
+  const check = device?.checks.find((listed) => listed.id === added.checkId);
+  if (device === undefined || check === undefined) return list;
+  const next = withBeat(check, added.heartbeat);
+  if (next === check) return list;
+  const changed = { ...device, checks: device.checks.map((listed) => (listed === check ? next : listed)) };
+  return { ...list, devices: list.devices.map((listed) => (listed === device ? changed : listed)) };
 }
 
 /** Readings change no order or filter (MET-004). */

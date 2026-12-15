@@ -6,6 +6,7 @@ import type { CardDevice } from '../api';
 import { fakeHub } from '../hub.fixture';
 import { listVariables, type ListQuery } from '../query';
 import DeviceScreen from './DeviceScreen.svelte';
+import { forgetStandingDevices } from './standing';
 import { CARDS, device, devicesAnswer, url } from './screen.fixture.svelte';
 import { endTransitionsAtOnce } from '../transitions.fixture';
 
@@ -266,12 +267,14 @@ it('K7: a failed load shows the error text and Retry loads again', async () => {
   expect(fake.requests.filter((request) => request.operation === 'Devices')).toHaveLength(2);
 });
 
-it('DEV-002: both subscriptions stop when the page goes away', async () => {
+it('DEV-002: both subscriptions stay while the page is away and stop at sign-out', async () => {
   await show();
   expect(fake.listeners('DeviceStatusChanged')).toBe(1);
   expect(fake.listeners('HeartbeatAdded')).toBe(1);
   await unmount(app as object);
   app = undefined;
+  expect(fake.listeners('HeartbeatAdded')).toBe(1);
+  forgetStandingDevices(fake.hub);
   expect(fake.listeners('DeviceStatusChanged')).toBe(0);
   expect(fake.listeners('HeartbeatAdded')).toBe(0);
 });

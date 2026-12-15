@@ -134,8 +134,8 @@ describe('DEV-002: addBeat adds a live heartbeat to the bar', () => {
   });
 
   it('turns a pushed heartbeat into a bar beat', () => {
-    const added = { checkId: 'c9', deviceId: 'd1', heartbeat: { at: at(1), status: 'DOWN' as const, responseTimeMs: 12 } };
-    expect(beatOf(added)).toEqual({ checkId: 'c9', at: at(1), status: 'DOWN', responseTimeMs: 12 });
+    const added = { checkId: 'c9', deviceId: 'd1', heartbeat: { at: at(1), status: 'DOWN' as const, responseTimeMs: 12, message: null } };
+    expect(beatOf(added)).toEqual({ checkId: 'c9', at: at(1), status: 'DOWN', responseTimeMs: 12, message: null });
   });
 });
 

@@ -4,7 +4,7 @@ import { addBeat, beatOf, latestBeats, type Beat } from '$lib/checks/heartbeats'
 import type { Hub, HubError } from '$lib/hub/hub';
 import type { ReadingsChange, StatusChange } from '../api';
 import { devicesApi } from '../client';
-import { appendPage, applyReadings, applyStatus, applyVncEnabled, fromPage, type DeviceList } from '../list';
+import { appendPage, applyBeat, applyReadings, applyStatus, applyVncEnabled, entersPage, fromPage, type DeviceList } from '../list';
 import { DEFAULT_QUERY, listVariables, type ListQuery } from '../query';
 import { coalesced } from '../live/coalesce';
 import { watchLive } from '../live/live';
@@ -12,6 +12,11 @@ import { LiveCharges } from '$lib/metrics/battery/charges.svelte';
 import { LiveMemory } from '$lib/metrics/container/memory.svelte';
 import { isHubDevice } from '../actions/actions';
 import { browserClock, skeletonGate, type LoadingClock, type SkeletonGate } from '$lib/motion/loading/loading';
+
+/** Changes when a held read may be old: after a write of this client, and after a copy was shown in place of answers (FND-007). */
+export function freshness(hub: Hub): string {
+  return untrack(() => `${String(hub.writes())} ${String(hub.status.current.copyEnds ?? 0)}`);
+}
 
 export class Listing {
   list = $state.raw<DeviceList | null>(null);
@@ -34,8 +39,11 @@ export class Listing {
     () => this.#stopped,
   );
   #stopLive: (() => void) | undefined;
+  #stopReopen: (() => void) | undefined;
   #query: ListQuery = DEFAULT_QUERY;
   #loadedKey: string | undefined;
+  /** The `freshness` of the hub when the shown page was asked for. */
+  #loadedFreshness: string | undefined;
   #generation = 0;
   #stopped = false;
 
@@ -47,11 +55,11 @@ export class Listing {
     });
   }
 
-  /** The same hub variables do not load again, so a view change is free. */
+  /** The same hub variables load again only when `freshness` changed, so a view change and a return to the screen are free. */
   load(next: ListQuery): Promise<void> {
     const key = JSON.stringify(listVariables(next));
     this.#query = next;
-    if (key === this.#loadedKey) return Promise.resolve();
+    if (key === this.#loadedKey && this.#loadedFreshness === freshness(this.#hub)) return Promise.resolve();
     this.#loadedKey = key;
     return this.#loadFirst();
   }
@@ -84,8 +92,34 @@ export class Listing {
     if (this.list !== null) this.list = applyVncEnabled(this.list, id);
   }
 
+  /** Once: the list then stays live until `stop`, also while no screen shows it. */
   start(): void {
+    if (this.#stopLive !== undefined) return;
     this.#stopped = false;
+    this.#subscribe();
+    this.#stopReopen = $effect.root(() => {
+      let seen = false;
+      let dropped = false;
+      $effect(() => {
+        const connected = this.#hub.status.current.connection === 'connected';
+        // A new socket does not carry the old subscriptions, and what changed while it was down was not pushed.
+        if (connected && dropped) untrack(() => this.#reopen());
+        seen ||= connected;
+        dropped = seen && !connected;
+      });
+    });
+  }
+
+  #reopen(): void {
+    this.#stopLive?.();
+    this.charges.stop();
+    this.memory.stop();
+    this.liveError = null;
+    this.#subscribe();
+    if (this.list !== null) void this.#refresh();
+  }
+
+  #subscribe(): void {
     this.charges.start(this.#hub);
     this.#watchHubDevice();
     this.#stopLive = watchLive(this.#hub, {
@@ -96,6 +130,7 @@ export class Listing {
         this.#onReadings(change);
       },
       onBeat: (added) => {
+        if (this.list !== null) this.list = applyBeat(this.list, added);
         const known = this.beats.get(added.deviceId);
         if (known === undefined) return;
         const next = addBeat(known, beatOf(added));
@@ -109,6 +144,8 @@ export class Listing {
 
   stop(): void {
     this.#stopped = true;
+    this.#stopReopen?.();
+    this.#stopReopen = undefined;
     this.#stopLive?.();
     this.#stopLive = undefined;
     this.charges.stop();
@@ -136,6 +173,7 @@ export class Listing {
   async #loadFirst(): Promise<void> {
     this.#generation += 1;
     const mine = this.#generation;
+    this.#loadedFreshness = freshness(this.#hub);
     this.loadingMore = false;
     // The skeleton stands in for a list that is not there; a list on screen stays while the next one loads.
     if (this.list === null) this.#gate.begin();
@@ -156,6 +194,7 @@ export class Listing {
   async #refreshOnce(): Promise<void> {
     this.#generation += 1;
     const mine = this.#generation;
+    this.#loadedFreshness = freshness(this.#hub);
     this.loadingMore = false;
     const result = await this.#devices.list(listVariables(this.#query));
     if (mine !== this.#generation) return;
@@ -178,7 +217,7 @@ export class Listing {
     if (this.list === null) return;
     if (this.list.devices.some((device) => device.id === change.deviceId)) {
       this.list = applyStatus(this.list, change, this.#query);
-    } else if (this.#query.statuses.length > 0) {
+    } else if (this.#query.statuses.length > 0 || entersPage(this.list, change, this.#query)) {
       void this.#refresh();
     }
   }

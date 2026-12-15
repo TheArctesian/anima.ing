@@ -13,12 +13,14 @@ export function fakeHub(answers: Readonly<Record<string, unknown>> = {}) {
   const subscriptions: Recorded[] = [];
   const sinks = new Map<string, Set<Sink<never>>>();
   let closed = false;
+  let writes = 0;
 
   const hub: Hub = {
     address: { origin: 'https://hub.test', http: 'https://hub.test/graphql', socket: 'wss://hub.test/graphql' },
     request: <R, V extends Variables>(document: TypedDocumentNode<R, V>, variables: V) => {
       const operation = operationName(document);
       requests.push({ operation, variables });
+      if (isMutation(document)) writes += 1;
       return Promise.resolve(answerFor<R>(answers[operation]));
     },
     subscribe: <R, V extends Variables>(document: TypedDocumentNode<R, V>, variables: V, sink: Sink<R>) => {
@@ -37,6 +39,7 @@ export function fakeHub(answers: Readonly<Record<string, unknown>> = {}) {
       };
     },
     status: { current: { connection: 'connected', lastContactAt: new Date(0) } },
+    writes: () => writes,
     close: () => {
       closed = true;
       for (const group of sinks.values()) {
@@ -71,6 +74,10 @@ function answerFor<R>(answer: unknown): HubResult<R> {
 
 function isHubError(answer: unknown): answer is HubError {
   return typeof answer === 'object' && answer !== null && 'code' in answer && 'message' in answer;
+}
+
+function isMutation(document: DocumentNode): boolean {
+  return document.definitions.some((definition) => definition.kind === 'OperationDefinition' && definition.operation === 'mutation');
 }
 
 function operationName(document: DocumentNode): string {

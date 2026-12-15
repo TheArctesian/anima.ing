@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CardDevice, DevicePage } from './api';
-import { appendPage, applyStatus, applyVncEnabled, compareDevices, fromPage } from './list';
+import { appendPage, applyBeat, applyStatus, applyVncEnabled, compareDevices, entersPage, fromPage } from './list';
+import { reasonOf } from './list/look';
 import { DEFAULT_QUERY, type ListQuery } from './query';
 
 const BY_NAME: ListQuery = { ...DEFAULT_QUERY, sort: 'NAME' };
@@ -139,5 +140,43 @@ describe('applyVncEnabled (R-079)', () => {
     const next = applyVncEnabled(list, 'b');
     expect(next.devices.map((shown) => shown.vnc.enabled)).toEqual([false, true]);
     expect(next.devices[0]).toBe(list.devices[0]);
+  });
+});
+
+describe('entersPage (DEV-004)', () => {
+  const worstFirst: ListQuery = { ...DEFAULT_QUERY, sort: 'STATUS' };
+  const shown = fromPage(page([device('a', 'DOWN'), device('b', 'UP')], 'c1'));
+
+  it.each([
+    ['DOWN', worstFirst, shown, true],
+    ['UP', worstFirst, shown, false],
+    ['DOWN', BY_NAME, shown, false],
+    ['DOWN', worstFirst, fromPage(page([device('a', 'DOWN'), device('b', 'UP')])), false],
+  ] as const)('a device from a later page that turns %s enters the page: case %#', (status, query, list, enters) => {
+    expect(entersPage(list, change('z', status), query)).toBe(enters);
+  });
+});
+
+describe('applyBeat (D18)', () => {
+  const heartbeat = (at: string, status: CardDevice['status'], message: string | null = null) => ({ at, status, responseTimeMs: null, message });
+  const checked = (status: CardDevice['status'], beats: ReturnType<typeof heartbeat>[]): CardDevice => ({
+    ...device('a', status),
+    checks: [{ id: 'c1', name: 'HTTP', status: beats[0]?.status ?? 'UP', paused: false, heartbeats: { edges: beats.map((node) => ({ node })) } }],
+  });
+  const NOW = Date.parse('2026-01-01T00:10:00Z');
+
+  it('a live DOWN beat gives the reason text that a new page gives', () => {
+    const before = fromPage(page([checked('UP', [heartbeat('2026-01-01T00:00:00Z', 'UP')])]));
+    const down = heartbeat('2026-01-01T00:05:00Z', 'DOWN', 'Connection refused');
+    const live = applyBeat(applyStatus(before, change('a', 'DOWN'), BY_NAME), { checkId: 'c1', deviceId: 'a', heartbeat: down });
+    const fetched = checked('DOWN', [down, heartbeat('2026-01-01T00:00:00Z', 'UP')]);
+    expect(reasonOf(live.devices[0] as CardDevice, undefined, NOW)).toEqual(reasonOf(fetched, undefined, NOW));
+    expect(reasonOf(fetched, undefined, NOW)?.text).toBe('Connection refused');
+  });
+
+  it('a steady beat or an older one returns the same list, so nothing redraws', () => {
+    const list = fromPage(page([checked('UP', [heartbeat('2026-01-01T00:05:00Z', 'UP')])]));
+    expect(applyBeat(list, { checkId: 'c1', deviceId: 'a', heartbeat: heartbeat('2026-01-01T00:06:00Z', 'UP') })).toBe(list);
+    expect(applyBeat(list, { checkId: 'c1', deviceId: 'a', heartbeat: heartbeat('2026-01-01T00:01:00Z', 'DOWN') })).toBe(list);
   });
 });

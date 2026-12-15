@@ -5,7 +5,7 @@ import { checksApi, type NewHeartbeat } from './api';
 const added: NewHeartbeat = {
   checkId: 'c1',
   deviceId: 'd1',
-  heartbeat: { at: '2026-11-04T10:00:00Z', status: 'UP', responseTimeMs: 4 },
+  heartbeat: { at: '2026-11-04T10:00:00Z', status: 'UP', responseTimeMs: 4, message: null },
 };
 
 it('DEV-002: watchHeartbeats subscribes for every device and hands over each new heartbeat', () => {

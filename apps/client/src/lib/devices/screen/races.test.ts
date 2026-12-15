@@ -7,6 +7,7 @@ import { endTransitionsAtOnce } from '../transitions.fixture';
 import { manualClock } from '$lib/motion/loading/clock.fixture';
 import DeviceScreen from './DeviceScreen.svelte';
 import { heldHub } from './held.fixture';
+import { forgetStandingDevices } from './standing';
 import { CARDS, device, url } from './screen.fixture.svelte';
 
 vi.mock('motion', async (importOriginal) => ({
@@ -46,6 +47,13 @@ async function show(query: ListQuery = CARDS): Promise<void> {
     },
   });
   await settle();
+}
+
+/** The signed-out page takes the place of the screen (FND-007). */
+async function signOut(): Promise<void> {
+  forgetStandingDevices(held.hub);
+  await unmount(app as object);
+  app = undefined;
 }
 
 const names = () => [...document.querySelectorAll('article h2')].map((node) => node.textContent.trim());
@@ -91,11 +99,10 @@ it('DEV-003: a Load more in flight when the filter changes does not add its page
   expect(names()).toEqual(['Device b']);
 });
 
-it('DEV-003: unmounting during a load leaves no timer, and a late answer does nothing', async () => {
+it('DEV-003: a sign-out during a load leaves no timer, and a late answer does nothing', async () => {
   await show();
   expect(time.pending()).toBe(1);
-  await unmount(app as object);
-  app = undefined;
+  await signOut();
   expect(time.pending()).toBe(0);
   time.advance(threshold.loading * 4);
   expect(time.fired()).toBe(0);
@@ -104,15 +111,14 @@ it('DEV-003: unmounting during a load leaves no timer, and a late answer does no
   expect(document.querySelectorAll('article')).toHaveLength(0);
 });
 
-it('Loading: unmounting while the skeleton is held leaves no timer, and nothing fires afterwards', async () => {
+it('Loading: a sign-out while the skeleton is held leaves no timer, and nothing fires afterwards', async () => {
   await show();
   time.advance(threshold.loading);
   held.held[0]?.release([device('a')]);
   await settle();
   expect(time.pending()).toBe(1);
   const before = time.fired();
-  await unmount(app as object);
-  app = undefined;
+  await signOut();
   expect(time.pending()).toBe(0);
   time.advance(threshold.loadingMin * 3);
   expect(time.fired()).toBe(before);
@@ -136,15 +142,14 @@ it('DEV-003: two pushes for unknown devices in flight give exactly one more fetc
   expect(names()).toEqual(['Device a', 'Device x', 'Device y']);
 });
 
-it('DEV-003: the follow-up fetch is not sent after the page went away', async () => {
+it('DEV-003: the follow-up fetch is not sent after a sign-out', async () => {
   await show({ ...CARDS, statuses: ['DOWN'] });
   held.held[0]?.release([device('a', { status: 'DOWN' })]);
   await settle();
   held.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'x', status: 'DOWN', at: 'now' } });
   held.push('DeviceStatusChanged', { deviceStatusChanged: { deviceId: 'y', status: 'DOWN', at: 'now' } });
   await settle();
-  await unmount(app as object);
-  app = undefined;
+  await signOut();
   held.held[1]?.release([device('a', { status: 'DOWN' })]);
   await settle();
   expect(requests()).toBe(2);

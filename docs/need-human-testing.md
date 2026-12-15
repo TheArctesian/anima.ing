@@ -12407,3 +12407,27 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
+
+## HT-NEW-standinglist — The standing Devices list in the desktop app across a network drop and a sign-out (FAS-001, DEV-002)
+
+Status: Open. Related: FAS-001 of [the proposal faster and smaller](proposals/faster-and-smaller.md), branch `perf/client-standing-devices-list`.
+
+Built: the Devices screen keeps its list, its tags and its sites for the hub between visits (`apps/client/src/lib/devices/screen/standing.ts`).
+A return to the screen sends no request. The list reads the hub again after a write of this client, after the socket opens again
+and when a copy of recent answers was shown (FND-007). A sign-out drops it (`apps/client/src/routes/+layout.svelte`).
+
+Not covered by the tests: the tests use a fake hub and a fake connection status in jsdom. No test ran the real socket of the
+desktop shell (WebKitGTK or WKWebView) through sleep and wake or a real network drop, and no test signed out of a real hub.
+
+Use a disposable hub with a few devices. Do not use the hub of the operator.
+
+1. Open Devices, then a device, then go back. Expected: the rows show at once, with no skeleton.
+2. Open a device and stop one of its checks from answering (for example stop its service). Go back after the status changes.
+   Expected: the row shows the new status and the same reason text as after a reload of the window.
+3. Put the computer to sleep for two minutes, or turn its network off for two minutes, while Devices shows. Change the status
+   of a device on the hub in that time. Wake the computer. Expected: within a few seconds the row shows the new status, and
+   the rows equal those after a reload of the window.
+4. Rename a device in its settings and go back. Expected: the list shows the new name.
+5. Sign out, then sign in as a different user of the same hub who sees fewer devices. Expected: no row of the first user shows, also not for a moment.
+
+Result: Open.
