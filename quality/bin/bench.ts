@@ -9,9 +9,10 @@ import { fleet, fleetAdvance } from "../src/bench/fleet.ts";
 import { commands as hub } from "../src/bench/hub/commands.ts";
 import { commands as sessions } from "../src/bench/sessions/commands.ts";
 import { sizes } from "../src/bench/sizes.ts";
+import { summary } from "../src/bench/summary.ts";
 import { REPO_ROOT } from "../src/repository.ts";
 
-const COMMANDS: Record<string, Command> = { count, fleet, "fleet-advance": fleetAdvance, sizes, "g5-build": buildTime, ...hub, ...client, ...cli, ...daemon, ...sessions };
+const COMMANDS: Record<string, Command> = { count, fleet, "fleet-advance": fleetAdvance, sizes, summary, "g5-build": buildTime, ...hub, ...client, ...cli, ...daemon, ...sessions };
 
 const [name = "", ...args] = process.argv.slice(2);
 const command = COMMANDS[name];
