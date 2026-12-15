@@ -57,6 +57,26 @@ impl Hub {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[tokio::test]
+    async fn a2s_caps_even_well_formed_padded_answers() {
+        let hub = Hub::new(
+            crate::hub::Origin::parse("http://127.0.0.1:8080").unwrap(),
+            None,
+        )
+        .unwrap();
+        let read = |limit| {
+            let mut body =
+                json!({"status":"retained-bytes-verified","source":"unproven","archiveBytes":"7",
+                "selectedDigest":format!("sha256:{}","ab".repeat(32)),"target":"linux/amd64"})
+                .to_string()
+                .into_bytes();
+            body.resize(limit, b' ');
+            hub.image_answer::<Summary>(reqwest::Response::from(hyper::Response::new(body)))
+        };
+        assert!(read(64 * 1024).await.unwrap().matches("linux/amd64"));
+        assert!(read(64 * 1024 + 1).await.is_err());
+    }
+
     #[test]
     fn a2s_rejects_untrusted_or_expanded_metadata() {
         let value = json!({"status":"retained-bytes-verified","source":"unproven","archiveBytes":"8589934592",
