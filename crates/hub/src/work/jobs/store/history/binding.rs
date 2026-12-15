@@ -7,6 +7,40 @@ use uuid::Uuid;
 use crate::ids::DeviceId;
 use crate::work::jobs::{Error, Job};
 
+/// Capture the installation before admission waits for the device. The device lock must come first.
+pub(in crate::work::jobs) async fn rollback_target(
+    conn: &mut PgConnection,
+    application: Uuid,
+) -> Result<(DeviceId, Uuid), Error> {
+    sqlx::query_as(
+        "SELECT device_id, history_generation FROM jobs.application_machines WHERE application_id = $1",
+    )
+    .bind(application)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(Error::Invalid("Anima did not install this application"))
+}
+
+/// The same application ID can return to the same machine while admission waits for its lock.
+pub(in crate::work::jobs) async fn lock_rollback_target(
+    conn: &mut PgConnection,
+    application: Uuid,
+    device: DeviceId,
+    generation: Uuid,
+) -> Result<(), Error> {
+    sqlx::query_scalar::<_, Uuid>(
+        "SELECT application_id FROM jobs.application_machines
+         WHERE application_id = $1 AND device_id = $2 AND history_generation = $3 FOR UPDATE",
+    )
+    .bind(application)
+    .bind(device)
+    .bind(generation)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(Error::Invalid("the application binding changed"))?;
+    Ok(())
+}
+
 /// Allocate the next ordinal under the binding row lock and record its exact generation.
 pub(in crate::work::jobs) async fn stamp(
     conn: &mut PgConnection,

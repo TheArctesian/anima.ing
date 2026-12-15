@@ -150,3 +150,75 @@ async fn h128_queued_back_needs_its_exact_stamp_even_on_a_legacy_binding(pool: P
         assert_eq!(work.claim(&daemon, &offer).await.0, StatusCode::NO_CONTENT);
     }
 }
+
+async fn device_waiter(pool: &PgPool, owner: i32) {
+    use std::time::Duration;
+
+    tokio::time::timeout(Duration::from_secs(8), async {
+        loop {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname=current_database()
+                    AND query LIKE '%FROM devices.devices%FOR UPDATE%' AND $1=ANY(pg_blocking_pids(pid)))",
+            )
+            .bind(owner)
+            .fetch_one(pool)
+            .await
+            .unwrap();
+            if waiting {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("rollback admission must wait on the device before it locks a binding");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn h128_back_never_follows_a_reinstall_during_admission(pool: PgPool) {
+    let (work, _) = installed(&pool).await;
+    let mut replacement = pool.begin().await.unwrap();
+    let owner: i32 = sqlx::query_scalar(
+        "SELECT pg_backend_pid() FROM devices.devices WHERE id::text = $1 FOR UPDATE",
+    )
+    .bind(PVE_01)
+    .fetch_one(&mut *replacement)
+    .await
+    .unwrap();
+    let (result, ()) = tokio::join!(
+        work.daemons.operate(QUEUE, json!({"id":APPLICATION})),
+        async {
+            device_waiter(&pool, owner).await;
+            sqlx::query("DELETE FROM jobs.application_machines WHERE application_id::text = $1")
+                .bind(APPLICATION)
+                .execute(&mut *replacement)
+                .await
+                .unwrap();
+            sqlx::query(
+                "INSERT INTO jobs.application_machines
+                    (application_id, device_id, history_known, history_installed)
+                 VALUES ($1::text::uuid, $2::text::uuid, true, true)",
+            )
+            .bind(APPLICATION)
+            .bind(PVE_01)
+            .execute(&mut *replacement)
+            .await
+            .unwrap();
+            replacement.commit().await.unwrap();
+        }
+    );
+    assert_eq!(code(&result), "CONFLICT", "{result}");
+    let (ordinal, jobs): (i64, i64) = sqlx::query_as(
+        "SELECT history_ordinal, (SELECT count(*) FROM jobs.jobs WHERE work_type='application_back')
+         FROM jobs.application_machines WHERE application_id::text=$1",
+    )
+    .bind(APPLICATION)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!((ordinal, jobs), (0, 0));
+    queue(&work).await;
+}

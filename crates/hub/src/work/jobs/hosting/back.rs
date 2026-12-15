@@ -25,11 +25,17 @@ pub async fn enqueue_application_back(
     let parameters = serde_json::to_value(back).map_err(|_| Error::Unreadable)?;
     let mut tx = queue.db.begin().await?;
     let outcome = async {
-        let device = store::application_files::machine_of(&mut tx, back.application)
-            .await?
-            .ok_or(Error::Invalid("Anima did not install this application"))?;
+        let (device, generation) =
+            store::history::binding::rollback_target(&mut tx, back.application).await?;
         let job = queued(back_job(device, parameters), now);
         admit(&mut tx, &job, &asker.0, now).await?;
+        store::history::binding::lock_rollback_target(
+            &mut tx,
+            back.application,
+            device,
+            generation,
+        )
+        .await?;
         store::insert(&mut tx, &job, None).await?;
         store::history::binding::stamp(&mut tx, &job, (back.application, device)).await?;
         store::configuration::stamp(&mut tx, &job, (back.application, device)).await?;
