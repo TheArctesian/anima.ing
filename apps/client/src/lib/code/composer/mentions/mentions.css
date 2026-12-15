@@ -39,8 +39,7 @@
 }
 
 /*
- * An inline chip: one text line, no fill, no border, the icon 1em. The editor draws its chips with these classes and
- * `Chip.svelte` draws the same chip outside it.
+ * An inline chip: one text line, no fill, no border, the icon 1em. The editor draws its chips with these classes.
  */
 .code-mention-chip {
   display: inline-flex;
