@@ -8966,7 +8966,9 @@ The operator checks the published path and upgrade from the preceding release.
 
 M6-7 (2026-12-14). A signed iPad lab app paired through the link library with an isolated hub link and relay on the same device. The operator command failed before consent. After consent, lower, sort and unique returned the two expected lines. Switching apps ended the grant. This test did not use the complete Anima interface.
 
-On a signed full build, enroll as a workstation. Confirm the device has no hosting controls in the hub. In Settings → Runner capabilities choose Use as local server, then Enable foreground jobs. From a second client submit a text job in Hosting → Applications. Check the output. Lock the iPad, return to Anima and confirm that access requires new consent. Change back to workstation and check that the device leaves Hosting. Repeat on iPhone and verify Android remote deployments still work after selecting Local server.
+M6-7 (2026-12-14, `f0d997f77`). A signed debug build on a physical iPad used the full interface with automated controls, an isolated hub and a USB relay. Invite and authenticator sign-in enrolled a workstation. The setup link opened Runner capabilities. After choosing Local server and separately enabling jobs, the iPad ran a text pipeline and SHA-256 from a second client. Both results matched. The activity panel showed completion. Stopping and enabling again cleared history. Returning to Workstation removed the hosting target.
+
+Remaining checks. Enable jobs on a local server. Lock the iPad, return to Anima and confirm that access requires new consent. Change back to workstation and check that the device leaves Hosting. Repeat on iPhone and verify Android remote deployments still work after selecting Local server.
 
 Status: Open. Plan: M3-9 of [mobile-plan.md](plans/mobile-plan.md) (R-677, MOB-044).
 
