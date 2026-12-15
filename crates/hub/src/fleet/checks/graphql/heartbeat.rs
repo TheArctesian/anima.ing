@@ -1,11 +1,15 @@
 //! `Heartbeat` and the connection `Check.heartbeats` returns, paged by a keyset cursor on the
-//! time of the beat, newest first (API-006).
+//! time of the beat, newest first (API-006); `Device.recentBeats`, the same beats over all the
+//! checks of a device.
 
-use async_graphql::{Object, SimpleObject};
+use async_graphql::{Context, ID, Object, Result, SimpleObject, dataloader::DataLoader};
 use chrono::{DateTime, Datelike as _, Utc};
 
+use super::{error::from_shared, loaders::RecentBeats};
 use crate::{
+    api_errors::{invalid, schema_dependency},
     fleet::checks::{FieldError, Heartbeat},
+    ids::DeviceId,
     paging::PageEnd,
     status::Status,
 };
@@ -34,6 +38,14 @@ impl Heartbeat {
     async fn message(&self) -> Option<&str> {
         self.message.as_deref()
     }
+}
+
+/// A beat of one of the checks of a device, with that check: a cell of the device's bar (DEV-030).
+#[derive(Clone, SimpleObject)]
+pub struct RecentBeat {
+    pub(super) check_id: ID,
+    #[graphql(flatten)]
+    pub(super) beat: Heartbeat,
 }
 
 #[derive(SimpleObject)]
@@ -109,4 +121,23 @@ pub(super) fn connection(mut fetched: Vec<Heartbeat>, size: usize) -> HeartbeatC
             end_cursor,
         },
     }
+}
+
+/// `Device.recentBeats`: the newest `first` beats of the device over all its checks, newest
+/// first. `first` has the limits of `Check.heartbeats` (API-005, API-006).
+///
+/// # Errors
+/// `VALIDATION` when `first` is outside 1 to 500; `INTERNAL` when the read fails.
+pub async fn recent_beats(
+    ctx: &Context<'_>,
+    device: DeviceId,
+    first: i32,
+) -> Result<Vec<RecentBeat>> {
+    let (size, _) = paging(first, None).map_err(|e| invalid(&e))?;
+    let limit = u32::try_from(size).unwrap_or(u32::MAX);
+    let beats = schema_dependency::<DataLoader<RecentBeats>>(ctx)?
+        .load_one((device, limit))
+        .await
+        .map_err(from_shared)?;
+    Ok(beats.unwrap_or_default())
 }

@@ -811,6 +811,8 @@ type Device {
   # metrics (MET-026, MET-029)
   storage: Storage!
   checks: [Check!]!
+  "The newest beats over all the device's checks, newest first, with the check of each: the bar of the device (DEV-030). 1 to 500, as Check.heartbeats."
+  recentBeats(first: Int = 50): [RecentBeat!]!
   "Uptime ratio 0..1 from aggregate tables (CHK-011)."
   uptime(window: UptimeWindow!): Float
   createdAt: DateTime!
@@ -3478,6 +3480,15 @@ input CheckDefaultsInput {
 }
 
 type Heartbeat {
+  at: DateTime!
+  status: Status!
+  responseTimeMs: Int
+  message: String
+}
+
+"A heartbeat of one of the checks of a device (DEV-030)."
+type RecentBeat {
+  checkId: ID!
   at: DateTime!
   status: Status!
   responseTimeMs: Int

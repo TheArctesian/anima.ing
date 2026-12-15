@@ -6,6 +6,7 @@ mod devices_schema;
 mod edge;
 mod link;
 mod push;
+mod recent_beats;
 mod serving;
 mod sessions_schema;
 mod uri_log;

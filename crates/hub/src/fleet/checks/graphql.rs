@@ -17,10 +17,11 @@ mod write;
 
 use async_graphql::{Context, ID, Object, Result, Subscription, futures_util::stream::Stream};
 
+pub use self::heartbeat::{RecentBeat, recent_beats};
 pub use self::loaders::{
-    CheckStatuses, CheckUptimes, HeartbeatPages, LastHeartbeats, NotificationChoices,
+    CheckStatuses, CheckUptimes, HeartbeatPages, LastHeartbeats, NotificationChoices, RecentBeats,
     check_notifications_loader, check_status_loader, check_uptime_loader, heartbeats_loader,
-    last_heartbeat_loader,
+    last_heartbeat_loader, recent_beats_loader,
 };
 
 use self::{

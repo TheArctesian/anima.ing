@@ -3,10 +3,14 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use async_graphql::dataloader::{DataLoader, Loader};
+use async_graphql::{
+    ID,
+    dataloader::{DataLoader, Loader},
+};
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
+use super::heartbeat::RecentBeat;
 use crate::{
     clock::Clock,
     fleet::{
@@ -119,6 +123,42 @@ impl Loader<PageKey> for HeartbeatPages {
     }
 }
 
+/// The newest beats of each device over all its checks, keyed by device and count. Keys with the
+/// same count are loaded together, so the bars of a page of devices cost one statement.
+pub struct RecentBeats(PgPool);
+
+impl Loader<(DeviceId, u32)> for RecentBeats {
+    type Value = Vec<RecentBeat>;
+    type Error = Arc<Error>;
+
+    async fn load(
+        &self,
+        keys: &[(DeviceId, u32)],
+    ) -> Result<HashMap<(DeviceId, u32), Vec<RecentBeat>>, Self::Error> {
+        let mut limits: Vec<u32> = keys.iter().map(|(_, limit)| *limit).collect();
+        limits.sort_unstable();
+        limits.dedup();
+        let mut bars: HashMap<(DeviceId, u32), Vec<RecentBeat>> = HashMap::new();
+        for limit in limits {
+            let devices: Vec<DeviceId> = keys
+                .iter()
+                .filter(|(_, wanted)| *wanted == limit)
+                .map(|(device, _)| *device)
+                .collect();
+            let rows = store::recent_beats(&self.0, &devices, i64::from(limit))
+                .await
+                .map_err(Arc::new)?;
+            for (device, check, beat) in rows {
+                bars.entry((device, limit)).or_default().push(RecentBeat {
+                    check_id: ID(check.to_string()),
+                    beat,
+                });
+            }
+        }
+        Ok(bars)
+    }
+}
+
 /// The uptime of each check over a window, from the aggregate tables; a check with no counted
 /// beats is absent (CHK-011).
 pub struct CheckUptimes {
@@ -196,6 +236,12 @@ pub fn last_heartbeat_loader(pool: PgPool) -> DataLoader<LastHeartbeats> {
 #[must_use]
 pub fn heartbeats_loader(pool: PgPool) -> DataLoader<HeartbeatPages> {
     DataLoader::new(HeartbeatPages(pool), tokio::spawn)
+}
+
+/// The loader behind `Device.recentBeats`: one statement per count per batch of device ids.
+#[must_use]
+pub fn recent_beats_loader(pool: PgPool) -> DataLoader<RecentBeats> {
+    DataLoader::new(RecentBeats(pool), tokio::spawn)
 }
 
 /// The loader behind `Check.uptime`: one query per window per batch of check ids.
