@@ -9263,6 +9263,11 @@ Hub generation is stopped, stale processes and reconnects are excluded, rollback
 outcomes are reconciled and the recovery build accepts the complete ledger. This decision authorizes
 disposable tests and development integration. It grants no live upgrade, rollback or deployment authority.
 
+On December 15 the operator approved one-use clearance in a restricted maintenance terminal.
+The owner attests to the independently reviewed release record, external fencing, machine reconciliation
+and compatible recovery. A challenge does not prove those facts. Hold unattended replacement of a
+working local Hub when the database cannot prove compatibility. Keep fresh installations automatic.
+
 ## R-882 — Recover one exact source submission (A2r, PRO-031, CMD-030)
 
 Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable
