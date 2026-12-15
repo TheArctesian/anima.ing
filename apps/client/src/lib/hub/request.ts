@@ -105,6 +105,8 @@ export async function sendRequest<TResult, TVariables>(
   transport: HttpTransport,
   document: TypedDocumentNode<TResult, TVariables>,
   variables: TVariables,
+  /** Told the length of the answer text, so a caller can decide on it before it reads the value. */
+  answerLength: (characters: number) => void = () => undefined,
 ): Promise<HubResult<TResult>> {
   const token = await readToken(transport.token, transport.address);
   if (!token.ok) return token;
@@ -117,6 +119,7 @@ export async function sendRequest<TResult, TVariables>(
     transport.signal('answered');
     return { ok: false, error: { code: 'unserved', legacyHistory: true, message: 'This Hub cannot show rollbacks in history.' } };
   }
+  answerLength(text.length);
   const body = parseJson(text);
   // The gateway of the hosted hubs answered in place of the hub (HMD-059): its code decides.
   const refusal = gatewayCode(body);
