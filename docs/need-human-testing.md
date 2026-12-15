@@ -35,6 +35,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | --- | --- | --- | --- |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) | A Mac, a build of `anima`, `hyperfine`, a signed-in hub (the disposable hub of the run is enough) | Open |
+| HT-435 | The Devices map in the installed desktop client (D18-ATLAS) | Anima desktop build with D18-ATLAS, a Mac with a trackpad, a test hub and one enrolled Mac | Open |
 | HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
@@ -12363,3 +12364,42 @@ Not covered by the tests: any run on macOS. The gates of the run ran on Linux on
    Expected: the difference between step 2 and step 3 is the cost of the Keychain for one command. The result gives the three means, the three minimums and the difference.
 
 Result: Open.
+## HT-435 — The Devices map in the installed desktop client (D18-ATLAS)
+
+State: Open. The browser checks cover the default, inventory views and saved locations.
+This check covers the installed WebView, the enrolled device label and trackpad gestures.
+
+1. Open Devices in an installed build with D18-ATLAS. The map appears behind the heading,
+   inventory and Logs. The enrolled Mac has the label This Mac on its device row and card.
+2. Set a position for two test devices in the same city and a third device outside the city.
+   Select their cluster. The camera approaches the city and displays the sites separately.
+   Choose a site and check that the inventory does not shift as building detail comes in.
+3. Pinch out to see the globe again. Drag the globe. The map moves and the inventory stays
+   in its place. Switch between List and Grid and open Logs.
+4. Enable Reduce Motion in the operating system. Select a location again. The camera
+   changes its view without a long flight. Turn Map off. The list and Grid remain usable.
+5. On an isolated hub, create a shared place and assign a site with two devices. Verify both
+   positions from another client. Remove a shared pin and check that the site reappears.
+6. On a test Mac or Linux machine enable sharing in Set location. Refuse system access,
+   then grant it. Switch to another screen. On a second client verify the reporting
+   machine’s pin, timestamp and accuracy. Stop sharing and verify withdrawal. Disconnect
+   the sender and verify that the last fix expires after five minutes.
+   Repeat on iPhone and iPad while the app is in the foreground.
+7. Enable worldwide detail in the desktop app. Verify streets and building heights at a
+   public location outside the bundled regions. Disconnect and check the offline fallback.
+8. With two enrolled machines together, name their group. On a second client check the
+   name, separate one device, then restore automatic grouping. Verify both clients agree.
+9. On a headless test host with a GPS receiver start the daemon with
+   `ANIMA_LOCATION_GPSD=1`. Check the remote pin. Stop gpsd and check expiry.
+10. In nightly, repeat the desktop test on Windows. Check that another enrollment cannot
+    submit a fix. Enable approximate location separately, close the app and check the
+    daemon continues. Reopen, revoke it and verify expiry.
+11. On Android, iPhone and iPad deny permission, then grant it from Devices. Lock the
+    screen, travel, check fresh reports on another client and verify the system sharing
+    indicator. Stop, sign out and change hubs. Check the previous session stays stopped.
+12. Start an enrolled cloud daemon with ANIMA_LOCATION_CLOUD=1 and check its region.
+    On a host without region metadata explicitly allow ANIMA_LOCATION_NETWORK=1 and
+    check the approximate marker. A real GPS fix must take priority.
+13. Edit a pin and category on one client, check the other client, then clear both.
+    Test worldwide detail through a signed-in browser. Reopen recent streets offline,
+    switch the option off and verify the tile cache clears.

@@ -196,6 +196,12 @@ fn shared_tasks(
 ) -> tokio::task::JoinSet<()> {
     let env = |name: &str| std::env::var(name).ok();
     let mut tasks = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), env);
+    if env("ANIMA_LOCATION_GPSD").as_deref() == Some("1") {
+        tasks.spawn(crate::push::location::gpsd::report(
+            home.clone(),
+            pusher.runtime_target().device,
+        ));
+    }
     sign_ins::begin(
         &mut tasks,
         (home, sender.clone(), pusher.runtime_target()),
