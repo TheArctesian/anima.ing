@@ -1,0 +1,42 @@
+import { expect, test } from '../../test-hub';
+import { DEVICE_IDS, openDevices } from '../screens';
+
+test.use({ signedIn: true });
+
+test('D18-ATLAS: desktop opens with the map and keeps both inventory views and Logs', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await openDevices(page);
+  const toggle = page.getByRole('button', { name: 'Map', exact: true });
+  const inventory = page.getByRole('link', { name: 'mac-studio', exact: true });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: '3D device map' })).toBeVisible();
+  await page.getByRole('button', { name: 'Grid', exact: true }).click();
+  await expect(inventory).toBeVisible();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(inventory).toBeVisible();
+  await toggle.click();
+  await expect(page.getByRole('group', { name: '3D device map' })).toHaveCount(0);
+  await expect(inventory).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Logs' })).toBeVisible();
+});
+
+test('D18-ATLAS: a local device position survives reload and can be removed', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await openDevices(page);
+  const edit = page.getByRole('button', { name: 'Set location', exact: true });
+  await edit.click();
+  await page.getByLabel('Device', { exact: true }).selectOption(DEVICE_IDS.macMini);
+  await page.getByLabel('Location name').fill('Berkeley library');
+  await page.getByLabel('Latitude').fill('37.87');
+  await page.getByLabel('Longitude').fill('-122.27');
+  await page.getByRole('button', { name: 'Save on this computer' }).click();
+  await expect(page.getByText(/^1 of \d+ mapped$/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText(/^1 of \d+ mapped$/)).toBeVisible();
+  await edit.click();
+  await page.getByLabel('Device', { exact: true }).selectOption(DEVICE_IDS.macMini);
+  await expect(page.getByLabel('Location name')).toHaveValue('Berkeley library');
+  await page.getByRole('button', { name: 'Remove location' }).click();
+  await expect(page.getByText(/^0 of \d+ mapped$/)).toBeVisible();
+});

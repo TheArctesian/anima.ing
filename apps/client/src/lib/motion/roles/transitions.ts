@@ -4,11 +4,13 @@ import { modeTokens, springMotion, staggerDelayMs, type SpringName } from '../op
 import { motionPreference, type MotionPreference } from '../preference';
 import { firstDirection, opacity, scaledFade } from './path';
 import { roleScale } from './scales';
+import { duration } from '../tokens';
 
 /* Use each role with `transition:`, not `in:` and `out:`, so a reversal starts from where the element is (MOT-002). */
 
 export interface RoleParams {
   readonly preference?: MotionPreference;
+  readonly immediate?: boolean;
 }
 
 export interface PopoverParams extends RoleParams {
@@ -44,8 +46,8 @@ function exit(atZero: number | undefined, reduced: boolean, origin?: string): Tr
 }
 
 /** Both layers run on `ease-enter`, so their opacities sum to 1 at every frame (5.7.3, MOT-008). */
-export function crossFade(_node: Element, { preference = motionPreference() }: RoleParams = {}): RoleTransition {
-  return () => ({
+export function crossFade(_node: Element, { preference = motionPreference(), immediate = false }: RoleParams = {}): RoleTransition {
+  return () => immediate ? { duration: duration.instant } : ({
     duration: modeTokens(preference.reduced).duration.base,
     easing: easeCurve('enter'),
     css: opacity,
@@ -82,10 +84,11 @@ export function modal(_node: Element, { preference = motionPreference() }: RoleP
 
 export function listRow(
   _node: Element,
-  { preference = motionPreference(), index = 0 }: ListRowParams = {},
+  { preference = motionPreference(), index = 0, immediate = false }: ListRowParams = {},
 ): RoleTransition {
   const atZero = firstDirection<number | undefined>();
   return ({ direction } = {}) => {
+    if (immediate) return { duration: duration.instant };
     if (direction === 'out') return exit(atZero(() => undefined), preference.reduced);
     const delay = staggerDelayMs(index, preference.reduced);
     return { ...enter('move', atZero(() => roleScale.listEnter), preference.reduced), delay };

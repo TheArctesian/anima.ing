@@ -25,12 +25,14 @@
     screenSharing?: CardScreenSharing;
     wake?: WakeApi;
     /** The latest charge of each battery of each device (MET-032). */
+    currentId?: string | null;
+    atlas?: boolean;
     charges?: Pick<LiveCharges, 'of'>;
     /** The bytes of memory in use of the hub's own device (HMD-073). */
     memory?: Pick<LiveMemory, 'of'>;
   }
 
-  const { devices, beats, query = UNGROUPED, onConnect, onOpenWeb, wake, screenSharing, charges, memory }: Props = $props();
+  const { devices, beats, query = UNGROUPED, onConnect, onOpenWeb, wake, screenSharing, charges, memory, currentId, atlas = false }: Props = $props();
   const held = new HeldOrder<CardDevice>(
     () => listItems(devices, query),
     () => `${query.sort} ${query.statuses.join(',')}`,
@@ -43,11 +45,11 @@
 <ul class="grid" aria-label="Devices" {@attach held.hold}>
   {#each items as item, index (item.key)}
     <!-- The tile is the direct child of the loop, so its fade plays when the list changes, not only when its kind does. -->
-    <li class:group={item.kind === 'group'} transition:listRow={{ index }} {@attach track(item.key)}>
+    <li class:group={item.kind === 'group'} transition:listRow={{ index, immediate: atlas }} {@attach track(item.key)}>
       {#if item.kind === 'group'}
         {item.title}<span class="count">{item.count}</span>
       {:else}
-        <DeviceCard device={item.device} beats={beats.get(item.device.id)} {onConnect} {onOpenWeb} {wake} {screenSharing} {charges} {memory} />
+        <DeviceCard device={item.device} beats={beats.get(item.device.id)} current={item.device.id === currentId} compact={atlas} {onConnect} {onOpenWeb} {wake} {screenSharing} {charges} {memory} />
       {/if}
     </li>
   {/each}
@@ -68,8 +70,8 @@
     grid-column: 1 / -1;
     display: flex;
     align-items: end;
-    min-block-size: var(--control-lg);
-    padding: var(--space-4) var(--space-2) var(--space-2);
+    min-block-size: var(--device-group-height, var(--control-lg));
+    padding: var(--device-group-before, var(--space-4)) var(--space-2) var(--space-2);
     border-block-end: var(--border-thin) solid var(--border-subtle);
     color: var(--text);
     font-size: var(--text-sm);

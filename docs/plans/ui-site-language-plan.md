@@ -195,7 +195,7 @@ Build D18-ATLAS in this order.
 
 1. Keep the existing Devices read and enrolled-link identity. Mark the matching device as
    This Mac or This computer. An operator can set or remove a named position for a device on
-   this client. A device with no position stays in the inventory. Use the client and hub
+   this client. Type coordinates or choose a point on the map. A device with no position stays in the inventory. Use the client and hub
    origin to scope the saved positions. Make no hub, command or MCP change for this UI
    preference (CMD-030).
 2. Add the map layer and location controls to the existing route. Aggregate nearby positions

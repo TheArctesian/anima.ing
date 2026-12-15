@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-devicesatlas | The Devices map in the installed desktop client (D18-ATLAS) | Anima desktop build with D18-ATLAS, a Mac with a trackpad, a test hub and one enrolled Mac | Open |
 | HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
@@ -12295,3 +12296,18 @@ Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and mea
    and two clients cannot escape admission or trigger concurrent weight transfers.
 
 Result: Open.
+
+## HT-NEW-devicesatlas — The Devices map in the installed desktop client (D18-ATLAS)
+
+State: Open. The browser checks cover the default, inventory views and saved locations.
+This check covers the installed WebView, the enrolled device label and trackpad gestures.
+
+1. Open Devices in an installed build with D18-ATLAS. The map appears behind the heading,
+   inventory and Logs. The enrolled Mac has the label This Mac on its device row and card.
+2. Set a position for two test devices in the same city and a third device outside the city.
+   Select their cluster. The camera approaches the city and displays the sites separately.
+   Choose a site and check that the inventory does not shift as building detail comes in.
+3. Pinch out to see the globe again. Drag the globe. The map moves and the inventory stays
+   in its place. Switch between List and Grid and open Logs.
+4. Enable Reduce Motion in the operating system. Select a location again. The camera
+   changes its view without a long flight. Turn Map off. The list and Grid remain usable.

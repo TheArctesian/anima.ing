@@ -1,0 +1,149 @@
+import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource, type LngLatLike, type MapOptions } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { motionPreference } from '$lib/motion/preference';
+import { duration } from '$lib/motion/tokens';
+import { detailSources, detailUrl } from './tiles';
+import { globeStyle } from './globe-style';
+import { districtAt } from '../projection';
+import type { Placement } from '../placements';
+
+import { MAX_ZOOM, MIN_ZOOM } from './zoom';
+
+function overview(element: HTMLElement): number {
+  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * 0.68);
+  return Math.max(MIN_ZOOM, Math.log2(diameter * Math.PI / 512));
+}
+
+function coordinates(place: Placement): LngLatLike {
+  return [place.longitude, place.latitude];
+}
+
+function pitchAt(zoom: number): number {
+  const progress = Math.max(0, Math.min(1, (zoom - 4) / 13));
+  return 54 * progress * progress * (3 - 2 * progress);
+}
+
+function settings(container: HTMLElement): MapOptions {
+  return {
+    container,
+    style: globeStyle(container),
+    center: [-161, 31],
+    zoom: overview(container),
+    minZoom: MIN_ZOOM,
+    maxZoom: MAX_ZOOM,
+    maxPitch: 58,
+    zoomSnap: 0,
+    renderWorldCopies: false,
+    attributionControl: false,
+    dragRotate: true,
+    touchPitch: false,
+    transformCameraUpdate: ({ zoom }) => ({ pitch: pitchAt(zoom) }),
+  };
+}
+
+export class Globe {
+  readonly #map: MapLibre;
+  readonly #motion = motionPreference();
+  readonly #palette: MutationObserver;
+  readonly #size: ResizeObserver;
+  readonly #loaded = new Set<string>();
+
+  constructor(container: HTMLElement) {
+    setWorkerUrl(new URL(workerUrl, location.href).href);
+    const map = new MapLibre(settings(container));
+    this.#map = map;
+    map.scrollZoom.setWheelZoomRate(1 / 230);
+    map.scrollZoom.setZoomRate(1 / 100);
+    map.on('style.load', () => { this.#loadDetail(map.getZoom()); });
+    map.on('zoom', () => { this.#loadDetail(map.getZoom()); });
+    map.getCanvas().setAttribute('aria-label', '3D device map. Drag to rotate or pan. Scroll or pinch to zoom.');
+    this.#size = new ResizeObserver(() => {
+      map.resize();
+      map.setPadding(this.#padding());
+    });
+    this.#size.observe(container);
+    this.#palette = new MutationObserver(() => {
+      this.#loaded.clear();
+      map.setStyle(globeStyle(container), { diff: false });
+    });
+    this.#palette.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
+    map.setPadding(this.#padding());
+  }
+
+  #loadDetail(zoom: number): void {
+    for (const [name, detail] of Object.entries(detailSources)) {
+      if (zoom < detail.zoom || this.#loaded.has(name)) continue;
+      const source = this.#map.getSource<GeoJSONSource>(name);
+      if (source === undefined) continue;
+      this.#loaded.add(name);
+      source.setData(detailUrl(detail.path));
+    }
+  }
+
+  #padding() {
+    const width = this.#map.getContainer().clientWidth;
+    return { left: width < 700 ? width * 0.28 : width * 0.39, top: 0, right: 0, bottom: 0 };
+  }
+
+  #duration(ms: number): number {
+    return this.#motion.reduced ? duration.instant : ms;
+  }
+
+  observe(changed: (zoom: number) => void, failure: () => void): void {
+    const update = (): void => { changed(this.#map.getZoom()); };
+    this.#map.on('load', update);
+    this.#map.on('zoom', update);
+    this.#map.on('webglcontextlost', failure);
+    this.#map.on('error', failure);
+    update();
+  }
+
+  pick(choose: (latitude: number, longitude: number) => void): () => void {
+    this.#map.getCanvas().classList.add('atlas-picking');
+    const subscription = this.#map.on('click', ({ lngLat }) => {
+      const { lat, lng } = lngLat.wrap();
+      choose(Number(lat.toFixed(5)), Number(lng.toFixed(5)));
+    });
+    return () => {
+      subscription.unsubscribe();
+      this.#map.getCanvas().classList.remove('atlas-picking');
+    };
+  }
+
+  marker(element: HTMLElement, place: Placement): () => void {
+    const marker = new Marker({ element, opacityWhenCovered: 0, subpixelPositioning: true })
+      .setLngLat(coordinates(place))
+      .addTo(this.#map);
+    return () => { marker.remove(); };
+  }
+
+  focus(place: Placement, multipleSites = false): void {
+    const zoom = districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
+    if (Math.abs(this.#map.getZoom() - zoom) < 3) {
+      this.#map.easeTo({ center: coordinates(place), zoom, duration: this.#duration(duration.base * 3) });
+      return;
+    }
+    this.#map.flyTo({
+      center: coordinates(place), zoom, bearing: 0,
+      duration: this.#duration(duration.highlight + duration.base * 3),
+    });
+  }
+
+  reset(): void {
+    this.#map.flyTo({
+      center: [-161, 31], zoom: overview(this.#map.getContainer()), pitch: 0, bearing: 0,
+      duration: this.#duration(duration.highlight + duration.base * 3),
+    });
+  }
+
+  zoomBy(delta: number): void {
+    this.#map.zoomTo(this.#map.getZoom() + delta, { duration: this.#duration(duration.base) });
+  }
+
+  dispose(): void {
+    this.#palette.disconnect();
+    this.#size.disconnect();
+    this.#map.remove();
+  }
+}
