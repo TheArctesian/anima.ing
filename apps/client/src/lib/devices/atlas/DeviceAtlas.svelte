@@ -1,5 +1,9 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { capabilities } from '$lib/platform/platform';
+  import { useHub } from '$lib/hub/context';
+  import { SiteLocations, followComputer } from './location/sources.svelte';
+  import SiteAssignment from './location/SiteAssignment.svelte';
   import AtlasPin from './AtlasPin.svelte';
   import type { Globe } from './map/globe';
   import { MAX_ZOOM, MIN_ZOOM } from './map/zoom';
@@ -19,7 +23,40 @@
 
   let { devices, currentId, hubOrigin, scoped, onScope }: Props = $props();
   const storageKey = $derived(`anima.device-placements.${hubOrigin}`);
-  let places = $derived(readPlacements(storageKey));
+  const sites = new SiteLocations(useHub());
+  let overrides = $derived(readPlacements(storageKey));
+  let following = $state<string | null>(null);
+  let fix = $state<Placement | null>(null);
+  let accuracy = $state('');
+  const desktop = capabilities().thisMachine;
+  let online = $state(false);
+  let tileError = $state(false);
+  const places = $derived({ ...sites.inherited(devices), ...overrides,
+    ...(following && following === currentId && fix ? { [following]: fix } : {}) });
+  const selectedSite = $derived(devices.find((device) => device.id === deviceId)?.site);
+  $effect(() => {
+    if (!following) return;
+    if (following !== currentId) {
+      toggleFollow();
+      return;
+    }
+    return followComputer((point, status) => {
+      fix = point;
+      accuracy = status;
+      if (!point) following = null;
+    });
+  });
+  $effect(() => { globe?.worldwide(online); });
+  function toggleFollow(): void {
+    fix = null;
+    following = following ? null : currentId;
+    accuracy = following ? 'Waiting for system location…' : '';
+  }
+  function toggleTiles(): void {
+    tileError = false;
+    online = !online;
+    try { localStorage.setItem(storageKey + '.online', String(online)); } catch { /* Session only. */ }
+  }
   let selection = $state<MapPin | null>(null);
   let globe = $state.raw<Globe>();
   let zoom = $state(1);
@@ -40,6 +77,14 @@
   const district = $derived(zoom < 9 ? null : districtAt(selection ?? undefined));
 
   onMount(() => {
+    void sites.refresh();
+    try { online = desktop && localStorage.getItem(storageKey + '.online') === 'true'; } catch { /* Offline. */ }
+    const refresh = (): void => { void sites.refresh(); };
+    window.addEventListener('focus', refresh);
+    return () => { window.removeEventListener('focus', refresh); };
+  });
+
+  onMount(() => {
     if (!('WebGL2RenderingContext' in globalThis)) {
       unavailable = true;
       return;
@@ -49,7 +94,10 @@
       if (!mounted) return;
       const next = new Map(surface);
       globe = next;
-      next.observe((current) => { zoom = current; }, () => { unavailable = true; });
+      next.observe((current) => { zoom = current; }, (remote) => {
+        if (remote) { tileError = true; online = false; }
+        else unavailable = true;
+      });
     }).catch(() => { if (mounted) unavailable = true; });
     return () => {
       mounted = false;
@@ -93,7 +141,7 @@
   }
 
   function edit(id: string): void {
-    const known = Object.hasOwn(places, id) ? places[id] : undefined;
+    const known = Object.hasOwn(overrides, id) ? overrides[id] : undefined;
     picking = false;
     deviceId = id;
     label = known?.name ?? '';
@@ -104,14 +152,14 @@
 
   function update(next: Placement | null): void {
     if (!devices.some((device) => device.id === deviceId)) return;
-    const entries = Object.entries(places).filter(([id]) => id !== deviceId);
+    const entries = Object.entries(overrides).filter(([id]) => id !== deviceId);
     if (next !== null) entries.push([deviceId, next]);
     const updated = Object.fromEntries(entries);
     if (!writePlacements(storageKey, updated)) {
       message = 'Location could not be saved on this computer.';
       return;
     }
-    places = updated;
+    overrides = updated;
     reset();
     editing = false;
     picking = false;
@@ -171,6 +219,11 @@
     <p class="atlas-unavailable" role="status">The 3D map could not load. Devices are still available.</p>
   {/if}
   <div class="atlas-foot">
+    {#if following}<span role="status">{accuracy}</span>{/if}
+    {#if tileError}<span role="status">Online tiles unavailable. Using bundled detail.</span>{/if}
+    {#if selection && !online && desktop && !districtAt(selection)}
+      <FormButton size="sm" tone="ghost" onclick={() => { editing = true; }}>Enable worldwide detail…</FormButton>
+    {/if}
     {#if scoped}
       <FormButton size="sm" tone="ghost" onclick={() => { onScope(null); }}>Show all devices</FormButton>
     {:else if selection !== null}
@@ -187,12 +240,29 @@
   </div>
   {#if editing}
     <form class="atlas-location" onsubmit={save}>
+      {#if desktop}
+      <div class="atlas-form-actions">
+        <label><input type="checkbox" checked={online} onchange={toggleTiles} /> Worldwide streets and 3D buildings</label>
+        <span>OpenFreeMap receives your IP and the areas viewed. Bundled maps work offline.</span>
+      </div>
+      {:else}
+        <p>Worldwide street detail is available in the desktop app. This browser uses bundled maps.</p>
+      {/if}
+      {#if currentId}
+        <div class="atlas-form-actions">
+          <label><input type="checkbox" checked={following === currentId} onchange={toggleFollow} /> Follow this computer while the map is open</label>
+          <span role="status">{accuracy || 'Uses system location on this computer only.'}</span>
+        </div>
+      {/if}
       <label><span>Device</span>
         <select aria-label="Device" value={deviceId} required onchange={(event) => { edit(event.currentTarget.value); }}>
           <option value="">Choose a device</option>
           {#each devices as device (device.id)}<option value={device.id}>{device.name}</option>{/each}
         </select>
       </label>
+      {#if selectedSite}
+        {#key selectedSite.id}<SiteAssignment {sites} site={selectedSite} />{/key}
+      {/if}
       <label>Location name <input bind:value={label} maxlength="80" required /></label>
       <label>Latitude <input type="number" bind:value={latitude} step="any" min="-85" max="85" required /></label>
       <label>Longitude <input type="number" bind:value={longitude} step="any" min="-180" max="180" required /></label>
@@ -203,10 +273,18 @@
             {picking ? 'Cancel picking' : 'Pick on map'}
           </FormButton>
         {/if}
-        {#if Object.hasOwn(places, deviceId)}
+        {#if Object.hasOwn(overrides, deviceId)}
           <FormButton size="sm" tone="ghost" onclick={() => { update(null); }}>Remove location</FormButton>
         {/if}
       </div>
+      {#if selectedSite}
+        {@const point = placement(label, latitude ?? Number.NaN, longitude ?? Number.NaN)}
+        <div class="atlas-form-actions">
+          <FormButton size="sm" tone="secondary" aria-disabled={!point || sites.busy}
+            onclick={() => { if (point) void sites.create(point); }}>Create shared place</FormButton>
+          <span>Saves this name and position to the hub with a 100 m radius.</span>
+        </div>
+      {/if}
       {#if picking}<p role="status">Click the map to fill the coordinates.</p>{/if}
       {#if message !== ''}<p role="alert">{message}</p>{/if}
     </form>

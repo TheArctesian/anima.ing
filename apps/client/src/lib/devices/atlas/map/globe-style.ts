@@ -1,7 +1,8 @@
+import { worldwideLayers } from './worldwide';
 import { asset } from '$app/paths';
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 
-export function globeStyle(host: HTMLElement): StyleSpecification {
+export function globeStyle(host: HTMLElement, online = false): StyleSpecification {
   const style = getComputedStyle(host);
   const color = (name: string): string => style.getPropertyValue(name).trim();
   const sky = color('--surface-sunken');
@@ -20,6 +21,7 @@ export function globeStyle(host: HTMLElement): StyleSpecification {
     },
     light: { anchor: 'viewport', position: [1.35, 46, 55], intensity: 0.55 },
     sources: {
+      ...(online ? { planet: { type: 'vector' as const, url: 'https://tiles.openfreemap.org/planet' } } : {}),
       world: { type: 'geojson', data: asset('/atlas/world.json'), maxzoom: 7 },
       regions: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 11 },
       neighborhoods: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 17 },
@@ -30,6 +32,7 @@ export function globeStyle(host: HTMLElement): StyleSpecification {
         paint: { 'fill-color': ['interpolate', ['linear'], ['zoom'], 8, land, 15, sky], 'fill-outline-color': ocean } },
       { id: 'grid', type: 'line', source: 'world', maxzoom: 6, filter: ['==', ['get', 'kind'], 'grid'],
         paint: { 'line-color': buildings, 'line-opacity': ['interpolate', ['linear'], ['zoom'], 2, 0.15, 6, 0], 'line-width': 1 } },
+      ...(online ? worldwideLayers(color) : [
       ...regionalLayers(ocean, streets),
       { id: 'parks', type: 'fill', source: 'neighborhoods', minzoom: 11, filter: ['==', ['get', 'kind'], 'park'],
         paint: { 'fill-color': color('--status-up'), 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 11, 0, 15, 0.16] } },
@@ -52,6 +55,7 @@ export function globeStyle(host: HTMLElement): StyleSpecification {
           'fill-extrusion-opacity': 0.68,
         } },
       ...labelLayers(color('--text-secondary'), sky),
+      ] satisfies LayerSpecification[]),
     ],
   };
 }

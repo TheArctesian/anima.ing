@@ -12311,3 +12311,9 @@ This check covers the installed WebView, the enrolled device label and trackpad 
    in its place. Switch between List and Grid and open Logs.
 4. Enable Reduce Motion in the operating system. Select a location again. The camera
    changes its view without a long flight. Turn Map off. The list and Grid remain usable.
+5. On an isolated hub, create a shared place and assign a site with two devices. Verify both
+   positions from another client. Remove a local override and check that the site reappears.
+6. Enable Follow this computer. Check the system permission prompt, refusal, accuracy,
+   travel and stopping. Only the enrolled device moves. No measured fix goes to the hub.
+7. Enable worldwide detail in the desktop app. Verify streets and building heights at a
+   public location outside the bundled regions. Disconnect and check the offline fallback.

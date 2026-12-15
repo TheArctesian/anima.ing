@@ -47,6 +47,7 @@ export class Globe {
   readonly #motion = motionPreference();
   readonly #palette: MutationObserver;
   readonly #size: ResizeObserver;
+  #online = false;
   readonly #loaded = new Set<string>();
 
   constructor(container: HTMLElement) {
@@ -65,13 +66,21 @@ export class Globe {
     this.#size.observe(container);
     this.#palette = new MutationObserver(() => {
       this.#loaded.clear();
-      map.setStyle(globeStyle(container), { diff: false });
+      map.setStyle(globeStyle(container, this.#online), { diff: false });
     });
     this.#palette.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-palette'] });
     map.setPadding(this.#padding());
   }
 
+  worldwide(enabled: boolean): void {
+    if (enabled === this.#online) return;
+    this.#online = enabled;
+    this.#loaded.clear();
+    this.#map.setStyle(globeStyle(this.#map.getContainer(), enabled), { diff: false });
+  }
+
   #loadDetail(zoom: number): void {
+    if (this.#online) return;
     for (const [name, detail] of Object.entries(detailSources)) {
       if (zoom < detail.zoom || this.#loaded.has(name)) continue;
       const source = this.#map.getSource<GeoJSONSource>(name);
@@ -90,12 +99,12 @@ export class Globe {
     return this.#motion.reduced ? duration.instant : ms;
   }
 
-  observe(changed: (zoom: number) => void, failure: () => void): void {
+  observe(changed: (zoom: number) => void, failure: (online: boolean) => void): void {
     const update = (): void => { changed(this.#map.getZoom()); };
     this.#map.on('load', update);
     this.#map.on('zoom', update);
-    this.#map.on('webglcontextlost', failure);
-    this.#map.on('error', failure);
+    this.#map.on('webglcontextlost', () => { failure(false); });
+    this.#map.on('error', () => { failure(this.#online); });
     update();
   }
 
@@ -119,7 +128,7 @@ export class Globe {
   }
 
   focus(place: Placement, multipleSites = false): void {
-    const zoom = districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
+    const zoom = !this.#online && districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
     if (Math.abs(this.#map.getZoom() - zoom) < 3) {
       this.#map.easeTo({ center: coordinates(place), zoom, duration: this.#duration(duration.base * 3) });
       return;

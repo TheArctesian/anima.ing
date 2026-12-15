@@ -75,6 +75,7 @@ function endSession(state: HubState, { id }: { id: string }): Row {
 export function rootValue(state: HubState): Record<string, unknown> {
   return {
     me: () => operatorView(state),
+    places: () => [],
     sites: () => state.fixtures.sites,
     extensions: () => extensionRows(state.fixtures.extensionsOn),
     projects: projectConnection,
