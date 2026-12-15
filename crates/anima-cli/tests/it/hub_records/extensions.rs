@@ -2,7 +2,6 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 fn extension(key: &str, on: bool, needs: &[&str], needed_by: &[&str]) -> Value {
@@ -12,10 +11,6 @@ fn extension(key: &str, on: bool, needs: &[&str], needed_by: &[&str]) -> Value {
         "navigation": { "group": "WORK", "label": key, "route": format!("/{key}") },
         "changedAt": null,
     })
-}
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", "login-token-for-extension-tests")
 }
 
 fn listed() -> Vec<Value> {
@@ -30,14 +25,16 @@ fn listed() -> Vec<Value> {
 async fn ext_011_extension_list_prints_the_k1_value_with_json() {
     let hub = FakeHub::start().await;
     hub.answer("ExtensionList", data(json!({ "extensions": listed() })));
-    let run = signed_in()
-        .run(&["extension", "list", "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension list --json")
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json(), json!(listed()));
 
-    let run = signed_in()
-        .run(&["extension", "list", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension list")
         .await;
     let row = run
         .stdout
@@ -55,11 +52,12 @@ async fn ext_011_extension_on_names_what_it_also_turns_on_and_asks_unless_yes() 
     after[0]["on"] = json!(true);
     hub.answer("ExtensionSet", data(json!({ "setExtension": after })));
 
-    let run = signed_in()
-        .run(&["extension", "on", "projects", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension on projects")
         .await;
-    assert_eq!(run.code, 2, "no terminal and no --yes: {run:?}");
-    assert!(run.stderr.contains("--yes"), "{}", run.stderr);
+    run.exits(2);
+    run.says("--yes");
     assert!(
         hub.seen()
             .iter()
@@ -67,18 +65,11 @@ async fn ext_011_extension_on_names_what_it_also_turns_on_and_asks_unless_yes() 
         "nothing was set"
     );
 
-    let run = signed_in()
-        .run(&[
-            "extension",
-            "on",
-            "projects",
-            "--yes",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension on projects --yes --json")
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json()[0]["on"], true);
     let set = hub.seen().pop().expect("a request");
     assert_eq!(set.operation, "ExtensionSet");
@@ -94,11 +85,12 @@ async fn ext_011_extension_on_prints_a_row_for_each_extension_that_changed() {
     changed.truncate(1);
     hub.answer("ExtensionSet", data(json!({ "setExtension": changed })));
 
-    let run = signed_in()
-        .run(&["extension", "on", "projects", "--yes", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension on projects --yes")
         .await;
 
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     let row = run.stdout.lines().find(|line| line.starts_with("projects"));
     assert!(row.is_some_and(|row| row.contains("on")), "{}", run.stdout);
 }
@@ -111,21 +103,24 @@ async fn ext_011_extension_on_when_nothing_changed_says_so_and_json_is_the_hub_a
     hub.answer("ExtensionList", data(json!({ "extensions": already })));
     hub.answer("ExtensionSet", data(json!({ "setExtension": [] })));
 
-    let run = signed_in()
-        .run(&["extension", "on", "projects", "--yes", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension on projects --yes")
         .await;
 
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(
         run.stdout.trim(),
         "projects is already on; nothing changed."
     );
-    let run = signed_in()
-        .run(&["extension", "off", "links", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension off links")
         .await;
     assert_eq!(run.stdout.trim(), "links is already off; nothing changed.");
-    let run = signed_in()
-        .run(&["extension", "off", "links", "--json", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension off links --json")
         .await;
     assert_eq!(run.json(), json!([]));
 }
@@ -134,10 +129,11 @@ async fn ext_011_extension_on_when_nothing_changed_says_so_and_json_is_the_hub_a
 async fn ext_011_extension_on_for_an_unknown_key_is_not_found_and_sets_nothing() {
     let hub = FakeHub::start().await;
     hub.answer("ExtensionList", data(json!({ "extensions": listed() })));
-    let run = signed_in()
-        .run(&["extension", "on", "nope", "--yes", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension on nope --yes")
         .await;
-    assert_eq!(run.code, 3, "{run:?}");
+    run.exits(3);
     assert_eq!(hub.seen().len(), 1);
 }
 
@@ -151,25 +147,20 @@ async fn ext_012_extension_off_shows_the_conflict_with_the_name_and_exits_6() {
             "projects is needed by links; turn links off first",
         ),
     );
-    let run = signed_in()
-        .run(&["extension", "off", "projects", "--hub", &hub.origin])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension off projects")
         .await;
-    assert_eq!(run.code, 6, "{run:?}");
-    assert!(run.stderr.contains("needed by links"), "{}", run.stderr);
+    run.exits(6);
+    run.says("needed by links");
     assert_eq!(
         hub.seen()[0].variables,
         json!({ "key": "projects", "on": false })
     );
 
-    let run = signed_in()
-        .run(&[
-            "extension",
-            "off",
-            "projects",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator("login-token-for-extension-tests")
+        .run("extension off projects --json")
         .await;
     assert_eq!(run.code, 6);
     assert_eq!(run.error()["code"], "CONFLICT");
