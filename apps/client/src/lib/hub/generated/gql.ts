@@ -237,6 +237,7 @@ type Documents = {
     "\n  mutation PrepareHostingDomain($input: HostingDomainInput!) {\n    prepareHostingDomainConnection(input: $input) { id reviewPath }\n  }\n": typeof types.PrepareHostingDomainDocument,
     "\n  mutation SelectHostingDomainZone($id: ID!, $zone: String!) {\n    selectHostingDomainZone(id: $id, zone: $zone) {\n      id zone proposedZone state expiresAt reviewPath selectedAt lastVerifiedAt account capabilities credentialExpiresAt reconnectReason\n    }\n  }\n": typeof types.SelectHostingDomainZoneDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first, includeBack: true) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": typeof types.HostingApplicationWorkDocument,
+    "\n  query HostingApplicationWorkLegacy($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": typeof types.HostingApplicationWorkLegacyDocument,
     "\n  query HostingComputePolicies {\n    devicePolicies {\n      ...HostingComputePolicy\n    }\n  }\n": typeof types.HostingComputePoliciesDocument,
     "\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n": typeof types.HostingSetComputePolicyDocument,
     "\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n": typeof types.HostingComputePolicyFragmentDoc,
@@ -635,6 +636,7 @@ const documents: Documents = {
     "\n  mutation PrepareHostingDomain($input: HostingDomainInput!) {\n    prepareHostingDomainConnection(input: $input) { id reviewPath }\n  }\n": types.PrepareHostingDomainDocument,
     "\n  mutation SelectHostingDomainZone($id: ID!, $zone: String!) {\n    selectHostingDomainZone(id: $id, zone: $zone) {\n      id zone proposedZone state expiresAt reviewPath selectedAt lastVerifiedAt account capabilities credentialExpiresAt reconnectReason\n    }\n  }\n": types.SelectHostingDomainZoneDocument,
     "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first, includeBack: true) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": types.HostingApplicationWorkDocument,
+    "\n  query HostingApplicationWorkLegacy($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n": types.HostingApplicationWorkLegacyDocument,
     "\n  query HostingComputePolicies {\n    devicePolicies {\n      ...HostingComputePolicy\n    }\n  }\n": types.HostingComputePoliciesDocument,
     "\n  mutation HostingSetComputePolicy($deviceId: ID!, $input: DevicePolicyInput!) {\n    setDevicePolicy(deviceId: $deviceId, input: $input) {\n      ...HostingComputePolicy\n    }\n  }\n": types.HostingSetComputePolicyDocument,
     "\n  fragment HostingComputePolicy on DevicePolicy {\n    device { id }\n    memorySharePercent\n    diskSharePercent\n    quietHours { start end timeZone }\n    mainsOnly\n    idleOnly\n    isDefault\n    takesModelWork\n    stopReason\n  }\n": types.HostingComputePolicyFragmentDoc,
@@ -1716,6 +1718,10 @@ export function graphql(source: "\n  mutation SelectHostingDomainZone($id: ID!, 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first, includeBack: true) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"): (typeof documents)["\n  query HostingApplicationWork($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first, includeBack: true) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query HostingApplicationWorkLegacy($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"): (typeof documents)["\n  query HostingApplicationWorkLegacy($applicationId: ID!, $first: Int) {\n    applicationWork(applicationId: $applicationId, first: $first) {\n      nodes { id kind state reason queuedAt endedAt actorName }\n      pageInfo { hasNextPage }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

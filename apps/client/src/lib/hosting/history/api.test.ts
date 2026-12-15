@@ -92,3 +92,47 @@ it('H128: the negotiated read preserves the original target and cursor when call
   expect(sent).toHaveLength(2);
   expect(sent[1]).toBe(sent[0]?.replace(', includeBack: true', ''));
 });
+
+it.each([200, 400])('H128: browser HTTP %i requires a fresh decision to read older history', async (status) => {
+  const sent: string[] = [];
+  const token = vi.fn().mockResolvedValue(null);
+  const hub = createRequestHub({
+    address: NO_HUB_ADDRESS, token,
+    fetch: (_, init) => {
+      if (typeof init?.body !== 'string') throw new Error('Expected JSON');
+      sent.push(init.body);
+      const error = { errors: [{ message }] };
+      const answer = { data: { applicationWork: { nodes: [] } } };
+      return Promise.resolve(Response.json(sent.length === 1 ? error : answer, { status }));
+    },
+  });
+  const history = historyApi(hub);
+  await expect(history.work('app')).resolves.toMatchObject({ ok: false, error: { code: 'unserved', legacyHistory: true } });
+  expect(sent).toHaveLength(1);
+  await expect(history.work('app', 'withoutRollbacks')).resolves.toEqual({ ok: true, value: [] });
+  expect(token).toHaveBeenCalledTimes(2);
+  expect(sent).toHaveLength(2);
+  expect(sent[1]).toContain('HostingApplicationWorkLegacy');
+  expect(sent[1]).not.toContain('includeBack');
+});
+
+it.each([undefined, 'withoutRollbacks'] as const)('H128: browser history %s never repeats a lost POST under an ambient cookie', async (mode) => {
+  const fetch = vi.fn().mockRejectedValue(new TypeError('lost'));
+  const hub = createRequestHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(null), fetch });
+  await expect(historyApi(hub).work('app', mode)).resolves.toMatchObject({ ok: false, error: { code: 'unreachable' } });
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it('H128: desktop history retries a lost connection with the original bearer', async () => {
+  const seen: (string | null)[] = [];
+  const token = vi.fn().mockResolvedValueOnce('first').mockResolvedValue('other');
+  const hub = createRequestHub({
+    address: NO_HUB_ADDRESS, token,
+    fetch: (_, init) => {
+      seen.push(new Headers(init?.headers).get('authorization'));
+      return seen.length === 1 ? Promise.reject(new TypeError('lost')) : Promise.resolve(Response.json({ data: { applicationWork: { nodes: [] } } }));
+    },
+  });
+  await expect(historyApi(hub).work('app')).resolves.toEqual({ ok: true, value: [] });
+  expect(seen).toEqual(['Bearer first', 'Bearer first']);
+});

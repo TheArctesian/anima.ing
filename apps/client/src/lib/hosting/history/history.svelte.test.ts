@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, unmount } from 'svelte';
+import { fromStore, writable } from 'svelte/store';
+import { invalidateSession } from '$lib/access/session';
 import { afterEach, expect, it } from 'vitest';
 import type { HubResult } from '$lib/hub/hub';
 import { WORK } from '../hosting.fixture';
@@ -48,7 +50,7 @@ it('HOST-036: an application with no work says so, and a read that failed can be
   const again = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Read again');
   again?.click();
   await settle();
-  expect(document.body.textContent).toContain('No install, update, rollback or removal yet.');
+  expect(document.body.textContent).toContain('No history returned.');
 });
 
 it('H128: identifies a rollback separately from its outcome', async () => {
@@ -57,4 +59,55 @@ it('H128: identifies a rollback separately from its outcome', async () => {
   show([{ ok: true, value: [{ ...update, kind: 'BACK' }] }]);
   await settle();
   expect(document.querySelector('li')?.textContent.replace(/\s+/g, ' ').trim()).toMatch(/^Back to earlier images Failed limit_disk .+ · by Sam$/);
+});
+
+it('H128: browser readers opt into a fresh older-Hub read and retain the coverage notice', async () => {
+  const asked = show([
+    { ok: false, error: { code: 'unserved', legacyHistory: true, message: 'Rollbacks unavailable.' } },
+    { ok: true, value: [] },
+  ]);
+  await settle();
+  expect(asked).toEqual(['app-1']);
+  const button = document.querySelector('button');
+  expect(button?.textContent).toBe('Read history without rollbacks');
+  button?.click();
+  await settle();
+  expect(asked).toEqual(['app-1', 'app-1']);
+  expect(document.body.textContent).toContain('History excludes rollbacks');
+  expect(document.body.textContent).toContain('No history returned.');
+});
+
+it('H142: a session reset clears actors and discards any outstanding response', async () => {
+  let finish!: (result: HubResult<readonly WorkEntry[]>) => void;
+  const calls: HistoryCalls = { work: () => new Promise((resolve) => { finish = resolve; }) };
+  mounted = mount(ApplicationHistory, { target: document.body, props: { calls, applicationId: 'app' } });
+  await settle();
+  finish({ ok: true, value: WORK });
+  await settle();
+  expect(document.body.textContent).toContain('by Sam');
+  invalidateSession();
+  await settle();
+  expect(document.body.textContent).not.toContain('by Sam');
+  document.querySelector('button')?.click();
+  invalidateSession();
+  finish({ ok: true, value: WORK });
+  await settle();
+  expect(document.body.textContent).toContain('The session changed');
+  expect(document.body.textContent).not.toContain('by Sam');
+});
+
+it('H142: an older response cannot replace another application’s history', async () => {
+  const target = fromStore(writable('old'));
+  let finish!: (result: HubResult<readonly WorkEntry[]>) => void;
+  const calls: HistoryCalls = { work: (id) => id === 'old'
+    ? new Promise((resolve) => { finish = resolve; })
+    : Promise.resolve({ ok: true, value: [] }) };
+  mounted = mount(ApplicationHistory, { target: document.body, props: { calls, get applicationId() { return target.current; } } });
+  await settle();
+  target.current = 'new';
+  await settle();
+  finish({ ok: true, value: WORK });
+  await settle();
+  expect(document.body.textContent).toContain('No history returned.');
+  expect(document.body.textContent).not.toContain('by Sam');
 });

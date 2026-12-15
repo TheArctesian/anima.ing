@@ -57,20 +57,30 @@ async function attempt(transport: HttpTransport, token: string | null, body: str
   }
 }
 
+const HISTORY_WITHOUT_BACK = Symbol('older application history');
+
+function rollbackArgumentRejected(answer: Extract<Attempt, { kind: 'answered' }>): boolean {
+  return (answer.status === 200 || answer.status === 400) && olderHistorySchema(parseJson(answer.text));
+}
+
 /**
  * A query whose connection was lost goes once more: Apple's network stack sends a POST on a kept-alive
  * connection that the hub closes at that moment, and does not send it again itself (NET-004).
  * A mutation goes only once, because the hub may have run it; a late answer is not asked again.
  */
-async function answerText(transport: HttpTransport, token: string | null, document: DocumentNode, variables: unknown): Promise<string | undefined> {
+async function answerText(transport: HttpTransport, token: string | null, document: DocumentNode, variables: unknown): Promise<string | undefined | typeof HISTORY_WITHOUT_BACK> {
   const body = JSON.stringify({ query: print(document), variables });
   const operation = getOperationAST(document);
   const query = operation?.operation === OperationTypeNode.QUERY;
-  const history = query && operation.name?.value === 'HostingApplicationWork';
+  const name = operation?.name?.value;
+  const history = query && name === 'HostingApplicationWork';
+  // A browser can change the HttpOnly session between two requests. Only a captured bearer pins a retry.
+  const cookieHistory = token === null && (history || name === 'HostingApplicationWorkLegacy');
   const first = await attempt(transport, token, body);
-  const last = first.kind === 'lost' && query ? await attempt(transport, token, body) : first;
+  const last = first.kind === 'lost' && query && !cookieHistory ? await attempt(transport, token, body) : first;
   if (last.kind !== 'answered') return;
-  if (history && (last.status === 200 || last.status === 400) && olderHistorySchema(parseJson(last.text))) {
+  if (history && rollbackArgumentRejected(last)) {
+    if (cookieHistory) return HISTORY_WITHOUT_BACK;
     // Retry the original wire request. The caller may have changed its selection while awaiting the Hub.
     const original = JSON.parse(body) as { query: string; variables?: unknown };
     const legacy = visit(parse(original.query), {
@@ -102,6 +112,10 @@ export async function sendRequest<TResult, TVariables>(
   if (text === undefined) {
     transport.signal('failed');
     return { ok: false, error: noAnswer(transport.address.origin) };
+  }
+  if (text === HISTORY_WITHOUT_BACK) {
+    transport.signal('answered');
+    return { ok: false, error: { code: 'unserved', legacyHistory: true, message: 'This Hub cannot show rollbacks in history.' } };
   }
   const body = parseJson(text);
   // The gateway of the hosted hubs answered in place of the hub (HMD-059): its code decides.
