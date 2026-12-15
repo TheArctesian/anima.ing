@@ -25,6 +25,8 @@ mod reporting;
 mod results;
 mod store;
 #[cfg(test)]
+pub(crate) use store::history::staging_installation;
+#[cfg(test)]
 mod tests;
 mod trail;
 

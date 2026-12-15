@@ -4,6 +4,8 @@
 mod device_removal;
 mod loaders;
 mod roots;
+#[cfg(test)]
+mod staging;
 mod threshold_fixture;
 mod token_revocation;
 
