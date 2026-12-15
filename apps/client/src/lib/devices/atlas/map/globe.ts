@@ -1,4 +1,4 @@
-import { Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource, type LngLatLike, type MapOptions } from 'maplibre-gl';
+import { LngLat, Map as MapLibre, Marker, setWorkerUrl, type GeoJSONSource, type LngLatLike, type MapOptions } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { motionPreference } from '$lib/motion/preference';
@@ -8,7 +8,10 @@ import { globeStyle } from './globe-style';
 import { districtAt } from '../projection';
 import type { Placement } from '../placements';
 
+import { dragFrom, dragGain } from './drag';
 import { MAX_ZOOM, MIN_ZOOM } from './zoom';
+
+const DEFAULT_BEARING = 12;
 
 function overview(element: HTMLElement): number {
   const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * 0.68);
@@ -20,8 +23,8 @@ function coordinates(place: Placement): LngLatLike {
 }
 
 function pitchAt(zoom: number): number {
-  const progress = Math.max(0, Math.min(1, (zoom - 4) / 13));
-  return 54 * progress * progress * (3 - 2 * progress);
+  const progress = Math.max(0, Math.min(1, (zoom - 3) / 14));
+  return 60 * progress * progress * (3 - 2 * progress);
 }
 
 function settings(container: HTMLElement): MapOptions {
@@ -32,13 +35,13 @@ function settings(container: HTMLElement): MapOptions {
     zoom: overview(container),
     minZoom: MIN_ZOOM,
     maxZoom: MAX_ZOOM,
-    maxPitch: 58,
+    maxPitch: 60,
+    bearing: DEFAULT_BEARING,
     zoomSnap: 0,
     renderWorldCopies: false,
     attributionControl: false,
     dragRotate: true,
     touchPitch: false,
-    transformCameraUpdate: ({ zoom }) => ({ pitch: pitchAt(zoom) }),
   };
 }
 
@@ -54,6 +57,22 @@ export class Globe {
     setWorkerUrl(new URL(workerUrl, location.href).href);
     const map = new MapLibre(settings(container));
     this.#map = map;
+    let drag: ReturnType<typeof dragFrom> | undefined;
+    const start = (): void => {
+      const zoom = map.getZoom();
+      drag = dragGain(zoom) > 1 ? dragFrom(map.getCenter(), zoom) : undefined;
+    };
+    const clear = (): void => { drag = undefined; };
+    map.on('mousedown', ({ originalEvent }) => { if (originalEvent.button === 0) start(); });
+    map.on('touchstart', ({ points }) => { if (points.length === 1) start(); else clear(); });
+    map.on('dragend', clear);
+    map.on('zoomstart', clear);
+    map.setTransformCameraUpdate(({ zoom, center }) => {
+      const pitch = pitchAt(zoom);
+      if (!drag || !map.dragPan.isActive()) return { pitch };
+      const { lng, lat } = drag(center);
+      return { pitch, center: new LngLat(lng, lat) };
+    });
     map.scrollZoom.setWheelZoomRate(1 / 230);
     map.scrollZoom.setZoomRate(1 / 100);
     map.on('style.load', () => { this.#loadDetail(map.getZoom()); });
@@ -134,14 +153,14 @@ export class Globe {
       return;
     }
     this.#map.flyTo({
-      center: coordinates(place), zoom, bearing: 0,
+      center: coordinates(place), zoom,
       duration: this.#duration(duration.highlight + duration.base * 3),
     });
   }
 
   reset(): void {
     this.#map.flyTo({
-      center: [-161, 31], zoom: overview(this.#map.getContainer()), pitch: 0, bearing: 0,
+      center: [-161, 31], zoom: overview(this.#map.getContainer()), pitch: 0, bearing: DEFAULT_BEARING,
       duration: this.#duration(duration.highlight + duration.base * 3),
     });
   }
