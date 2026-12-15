@@ -20,6 +20,15 @@
         },
         "$description": "Logs panel, side panels. Reduced transparency: surface-raised, no blur"
       },
+      "starfield": {
+        "$value": {
+          "base": "{color.role.graphite.surface-raised}",
+          "opacityPercent": 54,
+          "blur": "0px",
+          "saturatePercent": 130
+        },
+        "$description": "VPN controls over the star field. Keep points of light sharp and use a solid surface for reduced transparency."
+      },
       "overlay": {
         "$value": {
           "base": "{color.role.graphite.surface-overlay}",

@@ -14,8 +14,8 @@ import { MAX_ZOOM, MIN_ZOOM } from './zoom';
 
 const DEFAULT_BEARING = 12;
 
-function overview(element: HTMLElement): number {
-  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * 0.5);
+function overview(element: HTMLElement, centered = false): number {
+  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * (centered ? 0.91 : 0.5));
   return Math.max(MIN_ZOOM, Math.log2(diameter * Math.PI / 512));
 }
 
@@ -54,9 +54,11 @@ export class Globe {
   #online = false;
   readonly #loaded = new Set<string>();
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, private readonly centered = false) {
     setWorkerUrl(new URL(workerUrl, location.href).href);
-    const map = new MapLibre(settings(container));
+    const options = settings(container);
+    let home = overview(container, centered);
+    const map = new MapLibre(centered ? { ...options, zoom: home, center: [-22, 34], bearing: 0 } : options);
     this.#map = map;
     let drag: ReturnType<typeof dragFrom> | undefined;
     const start = (): void => {
@@ -78,13 +80,12 @@ export class Globe {
     map.scrollZoom.setZoomRate(1 / 100);
     map.on('style.load', () => { this.#loadDetail(map.getZoom()); });
     map.on('zoom', () => { this.#loadDetail(map.getZoom()); });
-    map.getCanvas().setAttribute('aria-label', '3D device map. Drag to rotate or pan. Scroll or pinch to zoom.');
-    let fitted = overview(container);
+    map.getCanvas().setAttribute('aria-label', '3D map. Drag to rotate or pan. Scroll or pinch to zoom.');
     this.#size = new ResizeObserver(() => {
-      const atWorld = Math.abs(map.getZoom() - fitted) < 0.01 && !map.isMoving();
-      fitted = overview(container);
+      const fit = (centered || !map.isMoving()) && Math.abs(map.getZoom() - home) < 0.01;
+      home = overview(container, centered);
       map.resize();
-      if (atWorld) map.setZoom(fitted);
+      if (fit && Math.abs(map.getZoom() - home) > 0.01) map.setZoom(home);
       map.setPadding(this.#padding());
     });
     this.#size.observe(container);
@@ -116,7 +117,7 @@ export class Globe {
   }
 
   #padding() {
-    const width = this.#map.getContainer().clientWidth;
+    const width = this.centered ? 0 : this.#map.getContainer().clientWidth;
     return { left: Math.min(width * 0.48, 680), top: 0, right: 0, bottom: 0 };
   }
 
@@ -153,7 +154,7 @@ export class Globe {
   }
 
   focus(place: Placement, multipleSites = false): void {
-    const zoom = place.approximate || !this.#online && districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
+    const zoom = this.centered ? 3.5 : place.approximate || !this.#online && districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
     if (Math.abs(this.#map.getZoom() - zoom) < 3) {
       this.#map.easeTo({ center: coordinates(place), zoom, duration: this.#duration(duration.base * 3) });
       return;
@@ -166,7 +167,7 @@ export class Globe {
 
   reset(): void {
     this.#map.flyTo({
-      center: [-161, 31], zoom: overview(this.#map.getContainer()), pitch: 0, bearing: DEFAULT_BEARING,
+      center: this.centered ? [-22, 34] : [-161, 31], zoom: overview(this.#map.getContainer(), this.centered), pitch: 0, bearing: this.centered ? 0 : DEFAULT_BEARING,
       duration: this.#duration(duration.highlight + duration.base * 3),
     });
   }

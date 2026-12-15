@@ -65,6 +65,10 @@ const relayCheckLimit = 10 * time.Second
 
 // StartHub connects the hub side to its relay. ctx limits the start only.
 func StartHub(ctx context.Context, cfg HubConfig) (*Hub, error) {
+	return startServer(ctx, cfg, &tailcat.Server{})
+}
+
+func startServer(ctx context.Context, cfg HubConfig, server *tailcat.Server) (*Hub, error) {
 	if cfg.Admit == nil {
 		return nil, ErrNoAdmit
 	}
@@ -72,18 +76,16 @@ func StartHub(ctx context.Context, cfg HubConfig) (*Hub, error) {
 		return nil, ErrNoIdentity
 	}
 	hub := &Hub{}
-	server := &tailcat.Server{
-		Key:          cfg.Key.node,
-		PresharedKey: cfg.PresharedKey.psk,
-		Region:       cfg.Relay.region,
-		DERPMapURL:   cfg.RelayMapURL,
-		Logf:         cfg.DebugLogf.orDiscard(),
-		AllowClient: func(k key.NodePublic) bool {
-			if probe := hub.probe.Load(); probe != nil && *probe == k {
-				return true
-			}
-			return cfg.Admit(DeviceKey{k})
-		},
+	server.Key = cfg.Key.node
+	server.PresharedKey = cfg.PresharedKey.psk
+	server.Region = cfg.Relay.region
+	server.DERPMapURL = cfg.RelayMapURL
+	server.Logf = cfg.DebugLogf.orDiscard()
+	server.AllowClient = func(k key.NodePublic) bool {
+		if probe := hub.probe.Load(); probe != nil && *probe == k {
+			return true
+		}
+		return cfg.Admit(DeviceKey{k})
 	}
 	if err := server.StartContext(ctx); err != nil {
 		return nil, startError{err}

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exit-cloud"
+description = "Enables the exit_cloud command without any pre-configured scope."
+commands.allow = ["exit_cloud"]
+
+[[permission]]
+identifier = "deny-exit-cloud"
+description = "Denies the exit_cloud command without any pre-configured scope."
+commands.deny = ["exit_cloud"]
