@@ -26,6 +26,7 @@ sha256sum Cargo.lock > os/payload/CARGO-LOCK-SHA256
 sha256sum os/payload/anima-daemon > os/payload/BINARY-SHA256
 
 (cd link && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o ../os/payload/anima-link ./cmd/anima-link)
+(cd link && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o ../os/payload/anima-exit-router ./cmd/exit-router)
 sha256sum link/go.sum > os/payload/GO-SUM-SHA256
 sha256sum os/payload/anima-link > os/payload/LINK-BINARY-SHA256
 

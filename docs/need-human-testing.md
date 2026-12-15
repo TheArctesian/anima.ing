@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) | A Mac, a build of `anima`, `hyperfine`, a signed-in hub (the disposable hub of the run is enough) | Open |
@@ -12323,6 +12324,22 @@ The [December 14 hardware check](research/compute/decode-checks.md) records part
 
 Result: Open.
 
+### HT-437 — Internet exits (LINK-EXIT)
+
+State: Open
+
+The automated tests use a local relay and a simulated purchase. Check the desktop build and OS routes on two machines.
+
+1. Follow [System VPN](../deploy/exits/README.md). Choose a running device. Cancel the OS prompt and confirm routes stay unchanged. Connect again and approve. There should be no pairing or SSH step.
+2. Compare browser and terminal public addresses with the exit. Check IPv4, IPv6, DNS and hub access on macOS and Linux.
+3. Interrupt the exit with the default settings. Verify tunneled traffic stops and the adapter stays up. Restore the peer with a reachable hub and verify automatic reconnection to that same node from another view. Revoke the device and confirm it cannot reconnect. Disconnect during a retry and verify it stays disconnected.
+   - Disable the kill switch and repeat the interruption. Verify normal routing returns. Check quitting restores normal routing with the kill switch off. With it enabled, quit and force-quit in separate runs, verify traffic stays blocked, then reopen and disconnect from the tray without hub access.
+   - Test startup, hidden-window controls, all three pause lengths, sleep and wake, network changes and failover with an explicitly trusted backup. Compare measured latencies and verify measuring leaves routes unchanged.
+   - Check the installer on macOS, systemd Linux and Windows. Check the Anima OS image boots with an idle service and the existing Link unit can still act as an exit.
+   - Verify custom DNS using an operator-controlled resolver. Compare the external addresses of an excluded process and a tunneled process. Verify IPv6 and DNS during a peer outage from outside the laptop.
+   - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
+   - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
+4. With approval for a billable test, rent a VM and check automatic connection. Check the order twice and expect one VM. Verify the quote, plan limit, saved key, enrollment outside the VPN screen and the chosen expiration. Confirm removal in Vultr and revoke the retired device.
 ## HT-436 — The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007)
 
 Status: Open. Related: FAS-004 of [the proposal faster and smaller](proposals/faster-and-smaller.md); the copy is FND-007.

@@ -269,6 +269,7 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | --- | --- | --- |
 | `material-chrome` | `--material-chrome-bg: color-mix(in srgb, var(--surface-base) 76%, transparent)`<br>`--material-chrome-blur: 28px`<br>`--material-chrome-saturate: 160%` | Navigation bar, session toolbar (5.6). Reduced transparency: surface-base, no blur |
 | `material-panel` | `--material-panel-bg: color-mix(in srgb, var(--surface-raised) 82%, transparent)`<br>`--material-panel-blur: 16px`<br>`--material-panel-saturate: 130%` | Logs panel, side panels. Reduced transparency: surface-raised, no blur |
+| `material-starfield` | `--material-starfield-bg: color-mix(in srgb, var(--surface-raised) 54%, transparent)`<br>`--material-starfield-blur: 0px`<br>`--material-starfield-saturate: 130%` | VPN controls over the star field. Keep points of light sharp and use a solid surface for reduced transparency. |
 | `material-overlay` | `--material-overlay-bg: color-mix(in srgb, var(--surface-overlay) 86%, transparent)`<br>`--material-overlay-blur: 32px`<br>`--material-overlay-saturate: 150%` | Menus, popovers, toasts. Reduced transparency: surface-overlay, no blur |
 
 ## depth.elevation
