@@ -61,6 +61,18 @@ describe('Detail opens with one request (D-9)', () => {
     expect(detail.vpn).toEqual(vpn);
   });
 
+  it('D-6: a retry that opens the device clears the checks error of the failed first try', async () => {
+    const map = answers({ DeviceChecks: FAILED });
+    const detail = new Detail(fakeHub(map).hub, DEVICE, NOW);
+    detail.start();
+    await settle();
+    expect(detail.checksError).toEqual(FAILED);
+    Object.assign(map, answers());
+    await detail.load();
+    expect(detail.checksError).toBeNull();
+    expect(detail.checks?.map((known) => known.id)).toEqual(['c1']);
+  });
+
   it('D-14: a device error leaves the checks, and a missing device has no checks to wait for', async () => {
     const failing = new Detail(fakeHub(answers({ Device: FAILED })).hub, DEVICE, NOW);
     failing.start();

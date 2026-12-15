@@ -153,6 +153,7 @@ export class Detail {
 
   #adopt(device: DeviceOpened | null, vpn: VpnPicture | null): void {
     this.error = null;
+    this.checksError = null;
     this.device = device;
     this.vpn = vpn;
     this.missing = device === null;
