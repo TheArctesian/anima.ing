@@ -7,6 +7,20 @@
   background: var(--surface-base);
 }
 
+:root[data-theme='light'] .vpn-browser .atlas {
+  --surface-sunken: var(--vpn-light-sky);
+  --surface-overlay: var(--vpn-light-land);
+  & > .surface { --surface-base: var(--vpn-light-ocean); }
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] .vpn-browser .atlas {
+    --surface-sunken: var(--vpn-light-sky);
+    --surface-overlay: var(--vpn-light-land);
+    & > .surface { --surface-base: var(--vpn-light-ocean); }
+  }
+}
+
 .exit-head {
   padding: var(--space-4);
   display: grid;
