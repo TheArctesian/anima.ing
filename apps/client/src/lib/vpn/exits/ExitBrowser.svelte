@@ -109,8 +109,10 @@
   {@const city = locations.find((place) => place.id === region(item))}
   {@const name = displayNode(item.name)}
   {@const namedForCity = city && city.city.toLowerCase() === name.toLowerCase()}
-  <button class="exit-row" title={[item.path, (item.streams ?? 0) + ' streams'].filter(Boolean).join(' · ')} disabled={locked || active === item.key} onclick={() => void connect(item.key)}>
-    {#if city?.flag}<span aria-hidden="true">{city.flag}</span>{:else}<Icon name="carbon:screen" />{/if}
+  <button class="exit-row" aria-current={active === item.key ? 'true' : undefined} title={[item.path, (item.streams ?? 0) + ' streams'].filter(Boolean).join(' · ')} disabled={locked || active === item.key} onclick={() => void connect(item.key)}>
+    <span class="node-symbol" aria-hidden="true">
+      {#if city?.flag}{city.flag}{:else}<Icon name={typeOf(item) === 'Workstation' ? 'carbon:screen' : 'carbon:bare-metal-server'} />{/if}
+    </span>
     <span>{namedForCity ? city.city : name}<small>{namedForCity ? city.nation : city?.city ?? item.address}{#if rtt} · {rtt} ms{/if}</small></span>
     {#if active === item.key}<small>Connected</small>{:else}<span class="verb">{active ? 'Switch' : 'Connect'}</span>{/if}
   </button>
@@ -138,7 +140,7 @@
         {#if !protection && !selected && (tab === 'Nodes' || tab === 'Locations')}
           <div class="exit-search">
             <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
-            {#if tab === 'Nodes'}<FormButton icon="carbon:add" onclick={() => browse('Locations')}>Add node</FormButton>{/if}
+            {#if tab === 'Nodes'}<FormButton icon="carbon:add" label="Add node" onclick={() => browse('Locations')} />{/if}
           </div>
         {:else}
           <div></div>
@@ -182,7 +184,7 @@
                 {#if rest.length}<p>Other nodes</p>{/if}
               {/if}
               {#each rest as item (item.key)}{@render nodeRow(item)}{/each}
-              {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Choose Add node to rent a server.'}</p>{/if}
+              {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Choose Locations to rent a server.'}</p>{/if}
             {:else if failed}
               <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
             {:else if loading}
@@ -190,7 +192,7 @@
             {:else}
               {#each cities as city (city.id)}
                 <button class="exit-row" onclick={() => choose(city)}>
-                  <span aria-hidden="true">{city.flag}</span>
+                  <span class="node-symbol" aria-hidden="true">{city.flag}</span>
                   <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
                   <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
                 </button>
@@ -200,9 +202,11 @@
         </div>
         <div class="exit-tabs utilities">
           {#each ['Profiles', 'Orders'] as name (name)}
-            <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
+            <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>
+              <Icon name={name === 'Profiles' ? 'carbon:user' : 'carbon:document'} size="sm" />{name}
+            </button>
           {/each}
-          <button aria-pressed={protection} disabled={ordering} onclick={() => { protection = !protection; }}><Icon name="carbon:settings" />Settings</button>
+          <button aria-pressed={protection} disabled={ordering} onclick={() => { protection = !protection; }}><Icon name="carbon:settings" size="sm" />Settings</button>
         </div>
       </div>
     </div>

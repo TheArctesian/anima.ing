@@ -16,7 +16,7 @@ vi.mock('motion', async (original) => ({
 }));
 
 const click = (label: string): void => {
-  const button = [...document.querySelectorAll('button')].find((element) => element.textContent.trim() === label);
+  const button = [...document.querySelectorAll('button')].find((element) => (element.getAttribute('aria-label') ?? element.textContent.trim()) === label);
   if (!button) throw new Error(label);
   button.click();
   flushSync();

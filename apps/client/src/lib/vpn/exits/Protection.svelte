@@ -29,7 +29,7 @@
   ] as const;
 </script>
 
-<label>
+<label class="option">
   <input type="checkbox" name="stars" checked={profiles.stars !== 'off'}
     onchange={(event) => save({ ...profiles, stars: event.currentTarget.checked ? 'on' : 'off' })} />
   Starry globe background
@@ -38,7 +38,7 @@
   <legend>VPN settings</legend>
   {#if locked}<small>Disconnect to change routing settings.</small>{/if}
   {#each switches as item (item.key)}
-    <label>
+    <label class="option">
       <input type="checkbox" checked={options[item.key]}
         onchange={(event) => save({ ...profiles, [item.key]: event.currentTarget.checked ? 'on' : 'off' })} />
       {item.name}
@@ -71,7 +71,11 @@
 
 <style>
   fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-  legend { font-weight: var(--weight-medium); }
+  legend { padding: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
+  .option { display: grid; grid-template-columns: var(--icon-sm) minmax(0, 1fr); column-gap: var(--space-2); align-items: center; }
+  .option input { margin: 0; }
+  .option small { grid-column: 2; font-size: var(--text-xs); }
+  .option:first-child { margin-top: 0; }
   label { display: block; margin-block: var(--space-3); font-size: var(--text-sm); }
   small { display: block; margin-top: var(--space-1); color: var(--text-secondary); }
 </style>

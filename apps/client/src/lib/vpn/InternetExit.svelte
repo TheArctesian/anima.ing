@@ -4,6 +4,7 @@
   import { joinLink, readLink } from '$lib/desktop/link/shell';
   import { useHub } from '$lib/hub/context';
   import { linkApi, requestExit, type LinkDevice } from '$lib/link/api';
+  import Icon from '$lib/icons/Icon.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { invalidate, pendingAttempt, showPanel, fastest, online, read, remember, write } from './runtime/preferences';
   import Traffic from './exits/Traffic.svelte';
@@ -216,11 +217,6 @@
         <strong class:active role="status">{title}</strong>
         <b>{displayNode(working || status.value || pending || quick?.name || 'Choose a location')}</b>
       </div>
-      <div class="policies">
-        <span>System-wide VPN</span>
-        <small>Kill switch {options.killSwitch ? 'on' : 'off'} · Auto-reconnect {options.autoReconnect ? 'on' : 'off'}
-          {#if options.bypass.length} · {options.bypass.length} bypass rules{/if}</small>
-      </div>
       <div class="exit-actions">
         {#if paused}
           <small>{status.action === 'blocked' ? 'The kill switch is holding the VPN routes.' : 'The VPN routes are unavailable. Normal traffic may pass.'} {options.autoReconnect && status.options ? 'Retrying this node.' : ''}</small>
@@ -231,7 +227,7 @@
           {/if}
         {/if}
         {#if held}
-          <FormButton fill size="lg" {busy} pendingLabel={title} onclick={() => void disconnect()}>Disconnect</FormButton>
+          <FormButton fill icon="carbon:power" size="lg" {busy} pendingLabel={title} onclick={() => void disconnect()}>Disconnect</FormButton>
         {:else if pending}
           <span>Anima will connect in the background.</span>
           <FormButton fill onclick={() => { pending = ''; write(origin, '.pending', ''); }}>Cancel automatic connection</FormButton>
@@ -240,8 +236,13 @@
             <small>Paused until {pause}. Traffic uses your regular connection.</small>
             <FormButton onclick={() => { pause = ''; write(origin, '.pause', ''); }}>Cancel resume</FormButton>
           {/if}
-          <FormButton fill size="lg" tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!quick || ordering} onclick={() => quick && void connect(quick.key)}>Quick Connect</FormButton>
+          <FormButton fill icon="carbon:power" size="lg" tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!quick || ordering} onclick={() => quick && void connect(quick.key)}>Quick Connect</FormButton>
         {/if}
+      </div>
+      <div class="policies">
+        <small><Icon name="carbon:security" size="sm" />Kill switch {options.killSwitch ? 'on' : 'off'}</small>
+        <small><Icon name="carbon:renew" size="sm" />Auto-reconnect {options.autoReconnect ? 'on' : 'off'}</small>
+        {#if options.bypass.length}<small>{options.bypass.length} bypass rules</small>{/if}
       </div>
       {#if error}<span role="alert">{error}</span>{/if}
     {/snippet}
@@ -256,16 +257,15 @@
 {/if}
 
 <style>
-  .destination, .policies { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
-  .destination b { font-size: var(--text-xl); font-weight: var(--weight-medium); }
-  strong { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+  .destination { display: grid; justify-items: center; gap: var(--space-1); text-align: center; overflow-wrap: anywhere; min-inline-size: 0; }
+  .destination b { font-size: var(--text-2xl); line-height: var(--leading-tight); font-weight: var(--weight-medium); }
+  strong { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--text-secondary); }
   strong::before { content: ''; background: currentColor; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; }
-  .policies span { color: var(--text); }
-  .policies { grid-column: 1 / -1; }
-  .policies span { display: none; }
+  .policies { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+  .policies small { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
   @container vpn (width >= 52rem) {
-    :global(.exit-content.single) .policies { grid-column: auto; }
-    :global(.exit-content.single) .policies span { display: inline; }
+    :global(.exit-content.single) .destination { justify-items: start; text-align: start; }
+    :global(.exit-content.single) .policies { grid-area: 1 / 3; }
   }
   .active { color: var(--status-up); }
   small, span { color: var(--text-secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
