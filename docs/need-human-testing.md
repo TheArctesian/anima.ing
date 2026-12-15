@@ -363,6 +363,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) | See the entry | Open |
 | HT-432 | First request, model switch and recovery (C3-SERVE) | A computer with a model address, permitted model work and two pulled GGUF variants | Open |
 | HT-431 | Adaptive two-device inference (C3-POOL) | Two signed compute devices, a CUDA coordinator and a trusted worker at one site | Open |
+| HT-436Launch | Launch time of the real desktop window (bench S1) | A Linux computer with the release desktop app, Xvfb and ffmpeg | Open |
 | HT-430 | Automatic offload and the local Magnitude worker (C3-MAG) | Linux x64, one CUDA GPU, one supported GGUF model and the pinned worker archive | Open |
 | HT-370 | The model address on one computer: the list, a streamed answer, the refusals and the record of use (L1-11) | A Mac or a Linux computer with the daemon and `anima` of `dev` at or after `74f26eb70`, a test hub of the same build, a validated copy of a small model, a second user account, `psql` on the database of the hub | Open |
 
@@ -12317,6 +12318,20 @@ The [December 14 hardware check](research/compute/decode-checks.md) records part
    Disconnect the peer, then repeat with compute permission revoked. Confirm no replay, bounded
    local fallback if it fits and a visible failure otherwise. Check that a long generation
    and two clients cannot escape admission or trigger concurrent weight transfers.
+
+Result: Open.
+
+## HT-436Launch — Launch time of the real desktop window (bench S1)
+
+Status: Open. Built: `quality/src/bench/client/tauri-launch.sh` (the measuring harness, spec Section 13). The gates
+and the harness measure S1 only in a headless browser; they cannot start the real Tauri window or see its first
+device row. CMD-030 does not apply: this is a measurement, not a function.
+
+1. Sign the desktop app in once, as an operator of a test hub.
+2. Run `quality/src/bench/client/tauri-launch.sh <path-to-the-desktop-binary> 5`. Expected: it prints
+   `first_pixels_ms` and `settled_ms` for each of the 5 starts, and the folder of the frames.
+3. Open that folder and find the first frame that shows a device row. Expected: that frame is within about 150 ms
+   of `settled_ms`.
 
 Result: Open.
 
