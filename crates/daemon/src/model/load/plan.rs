@@ -8,6 +8,14 @@ use daemon_core::model_work::{
 const GIB: u64 = 1 << 30;
 
 impl Loads {
+    #[cfg_attr(
+        not(all(target_os = "linux", target_arch = "x86_64")),
+        expect(
+            clippy::unused_async,
+            clippy::unused_async_trait_impl,
+            reason = "only Linux x86_64 awaits the live memory probe"
+        )
+    )]
     pub(super) async fn budget(&self, share: u8) -> Usable {
         let memory = usable(f64::from(share) / 100.0);
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -45,6 +53,13 @@ impl Loads {
         memory
     }
 
+    #[cfg_attr(
+        not(all(target_os = "linux", target_arch = "x86_64")),
+        expect(
+            clippy::unused_self,
+            reason = "only Linux x86_64 checks the router's CUDA map"
+        )
+    )]
     pub(super) fn placement(&self, ask: &Ask<'_>, bytes: u64, memory: &Usable) -> (u64, Parts) {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         let cuda = self.cuda.contains_key(&ask.server);
