@@ -12,14 +12,14 @@
   import Profiles from './Profiles.svelte';
   import CloudExit from './CloudExit.svelte';
   import ExitGlobe from './ExitGlobe.svelte';
-  import { displayNode, locationOf, nodeRegion, nodeType, cityTypes, typesByCity, type Location } from './locations';
+  import { displayNode, locationOf, nodeRegion, nodeType, type Location } from './locations';
   import './browser.css';
 
-  let { nodes, profiles, save, status, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
+  let { nodes, profiles, save, traffic, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
     nodes: readonly LinkDevice[];
     profiles: Record<string, string>;
     save: (profiles: Record<string, string>) => void;
-    status: string;
+    traffic: import('svelte').Snippet;
     active: string;
     activeName: string;
     held: boolean;
@@ -48,7 +48,11 @@
   let query = $state('');
   let another = $state(false);
   let protection = $state(false);
+  let width = $state(0);
   let hidden = $state(false);
+  let mapOnly = $state(false);
+  const narrow = $derived(width < 680);
+  const showMap = $derived(narrow ? mapOnly : !hidden);
   let failed = $state(false);
   let loading = $state(true);
   const match = (text: string): boolean => text.toLowerCase().includes(query.trim().toLowerCase());
@@ -57,7 +61,14 @@
   const current = $derived(nodes.find((item) => item.key === active));
   const activeRegion = $derived(current ? region(current) : nodeRegion(activeName));
   const visible = $derived(nodes.filter((node) => match(node.name + ' ' + typeOf(node) + ' ' + (locations.find((place) => place.id === region(node))?.city ?? ''))));
-  const types = $derived(typesByCity(nodes, region, typeOf));
+  const counts = $derived.by(() => {
+    const result: Record<string, number> = {};
+    for (const node of nodes) {
+      const id = region(node);
+      if (id) result[id] = (result[id] ?? 0) + 1;
+    }
+    return result;
+  });
   const here = $derived(nodes.filter((node) => selected && region(node) === selected.id));
 
   async function load(): Promise<void> {
@@ -76,6 +87,7 @@
 
   function browse(next: typeof tab): void {
     if (ordering) return;
+    mapOnly = false;
     protection = false;
     another = false;
     tab = next;
@@ -92,88 +104,104 @@
 
 {#snippet nodeRow(item: LinkDevice)}
   {@const rtt = latency(origin, item.key)}
-  {@const kind = typeOf(item)}
-  <button class="exit-row" disabled={locked || active === item.key} onclick={() => void connect(item.key)}>
-    <Icon name={kind === 'Workstation' ? 'carbon:screen' : kind === 'Local server' ? 'carbon:bare-metal-server' : 'carbon:server-dns'} />
-    <span>{displayNode(item.name)}<small>{kind} · {locations.find((place) => place.id === region(item))?.city ?? item.address}</small>
-      <small>{rtt ? rtt + ' ms last measured' : item.path} · {item.streams ?? 0} streams</small></span>
+  {@const city = locations.find((place) => place.id === region(item))}
+  {@const name = displayNode(item.name)}
+  {@const namedForCity = city && city.city.toLowerCase() === name.toLowerCase()}
+  <button class="exit-row" title={[item.path, (item.streams ?? 0) + ' streams'].filter(Boolean).join(' · ')} disabled={locked || active === item.key} onclick={() => void connect(item.key)}>
+    {#if city?.flag}<span aria-hidden="true">{city.flag}</span>{:else}<Icon name="carbon:screen" />{/if}
+    <span>{namedForCity ? city.city : name}<small>{namedForCity ? city.nation : city?.city ?? item.address}{#if rtt} · {rtt} ms{/if}</small></span>
     {#if active === item.key}<small>Connected</small>{:else}<span class="verb">{active ? 'Switch' : 'Connect'}</span>{/if}
   </button>
 {/snippet}
 
-<div class="vpn-browser" class:compact={hidden}>
-  <div class="exit-list">
-    <div class="exit-head">
-      {@render header()}
-      <div class="tools">
-        <FormButton size="sm" icon="carbon:settings" aria-pressed={protection} aria-disabled={ordering} onclick={() => { protection = !protection; }}>Settings</FormButton>
-        <FormButton size="sm" tone="ghost" onclick={() => { hidden = !hidden; }} icon="carbon:earth">{hidden ? 'Show map' : 'Hide map'}</FormButton>
-      </div>
-    </div>
-    <div class="exit-tabs">
-      {#each ['Nodes', 'Locations', 'Profiles', 'Orders'] as name (name)}
-        <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
-      {/each}
-    </div>
-    <div class="exit-scroll">
-      {#if protection}
-        <Protection {profiles} {save} locked={held || locked} />
-      {:else if tab === 'Profiles'}
-        <Profiles {inventory} {nodes} {locations} {profiles} {save} locked={held || locked} />
-      {:else if tab === 'Orders' || selected}
-        {#if selected}
-          {@const city = selected}
-          <div class="tools">
-            {#each [['city.' + city.id, city.city], ['country.' + city.country, city.nation]] as choice (choice[0])}
-              <FormButton size="sm" aria-pressed={profiles[choice[0]] === 'on'}
-                onclick={() => save({ ...profiles, [choice[0]]: profiles[choice[0]] === 'on' ? 'off' : 'on' })}>
-                {profiles[choice[0]] === 'on' ? '★' : '☆'} {choice[1]}
-              </FormButton>
-            {/each}
-          </div>
-          <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
-          {#each here as item (item.key)}{@render nodeRow(item)}{/each}
-        {:else}
-          <b>Manage a cloud server order</b>
-        {/if}
-        {#if selected && here.length && !another}
-          {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another cloud server</FormButton>{/if}
-        {:else}
-          {#key selected?.id}
-            <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
-          {/key}
-        {/if}
-        {#if selected && held}<p>Disconnect to rent a cloud server.</p>{/if}
-      {:else}
-        <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
-        {#if tab === 'Nodes'}
-          {@const recent = read(origin, '.recent').split(',').flatMap((id) => visible.filter((n) => n.key === id))}
-          {#if !query && recent.length}
-            <p>Recent connections</p>
-            {#each recent.slice(0, 3) as item (item.key)}{@render nodeRow(item)}{/each}
-          {/if}
-          <p>Available nodes ({visible.length})</p>
-          {#each visible as item (item.key)}{@render nodeRow(item)}
-          {:else}<p>{query ? 'No matching nodes.' : 'No other nodes available.'}</p>{/each}
-          <FormButton fill tone="ghost" icon="carbon:add" onclick={() => browse('Locations')}>Rent a cloud server</FormButton>
-        {:else if failed}
-          <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
-        {:else if loading}
-          <p>Loading locations…</p>
-        {:else}
-          <p>Locations ({cities.length})</p>
-          {#each cities as city (city.id)}
-            <button class="exit-row" onclick={() => choose(city)}>
-              <span aria-hidden="true">{city.flag}</span>
-              <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city} · {cityTypes(types.get(city.id)).join(' / ')}</small></span>
-              <small>{types.has(city.id) ? 'View' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
-            </button>
-          {:else}<p>No matching cities.</p>{/each}
-        {/if}
-      {/if}
+<div class="vpn-browser" bind:clientWidth={width}>
+  <div class="exit-head">
+    {@render header()}
+    <div class="map-toggle">
+      <FormButton tone="ghost" icon="carbon:earth" label={showMap ? 'Hide map' : 'Show map'} aria-pressed={showMap}
+        onclick={() => { if (narrow) mapOnly = !mapOnly; else hidden = !hidden; }} />
     </div>
   </div>
-  {#if !hidden}
-    <ExitGlobe {locations} {types} {choose} {status} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
-  {/if}
+  <div class="exit-content" class:single={!showMap || narrow}>
+    <div class="exit-list" hidden={narrow && showMap}>
+      <div class="exit-tabs">
+        {#each ['Nodes', 'Locations'] as name (name)}
+          <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
+        {/each}
+      </div>
+      {#if !protection && !selected && (tab === 'Nodes' || tab === 'Locations')}
+        <div class="exit-search">
+          <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
+          {#if tab === 'Nodes'}<FormButton icon="carbon:add" onclick={() => browse('Locations')}>Add node</FormButton>{/if}
+        </div>
+      {:else}
+        <div></div>
+      {/if}
+      <div class="exit-scroll">
+        {#if protection}
+          <Protection {profiles} {save} locked={held || locked} />
+        {:else if tab === 'Profiles'}
+          <Profiles {inventory} {nodes} {locations} {profiles} {save} locked={held || locked} />
+        {:else if tab === 'Orders' || selected}
+          {#if selected}
+            {@const city = selected}
+            <div class="tools">
+              {#each [['city.' + city.id, city.city], ['country.' + city.country, city.nation]] as choice (choice[0])}
+                <FormButton size="sm" aria-pressed={profiles[choice[0]] === 'on'}
+                  onclick={() => save({ ...profiles, [choice[0]]: profiles[choice[0]] === 'on' ? 'off' : 'on' })}>
+                  {profiles[choice[0]] === 'on' ? '★' : '☆'} {choice[1]}
+                </FormButton>
+              {/each}
+            </div>
+            <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
+            {#each here as item (item.key)}{@render nodeRow(item)}{/each}
+          {:else}
+            <b>Manage a cloud server order</b>
+          {/if}
+          {#if selected && here.length && !another}
+            {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another cloud server</FormButton>{/if}
+          {:else}
+            {#key selected?.id}
+              <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
+            {/key}
+          {/if}
+          {#if selected && held}<p>Disconnect to rent a cloud server.</p>{/if}
+        {:else}
+          {#if tab === 'Nodes'}
+            {@const recent = query ? [] : read(origin, '.recent').split(',').flatMap((id) => visible.filter((n) => n.key === id)).slice(0, 3)}
+            {@const rest = visible.filter((node) => !recent.includes(node))}
+            {#if recent.length}
+              <p>Recent connections</p>
+              {#each recent as item (item.key)}{@render nodeRow(item)}{/each}
+              {#if rest.length}<p>Other nodes</p>{/if}
+            {/if}
+            {#each rest as item (item.key)}{@render nodeRow(item)}{/each}
+            {#if !visible.length}<p>{query ? 'No matching nodes.' : 'No nodes available. Choose Add node to rent a server.'}</p>{/if}
+          {:else if failed}
+            <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
+          {:else if loading}
+            <p>Loading locations…</p>
+          {:else}
+            {#each cities as city (city.id)}
+              <button class="exit-row" onclick={() => choose(city)}>
+                <span aria-hidden="true">{city.flag}</span>
+                <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
+                <small>{counts[city.id] ? counts[city.id] === 1 ? '1 node' : counts[city.id] + ' nodes' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
+              </button>
+            {:else}<p>No matching cities.</p>{/each}
+          {/if}
+        {/if}
+      </div>
+      <div class="exit-tabs utilities">
+        {#each ['Profiles', 'Orders'] as name (name)}
+          <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
+        {/each}
+        <button aria-pressed={protection} disabled={ordering} onclick={() => { protection = !protection; }}><Icon name="carbon:settings" />Settings</button>
+      </div>
+    </div>
+    {#if showMap}
+      <ExitGlobe {locations} {counts} {choose} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
+    {/if}
+  </div>
+  {@render traffic()}
 </div>

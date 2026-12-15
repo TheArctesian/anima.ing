@@ -15,7 +15,7 @@ For an offline macOS or Linux build, set `ANIMA_EXIT_ARCHIVE` to the absolute pa
 
 ## Choose a connection
 
-The globe and node list distinguish **Workstation**, **Local server** and **Cloud server**. The app matches Link addresses to the Devices inventory and recognizes rented servers by their generated names. Unmatched nodes default to Workstation. Change a node’s type in **Profiles** on this computer. A hollow diamond marks a location where you can rent a cloud server.
+Use **Nodes** to connect or switch, **Locations** to browse by city and **Add node** to choose a rental location. **Profiles** distinguishes **Workstation**, **Local server** and **Cloud server**. The app matches Link addresses to the Devices inventory and recognizes rented servers by their generated names. Unmatched nodes default to Workstation. Change a node’s type in **Profiles** on this computer. A hollow circle marks a location where you can rent a cloud server.
 
 **Profiles** lets you select a preferred node, measure connected peers and choose the fastest measured exit, mark trusted backups, or assign approximate map locations. Measurement uses authenticated Link round trips without changing routes. Latencies expire after a day. Stream counts indicate current activity. They do not measure CPU or bandwidth saturation.
 

@@ -4,6 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import InternetExit from './InternetExit.svelte';
 
+vi.stubGlobal('ResizeObserver', class { observe = vi.fn(); unobserve = vi.fn(); disconnect = vi.fn(); });
+
 const request = vi.hoisted(() => vi.fn());
 vi.mock('$lib/hub/context', () => ({ useHub: () => ({ request, address: { origin: 'https://mock.invalid' } }) }));
 const shell = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: () => true }));
@@ -169,7 +171,7 @@ it('uses a preferred node and requests the next exit before switching', async ()
   }
 });
 
-it('shows each node type in a shared city and honours profile changes', async () => {
+it('groups nodes by city and keeps node types in Profiles', async () => {
   installAnimations();
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Linux');
   const key = 'anima.vpn.last.https://mock.invalid.profiles';
@@ -191,17 +193,28 @@ it('shows each node type in a shared city and honours profile changes', async ()
   const app = mount(InternetExit, { target: document.body });
   try {
     flushSync();
-    click('Locations');
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Frankfurt · Workstation / Local server / Cloud server'));
-    expect(document.body.textContent).not.toMatch(/Online|Vultr/);
+    const toggle = document.querySelector<HTMLButtonElement>('[aria-label="Show map"]');
+    if (!toggle) throw new Error('Missing compact map toggle');
+    toggle.click();
+    flushSync();
+    expect(document.querySelector('.exit-list')?.hasAttribute('hidden')).toBe(true);
+    toggle.click();
+    flushSync();
+    expect(document.querySelector('.exit-list')?.hasAttribute('hidden')).toBe(false);
+    click('Add node');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('3 nodes'));
+    expect(document.body.textContent).not.toMatch(/Online|Vultr|Workstation|Local server|Cloud server/);
     click('Profiles');
     const field = document.querySelector<HTMLSelectElement>('[aria-label="Node type for Home"]');
     if (!field) throw new Error('Missing node type');
+    expect(field.selectedOptions[0].textContent).toContain('Local server');
     field.value = 'Cloud server';
     field.dispatchEvent(new Event('change', { bubbles: true }));
     flushSync();
     click('Locations');
-    expect(document.body.textContent).toContain('Frankfurt · Workstation / Cloud server');
+    expect(document.body.textContent).toContain('3 nodes');
+    click('Profiles');
+    expect(document.querySelector<HTMLSelectElement>('[aria-label="Node type for Home"]')?.value).toBe('Cloud server');
   } finally {
     await unmount(app);
     localStorage.removeItem(key);

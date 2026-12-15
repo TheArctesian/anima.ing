@@ -34,24 +34,35 @@
 </script>
 
 <div class="meter">
+  <div><span>{duration}{#if sample.latency} · {sample.latency} ms{/if}</span>
+    <small>{#if lookup}Exit IP · {sample.address || (sample.seconds < 11 ? 'Checking…' : 'Unavailable')}{:else}Connected time{/if}</small>
+  </div>
   <div><span>↓ {size(down)}/s</span><small>{size(sample.download)} received</small></div>
   <div><span>↑ {size(up)}/s</span><small>{size(sample.upload)} sent</small></div>
+  <svg viewBox="0 0 300 40" role="img" aria-label="Recent download and upload rates">
+    <path d="M0 10H300 M0 20H300 M0 30H300" stroke="var(--border-subtle)" stroke-width="1" />
+    <polyline points={points(0)} stroke="var(--accent)" />
+    <polyline points={points(1)} stroke="var(--status-up)" />
+  </svg>
 </div>
-<svg viewBox="0 0 300 40" role="img" aria-label="Recent download and upload rates">
-  <path d="M0 10H300 M0 20H300 M0 30H300" stroke="var(--border-subtle)" stroke-width="1" />
-  <polyline points={points(0)} stroke="var(--accent)" />
-  <polyline points={points(1)} stroke="var(--status-up)" />
-</svg>
-<small>Connected for {duration}{#if sample.latency} · {sample.latency} ms{/if}</small>
-{#if lookup}
-  <small>Exit IP · {sample.address || (sample.seconds < 11 ? 'Checking…' : 'Unavailable')}</small>
-{/if}
 
 <style>
   svg { inline-size: 100%; max-block-size: 3rem; fill: none; stroke-width: 2; }
-  .meter { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); font-size: var(--text-sm); }
-  .meter div:first-child span { color: var(--accent); }
-  .meter div:last-child span { color: var(--status-up); }
-  .meter, small { font-variant-numeric: tabular-nums; }
-  small { display: block; color: var(--text-secondary); overflow-wrap: anywhere; }
+  .meter {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1.4fr 1fr 1fr 2fr;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
+    border-top: var(--border-thin) solid var(--border-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+  .meter div:nth-child(2) span { color: var(--accent); }
+  .meter div:nth-child(3) span { color: var(--status-up); }
+  small { display: block; margin-top: var(--space-1); font-size: var(--text-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+  @container vpn (width < 42rem) {
+    .meter { grid-template-columns: 1fr 1fr; font-size: var(--text-sm); padding: var(--space-3); gap: var(--space-2); }
+    .meter div:first-child { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+    svg { display: none; }
+  }
 </style>

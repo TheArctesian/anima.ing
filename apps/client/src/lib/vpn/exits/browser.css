@@ -1,16 +1,35 @@
 .vpn-browser {
   display: grid;
-  grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+  container: vpn / inline-size;
+  grid-template-rows: auto minmax(18rem, 1fr) auto;
   block-size: clamp(34rem, 78dvh, 64rem);
-  overflow: hidden;
+  overflow: auto;
   background: var(--surface-base);
   border: var(--border-thin) solid var(--border-subtle);
   border-radius: var(--radius-lg);
 }
-.vpn-browser.compact { grid-template-columns: 1fr; max-inline-size: 32rem; }
-.exit-list { display: flex; flex-direction: column; min-block-size: 0; overflow-y: auto; }
-.exit-head { padding: var(--space-4); display: grid; gap: var(--space-2); }
-.exit-tabs { display: flex; border-block: var(--border-thin) solid var(--border-subtle); }
+
+.exit-head {
+  padding: var(--space-4) var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 11rem auto;
+  align-items: center;
+  border-bottom: var(--border-thin) solid var(--border-subtle);
+}
+.map-toggle { grid-column: -2; grid-row: 1; }
+.exit-actions { display: grid; gap: var(--space-2); }
+.exit-content { display: grid; min-block-size: 0; grid-template-columns: clamp(20rem, 33%, 26rem) 1fr; }
+.exit-content.single { grid-template-columns: minmax(0, 1fr); }
+.exit-list:not([hidden]) {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  min-block-size: 0;
+  border-right: var(--border-thin) solid var(--border-subtle);
+}
+.exit-tabs { display: flex; border-bottom: var(--border-thin) solid var(--border-subtle); }
+.exit-tabs.utilities { border-top: var(--border-thin) solid var(--border-subtle); border-bottom: 0; }
+.exit-tabs.utilities button { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
 .exit-tabs button, .exit-row {
   color: var(--text-secondary);
   font: inherit;
@@ -23,21 +42,25 @@
 .exit-tabs button { padding-inline: var(--space-1); flex: 1; }
 .exit-tabs button[aria-pressed='true'] { box-shadow: inset 0 -2px var(--accent); color: var(--text); }
 .exit-row:hover, .exit-tabs button:hover, .exit-tabs button[aria-pressed='true'] { background: var(--surface-overlay); }
-.exit-scroll { padding: var(--space-4); overflow-y: auto; min-block-size: 10rem; }
+.exit-scroll { padding: var(--space-4); overflow-y: auto; min-block-size: 0; }
 .exit-scroll p, .exit-row small { font-size: var(--text-sm); color: var(--text-secondary); }
 .exit-row { display: flex; gap: var(--space-3); inline-size: 100%; align-items: center; text-align: start; border-radius: var(--radius-md); color: var(--text); }
-.exit-row span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
-.exit-row small { display: block; }
+.exit-row span:nth-child(2) { flex: 1; overflow-wrap: anywhere; font-size: var(--text-md); font-weight: var(--weight-medium); }
+.exit-row small { display: block; margin-block-start: var(--space-1); font-weight: normal; }
 .exit-row .verb { color: var(--accent); }
 .exit-row:disabled { cursor: default; }
 .exit-row:disabled .verb { display: none; }
-@media (max-width: 850px) {
-  .vpn-browser:not(.compact) { grid-template-columns: 1fr; grid-template-rows: 18rem minmax(32rem, 1fr); block-size: auto; }
-  .vpn-browser:not(.compact) .exit-list { grid-row: 2; }
-  .exit-scroll { max-block-size: 24rem; }
+@container vpn (width < 52rem) {
+  .exit-head { grid-template-columns: minmax(0, 1fr) 10rem auto; }
 }
-.exit-scroll .with-icon { display: flex; }
-.exit-head strong { color: var(--text); }
-.exit-head strong.active { color: var(--status-up); }
+@container vpn (width < 30rem) {
+  .exit-head { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3); }
+  .map-toggle { grid-column: -2; grid-row: 1; }
+.exit-actions { grid-column: 1 / -1; grid-row: 3; }
+  .exit-scroll { padding: var(--space-3); }
+}
+.exit-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+.exit-search .with-icon { display: flex; min-inline-size: 0; }
+.exit-search + .exit-scroll { padding-top: 0; }
 
 .vpn-browser .tools { flex-wrap: wrap; gap: var(--space-1); display: flex; align-items: center; justify-content: space-between; }

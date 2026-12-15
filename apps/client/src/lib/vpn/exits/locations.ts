@@ -48,22 +48,3 @@ export function nodeType(node: LinkDevice, profiles: Record<string, string>, inv
   if (nodeRegion(node.name) || kind === 'cloud server' || kind === 'cloud-server') return 'Cloud server';
   return kind === 'server' || kind === 'local server' || kind === 'local-server' ? 'Local server' : 'Workstation';
 }
-
-export function cityTypes(types: ReadonlySet<NodeType> | undefined): readonly NodeType[] {
-  return types?.size ? nodeTypes.filter((type) => types.has(type)) : ['Cloud server'];
-}
-
-export function typesByCity(
-  nodes: readonly LinkDevice[],
-  region: (node: LinkDevice) => string | undefined,
-  typeOf: (node: LinkDevice) => NodeType,
-) {
-  const byCity = new Map<string, Set<NodeType>>();
-  for (const node of nodes) {
-    const id = region(node);
-    if (!id) continue;
-    const kinds = byCity.get(id) ?? new Set<NodeType>();
-    byCity.set(id, kinds.add(typeOf(node)));
-  }
-  return byCity;
-}

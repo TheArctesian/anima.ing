@@ -201,7 +201,7 @@
 </script>
 
 {#if available}
-  <ExitBrowser {profiles} {save} {nodes} status={title} active={active ? status.options?.target ?? '' : ''} activeName={active ? status.value : ''} {held} {connect} bind:ordering locked={busy || ordering || !!pending}
+  <ExitBrowser {profiles} {save} {nodes} active={active ? status.options?.target ?? '' : ''} activeName={active ? status.value : ''} {held} {connect} bind:ordering locked={busy || ordering || !!pending}
     enroll={async (name) => {
       const source = await caller();
       const all = await api.devices();
@@ -211,43 +211,60 @@
       write(origin, '.pending', name);
       write(origin, '.deadline', String(deadline)); }}>
     {#snippet header()}
-      <strong class:active role="status">{title}</strong>
-      <span>{displayNode(working || status.value || pending || quick?.name || 'Choose a location to rent a cloud server')}</span>
+      <div class="destination">
+        <strong class:active role="status">{title}</strong>
+        <b>{displayNode(working || status.value || pending || quick?.name || 'Choose a location')}</b>
+      </div>
+      <div class="policies">
+        <span>System-wide VPN</span>
+        <small>Kill switch {options.killSwitch ? 'on' : 'off'} · Auto-reconnect {options.autoReconnect ? 'on' : 'off'}
+          {#if options.bypass.length} · {options.bypass.length} bypass rules{/if}</small>
+      </div>
+      <div class="exit-actions">
+        {#if paused}
+          <small>{status.action === 'blocked' ? 'The kill switch is holding the VPN routes.' : 'The VPN routes are unavailable. Normal traffic may pass.'} {options.autoReconnect && status.options ? 'Retrying this node.' : ''}</small>
+          {#if status.options}
+            <FormButton fill aria-disabled={busy} onclick={() => void resume()}>Retry now</FormButton>
+          {:else}
+            <FormButton fill aria-disabled={!quick || busy} onclick={() => quick && void connect(quick.key)}>Reconnect</FormButton>
+          {/if}
+        {/if}
+        {#if held}
+          <FormButton fill size="lg" {busy} pendingLabel={title} onclick={() => void disconnect()}>Disconnect</FormButton>
+        {:else if pending}
+          <span>Anima will connect in the background.</span>
+          <FormButton fill onclick={() => { pending = ''; write(origin, '.pending', ''); }}>Cancel automatic connection</FormButton>
+        {:else}
+          {#if pause}
+            <small>Paused until {pause}. Traffic uses your regular connection.</small>
+            <FormButton onclick={() => { pause = ''; write(origin, '.pause', ''); }}>Cancel resume</FormButton>
+          {/if}
+          <FormButton fill size="lg" tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!quick || ordering} onclick={() => quick && void connect(quick.key)}>Quick Connect</FormButton>
+        {/if}
+      </div>
+      {#if error}<span role="alert">{error}</span>{/if}
+    {/snippet}
+    {#snippet traffic()}
       {#if active && status.traffic}
         {#key status.options?.session}
           <Traffic sample={status.traffic} lookup={options.publicIp} />
         {/key}
       {/if}
-      {#if paused}
-        <small>{status.action === 'blocked' ? 'The kill switch is holding the VPN routes.' : 'The VPN routes are unavailable. Normal traffic may pass.'} {options.autoReconnect && status.options ? 'Retrying this node.' : ''}</small>
-        {#if status.options}
-          <FormButton fill aria-disabled={busy} onclick={() => void resume()}>Retry now</FormButton>
-        {:else}
-          <FormButton fill aria-disabled={!quick || busy} onclick={() => quick && void connect(quick.key)}>Reconnect</FormButton>
-        {/if}
-      {/if}
-      {#if held}
-        <FormButton fill {busy} pendingLabel={title} onclick={() => void disconnect()}>Disconnect</FormButton>
-      {:else if pending}
-        <span>Anima will connect in the background.</span>
-        <FormButton fill onclick={() => { pending = ''; write(origin, '.pending', ''); }}>Cancel automatic connection</FormButton>
-      {:else}
-        {#if pause}
-          <small>Paused until {pause}. Traffic uses your regular connection.</small>
-          <FormButton onclick={() => { pause = ''; write(origin, '.pause', ''); }}>Cancel resume</FormButton>
-        {/if}
-        <FormButton fill size="lg"  tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!quick || ordering} onclick={() => quick && void connect(quick.key)}>Quick Connect</FormButton>
-      {/if}
-      <small>System-wide · Kill switch {options.killSwitch ? 'on' : 'off'} · Auto-reconnect {options.autoReconnect ? 'on' : 'off'}
-        {#if options.bypass.length} · {options.bypass.length} bypass rules{/if}</small>
-      {#if error}<span role="alert">{error}</span>{/if}
     {/snippet}
   </ExitBrowser>
 {/if}
 
 <style>
-  strong { font-size: var(--text-lg); }
+  .destination, .policies { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+  .destination b { font-size: var(--text-xl); font-weight: var(--weight-medium); }
+  strong { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
+  strong::before { content: ''; background: currentColor; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; }
+  .policies span { color: var(--text); }
+  @container vpn (width < 52rem) {
+    .policies { grid-row: 2; grid-column: 1 / -1; }
+    .policies span { display: none; }
+  }
   .active { color: var(--status-up); }
   small, span { color: var(--text-secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }
-  [role='alert'] { color: var(--status-down); }
+  [role='alert'] { grid-column: 1 / -1; color: var(--status-down); }
 </style>
