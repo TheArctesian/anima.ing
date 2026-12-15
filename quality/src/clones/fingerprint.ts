@@ -24,11 +24,13 @@ const RUST_TOKEN = new RegExp(RUST_LITERAL + REST, "g");
 const SCRIPT_TOKEN = new RegExp(SCRIPT_LITERAL + REST, "g");
 
 const RUST_DOC_LINE = /^[ \t]*\/\/[/!](?!\/).*$/gm;
+/** A list of imports names what a file uses, not what it does: two files may share it without sharing behaviour. */
+const IMPORT_LINE = /^import\b.*\bfrom\s+["'][^"']+["'];?[ \t]*$/gm;
 const RUST_ATTRIBUTE = /#!?\[(?:"(?:\\.|[^"\\])*"|[^\]\n"])*\]/g;
 
 /** Pygments reads a Rust doc line as a string and an attribute as a comment; the same here. */
 function readableCode(text: string, extension: string): string {
-  if (extension !== ".rs") return stripComments(text, extension);
+  if (extension !== ".rs") return stripComments(text, extension).replace(IMPORT_LINE, "");
   return stripComments(text.replace(RUST_DOC_LINE, '""'), extension).replace(RUST_ATTRIBUTE, "");
 }
 

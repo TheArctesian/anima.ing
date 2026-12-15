@@ -4,7 +4,7 @@ import { BaseRefError, baseRefFrom } from "../baseline.ts";
 import { cloneGrowth, parseCloneRecord, recordGrowth, updatedRecord } from "./growth.ts";
 import { countByLane, LANES, type LaneCounts } from "./lanes.ts";
 import { changedPaths, clonePairsOf, type PrintCache } from "./scan.ts";
-import { headSources, mergeBase, sourcesAt } from "./tree.ts";
+import { headSources, MergeBaseError, mergeBase, sourcesAt } from "./tree.ts";
 import { readFileAtRef, readRepoFile, REPO_ROOT } from "../repository.ts";
 import { report } from "../report.ts";
 
@@ -38,7 +38,14 @@ if (process.argv.includes("--update")) {
   process.exit(report("clones", update.kind === "refused" ? update.lanes : []));
 }
 
-const baseFiles = sourcesAt(REPO_ROOT, mergeBase(REPO_ROOT, ref));
+let baseFiles: ReturnType<typeof sourcesAt>;
+try {
+  baseFiles = sourcesAt(REPO_ROOT, mergeBase(REPO_ROOT, ref));
+} catch (error) {
+  if (!(error instanceof MergeBaseError)) throw error;
+  console.error(`clones: ${error.message}`);
+  process.exit(2);
+}
 const touching = changedPaths(baseFiles, headFiles);
 const base = clonePairsOf(baseFiles, cache, touching);
 const touchedHead = clonePairsOf(headFiles, cache, touching);

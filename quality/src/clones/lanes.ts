@@ -1,18 +1,13 @@
+import { laneOf as countedLaneOf } from "../bench/count/counter.ts";
 import type { ClonePair } from "./pairs.ts";
 
 export const LANES = ["hub", "client", "cli", "machine", "workspace"] as const;
 export type Lane = (typeof LANES)[number];
 
-const LANE_PREFIXES: [Lane, string[]][] = [
-  ["hub", ["crates/hub/", "crates/anima-database/", "crates/anima-gateway/", "crates/guac-protocol/"]],
-  ["client", ["apps/client/", "apps/desktop/", "design/"]],
-  ["cli", ["crates/anima-cli/"]],
-  ["machine", ["crates/daemon/", "crates/daemon-core/", "crates/anima-os-", "link/"]],
-];
-
+/** The lane owner is the counter of the run; its harness folder belongs to the workspace lane. */
 export function laneOf(path: string): Lane {
-  const found = LANE_PREFIXES.find(([, prefixes]) => prefixes.some((prefix) => path.startsWith(prefix)));
-  return found?.[0] ?? "workspace";
+  const lane = countedLaneOf(path);
+  return lane === "harness" ? "workspace" : lane;
 }
 
 /** A pair belongs to the lane of the path that sorts first. */
