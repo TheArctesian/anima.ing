@@ -9230,6 +9230,27 @@ daily backup, run at the press. They answered: "B, copy at the press". Thus the 
 key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
 press. A copy is deleted 7 days after it is made, and a new press makes a new one.
 
+## R-882 — Recover one exact source submission (A2r, PRO-031, CMD-030)
+
+Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable
+CLI tests and a narrow K3 read for disposable implementation. Save the UUID before submission.
+Only the original signed-in operator may look it up with matching source inputs and current
+project and repository access. Missing evidence stays uncertain. Recovery cannot submit work.
+Projects may ask Jobs in its read transaction for the matching job ID, state and attempt only.
+No other credential, archive, deployment or automatic retry is approved.
+
+The operator also approved the K2 pair on new public requests without backfill and the K3
+transactional extension check for disposable tests. The pair is separate from private checkout
+authority. The check reads the Projects switch in the recovery snapshot.
+
+The operator approved current linked command-line sessions for the same operator while the
+parent sign-in is valid. Access may answer one read-only K3 session check inside the Projects
+snapshot. It returns a boolean and never returns a credential.
+
+On 2026-12-14 the operator approved enabling this lookup and recording the two source IDs for
+new public requests in ordinary dev builds after review and gates. This extends the disposable
+scope above for A2r only. A compatible recovery build is required before an upgrade. Release,
+deployment, agent access, automatic retries and image publication remain outside this approval.
 ## R-878 — Automatic local model serving (C3-MAG)
 
 On 2026-12-13 the operator asked first-hand for the most efficient way to host local models and said
