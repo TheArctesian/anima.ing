@@ -176,7 +176,14 @@ pub(super) async fn migrate(config: &Config, review: bool) -> Result<(), StartEr
         .await?;
     db.lock().await?;
     match (inspect(&mut db).await?, review) {
-        (State::Fresh | State::Ready, false) => MIGRATIONS.run(&mut *db).await?,
+        (State::Ready, false) => MIGRATIONS.run(&mut *db).await?,
+        (State::Fresh, false) => {
+            // An interrupted fresh install must never leave a partial H128 ledger.
+            let mut tx = db.begin().await?;
+            MIGRATIONS.run(&mut *tx).await?;
+            require(matches!(inspect(&mut tx).await?, State::Ready))?;
+            tx.commit().await?;
+        }
         (State::Pending(ledger), true) => {
             isolated(&mut db).await?;
             let target: String = sqlx::query_scalar(
