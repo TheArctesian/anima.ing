@@ -2,7 +2,8 @@
   import { onMount, tick } from 'svelte';
   import { watchSessionReset } from '$lib/access/session';
   import Draft from './Draft.svelte';
-  import { restart, sameRecord, validId, verified } from './declaration';
+  import RestartDetails from './RestartDetails.svelte';
+  import { sameRecord, validId, verified } from './declaration';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { Configuration, ConfigurationCalls } from './api';
 
@@ -91,11 +92,7 @@
     {@const version = configuration.recorded}
     <p>Restart declarations from the last verified installation. Recorded <time datetime={version.recordedAt}>{new Date(version.recordedAt).toLocaleString()}</time>.</p>
     <p>Configuration version <code>{version.version}</code></p>
-    <dl>
-      {#each version.services as service (service.service)}
-        <div><dt>{service.service}</dt><dd>{restart(service.restartPolicy)}</dd></div>
-      {/each}
-    </dl>
+    <RestartDetails services={version.services} />
     {#if editing}
       <Draft record={version} {compared} {comparing} {clear} compare={(service) => void observe(service)} cancel={() => void edit(false)} />
     {:else}
@@ -123,26 +120,14 @@
     font-weight: var(--weight-medium);
   }
 
-  dl {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3)), 1fr));
-    gap: var(--space-2) var(--space-4);
-  }
-
-  dl, dd, p {
+  p {
     margin: 0;
-  }
-
-  dt, p {
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
-  dt, code {
-    overflow-wrap: anywhere;
-  }
-
   code {
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
   }
 </style>

@@ -120,3 +120,47 @@ async fn a_lease_can_report_during_mint_and_expiry_prevents_release(pool: PgPool
     checkout::revoke_due(&fixture.scheduling).await.unwrap();
     assert_eq!(&fixture.kit.stub.paths()[before..], [MINT, REVOKE, REVOKE]);
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn a2r_private_bound_attempt_requires_the_original_operator_and_account(pool: PgPool) {
+    let fixture = Fixture::new(&pool).await;
+    let job = fixture.claim_private().await;
+    let request: uuid::Uuid =
+        sqlx::query_scalar("select request from jobs.source_build_submissions")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let input = json!({"input":{"request":request,"repository":fixture.repository,"commit":"ab".repeat(20),"target":"LINUX_X86_64"}});
+    let lookup = "query($input:SourceBuildInput!){sourceBuildRecovery(input:$input){id}}";
+    let found = fixture.kit.post(lookup, input.clone()).await;
+    assert_eq!(
+        found["data"]["sourceBuildRecovery"]["id"], job["id"],
+        "{found}"
+    );
+    for field in ["operator", "checkout_account"] {
+        let original: uuid::Uuid = sqlx::query_scalar(&format!(
+            "select {field} from jobs.source_build_submissions"
+        ))
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        let update = format!("update jobs.source_build_submissions set {field}=$1");
+        sqlx::query(&update)
+            .bind(uuid::Uuid::now_v7())
+            .execute(&pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            fixture.kit.post(lookup, input.clone()).await,
+            json!({"data":{"sourceBuildRecovery":null}})
+        );
+        sqlx::query(&update)
+            .bind(original)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+}
