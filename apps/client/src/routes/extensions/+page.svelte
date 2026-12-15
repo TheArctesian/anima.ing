@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InternetExit from '$lib/vpn/InternetExit.svelte';
   import ExtensionsSection from '$lib/extensions/ExtensionsSection.svelte';
   import { storedView, storeView, type ExtensionsView } from '$lib/extensions/marks';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
@@ -24,6 +25,7 @@
 </div>
 <div class="page">
   <ExtensionsSection {view} />
+  <InternetExit />
 </div>
 
 <style>

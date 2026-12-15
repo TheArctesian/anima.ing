@@ -2,16 +2,21 @@
 package main
 
 import (
+	"bufio"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
+	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/unit"
+	"github.com/TheArctesian/anima/link/vultr"
 )
 
 const usage = `usage: anima-link hub -state DIR -target SOCKET-PATH|127.0.0.1:PORT [-relay HOST[:PORT][,HOST[:PORT]...] [-replace-relay]] [-relay-keys URL -relay-keys-token-file PATH] [-stop-with-stdin]
@@ -19,6 +24,9 @@ const usage = `usage: anima-link hub -state DIR -target SOCKET-PATH|127.0.0.1:PO
        anima-link join -state DIR [-hub-name NAME]   (the invite is read from standard input)
        anima-link hub-address -state DIR   (an address of the hub that the account holds is read from standard input)
        anima-link ports -state DIR [on|off PORT]   (the local ports that the hub may reach: 22, 5900)
+       anima-link vultr -state DIR   (JSON request on stdin)
+       anima-link exit [-relay HOST] offer   (caller public key on stdin)
+       anima-link exit -state DIR [-listen 127.0.0.1:PORT] connect   (exit code on stdin)
        anima-link ctl -state DIR VERB [JSON-ARGUMENTS]
        anima-link unit install -state DIR -listen 127.0.0.1:PORT [-daemon-socket SOCKET-PATH] [-channel NAME]   (the device link as a unit of this user)
        anima-link unit remove|show [-channel NAME]`
@@ -38,6 +46,8 @@ func main() {
 // run returns the exit code: 0 done, 1 failed, 2 wrong use.
 func run(ctx context.Context, args []string, streams stdio) int {
 	commands := map[string]func(context.Context, []string, stdio) error{
+		"vultr":       runVultr,
+		"exit":        runExit,
 		"hub":         runHub,
 		"device":      runDevice,
 		"join":        runJoin,
@@ -77,4 +87,49 @@ func stateFlags(name string) (*flag.FlagSet, *string) {
 func stopWhenClosed(stream io.Reader, stop context.CancelFunc) {
 	_, _ = io.Copy(io.Discard, stream)
 	stop()
+}
+
+func runExit(ctx context.Context, args []string, streams stdio) error {
+	flags, path := stateFlags("exit")
+	stop := flags.Bool("stop-with-stdin", false, "end with the desktop app")
+	listen := flags.String("listen", "127.0.0.1:1080", "loopback SOCKS address")
+	relay := flags.String("relay", "", "operator relay")
+	if flags.Parse(args) != nil || flags.NArg() != 1 {
+		return errUsage
+	}
+	reader := bufio.NewReaderSize(streams.in, 16384)
+	line, err := reader.ReadSlice('\n')
+	if err != nil {
+		return errUsage
+	}
+	value := strings.TrimSpace(string(line))
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	if *stop {
+		go stopWhenClosed(reader, cancel)
+	}
+	switch flags.Arg(0) {
+	case "offer":
+		return exit.Offer(ctx, value, *relay, streams.out)
+	case "connect":
+		return exit.Connect(ctx, exit.Client{State: *path, Listen: *listen, Code: value}, streams.out)
+	default:
+		return errUsage
+	}
+}
+
+func runVultr(ctx context.Context, args []string, streams stdio) error {
+	flags, path := stateFlags("vultr")
+	if flags.Parse(args) != nil || flags.NArg() != 0 {
+		return errUsage
+	}
+	var request vultr.Request
+	if json.NewDecoder(io.LimitReader(streams.in, 16384)).Decode(&request) != nil {
+		return errUsage
+	}
+	result, err := request.Run(ctx, *path)
+	if err != nil {
+		return err
+	}
+	return json.NewEncoder(streams.out).Encode(result)
 }

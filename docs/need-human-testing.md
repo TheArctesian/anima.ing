@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-linkexit | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
@@ -12301,3 +12302,14 @@ The [December 14 hardware check](research/compute/decode-checks.md) records part
    and two clients cannot escape admission or trigger concurrent weight transfers.
 
 Result: Open.
+
+### HT-NEW-linkexit — Internet exits (LINK-EXIT)
+
+State: Open
+
+The automated tests use a local relay and a simulated purchase. Check the desktop build and OS routes on two machines.
+
+1. Follow [Internet exits](../deploy/exits/README.md) to share from the second computer. A third key must fail. A proxied request from the allowed computer must show the second computer's public address.
+2. Use the optional routing profile on a disposable test machine. Check IPv4, IPv6 and DNS with a browser and a running hub session. Internet requests must use the selected exit and the hub must remain reachable.
+3. Stop sharing. The next proxied request must fail. Stop the routing adapter and check that the original network works.
+4. With approval for a billable test, rent a VM, check the same order twice, offer the exit and repeat step 1. Expect one VM. Delete it and confirm its removal in Vultr.

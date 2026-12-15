@@ -68,6 +68,8 @@ const APP_COMMANDS: &[&str] = &[
     "link_join",
     "link_status",
     "link_leave",
+    "exit_cloud",
+    "link_exit",
     "link_ports",
     "link_access",
     "hub_listener_check",

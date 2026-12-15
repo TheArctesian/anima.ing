@@ -393,6 +393,12 @@ the one-operator rule of spec 1.4.
 S8 has no dependency on the link. It is useful today for a computer that runs the metrics daemon
 or a builder.
 
+### Optional internet exits (operator, 2026-12-14)
+
+| Task | Work | State |
+| --- | --- | --- |
+| LINK-EXIT | Offer an opt-in internet exit on an Anima Link peer. Use Tailcat forwarding, caller key approval and the local client to choose a peer. Support existing nodes and Linux nodes on the operator's Vultr account. Test loss of a peer, name resolution, IPv4 and IPv6. Check OS routing separately from proxy traffic. | In progress |
+
 ## 7. Risks
 
 | Risk | Effect | Answer |
