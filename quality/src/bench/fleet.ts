@@ -17,9 +17,10 @@ export interface FleetShape {
   rawDays: number;
 }
 
-/** The three fleets of the charter; `--raw-days` shortens the raw history only. */
+/** The three fleets of the charter and a small one to develop with; `--raw-days` shortens the raw history only. */
 export function fleetShape(kind: string, rawDays: number): FleetShape {
   if (kind === "double") return { name: "fleet_double", devices: 2000, checksPerDevice: 10, skew: 1, rawDays };
+  if (kind === "small") return { name: "fleet_small", devices: 100, checksPerDevice: 10, skew: 1, rawDays: 1 };
   if (kind === "skew") return { name: "fleet_skew", devices: 1000, checksPerDevice: 10, skew: 100, rawDays };
   return { name: "fleet_1000", devices: 1000, checksPerDevice: 10, skew: 1, rawDays };
 }

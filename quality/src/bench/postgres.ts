@@ -31,12 +31,18 @@ function run(argv: string[], quiet = true): void {
   if (done.exitCode !== 0) throw new Error(`bench: ${argv.join(" ")} failed with exit ${done.exitCode}`);
 }
 
-/** Start the server of the cluster `name` (made on first use); the data stays on disk for the next run. */
+function isRunning(tools: string, dir: string): boolean {
+  const status = Bun.spawnSync([join(tools, "pg_ctl"), "-D", join(dir, "data"), "status"], { stdout: "ignore", stderr: "ignore" });
+  return status.exitCode === 0;
+}
+
+/** Start the server of the cluster `name` (made on first use), or join it when it runs; the data stays on disk. */
 export function startServer(name: string, port = 55432): Server {
   const tools = postgresTools();
   const dir = join(CLUSTER_DIR, name);
   const socketDir = join(dir, "socket");
   const user = userInfo().username;
+  if (isRunning(tools, dir)) return { tools, dir, socketDir, port, user };
   if (!existsSync(join(dir, "data", "PG_VERSION"))) {
     mkdirSync(dir, { recursive: true });
     run([join(tools, "initdb"), "-D", join(dir, "data"), "-U", user, "-A", "trust", "-E", "UTF8", "--locale=C", "--no-sync"]);
@@ -51,7 +57,11 @@ export function startServer(name: string, port = 55432): Server {
   return { tools, dir, socketDir, port, user };
 }
 
+/** Stop the server unless another harness run still has its database on it (`run_*`). */
 export function stopServer(server: Server): void {
+  if (!isRunning(server.tools, server.dir)) return;
+  const others = psql(server, "postgres", "SELECT count(*) FROM pg_database WHERE datname LIKE 'run\\_%';").trim();
+  if (others !== "0") return;
   run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "fast", "-w", "stop"]);
 }
 
