@@ -9246,6 +9246,27 @@ installation. There is no new authority to roll back, read files, read actor nam
 The operator also chose “Require exact stamps and plan for queue drain”. Before an upgrade,
 stop new rollback submissions and let all queued and active rollbacks finish or expire. Do not
 dispatch an unstamped rollback after the upgrade. There is no deployment approval.
+## R-882 — Recover one exact source submission (A2r, PRO-031, CMD-030)
+
+Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable
+CLI tests and a narrow K3 read for disposable implementation. Save the UUID before submission.
+Only the original signed-in operator may look it up with matching source inputs and current
+project and repository access. Missing evidence stays uncertain. Recovery cannot submit work.
+Projects may ask Jobs in its read transaction for the matching job ID, state and attempt only.
+No other credential, archive, deployment or automatic retry is approved.
+
+The operator also approved the K2 pair on new public requests without backfill and the K3
+transactional extension check for disposable tests. The pair is separate from private checkout
+authority. The check reads the Projects switch in the recovery snapshot.
+
+The operator approved current linked command-line sessions for the same operator while the
+parent sign-in is valid. Access may answer one read-only K3 session check inside the Projects
+snapshot. It returns a boolean and never returns a credential.
+
+On 2026-12-14 the operator approved enabling this lookup and recording the two source IDs for
+new public requests in ordinary dev builds after review and gates. This extends the disposable
+scope above for A2r only. A compatible recovery build is required before an upgrade. Release,
+deployment, agent access, automatic retries and image publication remain outside this approval.
 ## R-878 — Automatic local model serving (C3-MAG)
 
 On 2026-12-13 the operator asked first-hand for the most efficient way to host local models and said
@@ -9275,3 +9296,12 @@ On 2026-12-14 the operator requested automatic pairing, Hub inspection and proje
 per second for any model. Extend K1 and K11 to show projected local and reference ranges,
 clearly distinguish benchmark results and expose a fresh experimental placement. Existing
 work switches and compute permissions remain the authority on both devices.
+
+## R-881 — Faster and smaller (FAS)
+
+On 2026-12-14 the operator told a session to make the application faster and smaller, and gave the bars, the size goal and the rules of the run. This is the instruction to build that PLN-013 names. The proposal [faster-and-smaller.md](proposals/faster-and-smaller.md) holds the requirements FAS-001 to FAS-018. The operator decided:
+
+1. The lane tasks W1 to W5 of the proposal can be built (PLN-007). The requirements stay proposed until the operator approves the proposal.
+2. This work gets a new row in the priority table, tier 1 (row 4.26 of [priorities.md](plan/priorities.md)).
+3. The full gates are left to GitHub for this run. Sessions run `bun run gates:changed` on the machine of the run.
+4. A change of `contracts/schema.graphql` that only adds is approved for this run. A change that removes a field or changes its meaning is an open decision for the operator.

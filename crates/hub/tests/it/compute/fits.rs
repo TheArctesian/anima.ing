@@ -2,6 +2,8 @@
 //! `modelFits` reads the library, the hardware values that each daemon sent and the memory
 //! share of its device policy. H93 checks the library read against the same variants.
 
+mod calibration;
+
 use axum::http::StatusCode;
 use chrono::TimeDelta;
 use serde_json::{Value, json};
@@ -14,7 +16,7 @@ use crate::daemon::{
 
 const FITS: &str = "query($model: String!, $filter: ModelFitFilter) {
     modelFits(model: $model, filter: $filter) { variant address place { kind id name } state
-    placement backend contextTokens largestContext sizeBytes usableBytes reason } }";
+    placement backend contextTokens largestContext sizeBytes usableBytes reason speed { low high basis } } }";
 
 const GIB: u64 = 1 << 30;
 

@@ -11265,6 +11265,8 @@ Result: Open.
 
 State: Open.
 
+The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
+
 The scripted tests cannot check a CUDA driver or a real model. Follow the
 [local check](research/compute/magnitude-pilot.md) on a Linux x64 machine with one CUDA GPU.
 
@@ -12244,13 +12246,15 @@ Result: Open.
 
 ### HT-429 — Hosting navigation and Applications in Anima Nightly
 
-Status: Open. Related to H129 of [the Hosting plan](plans/hosted-applications-plan.md).
+Status: Open. Related to H129 and H141 of [the Hosting plan](plans/hosted-applications-plan.md).
 
-Use a Nightly build with H129 and a disposable Hub. Browser tests cannot check the
+Use a Nightly build with H129 and H141 and a disposable Hub. Browser tests cannot check the
 native window, the desktop sidebar or platform rendering of the Hugging Face icon.
 
 1. Open Hosting from the global sidebar. Collapse the Hosting sidebar and open
    each destination with the keyboard. The global sidebar stays in place.
+   Widen the window past 1920 px. Expand and collapse each sidebar. Their
+   edges still meet and the page keeps a narrow right gutter.
    Expand Hosting. Open Models, then Library and Hugging Face. Each page has
    its own selection. Back returns to the previous page.
 2. Check light and dark appearances. Narrow the window. The Hugging Face icon
@@ -12260,10 +12264,16 @@ native window, the desktop sidebar or platform rendering of the Hugging Face ico
    update notice. Check that the details identify only the affected reads.
    Retry. Other errors remain separate and healthy machines remain usable.
    Do not deploy an application or modify any route.
+4. With H140 and recorded service settings, read the configuration in Applications.
+   Compare exit policies with the CLI and MCP. Check that the view explains
+   failed health checks and the 15-minute default separately. With no verified
+   record, the view must clear the service policies. Keep all settings unchanged.
 
 ## HT-432 — First request, model switch and recovery (C3-SERVE)
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks](research/compute/magnitude-pilot.md).
+
+The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
 
 Use a disposable device with an approved llama-server release in its local sources. Start with no
 runtime running. Keep the model address and daemon on the same machine.
@@ -12284,6 +12294,8 @@ Result: Open.
 ## HT-431 — Adaptive two-device inference (C3-POOL)
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and measurements](research/compute/model-pool.md).
+
+The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
 
 1. Use two disposable signed devices at one site. Give them compute permission and the
    approved b13146 runtime. Enable work and start both daemons without pool files. Verify that different sites,

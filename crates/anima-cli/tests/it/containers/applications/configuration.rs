@@ -1,6 +1,7 @@
 //! H89 sends only the exact read projection and preserves scoped refusals.
 
 mod diff;
+mod restart;
 use graphql_parser::query::{Definition, Field, OperationDefinition, Selection, Value as Input};
 use serde_json::{Value, json};
 
@@ -113,6 +114,17 @@ async fn h89_cli_and_mcp_share_the_exact_read_and_hide_private_fields() {
         output.json()["configuration"]["recorded"]["services"][0]["restartPolicy"]["failureLimit"],
         "3"
     );
+    let reliability = &output.json()["reliability"];
+    assert_eq!(reliability["downtimeThresholdSeconds"], 900);
+    assert_eq!(reliability["downtimeThresholdIsDefault"], true);
+    assert_eq!(reliability["downtimeOverrideSeconds"], Value::Null);
+    assert_eq!(reliability["action"]["supervisorRestartsExit"], true);
+    assert_eq!(reliability["action"]["rollsBack"], false);
+    assert_eq!(reliability["action"]["movesWorkload"], false);
+    assert_eq!(reliability["activeFailover"], "health_check_restart");
+    assert_eq!(reliability["methods"].as_array().map(Vec::len), Some(5));
+    assert_eq!(reliability["methods"][0]["wired"], true);
+    assert_eq!(reliability["methods"][1]["wired"], false);
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, API_KEY, &["--read-only"]).await;
     assert!(session.tool_names().await.iter().any(|name| name == TOOL));
@@ -157,6 +169,18 @@ async fn h89_cli_preserves_unavailable_and_refuses_other_machines() {
     let unavailable = cli(&hub, LOGIN_TOKEN, &["--json"]).await;
     assert_eq!(unavailable.code, 0, "{unavailable:?}");
     assert!(unavailable.json()["configuration"].is_null());
+    assert_eq!(
+        unavailable.json()["reliability"]["downtimeThresholdSeconds"],
+        900
+    );
+    assert_eq!(
+        unavailable.json()["reliability"]["action"]["supervisorRestartsExit"],
+        false
+    );
+    assert_eq!(
+        unavailable.json()["reliability"]["action"]["movesWorkload"],
+        false
+    );
     let wrong = cli(&hub, LOGIN_TOKEN, &["--json"]).await;
     assert_ne!(wrong.code, 0, "{wrong:?}");
     assert!(!wrong.stdout.contains(CANARY));

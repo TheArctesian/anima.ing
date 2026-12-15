@@ -33,10 +33,11 @@ pub(in crate::mcp::tools::devices) fn definition() -> Definition {
         "anima_application_config",
         Access::PermittedRead(KeyPermission::ApplicationConfiguration),
         Effect::Reads,
-        "Read the recorded restart declarations, version and receipt time of one current managed installation. Requires operator access or a current grant for this exact application and machine.",
+        "Read recorded restart policies for one managed installation. Check each service for exit conditions and retry limits. Health status alone does not trigger a restart. The 15-minute default is informational. No automatic rollback or move occurs.",
     ).returns(&[
         ("applicationId", "string", "The requested managed application."),
         ("deviceId", "string", "The requested machine."),
+        ("reliability", "object", "action.supervisorRestartsExit means at least one recorded service policy allows restart on exit. False also covers missing evidence. A wired method describes support only."),
     ]).returns_nullable("configuration", "object", "The exact recorded observation or null when the tuple is unavailable.")
 }
 

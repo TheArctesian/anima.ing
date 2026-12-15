@@ -95,6 +95,7 @@ impl Mutation {
             request: wanted.request,
             repository: target.repository,
             checkout: None,
+            public_identity: None,
             replay,
         };
         let asker = (actor.clone(), *schema_dependency::<ClientAddr>(ctx)?);

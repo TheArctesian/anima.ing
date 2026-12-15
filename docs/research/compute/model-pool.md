@@ -75,6 +75,28 @@ level. They cannot establish that a model will load. SSD hits, specific chips, c
 batching and long prompts can change the result substantially. Without a hardware report,
 a reference GPU estimate assumes all weights are resident at 300 GiB/s.
 
+### Learning from local requests
+
+After three qualifying runs of the same repository and size, the Hub shows the
+observed median and uses it to adjust the projection. Before that, five runs of
+similar models on that machine can adjust the estimate. They must be in the same
+memory tier, between half and twice the target size and in the same dense or
+explicitly sparse class. A device without sufficient evidence keeps the original
+estimate. Reference GPU rates never use device history.
+
+The Hub reads up to 96 eligible receipts per device from the last 14 days,
+starting after the most recent device policy change. Only copies still present on
+that device contribute. See [the receipt rules](../../../contracts/compute/model-request.md#10-the-record-of-use-rtr-037).
+With matching runs, use 80% of the observed median and 20% of the
+bandwidth estimate, limiting the latter to half through twice the measured
+rate. For similar models divide each observed rate by its bandwidth estimate.
+Limit the median ratio to 0.25–4 and apply 40% of the difference from 1.
+Both comparisons use a standard 2 GiB cache. Apply the resulting correction
+to the estimate for the requested context. The range remains a heuristic. Client
+backpressure, parallel use and hardware changes can still skew the samples.
+The Hub checks for a split at report time. A split that ends before reporting
+can look local.
+
 ## Daemon smoke check
 
 On 2026-12-14 two separate Linux daemon processes ran with temporary homes, independent

@@ -1,9 +1,11 @@
 //! Approximate serial decode traffic, independent of fit and admission. These
 //! effective bandwidths are scenarios, never measured hardware specifications.
+mod calibration;
 use super::{
     Estimate, FitVerdict, Machine,
     machine::{gpu_backend, gpu_memory, share_of},
 };
+pub(crate) use calibration::{History, Sample};
 use daemon_core::hardware::BackendName;
 
 const GIB: u64 = 1 << 30;
@@ -120,8 +122,8 @@ pub(crate) fn reference(size: u64, repo: &str) -> Option<ModelSpeed> {
 }
 
 pub(crate) fn project(
-    size: u64,
-    repo: &str,
+    (size, repo): (u64, &str),
+    samples: &[Sample],
     machine: Machine<'_>,
     fit: Option<&Estimate>,
 ) -> Option<ModelSpeed> {
@@ -138,7 +140,10 @@ pub(crate) fn project(
             r.overhead_bytes.checked_add(kv)
         })
         .unwrap_or(2 * GIB);
-    traffic(size, active(repo), Tiers::of(machine), cache)
+    let tiers = Tiers::of(machine);
+    let mut estimate = traffic(size, active(repo), tiers, cache)?;
+    calibration::adjust(&mut estimate, (size, repo), tiers, samples);
+    Some(estimate)
 }
 
 #[cfg(test)]

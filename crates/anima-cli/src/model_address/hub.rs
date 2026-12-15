@@ -41,16 +41,28 @@ pub(super) async fn report(
     dropped: i32,
 ) -> Result<(), Refusal> {
     const DOCUMENT: &str = "mutation ReportModelUse($records:[ModelUseInput!]!, $dropped:Int) { reportModelUse(records:$records,dropped:$dropped) }";
-    let answer = query(
-        hub,
-        ("ReportModelUse", DOCUMENT, "reportModelUse"),
-        json!({ "records": records, "dropped": dropped }),
-    )
-    .await?;
+    let call = ("ReportModelUse", DOCUMENT, "reportModelUse");
+    let mut variables = json!({ "records": records, "dropped": dropped });
+    // An older hub can reject the optional field before the mutation runs.
+    // Only retry the idempotent receipt, retaining the same IDs.
+    let answer = match query(hub, call, variables.clone()).await {
+        Err(_) if without_timings(&mut variables) => query(hub, call, variables).await?,
+        result => result?,
+    };
     if answer != Value::Bool(true) {
         return Err(Refusal::HUB);
     }
     Ok(())
+}
+
+fn without_timings(variables: &mut Value) -> bool {
+    let mut removed = false;
+    if let Some(records) = variables["records"].as_array_mut() {
+        for record in records.iter_mut().filter_map(Value::as_object_mut) {
+            removed |= record.remove("decodeMs").is_some();
+        }
+    }
+    removed
 }
 
 async fn query(hub: &Hub, call: (&str, &str, &str), variables: Value) -> Result<Value, Refusal> {
@@ -144,4 +156,27 @@ pub(super) async fn route(
         return Err(Refusal::LOAD_FAILED);
     }
     serde_json::from_value(data).map_err(|_| Refusal::NODE)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn legacy_receipts_keep_ids_counts_and_drop_counts() {
+        let mut request = json!({"records":[
+            {"id":"first","decodeMs":344,"outputTokens":22},
+            {"id":"second","outcome":"failed"},
+            {"id":"third","decodeMs":310,"outputTokens":19}
+        ],"dropped":2});
+        assert!(without_timings(&mut request));
+        assert_eq!(
+            request,
+            json!({"records":[
+            {"id":"first","outputTokens":22},
+            {"id":"second","outcome":"failed"},
+            {"id":"third","outputTokens":19}
+        ],"dropped":2})
+        );
+        assert!(!without_timings(&mut request));
+    }
 }
