@@ -9306,3 +9306,16 @@ boundary to manual pins and machine classification (K1, K2) and distinguish
 approximate cloud and network sources on K8. Keep coordinates out of MCP.
 Background and third-party network lookups need consent on the reporting machine.
 Browser street detail must stay within K7's same-origin boundary.
+
+## R-NEW-retainedsummary — Storage check of one recovered source build (A2s)
+
+Operator, 2026-12-15, Hosting. After the disposable Hub and CLI check, the operator approved
+K3, K7 and K10 and the CLI amendment for ordinary development builds after final review and
+gates (CON-001, PRO-031, CMD-030). Keep K1 and K2 unchanged. Only the original operator,
+using Login or a linked CLI with the same current sign-in parent, may check one exact completed
+attempt. The Hub verifies stored bytes and one selected Linux OCI manifest. Return the target,
+archive length, selected digest, storage result and explicit unproven source only.
+
+No direct browser read, API key, MCP tool, grant or new installation authority. Do not change
+download, image inspection, publication or deployment permissions. This ruling authorizes
+no release or production operation.
