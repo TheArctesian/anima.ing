@@ -3,9 +3,9 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
+use crate::kit::Outcome;
 use crate::kit::fake_hub::{FakeHub, data};
-use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
+use crate::mcp::session::{API_KEY, Desk, hub};
 
 use super::{DEVICE, TOKEN};
 
@@ -22,10 +22,8 @@ fn back(
             "reason": reason, "health": health, "dataNotRestored": data_not_restored })
 }
 
-async fn anima(hub: &FakeHub, args: &[&str]) -> crate::kit::Outcome {
-    let mut all = args.to_vec();
-    all.extend(["--hub", &hub.origin]);
-    Anima::new().with("ANIMA_TOKEN", TOKEN).run(&all).await
+async fn anima(hub: &FakeHub, line: &str) -> Outcome {
+    hub.operator(TOKEN).run(line).await
 }
 
 #[tokio::test]
@@ -35,14 +33,8 @@ async fn host_032_back_queues_the_named_application_and_says_that_data_does_not_
         "QueueApplicationBack",
         data(json!({ "queueApplicationBack": back("queued", None, None, None) })),
     );
-    let run = anima(&hub, &["containers", "back", APPLICATION]).await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains(BACK), "{}", run.stdout);
-    assert!(
-        run.stdout.contains("does not bring back data"),
-        "{}",
-        run.stdout
-    );
+    let run = anima(&hub, &format!("containers back {APPLICATION}")).await;
+    run.succeeds().prints(&[BACK, "does not bring back data"]);
     let sent = hub.seen().pop().expect("a way back");
     assert_eq!(sent.variables["applicationId"], APPLICATION);
 }
@@ -54,7 +46,7 @@ async fn host_033_back_status_shows_the_health_and_the_volumes_that_keep_newer_d
         "ApplicationBackStatus",
         data(json!({ "applicationBack": back("done", None, Some("healthy"), Some(true)) })),
     );
-    let run = anima(&hub, &["containers", "back-status", BACK]).await;
+    let run = anima(&hub, &format!("containers back-status {BACK}")).await;
     assert_eq!(run.code, 0, "{run:?}");
     assert!(run.stdout.contains("healthy"), "{}", run.stdout);
     assert!(
@@ -72,19 +64,14 @@ async fn host_032_a_way_back_with_nothing_kept_tells_the_next_step_and_an_unknow
         "ApplicationBackStatus",
         data(json!({ "applicationBack": back("refused", Some("nothing_kept"), None, None) })),
     );
-    let refused = anima(&hub, &["containers", "back-status", BACK]).await;
-    assert_eq!(refused.code, 0, "{refused:?}");
-    assert!(
-        refused.stdout.contains("No earlier version is kept"),
-        "{}",
-        refused.stdout
-    );
+    let refused = anima(&hub, &format!("containers back-status {BACK}")).await;
+    refused.succeeds().prints(&["No earlier version is kept"]);
     let empty = FakeHub::start().await;
     empty.answer(
         "ApplicationBackStatus",
         data(json!({ "applicationBack": null })),
     );
-    let unknown = anima(&empty, &["containers", "back-status", BACK]).await;
+    let unknown = anima(&empty, &format!("containers back-status {BACK}")).await;
     assert_ne!(unknown.code, 0, "{unknown:?}");
 }
 
@@ -99,24 +86,20 @@ async fn k10_6_4_12_an_api_key_may_ask_for_a_way_back_through_the_tool_and_read_
         "ApplicationBackStatus",
         data(json!({ "applicationBack": back("done", None, Some("no_check"), Some(false)) })),
     );
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &["--allow-write"]).await;
+    let mut session = Desk::new().open(&hub, API_KEY, &["--allow-write"]).await;
     let queued = session
-        .call(
+        .tool(
             "anima_application_back",
             json!({ "application": APPLICATION }),
         )
         .await;
-    assert_eq!(queued["isError"], false, "{queued}");
-    assert_eq!(queued["structuredContent"]["back"]["id"], BACK);
+    assert_eq!(queued["back"]["id"], BACK);
     let read = session
-        .call("anima_application_back_status", json!({ "id": BACK }))
+        .tool("anima_application_back_status", json!({ "id": BACK }))
         .await;
-    assert_eq!(read["isError"], false, "{read}");
-    assert_eq!(read["structuredContent"]["back"]["health"], "no_check");
-    assert_eq!(read["structuredContent"]["back"]["dataNotRestored"], false);
-    let (printed, stderr) = session.finish().await;
-    assert_protocol_only(&printed, &stderr, API_KEY);
+    assert_eq!(read["back"]["health"], "no_check");
+    assert_eq!(read["back"]["dataNotRestored"], false);
+    session.end(API_KEY).await;
 }
 
 #[tokio::test]
@@ -142,24 +125,21 @@ async fn h91_cli_and_mcp_follow_one_rollback_and_refuse_a_different_receipt() {
         "ApplicationBackStatus",
         data(json!({ "applicationBack": different })),
     );
-    let queued = anima(&hub, &["application", "rollback", APPLICATION, "--json"]).await;
-    assert_eq!(queued.code, 0, "{queued:?}");
-    assert_eq!(queued.json()["id"], BACK);
-    let checked = anima(&hub, &["application", "rollback-status", BACK, "--json"]).await;
-    assert_eq!(checked.code, 0, "{checked:?}");
+    let queued = anima(&hub, &format!("application rollback {APPLICATION} --json")).await;
+    assert_eq!(queued.succeeds().json()["id"], BACK);
+    let checked = anima(&hub, &format!("application rollback-status {BACK} --json")).await;
+    checked.succeeds();
 
-    let desk = Desk::new();
-    let (mut session, _) = desk.start(&hub, API_KEY, &[]).await;
+    let mut session = Desk::new().open(&hub, API_KEY, &[]).await;
     let reply = session
         .call("anima_application_back_status", json!({ "id": BACK }))
         .await;
     assert_eq!(reply["structuredContent"]["back"], checked.json());
     let refused = session
-        .call("anima_application_back_status", json!({ "id": BACK }))
+        .refused("anima_application_back_status", json!({ "id": BACK }))
         .await;
-    assert_eq!(refused["isError"], true);
     assert!(refused["structuredContent"].is_null());
-    session.finish().await;
+    session.end(API_KEY).await;
     assert_eq!(
         hub.seen()
             .iter()
