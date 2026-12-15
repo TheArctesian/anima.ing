@@ -84,7 +84,6 @@ export function gateList(baseRef: string): Gate[] {
     { name: "limits", group: "quality", argv: ["bun", "run", "quality:limits"] },
     { name: "names", group: "quality", argv: ["bun", "run", "quality:names"] },
     { name: "imports", group: "quality", argv: ["bun", "run", "quality:imports"] },
-    { name: "clones", group: "quality", argv: ["bun", "run", "quality:clones", "--", "--base", baseRef] },
     { name: "documents", group: "quality", argv: ["bun", "run", "quality:documents"] },
     { name: "baseline", group: "quality", argv: ["bun", "run", "quality:baseline", "--", "--base", baseRef] },
   ];

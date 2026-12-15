@@ -14,7 +14,7 @@ Repository checks that Clippy and ESLint do not cover. Run with bun from `qualit
 ## Local gates
 
 `bun run gates` (from the repository root) is the gate entry point. The gates run on the machine that makes the change; the workflow `gates` runs the same list on GitHub (see "The gates on GitHub").
-It runs twenty-three gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
+It runs twenty-two gates as separate processes, in this order, and stops at the first failure (exit code of that gate, 1 if killed by a signal):
 
 1. `cargo fmt --check`
 2. `cargo clippy --all-targets -- -D warnings`
@@ -36,9 +36,8 @@ It runs twenty-three gates as separate processes, in this order, and stops at th
 18. `bun run quality:limits`
 19. `bun run quality:names`
 20. `bun run quality:imports`
-21. `bun run quality:clones -- --base <BASE_REF>` (FAS-014: code written twice does not grow)
-22. `bun run quality:documents`
-23. `bun run quality:baseline -- --base <BASE_REF>`
+21. `bun run quality:documents`
+22. `bun run quality:baseline -- --base <BASE_REF>`
 
 Gates 6 to 11 are for the Go module `link/`. Go must be on `PATH` (`brew install go`). `staticcheck` and
 `revive` are `tool` lines in `link/go.mod` and run with `go tool`, so they are not installed system-wide.
@@ -383,6 +382,8 @@ A file or folder over its limit passes only when its entry is at least the measu
 Entries only shrink. Never add one by hand.
 
 ## clones (FAS-014)
+
+Report command until its false rate is measured below 1 merge in 20: no gate list runs it (`gates`, `gates:fast`, `gates:changed`, the GitHub job); run `bun run quality:clones -- --base <ref>` by hand. A replay over merges of `dev` failed 4 of 8, each on pairs of shape or idiom.
 
 A clone pair is two source files (`.rs`, `.ts`, `.js`, `.svelte`, `.go`; no build output, no migration) that share
 at least 20 fingerprints and at least 0.30 of the fingerprints of the smaller file. The method is the one of
