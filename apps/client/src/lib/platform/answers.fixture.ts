@@ -11,6 +11,7 @@ export const DESKTOP_MAC: Capabilities = {
   updates: true,
   processLog: true,
   thisMachine: true,
+  daemonLocation: true,
   systemSettings: true,
   builds: true,
   mcpPermissions: true,

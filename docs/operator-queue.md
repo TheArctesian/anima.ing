@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (400)
+## 4. Checks that only the operator can do (406)
 
 | Check | What |
 | --- | --- |
@@ -594,6 +594,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-429 | Hosting navigation and Applications in Anima Nightly |
 | HT-432 | First request, model switch and recovery (C3-SERVE) |
 | HT-431 | Adaptive two-device inference (C3-POOL) |
+| HT-437 | Internet exits (LINK-EXIT) |
+| HT-436 | The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007) |
+| HT-436Launch | Launch time of the real desktop window (bench S1) |
+| HT-434 | The launch of the real Tauri window to real device rows (FAS-004) |
+| HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) |
+| HT-435 | The Devices map in the installed desktop client (D18-ATLAS) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

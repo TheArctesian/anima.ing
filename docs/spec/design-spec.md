@@ -911,7 +911,6 @@ A design token is a named design value, for example a colour, a space or a sprin
 | Build tool | Style Dictionary (version 4 or later) |
 | Output: interface | `apps/client/src/styles/tokens.css` (CSS custom properties on `:root`) |
 | Output: animation code | `apps/client/src/lib/motion/tokens.ts` (typed constants for springs and thresholds) |
-| Output: hub | `crates/theme` (the Nord colour table, and the gateway's terminal colour scheme for the Guacamole tunnel; the SSH terminal's theme comes from `tokens.css`, RA-010) |
 | Output: documentation | A generated token page in the design documentation |
 
 - **TOK-001.** The token files are the single source of truth. Do not edit the generated files.
@@ -1889,7 +1888,9 @@ anima/
 │   └── tokens/                Design token source (TOK-001)
 ├── quality/
 │   ├── baseline.json          Shrink-only baseline (CQ-011)
-│   └── generated.txt          Generated files that are not measured (CQ-012)
+│   ├── generated.txt          Generated files that are not measured (CQ-012)
+│   └── src/bench/             The measuring harness: `main.ts` has one sub-command for each metric (counter,
+│                              fleet, timed runs); it is counted apart from the code that it measures
 ├── crates/
 │   ├── hub/                   The hub binary (anima-hub)
 │   │   ├── src/

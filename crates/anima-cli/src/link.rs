@@ -16,6 +16,8 @@ use crate::invocation::Invocation;
 
 #[derive(Debug, clap::Subcommand)]
 pub enum LinkCommand {
+    /// Request an exit for a specific enrolled caller.
+    Exit(invite::ExitArgs),
     /// Set up private SSH access on this computer (asks for native administrator approval).
     EnableSsh(ssh::EnableArgs),
     /// Show the devices the link permits: name, fingerprint, path, expiry and open streams.
@@ -41,6 +43,7 @@ impl LinkCommand {
     /// [`Failure`] for a refusal, a hub with no link or a missing token.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Exit(args) => args.run(invocation).await,
             Self::EnableSsh(args) => args.run(invocation).await,
             Self::Devices(args) => args.run(invocation).await,
             Self::Android(args) => args.run(invocation).await,

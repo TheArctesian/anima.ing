@@ -27,10 +27,12 @@ pub fn run() {
     // Release desktop builds only: `tauri dev` never checks for or loads an update (UPD-001).
     #[cfg(not(debug_assertions))]
     let app = with_updater(app).plugin(tauri_plugin_process::init());
-    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     let app = app.on_window_event(|window, event| {
+        let keep = window.state::<link::exit::Exit>().active();
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        let keep = keep || link::rdp::running();
         if window.label() == "main"
-            && link::rdp::running()
+            && keep
             && let tauri::WindowEvent::CloseRequested { api, .. } = event
         {
             api.prevent_close();
@@ -106,6 +108,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         this_machine::this_machine_read,
         daemon::daemon_bundled,
         daemon::daemon_install,
+        daemon::location::daemon_location,
         daemon::daemon_precedence,
         daemon::daemon_remove,
         daemon::manage_applications::daemon_applications_state,
@@ -125,6 +128,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         link::link_join,
         link::link_status,
         link::link_leave,
+        link::exit::exit_cloud,
+        link::exit::link_exit,
         link::open_ports::link_ports,
         link::access::link_access,
         hub_listener::hub_listener_check,
@@ -168,6 +173,7 @@ fn with_state(app: tauri::Builder<tauri::Wry>) -> tauri::Builder<tauri::Wry> {
         .manage(daemon::Notices::default())
         .manage(local_hub::Changing::default())
         .manage(local_hub::Replacements::default())
+        .manage(link::exit::Exit::default())
         .manage(link::Changing::default())
         .manage(Arc::new(link::DeviceLink::default()))
         .setup(|app| {

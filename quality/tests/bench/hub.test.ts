@@ -1,0 +1,75 @@
+import { describe, expect, test } from "bun:test";
+import { documentOf } from "../../src/bench/hub/documents/frozen.ts";
+import { fits, pushBody, startCursor } from "../../src/bench/hub/ingest.ts";
+import { parseMemory } from "../../src/bench/hub/memory.ts";
+import { OPERATIONS } from "../../src/bench/hub/operations.ts";
+import { classify } from "../../src/bench/hub/socket.ts";
+import { parseRow, perRequest } from "../../src/bench/hub/statements.ts";
+
+describe("perRequest", () => {
+  const rows = [
+    { calls: 100, rows: 100, query: "SELECT token" },
+    { calls: 50, rows: 5000, query: "SELECT devices" },
+    { calls: 7, rows: 7, query: "SELECT background tick" },
+    { calls: 50, rows: 50, query: "SELECT * FROM pg_stat_statements" },
+  ];
+  test("keeps the statements whose calls are a multiple of the requests", () => {
+    const per = perRequest(rows, 50);
+    expect(per.statements).toBe(3);
+    expect(per.rows).toBe(102);
+    expect(per.shapes).toBe(2);
+    expect(per.top[0]).toBe("2x SELECT token");
+  });
+  test("an empty window has no statements", () => {
+    expect(perRequest([], 50)).toEqual({ statements: 0, rows: 0, shapes: 0, top: [] });
+  });
+  test("reads a line of psql with the unit separator", () => {
+    expect(parseRow("3\u001f12\u001fSELECT a | b")).toEqual({ calls: 3, rows: 12, query: "SELECT a | b" });
+  });
+});
+describe("the frozen documents", () => {
+  test("each operation supplies each required variable of its document", () => {
+    for (const operation of OPERATIONS) {
+      const required = [...documentOf(operation.document).matchAll(/\$(\w+): [\w[\]]+!(?! =)/g)].map((match) => match[1]);
+      const given = Object.keys(operation.variables({ deviceId: "d" }) ?? {});
+      expect(given, operation.id).toEqual(expect.arrayContaining(required as string[]));
+    }
+  });
+  test("a document with fragments carries them", () => {
+    expect(documentOf("Devices")).toContain("fragment ");
+  });
+});
+describe("push body", () => {
+  test("points are ten seconds apart on multiples of ten and the cursor moves past them", () => {
+    const cursor = startCursor(1_700_000_005_000);
+    const body = JSON.parse(pushBody("dev", cursor, 3)) as { points: { at: string }[] };
+    expect(body.points.map((point) => point.at)).toEqual(["2023-11-14T21:15:00Z", "2023-11-14T21:15:10Z", "2023-11-14T21:15:20Z"]);
+    expect(JSON.parse(pushBody("dev", cursor, 1)).points[0].at).toBe("2023-11-14T21:15:30Z");
+  });
+});
+describe("push window", () => {
+  test("a device has about 360 slots: three batches of 100 fit, a fourth does not", () => {
+    const now = 1_700_000_005_000;
+    const cursor = startCursor(now);
+    for (let i = 0; i < 3; i++) {
+      expect(fits(cursor, 100, now)).toBe(true);
+      pushBody("d", cursor, 100);
+    }
+    expect(fits(cursor, 100, now)).toBe(false);
+    expect(fits(cursor, 1, now)).toBe(true);
+  });
+});
+describe("memory and socket parsing", () => {
+  test("reads VmRSS and VmHWM", () => {
+    expect(parseMemory("Name:\tx\nVmHWM:\t  2048 kB\nVmRSS:\t  1024 kB\n")).toEqual({ vmRssKiB: 1024, vmHwmKiB: 2048 });
+    expect(() => parseMemory("Name:\tx\n")).toThrow();
+  });
+  test("tells an event of the device from other messages and faults", () => {
+    const next = (deviceId: string): string => JSON.stringify({ type: "next", payload: { data: { metricsAdded: { deviceId } } } });
+    expect(classify(next("a"), "a")).toBe("event");
+    expect(classify(next("b"), "a")).toBe("other");
+    expect(classify('{"type":"connection_ack"}', "a")).toBe("ack");
+    expect(classify('{"type":"ping"}', "a")).toBe("other");
+    expect(classify('{"type":"error","payload":[]}', "a")).toEqual({ fault: '{"type":"error","payload":[]}' });
+  });
+});

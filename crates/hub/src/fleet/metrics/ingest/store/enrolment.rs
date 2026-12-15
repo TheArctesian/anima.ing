@@ -32,6 +32,10 @@ pub(in crate::fleet::metrics::ingest) async fn replace_token(
     .bind(expires_at)
     .execute(&mut *conn)
     .await?;
+    sqlx::query("DELETE FROM devices.map_fixes WHERE device_id=$1")
+        .bind(device)
+        .execute(&mut *conn)
+        .await?;
     crate::fleet::agent_threads::remote::clear_offers(conn, device).await?;
     crate::work::jobs::invalidate_application_configuration(conn, device).await?;
     Ok(needed.unwrap_or(false))

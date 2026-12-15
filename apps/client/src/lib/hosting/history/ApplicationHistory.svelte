@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { watchSessionReset } from '$lib/access/session';
   import type { HistoryCalls, WorkEntry } from './api';
   import { shortTime, workLine } from './words';
 
@@ -12,9 +14,24 @@
   let items = $state.raw<readonly WorkEntry[]>([]);
   let problem = $state('');
 
+  let generation = 0;
+
+  function reset(): void {
+    generation += 1;
+    items = [];
+    problem = 'The session changed.';
+    status = 'failed';
+  }
+
+  onMount(() => watchSessionReset(reset));
+
   async function load(): Promise<void> {
+    generation += 1;
+    const request = generation;
+    items = [];
     status = 'loading';
     const result = await calls.work(applicationId);
+    if (request !== generation) return;
     if (result.ok) {
       items = result.value;
       status = 'ready';
@@ -26,6 +43,7 @@
 
   $effect(() => {
     void load();
+    return () => { generation += 1; };
   });
 
   const lines = $derived(items.map((item) => workLine(item, shortTime)));

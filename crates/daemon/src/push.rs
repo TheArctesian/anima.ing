@@ -8,6 +8,8 @@ pub mod accounts;
 mod batch;
 mod device_key;
 mod inventory;
+#[path = "push/location/receiver.rs"]
+pub(crate) mod location;
 pub mod pacing;
 pub mod renewal;
 mod renewing;
@@ -117,6 +119,7 @@ pub struct Pusher {
     /// The daemon's folder, where [`MARK`](crate::keychain_wait::MARK) tells the app that a
     /// call of the Keychain waits.
     marks: Option<Home>,
+    location: Option<location::Receiver>,
     /// Whether this pusher put the mark.
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
@@ -150,6 +153,7 @@ impl Pusher {
             screen_sharing: None,
             unstored: None,
             marks: None,
+            location: None,
             marked: false,
             device_keys: None,
         }
@@ -162,17 +166,6 @@ impl Pusher {
             device: self.device,
             origin: self.credential.hub.clone(),
             tokens: self.store.clone(),
-        }
-    }
-
-    /// The same pusher, which puts [`MARK`](crate::keychain_wait::MARK) in `home` while the
-    /// save of a renewed token or a call of the key store waits for the person in the
-    /// Keychain (R-322).
-    #[must_use]
-    pub fn with_marks(self, home: Home) -> Self {
-        Self {
-            marks: Some(home),
-            ..self
         }
     }
 
@@ -259,7 +252,7 @@ impl Pusher {
             };
             let mut batch = self.batch(count);
             let deferred_inventory = inventory::defer(&mut batch);
-            self.include_containers(&mut batch, now);
+            self.include_samples(&mut batch, now);
             self.inventory_deferred = deferred_inventory;
             let answer = if inventory::fits(&batch) {
                 self.hub.push(&self.credential.token, &batch).await

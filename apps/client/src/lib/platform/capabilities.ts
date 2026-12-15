@@ -14,6 +14,8 @@ export interface Capabilities {
   readonly processLog: boolean;
   /** The shell can read the computer the app runs on, for Add device (R-058, R-060). */
   readonly thisMachine: boolean;
+  /** The desktop can send a position to its enrolled daemon (D18-ATLAS-REPORTS). */
+  readonly daemonLocation: boolean;
   /** The shell can open System Settings at Sharing, for Remote Login and Screen Sharing (R-059, R-079). */
   readonly systemSettings: boolean;
   /** The shell runs the build steps and keeps the builder token (BLD-020, BLD-026). */

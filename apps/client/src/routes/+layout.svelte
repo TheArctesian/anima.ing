@@ -16,9 +16,10 @@
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
+  import { watchExit } from '$lib/vpn/exits/reconnect';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
-  import { watchMobileMetrics } from '$lib/metrics/mobile/report';
+  import { watchReports } from '$lib/devices/atlas/location/reporter.svelte';
   import { shiftShell } from '$lib/nav/banner-shift';
   import { DATA_AGE_REFRESH_MS } from '$lib/nav/nav';
   import { BarFolding } from '$lib/nav/collapse/bar-fold.svelte';
@@ -29,7 +30,7 @@
   import { createClock } from '$lib/nav/clock.svelte';
   import Nav from '$lib/nav/Nav.svelte';
   import { followVisualTop } from '$lib/nav/phone/visual-top';
-  import { isAndroid, isMobile } from '$lib/platform/mobile';
+  import { isAndroid } from '$lib/platform/mobile';
   import { capabilities } from '$lib/platform/platform';
   import { sessionsApi } from '$lib/sessions/api';
   import { restoredScroll, type CoveredScroll } from '$lib/sessions/covered';
@@ -93,10 +94,10 @@
   // them (API-003, R-111).
   const start = startAt(page.url);
   const shell = start.kind === 'shell' ? startShell(start.address) : null;
-  const reportsMetrics = capabilities().deviceLink && isMobile(navigator);
   const signedOut = $derived(showsSignedOutPage(page.url));
   $effect(() => {
-    if (shell !== null && reportsMetrics && !signedOut) return watchMobileMetrics(shell.hub);
+    if (shell === null || signedOut) return;
+    return untrack(() => watchReports(shell.hub));
   });
 
   function startHub(address: HubAddress) {
@@ -112,6 +113,7 @@
       ...(recent === undefined ? {} : { recent }),
     });
     provideHub(hub);
+    $effect(() => signedOut ? undefined : watchExit(hub));
     // On each hub the app installs the daemon of this computer with no question (R-382, HMD-053).
     if (capabilities().thisMachine) void installDaemonOnThisComputer(hub, showDaemonHere);
     // The daemon has no token while it waits in the Keychain, so the app tells each hub (R-322).

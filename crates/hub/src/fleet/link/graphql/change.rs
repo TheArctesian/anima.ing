@@ -195,3 +195,11 @@ pub(super) fn android_changed(device: &ListedDevice, action: &str) -> TrailEntry
         json!({"device": name, "fingerprint": fingerprint, "action": action}),
     )
 }
+
+pub(super) fn exit_requested(caller: &str, target: &str) -> TrailEntry {
+    entry(
+        AuditAction::Create,
+        format!("Requested an internet exit through {target} for {caller}."),
+        json!({"internetExit": {"device": target, "caller": caller}}),
+    )
+}

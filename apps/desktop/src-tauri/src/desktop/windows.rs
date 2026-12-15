@@ -13,7 +13,17 @@ pub fn run() {
     user_folders::remember_channel(&context.config().identifier);
     let app = tauri::Builder::default()
         .plugin(process_log::plugin())
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .on_window_event(|window, event| {
+            if window.label() == "main"
+                && window.state::<link::exit::Exit>().active()
+                && let tauri::WindowEvent::CloseRequested { api, .. } = event
+            {
+                api.prevent_close();
+                let _ = window.hide();
+            }
+        });
     #[cfg(not(debug_assertions))]
     let app = with_updater(app).plugin(tauri_plugin_process::init());
     app.manage(builder::Running::default())
@@ -24,6 +34,7 @@ pub fn run() {
         .manage(daemon::Installing::default())
         .manage(local_hub::Changing::default())
         .manage(local_hub::Replacements::default())
+        .manage(link::exit::Exit::default())
         .manage(link::Changing::default())
         .manage(Arc::new(link::DeviceLink::default()))
         .setup(|app| {
@@ -83,6 +94,7 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         stay_awake::stay_awake_lid_remove,
         daemon::daemon_bundled,
         daemon::daemon_install,
+        daemon::location::daemon_location,
         daemon::daemon_precedence,
         daemon::daemon_remove,
         command_line::command_line_read,
@@ -114,6 +126,8 @@ fn commands() -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
         local_hub::account::local_hub_totp_new,
         local_hub::account::local_hub_account_create,
         local_hub::account::local_hub_key_save,
+        link::exit::link_exit,
+        link::exit::exit_cloud,
         link::link_join,
         link::link_status,
         link::link_leave,
