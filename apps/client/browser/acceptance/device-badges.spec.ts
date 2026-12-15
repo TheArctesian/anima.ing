@@ -14,7 +14,7 @@ test('DEV-007: the wide device list gives the name and address separate lines', 
   const name = identity.getByRole('link', { name: 'mac-mini', exact: true });
   const address = identity.getByText('10.40.0.13', { exact: true });
   await expect(address).toBeVisible();
-  await expect(table.getByRole('columnheader', { name: 'Checks' })).toBeVisible();
+  await expect(table.getByRole('columnheader', { name: 'Last 50 checks' })).toBeVisible();
 
   const [rowBox, nameBox, addressBox] = await Promise.all([row.boundingBox(), name.boundingBox(), address.boundingBox()]);
   if (rowBox === null || nameBox === null || addressBox === null) throw new Error('The device row is missing its name or address');
@@ -22,7 +22,7 @@ test('DEV-007: the wide device list gives the name and address separate lines', 
   expect(nameBox.y + nameBox.height).toBeLessThanOrEqual(addressBox.y);
   expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(1280);
 
-  const memory = table.getByRole('row', { name: /gpu-box/ }).getByText('Memory', { exact: true });
+  const memory = table.getByRole('columnheader', { name: 'Usage: CPU, memory, disk' }).getByText('Memory', { exact: true });
   await expect(memory).toBeVisible();
   expect(await memory.evaluate((label) => label.scrollWidth)).toBeLessThanOrEqual(await memory.evaluate((label) => label.clientWidth));
   await expect(table.getByRole('row', { name: /gpu-box/ }).getByRole('meter', { name: 'Memory' })).toBeVisible();
@@ -35,7 +35,7 @@ test('DEV-007, RA-020: status and warning sit side by side inside the Status col
   await page.getByRole('button', { name: 'List', exact: true }).click();
   const row = page.getByRole('row', { name: /mac-mini/ });
   const status = row.getByRole('cell').filter({ hasText: 'Warning' });
-  const warning = status.getByRole('button', { name: /VNC is not encrypted/ });
+  const warning = status.getByTitle('VNC is not encrypted. Use it only over the VPN.');
   const name = row.getByRole('rowheader');
   await expect(status.getByText('Up', { exact: true })).toBeVisible();
   await expect.poll(() => hub.recording.where({ channel: 'graphql-socket', operation: 'DeviceStatusChanged' }).length).toBe(1);
