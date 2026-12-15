@@ -23,7 +23,8 @@ fn chat_stream_forwards_complete_lines_and_does_not_leak_runtime_copy_or_hidden_
         lines.finish().unwrap(),
         Usage {
             input: Some(4),
-            output: Some(2)
+            output: Some(2),
+            timing: None
         }
     );
 }
@@ -37,4 +38,20 @@ fn runtime_stream_rejects_oversized_lines_and_truncated_final_frames() {
     ));
     lines.next(&mut Bytes::from_static(b"data: {")).unwrap();
     assert!(matches!(lines.finish(), Err(RuntimeReplyError::Truncated)));
+}
+
+#[test]
+fn decode_clock_accepts_matching_final_counts_and_ignores_unrelated_timings() {
+    let mut usage = Usage::default();
+    usage.update(&json!({"timings":{"predicted_n":32,"predicted_ms":512.9}}));
+    assert_eq!(usage.decode_ms(), None);
+    usage.update(&json!({"usage":{"completion_tokens":32}}));
+    assert_eq!(usage.decode_ms(), Some(513));
+    usage.update(&json!({"usage":{"completion_tokens":128}}));
+    assert_eq!(usage.decode_ms(), None);
+    for ms in [-3.0, 0.0, 1.0e20] {
+        let mut bad = Usage::default();
+        bad.update(&json!({"usage":{"completion_tokens":16},"timings":{"predicted_n":16,"predicted_ms":ms}}));
+        assert_eq!(bad.decode_ms(), None);
+    }
 }

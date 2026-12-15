@@ -54,6 +54,14 @@ pub async fn models(origin: Origin) -> Result<Value, ChatError> {
     Ok(json!({ "data": hub::models(&open(origin).await?).await? }))
 }
 
+// Cold CUDA kernel preparation can take several minutes. The desktop owns
+// a cancellation handle throughout this wait, including before the first byte.
+pub(super) fn local_headers() -> hyper::HeaderMap {
+    let mut headers = hyper::HeaderMap::new();
+    headers.insert("anima-wait", hyper::header::HeaderValue::from_static("900"));
+    headers
+}
+
 /// Streams text from one local model. Returning false from `emit` cancels the request.
 ///
 /// # Errors
@@ -88,7 +96,7 @@ pub async fn send(
             usage: usage::Sink::Native(Arc::clone(&hub)),
         },
         Endpoint::Chat,
-        &hyper::HeaderMap::new(),
+        &local_headers(),
         body,
     )
     .await?;

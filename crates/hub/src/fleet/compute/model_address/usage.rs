@@ -27,6 +27,7 @@ pub struct ModelUseInput {
     waited_ms: i64,
     input_tokens: Option<i64>,
     output_tokens: Option<i64>,
+    decode_ms: Option<i64>,
     outcome: String,
 }
 
@@ -73,6 +74,27 @@ impl ModelUseInput {
                 Ok(Uuid::from(id))
             })
             .transpose()
+    }
+
+    fn elapsed(&self, now: DateTime<Utc>) -> Option<i64> {
+        // Delayed batches no longer have a reliable live placement. A JSON
+        // response records its first byte at completion, so only native
+        // timings can qualify it. A stream can also use its post-first-byte time.
+        let age = (now - self.started_at).num_milliseconds();
+        let lag = age.saturating_sub(self.duration_ms);
+        if self.outcome != "done"
+            || !(16..=131_072).contains(&self.output_tokens?)
+            || !(-30_000..=60_000).contains(&lag)
+        {
+            return None;
+        }
+        let elapsed = match self.decode_ms {
+            Some(ms) => ms,
+            None => self.duration_ms.checked_sub(self.first_byte_ms?)?,
+        };
+        (100..=self.duration_ms.checked_sub(self.waited_ms)?)
+            .contains(&elapsed)
+            .then_some(elapsed)
     }
 
     fn check(&self) -> Result<(), Error> {
@@ -126,7 +148,7 @@ pub(super) async fn append(
     conn: &mut PgConnection,
     device: DeviceId,
     (records, dropped): (Vec<ModelUseInput>, i32),
-    now: DateTime<Utc>,
+    (now, feed): (DateTime<Utc>, &crate::fleet::metrics::Feed),
 ) -> Result<(), Error> {
     if records.is_empty() || records.len() > MAX_RECORDS {
         return Err(Error::Batch);
@@ -142,7 +164,13 @@ pub(super) async fn append(
             return Err(Error::Batch);
         }
         let node = record.node(device)?;
-        insert(conn, (Uuid::from(device), id, node), record).await?;
+        let local = record
+            .resolved
+            .as_ref()
+            .and_then(|r| r.copy.parse().ok())
+            .is_some_and(|copy| feed.pools.placement(device, copy, now).is_none());
+        let timing = local.then(|| record.elapsed(now)).flatten();
+        insert(conn, (Uuid::from(device), id, node), record, timing).await?;
     }
     if dropped > 0 {
         let mut batch = Sha256::new();
@@ -167,6 +195,7 @@ async fn insert(
     conn: &mut PgConnection,
     (device, id, node): (Uuid, Uuid, Option<Uuid>),
     record: ModelUseInput,
+    timing: Option<i64>,
 ) -> Result<(), Error> {
     // An accepted ID remains an acknowledgement after library or copy changes. Never replace its data.
     let existing: bool = sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM compute.model_address_uses WHERE id = $1 AND computer_id = $2)")
@@ -185,17 +214,17 @@ async fn insert(
     sqlx::query(
         "INSERT INTO compute.model_address_uses (
             id, computer_id, started_at, duration_ms, first_byte_ms, endpoint, model,
-            resolved_model, tag, copy_id, node_id, choice, waited_ms, input_tokens, output_tokens, outcome
+            resolved_model, tag, copy_id, node_id, choice, waited_ms, input_tokens, output_tokens, outcome, local_decode_ms
          ) VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN EXISTS (
              SELECT 1 FROM compute.models WHERE name = $7
              UNION ALL SELECT 1 FROM compute.aliases WHERE alias = $7
-         ) THEN $7 ELSE 'unknown' END, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+         ) THEN $7 ELSE 'unknown' END, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
          ON CONFLICT (id) DO NOTHING",
     )
     .bind(id).bind(device).bind(record.started_at).bind(record.duration_ms)
     .bind(record.first_byte_ms).bind(record.endpoint).bind(record.model)
     .bind(model).bind(tag).bind(copy).bind(node).bind(record.choice).bind(record.waited_ms)
-    .bind(record.input_tokens).bind(record.output_tokens).bind(record.outcome)
+    .bind(record.input_tokens).bind(record.output_tokens).bind(record.outcome).bind(copy.and(timing))
     .execute(conn).await?;
     Ok(())
 }

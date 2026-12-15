@@ -31,6 +31,7 @@ pub(super) struct Snapshot<'a> {
     hardware: HashMap<DeviceId, (Hardware, DateTime<Utc>)>,
     shares: HashMap<DeviceId, u8>,
     overheads: OverheadTable,
+    history: speed::History,
 }
 
 impl<'a> Snapshot<'a> {
@@ -55,6 +56,9 @@ impl<'a> Snapshot<'a> {
             hardware,
             shares,
             overheads: OverheadTable::default(),
+            history: speed::History::read(db, &ids, now)
+                .await
+                .map_err(internal)?,
         })
     }
 
@@ -70,7 +74,7 @@ impl<'a> Snapshot<'a> {
             memory_share: *self.shares.get(&device)?,
             overheads: &self.overheads,
         };
-        speed::project(size, name, machine, None)
+        speed::project((size, name), self.history.on(device), machine, None)
     }
 
     pub(super) fn placement(&self, c: &super::Copy) -> Option<ModelPool> {
