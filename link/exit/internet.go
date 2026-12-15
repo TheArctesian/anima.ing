@@ -91,6 +91,10 @@ func dial(ctx context.Context, device *tunnel.Device, network, address string) (
 
 // Serve accepts requests only on a caller-owned loopback listener.
 func Serve(ctx context.Context, device *tunnel.Device, listener net.Listener) error {
+	return serve(ctx, device, listener, nil)
+}
+
+func serve(ctx context.Context, device *tunnel.Device, listener net.Listener, total *traffic) error {
 	addr, ok := listener.Addr().(*net.TCPAddr)
 	if !ok || !addr.IP.IsLoopback() {
 		return errDestination
@@ -100,7 +104,11 @@ func Serve(ctx context.Context, device *tunnel.Device, listener net.Listener) er
 	server := socks5.Server{Logf: func(string, ...any) {}, Dialer: func(request context.Context, network, address string) (net.Conn, error) {
 		limit, cancel := context.WithTimeout(request, 10*time.Second)
 		defer cancel()
-		return dial(limit, device, network, address)
+		conn, err := dial(limit, device, network, address)
+		if err != nil || total == nil {
+			return conn, err
+		}
+		return measured{conn, total}, nil
 	}}
 	err := server.Serve(listener)
 	if ctx.Err() != nil {

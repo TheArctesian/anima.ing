@@ -92,6 +92,8 @@ func stopWhenClosed(stream io.Reader, stop context.CancelFunc) {
 func runExit(ctx context.Context, args []string, streams stdio) error {
 	flags, path := stateFlags("exit")
 	stop := flags.Bool("stop-with-stdin", false, "end with the desktop app")
+	stats := flags.Bool("stats", false, "report tunnel traffic on stdout")
+	lookup := flags.Bool("public-ip", false, "include ipify exit address with stats")
 	listen := flags.String("listen", "127.0.0.1:1080", "loopback SOCKS address")
 	relay := flags.String("relay", "", "operator relay")
 	if flags.Parse(args) != nil || flags.NArg() != 1 {
@@ -112,7 +114,7 @@ func runExit(ctx context.Context, args []string, streams stdio) error {
 	case "offer":
 		return exit.Offer(ctx, value, *relay, streams.out)
 	case "connect":
-		return exit.Connect(ctx, exit.Client{State: *path, Listen: *listen, Code: value}, streams.out)
+		return exit.Connect(ctx, exit.Client{State: *path, Listen: *listen, Code: value, Stats: *stats, Lookup: *lookup}, streams.out)
 	default:
 		return errUsage
 	}

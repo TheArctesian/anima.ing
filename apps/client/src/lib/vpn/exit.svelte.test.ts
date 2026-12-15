@@ -5,7 +5,7 @@ import { installAnimations } from '$lib/forms/animations.fixture';
 import InternetExit from './InternetExit.svelte';
 
 const request = vi.hoisted(() => vi.fn());
-vi.mock('$lib/hub/context', () => ({ useHub: () => ({ request }) }));
+vi.mock('$lib/hub/context', () => ({ useHub: () => ({ request, address: { origin: 'https://mock.invalid' } }) }));
 const shell = vi.hoisted(() => ({ invoke: vi.fn(), isTauri: () => true }));
 vi.mock('@tauri-apps/api/core', () => shell);
 vi.mock('motion', async (original) => ({
@@ -33,7 +33,10 @@ it('offers only live peers and connects without displaying the credential', asyn
   vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Linux');
   shell.invoke.mockImplementation((command: string, args?: { action: string }) => {
     if (command === 'link_status') return Promise.resolve({ joined: true, state: 'up', publicKey: 'test-device' });
-    if (args?.action === 'connect') return Promise.resolve({ action: 'connect', value: 'Paris' });
+    if (args?.action === 'connect') return Promise.resolve({
+      action: 'connect', value: 'Paris',
+      traffic: { seconds: 65, download: 2048, upload: 512, address: '192.0.2.1' },
+    });
     return Promise.resolve({ action: 'stop', value: '' });
   });
   const app = mount(InternetExit, { target: document.body });
@@ -51,8 +54,13 @@ it('offers only live peers and connects without displaying the credential', asyn
     click('Quick Connect');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnect'));
     expect(request).toHaveBeenCalledWith(expect.anything(), { target: 'peer', caller: 'test-device' }, 45000);
-    expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'synthetic-code', node: 'Paris' });
+    expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'synthetic-code', options: expect.objectContaining({ node: 'Paris', killSwitch: true, publicIp: false }) });
     expect(document.body.textContent).not.toContain('synthetic-code');
+    expect(document.body.textContent).toContain('2.0 KiB received');
+    expect(document.body.textContent).toContain('00:01:05');
+    expect(document.body.textContent).not.toContain('192.0.2.1');
+    click('Settings');
+    expect(document.querySelector('fieldset:disabled')).toBeTruthy();
     click('Disconnect');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnected'));
   } finally {
@@ -113,7 +121,7 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     flushSync();
     click('Rent and connect');
     await vi.waitFor(() => expect(purchased).toBe(true));
-    await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', node: label }), { timeout: 6500 });
+    await vi.waitFor(() => expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'private', options: expect.objectContaining({ node: label }) }), { timeout: 6500 });
     expect(document.body.textContent).not.toMatch(/one-use|private|SSH/);
   } finally {
     await unmount(app);
@@ -136,7 +144,7 @@ it('uses a preferred node and requests the next exit before switching', async ()
     if (command === 'link_status') return { joined: true, state: 'up', publicKey: 'desktop' };
     if (command === 'exit_cloud') return [];
     if (args.action !== 'status') actions.push(String(args.action));
-    return args.action === 'connect' ? { action: 'connect', value: args.node } : { action: 'stop', value: '' };
+    return args.action === 'connect' ? { action: 'connect', value: args.options.node, options: args.options } : { action: 'stop', value: '' };
   });
   const app = mount(InternetExit, { target: document.body });
   try {
@@ -152,11 +160,11 @@ it('uses a preferred node and requests the next exit before switching', async ()
     await vi.waitFor(() => expect(actions).toEqual(['request London', 'connect']));
     click('Nodes');
     document.querySelector<HTMLButtonElement>('.exit-row:not(:disabled)')?.click();
-    await vi.waitFor(() => expect(actions.slice(2)).toEqual(['request Berlin', 'stop', 'connect']));
+    await vi.waitFor(() => expect(actions.slice(2)).toEqual(['request Berlin', 'connect']));
   } finally {
     await unmount(app);
-    localStorage.removeItem('anima.vpn.last.');
-    localStorage.removeItem('anima.vpn.last..profiles');
+    localStorage.removeItem('anima.vpn.last.https://mock.invalid');
+    localStorage.removeItem('anima.vpn.last.https://mock.invalid.profiles');
     vi.restoreAllMocks();
   }
 });

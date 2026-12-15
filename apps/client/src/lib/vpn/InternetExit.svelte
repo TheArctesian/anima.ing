@@ -5,6 +5,8 @@
   import { useHub } from '$lib/hub/context';
   import { linkApi, requestExit, type LinkDevice } from '$lib/link/api';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Traffic from './exits/Traffic.svelte';
+  import { interrupted, retry, settings } from './exits/reconnect';
   import ExitBrowser from './exits/ExitBrowser.svelte';
   import { preferred, displayNode } from './exits/locations';
 
@@ -26,11 +28,19 @@
   let working = $state('');
   const quick = $derived(preferred(nodes, profiles.quick || saved));
   const active = $derived(status.action === 'connect');
+  const paused = $derived(interrupted(status));
+  const held = $derived(active || paused);
+  const options = $derived(status.options ?? settings(profiles));
   let pending = $state('');
   let deadline = 0;
   let error = $state('');
   let busy = $state(false);
-  const title = $derived(busy ? (working ? 'Connecting' : 'Disconnecting') : active ? 'Connected' : pending ? 'Starting node' : 'Disconnected');
+  const title = $derived.by(() => {
+    if (busy) return working ? 'Connecting' : 'Disconnecting';
+    if (paused) return status.action === 'blocked' ? 'Traffic blocked' : 'Connection lost';
+    if (active) return 'Connected';
+    return pending ? 'Starting node' : 'Disconnected';
+  });
   let refreshing = false;
   let disposed = false;
 
@@ -57,7 +67,7 @@
 
   async function connect(key: string): Promise<void> {
     const node = nodes.find((item) => item.key === key);
-    if (busy || ordering || !node || (active && status.value === node.name)) return;
+    if (busy || ordering || !node || (active && status.options?.target === key)) return;
     working = node.name;
     busy = true;
     pending = '';
@@ -66,17 +76,34 @@
       const source = await caller();
       const secret = await requestExit(hub, key, source);
       if (disposed) return;
-      if (active) status = await changeExit('stop');
-      status = await changeExit('connect', secret, node.name);
+      status = await changeExit('connect', secret, {
+        session: '', ...options, node: node.name, target: key, caller: source, hub: hub.address.origin,
+      });
       saved = node.fingerprint;
       if (saved) {
         try { localStorage.setItem(storageKey, saved); } catch { /* Session only. */ }
       }
     } catch {
-      error = 'Could not connect. Check that both devices use the latest Link on this hub and approve system routing when prompted.';
+      error = 'Could not connect. Check the node, routing settings and system authorization.';
     } finally {
       working = '';
       busy = false;
+    }
+  }
+
+  async function resume(): Promise<void> {
+    if (!status.options || busy) return;
+    busy = true;
+    error = '';
+    working = status.value;
+    try {
+      await retry(hub, status.options, () => disposed);
+      status = await changeExit('status');
+    } catch {
+      error = 'The node could not reconnect. Check its Link connection.';
+    } finally {
+      busy = false;
+      working = '';
     }
   }
 
@@ -106,6 +133,20 @@
     }
   }
 
+  let loadingNodes = false;
+  let nextNodes = 0;
+  async function discover(): Promise<void> {
+    loadingNodes = true;
+    try {
+      await refreshNodes();
+    } catch {
+      nodes = [];
+      error = 'Could not load running nodes. Check this hub’s Link connection.';
+    } finally {
+      loadingNodes = false;
+    }
+  }
+
   async function refresh(): Promise<void> {
     if (busy || refreshing) return;
     refreshing = true;
@@ -115,10 +156,12 @@
       if (status.action === 'connect' && current.action === 'stop') error = 'Connection lost. Normal system routing has resumed.';
       status = current;
 
-      await refreshNodes();
+      if (!loadingNodes && Date.now() >= nextNodes) {
+        nextNodes = Date.now() + 5000;
+        void discover();
+      }
     } catch {
-      nodes = [];
-      error = 'Could not load running nodes. Check this hub’s Link connection.';
+      error = 'Could not confirm VPN status. Check your system routes.';
     } finally {
       refreshing = false;
     }
@@ -135,13 +178,13 @@
       }
     } catch { /* Session only. */ }
     void refresh();
-    const timer = setInterval(() => void refresh(), 5000);
+    const timer = setInterval(() => void refresh(), 1000);
     return () => { disposed = true; clearInterval(timer); };
   });
 </script>
 
 {#if available}
-  <ExitBrowser {profiles} {save} {nodes} status={title} active={status.value} {connect} bind:ordering locked={busy || ordering || !!pending}
+  <ExitBrowser {profiles} {save} {nodes} status={title} active={active ? status.options?.target ?? '' : ''} activeName={active ? status.value : ''} {held} {connect} bind:ordering locked={busy || ordering || !!pending}
     enroll={async (name) => {
       const source = await caller();
       const all = await api.devices();
@@ -151,7 +194,16 @@
     {#snippet header()}
       <strong class:active role="status">{title}</strong>
       <span>{displayNode(working || status.value || pending || quick?.name || 'Choose a location to rent a node')}</span>
-      {#if active}
+      {#if active && status.traffic}
+        {#key status.options?.session}
+          <Traffic sample={status.traffic} lookup={options.publicIp} />
+        {/key}
+      {/if}
+      {#if paused}
+        <small>{status.action === 'blocked' ? 'The kill switch is holding the VPN routes.' : 'The VPN routes are unavailable. Normal traffic may pass.'} {options.autoReconnect ? 'Retrying this node.' : ''}</small>
+        <FormButton fill aria-disabled={busy} onclick={() => void resume()}>Retry now</FormButton>
+      {/if}
+      {#if held}
         <FormButton fill {busy} pendingLabel={title} onclick={() => void disconnect()}>Disconnect</FormButton>
       {:else if pending}
         <span>Keep this view open to connect automatically.</span>
@@ -159,7 +211,8 @@
       {:else}
         <FormButton fill size="lg" tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!quick || ordering} onclick={() => quick && void connect(quick.key)}>Quick Connect</FormButton>
       {/if}
-      <small>System-wide · Normal routing resumes during switches or if the VPN drops.</small>
+      <small>System-wide · Kill switch {options.killSwitch ? 'on' : 'off'} · Auto-reconnect {options.autoReconnect ? 'on' : 'off'}
+        {#if options.bypass.length} · {options.bypass.length} bypass rules{/if}</small>
       {#if error}<span role="alert">{error}</span>{/if}
     {/snippet}
   </ExitBrowser>

@@ -5,18 +5,21 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import Protection from './Protection.svelte';
   import Profiles from './Profiles.svelte';
   import CloudExit from './CloudExit.svelte';
   import ExitGlobe from './ExitGlobe.svelte';
   import { displayNode, locationOf, nodeRegion, type Location } from './locations';
   import './browser.css';
 
-  let { nodes, profiles, save, status, connect, active, enroll, created, locked, header, ordering = $bindable(false) }: {
+  let { nodes, profiles, save, status, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
     nodes: readonly LinkDevice[];
     profiles: Record<string, string>;
     save: (profiles: Record<string, string>) => void;
     status: string;
     active: string;
+    activeName: string;
+    held: boolean;
     locked: boolean;
     ordering: boolean;
     connect: (key: string) => Promise<void>;
@@ -30,14 +33,15 @@
   let tab = $state<'Nodes' | 'Locations' | 'Profiles' | 'Orders'>('Nodes');
   let query = $state('');
   let another = $state(false);
+  let protection = $state(false);
   let hidden = $state(false);
   let failed = $state(false);
   let loading = $state(true);
   const match = (text: string): boolean => text.toLowerCase().includes(query.trim().toLowerCase());
   const cities = $derived(locations.filter((row) => match([row.city, row.nation, row.country, row.id].join(' '))));
   const region = (item: LinkDevice): string | undefined => nodeRegion(item.name) ?? profiles[item.fingerprint];
-  const current = $derived(nodes.find((item) => item.name === active));
-  const activeRegion = $derived(current ? region(current) : nodeRegion(active));
+  const current = $derived(nodes.find((item) => item.key === active));
+  const activeRegion = $derived(current ? region(current) : nodeRegion(activeName));
   const visible = $derived(nodes.filter((node) => match(node.name + ' ' + (locations.find((place) => place.id === region(node))?.city ?? ''))));
   const online = $derived(new Set(nodes.map((item) => region(item) ?? '')));
   const here = $derived(nodes.filter((node) => selected && region(node) === selected.id));
@@ -58,6 +62,7 @@
 
   function browse(next: typeof tab): void {
     if (ordering) return;
+    protection = false;
     another = false;
     tab = next;
     query = '';
@@ -72,10 +77,10 @@
 </script>
 
 {#snippet nodeRow(item: LinkDevice)}
-  <button class="exit-row" disabled={locked || active === item.name} onclick={() => void connect(item.key)}>
+  <button class="exit-row" disabled={locked || active === item.key} onclick={() => void connect(item.key)}>
     <Icon name="carbon:server-dns" />
     <span>{displayNode(item.name)}<small>{locations.find((place) => place.id === region(item))?.city ?? item.address}</small></span>
-    {#if active === item.name}<small>Connected</small>{:else}<span class="verb">{active ? 'Switch' : 'Connect'}</span>{/if}
+    {#if active === item.key}<small>Connected</small>{:else}<span class="verb">{active ? 'Switch' : 'Connect'}</span>{/if}
   </button>
 {/snippet}
 
@@ -83,15 +88,20 @@
   <div class="exit-list">
     <div class="exit-head">
       {@render header()}
-      <FormButton size="sm" tone="ghost" onclick={() => { hidden = !hidden; }} icon="carbon:earth">{hidden ? 'Show map' : 'Hide map'}</FormButton>
+      <div class="tools">
+        <FormButton size="sm" icon="carbon:settings" aria-pressed={protection} aria-disabled={ordering} onclick={() => { protection = !protection; }}>Settings</FormButton>
+        <FormButton size="sm" tone="ghost" onclick={() => { hidden = !hidden; }} icon="carbon:earth">{hidden ? 'Show map' : 'Hide map'}</FormButton>
+      </div>
     </div>
     <div class="exit-tabs">
       {#each ['Nodes', 'Locations', 'Profiles', 'Orders'] as name (name)}
-        <button aria-pressed={tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
+        <button aria-pressed={!protection && tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
       {/each}
     </div>
     <div class="exit-scroll">
-      {#if tab === 'Profiles'}
+      {#if protection}
+        <Protection {profiles} {save} locked={held || locked} />
+      {:else if tab === 'Profiles'}
         <Profiles {nodes} {locations} {profiles} {save} />
       {:else if tab === 'Orders' || selected}
         {#if selected}
@@ -101,13 +111,13 @@
           <b>Manage a Vultr order</b>
         {/if}
         {#if selected && here.length && !another}
-          {#if !active && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another node here</FormButton>{/if}
+          {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another node here</FormButton>{/if}
         {:else}
           {#key selected?.id}
-            <CloudExit {selected} bind:ordering canRent={!locked && !active} {enroll} {created} />
+            <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
           {/key}
         {/if}
-        {#if selected && active}<p>Disconnect to rent another node.</p>{/if}
+        {#if selected && held}<p>Disconnect to rent another node.</p>{/if}
       {:else}
         <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
         {#if tab === 'Nodes'}

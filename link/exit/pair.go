@@ -83,7 +83,10 @@ func OfferOn(ctx context.Context, value string, relay tunnel.Relay, out io.Write
 }
 
 // Client holds a local pairing request.
-type Client struct{ State, Listen, Code string }
+type Client struct {
+	State, Listen, Code string
+	Stats, Lookup       bool
+}
 
 // Connect starts the proxy after the exit acknowledges this device.
 func Connect(ctx context.Context, client Client, out io.Writer) error {
@@ -136,7 +139,12 @@ func Connect(ctx context.Context, client Client, out io.Writer) error {
 	if _, err = fmt.Fprintln(out, ln.Addr()); err != nil {
 		return err
 	}
-	return Serve(ctx, device, ln)
+	if !client.Stats {
+		return Serve(ctx, device, ln)
+	}
+	total := new(traffic)
+	go total.report(ctx, device, out, client.Lookup)
+	return serve(ctx, device, ln, total)
 }
 
 func keepExit(ctx context.Context, cancel context.CancelFunc, lease net.Conn) {

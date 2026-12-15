@@ -20,12 +20,50 @@ async fn routed() -> bool {
     })
 }
 
-pub(super) async fn start(proxy: &mut Child) -> Result<Child, LinkError> {
+// Re-serialize only parsed numbers and IP literals into the privileged heredoc.
+fn network(input: &str) -> Result<String, LinkError> {
+    let (host, mask) = input
+        .split_once('/')
+        .map_or((input, None), |(ip, bits)| (ip, Some(bits)));
+    let ip: std::net::IpAddr = host.parse().map_err(|_| LinkError::Failed)?;
+    let max = if ip.is_ipv4() { 32u8 } else { 128u8 };
+    let prefix = mask
+        .map(str::parse::<u8>)
+        .transpose()
+        .map_err(|_| LinkError::Failed)?
+        .unwrap_or(max);
+    if prefix == 0 || prefix > max {
+        return Err(LinkError::Failed);
+    }
+    Ok(format!("{ip}/{prefix}"))
+}
+
+pub(super) fn profile(port: u16, bypass: &[String]) -> Result<String, LinkError> {
+    if bypass.len() > 32 {
+        return Err(LinkError::Failed);
+    }
+    let mut config: serde_json::Value =
+        serde_json::from_str(PROFILE).map_err(|_| LinkError::Failed)?;
+    config["outbounds"][0]["server_port"] = port.into();
+    if !bypass.is_empty() {
+        let ranges = bypass
+            .iter()
+            .map(|text| network(text))
+            .collect::<Result<Vec<_>, _>>()?;
+        let rules = config["route"]["rules"]
+            .as_array_mut()
+            .ok_or(LinkError::Failed)?;
+        rules.push(serde_json::json!({"ip_cidr":ranges,"action":"route","outbound":"transport"}));
+    }
+    Ok(config.to_string())
+}
+
+pub(super) async fn start(proxy: &mut Child, profile: &str) -> Result<Child, LinkError> {
     let pid = proxy.id().ok_or(LinkError::Failed)?;
     if routed().await {
         return Err(LinkError::Busy);
     }
-    let script = format!("proxy={pid}\n{}", SCRIPT.replace("@PROFILE@", PROFILE));
+    let script = format!("proxy={pid}\n{}", SCRIPT.replace("@PROFILE@", profile));
     let mut command = if cfg!(target_os = "macos") {
         let mut mac = Command::new("/usr/bin/osascript");
         mac.args([
@@ -57,5 +95,29 @@ pub(super) async fn start(proxy: &mut Child) -> Result<Child, LinkError> {
         if routed().await {
             return Ok(child);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::profile;
+
+    #[test]
+    fn bypass_has_no_shell_input_and_keeps_dns_first() {
+        for invalid in [
+            "1.2.3.4\nPROFILE\nid",
+            "0.0.0.0/0",
+            "::/129",
+            "host.test",
+            "::/0",
+        ] {
+            assert!(profile(11001, &[invalid.to_owned()]).is_err());
+        }
+        let text = profile(11001, &["192.168.1.0/24".into(), "2001:db8::1".into()]).unwrap();
+        let json: serde_json::Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(json["outbounds"][0]["server_port"], 11001);
+        assert_eq!(json["route"]["rules"][1]["action"], "hijack-dns");
+        assert_eq!(json["route"]["rules"][2]["ip_cidr"][1], "2001:db8::1/128");
+        assert_eq!(json["route"]["final"], "exit");
     }
 }
