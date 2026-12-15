@@ -2,7 +2,7 @@
 
 Part of the [research folder](README.md). This document is a record. It adds no requirement (PLN-010). The method is in section 3 of the [proposal](../../proposals/faster-and-smaller.md); this document gives the commands and the data.
 
-Version: 1.0. Date: 2026-12-14.
+Version: 1.1. Date: 2026-12-15.
 
 ## 1. The harness
 
@@ -19,7 +19,7 @@ bun quality/src/bench/main.ts <metric> --tree <tree> --fleet fleet_1000 --runs 5
 
 Metrics: `s1-launch`, `s2-devices-open`, `s3-detail-open`, `s4-heavy-open`, `s4-survey`, `s5-frames`, `s8-screen` (client; add `--browser chromium|webkit`, `--changing N`, `--window-ms N`, `--tls on|off`), `s6-hub-start`, `s7-operations`, `g1-ingest`, `g2-write`, `g3-hub-memory`, `s8-ingest-to-socket`, `c-axum-row` (hub and controls), `s9-cli`, `s10-mcp`, `s11-session`, `s12-daemon-rest` (cli, session and daemon), and `sizes` for G4. Each run writes one record with the metric, the commit, the samples, the counts and the load into the run folder. The client metrics measure the browser build with Playwright; the real Tauri window is a human check ([HT-434](../../need-human-testing.md)).
 
-The baseline batch is one script (`baseline.sh <label>`): `fleet-advance`, then each metric five times, each area under one timed lock, pinned to the fast cores. Two batches run, so that the first can be checked against the second.
+The baseline batch is one script (`baseline.sh <label>`): `fleet-advance`, then each metric five times, each area under one timed lock, pinned to the fast cores. Two batches run, so that the first can be checked against the second. Section 8 gives the rule and the result.
 
 ## 2. The machine and the locks
 
@@ -80,3 +80,15 @@ A floor is written only after five questions: can the work be removed, done earl
 ## 7. The raw history of the run
 
 The run folder `~/anima-perf-run/` holds the working state, the records of each timed run (one file for each run), the reports and the notes. It is not the record. This folder in the repository is the record. A number that is not here, or not in a file that this folder names, is not a result.
+
+## 8. The baseline batches and the rule
+
+The baseline ran on 2026-12-15 on `fleet_1000` at commit `3796d7149`, in release builds, under the timed lock, pinned to CPUs 0-3 and 12-15. Each area (cli, hub, client) holds the timed lock once. The cli and the hub ran in two batches (A and B); hub B ran three runs of each metric and not five, because the window was short. The client ran once. The numbers are in section 5 of [speed-scorecard.md](speed-scorecard.md).
+
+- A number is a baseline if two batches agree: the two medians of the run medians differ by no more than the larger spread times the larger median. The spread is the largest run median minus the smallest, over the median. This rule is a tool of the run; the charter gives only the demand that two batches agree.
+- A metric that ran in one batch is not a baseline, and a metric whose batches differ is not a baseline. The scorecard says so in its column "State".
+- The load of each batch is written next to each number. A count (statements, rows, bytes, wakeups, instructions) is preferred to a time.
+- No word "verified" is used for what only a person or a Mac can confirm. The Tauri window is not measured (`HT-434`), and no macOS number exists.
+- The minute and hour uptime rows of the fleet disagree in 124,904 of 207,000 hours. This is a defect of the fleet script (`record_beat` writes the three rows in one transaction). The numbers that read uptime are numbers of this fleet as made. The defect is not repaired in the baseline template. A bet that depends on uptime must measure its parent and its change on a repaired copy and say so.
+- Not made: the fleet of double size and the skewed fleet. A gain that depends on the size of the data stays unmeasured against them.
+- The raw samples cover about 32 hours. The 30 days of raw samples (3.4 billion rows, 346 GB) were cut by `TRUNCATE` after the build (the template is 84 GB), because the build took 3 hours. Reads of raw samples older than 32 hours return nothing.

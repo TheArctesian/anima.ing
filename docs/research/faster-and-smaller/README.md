@@ -2,7 +2,7 @@
 
 Part of the proposal [faster-and-smaller.md](../../proposals/faster-and-smaller.md). This folder is a record. A report here must not add a requirement (PLN-010); the requirements are FAS-001 to FAS-018 of the proposal.
 
-Version: 1.1. Date: 2026-12-14. The harness (task W1) measured a first set of numbers. They are first readings, not the baseline: the baseline batch has not run under the timed lock. Each scorecard says which of its numbers are which.
+Version: 1.2. Date: 2026-12-15. The harness (task W1) measured a first set of numbers, and on 2026-12-15 the baseline batches ran under the timed lock on `fleet_1000`. The speed scorecard marks each number "baseline" or "not a baseline"; the earlier first readings stay in its section 6.
 
 ## Documents
 
@@ -16,7 +16,7 @@ Version: 1.1. Date: 2026-12-14. The harness (task W1) measured a first set of nu
 
 ## What will be added
 
-- The baseline of the speed scorecard, then the ratio of each bet.
+- The ratio of each bet against the baseline of the speed scorecard, and a second batch of the client numbers.
 - The result of each bet, with what was learned from a spike that failed.
 - The output of the counter and the shape measurements at the end.
 - The final report.
