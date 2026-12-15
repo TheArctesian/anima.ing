@@ -11,6 +11,7 @@
   import ExitBrowser from './exits/ExitBrowser.svelte';
   import { preferred, displayNode } from './exits/locations';
 
+  let { onback }: { onback?: () => void } = $props();
   const hub = useHub();
   const api = linkApi(hub);
   let available = $state(false);
@@ -201,7 +202,7 @@
 </script>
 
 {#if available}
-  <ExitBrowser {profiles} {save} {nodes} active={active ? status.options?.target ?? '' : ''} activeName={active ? status.value : ''} {held} {connect} bind:ordering locked={busy || ordering || !!pending}
+  <ExitBrowser {onback} {profiles} {save} {nodes} active={active ? status.options?.target ?? '' : ''} activeName={active ? status.value : ''} {held} {connect} bind:ordering locked={busy || ordering || !!pending}
     enroll={async (name) => {
       const source = await caller();
       const all = await api.devices();

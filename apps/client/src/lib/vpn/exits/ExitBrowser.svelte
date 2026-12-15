@@ -14,8 +14,10 @@
   import ExitGlobe from './ExitGlobe.svelte';
   import { displayNode, locationOf, nodeRegion, nodeType, type Location } from './locations';
   import './browser.css';
+  import './window.css';
 
-  let { nodes, profiles, save, traffic, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
+  let { onback, nodes, profiles, save, traffic, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
+    onback?: () => void;
     nodes: readonly LinkDevice[];
     profiles: Record<string, string>;
     save: (profiles: Record<string, string>) => void;
@@ -49,6 +51,7 @@
   let another = $state(false);
   let protection = $state(false);
   let width = $state(0);
+  let navigation = $state(false);
   let hidden = $state(false);
   let mapOnly = $state(false);
   const narrow = $derived(width < 680);
@@ -114,8 +117,13 @@
   </button>
 {/snippet}
 
-<div class="vpn-browser" bind:clientWidth={width}>
+<div class="vpn-browser" data-window-page data-hide-nav={!navigation || undefined} bind:clientWidth={width}>
   <div class="exit-head">
+    <div class="vpn-nav">
+      {#if onback}<FormButton tone="ghost" icon="carbon:arrow-left" label="Back to Extensions" onclick={onback} />{/if}
+      <FormButton tone="ghost" icon="carbon:side-panel-close" label={navigation ? 'Hide navigation' : 'Show navigation'}
+        aria-pressed={navigation} onclick={() => { navigation = !navigation; }} />
+    </div>
     {@render header()}
     <div class="map-toggle">
       <FormButton tone="ghost" icon="carbon:earth" label={showMap ? 'Hide map' : 'Show map'} aria-pressed={showMap}

@@ -190,9 +190,15 @@ it('groups nodes by city and keeps node types in Profiles', async () => {
     if (command === 'exit_cloud') return [{ id: 'fra', city: 'Frankfurt', country: 'DE' }];
     return { action: 'stop', value: '' };
   });
-  const app = mount(InternetExit, { target: document.body });
+  const onback = vi.fn();
+  const app = mount(InternetExit, { target: document.body, props: { onback } });
   try {
     flushSync();
+    const panel = document.querySelector('[data-window-page]');
+    expect(panel?.hasAttribute('data-hide-nav')).toBe(true);
+    document.querySelector<HTMLButtonElement>('[aria-label="Show navigation"]')?.click();
+    flushSync();
+    expect(panel?.hasAttribute('data-hide-nav')).toBe(false);
     const toggle = document.querySelector<HTMLButtonElement>('[aria-label="Show map"]');
     if (!toggle) throw new Error('Missing compact map toggle');
     toggle.click();
@@ -215,6 +221,8 @@ it('groups nodes by city and keeps node types in Profiles', async () => {
     expect(document.body.textContent).toContain('3 nodes');
     click('Profiles');
     expect(document.querySelector<HTMLSelectElement>('[aria-label="Node type for Home"]')?.value).toBe('Cloud server');
+    document.querySelector<HTMLButtonElement>('[aria-label="Back to Extensions"]')?.click();
+    expect(onback).toHaveBeenCalledOnce();
   } finally {
     await unmount(app);
     localStorage.removeItem(key);
