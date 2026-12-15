@@ -3,7 +3,6 @@
 # Blank lines and lines that start with `#` are ignored.
 apps/client/src/styles/tokens.css
 apps/client/src/lib/motion/tokens.ts
-crates/theme/src/generated.rs
 crates/hub/src/engine/sources/registration/pages/installed-tokens.css
 crates/hub/src/engine/sources/registration/pages/doors.svg
 crates/hub/migrations/**
