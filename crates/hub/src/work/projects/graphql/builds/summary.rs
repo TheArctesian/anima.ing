@@ -94,7 +94,10 @@ impl Query {
             .ok_or(StatusCode::FORBIDDEN)?;
         extensions::require_on(&mut *tx, extensions::PROJECTS)
             .await
-            .map_err(|_| ABSENT)?;
+            .map_err(|error| match error {
+                extensions::Error::Database(_) => BUSY,
+                _ => ABSENT,
+            })?;
         let input = self
             .input
             .normalized()

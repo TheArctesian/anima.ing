@@ -24,9 +24,11 @@ struct Downloads {
 use axum::{extract::Request, response::IntoResponse as _, routing::post};
 use std::time::Duration;
 
+const PATH: &str = "/builds/v1/retained-summary";
+
 pub(super) fn router(deps: &schema::Dependencies, store: Store) -> Router {
     Router::new()
-        .route("/builds/v1/retained-summary", post(handle))
+        .route(PATH, post(handle))
         .with_state(Downloads {
             db: deps.pool.clone(),
             clock: deps.clock.clone(),
@@ -35,12 +37,19 @@ pub(super) fn router(deps: &schema::Dependencies, store: Store) -> Router {
 }
 
 async fn handle(State(downloads): State<Downloads>, request: Request) -> Response {
-    let mut response =
-        match tokio::time::timeout(Duration::from_secs(30), inspect(&downloads, request)).await {
-            Ok(Ok(response)) => response,
-            Ok(Err(status)) => status.into_response(),
-            Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
-        };
+    match tokio::time::timeout(Duration::from_secs(30), inspect(&downloads, request)).await {
+        Ok(Ok(response)) => response,
+        Ok(Err(status)) => status.into_response(),
+        Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
+    }
+}
+
+/// Include denials that occur before the handler, such as network checks.
+pub(super) async fn private(request: Request, next: axum::middleware::Next) -> Response {
+    if request.uri().path() != PATH {
+        return next.run(request).await;
+    }
+    let mut response = next.run(request).await;
     response.headers_mut().insert(
         header::CACHE_CONTROL,
         header::HeaderValue::from_static("private, no-store"),
@@ -87,17 +96,17 @@ async fn inspect(downloads: &Downloads, request: Request) -> Result<Response, St
         .store
         .observation(id, before.architecture)
         .await
-        .map_err(|e| match e {
-            Error::Busy => BUSY,
-            _ => ABSENT,
-        })?;
+        .map_err(|error| storage_status(&error))?;
     #[cfg(feature = "test-support")]
     if let Some(barrier) = barrier {
         let (resume, wait) = tokio::sync::oneshot::channel();
         barrier.send(resume).await.map_err(|_| BUSY)?;
         wait.await.map_err(|_| BUSY)?;
     }
-    let (lease, result) = held.finish().await.map_err(|_| ABSENT)?;
+    let (lease, result) = held
+        .finish()
+        .await
+        .map_err(|error| storage_status(&error))?;
     let after = query
         .observe(&downloads.db, (&identity, client), downloads.clock.as_ref())
         .await?;
@@ -107,4 +116,37 @@ async fn inspect(downloads: &Downloads, request: Request) -> Result<Response, St
     let response = Json(result).into_response();
     drop(lease);
     Ok(response)
+}
+
+fn storage_status(error: &Error) -> StatusCode {
+    use std::io::ErrorKind::{InvalidData, InvalidInput, NotFound, UnexpectedEof};
+    match error {
+        Error::Io(NotFound | InvalidData | InvalidInput | UnexpectedEof) => StatusCode::NOT_FOUND,
+        Error::Busy | Error::Capacity | Error::Io(_) => StatusCode::SERVICE_UNAVAILABLE,
+        _ => StatusCode::NOT_FOUND,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::ErrorKind;
+    #[test]
+    fn a2s_distinguishes_transient_storage_failures() {
+        for error in [
+            Error::Busy,
+            Error::Io(ErrorKind::Interrupted),
+            Error::Io(ErrorKind::TimedOut),
+        ] {
+            assert_eq!(storage_status(&error), StatusCode::SERVICE_UNAVAILABLE);
+        }
+        for error in [
+            Error::Image,
+            Error::Conflict,
+            Error::Io(ErrorKind::NotFound),
+            Error::Io(ErrorKind::UnexpectedEof),
+        ] {
+            assert_eq!(storage_status(&error), StatusCode::NOT_FOUND);
+        }
+    }
 }

@@ -101,7 +101,10 @@ pub fn all_routes_with_artifacts(
         }
         None => devices,
     };
-    all_routes_with_devices(dependencies, edge, devices)
+    let routes = all_routes_with_devices(dependencies, edge, devices);
+    #[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+    let routes = routes.layer(axum::middleware::from_fn(retained::private));
+    routes
 }
 
 /// M6-6: only the web UI served by this exact self-hosted loopback listener.

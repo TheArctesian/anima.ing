@@ -1,5 +1,6 @@
 //! Disposable A2s proof. A synthetic signed worker retains bytes without any actual build.
 mod cli;
+mod edge;
 mod interleave;
 mod manifests;
 
@@ -75,6 +76,32 @@ async fn retain(work: &Work, app: &Router, token: &str, job: &Value) -> Value {
         "archiveBytes":offer.bytes.to_string(),"selectedDigest":manifest})
 }
 
+async fn credentials(kit: &crate::projects::Kit) -> (String, String, String) {
+    let owner = kit.post("{me{id}}", json!({})).await["data"]["me"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let command = kit
+        .post(
+            "mutation {issueCommandLineToken(computer:\"Fixture\"){token}}",
+            json!({}),
+        )
+        .await;
+    let linked = command["data"]["issueCommandLineToken"]["token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let keys=kit.post("mutation($i:ApiKeyInput!){createApiKey(input:$i){secret}}",json!({
+            "i":{"name":"disposable","scope":"WRITE","madeFor":"AGENT",
+            "expiresAt":crate::hub::start()+chrono::TimeDelta::days(1),"permissions":["HOSTING_REQUEST"]}
+        })).await;
+    let agent = keys["data"]["createApiKey"]["secret"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    (owner, linked, agent)
+}
+
 impl Case {
     async fn new(pool: PgPool) -> Self {
         let work = Work::new(&pool).await;
@@ -100,28 +127,7 @@ impl Case {
         assert_eq!(recovered["state"], "done");
         input["job"] = recovered["id"].clone();
         input["attempt"] = recovered["attempt"].clone();
-        let owner = kit.post("{me{id}}", json!({})).await["data"]["me"]["id"]
-            .as_str()
-            .unwrap()
-            .to_owned();
-        let command = kit
-            .post(
-                "mutation {issueCommandLineToken(computer:\"Fixture\"){token}}",
-                json!({}),
-            )
-            .await;
-        let linked = command["data"]["issueCommandLineToken"]["token"]
-            .as_str()
-            .unwrap()
-            .to_owned();
-        let keys=kit.post("mutation($i:ApiKeyInput!){createApiKey(input:$i){secret}}",json!({
-            "i":{"name":"disposable","scope":"WRITE","madeFor":"AGENT",
-            "expiresAt":crate::hub::start()+chrono::TimeDelta::days(1),"permissions":["HOSTING_REQUEST"]}
-        })).await;
-        let agent = keys["data"]["createApiKey"]["secret"]
-            .as_str()
-            .unwrap()
-            .to_owned();
+        let (owner, linked, agent) = credentials(&kit).await;
         Self {
             app,
             token: kit.token,
@@ -244,6 +250,6 @@ async fn a2s_only_the_original_operator_can_check_a_selected_manifest(pool: PgPo
             .unwrap(),
         1
     );
-    assert!(!case.owner.is_empty());
+    assert_ne!(case.owner, "");
     case.pool.close().await;
 }

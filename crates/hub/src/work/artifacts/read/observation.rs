@@ -64,7 +64,10 @@ impl Verified {
             manifest_digest: &offer.manifest_digest,
         };
         let image = oci_artifact::verify(&mut archive, claim)
-            .map_err(|_| Error::Image)?
+            .map_err(|error| match error {
+                oci_artifact::Error::Io(io) => Error::from(io),
+                _ => Error::Image,
+            })?
             .image;
         let [target] = image.platforms.as_slice() else {
             return Err(Error::Image);
@@ -102,7 +105,7 @@ impl Observation {
             Ok((self, output))
         })
         .await
-        .map_err(|_| Error::Invalid)?
+        .map_err(|_| Error::Busy)?
     }
 
     fn project(&self) -> Result<Summary, Error> {

@@ -1,5 +1,5 @@
 //! An explicit local binary for the disposable cross-crate check.
-//! Set A2S_FIXTURE_CLI to the matching CLI built with disposable-a2s.
+//! Set `A2S_FIXTURE_CLI` to the matching CLI binary.
 use super::{Case, Value, json};
 use std::{os::unix::fs::PermissionsExt, path::Path};
 
