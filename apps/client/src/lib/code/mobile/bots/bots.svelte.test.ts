@@ -1,28 +1,15 @@
 // @vitest-environment jsdom
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { installAnimations } from '$lib/forms/animations.fixture';
+import { flushSync } from 'svelte';
+import { expect, it, vi } from 'vitest';
+import { useScreen } from '../../screen.fixture';
 import type { BotsApi } from '../../bots/api';
 import { aBot, aTrigger, NOW } from '../../bots/bots.fixture';
 import { BotsState } from '../../bots/bots.svelte';
 import BotsHost from './tests/BotsHost.svelte';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
+vi.mock('motion', async (original) => (await import('../../screen.fixture')).fakeMotion(original));
 
-let app: ReturnType<typeof mount> | undefined;
-
-beforeEach(() => {
-  installAnimations();
-});
-
-afterEach(async () => {
-  if (app !== undefined) await unmount(app);
-  app = undefined;
-  document.body.innerHTML = '';
-});
+const showScreen = useScreen();
 
 function show(): BotsState {
   const api = {
@@ -32,10 +19,7 @@ function show(): BotsState {
     triggers: () => Promise.resolve({ ok: true, value: [aTrigger({ thread: 'th-1' })] }),
   } as unknown as BotsApi;
   const bots = new BotsState(api, () => NOW, 'UTC');
-  const target = document.createElement('div');
-  document.body.append(target);
-  app = mount(BotsHost, { target, props: { bots } });
-  flushSync();
+  showScreen(BotsHost, { bots });
   return bots;
 }
 
