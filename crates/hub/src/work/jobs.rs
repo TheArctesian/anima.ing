@@ -48,6 +48,8 @@ pub(super) use claiming::checkout;
 pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub use device_work::MachineWork;
+#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+pub(crate) use enqueue::bound_source;
 pub use enqueue::{enqueue, enqueue_in};
 pub(crate) use enqueue::{enqueue_source, recover_source, submitted};
 pub use hosting::{

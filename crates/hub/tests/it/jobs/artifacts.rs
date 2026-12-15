@@ -1,6 +1,8 @@
 mod downloads;
 mod images;
 mod publication;
+#[cfg(all(debug_assertions, feature = "disposable-a2s"))]
+mod summary;
 
 use super::{Work, build, claim_of, report_of};
 use crate::daemon::harness::{Daemons, PERMITTED, PVE_01};

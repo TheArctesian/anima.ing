@@ -11,6 +11,8 @@ use uuid::Uuid;
 use super::{Code, Hub, HubError, answer};
 
 mod publish;
+#[cfg(all(debug_assertions, feature = "disposable-a2s"))]
+mod summary;
 pub use publish::PublishedImage;
 
 const MAX_ARCHIVE_BYTES: u64 = 8 * 1024 * 1024 * 1024;

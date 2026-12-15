@@ -1,5 +1,7 @@
 //! Signed-in download of the verified output of a completed source-build attempt.
 mod publish;
+#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+mod summary;
 
 use std::{io, sync::Arc};
 
@@ -34,14 +36,16 @@ struct Downloads {
 }
 
 pub(crate) fn router(db: PgPool, clock: Arc<dyn Clock>, store: Store) -> Router {
-    Router::new()
+    let routes = Router::new()
         .route("/builds/v1/source-artifacts/{job}/{attempt}", get(download))
         .route(
             "/builds/v1/source-artifacts/{job}/{attempt}/image",
             get(image),
         )
-        .merge(publish::router())
-        .with_state(Downloads { db, clock, store })
+        .merge(publish::router());
+    #[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+    let routes = routes.merge(summary::router());
+    routes.with_state(Downloads { db, clock, store })
 }
 
 async fn download(

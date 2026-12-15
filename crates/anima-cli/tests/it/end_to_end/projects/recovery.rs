@@ -201,3 +201,39 @@ async fn a2r_relative_request_survives_a_change_of_process() {
     assert_eq!(seen[3].operation, LOOKUP);
     assert_eq!(seen[1].variables, seen[3].variables);
 }
+
+#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#[tokio::test]
+async fn a2s_older_hub_never_falls_back_to_archive_or_submission() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let hub = FakeHub::start().await;
+    let cli = client(&hub);
+    let home = tempfile::tempdir().unwrap();
+    std::fs::set_permissions(home.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    let file = home.path().join("private.json");
+    let intent = json!({"version":1,"origin":hub.origin,"operator":"actor-a",
+        "input":{"request":"0190a000-0000-7000-8002-000000000004","repository":REPOSITORY,
+            "commit":COMMIT,"target":"LINUX_X86_64","strategy":"AUTO"}});
+    std::fs::write(&file, intent.to_string()).unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    hub.answer("Me",data(json!({"me":{"id":"actor-a","username":"one","totpEnabled":false}})))
+        .answer(LOOKUP,data(json!({"me":{"id":"actor-a"},
+            "sourceBuildRecovery":{"id":"0190a000-0000-7000-8002-000000000005","state":"done","attempt":1}})));
+    let outcome = cli
+        .run(&[
+            "project",
+            "build",
+            "retained-summary",
+            file.to_str().unwrap(),
+            "--json",
+        ])
+        .await;
+    assert_ne!(outcome.code, 0);
+    assert_eq!(outcome.stdout, "");
+    assert!(outcome.stderr.contains("evidence is unavailable"));
+    assert!(!outcome.stderr.contains(COMMIT));
+    let seen = hub.seen();
+    assert_eq!(seen.len(), 2);
+    assert_eq!(seen[0].operation, "Me");
+    assert_eq!(seen[1].operation, LOOKUP);
+}

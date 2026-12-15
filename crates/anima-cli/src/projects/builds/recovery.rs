@@ -201,3 +201,63 @@ fn a2r_rejects_ambiguous_windows_request_paths() {
         assert!(intent_path(Path::new(path)).is_none(), "{path}");
     }
 }
+
+#[cfg(all(debug_assertions, feature = "disposable-a2s"))]
+pub(super) async fn retained(invocation: &Invocation, path: &Path) -> Result<(), Failure> {
+    use crate::output::Table;
+    let unavailable = || Failure::Conflict {
+        message: "Retained storage evidence is unavailable. No build was submitted.".into(),
+    };
+    let intent = load(path).map_err(|_| unavailable())?;
+    let hub = invocation.hub()?;
+    if hub.declares_agent()
+        || intent.version != 1
+        || intent.origin != hub.origin().as_text()
+        || hub
+            .run::<Me>(me::Variables)
+            .await
+            .map_err(|_| unavailable())?
+            .me
+            .id
+            != intent.operator
+    {
+        return Err(unavailable());
+    }
+    let answer = hub
+        .run::<SourceBuildRecovery>(Variables {
+            input: intent.input.clone(),
+        })
+        .await
+        .map_err(|_| unavailable())?;
+    if answer.me.id != intent.operator {
+        return Err(unavailable());
+    }
+    let job = answer
+        .source_build_recovery
+        .filter(|j| j.state == "done" && j.attempt > 0)
+        .ok_or_else(unavailable)?;
+    let id = Uuid::parse_str(&job.id)
+        .ok()
+        .filter(|v| !v.is_nil())
+        .ok_or_else(unavailable)?;
+    let attempt = u32::try_from(job.attempt).map_err(|_| unavailable())?;
+    let body = serde_json::json!({"job":id,"attempt":attempt,"input":intent.input});
+    let target = match body["input"]["target"].as_str() {
+        Some("LINUX_X86_64") => "linux/amd64",
+        Some("LINUX_AARCH64") => "linux/arm64",
+        _ => return Err(unavailable()),
+    };
+    let result = hub
+        .retained_summary(&body, target)
+        .await
+        .ok_or_else(unavailable)?;
+    invocation.output.data(&result, |output| {
+        let mut table = Table::record();
+        table.pair("Storage", "Verified retained archive");
+        table.pair("Source", "Unproven");
+        table.pair("Target", output.target.as_str());
+        table.pair("Archive bytes", output.archive_bytes.as_str());
+        table.pair("Selected digest", output.selected_digest.as_str());
+        table
+    })
+}

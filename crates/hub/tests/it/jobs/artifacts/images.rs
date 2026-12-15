@@ -132,7 +132,7 @@ async fn assert_denied(app: &axum::Router, uri: &str, operator: &str) {
     );
 }
 
-fn image_archive() -> (Vec<u8>, String) {
+pub(super) fn image_archive() -> (Vec<u8>, String) {
     let config =
         br#"{"os":"linux","architecture":"amd64","rootfs":{"diff_ids":[],"type":"layers"}}"#;
     let config_digest = digest(config);
@@ -173,7 +173,7 @@ fn image_archive() -> (Vec<u8>, String) {
     (archive.into_inner().unwrap(), manifest_digest)
 }
 
-fn digest(bytes: &[u8]) -> String {
+pub(super) fn digest(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
     let mut output = "sha256:".to_owned();
     for byte in Sha256::digest(bytes) {

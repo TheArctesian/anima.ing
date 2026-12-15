@@ -1,6 +1,8 @@
 //! Job admission and insertion, shared by ordinary and replayable submissions.
 mod source_submission;
 
+#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+pub(crate) use source_submission::bound_source;
 pub(crate) use source_submission::{enqueue_source, recover_source, submitted};
 
 use super::{

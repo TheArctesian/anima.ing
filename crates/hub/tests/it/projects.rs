@@ -7,6 +7,8 @@ mod browse;
 mod builds;
 pub mod forge;
 mod github;
+#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+pub(crate) use github::{Repo, list};
 mod groups;
 mod guard;
 mod import;

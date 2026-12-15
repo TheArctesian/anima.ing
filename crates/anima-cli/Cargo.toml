@@ -89,6 +89,9 @@ uuid = { workspace = true, features = ["v4"] }
 webpki-roots.workspace = true
 zeroize = { workspace = true, features = ["serde"] }
 
+[features]
+disposable-a2s = []
+
 [dev-dependencies]
 # The end-to-end suite (`tests/it/end_to_end/`) serves the real hub in the test, with its
 # test switches; never a dependency of the program.
