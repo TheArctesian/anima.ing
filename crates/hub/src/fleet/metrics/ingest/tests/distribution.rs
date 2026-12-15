@@ -126,7 +126,7 @@ async fn device_map_auto_check_in(pool: PgPool) {
                 .unwrap();
         assert_eq!(exists, stored);
         if expected {
-            batch["location"] = json!({"at":now,"fix":{"source":"network","latitude":35.0,"longitude":55.0,"accuracy":100000.0}});
+            batch["location"] = json!({"at":now,"fix":{"source":"network","latitude":35.0,"longitude":55.0,"accuracy":100_000.0}});
         } else {
             sqlx::query("INSERT INTO devices.map_opt_out VALUES ($1) ON CONFLICT DO NOTHING")
                 .bind(id)
