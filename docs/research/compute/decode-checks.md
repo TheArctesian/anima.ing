@@ -28,6 +28,15 @@ responses caused the next request to refresh inventory and start a new load.
 It returned 64 tokens after a 60.704-second wait. No request was active when
 the processes stopped.
 
+In another run at 35%, request Qwen3.8-27B UD-Q5_K_M while Qwen4 streams
+640 tokens. Qwen4 finished in 7.68 seconds. The Hub retried the second load
+after memory contention. The second client received all 64 requested tokens
+in 88.17 seconds. The three Qwen4 samples had a median of 91.30 tokens/s.
+The initial correction limited every adjustment to the same multiple and
+projected an upper bound of 80.67 tokens/s. This discrepancy led to bounding
+the influence of the original estimate for direct matches instead. The
+regression test covers sustained measurements far from the initial estimate.
+
 ## Magnitude
 
 The [standalone pilot](magnitude-pilot.md#run-a-check) on this model used
@@ -36,6 +45,22 @@ a 30 GiB weight cap, 20 GiB GPU budget and 1024 MiB cache allowance under a
 to seven plus four was 11, and the worker exited gracefully. The startup plan
 reported 20,117,104,028 bytes. A repeat with 1 GiB GPU budget and 1023 MiB
 cache allowance refused the load. Both workers exited.
+
+### Automatic selection
+
+With a 10 GiB process group limit on the daemon and its children and zero swap,
+llama.cpp fit the planner's budget. With 9 GiB, the same ordinary request selected
+Magnitude. The smaller-budget run also evicted the test files from the file cache
+before startup. This checks selection and reuse. It does not compare the speed
+of the two backends under matched conditions.
+
+The 9 GiB run shared a single load and validation across the two cold clients.
+The daemon took 237.682 seconds to prepare the model. The first response took
+about 298 seconds to finish. Five streams of 64 tokens completed with the expected
+copy and node. The median recorded rate was 105.96 tokens/s. The three subsequent
+warm requests completed in 0.81–0.82 seconds. After shutdown the worker processes
+exited and the GPU allocation cleared. The long cold start motivated the desktop
+chat's explicit 900-second wait.
 
 ## Physical peer under pressure
 

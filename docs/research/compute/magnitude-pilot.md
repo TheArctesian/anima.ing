@@ -37,7 +37,8 @@ The daemon uses a configured llama-server release from `model-sources.json`, pre
 release. It can install one through the normal verified installer. If a managed router fails during
 startup or crashes on an otherwise empty load, it can try another configured backend.
 
-Use `Anima-Wait: 900` on an initial cold start that needs compilation. The default wait is 120 seconds.
+The desktop chat requests `Anima-Wait: 900` to allow time for an initial compilation.
+For external clients the default wait is 120 seconds. Use the same header for a cold start.
 A timeout ends the request. A pending job can finish and a later request resumes the checks.
 `Anima-Wait: 0` returns immediately when there is no ready route. The `Anima-Engine` response header
 identifies the locally verified engine. The daemon records the selection, startup time and estimated

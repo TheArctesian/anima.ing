@@ -87,10 +87,12 @@ estimate. Reference GPU rates never use device history.
 The Hub reads up to 96 eligible receipts per device from the last 14 days,
 starting after the most recent device policy change. Only copies still present on
 that device contribute. See [the receipt rules](../../../contracts/compute/model-request.md#10-the-record-of-use-rtr-037).
-For each run divide the observed rate by the projected rate with a standard 2 GiB
-cache allowance. Take the median ratio, limit it to 0.25–4, then apply 80% of
-the difference from 1 for a matching model or 40% for similar models. This keeps
-the requested context in the projection. The range remains a heuristic. Client
+With matching runs, use 80% of the observed median and 20% of the
+bandwidth estimate, limiting the latter to half through twice the measured
+rate. For similar models divide each observed rate by its bandwidth estimate.
+Limit the median ratio to 0.25–4 and apply 40% of the difference from 1.
+Both comparisons use a standard 2 GiB cache. Apply the resulting correction
+to the estimate for the requested context. The range remains a heuristic. Client
 backpressure, parallel use and hardware changes can still skew the samples.
 The Hub checks for a split at report time. A split that ends before reporting
 can look local.

@@ -484,6 +484,7 @@ gives what a caller sees.
     each new route can start the load again.
   - No header: wait for 120 seconds. An ordinary call in the OpenAI form thus waits for its normal result within a
     deadline (RTR-031).
+  The built-in desktop chat requests 900 seconds for cold starts. The user can cancel while it waits.
   A value that is not a whole number from 0 to 900 is refused with `wait_refused`.
 - **The deadline.** The wait for a load ends at the deadline of `Anima-Wait` with `wait_timeout`. A load that fails
   ends it with `load_failed`. The deadline does not apply after the request goes to the server.

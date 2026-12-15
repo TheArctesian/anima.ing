@@ -94,40 +94,47 @@ pub(super) fn adjust(
         {
             continue;
         }
-        let Some(base) = traffic(bytes, ratio, tiers, 2 * GIB) else {
-            continue;
-        };
-        let factor = sample.rate / base.high.midpoint(base.low);
         if sample.repository == repo && size == bytes {
-            exact.push(factor);
-        } else {
-            related.push(factor);
+            exact.push(sample.rate);
+        } else if let Some(base) = traffic(bytes, ratio, tiers, 2 * GIB) {
+            related.push(sample.rate / base.high.midpoint(base.low));
         }
     }
     if exact.len() >= 3 {
         let Some(base) = traffic(size, active(repo), tiers, 2 * GIB) else {
             return;
         };
-        let median = apply(estimate, &mut exact, "this model", 0.8);
-        let measured = median * base.high.midpoint(base.low);
+        let prior = base.high.midpoint(base.low);
+        let measured = median(&mut exact);
+        // A model can consistently outperform a generic bandwidth assumption.
+        // Bound the influence of that assumption once we have direct evidence.
+        let blended = 0.8 * measured + 0.2 * prior.clamp(measured / 2.0, measured * 2.0);
+        calibrate(estimate, blended / prior, exact.len(), "this model");
         let _ = write!(estimate.basis, " (median {measured:.2} tokens/s)");
     } else if related.len() >= 5 {
-        apply(estimate, &mut related, "similar models", 0.4);
+        let correction = median(&mut related).clamp(0.25, 4.0);
+        calibrate(
+            estimate,
+            0.6 + 0.4 * correction,
+            related.len(),
+            "similar models",
+        );
     }
 }
 
-fn apply(estimate: &mut ModelSpeed, ratios: &mut [f64], source: &str, weight: f64) -> f64 {
-    ratios.sort_unstable_by(f64::total_cmp);
-    let count = ratios.len();
-    let median = ratios[(count - 1) / 2].midpoint(ratios[count / 2]);
-    let factor = 1.0 + weight * (median.clamp(0.25, 4.0) - 1.0);
+fn median(values: &mut [f64]) -> f64 {
+    values.sort_unstable_by(f64::total_cmp);
+    let count = values.len();
+    values[(count - 1) / 2].midpoint(values[count / 2])
+}
+
+fn calibrate(estimate: &mut ModelSpeed, factor: f64, count: usize, source: &str) {
     estimate.low *= factor;
     estimate.high *= factor;
     let _ = write!(
         estimate.basis,
         " · calibrated from {count} local runs of {source}"
     );
-    median
 }
 
 #[cfg(test)]
@@ -165,7 +172,10 @@ mod tests {
             rate(&[8.0, 1999.0, 8.0]).to_bits()
         );
         assert!(rate(&[8.0; 3]) < base);
-        assert!(rate(&[1999.0; 3]) <= base * 3.5);
+        for observed in [1.2, 91.30, 450.0] {
+            let range = predict(&[observed; 3], "example/dense", 5 * GIB);
+            assert!((range.low..=range.high).contains(&observed));
+        }
         assert_eq!(
             rate(&[0.0, f64::NAN, f64::INFINITY]).to_bits(),
             base.to_bits()
