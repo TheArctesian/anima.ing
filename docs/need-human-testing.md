@@ -12411,13 +12411,14 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 9. On a headless test host with a GPS receiver start the daemon with
    `ANIMA_LOCATION_GPSD=1`. Check the remote pin. Stop gpsd and check expiry.
 10. In nightly, repeat the desktop test on Windows. Check that another enrollment cannot
-    submit a fix. Enable approximate location separately, close the app and check the
-    daemon continues. Reopen, revoke it and verify expiry.
+    submit a fix. Without granting system location, close the app and check the
+    daemon provides an approximate location. Disable estimates on a second client.
+    Verify immediate removal, then turn estimates on again and check recovery.
 11. On Android, iPhone and iPad deny permission, then grant it from Devices. Lock the
     screen, travel, check fresh reports on another client and verify the system sharing
     indicator. Stop, sign out and change hubs. Check the previous session stays stopped.
-12. Start an enrolled cloud daemon with ANIMA_LOCATION_CLOUD=1 and check its region.
-    On a host without region metadata explicitly allow ANIMA_LOCATION_NETWORK=1 and
+12. Start an enrolled cloud daemon with default settings and check its region.
+    On a host without region metadata keep the defaults and
     check the approximate marker. A real GPS fix must take priority.
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,

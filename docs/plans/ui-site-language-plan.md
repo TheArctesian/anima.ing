@@ -193,7 +193,7 @@ extends the Devices list and its [approved mockup](../mockup/devices-v2/index.ht
 | D18-ATLAS-GROUPS | Group nearby devices automatically from their current positions. Keep groups stable across inventory sorting. Allow group names, separating devices and restoring automatic grouping. Keep zoom aggregation independent of membership and avoid overlapping pins at one point. | Built in `61cda8b1b`. |
 | D18-ATLAS-REPORTS | Operator request, 2026-12-14. Report the enrolled machine's own position automatically after permission, through authenticated daemon pushes. Store one current fix per device with accuracy and expiry. Share group overrides on the hub, batch edits atomically and refresh other clients. Extend K1, K2 and K8 for these functions only. | Built in `fb9dfe320` under R-883. Installed verification remains open. |
 | D18-ATLAS-COVERAGE | Operator instruction 2026-12-14. Complete device placement for unattended and cloud machines, including approximate network location with consent. Support background updates and Windows and Android reporting. Share position and category overrides on the hub. Classify by machine and hosting evidence with a distinct hub role. Offer worldwide detail through a same-origin map route with offline reuse. Extend K1, K2, K7 and K8 as needed for these changes. Reserve installed device validation for nightly. | Built in `b332cfb14` and `07479e945`. Installed validation remains in HT-435. |
-| D18-ATLAS-AUTO | Operator instruction 2026-12-15. Default approximate placement for enrolled devices, hub opt-out, precise location optional. Extend K1, K2, K7 and K8. | In progress. |
+| D18-ATLAS-AUTO | Operator instruction 2026-12-15. Default approximate placement for enrolled devices, hub opt-out, precise location optional. Extend K1, K2 and K8. | Built in `41e52776c`. Installed validation remains in HT-435. |
 
 Build D18-ATLAS in this order.
 
@@ -235,11 +235,15 @@ the app samples every minute across screens and hands reports to the local daemo
 On iOS and Android enable sharing from Devices. A visible native session can continue
 in the background while the system permits. Disable sharing to send a withdrawal.
 
-On Unix, ANIMA_LOCATION_GPSD=1 enables gpsd over loopback port 2947. For an
-unattended daemon, ANIMA_LOCATION_CLOUD=1 reads known region names from cloud-init
-and environment hints. ANIMA_LOCATION_NETWORK=1 or the desktop background checkbox
-also permits an HTTPS lookup of the public egress address via IP Guide when no known
-region is available. The estimate refreshes every three minutes. VPNs can move the
+On Unix, ANIMA_LOCATION_GPSD=1 enables gpsd over loopback port 2947. Updated reporters
+estimate their region by default on a hub request. A known cloud region takes
+priority over IP Guide, which sees the public egress IP. ANIMA_LOCATION_CLOUD=0
+or ANIMA_LOCATION_NETWORK=0 disables the corresponding source locally.
+In Devices, Set location, choose a device and switch off Automatic approximate
+location. The hub deletes the estimate and declines future estimates. The CLI
+equivalent is `anima device placement ID --automatic-location false`. Use true
+to resume. Pin, category and precise sharing are independent of this switch.
+The estimate refreshes every three minutes. VPNs can move the
 estimate. Regional estimates never establish co-location automatically. A measured
 fix takes priority. Without a usable source, pin or site the device stays unmapped.
 
