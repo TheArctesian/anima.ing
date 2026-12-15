@@ -1,75 +1,21 @@
 // @vitest-environment jsdom
-import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BROWSER, DESKTOP_MAC } from '$lib/platform/answers.fixture';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import { endTransitionsAtOnce } from '$lib/devices/transitions.fixture';
-import Page from '../+page.svelte';
-import { parseDeviceId } from '../device-id';
+import { current, mountPage, settle, show } from '../harness/page.harness';
 import { ID, OTHER_ID, answers, device, event, route } from '../page.fixture.svelte';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
-
-const current = vi.hoisted(() => ({ hub: undefined as unknown, opened: [] as unknown[], answers: undefined as unknown }));
-vi.mock('$lib/hub/context', () => ({ useHub: () => current.hub }));
-vi.mock('$lib/sessions/sessions.svelte', () => ({
-  useSessions: () => ({ openSession: (request: unknown) => current.opened.push(request), openWeb: (request: unknown) => current.opened.push(request) }),
-}));
-vi.mock('$lib/platform/platform', () => ({ capabilities: () => current.answers }));
-vi.mock('$app/navigation', () => ({ goto: () => Promise.resolve() }));
-vi.mock('$app/state', async () => {
-  const { route: shown } = await import('../page.fixture.svelte');
-  return {
-    page: {
-      get url() {
-        return new URL(`/devices/${shown.param}${shown.search}`, 'http://localhost');
-      },
-      get params() {
-        return { id: shown.param };
-      },
-      get state() {
-        return shown.state;
-      },
-    },
-  };
-});
-
-endTransitionsAtOnce();
-
-let app: ReturnType<typeof mount> | undefined;
-
-async function settle(): Promise<void> {
-  for (let turn = 0; turn < 8; turn += 1) await tick();
-  flushSync();
-}
-
-async function show(hubAnswers = answers(), search = ''): Promise<ReturnType<typeof fakeHub>> {
-  route.search = search;
-  const fake = fakeHub(hubAnswers);
-  current.hub = fake.hub;
-  app = mount(Page, { target: document.body, props: { data: { id: parseDeviceId(route.param) } } });
-  await settle();
-  return fake;
-}
-
+const hosting = vi.hoisted(() => ({ answers: undefined as unknown }));
+vi.mock('$lib/platform/platform', () => ({ capabilities: () => hosting.answers }));
 const panel = () => document.querySelector('[role="tabpanel"]');
 const NO_EVENTS = { events: { pageInfo: { hasNextPage: false }, edges: [] } };
 const DESKTOP_ONLY = /updates?\b|log folder|this mac|system settings|pop.?out|web view/i;
 
 beforeEach(() => {
-  current.opened = [];
-  current.answers = BROWSER;
-  route.param = ID;
-  route.state = {};
+  hosting.answers = BROWSER;
 });
 
-afterEach(async () => {
-  if (app) await unmount(app);
-  app = undefined;
-  document.body.replaceChildren();
+afterEach(() => {
   vi.restoreAllMocks();
 });
 
@@ -114,7 +60,7 @@ describe('the device page with the browser answers (criterion 2, G-1)', () => {
     { name: 'the browser answers', opens: 'a browser tab', platform: BROWSER, browserTabs: 1, webViewTabs: 0 },
     { name: 'the desktop answers', opens: 'a web view tab', platform: DESKTOP_MAC, browserTabs: 0, webViewTabs: 1 },
   ] as const)('CLI-001, WEB-011: with $name the Web button opens $opens', async ({ platform, browserTabs, webViewTabs }) => {
-    current.answers = platform;
+    hosting.answers = platform;
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     const web = { id: 'w1', deviceId: ID, label: 'Admin', url: 'http://nas.lan/', openIn: 'ANIMA_TAB' as const, pinnedFingerprintSha256: null, pinnedAt: null };
     await show(answers({ Device: { device: device({ webInterfaces: [web] }) } }));
@@ -140,8 +86,7 @@ describe('the device page while the device loads (D-9)', () => {
       },
     };
     route.search = '?tab=sessions';
-    app = mount(Page, { target: document.body, props: { data: { id: parseDeviceId(route.param) } } });
-    await settle();
+    await mountPage();
     expect(document.querySelector('[role="tablist"]')).not.toBeNull();
     expect(panel()?.getAttribute('aria-busy')).toBe('true');
     expect(panel()?.id).toBe('device-panel-sessions');

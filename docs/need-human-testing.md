@@ -5239,6 +5239,11 @@ the hub with given facts. No test started Docker or Compose on a real machine, a
 
 Status: Open. Requirement: HOST-036, NOT-001 (task H20 of hosted-applications-plan.md; R-691).
 
+For H142 (SF-531), use a disposable Hub with two test operators. Open application history.
+Change the session in another tab while a read is pending. Check that the previous names disappear and that
+a late reply cannot show them again. After a lost connection, check that browser history waits for Read again.
+Switch applications while one read is pending. Only the current application can supply the result.
+
 Built on the branch `hosted/h20-history`: the hub lists the applies and the removals of an application, newest first,
 with the person who queued each (`applicationWork`, login or browser token only), and queues a notice of the kind
 APPLICATION_FAILED to each channel that is on by default when an install or an update ends failed. In Hosting, the open
