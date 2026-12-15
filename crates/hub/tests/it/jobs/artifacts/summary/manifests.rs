@@ -65,4 +65,5 @@ async fn a2s_rejects_valid_index_and_wrong_platform_archive(pool: PgPool) {
         )
         .await;
     }
+    case.pool.close().await;
 }

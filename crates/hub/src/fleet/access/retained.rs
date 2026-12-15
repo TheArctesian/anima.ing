@@ -38,13 +38,14 @@ pub(crate) async fn session(
     let binding: Option<(Option<Uuid>,Option<DateTime<Utc>>)> = sqlx::query_as(
         "SELECT child.parent_id, LEAST(child.expires_at, parent.expires_at,
             child.last_used_at + child.idle_seconds * interval '1 second',
-            parent.last_used_at + parent.idle_seconds * interval '1 second')
+            parent.last_used_at + parent.idle_seconds * interval '1 second', $3::timestamptz)
          FROM access.api_tokens child LEFT JOIN access.api_tokens parent ON parent.id=child.parent_id
          WHERE child.id=$1
          AND EXISTS (SELECT FROM access.permitted_networks WHERE $2::text::inet <<= cidr)",
     )
     .bind(identity.token())
     .bind(client.0.to_string())
+    .bind(identity.expires_at())
     .fetch_optional(conn)
     .await?;
     Ok(binding.map(|(parent, expires)| Session {

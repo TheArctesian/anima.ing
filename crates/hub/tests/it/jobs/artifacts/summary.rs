@@ -245,4 +245,5 @@ async fn a2s_only_the_original_operator_can_check_a_selected_manifest(pool: PgPo
         1
     );
     assert!(!case.owner.is_empty());
+    case.pool.close().await;
 }

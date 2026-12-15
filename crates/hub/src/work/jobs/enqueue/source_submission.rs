@@ -127,7 +127,21 @@ pub(crate) async fn recover_source(
         .map(|job| (job.id, job.state, job.attempt)))
 }
 
-pub(crate) async fn bound_source(
+/// Only the exact successful holder may cross the A2s boundary.
+#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+pub(crate) async fn retained_holder(
+    conn: &mut PgConnection,
+    operator: crate::ids::OperatorId,
+    (wanted, source): (NewJob, &SourceSubmission),
+    expected: (crate::ids::JobId, u32),
+) -> Result<Option<crate::ids::DeviceId>, Error> {
+    Ok(bound_source(conn, operator, wanted, source)
+        .await?
+        .filter(|job| job.state == super::State::Done && (job.id, job.attempt) == expected)
+        .and_then(|job| job.last_device))
+}
+
+async fn bound_source(
     conn: &mut PgConnection,
     operator: crate::ids::OperatorId,
     wanted: NewJob,

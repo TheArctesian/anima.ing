@@ -113,13 +113,15 @@ impl Query {
             replay: true,
         };
         let wanted = request(&target, &input).map_err(|_| ABSENT)?;
-        let job = jobs::bound_source(&mut tx, session.operator, wanted, &source)
-            .await
-            .map_err(|_| BUSY)?
-            .filter(|j| {
-                j.state == jobs::State::Done && j.id == self.job && j.attempt == self.attempt
-            })
-            .ok_or(ABSENT)?;
+        let device = jobs::retained_holder(
+            &mut tx,
+            session.operator,
+            (wanted.clone(), &source),
+            (self.job, self.attempt),
+        )
+        .await
+        .map_err(|_| BUSY)?
+        .ok_or(ABSENT)?;
         tx.commit().await.map_err(|_| BUSY)?;
         if session
             .expires
@@ -129,8 +131,8 @@ impl Query {
         }
         Ok(Binding {
             session,
-            asked: job.asked,
-            device: job.last_device.ok_or(ABSENT)?,
+            asked: wanted,
+            device,
             source: source.checkout.or(source.public_identity).ok_or(ABSENT)?,
             architecture: match input.target {
                 SourceBuildTarget::X86_64 => "amd64",

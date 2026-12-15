@@ -49,6 +49,7 @@ async fn a2s_reauthorizes_after_verification(pool: PgPool) {
     .await
     .unwrap();
     held.end(StatusCode::FORBIDDEN).await;
+    case.pool.close().await;
 }
 
 #[sqlx::test(
@@ -86,4 +87,20 @@ async fn a2s_replacement_and_cancellation_do_not_leak_storage(pool: PgPool) {
         StatusCode::NOT_FOUND,
     )
     .await;
+    case.pool.close().await;
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../../fixtures", scripts("devices"))
+)]
+async fn a2s_network_withdrawal_overrides_cached_edge_admission(pool: PgPool) {
+    let case = Case::new(pool).await;
+    let held = Held::start(&case).await;
+    sqlx::query("delete from access.permitted_networks")
+        .execute(&case.pool)
+        .await
+        .unwrap();
+    held.end(StatusCode::FORBIDDEN).await;
+    case.pool.close().await;
 }
