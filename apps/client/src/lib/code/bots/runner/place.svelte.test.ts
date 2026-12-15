@@ -1,28 +1,15 @@
 // @vitest-environment jsdom
-import { flushSync, mount, unmount } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { installAnimations } from '$lib/forms/animations.fixture';
+import { flushSync } from 'svelte';
+import { expect, it, vi } from 'vitest';
+import { useScreen } from '../../screen.fixture';
 import type { BotsApi, HubRunner, SignInSource } from '../api';
 import { NOW } from '../bots.fixture';
 import { BotsState } from '../bots.svelte';
 import HubPlace from './HubPlace.svelte';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
+vi.mock('motion', async (original) => (await import('../../screen.fixture')).fakeMotion(original));
 
-let app: ReturnType<typeof mount> | undefined;
-
-beforeEach(() => {
-  installAnimations();
-});
-
-afterEach(async () => {
-  if (app !== undefined) await unmount(app);
-  app = undefined;
-  document.body.innerHTML = '';
-});
+const showScreen = useScreen();
 
 const RUNNER: HubRunner = { state: 'READY', version: '0.9.0', slots: 2, activeRuns: 0, memoryMib: 8192, processors: 4, seenAt: null, egress: 'RESTRICTED', programs: [] };
 
@@ -38,10 +25,7 @@ function show(api: Partial<BotsApi>): void {
     ...api,
   } as BotsApi, () => NOW, 'UTC');
   bots.nodes = new Map([['d-1', 'studio-mac'], ['d-2', 'build-box']]);
-  const target = document.createElement('div');
-  document.body.append(target);
-  app = mount(HubPlace, { target, props: { bots, program: 'claude_code' } });
-  flushSync();
+  showScreen(HubPlace, { bots, program: 'claude_code' as const });
 }
 
 function rows(): HTMLLIElement[] {
