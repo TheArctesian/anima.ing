@@ -12255,6 +12255,10 @@ native window, the desktop sidebar or platform rendering of the Hugging Face ico
    update notice. Check that the details identify only the affected reads.
    Retry. Other errors remain separate and healthy machines remain usable.
    Do not deploy an application or modify any route.
+4. With H140 and recorded service settings, read the configuration in Applications.
+   Compare exit policies with the CLI and MCP. Check that the view explains
+   failed health checks and the 15-minute default separately. With no verified
+   record, the view must clear the service policies. Keep all settings unchanged.
 
 ## HT-432 — First request, model switch and recovery (C3-SERVE)
 
