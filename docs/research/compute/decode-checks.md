@@ -76,6 +76,12 @@ listener. The desktop measured a 23.374 ms small echo and 88 ms for 1 MiB.
 macOS reported warning pressure. The worker correctly offered zero bytes.
 With a 23% automatic desktop share, Magnitude rejected the GPU budget and
 the job failed admission. On maintenance and shutdown the listener disappeared.
-This verifies discovery and the pressure refusal. It leaves a successful
+A second run with a 27% desktop policy measured 20.487 ms and 117 ms for the
+same probes. The Mac still offered zero bytes. The desktop admitted the model
+locally and served all five 64-token requests through llama.cpp at a median
+91.82 tokens/s. Only the desktop estimate used these samples. Both daemons
+stopped and the worker listener closed.
+
+This verifies discovery, pressure refusal and local fallback. It leaves a successful
 Metal generation, loss of a peer during streaming and stock Keychain enrollment
 open under [the device check](../../need-human-testing.md#ht-431--adaptive-two-device-inference-c3-pool).
