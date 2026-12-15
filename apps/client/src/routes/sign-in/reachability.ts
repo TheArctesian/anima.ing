@@ -1,3 +1,5 @@
+import { activeLinkKey } from '$lib/link/devices';
+import { readLink } from '$lib/desktop/link/shell';
 import type { HubStatus } from '$lib/hub/hub';
 import { unreachableBanner } from '$lib/nav/nav';
 
@@ -19,4 +21,10 @@ export function hubUnreachable(status: HubStatus, origin: string, now: Date): Hu
   const banner = unreachableBanner(status, origin, now, false);
   if (banner === null) return null;
   return { title: `Can't reach ${hubHost(origin)}`, advice: 'Check the VPN client.', origin, age: banner.age };
+}
+
+/** Link-enabled hubs require TOTP. A loopback address alone does not establish a link. */
+export async function isPairedHub(origin: string): Promise<boolean> {
+  const link = await readLink().catch(() => undefined);
+  return !!link?.ok && activeLinkKey(origin, link.value) !== undefined;
 }

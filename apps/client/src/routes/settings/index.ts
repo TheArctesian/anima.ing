@@ -1,3 +1,4 @@
+import { isIPad } from '$lib/platform/mobile';
 import type { IndexEntry } from '$lib/page/contents/PageIndex.svelte';
 
 /** What this platform can show: the Hub, Stay awake, Updates and MCP sections are desktop only (CLI-002, AWK-004, UPD-006, MCP-023). */
@@ -67,4 +68,11 @@ export function indexOf(shown: IndexShown): readonly IndexEntry[] {
     [GROUPS.connections, [integrations, apiKeys, when(shown.extensions, extensions), when(shown.vpn, vpn), when(shown.leave, leave)]],
   ];
   return groups.flatMap(([group, entries]) => entries.filter((entry) => entry !== false).map((entry) => ({ ...entry, group })));
+}
+
+export function settingsIndex(shown: IndexShown) {
+  const entries = indexOf(shown);
+  if (!shown.runnerReport) return entries;
+  const group = isIPad(navigator) ? 'This iPad' : 'This device';
+  return entries.map((entry) => entry.group === GROUPS.computer ? { ...entry, group } : entry);
 }

@@ -25,7 +25,7 @@
   /** The joined device: its key and link port, which are not secrets. */
   let device = $state<Joined | null>(null);
   let step = $state<StepId>('invite');
-  /** The name the hub will list this phone by; shown before the join so the owner knows it. */
+  /** The name the hub will list this device by; shown before the join so the owner knows it. */
   let phoneName = $state<string | null>(null);
   let title: HTMLElement | undefined = $state();
   let joining: HTMLElement | undefined = $state();
@@ -127,7 +127,7 @@
   <form onsubmit={join} novalidate transition:crossFade>
     <h1 tabindex="-1" bind:this={title}>Join with an invite</h1>
     <p class="fine" id="invite-help">Paste the invite from your hub, then sign in to it. Each invite works once and is not kept.</p>
-    {#if phoneName !== null}<p class="fine" data-phone-name>The hub will list this phone as <b>{phoneName}</b>.</p>{/if}
+    {#if phoneName !== null}<p class="fine" data-phone-name>The hub will list this device as <b>{phoneName}</b>.</p>{/if}
     {#if fromDevices}<p class="fine">Joining replaces this device’s existing link, if it has one.</p>{/if}
     <label class="unseen" for="invite">Invite</label>
     <!-- Paste sits inside the field, at its end, as the one helper the field needs. -->
@@ -153,7 +153,7 @@
   </form>
 {:else}
   <div class="joining" transition:crossFade>
-    <h1 tabindex="-1" bind:this={joining}>Joining the hub</h1>
+    <h1 tabindex="-1" bind:this={joining}>{step === 'sign-in' && !problem ? 'Connected to the hub' : 'Joining the hub'}</h1>
     <JoinSteps current={step} failed={problem !== null} notes={{ link: `Key ${device.fingerprint}` }} />
     <p class="problem" role="alert">{problem ?? ''}</p>
     <div class="end">

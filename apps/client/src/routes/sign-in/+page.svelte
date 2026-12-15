@@ -23,7 +23,7 @@
   import HubSlot from './phone/HubSlot.svelte';
   import './phone/sign-in.css';
   import Notice from './Notice.svelte';
-  import { hubHost, hubUnreachable } from './reachability';
+  import { hubHost, hubUnreachable, isPairedHub } from './reachability';
   import { saveHubAddress, signIn } from './sign-in';
   import TextField from './TextField.svelte';
 
@@ -72,7 +72,11 @@
   // When the hub did not answer and the notice above already says so, the attempt's own sentence would repeat it.
   const shownMessage = $derived(messageUnreachable && unreachable !== null ? null : message);
 
+  let paired = $state(false);
+  const linked = $derived(paired && !editingAddress);
+  const hostLabel = $derived(linked ? 'Paired hub' : hubHost(hub.address.origin));
   onMount(() => {
+    if (deviceLink) void isPairedHub(hub.address.origin).then((value) => { paired = value; });
     inputs.username?.focus();
     void checkLoopback(hub.address.origin);
   });
@@ -215,7 +219,7 @@
             bind:input={inputs.password} error={fields.password} oninput={(event) => { edited('password', event); }} />
         </div>
       {:else}
-        <CodeStep {busy} oncomplete={(code) => void submit(code)} onback={() => void backToCredentials()} onskip={() => void submit('')} />
+        <CodeStep required={linked} {busy} oncomplete={(code) => void submit(code)} onback={() => void backToCredentials()} onskip={() => void submit('')} />
       {/if}
 
       {#if shownMessage !== null}
@@ -224,6 +228,7 @@
 
       {#if step === 'credentials'}
         <!-- tabindex="0": WebKit skips plain buttons when Tab is pressed unless they are focusable, as for the nav links (NAV-005, WP-11 H-6). -->
+        {#if linked}<p>This hub requires a six-digit authenticator code after your password.</p>{/if}
         <button type="submit" tabindex="0" disabled={loopback !== null || checking} {@attach press()}>Continue<Icon name="carbon:arrow-right" size="sm" /></button>
       {/if}
     </form>
@@ -236,9 +241,9 @@
     {/if}
 
     {#if phone && desktop && !editingAddress}
-      <HubSlot host={hubHost(hub.address.origin)} unreachable={unreachable !== null} onchange={() => { editingAddress = true; }} onretry={reloadClient} />
+      <HubSlot host={hostLabel} unreachable={unreachable !== null} onchange={() => { editingAddress = true; }} onretry={reloadClient} />
     {:else}
-      <HubLine host={hubHost(hub.address.origin)} fixed={!desktop} bind:editing={editingAddress} bind:text={addressText} problem={addressProblem}
+      <HubLine host={hostLabel} fixed={!desktop} bind:editing={editingAddress} bind:text={addressText} problem={addressProblem}
         onsave={saveAddress} oncancel={cancelAddress} />
     {/if}
   </div>

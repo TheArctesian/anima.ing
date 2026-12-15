@@ -37,7 +37,7 @@
   import SettingsNavigation from './SettingsNavigation.svelte';
   import SettingsSearch from './SettingsSearch.svelte';
   import SettingsFile from '$lib/settings/SettingsFile.svelte';
-  import { SECTIONS, indexOf } from './index';
+  import { SECTIONS, settingsIndex } from './index';
   import { phoneLayout } from '$lib/nav/phone/layout.svelte';
   import PhoneAccount from './phone/PhoneAccount.svelte';
   import PhoneHub from './phone/PhoneHub.svelte';
@@ -59,7 +59,7 @@
   const desktopRows = updates || commandLine || processLog || builds;
   // The phone layout has the rows of mockup 7 for Account and Hub, and Leave hub at the end.
   const phone = $derived(phoneLayout());
-  const index = $derived(indexOf({ keyStore: phone || keyStore, extensions: phone, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
+  const index = $derived(settingsIndex({ keyStore: phone || keyStore, extensions: phone, agentThreads, leave: phone && keyStore, stayAwake, desktopRows, mcpPermissions, runnerReport, vpn: !hosted, billing: hosted, remoteAccess: localHub && keyStore, localHub: hubState?.status?.installed === true, linkDevices: linkDevicesShown }));
   // Routes moved to Hosting (HSE-010): an old link to its place in Settings opens it there.
   $effect(() => {
     if (['#routes', '#settings-routes'].includes(location.hash)) void goto(resolve('/hosting/routes'), { replaceState: true });

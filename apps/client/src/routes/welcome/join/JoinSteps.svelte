@@ -9,14 +9,14 @@
 
 <!-- Frame 2 of docs/mockup/mobile/index.html, "Joining": one row for each step, its mark changes when the step ends. -->
 <ol class="steps">
-  {#each STEPS as step (step.id)}
+  {#each STEPS.filter((item) => item.id !== 'sign-in' || (failed && current === 'sign-in')) as step (step.id)}
     <li class={states[step.id]} aria-current={states[step.id] === 'now' ? 'step' : undefined}>
       <span class="mark" aria-hidden="true">
         {#if states[step.id] === 'done'}<Icon name="carbon:checkmark" size="sm" />{/if}
         {#if states[step.id] === 'failed'}<Icon name="carbon:close" size="sm" />{/if}
       </span>
       <span>
-        {step.title}
+        {step.id === 'hub' && states.hub === 'done' ? 'Hub connected' : step.title}
         {#if notes[step.id] !== undefined}<small>{notes[step.id]}</small>{/if}
       </span>
     </li>

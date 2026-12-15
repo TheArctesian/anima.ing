@@ -540,15 +540,14 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
 
       <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body join">
         <div class="navrow"><span></span></div>
-        <h2>Joining the hub</h2>
+        <h2>Connected to the hub</h2>
         <ul class="steps">
           <li class="done"><span class="m"><svg class="i sm"><use href="#i-check"/></svg></span><span>Invite read</span></li>
           <li class="done"><span class="m"><svg class="i sm"><use href="#i-check"/></svg></span><span>Link started<small class="mono">Key nodekey:3f9ac21e</small></span></li>
-          <li class="now"><span class="m"></span><span>Waiting for hub</span></li>
-          <li class="wait"><span class="m"></span><span>Sign in</span></li>
+          <li class="done"><span class="m"><svg class="i sm"><use href="#i-check"/></svg></span><span>Hub connected</span></li>
         </ul>
         <div class="grow"></div>
-        <button class="btn ghost" style="margin-bottom:10px">Cancel</button>
+        <button class="btn pri" style="margin-bottom:10px">Sign in</button>
       </div></div></div>
         <figcaption><b>Joining</b><span class="tag">dark, iOS</span><p>Each mark changes when its step ends. The device key under "Link started" is the one to compare on the hub. A failed step says why and offers "Retry"; when the hub answers, "Sign in" replaces Cancel.</p></figcaption></figure>
     </div>
@@ -570,18 +569,31 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         <div class="head centred"><span class="logo"></span><h3 class="display">Enter code</h3></div>
         <p class="fine">From your authenticator app.</p>
         <div class="codes mono"><span>4</span><span>0</span><span>7</span><span class="cur"><i class="caret"></i></span><span></span><span></span></div>
-        <div class="links"><button>Back</button><button>No code</button></div>
+        <div class="links"><button>Back</button></div>
         <div class="hubslot"><svg class="i"><use href="#i-link"/></svg><div class="t"><b>home-hub</b>Linked</div><button class="act">Change hub address</button></div>
         <div class="grow"></div>
         <div class="kb num" data-kb="num"></div>
       </div></div></div>
-        <figcaption><b>Authenticator code</b><span class="tag">dark, iOS</span><p>The sixth digit signs in. The hub slot is quiet, same place, same size.</p></figcaption></figure>
+        <figcaption><b>Authenticator code</b><span class="tag">dark, iOS</span><p>On a paired hub a code is required. The sixth digit signs in. The hub slot is quiet, same place, same size.</p></figcaption></figure>
     </div>
   </section>
 
   <section class="band">
     <header><span class="n">4</span><h2>Devices</h2><p>MOB-013, MOB-015, MOB-019</p></header>
     <div class="row">
+      <figure class="shot"><div class="phone gd ios"><div class="screen"><div class="body">
+        <h3>This iPad is enrolled.</h3>
+        <button class="btn">Set up hosting on this iPad</button>
+        <div class="set"><span class="cap">This iPad · Runner capabilities</span>
+          <div class="kv">Device role <b>Local server</b></div>
+          <button class="btn">Use as workstation</button>
+          <h3>Foreground jobs enabled</h3>
+          <p role="status">Ready for jobs · Last job completed · lower → sort → unique</p>
+          <p>Keep Anima open for the paired hub. Stopping jobs or leaving Anima clears job history.</p>
+          <button class="btn">Stop foreground jobs</button>
+          <div class="kv">Power <b>full</b></div><div class="kv">Thermal state <b>nominal</b></div>
+        </div>
+      </div></div></div><figcaption><b>iPad enrollment and server controls</b><p>The Devices shortcut opens Runner capabilities. A workstation needs an explicit role change and a separate grant before accepting jobs.</p></figcaption></figure>
       <figure class="shot"><div class="phone gd ios"><div class="screen" data-tpl="t-devices" data-tabs="devices"></div></div>
         <figcaption><b>Device list</b><span class="tag">dark, iOS</span><p>Problems first. The button opens the most used protocol; the row opens the device. OS, uptime and available resource readings appear in each row. Long names end with an ellipsis. Since the review round (operator, 2026-12-04; R-687) the add button is a quiet icon, the search has an edge and no fill, and the connect buttons are outlined.</p></figcaption></figure>
       <figure class="shot"><div class="phone gl android"><div class="screen" data-tpl="t-devices" data-tabs="devices"></div></div>
@@ -641,7 +653,7 @@ a:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid 
         <div class="pagehead"><h3 class="display">Settings</h3></div>
         <nav class="settings-menu" aria-label="Settings sections"><label>Search settings<input type="search" placeholder="Search settings…"></label>
         <details><summary>Hub and account</summary><button class="btn" data-choice="Account">Account</button><button class="btn" data-choice="Plan and billing">Plan and billing</button><button class="btn" data-choice="Hub">Hub</button></details>
-        <details><summary>This computer</summary><button class="btn" data-choice="Appearance">Appearance</button><button class="btn" data-choice="Runner capabilities">Runner capabilities</button></details>
+        <details><summary>This device</summary><button class="btn" data-choice="Appearance">Appearance</button><button class="btn" data-choice="Runner capabilities">Runner capabilities</button></details>
         <details><summary>Connections</summary><button class="btn" data-choice="Integrations">Integrations</button><button class="btn" data-choice="Leave">Leave</button></details></nav>
         <div class="scroll">
           <div class="set" style="margin-top:4px"><span class="cap">Account</span>

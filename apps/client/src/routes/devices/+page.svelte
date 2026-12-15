@@ -65,6 +65,7 @@
   let panel = $state<'choose' | 'invite' | null>(null);
   let busy = $state(false);
   let result = $state<DeviceEnrolment | null>(null);
+  let enrolledHere = $state(false);
   let listVersion = $state(0);
 
   const query = $derived(parseListQuery(page.url.searchParams));
@@ -125,7 +126,10 @@
       ? { name: computer?.computer || 'Computer', kind: 'workstation', os: computer?.os }
       : mobileDevice;
     const outcome = await enrolLinkedDevice(hub.address.origin, currentLink, { ...device, invitedKey });
-    if (outcome === 'added' || outcome === 'already-added' || outcome === 'metrics-failed') clearPendingEnrolment(sessionStorage);
+    if (outcome === 'added' || outcome === 'already-added' || outcome === 'metrics-failed') {
+      clearPendingEnrolment(sessionStorage);
+      enrolledHere = platform.runnerReport && !android && outcome !== 'metrics-failed';
+    }
     if (outcome === 'added' || outcome === 'metrics-failed') listVersion += 1;
     if (outcome === 'metrics-failed') result = outcome;
   }
@@ -165,6 +169,12 @@
 {#if platform.thisMachine}<AccessSetup automatic onSaved={() => { listVersion += 1; }} />{/if}
 
 <section>
+  {#if enrolledHere}
+    <div class="enrolled">
+      <span role="status">This {deviceName} is enrolled.</span>
+      <a href={resolve('/settings#settings-runner')}>Set up hosting on this {deviceName}</a>
+    </div>
+  {/if}
   {#key listVersion}
     <DeviceScreen {query} onQueryChange={changeQuery} onAddDevice={() => { result = null; panel = 'choose'; }} onConnect={connect} onOpenWeb={openWeb} {wake} {screenSharing} />
   {/key}
@@ -197,6 +207,8 @@
 
 <style>
   section { min-inline-size: 0; }
+  .enrolled { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-inline: var(--space-4); }
+  .enrolled a { color: var(--accent); display: inline-flex; align-items: center; min-block-size: var(--target-min-touch); }
   .choices { display: grid; gap: var(--space-3); justify-items: start; }
   .choices.mobile { justify-items: stretch; }
   .choices p { margin: 0; }

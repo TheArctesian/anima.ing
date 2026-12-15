@@ -75,7 +75,9 @@ it('FRN-005, S3, MOB-033: Join clears the old token, saves the link address, sho
   expect(mocks.clear.mock.calls[0]?.[0]).toMatchObject({ origin: 'http://127.0.0.1:41000' });
   expect(localStorage.getItem('anima.hubAddress')).toBe('http://127.0.0.1:41000');
   expect(target.querySelector('.steps small')?.textContent).toBe('Key ab12-cd34');
-  expect(marks(target)).toEqual(['done', 'done', 'done', 'now']);
+  expect(marks(target)).toEqual(['done', 'done', 'done']);
+  expect(target.textContent).toContain('Hub connected');
+  expect(target.textContent).not.toContain('Waiting for hub');
   mocks.read.mockResolvedValue({ ok: true, value: { joined: true, state: 'up', port: 41_000, publicKey: 'nodekey:tablet' } });
   [...target.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Sign in')?.click();
   await settle();
@@ -110,7 +112,7 @@ it('FRN-005, S3: joined but the old token stays: the step fails, Retry finishes 
   const target = open();
   await paste(target, INVITE);
   expect(target.querySelector('[role="alert"]')?.textContent).toContain('Retry.');
-  expect(marks(target)).toEqual(['done', 'failed', 'wait', 'wait']);
+  expect(marks(target)).toEqual(['done', 'failed', 'wait']);
   expect(localStorage.getItem('anima.hubAddress')).toBeNull();
   expect(buttons(target)).toEqual(['Retry']);
   [...target.querySelectorAll('button')][0]?.click();

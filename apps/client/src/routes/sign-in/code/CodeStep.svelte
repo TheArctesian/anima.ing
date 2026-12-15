@@ -5,6 +5,7 @@
 
   interface Props {
     busy: boolean;
+    required?: boolean;
     oncomplete: (code: string) => void;
     /** Back to the user name and password. */
     onback: () => void;
@@ -12,17 +13,18 @@
     onskip: () => void;
   }
 
-  const { busy, oncomplete, onback, onskip }: Props = $props();
+  const { required = false, busy, oncomplete, onback, onskip }: Props = $props();
 </script>
 
 <div class="step">
   <!-- In the phone layout the page's title says "Enter code" (mockup 3). -->
   <h2>{phoneLayout() ? 'From your authenticator app.' : 'Enter code'}</h2>
+  {#if required}<p>Enter the six-digit code from your authenticator app.</p>{/if}
   <CodeBoxes disabled={busy} {oncomplete} />
   <p class="busy" role="status">{#if busy}<Icon name="carbon:renew" />Signing in{/if}</p>
   <div class="links">
     <button type="button" tabindex="0" disabled={busy} onclick={onback}><Icon name="carbon:arrow-left" size="sm" />Back</button>
-    <button type="button" tabindex="0" disabled={busy} onclick={onskip}>{phoneLayout() ? 'No code' : 'Sign in without a code'}</button>
+    {#if !required}<button type="button" tabindex="0" disabled={busy} onclick={onskip}>{phoneLayout() ? 'No code' : 'Sign in without a code'}</button>{/if}
   </div>
 </div>
 

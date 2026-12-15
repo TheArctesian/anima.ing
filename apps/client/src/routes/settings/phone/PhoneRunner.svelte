@@ -1,7 +1,7 @@
 <script lang="ts">
   import MobileRole from './MobileRole.svelte';
-  import { isAndroid } from '$lib/platform/mobile';
-  import { tick } from 'svelte';
+  import { isAndroid, isIPad } from '$lib/platform/mobile';
+  import { tick, untrack } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { formatRunnerBytes, readRunnerReport, type RunnerReport } from '$lib/desktop/runner/report';
   import SettingRow from '$lib/settings/SettingRow.svelte';
@@ -14,6 +14,10 @@
   const checked = $derived(report === undefined ? null : new Date(report.observedAt));
   const checkedLabel = $derived(checked === null || Number.isNaN(checked.getTime()) ? null
     : checked.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' }));
+
+  $effect(() => {
+    if (origin && isIPad(navigator)) untrack(() => void refresh());
+  });
 
   async function refresh(): Promise<void> {
     if (loading) return;
@@ -42,7 +46,7 @@
     {#if report && checkedLabel !== null}
       <span>Last checked <time datetime={report.observedAt}>{checkedLabel}</time></span>
     {/if}
-    <FormButton onclick={refresh} busy={loading}>
+    <FormButton size="lg" onclick={refresh} busy={loading}>
       {loading ? 'Reading…' : report ? 'Refresh' : 'Read capabilities'}
     </FormButton>
   </div>
@@ -74,6 +78,7 @@
 {/if}
 
 <style>
+  .reading :global(button) { min-block-size: var(--target-min-touch); }
   .reading {
     display: flex;
     flex-wrap: wrap;
