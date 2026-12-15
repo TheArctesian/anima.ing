@@ -15,25 +15,10 @@
   grid-template-rows: minmax(0, 1fr);
 }
 
-:root:not([data-hub-banner]) .shell:has(.pages:not(.covered) [data-hide-nav]) {
-  --nav-inline-size: 0px;
-  --phone-bar-block-size: 0px;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-:root:not([data-hub-banner]) .shell:has(.pages:not(.covered) [data-hide-nav]) > #main-nav {
-  display: none;
-}
-
 :root[data-titlebar='overlay'] .shell:has(.pages:not(.covered) [data-window-page]) > main:has(.strip-frame > .strip:not([hidden])) {
   padding-block-start: var(--control-md);
 }
 
 :root[data-nav='icons'][data-hub-banner] .shell:has(.pages:not(.covered) [data-window-page]) > main {
   padding-block-start: calc(var(--space-6) + var(--nav-banner-block-size) + var(--titlebar-block-size));
-}
-
-/* With no session strip the Mac window controls share the connection bar. */
-:root[data-titlebar='overlay']:not([data-hub-banner]) .shell main:not(:has(.strip-frame > .strip:not([hidden]))) [data-window-page][data-hide-nav] .exit-head {
-  padding-inline-start: calc(var(--titlebar-buttons-inline-size) + var(--space-4));
 }

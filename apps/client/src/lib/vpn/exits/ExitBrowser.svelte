@@ -51,7 +51,6 @@
   let another = $state(false);
   let protection = $state(false);
   let width = $state(0);
-  let navigation = $state(false);
   let hidden = $state(false);
   let mapOnly = $state(false);
   const narrow = $derived(width < 680);
@@ -117,20 +116,18 @@
   </button>
 {/snippet}
 
-<div class="vpn-browser" data-window-page data-hide-nav={!navigation || undefined} bind:clientWidth={width}>
-  <div class="exit-head">
-    <div class="vpn-nav">
-      {#if onback}<FormButton tone="ghost" icon="carbon:arrow-left" label="Back to Extensions" onclick={onback} />{/if}
-      <FormButton tone="ghost" icon="carbon:side-panel-close" label={navigation ? 'Hide navigation' : 'Show navigation'}
-        aria-pressed={navigation} onclick={() => { navigation = !navigation; }} />
-    </div>
-    {@render header()}
-    <div class="map-toggle">
-      <FormButton tone="ghost" icon="carbon:earth" label={showMap ? 'Hide map' : 'Show map'} aria-pressed={showMap}
-        onclick={() => { if (narrow) mapOnly = !mapOnly; else hidden = !hidden; }} />
-    </div>
-  </div>
+<div class="vpn-browser" data-window-page bind:clientWidth={width}>
   <div class="exit-content" class:single={!showMap || narrow}>
+    <div class="exit-head">
+      <div class="vpn-nav">
+        {#if onback}<FormButton tone="ghost" icon="carbon:arrow-left" label="Back to Extensions" onclick={onback} />{/if}
+      </div>
+      {@render header()}
+      <div class="map-toggle">
+        <FormButton tone="ghost" icon="carbon:earth" label={showMap ? 'Hide map' : 'Show map'} aria-pressed={showMap}
+          onclick={() => { if (narrow) mapOnly = !mapOnly; else hidden = !hidden; }} />
+      </div>
+    </div>
     <div class="exit-list" hidden={narrow && showMap}>
       <div class="exit-tabs">
         {#each ['Nodes', 'Locations'] as name (name)}

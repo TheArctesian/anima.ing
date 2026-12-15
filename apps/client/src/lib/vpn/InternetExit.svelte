@@ -261,9 +261,11 @@
   strong { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary); }
   strong::before { content: ''; background: currentColor; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; }
   .policies span { color: var(--text); }
-  @container vpn (width < 52rem) {
-    .policies { grid-row: 2; grid-column: 1 / -1; }
-    .policies span { display: none; }
+  .policies { grid-column: 1 / -1; }
+  .policies span { display: none; }
+  @container vpn (width >= 52rem) {
+    :global(.exit-content.single) .policies { grid-column: auto; }
+    :global(.exit-content.single) .policies span { display: inline; }
   }
   .active { color: var(--status-up); }
   small, span { color: var(--text-secondary); font-size: var(--text-sm); overflow-wrap: anywhere; }

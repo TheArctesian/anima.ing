@@ -1,25 +1,36 @@
 .vpn-browser {
   display: grid;
   container: vpn / inline-size;
-  grid-template-rows: auto minmax(12rem, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   block-size: 100%;
   overflow: auto;
   background: var(--surface-base);
 }
 
 .exit-head {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4);
   display: grid;
-  gap: var(--space-3);
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) 11rem auto;
+  gap: var(--space-2);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   border-bottom: var(--border-thin) solid var(--border-subtle);
 }
 .vpn-nav { display: flex; }
 .map-toggle { grid-column: -2; grid-row: 1; }
-.exit-actions { display: grid; gap: var(--space-2); }
-.exit-content { display: grid; min-block-size: 0; grid-template-columns: clamp(20rem, 33%, 26rem) 1fr; }
+.exit-actions { grid-column: 1 / -1; display: grid; gap: var(--space-2); }
+.exit-content {
+  display: grid;
+  grid-template-columns: clamp(20rem, 33%, 26rem) minmax(0, 1fr);
+  grid-template-rows: auto minmax(15rem, 1fr);
+  overflow: auto;
+}
+.exit-content:not(.single) > .atlas { grid-column: 2; grid-row: 1 / -1; }
+.exit-content:not(.single) .exit-head { border-right: var(--border-thin) solid var(--border-subtle); }
 .exit-content.single { grid-template-columns: minmax(0, 1fr); }
+@container vpn (width >= 52rem) {
+  .exit-content.single .exit-head { grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) 11rem auto; }
+  .exit-content.single .exit-actions { grid-column: auto; }
+}
 .exit-list:not([hidden]) {
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
@@ -49,16 +60,6 @@
 .exit-row .verb { color: var(--accent); }
 .exit-row:disabled { cursor: default; }
 .exit-row:disabled .verb { display: none; }
-@container vpn (width < 52rem) {
-  .exit-head { grid-template-columns: auto minmax(0, 1fr) 10rem auto; }
-}
-@container vpn (width < 34rem) {
-  .exit-head { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3); }
-  .vpn-nav { display: flex; }
-.map-toggle { grid-column: -2; grid-row: 1; }
-.exit-actions { grid-column: 1 / -1; grid-row: 3; }
-  .exit-scroll { padding: var(--space-3); }
-}
 .exit-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
 .exit-search .with-icon { display: flex; min-inline-size: 0; }
 .exit-search + .exit-scroll { padding-top: 0; }

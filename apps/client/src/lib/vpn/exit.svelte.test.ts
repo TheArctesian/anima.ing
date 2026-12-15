@@ -195,10 +195,9 @@ it('groups nodes by city and keeps node types in Profiles', async () => {
   try {
     flushSync();
     const panel = document.querySelector('[data-window-page]');
-    expect(panel?.hasAttribute('data-hide-nav')).toBe(true);
-    document.querySelector<HTMLButtonElement>('[aria-label="Show navigation"]')?.click();
-    flushSync();
+    expect(panel).toBeTruthy();
     expect(panel?.hasAttribute('data-hide-nav')).toBe(false);
+    expect(document.querySelector('[aria-label="Show navigation"]')).toBeNull();
     const toggle = document.querySelector<HTMLButtonElement>('[aria-label="Show map"]');
     if (!toggle) throw new Error('Missing compact map toggle');
     toggle.click();
