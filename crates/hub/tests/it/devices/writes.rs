@@ -316,7 +316,7 @@ fixture_test! {
         let result = with_variables(&second,read,json!({})).await.data.into_json().unwrap();
         assert_eq!(result["deviceMap"],json!([pin]));
         let reset = with_variables(&second,write,json!({"id":PVE_01,"p":null})).await;
-        assert!(reset.errors.is_empty());
+        assert!(reset.errors.is_empty(), "{:?}", reset.errors);
         let result = with_variables(&first,read,json!({})).await.data.into_json().unwrap();
         assert_eq!(result["deviceMap"],json!([]));
     }
