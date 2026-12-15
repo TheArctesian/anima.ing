@@ -189,7 +189,8 @@ extends the Devices list and its [approved mockup](../mockup/devices-v2/index.ht
 | Task | Work and acceptance | State |
 |---|---|---|
 | D18-ATLAS | Put one 3D map behind the desktop Devices page. Enable it on first use. Keep the title, controls, list or grid and Logs stationary while the camera moves. Use one camera for globe, neighborhood and street views. Keep wheel, pinch, drag, zoom buttons and the World reset available. Keep reduced motion and the existing phone layout. | Built in `51c730fb3`. Installed desktop acceptance remains open (HT-NEW-devicesatlas). |
-| D18-ATLAS-LOCATIONS | Plan for location shared between clients, opt-in device reports and more detailed regions. Confirm accuracy, visibility, retention and offline tile hosting before changing the contracts. | Not started |
+| D18-ATLAS-LOCATIONS | Automatically place devices from their hub Site and Place (PLC-002, PLC-006). Allow a shared Site assignment, local overrides and explicit foreground location updates on the enrolled computer. Offer worldwide OpenFreeMap vector detail with informed opt-in. Keep bundled detail available offline. | In progress under D18-ATLAS |
+| D18-ATLAS-REPORTS | Remote machines without a configured site need a device reporting contract. Decide who can see a fix, precision, expiry and revocation before changing K1 or K2. Never substitute the operator phone or an IP address for a measured device position. | Not started |
 
 Build D18-ATLAS in this order.
 

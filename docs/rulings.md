@@ -9259,3 +9259,12 @@ On 2026-12-14 the operator requested automatic pairing, Hub inspection and proje
 per second for any model. Extend K1 and K11 to show projected local and reference ranges,
 clearly distinguish benchmark results and expose a fresh experimental placement. Existing
 work switches and compute permissions remain the authority on both devices.
+
+## R-881 — Faster and smaller (FAS)
+
+On 2026-12-14 the operator told a session to make the application faster and smaller, and gave the bars, the size goal and the rules of the run. This is the instruction to build that PLN-013 names. The proposal [faster-and-smaller.md](proposals/faster-and-smaller.md) holds the requirements FAS-001 to FAS-018. The operator decided:
+
+1. The lane tasks W1 to W5 of the proposal can be built (PLN-007). The requirements stay proposed until the operator approves the proposal.
+2. This work gets a new row in the priority table, tier 1 (row 4.26 of [priorities.md](plan/priorities.md)).
+3. The full gates are left to GitHub for this run. Sessions run `bun run gates:changed` on the machine of the run.
+4. A change of `contracts/schema.graphql` that only adds is approved for this run. A change that removes a field or changes its meaning is an open decision for the operator.
