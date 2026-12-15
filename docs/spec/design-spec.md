@@ -1888,7 +1888,9 @@ anima/
 │   └── tokens/                Design token source (TOK-001)
 ├── quality/
 │   ├── baseline.json          Shrink-only baseline (CQ-011)
-│   └── generated.txt          Generated files that are not measured (CQ-012)
+│   ├── generated.txt          Generated files that are not measured (CQ-012)
+│   └── src/bench/             The measuring harness: `main.ts` has one sub-command for each metric (counter,
+│                              fleet, timed runs); it is counted apart from the code that it measures
 ├── crates/
 │   ├── hub/                   The hub binary (anima-hub)
 │   │   ├── src/
