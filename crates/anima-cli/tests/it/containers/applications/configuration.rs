@@ -1,6 +1,7 @@
 //! H89 sends only the exact read projection and preserves scoped refusals.
 
 mod diff;
+mod restart;
 use graphql_parser::query::{Definition, Field, OperationDefinition, Selection, Value as Input};
 use serde_json::{Value, json};
 
