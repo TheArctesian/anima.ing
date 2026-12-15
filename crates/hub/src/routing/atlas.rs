@@ -139,6 +139,40 @@ async fn tile(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn device_map_relay_rejects_invalid_tiles_and_anonymous_requests() {
+        let origin = "https://hub.example";
+        let state = Arc::new(Atlas {
+            pool: sqlx::postgres::PgPoolOptions::new()
+                .connect_lazy("postgres://localhost")
+                .unwrap(),
+            clock: Arc::new(crate::clock::SystemClock),
+            origin: access::PublicOrigin::new(origin.to_owned()),
+            client: reqwest::Client::new(),
+            version: Mutex::new(None),
+            slots: Semaphore::new(1),
+        });
+        for (coord, from, status) in [
+            ((15, 0, 0), origin, StatusCode::BAD_REQUEST),
+            ((1, 2, 1), origin, StatusCode::BAD_REQUEST),
+            (
+                (1, 1, 1),
+                "https://untrusted.example",
+                StatusCode::FORBIDDEN,
+            ),
+            ((1, 1, 1), origin, StatusCode::UNAUTHORIZED),
+        ] {
+            let mut headers = HeaderMap::new();
+            headers.insert("origin", from.parse().unwrap());
+            assert_eq!(
+                tile(State(state.clone()), Path(coord), headers)
+                    .await
+                    .unwrap_err(),
+                status
+            );
+        }
+    }
+
     #[test]
     fn device_map_relay_restricts_catalogue() {
         for (id, valid) in [

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '../../hub.fixture';
-import { sendPosition } from '$lib/desktop/daemon/location/position';
+import { mobileSharing, sendPosition } from '$lib/desktop/daemon/location/position';
 import { PositionReporter } from './reporter.svelte';
 import { SharedMap } from './shared.svelte';
 
-vi.mock('$lib/desktop/daemon/location/position', () => ({ sendPosition: vi.fn(async () => undefined) }));
+vi.mock('$lib/desktop/daemon/location/position', () => ({ mobileSharing: vi.fn(async () => undefined), sendPosition: vi.fn(async () => undefined) }));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -80,4 +80,24 @@ it('writes a shared category independently of the pin and restores a fresh obser
   expect(map.rules.get('a')).toBe('Home');
   expect(map.reports(() => 'Device').a?.latitude).toBe(42);
   expect(localStorage.length).toBe(0);
+});
+
+it.each(['Android', 'iPhone'])('binds native background consent to the enrolled device on %s', async (agent) => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+  const origin = 'https://hub.test';
+  const reporter = new PositionReporter();
+  const cleanup = reporter.start(origin);
+  expect(mobileSharing).not.toHaveBeenCalled();
+  reporter.enable(origin, 'phone');
+  await Promise.resolve();
+  expect(mobileSharing).toHaveBeenCalledWith(origin, 'phone', true);
+  expect(sendPosition).not.toHaveBeenCalled();
+  cleanup();
+  expect(mobileSharing).toHaveBeenLastCalledWith(origin, 'phone', false);
+  const stop = reporter.start(origin);
+  expect(mobileSharing).toHaveBeenLastCalledWith(origin, 'phone', true);
+  reporter.disable(origin);
+  expect(mobileSharing).toHaveBeenLastCalledWith(origin, 'phone', false);
+  expect(localStorage.length).toBe(0);
+  stop();
 });

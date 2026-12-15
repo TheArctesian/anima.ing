@@ -1,4 +1,4 @@
-//! Private local datagrams from the signed-in desktop. A fix lives in memory only.
+//! Receive private local observations and prefer measured fixes over background estimates.
 mod background;
 #[cfg(unix)]
 pub(crate) mod gpsd;
@@ -139,6 +139,45 @@ mod tests {
     use super::*;
     use chrono::TimeDelta;
     use daemon_core::wire::LocationFix;
+    #[test]
+    fn device_map_prioritizes_measured_fixes() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = Home::at(dir.path().join("private"));
+        home.ensure().unwrap();
+        let mut receiver = Receiver::open(&home).unwrap();
+        let id = Uuid::from_u128(42);
+        let now = Utc::now();
+        let precise = LocationReport {
+            at: now,
+            fix: Some(LocationFix {
+                latitude: 40.,
+                longitude: 3.,
+                accuracy: 12.,
+                source: daemon_core::wire::LocationSource::System,
+            }),
+        };
+        receiver.last = Some(precise);
+        let (tx, rx) = tokio::sync::watch::channel(None);
+        receiver.background = Some(rx);
+        let estimate = LocationReport {
+            at: now + TimeDelta::seconds(1),
+            fix: Some(LocationFix {
+                latitude: 41.,
+                longitude: 2.,
+                accuracy: 100_000.,
+                source: daemon_core::wire::LocationSource::Network,
+            }),
+        };
+        tx.send_replace(Some(estimate));
+        assert_eq!(receiver.latest(id, now), Some(precise));
+        receiver.acknowledge();
+        assert_eq!(receiver.latest(id, now + TimeDelta::minutes(2)), None);
+        assert_eq!(
+            receiver.latest(id, now + TimeDelta::minutes(4)),
+            Some(estimate)
+        );
+    }
+
     #[test]
     fn device_map_only_for_local_enrolment_and_until_expiry() {
         let dir = tempfile::tempdir().unwrap();

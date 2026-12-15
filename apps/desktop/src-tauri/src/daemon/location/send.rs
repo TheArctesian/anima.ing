@@ -12,13 +12,19 @@ struct Enrollment {
     hub: String,
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum Update {
+    Report(LocationReport),
+    Background(bool),
+}
+
 #[tauri::command]
 pub async fn daemon_location<R: Runtime>(
     webview: Webview<R>,
     origin: String,
     device: Uuid,
-    report: Option<LocationReport>,
-    background: Option<bool>,
+    update: Option<Update>,
 ) -> Result<bool, DaemonError> {
     from_main(webview.label())?;
     let home = crate::link::daemon_home().ok_or(DaemonError::NoHome)?;
@@ -42,7 +48,7 @@ pub async fn daemon_location<R: Runtime>(
         return Err(DaemonError::Origin);
     }
     let consent = home.join("map-consent");
-    if let Some(allowed) = background {
+    if let Some(Update::Background(allowed)) = update {
         if allowed {
             write_private(&consent, device.as_bytes()).map_err(|_| DaemonError::Unavailable)?;
         } else if let Err(e) = std::fs::remove_file(&consent)
@@ -51,7 +57,7 @@ pub async fn daemon_location<R: Runtime>(
             return Err(DaemonError::Unavailable);
         }
     }
-    if let Some(report) = report {
+    if let Some(Update::Report(report)) = update {
         send(&home, device, report)?;
     }
     Ok(std::fs::read(consent).is_ok_and(|bytes| bytes == device.as_bytes()))
@@ -59,7 +65,7 @@ pub async fn daemon_location<R: Runtime>(
 
 fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
-    let temporary = path.with_extension(Uuid::new_v4().to_string());
+    let temporary = path.with_extension(Uuid::now_v7().to_string());
     #[cfg(unix)]
     let mut file = {
         use std::os::unix::fs::OpenOptionsExt as _;

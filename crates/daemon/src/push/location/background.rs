@@ -109,31 +109,30 @@ fn allowed(home: &Home, device: Uuid) -> bool {
 pub(super) async fn monitor(home: Home, device: Uuid, tx: watch::Sender<Option<LocationReport>>) {
     let network = std::env::var("ANIMA_LOCATION_NETWORK").as_deref() == Ok("1");
     let regions = std::env::var("ANIMA_LOCATION_CLOUD").as_deref() == Ok("1");
-    let mut cached = None;
+    let mut reporting = false;
     let mut next = Utc::now();
     loop {
         let consent = network || allowed(&home, device);
         let now = Utc::now();
         if !consent && !regions {
-            if cached.take().is_some() {
+            if reporting {
                 tx.send_replace(Some(LocationReport { at: now, fix: None }));
+                reporting = false;
             }
             next = now;
         } else if now >= next {
-            cached = cloud();
-            if cached.is_none() && consent {
-                cached = lookup().await;
+            let mut fix = cloud();
+            if fix.is_none() && consent {
+                fix = lookup().await;
                 if !network && !allowed(&home, device) {
-                    cached = None;
+                    fix = None;
                 }
             }
-            next = now + chrono::TimeDelta::minutes(if cached.is_some() { 15 } else { 2 });
-        }
-        if let Some(fix) = cached {
-            tx.send_replace(Some(LocationReport {
-                at: now,
-                fix: Some(fix),
-            }));
+            if fix.is_some() {
+                tx.send_replace(Some(LocationReport { at: now, fix }));
+                reporting = true;
+            }
+            next = now + chrono::TimeDelta::minutes(if fix.is_some() { 3 } else { 1 });
         }
         tokio::select! {
             () = tx.closed() => return,
@@ -145,6 +144,20 @@ pub(super) async fn monitor(home: Home, device: Uuid, tx: watch::Sender<Option<L
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn device_map_background_permission_is_bound_to_enrolment() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = Home::at(dir.path().join("daemon"));
+        home.ensure().unwrap();
+        let id = Uuid::from_u128(42);
+        assert!(!allowed(&home, id));
+        private_file::write(home.dir(), "map-consent", id.as_bytes()).unwrap();
+        assert!(allowed(&home, id));
+        assert!(!allowed(&home, Uuid::nil()));
+        std::fs::remove_file(home.dir().join("map-consent")).unwrap();
+        assert!(!allowed(&home, id));
+    }
+
     #[test]
     fn device_map_background_sources() {
         assert_eq!(region("eu-west-1"), Some((53.35, -6.26)));

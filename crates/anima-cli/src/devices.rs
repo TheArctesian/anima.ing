@@ -79,6 +79,9 @@ impl DeviceCommand {
             Self::Trust(command) => command.run(invocation).await,
             Self::ScreenSharing(command) => command.run(invocation).await,
             Self::Threshold(command) => command.run(invocation).await,
+            Self::Map => map::read(invocation).await,
+            Self::Placement(args) => args.run(invocation).await,
+            Self::Group(args) => args.run(invocation).await,
             other => other.run_record(invocation).await,
         }
     }
@@ -87,9 +90,6 @@ impl DeviceCommand {
     async fn run_record(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::OsUpdate(args) => args.run(invocation).await,
-            Self::Map => map::read(invocation).await,
-            Self::Placement(args) => args.run(invocation).await,
-            Self::Group(args) => args.run(invocation).await,
             Self::List(args) => args.run(invocation).await,
             Self::Get(args) => args.run(invocation).await,
             Self::Create(args) => args.run(invocation).await,
@@ -100,8 +100,14 @@ impl DeviceCommand {
             Self::Metrics(args) => args.run(invocation).await,
             Self::Watch(args) => args.run(invocation).await,
             Self::Uptime(args) => args.run(invocation).await,
-            Self::Credential(_) | Self::Trust(_) | Self::ScreenSharing(_) | Self::Threshold(_) => {
-                unreachable!("run runs the access commands")
+            Self::Map
+            | Self::Group(_)
+            | Self::Placement(_)
+            | Self::Credential(_)
+            | Self::Trust(_)
+            | Self::ScreenSharing(_)
+            | Self::Threshold(_) => {
+                unreachable!("run handles map and access commands")
             }
         }
     }

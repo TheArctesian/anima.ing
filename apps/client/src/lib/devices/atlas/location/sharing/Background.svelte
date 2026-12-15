@@ -33,5 +33,5 @@
   onchange={(event) => { event.currentTarget.checked = allowed; void change(); }} />
   Allow approximate location even when Anima is closed
 </label>
-<span>The daemon uses the cloud region or checks the public IP with IP Guide every 15 minutes. A VPN can move the estimate.</span>
+<span>The daemon uses the cloud region or checks the public IP with IP Guide every three minutes. A VPN can move the estimate.</span>
 {#if failed}<span role="alert">Could not confirm background sharing with the daemon.</span>{/if}

@@ -12318,7 +12318,7 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 4. Enable Reduce Motion in the operating system. Select a location again. The camera
    changes its view without a long flight. Turn Map off. The list and Grid remain usable.
 5. On an isolated hub, create a shared place and assign a site with two devices. Verify both
-   positions from another client. Remove a local override and check that the site reappears.
+   positions from another client. Remove a shared pin and check that the site reappears.
 6. On a test Mac or Linux machine enable sharing in Set location. Refuse system access,
    then grant it. Switch to another screen. On a second client verify the reporting
    machine’s pin, timestamp and accuracy. Stop sharing and verify withdrawal. Disconnect

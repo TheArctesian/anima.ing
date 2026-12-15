@@ -40,7 +40,8 @@
   let online = $state(false);
   let tileError = $state(false);
   const reports = $derived(shared.reports((id) => byId.get(id)?.name ?? 'Reported position'));
-  const places = $derived({ ...sites.inherited(devices), ...reports, ...overrides });
+  const measured = $derived(Object.fromEntries(Object.entries(reports).filter(([, point]) => !point.approximate)));
+  const places = $derived({ ...reports, ...sites.inherited(devices), ...measured, ...overrides });
   const selectedSite = $derived(devices.find((device) => device.id === deviceId)?.site);
   $effect(() => { globe?.worldwide(online); });
   function toggleTiles(): void {
@@ -256,8 +257,9 @@
       </label>
       {#if reports[deviceId]}
         {@const entry = shared.entries.find((row) => row.deviceId === deviceId)}
-        <p>Reported by this device · {entry?.source ?? 'system'} · ±{Math.ceil(entry?.accuracy ?? 0)} m · {entry?.observedAt}
-          {Object.hasOwn(overrides, deviceId) ? ' · Shared pin overrides this report' : ''}</p>
+        <p>Reported by this device · {entry?.source ?? 'system'} ·
+          {#if reports[deviceId]?.approximate}Approximate region{:else}±{Math.ceil(entry?.accuracy ?? 0)} m{/if} · {entry?.observedAt}
+          {#if overrides[deviceId]} · Using shared pin{:else if places[deviceId] !== reports[deviceId]} · Using site{/if}</p>
       {/if}
       {#if selectedSite}
         {#key selectedSite.id}<SiteAssignment {sites} site={selectedSite} />{/key}

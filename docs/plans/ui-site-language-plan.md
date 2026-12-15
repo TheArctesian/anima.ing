@@ -223,7 +223,7 @@ out. Use automatic removes the exception. These controls never change a network 
 
 D18-ATLAS-LOCATIONS extends the original offline build. Read the existing Places and
 site memberships on open and window focus. Use the coordinates of the top-level place.
-D18-ATLAS-REPORTS adds the enrolled machine’s own report. A shared manual pin takes precedence, followed by a fresh report and then the shared site.
+D18-ATLAS-REPORTS adds the enrolled machine’s own report. Use the shared manual pin, a measured location, the shared site, then an approximate region, in that order.
 The hub stores one observation per device and drops it after five minutes. A withdrawal
 clears the coordinates, retaining the time until expiry to reject older submissions.
 The daemon token binds the observation to its enrolled device. An unchanged batch
@@ -238,7 +238,7 @@ On Unix, ANIMA_LOCATION_GPSD=1 enables gpsd over loopback port 2947. For an
 unattended daemon, ANIMA_LOCATION_CLOUD=1 reads known region names from cloud-init
 and environment hints. ANIMA_LOCATION_NETWORK=1 or the desktop background checkbox
 also permits an HTTPS lookup of the public egress address via IP Guide when no known
-region is available. The estimate refreshes every 15 minutes. VPNs can move the
+region is available. The estimate refreshes every three minutes. VPNs can move the
 estimate. Regional estimates never establish co-location automatically. A measured
 fix takes priority. Without a usable source, pin or site the device stays unmapped.
 
