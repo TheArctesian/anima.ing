@@ -1,0 +1,41 @@
+.vpn-browser {
+  display: grid;
+  grid-template-columns: minmax(18rem, 22rem) minmax(0, 1fr);
+  block-size: clamp(34rem, 78dvh, 64rem);
+  overflow: hidden;
+  background: var(--surface-base);
+  border: var(--border-thin) solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+}
+.vpn-browser.compact { grid-template-columns: 1fr; max-inline-size: 32rem; }
+.exit-list { display: flex; flex-direction: column; min-block-size: 0; }
+.exit-head { padding: var(--space-5); display: grid; gap: var(--space-2); }
+.exit-tabs { display: flex; border-block: var(--border-thin) solid var(--border-subtle); }
+.exit-tabs button, .exit-row {
+  color: var(--text-secondary);
+  font: inherit;
+  background: transparent;
+  border: none;
+  padding: var(--space-3);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.exit-tabs button { padding-inline: var(--space-1); flex: 1; }
+.exit-tabs button[aria-pressed='true'] { box-shadow: inset 0 -2px var(--accent); color: var(--text); }
+.exit-row:hover, .exit-tabs button:hover, .exit-tabs button[aria-pressed='true'] { background: var(--surface-overlay); }
+.exit-scroll { padding: var(--space-4); overflow-y: auto; min-block-size: 0; }
+.exit-scroll p, .exit-row small { font-size: var(--text-sm); color: var(--text-secondary); }
+.exit-row { display: flex; gap: var(--space-3); inline-size: 100%; align-items: center; text-align: start; border-radius: var(--radius-md); color: var(--text); }
+.exit-row span:nth-child(2) { flex: 1; overflow-wrap: anywhere; }
+.exit-row small { display: block; }
+.exit-row .verb { color: var(--accent); }
+.exit-row:disabled { cursor: default; }
+.exit-row:disabled .verb { display: none; }
+@media (max-width: 850px) {
+  .vpn-browser:not(.compact) { grid-template-columns: 1fr; grid-template-rows: 18rem minmax(32rem, 1fr); block-size: auto; }
+  .vpn-browser:not(.compact) .exit-list { grid-row: 2; }
+  .exit-scroll { max-block-size: 24rem; }
+}
+.exit-scroll .with-icon { display: flex; }
+.exit-head strong { color: var(--text); }
+.exit-head strong.active { color: var(--status-up); }

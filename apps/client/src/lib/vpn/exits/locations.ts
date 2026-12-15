@@ -1,0 +1,38 @@
+import type { Region } from '$lib/desktop/link/exit';
+import type { LinkDevice } from '$lib/link/api';
+
+// Approximate city centres, never the physical address of a node.
+const centres: Record<string, [number, number]> = {
+  ams: [52.37, 4.9], atl: [33.75, -84.39], blr: [12.97, 77.59], bom: [19.08, 72.88],
+  cdg: [48.86, 2.35], del: [28.61, 77.21], dfw: [32.78, -96.8], ewr: [40.74, -74.17],
+  fra: [50.11, 8.68], hnl: [21.31, -157.86], icn: [37.57, 126.98], itm: [34.69, 135.5],
+  jnb: [-26.2, 28.05], lax: [34.05, -118.24], lhr: [51.51, -0.13], mad: [40.42, -3.7],
+  man: [53.48, -2.24], mel: [-37.81, 144.96], mex: [19.43, -99.13], mia: [25.76, -80.19],
+  mxp: [45.46, 9.19], nrt: [35.68, 139.69], ord: [41.88, -87.63], sao: [-23.55, -46.63],
+  scl: [-33.45, -70.67], sea: [47.61, -122.33], sgp: [1.35, 103.82], sjc: [37.34, -121.89],
+  sto: [59.33, 18.07], syd: [-33.87, 151.21], tlv: [32.08, 34.78], waw: [52.23, 21.01], yto: [43.65, -79.38],
+};
+
+const countries = new Intl.DisplayNames(['en'], { type: 'region' });
+
+export function locationOf(region: Region) {
+  const { id, country, city } = region;
+  const nation = /^[A-Z]{2}$/.test(country) ? countries.of(country) ?? country : country;
+  const flag = /^[A-Z]{2}$/.test(country) ? Array.from(country, (c) => String.fromCodePoint(127397 + c.charCodeAt(0))).join('') : '';
+  const point = Object.hasOwn(centres, id) ? centres[id] : undefined;
+  return { ...region, nation, flag, place: point && { name: city, latitude: point[0], longitude: point[1], approximate: true } };
+}
+export type Location = ReturnType<typeof locationOf>;
+
+export function nodeRegion(name: string): string | undefined {
+  return /^exit-([a-z0-9]+)-[a-z0-9-]+-[a-f0-9]{8}$/.exec(name)?.[1];
+}
+
+export function displayNode(name: string): string {
+  const region = nodeRegion(name);
+  return region ? name.slice(5 + region.length + 1, -9) : name;
+}
+
+export function preferred(nodes: readonly LinkDevice[], saved: string): LinkDevice | undefined {
+  return nodes.find((item) => item.fingerprint === saved) ?? nodes.find((item) => item.path === 'DIRECT') ?? nodes[0];
+}

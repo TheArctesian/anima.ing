@@ -42,13 +42,19 @@ it('offers only live peers and connects without displaying the credential', asyn
     await vi.waitFor(() => expect(document.body.textContent).toContain('Paris'));
     expect(document.body.textContent).not.toMatch(/Self|Stale/);
     expect(shell.invoke).not.toHaveBeenCalledWith('link_exit', expect.objectContaining({ action: 'connect' }));
-    click('Connect');
+    const search = document.querySelector<HTMLInputElement>('input[type=search]');
+    if (!search) throw new Error('Search missing');
+    search.value = 'unmatched';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    expect(document.body.textContent).toContain('No matching nodes');
+    click('Quick Connect');
     await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnect'));
     expect(request).toHaveBeenCalledWith(expect.anything(), { target: 'peer', caller: 'test-device' }, 45000);
     expect(shell.invoke).toHaveBeenCalledWith('link_exit', { action: 'connect', value: 'synthetic-code', node: 'Paris' });
     expect(document.body.textContent).not.toContain('synthetic-code');
     click('Disconnect');
-    await vi.waitFor(() => expect(document.body.textContent).toContain('System VPN · Off'));
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Disconnected'));
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
@@ -95,10 +101,13 @@ it('enrolls a rented node and connects when it reports presence', async () => {
   };
   try {
     flushSync();
+    click('Locations');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Frankfurt'));
+    document.querySelector<HTMLButtonElement>('.exit-row')?.click();
+    flushSync();
+    await vi.waitFor(() => expect(document.querySelector('select')).toBeTruthy());
     await fill('Order name', 'frankfurt');
     await fill('Vultr API key', 'synthetic');
-    click('Find locations');
-    await fill('Country and city', 'fra');
     await fill('Compute plan', 'vc2-test');
     document.querySelector<HTMLInputElement>('input[type=checkbox]')?.click();
     flushSync();
@@ -111,3 +120,43 @@ it('enrolls a rented node and connects when it reports presence', async () => {
     vi.restoreAllMocks();
   }
 }, 9000);
+
+it('uses a preferred node and requests the next exit before switching', async () => {
+  installAnimations();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+  const actions: string[] = [];
+  const linkDevices = ['Berlin', 'London'].map((name) => ({
+    name, key: name, fingerprint: name + '-id', lastPresent: new Date().toISOString(),
+  }));
+  request.mockImplementation(async (_doc, args) => {
+    if (args.target) actions.push('request ' + String(args.target));
+    return { ok: true, value: args.target ? { openInternetExit: 'test-offer' } : { linkDevices } };
+  });
+  shell.invoke.mockImplementation(async (command, args) => {
+    if (command === 'link_status') return { joined: true, state: 'up', publicKey: 'desktop' };
+    if (command === 'exit_cloud') return [];
+    if (args.action !== 'status') actions.push(String(args.action));
+    return args.action === 'connect' ? { action: 'connect', value: args.node } : { action: 'stop', value: '' };
+  });
+  const app = mount(InternetExit, { target: document.body });
+  try {
+    flushSync();
+    await vi.waitFor(() => expect(document.body.textContent).toContain('London'));
+    click('Profiles');
+    const field = document.querySelector<HTMLSelectElement>('[aria-label="Quick Connect preference"]');
+    if (!field) throw new Error('Missing preference');
+    field.value = 'London-id';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    click('Quick Connect');
+    await vi.waitFor(() => expect(actions).toEqual(['request London', 'connect']));
+    click('Nodes');
+    document.querySelector<HTMLButtonElement>('.exit-row:not(:disabled)')?.click();
+    await vi.waitFor(() => expect(actions.slice(2)).toEqual(['request Berlin', 'stop', 'connect']));
+  } finally {
+    await unmount(app);
+    localStorage.removeItem('anima.vpn.last.');
+    localStorage.removeItem('anima.vpn.last..profiles');
+    vi.restoreAllMocks();
+  }
+});

@@ -1,0 +1,138 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import { cloud, type Region } from '$lib/desktop/link/exit';
+  import type { LinkDevice } from '$lib/link/api';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import Input from '$lib/forms/input/Input.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
+  import Profiles from './Profiles.svelte';
+  import CloudExit from './CloudExit.svelte';
+  import ExitGlobe from './ExitGlobe.svelte';
+  import { displayNode, locationOf, nodeRegion, type Location } from './locations';
+  import './browser.css';
+
+  let { nodes, profiles, save, status, connect, active, enroll, created, locked, header, ordering = $bindable(false) }: {
+    nodes: readonly LinkDevice[];
+    profiles: Record<string, string>;
+    save: (profiles: Record<string, string>) => void;
+    status: string;
+    active: string;
+    locked: boolean;
+    ordering: boolean;
+    connect: (key: string) => Promise<void>;
+    enroll: (name: string) => Promise<string>;
+    created: (name: string) => void;
+    header: import('svelte').Snippet;
+  } = $props();
+
+  let locations = $state<Location[]>([]);
+  let selected = $state<Location>();
+  let tab = $state<'Nodes' | 'Locations' | 'Profiles' | 'Orders'>('Nodes');
+  let query = $state('');
+  let another = $state(false);
+  let hidden = $state(false);
+  let failed = $state(false);
+  let loading = $state(true);
+  const match = (text: string): boolean => text.toLowerCase().includes(query.trim().toLowerCase());
+  const cities = $derived(locations.filter((row) => match([row.city, row.nation, row.country, row.id].join(' '))));
+  const region = (item: LinkDevice): string | undefined => nodeRegion(item.name) ?? profiles[item.fingerprint];
+  const current = $derived(nodes.find((item) => item.name === active));
+  const activeRegion = $derived(current ? region(current) : nodeRegion(active));
+  const visible = $derived(nodes.filter((node) => match(node.name + ' ' + (locations.find((place) => place.id === region(node))?.city ?? ''))));
+  const online = $derived(new Set(nodes.map((item) => region(item) ?? '')));
+  const here = $derived(nodes.filter((node) => selected && region(node) === selected.id));
+
+  async function load(): Promise<void> {
+    loading = true;
+    failed = false;
+    try {
+      const rows = await cloud<Region[]>({ action: 'regions' });
+      locations = rows.map(locationOf).sort((a, b) => a.nation.localeCompare(b.nation) || a.city.localeCompare(b.city));
+    } catch {
+      failed = true;
+    } finally {
+      loading = false;
+    }
+  }
+  onMount(() => { void load(); });
+
+  function browse(next: typeof tab): void {
+    if (ordering) return;
+    another = false;
+    tab = next;
+    query = '';
+    selected = undefined;
+  }
+
+  function choose(city: Location): void {
+    if (ordering) return;
+    browse('Locations');
+    selected = city;
+  }
+</script>
+
+{#snippet nodeRow(item: LinkDevice)}
+  <button class="exit-row" disabled={locked || active === item.name} onclick={() => void connect(item.key)}>
+    <Icon name="carbon:server-dns" />
+    <span>{displayNode(item.name)}<small>{locations.find((place) => place.id === region(item))?.city ?? item.address}</small></span>
+    {#if active === item.name}<small>Connected</small>{:else}<span class="verb">{active ? 'Switch' : 'Connect'}</span>{/if}
+  </button>
+{/snippet}
+
+<div class="vpn-browser" class:compact={hidden}>
+  <div class="exit-list">
+    <div class="exit-head">
+      {@render header()}
+      <FormButton size="sm" tone="ghost" onclick={() => { hidden = !hidden; }} icon="carbon:earth">{hidden ? 'Show map' : 'Hide map'}</FormButton>
+    </div>
+    <div class="exit-tabs">
+      {#each ['Nodes', 'Locations', 'Profiles', 'Orders'] as name (name)}
+        <button aria-pressed={tab === name} disabled={ordering} onclick={() => browse(name as typeof tab)}>{name}</button>
+      {/each}
+    </div>
+    <div class="exit-scroll">
+      {#if tab === 'Profiles'}
+        <Profiles {nodes} {locations} {profiles} {save} />
+      {:else if tab === 'Orders' || selected}
+        {#if selected}
+          <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
+          {#each here as item (item.key)}{@render nodeRow(item)}{/each}
+        {:else}
+          <b>Manage a Vultr order</b>
+        {/if}
+        {#if selected && here.length && !another}
+          {#if !active && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another node here</FormButton>{/if}
+        {:else}
+          {#key selected?.id}
+            <CloudExit {selected} bind:ordering canRent={!locked && !active} {enroll} {created} />
+          {/key}
+        {/if}
+        {#if selected && active}<p>Disconnect to rent another node.</p>{/if}
+      {:else}
+        <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
+        {#if tab === 'Nodes'}
+          <p>Online nodes ({visible.length})</p>
+          {#each visible as item (item.key)}{@render nodeRow(item)}
+          {:else}<p>{query ? 'No matching nodes.' : 'No other nodes online.'}</p>{/each}
+          <FormButton fill tone="ghost" icon="carbon:add" onclick={() => browse('Locations')}>Rent a Vultr node</FormButton>
+        {:else if failed}
+          <p>Could not load Vultr locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
+        {:else if loading}
+          <p>Loading locations…</p>
+        {:else}
+          <p>Vultr locations ({cities.length})</p>
+          {#each cities as city (city.id)}
+            <button class="exit-row" onclick={() => choose(city)}>
+              <span aria-hidden="true">{city.flag}</span>
+              <span>{city.nation}<small>{city.city}</small></span>
+              <small>{online.has(city.id) ? 'Online' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
+            </button>
+          {:else}<p>No matching cities.</p>{/each}
+        {/if}
+      {/if}
+    </div>
+  </div>
+  {#if !hidden}
+    <ExitGlobe {locations} {online} {choose} {status} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
+  {/if}
+</div>

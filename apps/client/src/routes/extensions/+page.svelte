@@ -1,10 +1,17 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { supportsExit } from '$lib/desktop/link/exit';
+  import FormButton from '$lib/forms/FormButton.svelte';
   import InternetExit from '$lib/vpn/InternetExit.svelte';
   import ExtensionsSection from '$lib/extensions/ExtensionsSection.svelte';
   import { storedView, storeView, type ExtensionsView } from '$lib/extensions/marks';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import { resolve as entrance } from '$lib/motion/roles/resolve';
   import PageHeader from '$lib/page/PageHeader.svelte';
+
+  let vpn = $state(false);
+  let desktop = $state(false);
+  onMount(() => { desktop = supportsExit(); });
 
   const VIEWS = [
     { value: 'list', label: 'List' },
@@ -17,15 +24,17 @@
 <!-- EXT-001: the extensions have a page of their own, beside Settings in the bar, as a list or as a grid; the choice
      stays on this device (operator, 2026-11-19). -->
 <div class="head" {@attach entrance()}>
-  <PageHeader title="Extensions">
+  <PageHeader title={vpn ? "System VPN" : "Extensions"}>
     {#snippet actions()}
-      <Segmented label="View" size="sm" options={VIEWS} bind:value={view} onchange={(next) => { storeView(storage, next); }} />
+      {#if desktop}
+        <FormButton icon={vpn ? 'carbon:arrow-left' : 'carbon:vpn'} onclick={() => { vpn = !vpn; }}>{vpn ? 'Extensions' : 'System VPN'}</FormButton>
+      {/if}
+      {#if !vpn}<Segmented label="View" size="sm" options={VIEWS} bind:value={view} onchange={(next) => { storeView(storage, next); }} />{/if}
     {/snippet}
   </PageHeader>
 </div>
 <div class="page">
-  <ExtensionsSection {view} />
-  <InternetExit />
+  {#if vpn}<InternetExit />{:else}<ExtensionsSection {view} />{/if}
 </div>
 
 <style>
