@@ -17,3 +17,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d56ea33d3` (2026-12-13, M6-6), by source. The phone permission description uses the same controls, typography and spacing.
 - Compared: `6ff4f5c63` (2026-12-13, M6-6), by source and component tests. The settings section keeps the existing button labels and typography.
 - Compared: `286b2505a` (2026-12-14, D18-ATLAS), by source. The specimen adds a site to the sample data. Its device table and grid show the same fields and controls.
+- Compared: `b3fbc6967` (2026-12-15, FAS W3, perf/client-device-open), by source. Only the script of `DetailBody.svelte` changed: the VPN card reads the picture that the one opening request brings, and the bar takes the listed row of the device until the hub answers. The markup and the styles are the same, so the layout equals the mockup as at the comparison before.
