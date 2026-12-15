@@ -45,7 +45,7 @@
 <ul class="grid" aria-label="Devices" {@attach held.hold}>
   {#each items as item, index (item.key)}
     <!-- The tile is the direct child of the loop, so its fade plays when the list changes, not only when its kind does. -->
-    <li class:group={item.kind === 'group'} transition:listRow={{ index, immediate: atlas }} {@attach track(item.key)}>
+    <li class:group={item.kind === 'group'} transition:listRow={{ index }} {@attach track(item.key)}>
       {#if item.kind === 'group'}
         {item.title}<span class="count">{item.count}</span>
       {:else}

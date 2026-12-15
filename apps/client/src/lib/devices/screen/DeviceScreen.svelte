@@ -169,7 +169,7 @@
 {/if}
 <div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
-    <div class="layer" transition:crossFade={{ immediate: mapShown }}>
+    <div class="layer" transition:crossFade>
       {#if listing.skeleton}
         <Skeleton view={query.view} grouped={grouped(query)} />
       {:else if list === null}
@@ -200,7 +200,7 @@
       {:else if phoneLayout()}
         <PhoneRows devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
       {:else if query.view === 'table'}
-        <DeviceTable devices={inventory} {currentId} atlas={mapShown} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
+        <DeviceTable devices={inventory} {currentId} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {:else}
         <DeviceGrid devices={inventory} {currentId} atlas={mapShown} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {/if}
