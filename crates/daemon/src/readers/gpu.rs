@@ -37,7 +37,25 @@ const AMD_VENDOR: &str = "0x1002";
 /// Less than the 2 seconds of the sampling, so that a hung sysfs file costs one sample.
 const SYSFS_LIMIT: Duration = Duration::from_millis(1500);
 
-static AMD_BUSY: Busy = Busy::new(false);
+static SAMPLING_AMD_BUSY: Busy = Busy::new(false);
+static PROBE_AMD_BUSY: Busy = Busy::new(false);
+
+/// The task that reads the GPUs. Each task has its own AMD job slot, so that an ordinary overlap
+/// of the sampling and the hardware probe does not make one of them read no GPU.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Caller {
+    Sampling,
+    HardwareProbe,
+}
+
+impl Caller {
+    fn amd_busy(self) -> &'static Busy {
+        match self {
+            Self::Sampling => &SAMPLING_AMD_BUSY,
+            Self::HardwareProbe => &PROBE_AMD_BUSY,
+        }
+    }
+}
 
 /// Later samplings read only the sources that answered at discovery, so a computer without an
 /// NVIDIA GPU does not start `nvidia-smi` every 2 seconds.
@@ -74,7 +92,7 @@ impl Sources {
     }
 }
 
-pub async fn read(sources: Sources, macos: bool) -> Vec<GpuReading> {
+pub async fn read(sources: Sources, macos: bool, caller: Caller) -> Vec<GpuReading> {
     let mut found = Vec::new();
     if macos {
         if sources.apple {
@@ -90,7 +108,9 @@ pub async fn read(sources: Sources, macos: bool) -> Vec<GpuReading> {
         );
     }
     if sources.amd {
-        found.extend(blocking::within(&AMD_BUSY, SYSFS_LIMIT, || amd_cards(Path::new(DRM))).await);
+        found.extend(
+            blocking::within(caller.amd_busy(), SYSFS_LIMIT, || amd_cards(Path::new(DRM))).await,
+        );
     }
     if sources.intel {
         found.extend(
@@ -154,4 +174,46 @@ pub fn amd_cards(drm: &Path) -> Vec<GpuReading> {
         found.push(amd::card(index, name.trim(), files));
     }
     found
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::time::Instant;
+
+    use super::*;
+
+    /// A job that gives 1 only when the job of the other task runs at the same time.
+    fn meets(running: Arc<AtomicU32>) -> impl FnOnce() -> u32 + Send + 'static {
+        move || {
+            running.fetch_add(1, Ordering::SeqCst);
+            let started = Instant::now();
+            while running.load(Ordering::SeqCst) < 2 {
+                if started.elapsed() > Duration::from_secs(1) {
+                    return 0;
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            1
+        }
+    }
+
+    #[tokio::test]
+    async fn met_006_the_sampling_and_the_hardware_probe_overlap_and_both_get_their_values() {
+        let running = Arc::new(AtomicU32::new(0));
+        let (sampling, probe) = tokio::join!(
+            blocking::within(
+                Caller::Sampling.amd_busy(),
+                SYSFS_LIMIT,
+                meets(running.clone())
+            ),
+            blocking::within(
+                Caller::HardwareProbe.amd_busy(),
+                SYSFS_LIMIT,
+                meets(running)
+            ),
+        );
+        assert_eq!((sampling, probe), (1, 1), "neither task reads no GPU");
+    }
 }
