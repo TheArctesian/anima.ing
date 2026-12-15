@@ -2,8 +2,32 @@
 use chrono::{DateTime, TimeDelta, Utc};
 use serde::{Deserialize, Serialize};
 
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LocationSource {
+    #[default]
+    System,
+    Gps,
+    Cloud,
+    Network,
+}
+
+impl LocationSource {
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::System => "system",
+            Self::Gps => "gps",
+            Self::Cloud => "cloud",
+            Self::Network => "network",
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct LocationFix {
+    #[serde(default)]
+    pub source: LocationSource,
     pub latitude: f64,
     pub longitude: f64,
     pub accuracy: f64,

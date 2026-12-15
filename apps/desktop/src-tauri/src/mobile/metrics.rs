@@ -1,5 +1,6 @@
 //! Foreground mobile reporting through the active link and the hub's device-scoped daemon API.
 
+mod location;
 mod readings;
 
 // K8 inventory replaces the entire tool list. Only announce it on the first accepted
@@ -96,7 +97,11 @@ pub async fn mobile_metrics_push(
     webview: Webview,
     origin: String,
     location: Option<(Uuid, daemon_core::wire::LocationReport)>,
+    sharing: Option<(Uuid, bool)>,
 ) -> Result<(), &'static str> {
+    if let Some((device, enabled)) = sharing {
+        return location::sharing(webview, origin, device, enabled).await;
+    }
     send(&webview, &origin, location)
         .await
         .ok_or("could not report device readings")

@@ -71,6 +71,11 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
         let mut table = Table::new(vec![
             "Device",
             "Group",
+            "Pin",
+            "Pin latitude",
+            "Pin longitude",
+            "Category",
+            "Source",
             "Latitude",
             "Longitude",
             "Accuracy (m)",
@@ -87,6 +92,11 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
             table.row(vec![
                 Cell::new(&entry.device_id),
                 Cell::new(group),
+                Cell::new(entry.pin_name.as_deref().unwrap_or("-")),
+                number(entry.pin_latitude),
+                number(entry.pin_longitude),
+                Cell::new(entry.category.as_deref().unwrap_or("Automatic")),
+                Cell::new(entry.source.as_deref().unwrap_or("-")),
                 number(entry.latitude),
                 number(entry.longitude),
                 number(entry.accuracy),
@@ -100,4 +110,50 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
         }
         table
     })
+}
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/devices/map.graphql",
+    response_derives = "Serialize"
+)]
+pub struct SetDevicePlacement;
+
+/// Replace shared settings. Omitted settings return to automatic.
+#[derive(Debug, clap::Args)]
+pub struct Placement {
+    device_id: String,
+    #[arg(long, requires_all=["latitude","longitude"])]
+    name: Option<String>,
+    #[arg(long, requires = "name", allow_negative_numbers = true)]
+    latitude: Option<f64>,
+    #[arg(long, requires = "name", allow_negative_numbers = true)]
+    longitude: Option<f64>,
+    #[arg(long, value_parser=["cloud","server","mobile","workstation"])]
+    category: Option<String>,
+}
+
+impl Placement {
+    /// # Errors
+    /// Returns the hub refusal when the setting cannot be changed.
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        let answer = invocation
+            .hub()?
+            .run::<SetDevicePlacement>(set_device_placement::Variables {
+                device_id: self.device_id,
+                input: Some(set_device_placement::DevicePlacementInput {
+                    pin_name: self.name,
+                    pin_latitude: self.latitude,
+                    pin_longitude: self.longitude,
+                    category: self.category,
+                }),
+            })
+            .await?;
+        invocation.output.data(&answer, |_| {
+            let mut table = Table::record();
+            table.pair("Placement", "Saved");
+            table
+        })
+    }
 }

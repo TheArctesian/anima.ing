@@ -1,7 +1,10 @@
 import { SvelteMap } from 'svelte/reactivity';
 import type { Hub } from '$lib/hub/hub';
 import type { ReadDeviceMapQuery } from '$lib/hub/generated/graphql';
-import { EditDeviceGroup, ReadDeviceMap } from '../api';
+import type { CardDevice } from '../../api';
+import { classify, type Category } from './category';
+import type { Placement } from '../placements';
+import { EditDevicePlacement, EditDeviceGroup, ReadDeviceMap } from '../api';
 import { placement, type Placements } from '../placements';
 import { editRules, type Rules } from './groups';
 
@@ -68,13 +71,48 @@ export class SharedMap {
     }
   }
 
+  get overrides(): Placements {
+    return Object.fromEntries(this.entries.flatMap(({ deviceId, pinName, pinLatitude, pinLongitude }) => {
+      if (pinName == null || pinLatitude == null || pinLongitude == null) return [];
+      const point = placement(pinName, pinLatitude, pinLongitude);
+      return point ? [[deviceId, point] as const] : [];
+    }));
+  }
+
+  category(device: CardDevice): Category {
+    const row = this.entries.find((item) => item.deviceId === device.id);
+    return classify(device, row?.source, row?.category);
+  }
+
+  async place(deviceId: string, point: Placement | null, category: string): Promise<boolean> {
+    if (this.#writing) return false;
+    this.#writing = true;
+    ++this.#revision;
+    const input = { pinName: point?.name ?? null, pinLatitude: point?.latitude ?? null,
+      pinLongitude: point?.longitude ?? null, category: category || null };
+    try {
+      const result = await this.#hub.request(EditDevicePlacement, { deviceId, input });
+      if (!result.ok || !result.value.setDevicePlacement) return false;
+      const existing = this.entries.find((row) => row.deviceId === deviceId);
+      this.entries = [...this.entries.filter((row) => row.deviceId !== deviceId),
+        { deviceId, groupName: null, source: null, observedAt: null, accuracy: null,
+          latitude: null, longitude: null, ...existing, ...input }];
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.#writing = false;
+    }
+  }
+
   reports(nameOf: (id: string) => string): Placements {
-    return Object.fromEntries(this.entries.flatMap(({ deviceId, latitude, longitude, observedAt, accuracy }) => {
+    return Object.fromEntries(this.entries.flatMap(({ deviceId, latitude, longitude, observedAt, accuracy, source }) => {
       if (observedAt === null || latitude === null || longitude === null || accuracy === null) return [];
       const age = this.now - Date.parse(observedAt);
       if (!(age >= -60_000 && age < 300_000)) return [];
       const fix = placement(nameOf(deviceId).slice(0, 80), latitude, longitude);
-      return fix ? [[deviceId, fix] as const] : [];
+      const approximate = source === 'cloud' || source === 'network' || accuracy > 1000;
+      return fix ? [[deviceId, { ...fix, approximate }] as const] : [];
     }));
   }
 }

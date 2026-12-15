@@ -21,7 +21,7 @@ export function globeStyle(host: HTMLElement, online = false): StyleSpecificatio
     },
     light: { anchor: 'viewport', position: [1.35, 46, 55], intensity: 0.55 },
     sources: {
-      ...(online ? { planet: { type: 'vector' as const, url: 'https://tiles.openfreemap.org/planet' } } : {}),
+      ...(online ? { planet: { type: 'vector' as const, tiles: ['anima-vector://tiles/{z}/{x}/{y}'], minzoom: 4, maxzoom: 14 } } : {}),
       world: { type: 'geojson', data: asset('/atlas/world.json'), maxzoom: 7 },
       regions: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 11 },
       neighborhoods: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 17 },

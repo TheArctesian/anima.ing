@@ -24,7 +24,7 @@ export function shellCapabilities(agent: Agent = navigator): Capabilities | null
     updates: true,
     processLog: true,
     thisMachine: true,
-    daemonLocation: !/Windows NT/.test(userAgent),
+    daemonLocation: true,
     systemSettings: isMac(userAgent),
     builds: true,
     mcpPermissions: true,

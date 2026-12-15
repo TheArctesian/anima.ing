@@ -9,7 +9,7 @@
   import { useHub } from '$lib/hub/context';
   import { comparable } from '$lib/hosted/this-computer';
   import { watchLocalDisk, type LocalDisk } from '$lib/metrics/mobile/local-disk';
-  import { isApple } from '$lib/platform/mobile';
+  import { isApple, isMobile } from '$lib/platform/mobile';
   import { capabilities } from '$lib/platform/platform';
   import { press } from '$lib/motion/roles/press';
   import { crossFade } from '$lib/motion/roles/transitions';
@@ -144,7 +144,7 @@
 </div>
 {/if}
 
-{#if capabilities().deviceLink && isApple(navigator)}
+{#if capabilities().deviceLink && isMobile(navigator)}
   <MobileLocation devices={shownDevices} />
 {/if}
 <LiveNotice message={listing.liveError?.message ?? listing.charges.error?.message ?? listing.memory.error?.message ?? null} />

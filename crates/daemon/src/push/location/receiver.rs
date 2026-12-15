@@ -1,10 +1,13 @@
 //! Private local datagrams from the signed-in desktop. A fix lives in memory only.
+mod background;
+#[cfg(unix)]
 pub(crate) mod gpsd;
 use super::{Pusher, inventory};
 
 use crate::config::{home::Home, private_file};
 use chrono::{DateTime, Utc};
 use daemon_core::wire::{Batch, LocationReport};
+#[cfg(unix)]
 use std::{
     fs,
     os::unix::{fs::FileTypeExt as _, net::UnixDatagram},
@@ -12,25 +15,52 @@ use std::{
 use uuid::Uuid;
 
 pub(super) struct Receiver {
+    background: Option<tokio::sync::watch::Receiver<Option<LocationReport>>>,
+    precise_until: Option<DateTime<Utc>>,
+    #[cfg(windows)]
+    home: Home,
+    #[cfg(unix)]
     socket: UnixDatagram,
     last: Option<LocationReport>,
 }
 
 impl Receiver {
+    pub(super) fn start(home: &Home, device: Uuid) -> Option<Self> {
+        let mut receiver = Self::open(home)?;
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            let (tx, rx) = tokio::sync::watch::channel(None);
+            runtime.spawn(background::monitor(home.clone(), device, tx));
+            receiver.background = Some(rx);
+        }
+        Some(receiver)
+    }
+
     pub(super) fn open(home: &Home) -> Option<Self> {
         if !private_file::folder_private(home.dir()).ok()? {
             return None;
         }
-        let path = home.dir().join("map.sock");
-        if let Ok(meta) = fs::symlink_metadata(&path) {
-            if !meta.file_type().is_socket() {
-                return None;
+        #[cfg(unix)]
+        let socket = {
+            let path = home.dir().join("map.sock");
+            if let Ok(meta) = fs::symlink_metadata(&path) {
+                if !meta.file_type().is_socket() {
+                    return None;
+                }
+                fs::remove_file(&path).ok()?;
             }
-            fs::remove_file(&path).ok()?;
-        }
-        let socket = UnixDatagram::bind(path).ok()?;
-        socket.set_nonblocking(true).ok()?;
-        Some(Self { socket, last: None })
+            let socket = UnixDatagram::bind(path).ok()?;
+            socket.set_nonblocking(true).ok()?;
+            socket
+        };
+        Some(Self {
+            #[cfg(unix)]
+            socket,
+            #[cfg(windows)]
+            home: home.clone(),
+            last: None,
+            background: None,
+            precise_until: None,
+        })
     }
 
     pub(super) fn acknowledge(&mut self) {
@@ -38,23 +68,57 @@ impl Receiver {
     }
 
     fn latest(&mut self, id: Uuid, now: DateTime<Utc>) -> Option<LocationReport> {
-        let mut buf = [0_u8; 1024];
-        for _ in 0..32 {
-            let Ok(n) = self.socket.recv(&mut buf) else {
-                break;
-            };
-            let Ok((device, report)) = serde_json::from_slice::<(Uuid, LocationReport)>(&buf[..n])
-            else {
-                continue;
-            };
-            if device == id
-                && report.valid(now)
-                && self.last.is_none_or(|last| report.at >= last.at)
-            {
-                self.last = Some(report);
+        #[cfg(windows)]
+        {
+            let path = self.home.dir().join("map-fix");
+            let inbox = self.home.dir().join("map-reading");
+            if std::fs::rename(path, &inbox).is_ok() {
+                let data = private_file::read(&inbox);
+                let _ = std::fs::remove_file(inbox);
+                if let Ok(Some(bytes)) = data
+                    && let Ok((device, report)) =
+                        serde_json::from_slice::<(Uuid, LocationReport)>(&bytes)
+                    && device == id
+                    && report.valid(now)
+                    && self.last.is_none_or(|last| report.at >= last.at)
+                {
+                    self.last = Some(report);
+                }
             }
         }
+        #[cfg(unix)]
+        {
+            let mut buf = [0_u8; 1024];
+            for _ in 0..32 {
+                let Ok(n) = self.socket.recv(&mut buf) else {
+                    break;
+                };
+                let Ok((device, report)) =
+                    serde_json::from_slice::<(Uuid, LocationReport)>(&buf[..n])
+                else {
+                    continue;
+                };
+                if device == id
+                    && report.valid(now)
+                    && self.last.is_none_or(|last| report.at >= last.at)
+                {
+                    self.last = Some(report);
+                }
+            }
+        }
+        if let Some(report) = self.last {
+            self.precise_until = report
+                .fix
+                .map(|_| report.at + chrono::TimeDelta::minutes(4));
+        }
         self.last = self.last.filter(|r| r.valid(now));
+        if self.last.is_none()
+            && self.precise_until.is_none_or(|until| until <= now)
+            && let Some(rx) = &mut self.background
+            && rx.has_changed().unwrap_or(false)
+        {
+            return (*rx.borrow_and_update()).filter(|report| report.valid(now));
+        }
         self.last
     }
 }
@@ -70,7 +134,7 @@ impl Pusher {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use chrono::TimeDelta;
@@ -87,6 +151,7 @@ mod tests {
         let fix = LocationReport {
             at: now,
             fix: Some(LocationFix {
+                source: daemon_core::wire::LocationSource::System,
                 latitude: 20.0,
                 longitude: 40.0,
                 accuracy: 20.0,

@@ -197,17 +197,15 @@ extends the Devices list and its [approved mockup](../mockup/devices-v2/index.ht
 Build D18-ATLAS in this order.
 
 1. Keep the existing Devices read and enrolled-link identity. Mark the matching device as
-   This Mac or This computer. An operator can set or remove a named position for a device on
-   this client. Type coordinates or choose a point on the map. A device with no position stays in the inventory. Use the client and hub
-   origin to scope the saved positions. Make no hub, command or MCP change for this UI
-   preference (CMD-030).
+   This Mac or This computer. Type coordinates or pick a point to save a named
+   pin on the hub. A device with no position stays in the inventory.
 2. Add the map layer and location controls to the existing route. Aggregate nearby positions
    on the globe. Show the status counts that exist and include state names in the spoken
    label. Open a group at neighborhood scale and split it into sites. Selecting a site moves
    the camera. Filtering the inventory to that site is a separate action.
 3. Bundle Natural Earth world geometry and attributable OpenStreetMap regional and street
    geometry for the Bay Area and Hong Kong. Reveal the detail in stages, including street
-   names and raised buildings. The client loads the map from its own origin. Manual pins stay on the client. The same inventory must work when 3D rendering is unavailable.
+   names and raised buildings. The same inventory must work when 3D rendering is unavailable.
 4. Update the Devices mockup. Check the default, list and grid, position storage, status
    counts, camera drill-down and return, and stationary inventory in automated checks. Record
    native trackpad, WebView and reduced-motion checks in the human test register.
@@ -225,20 +223,30 @@ out. Use automatic removes the exception. These controls never change a network 
 
 D18-ATLAS-LOCATIONS extends the original offline build. Read the existing Places and
 site memberships on open and window focus. Use the coordinates of the top-level place.
-D18-ATLAS-REPORTS adds the enrolled machine’s own report. A manual position on this
-client takes precedence, followed by the fresh report and then the shared site.
+D18-ATLAS-REPORTS adds the enrolled machine’s own report. A shared manual pin takes precedence, followed by a fresh report and then the shared site.
 The hub stores one observation per device and drops it after five minutes. A withdrawal
 clears the coordinates, retaining the time until expiry to reject older submissions.
 The daemon token binds the observation to its enrolled device. An unchanged batch
 without a location leaves the previous observation to expire.
 
-On a Mac or Linux desktop, enable sharing in Devices under Set location and allow the
-system prompt. While signed in, the desktop samples every minute across screens and
-hands the report to its local daemon. The iPhone and iPad apps send a foreground
-report through the mobile metrics credential after permission. A headless Unix daemon
-can use a local GPS receiver with `ANIMA_LOCATION_GPSD=1`. It asks gpsd on loopback
-port 2947 for a timed fix with horizontal accuracy. Without a source or a site a
-device stays unmapped. No third-party address lookup runs.
+On Mac, Windows or Linux allow system location in Set location. While signed in,
+the app samples every minute across screens and hands reports to the local daemon.
+On iOS and Android enable sharing from Devices. A visible native session can continue
+in the background while the system permits. Disable sharing to send a withdrawal.
+
+On Unix, ANIMA_LOCATION_GPSD=1 enables gpsd over loopback port 2947. For an
+unattended daemon, ANIMA_LOCATION_CLOUD=1 reads known region names from cloud-init
+and environment hints. ANIMA_LOCATION_NETWORK=1 or the desktop background checkbox
+also permits an HTTPS lookup of the public egress address via IP Guide when no known
+region is available. The estimate refreshes every 15 minutes. VPNs can move the
+estimate. Regional estimates never establish co-location automatically. A measured
+fix takes priority. Without a usable source, pin or site the device stays unmapped.
+
+The hub role is separate from cloud server, local server, workstation or mobile.
+Hardware, OS, tags and report source suggest the category. Set location allows
+category changes with or without a pin. Use `anima device placement ID --category
+server --name Lab --latitude 53.35 --longitude -6.26` for a complete replacement.
+Omitted fields return to automatic. Personal positions remain outside MCP.
 
 Use `anima device map` with a personal login to read the shared state. Use
 `anima device group ID... --name NAME` to group, `--separate` to split or omit both
@@ -246,11 +254,11 @@ to reset. The MCP tool `anima_device_group` edits groups without reading positio
 Creating a shared place (100 m radius)
 and assigning a site are separate explicit hub writes. Neither changes the device network.
 
-Desktop users can enable worldwide detail for this hub. OpenFreeMap sees their IP and the
-tiles requested for the viewport. Geometry depends on local OpenStreetMap coverage.
-The K7 browser policy still restricts connections to the hub. Browser and offline users
-have the bundled world and two detailed areas. Wider browser coverage needs a same-origin
-tile service or a K7 decision.
+Desktop and browser users can opt into worldwide detail. OpenFreeMap sees the
+requested tiles and the desktop IP or the IP of the browser's hub. The browser uses
+a same-origin authenticated relay. The local cache keeps up to 512 tiles or 64 MiB
+where storage is available. Turning detail off removes the cache. Unvisited offline
+areas have bundled detail only. Building geometry depends on OpenStreetMap coverage.
 
 ## 4. Risks
 

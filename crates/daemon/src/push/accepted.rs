@@ -17,10 +17,6 @@ impl Pusher {
         accepted: PushAccepted,
         now: DateTime<Utc>,
     ) {
-        // Only the thread summaries of Unix read what the batch held.
-        #[cfg(not(unix))]
-        let _ = batch;
-        #[cfg(unix)]
         if batch.location.is_some()
             && let Some(receiver) = &mut self.location
         {

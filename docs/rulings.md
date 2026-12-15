@@ -9278,3 +9278,10 @@ and K8 with an optional location on an enrolled machine's push (CON-001).
 Location sharing requires permission on the reporting device. The map read includes
 precise personal data and is for signed-in people. Keep it out of MCP. Group editing
 is available to the CLI and MCP without disclosing coordinates.
+
+The operator requested shared overrides and automatic remote reporting, with full
+hardware validation in nightly (D18-ATLAS-COVERAGE). Extend the same personal map
+boundary to manual pins and machine classification (K1, K2) and distinguish
+approximate cloud and network sources on K8. Keep coordinates out of MCP.
+Background and third-party network lookups need consent on the reporting machine.
+Browser street detail must stay within K7's same-origin boundary.

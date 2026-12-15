@@ -1498,3 +1498,7 @@ A batch may include location with at (UTC instant) and fix, either null to withd
 an object with latitude, longitude and accuracy (metres). It belongs only to the device
 authenticated for the batch. Omission makes no change. Ignore reports over five minutes
 old, more than a minute ahead, out of range or older than the stored report. No history.
+
+A fix may include source (system by default, gps, cloud or network). For cloud and
+network estimates accuracy represents a regional scale for display, not a measured
+error bound. Clients show these as approximate. No public IP is included in a fix.

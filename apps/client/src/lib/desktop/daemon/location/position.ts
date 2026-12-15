@@ -1,10 +1,16 @@
-import { isApple } from '$lib/platform/mobile';
 import { invoke } from '@tauri-apps/api/core';
 
 export function sendPosition(origin: string, device: string, position: GeolocationPosition | null): Promise<void> {
   const coords = position?.coords;
   const fix = coords ? { latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy } : null;
   const at = new Date(position?.timestamp ?? Date.now()).toISOString();
-  if (isApple(navigator)) return invoke('mobile_metrics_push', { origin, location: [device, { at, fix }] });
   return invoke('daemon_location', { origin, device, report: { at, fix } });
+}
+
+export function backgroundConsent(origin: string, device: string, background?: boolean): Promise<boolean> {
+  return invoke('daemon_location', { origin, device, background });
+}
+
+export function mobileSharing(origin: string, device: string, enabled: boolean): Promise<void> {
+  return invoke('mobile_metrics_push', { origin, sharing: [device, enabled] });
 }

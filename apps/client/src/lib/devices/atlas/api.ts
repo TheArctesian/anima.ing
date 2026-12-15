@@ -43,12 +43,18 @@ export const CreateAtlasPlace = graphql(`
 
 export const ReadDeviceMap = graphql(`
   query ReadDeviceMap {
-    deviceMap { deviceId groupName observedAt latitude longitude accuracy }
+    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }
   }
 `);
 
 export const EditDeviceGroup = graphql(`
   mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {
     setDeviceGroup(deviceIds: $deviceIds, name: $name)
+  }
+`);
+
+export const EditDevicePlacement = graphql(`
+  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {
+    setDevicePlacement(deviceId: $deviceId, input: $input)
   }
 `);

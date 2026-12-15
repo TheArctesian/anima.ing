@@ -8,7 +8,6 @@ pub mod accounts;
 mod batch;
 mod device_key;
 mod inventory;
-#[cfg(unix)]
 #[path = "push/location/receiver.rs"]
 pub(crate) mod location;
 pub mod pacing;
@@ -120,7 +119,6 @@ pub struct Pusher {
     /// The daemon's folder, where [`MARK`](crate::keychain_wait::MARK) tells the app that a
     /// call of the Keychain waits.
     marks: Option<Home>,
-    #[cfg(unix)]
     location: Option<location::Receiver>,
     /// Whether this pusher put the mark.
     marked: bool,
@@ -155,7 +153,6 @@ impl Pusher {
             screen_sharing: None,
             unstored: None,
             marks: None,
-            #[cfg(unix)]
             location: None,
             marked: false,
             device_keys: None,

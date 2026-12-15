@@ -17,6 +17,11 @@ use crate::{
 pub(super) struct DeviceMapEntry {
     device_id: ID,
     group_name: Option<String>,
+    pin_name: Option<String>,
+    pin_latitude: Option<f64>,
+    pin_longitude: Option<f64>,
+    category: Option<String>,
+    source: Option<String>,
     observed_at: Option<DateTime<Utc>>,
     latitude: Option<f64>,
     longitude: Option<f64>,
@@ -29,10 +34,10 @@ pub(crate) async fn record(
     report: &LocationReport,
 ) -> sqlx::Result<()> {
     sqlx::query(
-        "INSERT INTO devices.map_fixes (device_id, observed_at, latitude, longitude, accuracy)
-        VALUES ($1,$2,$3,$4,$5) ON CONFLICT (device_id) DO UPDATE SET
+        "INSERT INTO devices.map_fixes (device_id, observed_at, latitude, longitude, accuracy, source)
+        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (device_id) DO UPDATE SET
         observed_at=EXCLUDED.observed_at, latitude=EXCLUDED.latitude,
-        longitude=EXCLUDED.longitude, accuracy=EXCLUDED.accuracy
+        longitude=EXCLUDED.longitude, accuracy=EXCLUDED.accuracy, source=EXCLUDED.source
         WHERE map_fixes.observed_at < EXCLUDED.observed_at",
     )
     .bind(id)
@@ -40,6 +45,7 @@ pub(crate) async fn record(
     .bind(report.fix.map(|f| f.latitude))
     .bind(report.fix.map(|f| f.longitude))
     .bind(report.fix.map(|f| f.accuracy))
+    .bind(report.fix.map(|f| f.source.label()))
     .execute(db)
     .await?;
     Ok(())
@@ -57,6 +63,11 @@ pub(crate) async fn expire(db: &PgPool, now: DateTime<Utc>) -> sqlx::Result<()> 
 struct Row {
     device_id: DeviceId,
     name: Option<String>,
+    pin_name: Option<String>,
+    pin_latitude: Option<f64>,
+    pin_longitude: Option<f64>,
+    category: Option<String>,
+    source: Option<String>,
     observed_at: Option<DateTime<Utc>>,
     latitude: Option<f64>,
     longitude: Option<f64>,
@@ -66,8 +77,8 @@ struct Row {
 pub(super) async fn read(ctx: &Context<'_>) -> Result<Vec<DeviceMapEntry>> {
     let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
     let rows = sqlx::query_as::<_, Row>(
-        "SELECT device_id, name, observed_at, latitude, longitude, accuracy
-        FROM devices.map_groups FULL JOIN
+        "SELECT device_id, name, pin_name,pin_latitude,pin_longitude,category,source,observed_at, latitude, longitude, accuracy
+        FROM devices.map_groups FULL JOIN devices.map_placements USING (device_id) FULL JOIN
         (SELECT * FROM devices.map_fixes WHERE latitude IS NOT NULL AND observed_at > $1) f
         USING (device_id) ORDER BY device_id",
     )
@@ -80,6 +91,11 @@ pub(super) async fn read(ctx: &Context<'_>) -> Result<Vec<DeviceMapEntry>> {
         .map(|row| DeviceMapEntry {
             device_id: ID(row.device_id.to_string()),
             group_name: row.name,
+            pin_name: row.pin_name,
+            pin_latitude: row.pin_latitude,
+            pin_longitude: row.pin_longitude,
+            category: row.category,
+            source: row.source,
             observed_at: row.observed_at,
             latitude: row.latitude,
             longitude: row.longitude,
@@ -119,12 +135,80 @@ fn checked_ids(ids: &[ID], name: Option<&str>) -> Result<Vec<Uuid>> {
 pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) -> Result<bool> {
     let name = name.as_deref();
     let ids = checked_ids(&ids, name)?;
+    change(ctx, &ids, name, None).await
+}
+
+#[derive(async_graphql::InputObject, Default)]
+pub(super) struct DevicePlacementInput {
+    pin_name: Option<String>,
+    pin_latitude: Option<f64>,
+    pin_longitude: Option<f64>,
+    category: Option<String>,
+}
+
+pub(super) async fn place(
+    ctx: &Context<'_>,
+    id: ID,
+    input: Option<DevicePlacementInput>,
+) -> Result<bool> {
+    let ids = checked_ids(&[id], None)?;
+    let input = input.unwrap_or_default();
+    let valid = match (&input.pin_name, input.pin_latitude, input.pin_longitude) {
+        (None, None, None) => true,
+        (Some(name), Some(lat), Some(lng)) => {
+            !name.is_empty()
+                && name.trim() == name
+                && name.chars().count() <= 80
+                && !name.chars().any(char::is_control)
+                && lat.abs() <= 85.
+                && lng.abs() <= 180.
+        }
+        _ => false,
+    };
+    if !valid
+        || !matches!(
+            input.category.as_deref(),
+            None | Some("cloud" | "server" | "workstation" | "mobile")
+        )
+    {
+        return Err(invalid(&[FieldError::new(
+            "input",
+            "Choose a valid category and supply all or none of the pin fields.",
+        )]));
+    }
+    change(ctx, &ids, None, Some(&input)).await
+}
+
+async fn pin(db: &mut PgConnection, id: Uuid, p: &DevicePlacementInput) -> Result<()> {
+    if p.pin_name.is_none() && p.category.is_none() {
+        sqlx::query("DELETE FROM devices.map_placements WHERE device_id=$1")
+            .bind(id)
+            .execute(db)
+            .await
+            .map_err(internal)?;
+    } else {
+        sqlx::query("INSERT INTO devices.map_placements (device_id,pin_name,pin_latitude,pin_longitude,category)
+            VALUES ($1,$2,$3,$4,$5) ON CONFLICT (device_id) DO UPDATE SET
+            pin_name=EXCLUDED.pin_name, pin_latitude=EXCLUDED.pin_latitude,
+            pin_longitude=EXCLUDED.pin_longitude,category=EXCLUDED.category")
+            .bind(id).bind(&p.pin_name).bind(p.pin_latitude).bind(p.pin_longitude).bind(&p.category)
+            .execute(db).await.map_err(internal)?;
+    }
+    Ok(())
+}
+
+async fn change(
+    ctx: &Context<'_>,
+    ids: &[Uuid],
+    name: Option<&str>,
+    placement: Option<&DevicePlacementInput>,
+) -> Result<bool> {
     let trail = Trail::from_context(ctx)?;
     let mut tx = begin(ctx).await?;
     let found = sqlx::query_as::<_, (DeviceId, String)>(
         "SELECT id,name FROM devices.devices WHERE id=ANY($1) ORDER BY id FOR UPDATE",
     )
-    .bind(&ids)
+    .bind(ids)
     .fetch_all(&mut *tx)
     .await
     .map_err(internal)?;
@@ -134,19 +218,21 @@ pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) 
             "A device no longer exists.",
         )]));
     }
-    if let Some(group) = name {
+    if let Some(p) = placement {
+        pin(&mut tx, ids[0], p).await?;
+    } else if let Some(group) = name {
         sqlx::query(
             "INSERT INTO devices.map_groups (device_id,name) SELECT unnest($1::uuid[]), $2
             ON CONFLICT (device_id) DO UPDATE SET name=EXCLUDED.name",
         )
-        .bind(&ids)
+        .bind(ids)
         .bind(group)
         .execute(&mut *tx)
         .await
         .map_err(internal)?;
     } else {
         sqlx::query("DELETE FROM devices.map_groups WHERE device_id=ANY($1)")
-            .bind(&ids)
+            .bind(ids)
             .execute(&mut *tx)
             .await
             .map_err(internal)?;
@@ -160,10 +246,10 @@ pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) 
                     source: Source::Device,
                     severity: Severity::Info,
                     device: Some((id, device)),
-                    message: "Device map grouping updated.".to_owned(),
+                    message: "Device map settings updated.".to_owned(),
                     action: AuditAction::Update,
                     target: AuditTarget::Device(id),
-                    change: serde_json::json!({"mapGroupOverride":name.is_some()}),
+                    change: placement.map_or_else(|| serde_json::json!({"mapGroupOverride":name.is_some()}), |p| serde_json::json!({"mapPin":p.pin_name.is_some(),"category":p.category})),
                 },
             )
             .await

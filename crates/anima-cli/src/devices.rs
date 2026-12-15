@@ -34,6 +34,8 @@ pub enum DeviceCommand {
     Map,
     /// Set the shared map group of one or more devices.
     Group(map::Group),
+    /// Replace the shared pin and category. Omitted settings revert to automatic.
+    Placement(map::Placement),
     /// Show one device by ID or exact name.
     Get(get::GetArgs),
     /// Add a device to a site.
@@ -86,6 +88,7 @@ impl DeviceCommand {
         match self {
             Self::OsUpdate(args) => args.run(invocation).await,
             Self::Map => map::read(invocation).await,
+            Self::Placement(args) => args.run(invocation).await,
             Self::Group(args) => args.run(invocation).await,
             Self::List(args) => args.run(invocation).await,
             Self::Get(args) => args.run(invocation).await,

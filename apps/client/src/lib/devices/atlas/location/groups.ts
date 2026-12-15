@@ -23,6 +23,7 @@ function centre(points: readonly Placement[], first: Placement): Placement {
     longitude += ((point.longitude - first.longitude + 540) % 360) - 180;
   }
   return {
+    ...(points.some((p) => p.approximate) ? { approximate: true } : {}),
     name: first.name, latitude: latitude / points.length,
     longitude: (first.longitude + longitude / points.length + 540) % 360 - 180,
   };
@@ -43,7 +44,7 @@ export function groupsFor(ids: readonly string[], places: Placements, rules: Rul
     if (!point || !Object.hasOwn(places, id)) continue;
     const rule = rules.get(id);
     const match = rule === '' ? undefined : batches.find((batch) =>
-      batch.rule === rule && metres(batch.anchor, point) <= (rule === undefined ? 50 : 1000));
+      batch.rule === rule && (rule !== undefined || (!point.approximate && !batch.anchor.approximate)) && metres(batch.anchor, point) <= (rule === undefined ? 50 : 1000));
     if (match) {
       match.points.push(point);
       match.ids.push(id);

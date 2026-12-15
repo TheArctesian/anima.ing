@@ -50,3 +50,9 @@ it('restores automatic grouping without changing other rules', () => {
   expect([...restored]).toEqual([['b', '']]);
   expect(groupsFor(ids, { a, b, c }, editRules(restored, ['b']))[0]?.ids).toEqual(['a', 'b']);
 });
+
+it('keeps a shared network centroid distinct from a confirmed site and clusters it visually', () => {
+  const groups = groupsFor(['a', 'b'], { a, b: { ...a, approximate: true } }, new Map());
+  expect(groups).toHaveLength(2);
+  expect(clustersFor(groups, 5)[0]).toMatchObject({ approximate: true, ids: ['a', 'b'] });
+});

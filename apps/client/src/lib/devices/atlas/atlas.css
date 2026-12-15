@@ -97,6 +97,11 @@
   cursor: pointer;
 }
 
+.atlas-pin .hub, .atlas-pin .cloud { color: var(--accent); }
+.atlas-pin .server { color: var(--status-up); }
+.atlas-pin .workstation { color: var(--text-secondary); }
+.atlas-pin span:has(svg) { display: inline-flex; }
+
 .atlas-locations {
   position: relative;
   font-size: var(--text-sm);

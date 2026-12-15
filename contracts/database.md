@@ -243,3 +243,7 @@ devices.map_groups holds one override per device. Absence means automatic, an em
 name means separate. devices.map_fixes holds one latest observation per enrolled daemon,
 deleted on revocation or after five minutes by the stale watch. A withdrawal replaces
 the observation with a timestamp alone to reject older observations. No position history.
+
+Migration 2225 adds the report source and devices.map_placements. Each device can have
+one explicit category, one complete named pin, or both. Resetting both deletes the row.
+Removing a device removes its overrides. A daemon report can never edit either override.

@@ -17,7 +17,7 @@ pub(super) mod trail;
 use std::sync::Arc;
 
 use async_graphql::{Context, ID, Object, Result, dataloader::DataLoader};
-use sqlx::{PgConnection, PgPool};
+use sqlx::PgPool;
 use uuid::Uuid;
 
 pub use self::{
@@ -48,7 +48,7 @@ use self::{
     ssh::DeviceSsh,
 };
 use super::{
-    Error, FieldError, hub_device,
+    Error, FieldError, hub_device, map,
     model::{Device, NewSiteInput, Site},
     rules::{validate_change, validate_new_device, validate_new_site},
     store,
@@ -56,34 +56,12 @@ use super::{
 use crate::{
     api_errors::{begin, commit, internal, invalid, pool},
     clock::Clock,
-    fleet::{
-        access::Authenticated,
-        checks,
-        credentials::{PasswordKind, clear_ssh},
-        events::Trail,
-    },
+    fleet::{access::Authenticated, checks, credentials::PasswordKind, events::Trail},
     ids::{DeviceId, SiteId},
     scalars::Cidr,
 };
 
-pub(crate) async fn stage_removal(
-    ctx: &Context<'_>,
-    conn: &mut PgConnection,
-    id: DeviceId,
-    trail: Trail<'_>,
-) -> Result<()> {
-    // The credentials lock comes before the device row, the order `setSshCredential` takes.
-    clear_ssh(conn, id)
-        .await
-        .map_err(|error| credential::credential_error(error, id))?;
-    // The grants of operational keys end with the device (K-E5 Section 2.1).
-    credential::end_key_grants(ctx, conn, id).await?;
-    let device = store::delete_device(conn, id).await.map_err(to_graphql)?;
-    trail
-        .write(conn, trail::device_deleted(&device))
-        .await
-        .map_err(internal)
-}
+pub(crate) use credential::stage_removal;
 
 /// The loader behind `Device.status`: one `checks::statuses` call per batch, judged at the
 /// schema clock's time read once per batch (CHK-004). No cache.
@@ -118,9 +96,9 @@ pub struct Query;
 #[Object(name = "DevicesQuery")]
 impl Query {
     #[graphql(guard = "Authenticated")]
-    async fn device_map(&self, ctx: &Context<'_>) -> Result<Vec<super::map::DeviceMapEntry>> {
+    async fn device_map(&self, ctx: &Context<'_>) -> Result<Vec<map::DeviceMapEntry>> {
         crate::fleet::access::person_only(ctx)?;
-        super::map::read(ctx).await
+        map::read(ctx).await
     }
 
     #[graphql(guard = "Authenticated")]
@@ -179,6 +157,17 @@ pub struct Mutation;
 #[Object(name = "DevicesMutation")]
 impl Mutation {
     #[graphql(guard = "Authenticated")]
+    async fn set_device_placement(
+        &self,
+        ctx: &Context<'_>,
+        device_id: ID,
+        input: Option<map::DevicePlacementInput>,
+    ) -> Result<bool> {
+        crate::fleet::access::person_only(ctx)?;
+        map::place(ctx, device_id, input).await
+    }
+
+    #[graphql(guard = "Authenticated")]
     async fn set_device_group(
         &self,
         ctx: &Context<'_>,
@@ -186,7 +175,7 @@ impl Mutation {
         name: Option<String>,
     ) -> Result<bool> {
         crate::fleet::access::person_only(ctx)?;
-        super::map::edit(ctx, device_ids, name).await
+        map::edit(ctx, device_ids, name).await
     }
 
     #[graphql(guard = "Authenticated")]

@@ -30,6 +30,7 @@ fn decode(line: &str, now: DateTime<Utc>) -> Option<LocationReport> {
     let report = LocationReport {
         at: p.time,
         fix: Some(LocationFix {
+            source: daemon_core::wire::LocationSource::Gps,
             latitude: p.lat,
             longitude: p.lon,
             accuracy: p.eph.or_else(|| Some(p.epx?.hypot(p.epy?)))?,

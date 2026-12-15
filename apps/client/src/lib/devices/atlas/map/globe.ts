@@ -3,6 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { motionPreference } from '$lib/motion/preference';
 import { duration } from '$lib/motion/tokens';
+import { clearDetail } from './vector';
 import { detailSources, detailUrl } from './tiles';
 import { globeStyle } from './globe-style';
 import { districtAt } from '../projection';
@@ -94,6 +95,7 @@ export class Globe {
   worldwide(enabled: boolean): void {
     if (enabled === this.#online) return;
     this.#online = enabled;
+    if (!enabled) clearDetail();
     this.#loaded.clear();
     this.#map.setStyle(globeStyle(this.#map.getContainer(), enabled), { diff: false });
   }
@@ -147,7 +149,7 @@ export class Globe {
   }
 
   focus(place: Placement, multipleSites = false): void {
-    const zoom = !this.#online && districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
+    const zoom = place.approximate || !this.#online && districtAt(place) === null ? 6 : multipleSites ? 15.2 : 17.35;
     if (Math.abs(this.#map.getZoom() - zoom) < 3) {
       this.#map.easeTo({ center: coordinates(place), zoom, duration: this.#duration(duration.base * 3) });
       return;

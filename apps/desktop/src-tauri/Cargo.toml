@@ -21,6 +21,7 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
+daemon-core = { path = "../../../crates/daemon-core" }
 remote-login = { path = "../../../crates/remote-login" }
 # `unstable`: child web views in the main window and moving them to a window of their own
 # (`Window::add_child`, `Webview::reparent`) for device web views (WEB-004, D-3).
@@ -35,7 +36,6 @@ serde_json.workspace = true
 
 # The phone keeps its web view above the on-screen keyboard (mobile plan M4-1).
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
-daemon-core = { path = "../../../crates/daemon-core" }
 tauri-plugin-keyboard = { path = "../keyboard" }
 tauri-plugin-runner = { path = "../runner" }
 tauri-plugin-workspace-preview = { path = "../workspace-preview" }
@@ -115,7 +115,6 @@ notify = { version = "9", default-features = false, features = ["macos_kqueue"] 
 # user ID the daemon's install folder must belong to (MET-019). `fs`: whether this user may write a
 # folder for the command line tool (INS-009).
 [target.'cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))'.dependencies]
-daemon-core = { path = "../../../crates/daemon-core" }
 nix = { version = "0.31", default-features = false, features = ["signal", "process", "user", "fs"] }
 
 # pidfd_open and pidfd_send_signal for the reaper (D-20): nix 0.31 has neither. `fs`: the POSIX

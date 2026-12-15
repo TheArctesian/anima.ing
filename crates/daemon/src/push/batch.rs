@@ -14,8 +14,7 @@ impl Pusher {
     #[must_use]
     pub fn with_marks(self, home: crate::config::home::Home) -> Self {
         Self {
-            #[cfg(unix)]
-            location: super::location::Receiver::open(&home),
+            location: super::location::Receiver::start(&home, self.device),
             marks: Some(home),
             ..self
         }
@@ -43,7 +42,6 @@ impl Pusher {
                 batch.containers = None;
             }
         }
-        #[cfg(unix)]
         self.include_location(batch, now);
     }
 

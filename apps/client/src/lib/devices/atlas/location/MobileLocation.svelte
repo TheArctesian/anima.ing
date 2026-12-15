@@ -23,7 +23,7 @@
 
 {#if current || reporter.device}
   <label><input type="checkbox" checked={reporter.device !== null} onchange={change} />
-    Share this device’s location with the hub while using Anima
+    Share this device’s location with the hub including in the background
   </label>
   <span role="status">{reporter.status}</span>
 {/if}

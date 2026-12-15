@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { categories, isHub } from './category';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { CardDevice } from '../../api';
   import type { MapPin } from '../placements';
@@ -37,7 +38,7 @@
       <label>
         <input type="checkbox" value={device.id} bind:group={selected} />
         <span>{device.name}</span>
-        <small>{rule === undefined ? 'Automatic' : rule || 'Separate'} · {labels.get(device.id) ?? 'Unmapped'}</small>
+        <small>{isHub(device) ? 'Hub · ' : ''}{categories[shared.category(device)].label} · {rule === undefined ? 'Automatic' : rule || 'Separate'} · {labels.get(device.id) ?? 'Unmapped'}</small>
       </label>
     {/each}
   </div>

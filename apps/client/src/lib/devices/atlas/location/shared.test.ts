@@ -62,3 +62,22 @@ it('samples only after consent, resumes for the same hub and withdraws on disabl
   expect(sample).toHaveBeenCalledTimes(3);
   end();
 });
+
+it('writes a shared category independently of the pin and restores a fresh observation', async () => {
+  const entry = { deviceId: 'a', groupName: 'Home', latitude: 42, longitude: -71, accuracy: 6,
+    source: 'system', observedAt: new Date().toISOString() };
+  const { hub, requests } = fakeHub({ ReadDeviceMap: { deviceMap: [entry] },
+    EditDevicePlacement: { setDevicePlacement: true } });
+  const map = new SharedMap(hub);
+  await map.refresh();
+  const pin = { name: 'Shared', latitude: 48, longitude: 3 };
+  expect(await map.place('a', pin, 'server')).toBe(true);
+  expect(map.overrides.a).toEqual(pin);
+  expect(await map.place('a', null, 'server')).toBe(true);
+  expect(requests.at(-1)?.variables).toEqual({ deviceId: 'a',
+    input: { category: 'server', pinName: null, pinLatitude: null, pinLongitude: null } });
+  expect(map.overrides.a).toBeUndefined();
+  expect(map.rules.get('a')).toBe('Home');
+  expect(map.reports(() => 'Device').a?.latitude).toBe(42);
+  expect(localStorage.length).toBe(0);
+});

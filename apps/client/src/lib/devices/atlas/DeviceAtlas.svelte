@@ -11,10 +11,12 @@
   import type { CardDevice } from '../api';
   import { reporter } from './location/reporter.svelte';
   import { SharedMap } from './location/shared.svelte';
+  import Background from './location/sharing/Background.svelte';
   import Grouping from './location/Grouping.svelte';
   import Locations from './location/Locations.svelte';
   import { clustersFor, groupsFor } from './location/groups';
-  import { placement, readPlacements, writePlacements, type MapPin, type Placement } from './placements';
+  import { categories } from './location/category';
+  import { placement, type MapPin, type Placement } from './placements';
   import { districtAt } from './projection';
   import './atlas.css';
 
@@ -29,8 +31,10 @@
   let { devices, currentId, hubOrigin, scoped, onScope }: Props = $props();
   const storageKey = $derived(`anima.device-placements.${hubOrigin}`);
   const sites = new SiteLocations(useHub());
-  let overrides = $derived(readPlacements(storageKey));
+
   const shared = new SharedMap(useHub());
+  const overrides = $derived(shared.overrides);
+  let category = $state('');
   onMount(() => shared.watch());
   const desktop = capabilities().thisMachine;
   let online = $state(false);
@@ -67,10 +71,12 @@
 
   onMount(() => {
     void sites.refresh();
-    try { online = desktop && localStorage.getItem(storageKey + '.online') === 'true'; } catch { /* Offline. */ }
+    try { online = localStorage.getItem(storageKey + '.online') === 'true'; } catch { /* Offline. */ }
     const refresh = (): void => { void sites.refresh(); };
+    const missing = (): void => { if (online) tileError = true; };
+    window.addEventListener('anima-tile-missing', missing);
     window.addEventListener('focus', refresh);
-    return () => { window.removeEventListener('focus', refresh); };
+    return () => { window.removeEventListener('anima-tile-missing', missing); window.removeEventListener('focus', refresh); };
   });
 
   onMount(() => {
@@ -138,22 +144,19 @@
     const known = Object.hasOwn(overrides, id) ? overrides[id] : undefined;
     picking = false;
     deviceId = id;
+    category = shared.entries.find((entry) => entry.deviceId === id)?.category ?? '';
     label = known?.name ?? '';
     latitude = known?.latitude;
     longitude = known?.longitude;
     message = '';
   }
 
-  function update(next: Placement | null): void {
+  async function update(next: Placement | null): Promise<void> {
     if (!devices.some((device) => device.id === deviceId)) return;
-    const entries = Object.entries(overrides).filter(([id]) => id !== deviceId);
-    if (next !== null) entries.push([deviceId, next]);
-    const updated = Object.fromEntries(entries);
-    if (!writePlacements(storageKey, updated)) {
-      message = 'Location could not be saved on this computer.';
+    if (!await shared.place(deviceId, next, category)) {
+      message = 'The hub could not save this placement.';
       return;
     }
-    overrides = updated;
     reset();
     editing = false;
     picking = false;
@@ -162,7 +165,7 @@
   function save(event: SubmitEvent): void {
     event.preventDefault();
     const next = placement(label, latitude ?? Number.NaN, longitude ?? Number.NaN);
-    if (next !== null) update(next);
+    if (next !== null || (!label && latitude == null && longitude == null)) void update(next);
     else message = 'Enter a name and valid coordinates.';
   }
 
@@ -193,7 +196,7 @@
     {#each pins as pin (pin.ids[0])}
       <AtlasPin {pin} label={pin.name} attach={(element) => map.marker(element, pin)}
         current={currentId !== null && pin.ids.includes(currentId)} selected={selection !== null && pin.ids.some((id) => selection?.ids.includes(id))}
-        devices={byId} choose={() => { select(pin, pin.groups.length > 1); }} />
+        devices={byId} {shared} choose={() => { select(pin, pin.groups.length > 1); }} />
     {/each}
   {/if}
   {#if unavailable}
@@ -201,8 +204,8 @@
   {/if}
   <div class="atlas-foot">
     {#if shared.unavailable}<span role="status">Hub map unavailable</span>{/if}
-    {#if tileError}<span role="status">Online tiles unavailable. Using bundled detail.</span>{/if}
-    {#if selection && !online && desktop && !districtAt(selection)}
+    {#if tileError}<span role="status">Some tiles unavailable. Cached areas still work.</span>{/if}
+    {#if selection && !online && !districtAt(selection)}
       <FormButton size="sm" tone="ghost" onclick={() => { grouping = false; editing = true; }}>Enable worldwide detail…</FormButton>
     {/if}
     {#if scoped}
@@ -223,14 +226,10 @@
     <Grouping {shared} {groups} {devices} apply={applyRules} close={() => { grouping = false; }} />
   {:else if editing}
     <form class="atlas-location" onsubmit={save}>
-      {#if desktop}
       <div class="atlas-form-actions">
         <label><input type="checkbox" checked={online} onchange={toggleTiles} /> Worldwide streets and 3D buildings</label>
-        <span>OpenFreeMap receives your IP and the areas viewed. Bundled maps work offline.</span>
+        <span>OpenFreeMap receives {desktop ? 'your IP' : 'the hub’s IP'} and the areas viewed. Recent tiles stay on this device until evicted or switched off.</span>
       </div>
-      {:else}
-        <p>Worldwide street detail is available in the desktop app. This browser uses bundled maps.</p>
-      {/if}
       {#if capabilities().daemonLocation && (currentId || reporter.device)}
         <div class="atlas-form-actions">
           <label><input type="checkbox" checked={reporter.device !== null}
@@ -239,6 +238,7 @@
               else if (currentId) reporter.enable(hubOrigin, currentId);
             }} /> Share this computer’s location with the hub</label>
           <span>Once a minute while signed in, including other screens. Reports expire after five minutes.</span>
+          {#if currentId}<Background origin={hubOrigin} device={currentId} />{/if}
           <span role="status">{reporter.status}</span>
         </div>
       {/if}
@@ -248,26 +248,32 @@
           {#each devices as device (device.id)}<option value={device.id}>{device.name}</option>{/each}
         </select>
       </label>
+      <label>Category
+        <select bind:value={category}>
+          <option value="">Automatic</option>
+          {#each Object.entries(categories) as [value, item] (value)}<option {value}>{item.label}</option>{/each}
+        </select>
+      </label>
       {#if reports[deviceId]}
         {@const entry = shared.entries.find((row) => row.deviceId === deviceId)}
-        <p>Reported by this device · ±{Math.ceil(entry?.accuracy ?? 0)} m · {entry?.observedAt}
-          {Object.hasOwn(overrides, deviceId) ? ' · Local position overrides this report' : ''}</p>
+        <p>Reported by this device · {entry?.source ?? 'system'} · ±{Math.ceil(entry?.accuracy ?? 0)} m · {entry?.observedAt}
+          {Object.hasOwn(overrides, deviceId) ? ' · Shared pin overrides this report' : ''}</p>
       {/if}
       {#if selectedSite}
         {#key selectedSite.id}<SiteAssignment {sites} site={selectedSite} />{/key}
       {/if}
-      <label>Location name <input bind:value={label} maxlength="80" required /></label>
-      <label>Latitude <input type="number" bind:value={latitude} step="any" min="-85" max="85" required /></label>
-      <label>Longitude <input type="number" bind:value={longitude} step="any" min="-180" max="180" required /></label>
+      <label>Location name <input bind:value={label} maxlength="80" /></label>
+      <label>Latitude <input type="number" bind:value={latitude} step="any" min="-85" max="85" /></label>
+      <label>Longitude <input type="number" bind:value={longitude} step="any" min="-180" max="180" /></label>
       <div class="atlas-form-actions">
-        <FormButton size="sm" type="submit">Save on this computer</FormButton>
+        <FormButton size="sm" type="submit">Save to hub</FormButton>
         {#if globe !== undefined && !unavailable && deviceId !== ''}
           <FormButton size="sm" tone="ghost" aria-pressed={picking} onclick={() => { picking = !picking; }}>
             {picking ? 'Cancel picking' : 'Pick on map'}
           </FormButton>
         {/if}
         {#if Object.hasOwn(overrides, deviceId)}
-          <FormButton size="sm" tone="ghost" onclick={() => { update(null); }}>Remove location</FormButton>
+          <FormButton size="sm" tone="ghost" onclick={() => { void update(null); }}>Remove location</FormButton>
         {/if}
       </div>
       {#if selectedSite}

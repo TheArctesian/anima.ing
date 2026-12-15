@@ -22,22 +22,24 @@ test('D18-ATLAS: desktop opens with the map and keeps both inventory views and L
   await expect(page.getByRole('region', { name: 'Logs' })).toBeVisible();
 });
 
-test('D18-ATLAS: a local device position survives reload and can be removed', async ({ page }) => {
+test('D18-ATLAS: a shared device position survives reload and can be removed', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 950 });
   await openDevices(page);
   const edit = page.getByRole('button', { name: 'Set location', exact: true });
   await edit.click();
   await page.getByLabel('Device', { exact: true }).selectOption(DEVICE_IDS.macMini);
+  await page.getByLabel('Category').selectOption('cloud');
   await page.getByLabel('Location name').fill('Berkeley library');
   await page.getByLabel('Latitude').fill('37.87');
   await page.getByLabel('Longitude').fill('-122.27');
-  await page.getByRole('button', { name: 'Save on this computer' }).click();
+  await page.getByRole('button', { name: 'Save to hub' }).click();
   await expect(page.getByText(/^1 of \d+ mapped$/)).toBeVisible();
 
   await page.reload();
   await expect(page.getByText(/^1 of \d+ mapped$/)).toBeVisible();
   await edit.click();
   await page.getByLabel('Device', { exact: true }).selectOption(DEVICE_IDS.macMini);
+  await expect(page.getByLabel('Category')).toHaveValue('cloud');
   await expect(page.getByLabel('Location name')).toHaveValue('Berkeley library');
   await page.getByRole('button', { name: 'Remove location' }).click();
   await expect(page.getByText(/^0 of \d+ mapped$/)).toBeVisible();
@@ -53,7 +55,7 @@ test('D18-ATLAS-GROUPS: colocated machines group automatically and can be separa
     await page.getByLabel('Location name').fill('Lab');
     await page.getByLabel('Latitude').fill('53.35');
     await page.getByLabel('Longitude').fill('-6.26');
-    await button('Save on this computer').click();
+    await button('Save to hub').click();
   }
   const locations = page.locator('summary').filter({ hasText: 'Locations' });
   await locations.click();
