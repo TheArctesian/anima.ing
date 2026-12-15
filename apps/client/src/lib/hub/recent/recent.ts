@@ -13,7 +13,11 @@ export interface RecentOptions extends CopyPlace {
 
 /** A read-only copy of recent answers, given in place of an answer when the hub is unreachable (FND-007). */
 export interface RecentCopy {
-  answer<TResult>(document: DocumentNode, variables: unknown, send: () => Promise<HubResult<TResult>>): Promise<HubResult<TResult>>;
+  answer<TResult>(
+    document: DocumentNode,
+    variables: unknown,
+    send: (answerLength: (characters: number) => void) => Promise<HubResult<TResult>>,
+  ): Promise<HubResult<TResult>>;
 }
 
 function parsed(text: string): unknown {
@@ -32,10 +36,13 @@ async function kept(options: RecentOptions, key: string): Promise<{ at: Date; va
   return value === undefined ? undefined : { at: new Date(copy.at), value };
 }
 
-function keep(options: RecentOptions, key: string, value: unknown): void {
-  const text = JSON.stringify(value);
+/** The length of the answer text decides before any stringify: a long answer is never written out only to be dropped. */
+function keep(options: RecentOptions, key: string, value: unknown, answerLength: number): void {
   const { store, limits } = options;
-  const done = text.length > limits.longest ? store.remove(key) : store.write({ key, at: options.now().getTime(), text }, limits.most);
+  const done =
+    answerLength > limits.longest
+      ? store.remove(key)
+      : store.write({ key, at: options.now().getTime(), text: JSON.stringify(value) }, limits.most);
   // The copy is extra: a failing store never fails or slows a good answer.
   done.catch(() => undefined);
 }
@@ -47,9 +54,10 @@ function refusedByHub(result: HubResult<unknown>): boolean {
 
 export function createRecentCopy(options: RecentOptions): RecentCopy {
   return {
-    async answer<TResult>(document: DocumentNode, variables: unknown, send: () => Promise<HubResult<TResult>>) {
+    async answer<TResult>(document: DocumentNode, variables: unknown, send: (answerLength: (characters: number) => void) => Promise<HubResult<TResult>>) {
       const sentIn = options.era();
-      const result = await send();
+      let answerLength = 0;
+      const result = await send((characters) => (answerLength = characters));
       if (refusedByHub(result)) {
         // The hub ended this sign-in, so its data does not stay here.
         options.store.clear().catch(() => undefined);
@@ -60,7 +68,7 @@ export function createRecentCopy(options: RecentOptions): RecentCopy {
       const key = copyKey(options.address, query, variables);
       if (result.ok) {
         // An answer to a request that was sent before the copy was removed (sign-out) is not kept.
-        if (sentIn === options.era()) keep(options, key, result.value);
+        if (sentIn === options.era()) keep(options, key, result.value, answerLength);
         return result;
       }
       if (result.error.code !== 'unreachable') return result;
