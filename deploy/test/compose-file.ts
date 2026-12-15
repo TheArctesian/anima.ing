@@ -6,7 +6,13 @@ export const ROOT = join(import.meta.dir, "..", "..");
 
 type Secret = string | { source: string; target?: string };
 
+type Volume = string | { type?: string; source?: string; target?: string; read_only?: boolean; bind?: { selinux?: string } };
+
 export interface Container {
+  image?: string;
+  build?: string | { additional_contexts?: Record<string, string> };
+  command?: string[];
+  logging?: { driver: string; options: Record<string, string> };
   profiles?: string[];
   user?: string;
   read_only?: boolean;
@@ -15,7 +21,7 @@ export interface Container {
   security_opt?: string[];
   ports?: unknown[];
   expose?: unknown[];
-  volumes?: unknown[];
+  volumes?: Volume[];
   tmpfs?: string[];
   secrets?: Secret[];
   environment?: Record<string, string>;
@@ -34,7 +40,7 @@ export interface Container {
 
 interface Compose {
   services: Record<string, Container>;
-  networks: Record<string, { internal?: boolean; enable_ipv6?: boolean; ipam?: { config?: { subnet?: string }[] } } | null>;
+  networks: Record<string, { internal?: boolean; enable_ipv6?: boolean; driver_opts?: Record<string, string>; ipam?: { config?: { subnet?: string; ip_range?: string; gateway?: string }[] } } | null>;
   volumes: Record<string, unknown>;
   secrets: Record<string, { file: string }>;
 }
