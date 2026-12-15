@@ -31,7 +31,7 @@ impl Pusher {
         }
     }
 
-    pub(super) fn include_containers(&mut self, batch: &mut Batch, now: DateTime<Utc>) {
+    pub(super) fn include_samples(&mut self, batch: &mut Batch, now: DateTime<Utc>) {
         if self.containers.as_ref().is_some_and(|sample| {
             now - sample.at > TimeDelta::hours(1) || sample.at - now > SAMPLE_AHEAD
         }) {
@@ -43,6 +43,8 @@ impl Pusher {
                 batch.containers = None;
             }
         }
+        #[cfg(unix)]
+        self.include_location(batch, now);
     }
 
     pub(super) fn batch(&mut self, count: usize) -> Batch {

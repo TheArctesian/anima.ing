@@ -255,9 +255,7 @@ impl Pusher {
             };
             let mut batch = self.batch(count);
             let deferred_inventory = inventory::defer(&mut batch);
-            self.include_containers(&mut batch, now);
-            #[cfg(unix)]
-            self.include_location(&mut batch, now);
+            self.include_samples(&mut batch, now);
             self.inventory_deferred = deferred_inventory;
             let answer = if inventory::fits(&batch) {
                 self.hub.push(&self.credential.token, &batch).await
