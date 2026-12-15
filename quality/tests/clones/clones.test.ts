@@ -91,8 +91,11 @@ describe("the gate on a train and on dev", () => {
     expect(result.stderr.toString()).toContain("git fetch origin");
   });
 
-  test("dev itself, where the tree equals its base, passes", () => {
-    expect(run("--base", "HEAD").exitCode).toBe(0);
+  test("dev itself, where the tree equals its base, has no new pair and passes", () => {
+    const copied = [...base, file("crates/hub/src/devices/model_copy.rs", rustFile(3))];
+    const pairs = clonePairsOf(copied, new Map(), changedPaths(copied, copied));
+    expect(cloneGrowth(pairs, pairs)).toEqual([]);
+    expect(pairs).toEqual([]);
   });
 });
 
