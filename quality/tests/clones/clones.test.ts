@@ -122,7 +122,7 @@ describe("the lanes and the files", () => {
   test("the harness folder counts as the workspace lane, and every other lane is the lane of the counter", () => {
     expect(laneOf("quality/src/bench/count/counter.ts")).toBe("workspace");
     for (const path of ["crates/hub/src/a.rs", "apps/desktop/a.ts", "design/a.ts", "crates/daemon-core/a.rs", "crates/anima-os-x/a.rs", "crates/guac-protocol/a.rs"]) {
-      expect(laneOf(path)).toBe(countedLaneOf(path));
+      expect(String(laneOf(path))).toBe(countedLaneOf(path));
     }
   });
 
