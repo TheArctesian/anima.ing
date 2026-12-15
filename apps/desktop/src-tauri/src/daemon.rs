@@ -12,6 +12,7 @@ mod installing;
 #[cfg(unix)]
 pub(crate) mod keychain;
 #[cfg(unix)]
+#[path = "daemon/location/send.rs"]
 pub(crate) mod location;
 #[cfg(unix)]
 pub(crate) mod manage_applications;

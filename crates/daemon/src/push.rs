@@ -9,6 +9,7 @@ mod batch;
 mod device_key;
 mod inventory;
 #[cfg(unix)]
+#[path = "push/location/receiver.rs"]
 pub(crate) mod location;
 pub mod pacing;
 pub mod renewal;

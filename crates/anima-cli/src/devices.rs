@@ -6,6 +6,7 @@ pub mod delete;
 pub mod documents;
 pub mod get;
 pub mod list;
+#[path = "devices/map/commands.rs"]
 pub mod map;
 pub mod metrics;
 pub mod os_update;

@@ -9,6 +9,7 @@ mod compute_policy;
 mod container_summary;
 mod containers;
 mod daemon;
+#[path = "devices/group/edit.rs"]
 mod group;
 mod metrics;
 pub mod model;
