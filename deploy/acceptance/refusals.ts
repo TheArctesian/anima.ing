@@ -11,6 +11,9 @@ export const FOREIGN_ORIGIN = "https://evil.example";
  * with the VPN roots (VP-7, VP-10) and without the recording roots (R-113).
  */
 export const REFUSED_ROOTS: readonly string[] = [
+  "deviceMap",
+  "setDeviceGroup",
+  "setDevicePlacement",
   "createApiKey",
   "revokeApiKey",
   "apiKeys",
@@ -63,6 +66,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "queueSourceBuild",
   "queueProjectBuild",
   "sourceBuild",
+  "sourceBuildRecovery",
   "projectBuildPlacement",
   "setProjectBuildPin",
   "mergePullRequest",
@@ -174,12 +178,13 @@ export const PERMISSION_GATED_ROOTS: readonly string[] = [
 ];
 
 export const QUERY_ROOTS: readonly string[] = [
+  "deviceMap",
   "deviceThresholdAlerts",
   "deviceThresholdChange",
   "deviceThresholdReview",
   "applicationHistorySummary",
   "managedApplicationConfig",
-  "apiKeys", "codeFile", "sourceBuild", "projectBuildPlacement", "containerLog", "containerFollowStatus", "containerDetail",
+  "apiKeys", "codeFile", "sourceBuild", "sourceBuildRecovery", "projectBuildPlacement", "containerLog", "containerFollowStatus", "containerDetail",
   "agentThreadStartTargets", "agentThreadLaunch", "agentThreadControl", "agentThreadCommand",
   "applicationWork", "hubAgentSignIns", "agentSignInSources", "agentSessionContent",
   "hostingCapabilities", "hostingRequest", "hostingReview", "hostingRouteRequest", "hostingRouteReview",

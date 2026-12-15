@@ -271,3 +271,53 @@ fixture_test! {
         assert_eq!(validation_fields(&malformed), ["id"]);
     }
 }
+
+fixture_test! {
+    async fn device_map_group_is_shared_atomic_and_reversible(pool: PgPool) {
+        let write = "mutation($ids:[ID!]!,$name:String){setDeviceGroup(deviceIds:$ids,name:$name)}";
+        let read = "{deviceMap{deviceId groupName latitude}}";
+        let first = schema_for(&pool);
+        let second = schema_for(&pool);
+        let saved = with_variables(&first, write, json!({"ids":[PVE_01],"name":"Lab"})).await;
+        assert!(saved.errors.is_empty(), "{:?}", saved.errors);
+        let missing = json!({"ids":[PVE_01,uuid::Uuid::nil()],"name":"Other"});
+        let failed = with_variables(&first, write, missing).await;
+        assert_eq!(validation_fields(&error_json(&failed)), ["deviceIds"]);
+        let result = with_variables(&second, read, json!({})).await;
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        let expected = json!([{"deviceId":PVE_01,"groupName":"Lab","latitude":null}]);
+        assert_eq!(result.data.into_json().unwrap()["deviceMap"], expected);
+        for name in [json!(""), json!(null)] {
+            let saved = with_variables(&second, write, json!({"ids":[PVE_01],"name":name})).await;
+            assert!(saved.errors.is_empty(), "{:?}", saved.errors);
+            let result = with_variables(&first, read, json!({})).await.data.into_json().unwrap();
+            if name.is_null() {
+                assert_eq!(result["deviceMap"], json!([]));
+            } else {
+                assert_eq!(result["deviceMap"][0]["groupName"], "");
+            }
+        }
+    }
+}
+
+fixture_test! {
+    async fn device_map_shared_placement(pool: PgPool) {
+        let write = "mutation($id:ID!,$p:DevicePlacementInput){setDevicePlacement(deviceId:$id,input:$p)}";
+        let read = "{deviceMap{pinName pinLatitude pinLongitude category}}";
+        let first = schema_for(&pool);
+        let second = schema_for(&pool);
+        let pin = json!({"pinName":"Lab","pinLatitude":35.5,"pinLongitude":-117.0,"category":"cloud"});
+        let saved = with_variables(&first,write,json!({"id":PVE_01,"p":pin})).await;
+        assert!(saved.errors.is_empty(),"{:?}",saved.errors);
+        for bad in [json!({"category":"other"}),json!({"pinLatitude":42})] {
+            let failed = with_variables(&first,write,json!({"id":PVE_01,"p":bad})).await;
+            assert_eq!(validation_fields(&error_json(&failed)), ["input"]);
+        }
+        let result = with_variables(&second,read,json!({})).await.data.into_json().unwrap();
+        assert_eq!(result["deviceMap"],json!([pin]));
+        let reset = with_variables(&second,write,json!({"id":PVE_01,"p":null})).await;
+        assert!(reset.errors.is_empty(), "{:?}", reset.errors);
+        let result = with_variables(&first,read,json!({})).await.data.into_json().unwrap();
+        assert_eq!(result["deviceMap"],json!([]));
+    }
+}

@@ -38,6 +38,7 @@ const MAX_VERSION_BYTES: usize = 64;
 /// tools this hub knows by name.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Accepted {
+    pub location: Option<super::LocationReport>,
     pub points: Vec<Point>,
     pub gpus: Option<Vec<BatchGpu>>,
     pub drives: Option<Vec<BatchDrive>>,
@@ -122,6 +123,7 @@ impl Batch {
             batteries: self.batteries,
             inventory,
             hardware,
+            location: self.location.filter(|report| report.valid(now)),
             containers: self.containers,
             daemon_version: self.daemon_version,
             distribution: self.distribution,

@@ -911,7 +911,6 @@ A design token is a named design value, for example a colour, a space or a sprin
 | Build tool | Style Dictionary (version 4 or later) |
 | Output: interface | `apps/client/src/styles/tokens.css` (CSS custom properties on `:root`) |
 | Output: animation code | `apps/client/src/lib/motion/tokens.ts` (typed constants for springs and thresholds) |
-| Output: hub | `crates/theme` (the Nord colour table, and the gateway's terminal colour scheme for the Guacamole tunnel; the SSH terminal's theme comes from `tokens.css`, RA-010) |
 | Output: documentation | A generated token page in the design documentation |
 
 - **TOK-001.** The token files are the single source of truth. Do not edit the generated files.

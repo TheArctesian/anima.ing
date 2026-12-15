@@ -93,7 +93,7 @@ Phase 1 SSH argument values:
 | `hostname`, `port`, `username` | From `devices.devices` and `devices.ssh_settings` |
 | `password` or `private-key` + `passphrase` | From `credentials::load_ssh` |
 | `host-key` | From `trust.host_keys` (`sessions.host_keys` before Phase 3; SEC-006, CR-11). Empty only before the first accepted connection |
-| `color-scheme` | Nord scheme built from `crates/theme` (RA-010) |
+| `color-scheme` | Name forwarded to guacd when the client sends it; the hub builds no value, and the SSH terminal takes its Nord theme from the CSS tokens (RA-010) |
 | `font-name`, `font-size` | `OpenDyslexicM Nerd Font Mono`, `12` (RA-011) |
 | `scrollback` | `5000` |
 | `terminal-type` | `xterm-256color` |

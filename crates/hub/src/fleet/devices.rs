@@ -4,6 +4,7 @@ pub mod graphql;
 mod hub_device;
 mod loaders;
 mod mac;
+pub(crate) mod map;
 mod model;
 mod page;
 mod records;

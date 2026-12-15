@@ -16,9 +16,11 @@
     /** The text for an empty site menu: why there are no sites. */
     sitesNote: string;
     onQueryChange: (query: ListQuery) => void;
+    mapOpen?: boolean;
+    onMapToggle?: () => void;
   }
 
-  const { query, tags, tagsNote, sites, sitesNote, onQueryChange }: Props = $props();
+  const { query, tags, tagsNote, sites, sitesNote, onQueryChange, mapOpen = false, onMapToggle }: Props = $props();
   const tagOptions = $derived(tags.map((tag) => ({ value: tag, label: tag })));
   let text = $state('');
   const send = debounced(() => {
@@ -96,10 +98,24 @@
         {@attach press()}><Icon name={option.icon} size="sm" /></button
       >
     {/each}
+    {#if onMapToggle !== undefined}
+      <button class="map-toggle" type="button" tabindex="0" aria-pressed={mapOpen} onclick={onMapToggle} {@attach press()}>
+        <Icon name="carbon:location" size="sm" /> Map
+      </button>
+    {/if}
   </div>
 </div>
 
 <style>
+  .views .map-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    inline-size: auto;
+    padding-inline: var(--space-2);
+    font-size: var(--text-sm);
+  }
+
   /* One quiet toolbar (UR-7, D18): search, Tags and Site; then Sort and the view. No hairlines: the list draws its own. */
   .toolbar {
     display: flex;

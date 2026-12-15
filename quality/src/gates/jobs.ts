@@ -19,7 +19,7 @@ const RUNNERS = [
   "quality/bin/rustc-cache.sh",
 ];
 
-// Rust tests read `link/hublink/`, `deploy/postgres/roles.sql` and `contracts/`; the theme crate reads `design/tokens`.
+// Rust tests read `link/hublink/`, `deploy/postgres/roles.sql` and `contracts/`.
 // The desktop shell embeds `apps/client/build`, but no Rust job builds the client.
 const NOT_RUST = ["apps/client/", "apps/desktop/", "link/", "deploy/", "quality/"];
 const RUST_INSIDE = ["apps/desktop/src-tauri/", "link/hublink/", "deploy/postgres/"];

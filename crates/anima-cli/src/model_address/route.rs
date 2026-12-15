@@ -156,6 +156,10 @@ mod tests {
     fn bounded_wait() {
         let mut h = hyper::HeaderMap::new();
         assert_eq!(seconds(&h).ok(), Some(120));
+        assert_eq!(
+            seconds(&super::super::chat::local_headers()).ok(),
+            Some(900)
+        );
         for bad in ["-1", "+2", "1.5", "", "901", "999999999"] {
             h.insert("anima-wait", HeaderValue::from_static(bad));
             assert!(seconds(&h).is_err());

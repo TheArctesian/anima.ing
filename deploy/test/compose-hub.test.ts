@@ -2,48 +2,14 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { cidr, compose, type Container, ipv4, resolveDefault, ROOT, service, type Block } from "./compose-file.ts";
 
-const ROOT = join(import.meta.dir, "..", "..");
 const CONFIG_PATH = join(ROOT, "crates", "hub", "src", "config.rs");
 
-interface Container {
-  networks?: string[] | Record<string, { ipv4_address?: string } | null>;
-  environment?: Record<string, string>;
-  volumes?: unknown[];
-  read_only?: boolean;
-  depends_on?: Record<string, unknown>;
-  healthcheck?: { test: string[]; interval?: string; retries?: number };
-}
-interface Compose {
-  services: Record<string, Container>;
-  networks: Record<string, { internal?: boolean; ipam?: { config?: { subnet: string }[] } } | null>;
-  volumes: Record<string, unknown>;
-}
+const hub = service("hub");
 
-interface Block { first: number; size: number; contains: (address: number) => boolean }
-
-function ipv4(text: string): number {
-  const parts = text.split(".").map(Number);
-  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) throw new Error(`not an IPv4 address: ${text}`);
-  return parts.reduce((sum, part) => sum * 256 + part, 0);
-}
-
-function cidr(text: string): Block {
-  const [address, prefixText] = text.split("/");
-  const prefix = Number(prefixText);
-  if (address === undefined || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) throw new Error(`not a CIDR: ${text}`);
-  const size = 2 ** (32 - prefix);
-  const first = ipv4(address);
-  if (first % size !== 0) throw new Error(`${text} has host bits set`);
-  return { first, size, contains: (value) => value >= first && value < first + size };
-}
-
-function resolveDefault(text: string): string {
-  return text.replace(/\$\{[A-Z_]+:-([^}]*)\}/g, "$1");
-}
-
-function denyEntries(hub: Container): Block[] {
-  return (hub.environment?.["ANIMA_PROBE_DENY"] ?? "")
+function denyEntries(container: Container): Block[] {
+  return (container.environment?.["ANIMA_PROBE_DENY"] ?? "")
     .split(",")
     .map(resolveDefault)
     .filter((entry) => !entry.includes("${"))
@@ -57,8 +23,6 @@ function coveredCount(entries: Block[], subnet: Block): number {
   }
   return count;
 }
-
-const compose = Bun.YAML.parse(readFileSync(join(ROOT, "deploy", "compose.yaml"), "utf8")) as Compose;
 
 /** The broker's folder, read-only, so a socket restart is seen (VP-7, BD-10). */
 const BROKER_FOLDER = { type: "bind", source: "/run/anima-broker", target: "/run/anima-broker", read_only: true };
@@ -86,18 +50,16 @@ describe("hub configuration", () => {
   });
 
   test("D-45 the hub writes no core file, so no dump holds its keys", () => {
-    expect((compose.services["hub"] as Container & { ulimits?: unknown }).ulimits).toEqual({ core: 0 });
+    expect(hub.ulimits).toEqual({ core: 0 });
   });
 
   test("D-44 the hub reads the updater key pair from a read-only folder, so an absent file does not stop it", () => {
-    const hub = compose.services["hub"] as Container;
     expect(hub.volumes).toContainEqual(UPDATER_FOLDER);
     expect(hub.environment?.["ANIMA_UPDATER_KEY_FILE"]).toBe(`${UPDATER_FOLDER.target}/updater_key`);
     expect(hub.environment?.["ANIMA_UPDATER_KEY_PASSWORD_FILE"]).toBe(`${UPDATER_FOLDER.target}/updater_key_password`);
   });
 
   test("VP-7 the hub reaches the broker socket inside the read-only broker folder", () => {
-    const hub = compose.services["hub"] as Container;
     expect(hub.environment?.["ANIMA_VPN_BROKER"]).toBe("${ANIMA_VPN_BROKER:-/run/anima-broker/broker.sock}");
     expect(hub.volumes).toContainEqual(BROKER_FOLDER);
   });
@@ -106,8 +68,7 @@ describe("hub configuration", () => {
 
 describe("hub deny list, notify network and mounts", () => {
   test("NET-001 ANIMA_PROBE_DENY covers every network the hub joins, notify minus exactly the Apprise address", () => {
-    const hub = compose.services["hub"] as Container;
-    const apprise = compose.services["apprise"] as Container;
+    const apprise = service("apprise");
     const appriseAddress = ipv4(String((apprise.networks as Record<string, { ipv4_address?: string }>)["notify"]?.ipv4_address));
     const entries = denyEntries(hub);
     const attached = Array.isArray(hub.networks) ? hub.networks : Object.keys(hub.networks ?? {});
@@ -122,7 +83,7 @@ describe("hub deny list, notify network and mounts", () => {
   });
 
   test("NET-001 the notify carve-out leaves only 172.30.3.10 allowed, with no overlapping blocks", () => {
-    const entries = denyEntries(compose.services["hub"] as Container);
+    const entries = denyEntries(hub);
     const subnet = cidr("172.30.3.0/24");
     const allowed = [];
     for (let host = 0; host < subnet.size; host += 1) {
@@ -136,14 +97,13 @@ describe("hub deny list, notify network and mounts", () => {
   });
 
   test("K7 the hub gets the web and origin variables with the values of plan Section 6, and no recording variable (R-113)", () => {
-    const environment = compose.services["hub"]?.environment ?? {};
+    const environment = hub.environment ?? {};
     expect(environment["ANIMA_PUBLIC_ORIGIN"]).toBe("${ANIMA_PUBLIC_ORIGIN:-https://hub.anima.ing}");
     expect(environment["ANIMA_WEB_ROOT"]).toBe("/usr/share/anima/web");
     expect(Object.keys(environment).filter((name) => name.startsWith("ANIMA_RECORDING_"))).toEqual([]);
   });
 
   test("SEC-001 the hub root file system stays read-only, and its mounts are exactly certs, the updater and broker folders, the socket folders of the route proxy and of the runner and /tmp", () => {
-    const hub = compose.services["hub"] as Container & { tmpfs?: string[] };
     expect(hub.read_only).toBe(true);
     // R-747 adds the named volume of the socket folder; K12 (TH214) adds the one of the runner.
     expect(hub.volumes).toEqual(["certs:/certs:ro", UPDATER_FOLDER, ROUTES_SECRETS, BROKER_FOLDER, "routes_socket:/run/anima-routes", "runner_socket:/run/anima-runner"]);
@@ -154,14 +114,14 @@ describe("hub deny list, notify network and mounts", () => {
 
 describe("hub deny list and default route for the VPS as a device (VP-13)", () => {
   test("NET-001 VP-13 the deny list holds the VPS public address as /32 and not the hub VPN address", () => {
-    const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
+    const deny = (hub.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
     expect(deny).toContain("${ANIMA_VPS_PUBLIC_ADDRESS:?set to the VPS public IPv4}/32");
     expect(deny.filter((entry) => entry.includes("ANIMA_HUB_ADDRESS"))).toEqual([]);
-    expect(denyEntries(compose.services["hub"] as Container).some((entry) => entry.contains(ipv4("100.64.0.1")))).toBe(false);
+    expect(denyEntries(hub).some((entry) => entry.contains(ipv4("100.64.0.1")))).toBe(false);
   });
 
   test("VP-13 the deny list holds exactly the Docker subnets, the carved notify network and the public address", () => {
-    const deny = (compose.services["hub"]?.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
+    const deny = (hub.environment?.["ANIMA_PROBE_DENY"] ?? "").split(",");
     expect(deny.slice(0, 8)).toEqual([
       "${ANIMA_HUB_SUBNET:-172.30.0.0/24}",
       "${ANIMA_DATABASE_SUBNET:-172.30.1.0/24}",
@@ -179,7 +139,7 @@ describe("hub deny list and default route for the VPS as a device (VP-13)", () =
   });
 
   test("VP-13 the hub's default route is the gateway network, by gw_priority, at its fixed address", () => {
-    const networks = compose.services["hub"]?.networks as Record<string, { ipv4_address?: string; gw_priority?: number } | null>;
+    const networks = hub.networks as Record<string, { ipv4_address?: string; gw_priority?: number } | null>;
     expect(networks["gateway"]).toEqual({ ipv4_address: "${ANIMA_HUB_IP:-172.30.0.10}", gw_priority: 1 });
     for (const name of ["database", "localapi", "notify"]) expect(networks[name]?.gw_priority).toBeUndefined();
   });
@@ -187,13 +147,12 @@ describe("hub deny list and default route for the VPS as a device (VP-13)", () =
 
 describe("hub certificates and listen address", () => {
   test("DNS-002 the hub reads certificate and key from the one tls.pem on the certs volume", () => {
-    const environment = compose.services["hub"]?.environment ?? {};
+    const environment = hub.environment ?? {};
     expect(environment["ANIMA_TLS_CERT_FILE"]).toBe("/certs/hub/tls.pem");
     expect(environment["ANIMA_TLS_KEY_FILE"]).toBe("/certs/hub/tls.pem");
   });
 
   test("NET-003 the hub listens on its fixed gateway address and reaches guacd by name", () => {
-    const hub = compose.services["hub"] as Container;
     expect(hub.environment?.["ANIMA_LISTEN"]).toBe("${ANIMA_HUB_IP:-172.30.0.10}:8443");
     expect(hub.environment?.["ANIMA_GUACD"]).toBe("guacd:4822");
     const gateway = (hub.networks as Record<string, { ipv4_address?: string }>)["gateway"];
@@ -201,7 +160,7 @@ describe("hub certificates and listen address", () => {
   });
 
   test("NET-003 the permitted networks default is exactly the VPN range", () => {
-    const value = compose.services["hub"]?.environment?.["ANIMA_PERMITTED_NETWORKS"];
+    const value = hub.environment?.["ANIMA_PERMITTED_NETWORKS"];
     expect(value).toBe("${ANIMA_PERMITTED_NETWORKS:-100.64.0.0/10}");
   });
 
@@ -222,7 +181,7 @@ describe("healthchecks", () => {
   });
 
   test("SEC-001 the hub healthcheck is the token-free anima-hub health probe", () => {
-    const check = compose.services["hub"]?.healthcheck;
+    const check = hub.healthcheck;
     expect(check?.test).toEqual(["CMD", "anima-hub", "health"]);
   });
 
@@ -233,34 +192,46 @@ describe("healthchecks", () => {
   });
 });
 
-describe("hub image build", () => {
-  const dockerfile = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile"), "utf8");
-  const builds = dockerfile.split("\n").filter((line) => line.includes("cargo build"));
+const RUST_IMAGES = [
+  { image: "hub", binary: "anima-hub" },
+  { image: "runner", binary: "anima-runner" },
+  { image: "route-proxy", binary: "anima-route-proxy" },
+];
+const imageFile = (image: string): string => readFileSync(join(ROOT, "deploy", image, "Dockerfile"), "utf8");
+const debianTag = (text: string): string | undefined => /^FROM (debian:bookworm-\d{8}-slim)$/m.exec(text)?.[1];
 
-  test("SEC-005 R-031 the image builds only the hub binary with one unchanged cargo line, in the rust stage", () => {
-    expect(builds).toEqual(["RUN cargo build --release --locked --bin anima-hub"]);
-    const rust = dockerfile.slice(dockerfile.indexOf("AS build"), dockerfile.indexOf("\nFROM debian"));
-    expect(rust).toContain(builds[0]);
+describe.each(RUST_IMAGES)("Rust image $image (SEC-005)", ({ image, binary }) => {
+  const dockerfile = imageFile(image);
+
+  test("R-031 it builds only its binary with one unchanged cargo line, in the rust stage, with no test target or feature", () => {
+    const builds = dockerfile.split("\n").filter((line) => line.includes("cargo build"));
+    expect(builds).toEqual([`RUN cargo build --release --locked --bin ${binary}`]);
+    expect(dockerfile.slice(dockerfile.indexOf("AS build"), dockerfile.indexOf("\nFROM debian"))).toContain(builds[0]);
+    for (const flag of ["--all-targets", "--tests", "--features", "--all-features", "test-support"]) expect(dockerfile).not.toContain(flag);
   });
 
-  test("SEC-005 the build never enables test targets or extra features", () => {
-    for (const flag of ["--all-targets", "--tests", "--features", "--all-features", "test-support"]) {
-      expect(dockerfile).not.toContain(flag);
-    }
+  test("it uses the Rust version that rust-toolchain.toml pins, and a dated Debian slim runtime", () => {
+    const pinned = /^channel = "(\d+\.\d+\.\d+)"$/m.exec(readFileSync(join(ROOT, "rust-toolchain.toml"), "utf8"))?.[1];
+    expect(pinned).toBeDefined();
+    expect(dockerfile).toContain(`FROM rust:${pinned}-bookworm AS build`);
+    expect(debianTag(dockerfile)).toBeDefined();
   });
 
-  test("SEC-005 every workspace member is in the hub build context, so cargo can load the workspace", () => {
-    const manifest = readFileSync(join(ROOT, "Cargo.toml"), "utf8");
-    const members = (Bun.TOML.parse(manifest) as { workspace?: { members?: string[] } }).workspace?.members ?? [];
-    const copied = dockerfile.split("\n").filter((line) => line.startsWith("COPY ") && !line.includes("--from")).map((line) => line.split(" ")[1] ?? "");
+  test("every workspace member is in its build context, so cargo can load the workspace", () => {
+    const members = (Bun.TOML.parse(readFileSync(join(ROOT, "Cargo.toml"), "utf8")) as { workspace?: { members?: string[] } }).workspace?.members ?? [];
     expect(members.length).toBeGreaterThan(0);
     for (const member of members) {
-      expect(copied.some((source) => member === source || member.startsWith(`${source}/`))).toBe(true);
+      const top = member.startsWith("crates/") ? "crates" : member;
+      expect(dockerfile).toContain(top === "crates" ? "COPY crates ./crates" : `COPY ${member} ./${member}`);
     }
   });
 });
 
-const hubDockerfile = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile"), "utf8");
+test("the three Rust images share the dated Debian slim tag of the hub image", () => {
+  expect(new Set(RUST_IMAGES.map(({ image }) => debianTag(imageFile(image)))).size).toBe(1);
+});
+
+const hubDockerfile = imageFile("hub");
   const stage = (name: string): string[] => {
   const lines = hubDockerfile.split("\n");
   const start = lines.findIndex((line) => new RegExp(`^FROM .* AS ${name}$`).test(line));

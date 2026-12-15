@@ -20,6 +20,8 @@ use crate::readings::{self, Drive};
 /// hub takes it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Batch {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<super::LocationReport>,
     /// The device from `Enrolled`; it must be the token's device (MET-017).
     pub device: Uuid,
     pub series: Vec<BatchSeries>,
@@ -240,6 +242,7 @@ impl Batch {
             inventory: announced.inventory,
             distribution: announced.distribution,
             hardware: announced.hardware,
+            location: None,
             containers: None,
             daemon_version: None,
             agent_usage: announced.agent_usage,

@@ -63,9 +63,12 @@ async function attempt(transport: HttpTransport, token: string | null, body: str
  * A mutation goes only once, because the hub may have run it; a late answer is not asked again.
  */
 async function answerText(transport: HttpTransport, token: string | null, document: DocumentNode, body: string): Promise<string | undefined> {
+  const operation = getOperationAST(document);
+  const query = operation?.operation === OperationTypeNode.QUERY;
+  // The browser may replace its HttpOnly cookie while the first request is pending.
+  const cookieHistory = token === null && operation?.name?.value === 'HostingApplicationWork';
   const first = await attempt(transport, token, body);
-  const query = getOperationAST(document)?.operation === OperationTypeNode.QUERY;
-  const last = first.kind === 'lost' && query ? await attempt(transport, token, body) : first;
+  const last = first.kind === 'lost' && query && !cookieHistory ? await attempt(transport, token, body) : first;
   return last.kind === 'answered' ? last.text : undefined;
 }
 

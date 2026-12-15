@@ -21,6 +21,7 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
+daemon-core = { path = "../../../crates/daemon-core" }
 remote-login = { path = "../../../crates/remote-login" }
 # `unstable`: child web views in the main window and moving them to a window of their own
 # (`Window::add_child`, `Webview::reparent`) for device web views (WEB-004, D-3).
@@ -59,7 +60,6 @@ sha2.workspace = true
 base64.workspace = true
 
 chrono.workspace = true
-daemon-core = { path = "../../../crates/daemon-core" }
 uuid.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]

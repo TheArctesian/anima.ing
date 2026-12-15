@@ -114,3 +114,25 @@ async fn admit_desktop(conn: &mut PgConnection, wanted: &NewJob) -> Result<(), E
     }
     Ok(())
 }
+
+/// An exact read in the caller's snapshot. A missing row cannot submit a new build.
+pub(crate) async fn recover_source(
+    conn: &mut PgConnection,
+    operator: crate::ids::OperatorId,
+    wanted: NewJob,
+    source: &SourceSubmission,
+) -> Result<Option<(crate::ids::JobId, super::State, u32)>, Error> {
+    if source.checkout.is_some() == source.public_identity.is_some()
+        || !source.replay
+        || source.request.is_nil()
+        || wanted.work_type != WorkType::Build
+        || wanted.parameters["recipe"] != "source_image_v1"
+    {
+        return Ok(None);
+    }
+    let wanted = wanted.bind_source_target()?;
+    Ok(store::requested_source(conn, operator, source)
+        .await?
+        .filter(|job| job.asked == wanted)
+        .map(|job| (job.id, job.state, job.attempt)))
+}
