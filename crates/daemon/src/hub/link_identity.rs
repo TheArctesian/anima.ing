@@ -40,8 +40,10 @@ impl LinkIdentity {
         fingerprint().await.as_deref() == link_fingerprint(&self.0)
     }
 
-    pub(super) async fn admits(&self, stream: &UnixStream) -> bool {
-        let Some(pid) = stream.peer_cred().ok().and_then(|peer| peer.pid()) else {
+    /// Whether `process`, the peer of a connection to the transport socket, is the link that
+    /// holds this identity now.
+    pub(super) async fn admits(&self, process: Option<i32>) -> bool {
+        let Some(pid) = process else {
             return false;
         };
         observation().await.is_some_and(|(observed, owner)| {

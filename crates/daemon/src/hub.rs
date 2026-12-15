@@ -134,9 +134,10 @@ impl HubClient {
     }
 
     /// A client for the hub behind the socket of `anima-link` at `socket` (K8 Section 1). Each
-    /// request connects to the socket and to nothing else. On Unix it goes only to the peer that
-    /// this daemon expects ([`Expected::of_this_daemon`]); Windows checks the access list of
-    /// the socket.
+    /// request goes to the socket and to nothing else; on Linux it can go on a connection that
+    /// the hub keeps alive. On Unix it goes only to the peer that this daemon expects
+    /// ([`Expected::of_this_daemon`]), checked again before each request; Windows checks the
+    /// access list of the socket.
     ///
     /// # Errors
     /// [`HubError::LinkSocket`] when a different user could listen at the path;
