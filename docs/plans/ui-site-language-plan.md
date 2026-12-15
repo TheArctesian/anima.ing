@@ -189,7 +189,7 @@ extends the Devices list and its [approved mockup](../mockup/devices-v2/index.ht
 | Task | Work and acceptance | State |
 |---|---|---|
 | D18-ATLAS | Put one 3D map behind the desktop Devices page. Enable it on first use. Keep the title, controls, list or grid and Logs stationary while the camera moves. Use one camera for globe, neighborhood and street views. Keep wheel, pinch, drag, zoom buttons and the World reset available. Keep reduced motion and the existing phone layout. | Built in `51c730fb3`. Installed desktop acceptance remains open (HT-NEW-devicesatlas). |
-| D18-ATLAS-LOCATIONS | Automatically place devices from their hub Site and Place (PLC-002, PLC-006). Allow a shared Site assignment, local overrides and explicit foreground location updates on the enrolled computer. Offer worldwide OpenFreeMap vector detail with informed opt-in. Keep bundled detail available offline. | In progress under D18-ATLAS |
+| D18-ATLAS-LOCATIONS | Automatically place devices from their hub Site and Place (PLC-002, PLC-006). Allow a shared Site assignment, local overrides and explicit foreground location updates on the enrolled computer. Offer worldwide OpenFreeMap vector detail with informed opt-in. Keep bundled detail available offline. | Built in `721b09726`. Installed verification remains open. |
 | D18-ATLAS-REPORTS | Remote machines without a configured site need a device reporting contract. Decide who can see a fix, precision, expiry and revocation before changing K1 or K2. Never substitute the operator phone or an IP address for a measured device position. | Not started |
 
 Build D18-ATLAS in this order.
@@ -210,6 +210,21 @@ Build D18-ATLAS in this order.
 4. Update the Devices mockup. Check the default, list and grid, position storage, status
    counts, camera drill-down and return, and stationary inventory in automated checks. Record
    native trackpad, WebView and reduced-motion checks in the human test register.
+
+### Location sources and coverage
+
+D18-ATLAS-LOCATIONS extends the original offline build. Read the existing Places and
+site memberships on open and window focus. Use the coordinates of the top-level place.
+An explicit local override wins over the site. A permission-based system fix takes priority
+only for the enrolled computer while following. Drop the fix after five minutes without
+an update. Do not store it or send it to the hub. Creating a shared place (100 m radius)
+and assigning a site are separate explicit hub writes. Neither changes the device network.
+
+Desktop users can enable worldwide detail for this hub. OpenFreeMap sees their IP and the
+tiles requested for the viewport. Geometry depends on local OpenStreetMap coverage.
+The K7 browser policy still restricts connections to the hub. Browser and offline users
+have the bundled world and two detailed areas. Wider browser coverage needs a same-origin
+tile service or a K7 decision. Remote reporting remains open under D18-ATLAS-REPORTS.
 
 ## 4. Risks
 
