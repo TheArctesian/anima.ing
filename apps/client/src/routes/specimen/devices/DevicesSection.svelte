@@ -18,7 +18,7 @@
     const [name, host, os, distribution, status, uptime, readings, protocols, message] = entry;
     const at = new Date(now).toISOString();
     return {
-    site: { id: 'lab', name: 'Lab' },
+      site: { id: 'lab', name: 'Lab' },
       id: name,
       name,
       host,
