@@ -1,0 +1,15 @@
+# The controls of the harness: the same stack with no Anima code. Built apart from the workspace.
+[package]
+name = "bench-controls"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+axum = "0.8"
+tokio = { version = "1.54", features = ["macros", "rt-multi-thread", "net"] }
+sqlx = { version = "0.8", default-features = false, features = ["postgres", "runtime-tokio"] }
+
+[profile.release]
