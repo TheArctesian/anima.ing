@@ -6,6 +6,8 @@ pub mod delete;
 pub mod documents;
 pub mod get;
 pub mod list;
+#[path = "devices/map/commands.rs"]
+pub mod map;
 pub mod metrics;
 pub mod os_update;
 pub mod saved;
@@ -28,6 +30,12 @@ pub enum DeviceCommand {
     OsUpdate(os_update::OsUpdateArgs),
     /// List devices, with filters and pages.
     List(list::ListArgs),
+    /// Show shared group overrides and fresh machine positions.
+    Map,
+    /// Set the shared map group of one or more devices.
+    Group(map::Group),
+    /// Replace the shared pin and category. Omitted settings revert to automatic.
+    Placement(map::Placement),
     /// Show one device by ID or exact name.
     Get(get::GetArgs),
     /// Add a device to a site.
@@ -71,6 +79,9 @@ impl DeviceCommand {
             Self::Trust(command) => command.run(invocation).await,
             Self::ScreenSharing(command) => command.run(invocation).await,
             Self::Threshold(command) => command.run(invocation).await,
+            Self::Map => map::read(invocation).await,
+            Self::Placement(args) => args.run(invocation).await,
+            Self::Group(args) => args.run(invocation).await,
             other => other.run_record(invocation).await,
         }
     }
@@ -89,8 +100,14 @@ impl DeviceCommand {
             Self::Metrics(args) => args.run(invocation).await,
             Self::Watch(args) => args.run(invocation).await,
             Self::Uptime(args) => args.run(invocation).await,
-            Self::Credential(_) | Self::Trust(_) | Self::ScreenSharing(_) | Self::Threshold(_) => {
-                unreachable!("run runs the access commands")
+            Self::Map
+            | Self::Group(_)
+            | Self::Placement(_)
+            | Self::Credential(_)
+            | Self::Trust(_)
+            | Self::ScreenSharing(_)
+            | Self::Threshold(_) => {
+                unreachable!("run handles map and access commands")
             }
         }
     }

@@ -75,6 +75,8 @@ function endSession(state: HubState, { id }: { id: string }): Row {
 export function rootValue(state: HubState): Record<string, unknown> {
   return {
     me: () => operatorView(state),
+    places: () => [],
+    ...mapFields(state),
     sites: () => state.fixtures.sites,
     extensions: () => extensionRows(state.fixtures.extensionsOn),
     projects: projectConnection,
@@ -119,5 +121,25 @@ export function rootValue(state: HubState): Record<string, unknown> {
     ...vpnFields(state.now),
     ...agentUsageFields(state),
     ...containerFields(state),
+  };
+}
+
+function mapFields(state: HubState): Record<string, unknown> {
+  return {
+    deviceMap: () => [...new Set([...state.placements.keys(), ...state.mapGroups.keys(), ...state.mapReports.keys()])].map((deviceId) => ({
+      deviceId, groupName: state.mapGroups.get(deviceId), ...state.mapReports.get(deviceId), ...state.placements.get(deviceId),
+    })),
+    setDevicePlacement: ({ deviceId, input }: { deviceId: string; input?: Record<string, unknown> | null }) => {
+      if (input) state.placements.set(deviceId, input);
+      else state.placements.delete(deviceId);
+      return true;
+    },
+    setDeviceGroup: ({ deviceIds, name }: { deviceIds: string[]; name?: string | null }) => {
+      for (const id of deviceIds) {
+        if (name == null) state.mapGroups.delete(id);
+        else state.mapGroups.set(id, name);
+      }
+      return true;
+    },
   };
 }

@@ -6,6 +6,7 @@ mod desktop;
 mod download;
 mod image;
 mod placement;
+mod recovery;
 
 use crate::{failure::Failure, invocation::Invocation, jobs::State, output::Table};
 
@@ -32,6 +33,8 @@ pub enum BuildCommand {
     // `--version` names the version of the desktop build here, not of `anima`.
     #[command(disable_version_flag = true)]
     Queue(QueueArgs),
+    /// Look up a saved source request on the original Hub. Never submit work.
+    Recover { file: std::path::PathBuf },
     /// List the work of one project, newest first, with the parameters of each build.
     List {
         /// A project ID from `anima project list --json`.
@@ -63,6 +66,9 @@ pub enum BuildCommand {
 pub struct QueueArgs {
     /// A repository ID from `anima project get --json`.
     repository: String,
+    /// Save a new private intent before submitting a source build. Requires Hub recovery support.
+    #[arg(long, value_name = "FILE")]
+    save_request: Option<std::path::PathBuf>,
     /// The full 40-digit Git commit.
     commit: String,
     /// What to build. A desktop build of a public repository gives back its log and the lines of
@@ -123,6 +129,7 @@ impl BuildCommand {
             Self::Queue(args) if args.recipe == Recipe::DesktopRelease => {
                 desktop::queue(invocation, args.into_desktop()?).await
             }
+            Self::Recover { file } => recovery::lookup(invocation, &file).await,
             Self::Queue(args) => args.run(invocation).await,
             Self::List {
                 project,
@@ -166,6 +173,9 @@ impl QueueArgs {
             message: message.to_owned(),
             hint: None,
         };
+        if self.save_request.is_some() {
+            return Err(usage("--save-request is for source builds only."));
+        }
         if self.strategy.is_some() || self.memory_mib.is_some() {
             return Err(usage(
                 "--strategy and --memory-mib are for a source image only.",
@@ -220,18 +230,18 @@ impl QueueArgs {
             Strategy::Railpack => SourceBuildStrategy::RAILPACK,
         };
         let hub = invocation.hub()?;
-        let result = hub
-            .run::<SourceBuildQueue>(Variables {
-                input: SourceBuildInput {
-                    request: None,
-                    repository: self.repository,
-                    commit: self.commit,
-                    target,
-                    strategy,
-                    memory_mib: self.memory_mib.map(i64::from),
-                },
-            })
-            .await?;
+        let mut input = SourceBuildInput {
+            request: None,
+            repository: self.repository,
+            commit: self.commit,
+            target,
+            strategy,
+            memory_mib: self.memory_mib.map(i64::from),
+        };
+        if let Some(path) = &self.save_request {
+            recovery::save(&hub, path, &mut input).await?;
+        }
+        let result = hub.run::<SourceBuildQueue>(Variables { input }).await?;
         let build = result.queue_source_build;
         invocation.output.data(&build, |build| {
             record(

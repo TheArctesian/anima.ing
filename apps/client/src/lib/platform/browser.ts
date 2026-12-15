@@ -10,6 +10,7 @@ export const browserCapabilities: Capabilities = {
   updates: false,
   processLog: false,
   thisMachine: false,
+  daemonLocation: false,
   systemSettings: false,
   builds: false,
   mcpPermissions: false,

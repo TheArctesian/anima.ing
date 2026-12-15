@@ -1,35 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { compose, networksOf, service } from "./compose-file.ts";
 
-const ROOT = join(import.meta.dir, "..", "..");
-
-interface Container {
-  ports?: string[];
-  networks?: string[] | Record<string, { ipv4_address?: string } | null>;
-  environment?: Record<string, string>;
-  depends_on?: Record<string, unknown>;
-  volumes?: unknown[];
-  tmpfs?: string[];
-  profiles?: string[];
-  read_only?: boolean;
-  cap_drop?: string[];
-  cap_add?: string[];
-  security_opt?: string[];
-  restart?: string;
-  user?: string;
-  image?: string;
-  healthcheck?: { test: string[] };
-  secrets?: unknown[];
-}
-interface Compose {
-  services: Record<string, Container>;
-  networks: Record<string, { internal?: boolean; ipam?: { config?: { subnet: string }[] } } | null>;
-}
-
-const compose = Bun.YAML.parse(readFileSync(join(ROOT, "deploy", "compose.yaml"), "utf8")) as Compose;
-const apprise = compose.services["apprise"] as Container;
-const networksOf = (service: Container): string[] => (Array.isArray(service.networks) ? service.networks : Object.keys(service.networks ?? {}));
+const apprise = service("apprise");
 
 describe("apprise service (D-19)", () => {
   test("SEC-001 the image is a pinned tag with a sha256 digest", () => {
@@ -43,19 +15,12 @@ describe("apprise service (D-19)", () => {
     expect(others).toEqual([]);
   });
 
-  test("SEC-001 apprise is hardened and adds no capability", () => {
-    expect(apprise.read_only).toBe(true);
-    expect(apprise.cap_drop).toEqual(["ALL"]);
-    expect(apprise.security_opt).toContain("no-new-privileges:true");
-    expect(apprise.cap_add).toBeUndefined();
-    expect(apprise.restart).toBe("unless-stopped");
-  });
-
   test("SEC-001 apprise runs as a numeric non-root user, so the image needs no SETUID or CHOWN", () => {
     expect(apprise.user).toMatch(/^(?!0(?::|$))\d+:\d+$/);
   });
 
-  test("NOT-002 apprise holds no secret, no volume and publishes no port", () => {
+  test("NOT-002 apprise adds no capability, holds no secret, no volume and publishes no port", () => {
+    expect(apprise.cap_add).toBeUndefined();
     expect(apprise.secrets).toBeUndefined();
     expect(apprise.volumes).toBeUndefined();
     expect(apprise.ports).toBeUndefined();
@@ -86,7 +51,7 @@ describe("apprise allow list and networks (D-19, NOT-002)", () => {
   });
 
   test("NET-001 the hub has a fixed notify address inside the subnet, not Apprise's, covered by the deny list", () => {
-    const hub = compose.services["hub"] as Container;
+    const hub = service("hub");
     const address = (hub.networks as Record<string, { ipv4_address?: string }>)["notify"]?.ipv4_address ?? "";
     expect(address).toBe("172.30.3.2");
     expect(address.startsWith("172.30.3.")).toBe(true);

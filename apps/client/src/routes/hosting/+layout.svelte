@@ -50,8 +50,10 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: var(--space-8);
     align-items: start;
-    margin-inline-start: calc(-1 * var(--page-gutter));
-    margin-inline-end: calc(var(--space-5) - var(--page-gutter));
+    --hosting-inset: calc(var(--page-gutter) + var(--page-room, 0px));
+
+    margin-inline-start: calc(-1 * var(--hosting-inset));
+    margin-inline-end: calc(var(--space-5) - var(--hosting-inset));
   }
 
   .page {

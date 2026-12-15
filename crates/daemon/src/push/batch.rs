@@ -8,6 +8,18 @@ use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch};
 const SAMPLE_AHEAD: TimeDelta = TimeDelta::seconds(60);
 
 impl Pusher {
+    /// The same pusher, which puts [`MARK`](crate::keychain_wait::MARK) in `home` while the
+    /// save of a renewed token or a call of the key store waits for the person in the
+    /// Keychain (R-322).
+    #[must_use]
+    pub fn with_marks(self, home: crate::config::home::Home) -> Self {
+        Self {
+            location: super::location::Receiver::start(&home, self.device),
+            marks: Some(home),
+            ..self
+        }
+    }
+
     pub(super) fn replace_containers(&mut self, sample: ContainerUsageBatch) {
         if self
             .containers
@@ -18,7 +30,7 @@ impl Pusher {
         }
     }
 
-    pub(super) fn include_containers(&mut self, batch: &mut Batch, now: DateTime<Utc>) {
+    pub(super) fn include_samples(&mut self, batch: &mut Batch, now: DateTime<Utc>) {
         if self.containers.as_ref().is_some_and(|sample| {
             now - sample.at > TimeDelta::hours(1) || sample.at - now > SAMPLE_AHEAD
         }) {
@@ -30,6 +42,7 @@ impl Pusher {
                 batch.containers = None;
             }
         }
+        self.include_location(batch, now);
     }
 
     pub(super) fn batch(&mut self, count: usize) -> Batch {

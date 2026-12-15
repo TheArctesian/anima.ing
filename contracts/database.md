@@ -107,6 +107,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 | 2040–2099 (operator, 2026-11-13; ruling number to be assigned; K-E8) | reserved | — | other engine domains; not assigned now, apart from the ranges of K-E8 Section 1 (2040–2079, R-147, R-148) |
 | 2100–3599 (operator, 2026-11-13; ruling number to be assigned; K-E8) | the extensions | one schema each | as Section 5.2 of `docs/plans/extensions-plan.md` (Projects 2200–2299, `projects`); a foreign key points only into a lower range |
 | 2218–2219 (AnimaOS source builds) | work/jobs | `jobs` | `source_build_submissions` binds the submission ID to the signed-in operator, repository and job. Private checkout also binds the source account and numeric forge repository ID. `repository_token_releases` has one row per job and attempt. It records the device, sealed revocation credential, forge expiry, release time and next revocation retry. Hub revocation or forge expiry clears the sealed value. |
+| 2224 (A2r, R-882) | work/jobs | `jobs` | Nullable paired source account UUID and forge repository ID for new public source submissions with a request ID. Leave prior rows unbound. These fields cannot grant checkout. |
 
 ## Roles (R-016, LOG-006)
 
@@ -236,3 +237,14 @@ Retention (Phase 3): the periods in `retention.periods` replace the fixed values
 `checks.heartbeats`, `metrics.samples`, `events.event_log` and `notifications.deliveries`. The aggregates, `events.audit_log` (1 year, LOG-006) and `access.login_attempts`
 (90 days) stay fixed. `notifications.deliveries` partitions follow the K2 "Partitions" rule (`SECURITY DEFINER`
 functions owned by the owner role). Outbox rows are deleted 7 days after `sent_at` or `given_up_at`.
+
+### Device map (D18-ATLAS-REPORTS, migration 2225)
+
+devices.map_groups holds one override per device. Absence means automatic, an empty
+name means separate. devices.map_fixes holds one latest observation per enrolled daemon,
+deleted on revocation or after five minutes by the stale watch. A withdrawal replaces
+the observation with a timestamp alone to reject older observations. No position history.
+
+Migration 2226 adds the report source and devices.map_placements. Each device can have
+one explicit category, one complete named pin, or both. Resetting both deletes the row.
+Removing a device removes its overrides. A daemon report can never edit either override.

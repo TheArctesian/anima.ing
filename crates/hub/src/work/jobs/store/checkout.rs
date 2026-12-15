@@ -59,11 +59,13 @@ pub(in crate::work::jobs) async fn insert_submission(
 ) -> Result<(), Error> {
     sqlx::query(
         "INSERT INTO jobs.source_build_submissions
-         (request,operator,repository,job,checkout_account,checkout_repository) VALUES($1,$2,$3,$4,$5,$6)",
+         (request,operator,repository,job,checkout_account,checkout_repository,public_account,public_repository) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
     )
     .bind(source.request).bind(operator).bind(source.repository).bind(job)
     .bind(source.checkout.map(|bound| bound.account))
     .bind(source.checkout.map(|bound| bound.forge_repository.to_string()))
+    .bind(source.public_identity.map(|bound| bound.account))
+    .bind(source.public_identity.map(|bound| bound.forge_repository.to_string()))
     .execute(conn).await?;
     Ok(())
 }

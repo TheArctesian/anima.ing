@@ -49,7 +49,7 @@ pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub use device_work::MachineWork;
 pub use enqueue::{enqueue, enqueue_in};
-pub(crate) use enqueue::{enqueue_source, submitted};
+pub(crate) use enqueue::{enqueue_source, recover_source, submitted};
 pub use hosting::{
     enqueue_adopted_apply, enqueue_application_back, enqueue_application_remove,
     enqueue_container_action, enqueue_docker_prune,

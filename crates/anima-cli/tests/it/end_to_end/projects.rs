@@ -97,3 +97,5 @@ async fn cmd_030_the_command_line_and_mcp_see_the_projects_the_engine_imported(p
     );
     session.finish().await;
 }
+
+mod recovery;
