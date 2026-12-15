@@ -182,7 +182,6 @@ type Documents = {
     "\n  query DeviceHosts($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          host\n          metricsSource\n        }\n      }\n    }\n  }\n": typeof types.DeviceHostsDocument,
     "\n  query DeviceNames($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name } }\n    }\n  }\n": typeof types.DeviceNamesDocument,
     "\n  query Devices($filter: DeviceFilter, $sort: DeviceSort, $first: Int, $after: String) {\n    devices(filter: $filter, sort: $sort, first: $first, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          site { id name }\n          name\n          host\n          ip\n          kind\n          tags\n          maintenance\n          status\n          uptime(window: DAY)\n          os\n          distribution\n          macAddress\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          batteries {\n            name\n            state\n          }\n          accessWarnings\n          webInterfaces {\n            ...WebInterfaceFields\n          }\n          rdp {\n            enabled\n          }\n          vnc {\n            enabled\n            username\n          }\n          ssh {\n            enabled\n            hostKey {\n              fingerprintSha256\n            }\n          }\n          checks {\n            id\n            name\n            status\n            paused\n            heartbeats(first: 50) {\n              edges {\n                node {\n                  at\n                  status\n                  responseTimeMs\n                  message\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DevicesDocument,
-    "\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": typeof types.DeviceOpenDocument,
     "\n  query Tags {\n    tags\n  }\n": typeof types.TagsDocument,
     "\n  subscription DeviceStatusChanged {\n    deviceStatusChanged(deviceId: null) {\n      deviceId\n      status\n      at\n    }\n  }\n": typeof types.DeviceStatusChangedDocument,
     "\n  subscription CardReadingsAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      readings {\n        ...CardReadings\n      }\n    }\n  }\n": typeof types.CardReadingsAddedDocument,
@@ -205,6 +204,7 @@ type Documents = {
     "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": typeof types.EditDeviceGroupDocument,
     "\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n": typeof types.EditDevicePlacementDocument,
     "\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n": typeof types.DeviceWritesDocument,
+    "\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": typeof types.DeviceOpenDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": typeof types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
@@ -588,7 +588,6 @@ const documents: Documents = {
     "\n  query DeviceHosts($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          name\n          host\n          metricsSource\n        }\n      }\n    }\n  }\n": types.DeviceHostsDocument,
     "\n  query DeviceNames($after: String) {\n    devices(first: 200, after: $after) {\n      pageInfo { hasNextPage endCursor }\n      edges { node { id name } }\n    }\n  }\n": types.DeviceNamesDocument,
     "\n  query Devices($filter: DeviceFilter, $sort: DeviceSort, $first: Int, $after: String) {\n    devices(filter: $filter, sort: $sort, first: $first, after: $after) {\n      totalCount\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      edges {\n        node {\n          id\n          site { id name }\n          name\n          host\n          ip\n          kind\n          tags\n          maintenance\n          status\n          uptime(window: DAY)\n          os\n          distribution\n          macAddress\n          metricsSource\n          readings {\n            ...CardReadings\n          }\n          batteries {\n            name\n            state\n          }\n          accessWarnings\n          webInterfaces {\n            ...WebInterfaceFields\n          }\n          rdp {\n            enabled\n          }\n          vnc {\n            enabled\n            username\n          }\n          ssh {\n            enabled\n            hostKey {\n              fingerprintSha256\n            }\n          }\n          checks {\n            id\n            name\n            status\n            paused\n            heartbeats(first: 50) {\n              edges {\n                node {\n                  at\n                  status\n                  responseTimeMs\n                  message\n                }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DevicesDocument,
-    "\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": types.DeviceOpenDocument,
     "\n  query Tags {\n    tags\n  }\n": types.TagsDocument,
     "\n  subscription DeviceStatusChanged {\n    deviceStatusChanged(deviceId: null) {\n      deviceId\n      status\n      at\n    }\n  }\n": types.DeviceStatusChangedDocument,
     "\n  subscription CardReadingsAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      readings {\n        ...CardReadings\n      }\n    }\n  }\n": types.CardReadingsAddedDocument,
@@ -611,6 +610,7 @@ const documents: Documents = {
     "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": types.EditDeviceGroupDocument,
     "\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n": types.EditDevicePlacementDocument,
     "\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n": types.DeviceWritesDocument,
+    "\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n": types.DeviceOpenDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
@@ -1515,10 +1515,6 @@ export function graphql(source: "\n  query Devices($filter: DeviceFilter, $sort:
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n"): (typeof documents)["\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n"];
-/**
- * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
- */
 export function graphql(source: "\n  query Tags {\n    tags\n  }\n"): (typeof documents)["\n  query Tags {\n    tags\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -1604,6 +1600,10 @@ export function graphql(source: "\n  mutation EditDevicePlacement($deviceId: ID!
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n"): (typeof documents)["\n  subscription DeviceWrites {\n    eventAdded(minSeverity: INFO) {\n      source\n      actorKind\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n"): (typeof documents)["\n  query DeviceOpen($id: ID!) {\n    device(id: $id) {\n      ...DeviceDetailFields\n      checks {\n        ...CheckFields\n      }\n    }\n    vpn {\n      ...VpnPictureFields\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -1,5 +1,6 @@
 import { checksApi, type DeviceCheck, type HeartbeatPage, type NewHeartbeat } from '$lib/checks/api';
-import type { CardDevice, DeviceDetail, DeviceOpened, StatusChange } from '$lib/devices/api';
+import type { CardDevice, DeviceDetail, StatusChange } from '$lib/devices/api';
+import type { DeviceOpened } from '$lib/devices/open/api';
 import { listedDevice } from '$lib/devices/screen/standing.svelte';
 import { devicesApi } from '$lib/devices/client';
 import { watchLive } from '$lib/devices/live/live';

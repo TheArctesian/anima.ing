@@ -2,7 +2,6 @@ import { graphql } from '$lib/hub/generated';
 import type {
   AccessWarning,
   CardReadingsFragment,
-  DeviceOpenQuery,
   DeviceQuery,
   DevicesQuery,
   SetSshCredentialMutation,
@@ -75,21 +74,6 @@ export const Devices = graphql(`
           }
         }
       }
-    }
-  }
-`);
-
-/** The detail page's first read: the device, its checks and the VPN picture in one request. */
-export const DeviceOpen = graphql(`
-  query DeviceOpen($id: ID!) {
-    device(id: $id) {
-      ...DeviceDetailFields
-      checks {
-        ...CheckFields
-      }
-    }
-    vpn {
-      ...VpnPictureFields
     }
   }
 `);
@@ -317,8 +301,6 @@ export type { AccessWarning };
 export type CardDevice = DevicePage['edges'][number]['node'];
 
 export type DeviceDetail = NonNullable<DeviceQuery['device']>;
-
-export type DeviceOpened = NonNullable<DeviceOpenQuery['device']>;
 
 export type Site = SitesQuery['sites'][number];
 

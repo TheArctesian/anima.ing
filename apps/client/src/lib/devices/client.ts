@@ -16,7 +16,6 @@ import {
   CreateSite,
   DeleteDevice,
   Device,
-  DeviceOpen,
   Devices,
   DeviceStatusChanged,
   Sites,
@@ -24,7 +23,6 @@ import {
   Tags,
   UpdateDevice,
   type DeviceDetail,
-  type DeviceOpened,
   type DevicePage,
   type Site,
   type ReadingsChange,
@@ -32,6 +30,7 @@ import {
   type StoredCredential,
 } from './api';
 import type { VpnPicture } from '$lib/vpn/api';
+import { DeviceOpen, type DeviceOpened } from './open/api';
 import { readHosts } from './address/api';
 import { DeviceWrites, type DeviceWrite } from './live/api';
 import { ScreenSharingSetupOf, SetUpScreenSharing, type ScreenSharingSetup } from './screen-sharing/api';
