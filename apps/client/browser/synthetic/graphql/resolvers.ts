@@ -126,11 +126,13 @@ export function rootValue(state: HubState): Record<string, unknown> {
 
 function mapFields(state: HubState): Record<string, unknown> {
   return {
-    deviceMap: () => [...new Set([...state.placements.keys(), ...state.mapGroups.keys(), ...state.mapReports.keys()])].map((deviceId) => ({
-      deviceId, groupName: state.mapGroups.get(deviceId), ...state.mapReports.get(deviceId), ...state.placements.get(deviceId),
+    deviceMap: () => [...new Set([...state.mapOptOut, ...state.placements.keys(), ...state.mapGroups.keys(), ...state.mapReports.keys()])].map((deviceId) => ({
+      deviceId, automaticLocation: !state.mapOptOut.has(deviceId), groupName: state.mapGroups.get(deviceId), ...state.mapReports.get(deviceId), ...state.placements.get(deviceId),
     })),
     setDevicePlacement: ({ deviceId, input }: { deviceId: string; input?: Record<string, unknown> | null }) => {
-      if (input) state.placements.set(deviceId, input);
+      if (input?.automaticLocation === true) state.mapOptOut.delete(deviceId);
+      else if (input?.automaticLocation === false) state.mapOptOut.add(deviceId);
+      else if (input) state.placements.set(deviceId, input);
       else state.placements.delete(deviceId);
       return true;
     },

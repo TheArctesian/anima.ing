@@ -248,3 +248,9 @@ the observation with a timestamp alone to reject older observations. No position
 Migration 2226 adds the report source and devices.map_placements. Each device can have
 one explicit category, one complete named pin, or both. Resetting both deletes the row.
 Removing a device removes its overrides. A daemon report can never edit either override.
+
+Migration 2227 adds devices.map_opt_out (D18-ATLAS-AUTO). A row keyed by device_id
+disables automatic network and cloud estimates. Absence enables them for existing and
+new enrollments. Changing policy and accepting a fix serialize on the device row.
+Disabling deletes the current estimate in the same transaction. Manual settings,
+groups and system or GPS observations remain independent. Device deletion cascades.

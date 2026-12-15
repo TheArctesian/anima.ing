@@ -9306,3 +9306,13 @@ boundary to manual pins and machine classification (K1, K2) and distinguish
 approximate cloud and network sources on K8. Keep coordinates out of MCP.
 Background and third-party network lookups need consent on the reporting machine.
 Browser street detail must stay within K7's same-origin boundary.
+
+## R-NEW-atlasauto — Automatic approximate placement
+
+On 2026-12-15 the operator requested automatic approximate location for every enrolled
+machine by default, with precise location optional and opt-out from the hub. This
+replaces R-883's local consent requirement for cloud and network estimates only.
+D18-ATLAS-AUTO adds a signed-in person's per-device policy to K1 and K2, the
+placement switch to the CLI and the estimate request to K8. Enrolled reporters
+may use IP Guide for their own public egress address when no region is available.
+Precise measurements still need local permission. MCP receives no position data.

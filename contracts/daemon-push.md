@@ -1502,3 +1502,17 @@ old, more than a minute ahead, out of range or older than the stored report. No 
 A fix may include source (system by default, gps, cloud or network). For cloud and
 network estimates accuracy represents a regional scale for display, not a measured
 error bound. Clients show these as approximate. No public IP is included in a fix.
+
+### Automatic approximate location (D18-ATLAS-AUTO)
+
+An updated enrolled reporter advertises `X-Anima-Estimate: 1` on a metrics push.
+The successful 200 response includes `requestEstimate`. True requests one estimate
+when the device has no opt-out and no fresh fix. Estimates refresh after three
+minutes. Measured fixes defer estimates for four minutes.
+False or absence grants no lookup. Legacy requests keep their existing response.
+The device uses a known cloud region first, otherwise IP Guide over HTTPS using
+its public egress IP. No credentials, device names or coordinates go to that service.
+A lookup runs off the metrics path. Retry failures at most once a minute after
+another grant. Attach the result to a subsequent push. The hub drops late estimates
+for opted-out devices and protects fresh measured observations. System location and
+GPS remain opt-in. An old reporter cannot start automatic lookups by itself.
