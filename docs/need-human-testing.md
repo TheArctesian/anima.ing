@@ -36,6 +36,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) | A Mac, a build of `anima`, `hyperfine`, a signed-in hub (the disposable hub of the run is enough) | Open |
 | HT-435 | The Devices map in the installed desktop client (D18-ATLAS) | Anima desktop build with D18-ATLAS, a Mac with a trackpad, a test hub and one enrolled Mac | Open |
+| HT-NEW-restwakeups | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) | A Linux laptop with a battery, a build of the daemon, a test hub or the fake hub, no `sudo` | Open |
 | HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
@@ -12422,3 +12423,20 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
+
+## HT-NEW-restwakeups — The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008)
+
+Status: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md).
+
+Built: on Linux, the files of one reading (seven `/proc` files and the power supplies) and the `amdgpu` files are read in one blocking job for each reading, with a limit of 1.5 seconds, in `crates/daemon/src/readers/linux/files.rs` and `readers/command/blocking.rs`. Before, each file was a hand-off to the blocking pool. A count on the build computer (5 power supplies) went from 140 to 23 wakeups a second.
+
+Not covered by the tests: a count of wakeups (it depends on the computer and on its load), and a sysfs file that hangs on real hardware. The tests cover the values of a reading of a fake `/proc` and `power_supply` folder, and the limit of a job that never ends.
+
+1. On a Linux laptop with at least one battery, start the daemon enrolled to a test hub. Wait 30 seconds. Do not use the computer.
+2. Find the process: `pgrep -f anima-daemon`. Write the sum of `voluntary_ctxt_switches` of all its threads:
+   `cat /proc/<pid>/task/*/status | awk '/^voluntary_ctxt_switches/ {s+=$2} END {print s}'`.
+3. Wait 60 seconds and write the sum again. Divide the difference by 60.
+4. Open the Devices screen for this machine. Check that the battery percent and state show and change with the charger.
+   Expected: under 30 wakeups a second in step 3, and the battery values in step 4 are the same as `cat /sys/class/power_supply/BAT0/capacity`.
+
+Result: Open.

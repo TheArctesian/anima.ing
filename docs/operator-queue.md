@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (404)
+## 4. Checks that only the operator can do (405)
 
 | Check | What |
 | --- | --- |
@@ -598,6 +598,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004) |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) |
 | HT-435 | The Devices map in the installed desktop client (D18-ATLAS) |
+| HT-NEW-restwakeups | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |
