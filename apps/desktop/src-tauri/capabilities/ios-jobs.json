@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "ios-jobs",
+  "description": "Control the foreground jobs on this iOS device.",
+  "platforms": ["iOS"],
+  "webviews": ["main"],
+  "permissions": ["allow-ios-jobs"]
+}

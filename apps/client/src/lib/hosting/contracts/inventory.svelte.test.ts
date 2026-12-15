@@ -15,7 +15,7 @@ import { HostingStore } from '../store.svelte';
 const operator = 'synthetic-operator-login';
 
 function deviceNode(device: typeof scenario.readable) {
-  return { node: { ...device, host: 'linux.example', os: 'LINUX', status: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: null, ssh: { enabled: true, credentialStored: true, hostKey: null } } };
+  return { node: { ...device, kind: 'server', tags: [], host: 'linux.example', os: 'LINUX', status: 'UP', metricsSource: 'DAEMON', metricsStale: false, readings: null, ssh: { enabled: true, credentialStored: true, hostKey: null } } };
 }
 
 const detail = {
@@ -43,7 +43,7 @@ function assertApplySelection(query: string) {
   ]);
 }
 
-function fixtureHub() {
+function fixtureHub(extra: unknown[] = []) {
   const schema = buildSchema(schemaText);
   const startup = [['devices'], ['containers'], ['containers']];
   if (schema.getQueryType()?.getFields()['applicationApplies'] !== undefined) {
@@ -63,8 +63,8 @@ function fixtureHub() {
     const rootValue = {
       devices: () => ({
         pageInfo: { hasNextPage: false, endCursor: null },
-        edges: [deviceNode(scenario.readable), deviceNode(scenario.denied), {
-          node: { ...deviceNode(scenario.readable).node, id: 'phone', host: 'fd41:4e49:4d41::2', os: 'ANDROID',
+        edges: [...extra, deviceNode(scenario.readable), deviceNode(scenario.denied), {
+          node: { ...deviceNode(scenario.readable).node, id: 'phone', kind: 'phone', host: 'fd41:4e49:4d41::2', os: 'ANDROID',
             ssh: { enabled: false, credentialStored: false, hostKey: null } },
         }],
       }),
@@ -143,4 +143,23 @@ it('M6-4: Android appears in Machines without entering Docker inventory', async 
   const docker = await calls.machines();
   if (!docker.ok) throw new Error(docker.error.message);
   expect(docker.value.some((machine) => machine.id === 'phone')).toBe(false);
+});
+
+it('M6-7: only local server enrollments expose iOS jobs and never Docker', async () => {
+  const node = { ...deviceNode(scenario.readable).node, os: 'IPADOS', kind: 'local-server', ssh: { enabled: false, credentialStored: false, hostKey: null } };
+  const calls = hostingApi(fixtureHub([
+    { node: { ...node, id: 'tablet', host: 'fd00::5' } },
+    { node: { ...node, id: 'iphone', os: 'OTHER', tags: ['ios'], host: 'fd00::6' } },
+    { node: { ...node, id: 'ordinary', kind: 'workstation' } },
+    { node: { ...node, id: 'ordinary2', os: 'ANDROID', kind: 'workstation' } },
+  ]).hub);
+  for (const diagnose of [true, false]) {
+    const fleet = await calls.machines(diagnose, true);
+    if (!fleet.ok) throw new Error(fleet.error.message);
+    expect(fleet.value.filter((row) => row.iosNode).map((row) => row.id)).toEqual(['tablet', 'iphone']);
+    expect(fleet.value.some((row) => row.id.startsWith('ordinary'))).toBe(false);
+  }
+  const docker = await calls.machines();
+  if (!docker.ok) throw new Error(docker.error.message);
+  expect(docker.value.some((row) => row.iosNode)).toBe(false);
 });

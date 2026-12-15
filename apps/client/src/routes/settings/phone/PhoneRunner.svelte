@@ -1,5 +1,5 @@
 <script lang="ts">
-  import AndroidWorkloads from './AndroidWorkloads.svelte';
+  import MobileRole from './MobileRole.svelte';
   import { isAndroid } from '$lib/platform/mobile';
   import { tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -33,8 +33,8 @@
   }
 </script>
 
-{#if origin && isAndroid(navigator)}
-  <AndroidWorkloads {origin} />
+{#if origin}
+  {#key origin}<MobileRole {origin} android={isAndroid(navigator)} />{/key}
 {/if}
 
 <SettingRow label="Capability report" stacked>

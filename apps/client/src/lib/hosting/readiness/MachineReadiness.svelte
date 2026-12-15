@@ -19,7 +19,12 @@
     <h3 id="readiness">Hosting readiness</h3>
     <FormButton size="sm" tone="ghost" icon="carbon:renew" busy={store.status === 'loading'} onclick={() => void store.load()}>Refresh readiness</FormButton>
   </header>
-  {#if machine.androidNode}
+  {#if machine.iosNode}
+    <dl>
+      <div><dt>iOS local server</dt><dd>Enable foreground jobs in Settings → Runner capabilities on this device.</dd></div>
+      <div><dt>Restart policy</dt><dd>Manual only. Leaving Anima ends access. Jobs do not restart, move or roll back.</dd></div>
+    </dl>
+  {:else if machine.androidNode}
     <dl>
       <div>
         <dt>Android node</dt>

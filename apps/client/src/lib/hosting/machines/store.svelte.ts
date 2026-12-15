@@ -64,7 +64,7 @@ export class MachineStore {
     for (const host of this.android.hosts) {
       this.#set(host.machine.id, { applications: host.status
         ? { kind: 'counted', count: host.apps.length }
-        : { kind: 'unknown', reason: 'Check Remote deployments on the phone.' } });
+        : { kind: 'unknown', reason: host.machine.iosNode ? 'Enable foreground jobs on this device.' : 'Check Remote deployments on the phone.' } });
     }
   }
 
@@ -82,7 +82,7 @@ export class MachineStore {
 
   /** The containers and the volumes of one machine, through SSH; a machine that is down is not asked. */
   async #readMachine(machine: Machine, generation: number): Promise<void> {
-    if (machine.androidNode && this.android) return;
+    if ((machine.androidNode || machine.iosNode) && this.android) return;
     const reason = setupProblem(machine.setup);
     if (reason !== null) {
       const blocked = { kind: 'unknown' as const, reason };

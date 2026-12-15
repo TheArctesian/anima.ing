@@ -45,12 +45,14 @@ type failure struct {
 }
 
 var (
-	guard       sync.Mutex
-	running     *devicelink.Link
-	held        *statedir.Dir
-	deviceKey   string
-	publicKey   string
-	metricsPath string
+	guard        sync.Mutex
+	attachWorker = func(*devicelink.Config) {}
+	stopWorker   = func() {}
+	running      *devicelink.Link
+	held         *statedir.Dir
+	deviceKey    string
+	publicKey    string
+	metricsPath  string
 )
 
 // join names the device name, the one its owner gave the phone; an empty name falls back to the host name, which
@@ -109,6 +111,7 @@ func start(state, listen string) (started, error) {
 	if runtime.GOOS == "android" {
 		androidnode.Enable(&config)
 	}
+	attachWorker(&config)
 	link, err := devicelink.Start(config)
 	if err != nil {
 		_ = dir.Close()
@@ -153,6 +156,7 @@ func status() linkStatus {
 func stop() {
 	guard.Lock()
 	defer guard.Unlock()
+	stopWorker()
 	metricsPath = ""
 	if running == nil {
 		return

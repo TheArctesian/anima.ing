@@ -17,6 +17,8 @@ unsafe extern "C" {
     fn AnimaLinkStart(state: *const c_char, listen: *const c_char) -> *mut c_char;
     fn AnimaLinkStatus() -> *mut c_char;
     fn AnimaLinkStop();
+    #[cfg(target_os = "ios")]
+    fn AnimaLinkJobs(socket: *const c_char, expiry: i64) -> i32;
     fn AnimaLinkFree(text: *mut c_char);
 }
 
@@ -123,4 +125,14 @@ pub fn status() -> Running {
 pub fn stop() {
     // SAFETY: the call takes nothing.
     unsafe { AnimaLinkStop() };
+}
+
+#[cfg(target_os = "ios")]
+#[expect(unsafe_code, reason = "a call into the Go link library")]
+pub(crate) fn jobs(socket: &Path, expiry: i64) -> bool {
+    let Ok(path) = c_path(socket) else {
+        return false;
+    };
+    // SAFETY: path lives until the synchronous call returns. Go copies the string.
+    unsafe { AnimaLinkJobs(path.as_ptr(), expiry) == 1 }
 }

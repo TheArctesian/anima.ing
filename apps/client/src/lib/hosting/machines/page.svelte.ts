@@ -104,8 +104,8 @@ export class MachinePageStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = this.clock();
-    if (machine.androidNode) {
-      await Promise.all([this.readMetrics(this.metricsRange), this.#readTools(generation), this.calls.android?.load([machine])]);
+    if (machine.androidNode || machine.iosNode) {
+      await Promise.all([this.readMetrics(this.metricsRange), machine.androidNode && this.#readTools(generation), this.calls.android?.load([machine])]);
       return;
     }
     await Promise.all([this.readMetrics(this.metricsRange), this.#readTargets(generation), this.#readTools(generation), this.#readVersion(generation),
@@ -114,7 +114,7 @@ export class MachinePageStore {
 
   async readDocker(): Promise<void> {
     const machine = this.machine;
-    if (machine === null || machine.androidNode || setupProblem(machine.setup) !== null) return;
+    if (machine === null || (machine.androidNode || machine.iosNode) || setupProblem(machine.setup) !== null) return;
     // Both panels consume one observation from this refresh of the exact machine.
     const observed = this.calls.hosting.containers(machine.id, this.applications.usageVisible);
     await Promise.all([this.applications.load(() => observed), this.volumes.load(() => observed)]);

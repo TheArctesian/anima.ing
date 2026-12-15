@@ -80,6 +80,7 @@ const APP_COMMANDS: &[&str] = &[
     "system_browser_open",
     "runner_capabilities_read",
     "android_workload",
+    "ios_jobs",
     "haptic_play",
     "phone_name_read",
     "mobile_preview_open",

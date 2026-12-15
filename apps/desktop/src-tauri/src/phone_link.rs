@@ -9,6 +9,8 @@
 #[path = "link/error.rs"]
 mod error;
 mod library;
+#[cfg(target_os = "ios")]
+pub(crate) use library::jobs;
 
 use std::{
     fs, io,

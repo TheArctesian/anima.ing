@@ -125,7 +125,7 @@ function androidConcerns(hosting: Reads['hosting']): Concern[] {
     });
     if (!hosting.android?.reading && host.attention) lines.push({
       key: `android/${host.machine.id}`, what: host.machine.name,
-      why: host.status ? 'Paused for device resources' : 'Check Remote deployments on the phone.',
+      why: host.status ? 'Paused for device resources' : host.machine.iosNode ? 'Enable foreground jobs on this device.' : 'Check Remote deployments on the phone.',
       action: { kind: 'read', section: 'hosting' },
     });
   }

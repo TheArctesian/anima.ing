@@ -56,10 +56,10 @@
     linkDevices: link.devices,
     ...(platform.deviceLink && isMobile(navigator) ? { enableMetrics: (host: string) => enableMobileMetrics(hub, host) } : {}),
   };
-  const tablet = deviceName === 'iPad' || (android && Math.min(screen.width, screen.height) >= 600);
   const mobileDevice = {
     name: deviceName,
-    kind: tablet ? 'tablet' : 'phone',
+    ios: !android,
+    kind: 'workstation',
     os: android ? 'ANDROID' : deviceName === 'iPad' ? 'IPADOS' : 'OTHER',
   } as const;
   let panel = $state<'choose' | 'invite' | null>(null);

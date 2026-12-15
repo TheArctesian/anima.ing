@@ -230,3 +230,29 @@ it('keeps paired controls and Docker applications in the same filtered fleet', a
     await unmount(app);
   }
 });
+
+it('M6-7: an iPad accepts jobs only while its bound device confirms foreground consent', async () => {
+  const command = vi.fn().mockResolvedValueOnce({ active: 'ios', running: [], installed: [], bundled: [], paused: false }).mockResolvedValueOnce(undefined);
+  const jobs = vi.fn().mockResolvedValue([]);
+  const inventory = new AndroidInventory({ devices: async () => ({ ok: true, value: links }), command, jobs });
+  const calls = fakeHosting();
+  calls.machines = async () => ({ ok: true, value: [{ ...phone, androidNode: false, iosNode: true, name: 'iPad' }] });
+  const hosting = new HostingStore(calls, inventory);
+  await hosting.load();
+  const host = inventory.hosts[0];
+  if (!host) throw new Error("Missing iPad");
+  const app = mount(HostingList, { target: document.body, props: { store: hosting } });
+  try {
+    expect(document.body.textContent).toContain('Foreground jobs');
+    expect(document.body.textContent).not.toContain('PRoot');
+    expect(calls.containersAsked).toEqual([]);
+    await host.jobs('jobs');
+    expect(jobs).toHaveBeenCalledWith('2', 'jobs', undefined);
+    await host.refreshStatus();
+    await host.jobs('jobs');
+    expect(jobs).toHaveBeenCalledTimes(1);
+    expect(host.rows).toEqual([]);
+  } finally {
+    await unmount(app);
+  }
+});

@@ -19,3 +19,7 @@ export interface Run {
 export function androidWorkload(origin: string, action: Action): Promise<Run> {
   return invoke<Run>('android_workload', { origin, action });
 }
+
+export function iosJobs(origin: string, action: 'status' | 'start' | 'stop', device?: string): Promise<boolean> {
+  return invoke<boolean>('ios_jobs', { origin, action, device });
+}

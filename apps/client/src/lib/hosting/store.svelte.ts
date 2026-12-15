@@ -176,7 +176,7 @@ export class HostingStore {
     this.status = 'ready';
     this.readAt = Date.now();
     const mobile = this.android?.load(machines.value);
-    const docker = machines.value.filter((machine) => !machine.androidNode);
+    const docker = machines.value.filter((machine) => !(machine.androidNode || machine.iosNode));
     this.places = docker.map((machine) => ({ ...machine, status: 'loading', problem: '', containers: [], updates: [] }));
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
     await Promise.all([mobile, ...docker.map((machine) => this.#readContainers(machine.id, generation, readContainers))]);

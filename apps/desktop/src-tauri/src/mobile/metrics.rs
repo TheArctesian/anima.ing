@@ -80,7 +80,6 @@ pub async fn mobile_metrics_enrol(
     if let Ok(mut last) = ANNOUNCED.lock() {
         *last = None;
     }
-    #[cfg(target_os = "android")]
     super::runner::stop(webview.app_handle()).await;
     let stored = Zeroizing::new(
         serde_json::to_string(&enrolled).map_err(|_| "could not encode reporting credential")?,
@@ -126,7 +125,6 @@ async fn send(webview: &Webview, origin: &str) -> Option<()> {
         .send()
         .await
         .ok()?;
-    #[cfg(target_os = "android")]
     if matches!(response.status().as_u16(), 401 | 403) {
         super::runner::stop(webview.app_handle()).await;
     }
@@ -172,4 +170,37 @@ pub(super) async fn workload_start(
         "device":enrolled.device,
         "expires":enrolled.expires_at.timestamp_millis()
     }))
+}
+
+/// Consent is limited to the enrolled device, current link and foreground session.
+#[cfg(target_os = "ios")]
+#[tauri::command]
+pub async fn ios_jobs(
+    webview: Webview,
+    origin: String,
+    action: String,
+    device: Option<Uuid>,
+) -> Result<bool, &'static str> {
+    use crate::phone_link::jobs;
+    let empty = std::path::Path::new("");
+    match action.as_str() {
+        "stop" => return Ok(jobs(empty, 0)),
+        "status" => return Ok(jobs(empty, -1)),
+        "start" => {}
+        _ => return Err("Unknown job control"),
+    }
+    let denied = "Connect to the enrolled hub before enabling jobs.";
+    let account = tokens::reporting_link(&webview, &origin)
+        .await
+        .ok_or(denied)?;
+    let socket = crate::phone_link::metrics_socket(&origin, &account).ok_or(denied)?;
+    send(&webview, &origin).await.ok_or(denied)?;
+    let stored = credential(&webview, &account).await.ok_or(denied)?;
+    if Some(stored.device) != device
+        || stored.expires_at <= chrono::Utc::now()
+        || tokens::reporting_link(&webview, &origin).await.as_ref() != Some(&account)
+    {
+        return Err(denied);
+    }
+    Ok(jobs(&socket, stored.expires_at.timestamp_millis()))
 }

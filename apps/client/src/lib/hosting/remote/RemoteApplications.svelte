@@ -69,8 +69,8 @@
 </script>
 
 <details ontoggle={(event) => { open = event.currentTarget.open; if (open) void load(); }}>
-  <summary>Paired Android devices</summary>
-  <p>On the phone, open Settings → Runner capabilities and start Remote deployments. Select its matching link fingerprint below.</p>
+  <summary>Paired mobile devices</summary>
+  <p>In Settings → Runner capabilities, choose Local server and enable foreground jobs on iOS or Remote deployments on Android. Select its matching link fingerprint below.</p>
   {#if devices.length}
     <label>Paired device
       <select disabled={busy} bind:value={key} onchange={() => { revision++; status = undefined; review = message = ''; }}>
@@ -86,11 +86,12 @@
   {/if}
   <div role="status">
     {#if busy}Waiting for the hub…{:else if message}{message}
+    {:else if status?.active === 'ios'}Foreground jobs enabled. Submit jobs in Applications.
     {:else if status}
       {[...runningApps(status), ...(status.alpineEnabled ? ['Alpine jobs'] : [])].join(', ') || 'No service running'}{status.paused ? ' · Paused for device resources' : ''}
     {/if}
   </div>
-  {#if status && selected}
+  {#if status && selected && status.active !== 'ios'}
     {#if status.alpineEnabled != null}
       <div class="recipe">
         <strong>Alpine jobs</strong>

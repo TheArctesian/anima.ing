@@ -18,7 +18,7 @@
     { value: 'containers' as View, label: 'Containers' },
   ];
   const phones = $derived(store.android?.hosts ?? []);
-  const androidOnly = $derived(store.only?.androidNode || phones.some((host) => host.machine.id === store.machine)
+  const androidOnly = $derived(store.only?.androidNode || store.only?.iosNode || phones.some((host) => host.machine.id === store.machine)
     || (phones.length > 0 && !store.places.length));
   const mobile = $derived(store.view === 'applications' ? phones.flatMap((host) => host.rows) : []);
   const options = $derived([

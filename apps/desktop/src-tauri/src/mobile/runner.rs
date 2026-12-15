@@ -40,3 +40,9 @@ pub(crate) async fn stop<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
         .workload(serde_json::json!({"action":"stop"}))
         .await;
 }
+
+#[cfg(target_os = "ios")]
+pub(crate) fn stop<R: tauri::Runtime>(_: &tauri::AppHandle<R>) -> std::future::Ready<()> {
+    crate::phone_link::jobs(std::path::Path::new(""), 0);
+    std::future::ready(())
+}

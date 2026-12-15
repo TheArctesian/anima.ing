@@ -8964,6 +8964,10 @@ The operator checks the published path and upgrade from the preceding release.
 
 ## HT-257 — An iPad enrolls as iPadOS (M3-9)
 
+M6-7 (2026-12-14). A signed iPad lab app paired through the link library with an isolated hub link and relay on the same device. The operator command failed before consent. After consent, lower, sort and unique returned the two expected lines. Switching apps ended the grant. This test did not use the complete Anima interface.
+
+On a signed full build, enroll as a workstation. Confirm the device has no hosting controls in the hub. In Settings → Runner capabilities choose Use as local server, then Enable foreground jobs. From a second client submit a text job in Hosting → Applications. Check the output. Lock the iPad, return to Anima and confirm that access requires new consent. Change back to workstation and check that the device leaves Hosting. Repeat on iPhone and verify Android remote deployments still work after selecting Local server.
+
 Status: Open. Plan: M3-9 of [mobile-plan.md](plans/mobile-plan.md) (R-677, MOB-044).
 
 Built: the operating system iPadOS in the hub contract (`IPADOS`), the hub and its database, `anima device create`

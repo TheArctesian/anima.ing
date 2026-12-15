@@ -26,7 +26,7 @@ export class AndroidHost {
   }
 
   async jobs(action: string, input?: JobInput) {
-    if (!this.status?.alpineEnabled || !this.#key) return;
+    if (!this.#key || !this.acceptsJobs) return;
     return this.api.jobs?.(this.#key, action, input);
   }
 
@@ -77,9 +77,14 @@ export class AndroidHost {
     }
   }
 
+  get acceptsJobs() {
+    return this.machine.iosNode ? this.status?.active === 'ios' : !!this.status?.alpineEnabled;
+  }
+
   get canStart() { return canStart(this.status); }
 
   get apps() {
+    if (this.machine.iosNode) return this.acceptsJobs ? [{ id: 'ios', name: 'Foreground jobs', active: true }] : [];
     return (this.status?.installed ?? []).map((id) => ({
       id, name: id === 'valkey' ? 'Valkey' : id === 'caddy' ? 'Caddy' : id, active: runningApps(this.status).includes(id),
     }));
@@ -114,7 +119,7 @@ export class AndroidInventory {
 
   async load(machines: readonly Machine[]) {
     if (this.changing) return;
-    const hosts = machines.filter((machine) => machine.androidNode).map((machine) => new AndroidHost(machine, this.api));
+    const hosts = machines.filter((machine) => (machine.androidNode || machine.iosNode)).map((machine) => new AndroidHost(machine, this.api));
     this.hosts = hosts;
     this.reading = hosts.length > 0;
     if (!this.reading) return;

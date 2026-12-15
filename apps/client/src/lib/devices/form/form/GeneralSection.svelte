@@ -31,7 +31,7 @@
   const daemonSet = $derived(values.metricsSource === 'DAEMON');
   /** DEV-025: the hub reads the operating system of a device at Other whose metrics come over SSH. */
   const detectsOs = $derived(values.os === 'OTHER' && values.metricsSource === 'SSH');
-  const KINDS = ['server', 'router', 'switch', 'workstation', 'laptop', 'printer'] as const;
+  const KINDS = ['server', 'local-server', 'remote-server', 'router', 'switch', 'workstation', 'laptop', 'printer'] as const;
 </script>
 
 <!-- Short fields in pairs: Name and Host, Kind and Operating system, MAC address and Metrics source. -->

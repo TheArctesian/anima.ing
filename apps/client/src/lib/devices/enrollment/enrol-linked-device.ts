@@ -16,6 +16,7 @@ interface DeviceIdentity {
   readonly kind: string;
   readonly os?: OperatingSystem;
   readonly invitedKey?: string;
+  readonly ios?: boolean;
 }
 
 async function add(origin: string, parts: LinkedDeviceParts, device: DeviceIdentity): Promise<DeviceEnrolment> {
@@ -33,7 +34,7 @@ async function add(origin: string, parts: LinkedDeviceParts, device: DeviceIdent
 }
 
 async function addAtLinkAddress(parts: LinkedDeviceParts, device: DeviceIdentity, name: string, host: string): Promise<DeviceEnrolment> {
-  const result = await enrolAtAddress(parts, LINK_SITE, { name, kind: device.kind, host, os: device.os ?? 'OTHER', tags: [], metricsSource: 'NONE', addDefaultCheck: false });
+  const result = await enrolAtAddress(parts, LINK_SITE, { name, kind: device.kind, host, os: device.os ?? 'OTHER', tags: device.ios ? ['ios'] : [], metricsSource: 'NONE', addDefaultCheck: false });
   if (result === 'failed' || parts.enableMetrics === undefined) return result;
   return await parts.enableMetrics(host) ? result : 'metrics-failed';
 }

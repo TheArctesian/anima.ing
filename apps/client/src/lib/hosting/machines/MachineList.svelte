@@ -25,7 +25,7 @@
    */
   const { store, cleanUp }: { store: MachineStore; cleanUp?: CleanUpCalls } = $props();
   let cleaning = $state<{ id: string; name: string } | null>(null);
-  const needsAttention = (machine: Machine) => machine.androidNode
+  const needsAttention = (machine: Machine) => (machine.androidNode || machine.iosNode)
     ? machine.state !== 'UP' || !!machine.metricsStale
     : machine.state !== 'UP' || setupProblem(machine.setup) !== null
     || store.tallies[machine.id]?.applications.kind === 'unknown';
@@ -70,6 +70,9 @@
             <tr>
               <th scope="row">
                 <a href={resolve('/hosting/machines/[machine]', { machine: machine.id })} aria-label={identified ? `${machine.name} ${machine.id}` : undefined}>{machine.name}</a>
+                {#if machine.role === 'remote-server'}<span class="latest">Remote server</span>
+                {:else if machine.role === 'local-server'}<span class="latest">Local server</span>
+                {:else if machine.role === 'workstation'}<span class="latest">Workstation</span>{/if}
                 {#if identified}
                   <code title={machine.id}>{machine.id}</code>
                 {/if}
@@ -79,8 +82,8 @@
                 <span class="latest"><MachineReport {machine} readAt={store.readAt} labelled /></span>
               </td>
               <td class="readiness-column">
-                {#if machine.androidNode}
-                  <span class="readiness">Android · On-device workloads</span>
+                {#if (machine.androidNode || machine.iosNode)}
+                  <span class="readiness">{machine.iosNode ? 'iOS · Foreground jobs' : 'Android · On-device workloads'}</span>
                 {:else}
                   <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
                   <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
@@ -89,13 +92,13 @@
               <td class="load"><Meters appCpu={machine.androidNode} readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
               {#each COUNTS as [key, word] (key)}
                 {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
-                {#if machine.androidNode && key !== 'applications'}
-                  <td class="count quiet" data-label={word} aria-label={`${word} not managed on Android`}>—</td>
+                {#if (machine.androidNode || machine.iosNode) && key !== 'applications'}
+                  <td class="count quiet" data-label={word} aria-label={`${word} not managed on {machine.iosNode ? 'iOS' : 'Android'}`}>—</td>
                 {:else}
                   <td class="count" data-label={word} class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
                 {/if}
               {/each}
-              {#if cleanUp}<td class="cleanup">{#if !machine.androidNode && setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
+              {#if cleanUp}<td class="cleanup">{#if !(machine.androidNode || machine.iosNode) && setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
             </tr>
           {/each}
         </tbody>

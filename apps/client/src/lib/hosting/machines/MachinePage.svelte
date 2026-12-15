@@ -56,26 +56,26 @@
     <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
     <MachineReport {machine} readAt={store.readAt} labelled />
     <a href={resolve('/devices/[id]', { id: machine.id })}>Device page</a>
-    {#if !machine.androidNode}
+    {#if !(machine.androidNode || machine.iosNode)}
       <div class="actions">
         <PullCopy store={store.models} chosen={machine.id} label="Pull a model here" />
         <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
       </div>
     {/if}
   </header>
-  {#if machine.androidNode && store.applications.android}
+  {#if (machine.androidNode || machine.iosNode) && store.applications.android}
     <section>
       <h3>Applications</h3>
       <HostingList store={store.applications} />
     </section>
   {/if}
-  {#if !machine.androidNode}<MachineWorkloads {store} {sections} />{/if}
+  {#if !(machine.androidNode || machine.iosNode)}<MachineWorkloads {store} {sections} />{/if}
   <MachineReadiness {machine} {store} />
   <HourTiles {store} />
   {#if thresholds}
     {#key machine.id}<MachineThresholds deviceId={machine.id} calls={thresholds} />{/key}
   {/if}
-  {#if !machine.androidNode}
+  {#if !(machine.androidNode || machine.iosNode)}
     {#key machine.id}<ComputePolicyPanel deviceId={machine.id} calls={policy} />{/key}
     {#each sections as title (title)}
       <section aria-labelledby="machine-{title.toLowerCase()}">

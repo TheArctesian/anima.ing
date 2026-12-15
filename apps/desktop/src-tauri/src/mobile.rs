@@ -57,6 +57,8 @@ pub fn run() {
             runner::android_workload,
             #[cfg(target_os = "ios")]
             haptics::haptic_play,
+            #[cfg(target_os = "ios")]
+            metrics::ios_jobs,
             preview::mobile_preview_open,
             preview::mobile_preview_close,
         ])
@@ -68,7 +70,11 @@ pub fn run() {
             RunEvent::WindowEvent {
                 event: WindowEvent::Suspended,
                 ..
-            } => app.state::<Away>().left(SystemTime::now()),
+            } => {
+                #[cfg(target_os = "ios")]
+                phone_link::jobs(std::path::Path::new(""), 0);
+                app.state::<Away>().left(SystemTime::now());
+            }
             RunEvent::WindowEvent {
                 event: WindowEvent::Resumed,
                 ..

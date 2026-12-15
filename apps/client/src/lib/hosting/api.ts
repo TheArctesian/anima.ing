@@ -25,6 +25,8 @@ const MACHINES = graphql(`
           name
           status
           os
+          kind
+          tags
           host
           metricsSource
           metricsStale
@@ -53,6 +55,8 @@ export interface Machine {
   readonly name: string;
   /** Enrolled Android with no separately configured SSH host. */
   readonly androidNode?: boolean;
+  readonly iosNode?: boolean;
+  readonly role?: string;
   readonly linkAddress?: string;
   /** The status of the device in the hub: Up, Down, Degraded, Maintenance or Unknown. */
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
@@ -88,11 +92,18 @@ export interface HostingCalls {
 }
 
 function isAndroidNode(node: HostingMachinesQuery['devices']['edges'][number]['node']): boolean {
-  return node.os === 'ANDROID' && node.metricsSource === 'DAEMON' && !node.ssh.enabled;
+  return node.os === 'ANDROID' && node.kind !== 'workstation' && node.metricsSource === 'DAEMON' && !node.ssh.enabled;
+}
+
+function isIosNode(node: HostingMachinesQuery['devices']['edges'][number]['node']): boolean {
+  const apple = node.os === 'IPADOS' || (node.os === 'OTHER' && node.tags.includes('ios'));
+  return apple && node.kind === 'local-server' && node.metricsSource === 'DAEMON' && !node.ssh.enabled;
 }
 
 function includeMachine(node: HostingMachinesQuery['devices']['edges'][number]['node'], diagnose: boolean, android: boolean) {
-  return diagnose || node.ssh.enabled || (android && isAndroidNode(node));
+  const mobile = node.os === 'ANDROID' || node.os === 'IPADOS' || (node.os === 'OTHER' && node.tags.includes('ios'));
+  if (mobile && !node.ssh.enabled) return (diagnose || android) && (isAndroidNode(node) || isIosNode(node));
+  return diagnose || node.ssh.enabled;
 }
 
 /** The calls of the section Applications: the device list of the hub, then the container calls of each machine (task H42). */
@@ -115,7 +126,9 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
         for (const { node } of page.edges) if (includeMachine(node, diagnose, includeAndroid)) machines.push({
           id: node.id,
           name: node.name,
+          role: node.kind,
           state: node.status,
+          ...(isIosNode(node) ? { iosNode: true, linkAddress: node.host } : {}),
           ...(isAndroidNode(node) ? { androidNode: true, linkAddress: node.host } : {}),
           metricsSource: node.metricsSource,
           metricsStale: node.metricsStale,
