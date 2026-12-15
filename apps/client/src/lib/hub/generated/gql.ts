@@ -200,7 +200,7 @@ type Documents = {
     "\n  query AtlasPlaces {\n    places { id parentId title latitude longitude siteIds }\n  }\n": typeof types.AtlasPlacesDocument,
     "\n  mutation AssignSite($site: ID!, $place: ID) {\n    setSitePlace(site: $site, place: $place) { id }\n  }\n": typeof types.AssignSiteDocument,
     "\n  mutation CreateAtlasPlace($input: PlaceInput!) {\n    createPlace(input: $input) { id parentId title latitude longitude siteIds }\n  }\n": typeof types.CreateAtlasPlaceDocument,
-    "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n": typeof types.ReadDeviceMapDocument,
+    "\n  query ReadDeviceMap {\n    deviceMap { deviceId automaticLocation groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n": typeof types.ReadDeviceMapDocument,
     "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": typeof types.EditDeviceGroupDocument,
     "\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n": typeof types.EditDevicePlacementDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
@@ -604,7 +604,7 @@ const documents: Documents = {
     "\n  query AtlasPlaces {\n    places { id parentId title latitude longitude siteIds }\n  }\n": types.AtlasPlacesDocument,
     "\n  mutation AssignSite($site: ID!, $place: ID) {\n    setSitePlace(site: $site, place: $place) { id }\n  }\n": types.AssignSiteDocument,
     "\n  mutation CreateAtlasPlace($input: PlaceInput!) {\n    createPlace(input: $input) { id parentId title latitude longitude siteIds }\n  }\n": types.CreateAtlasPlaceDocument,
-    "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n": types.ReadDeviceMapDocument,
+    "\n  query ReadDeviceMap {\n    deviceMap { deviceId automaticLocation groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n": types.ReadDeviceMapDocument,
     "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": types.EditDeviceGroupDocument,
     "\n  mutation EditDevicePlacement($deviceId: ID!, $input: DevicePlacementInput) {\n    setDevicePlacement(deviceId: $deviceId, input: $input)\n  }\n": types.EditDevicePlacementDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
@@ -1583,7 +1583,7 @@ export function graphql(source: "\n  mutation CreateAtlasPlace($input: PlaceInpu
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n"): (typeof documents)["\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n"];
+export function graphql(source: "\n  query ReadDeviceMap {\n    deviceMap { deviceId automaticLocation groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n"): (typeof documents)["\n  query ReadDeviceMap {\n    deviceMap { deviceId automaticLocation groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

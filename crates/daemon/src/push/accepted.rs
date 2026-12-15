@@ -17,6 +17,7 @@ impl Pusher {
         accepted: PushAccepted,
         now: DateTime<Utc>,
     ) {
+        self.estimate.follow(accepted.request_estimate, now);
         if batch.location.is_some()
             && let Some(receiver) = &mut self.location
         {

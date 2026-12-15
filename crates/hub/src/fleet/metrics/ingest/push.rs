@@ -147,7 +147,16 @@ async fn push(
             if kept > 0 {
                 publish(state, device, &rows).await;
             }
-            answer(state, (device, signed), (held, wants_salt, receipts), now).await
+            let mut reply =
+                answer(state, (device, signed), (held, wants_salt, receipts), now).await?;
+            if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
+                let requested =
+                    crate::fleet::devices::map::request_estimate(&state.db, device, now)
+                        .await
+                        .unwrap_or(false);
+                reply.get_or_insert_default().request_estimate = Some(requested);
+            }
+            Ok(reply)
         }
         Ok(Written::Refused(code)) => Err(refused(code)),
         Err(error) => Err(Stop::Failed(error)),
@@ -213,6 +222,7 @@ async fn answer(
         Signed::Confirmed => None,
     };
     let accepted = PushAccepted {
+        request_estimate: None,
         keys,
         update: None,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).

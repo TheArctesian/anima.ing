@@ -95,3 +95,25 @@ test('D18-ATLAS-REPORTS: fresh reports group without setup and reopen with a sha
   await locations.click();
   await expect(page.getByRole('button', { name: 'Dublin office · 2' })).toBeVisible();
 });
+
+test('D18-ATLAS-AUTO: a hub opt-out applies only to the selected machine and survives reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await openDevices(page);
+  const edit = page.getByRole('button', { name: 'Set location', exact: true });
+  const device = page.getByLabel('Device', { exact: true });
+  const automatic = page.getByRole('checkbox', { name: 'Automatic approximate location' });
+  await edit.click();
+  await device.selectOption(DEVICE_IDS.macMini);
+  await expect(automatic).toBeChecked();
+  await automatic.click();
+  await expect(automatic).not.toBeChecked();
+  await page.reload();
+  await edit.click();
+  await device.selectOption(DEVICE_IDS.macMini);
+  await expect(automatic).not.toBeChecked();
+  await device.selectOption(DEVICE_IDS.nas);
+  await expect(automatic).toBeChecked();
+  await device.selectOption(DEVICE_IDS.macMini);
+  await automatic.click();
+  await expect(automatic).toBeChecked();
+});

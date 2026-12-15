@@ -735,6 +735,8 @@ type TransferPolicy {
 }
 
 input DevicePlacementInput {
+  "Set alone to change only automatic approximate reporting."
+  automaticLocation: Boolean
   pinName: String
   pinLatitude: Float
   pinLongitude: Float
@@ -743,6 +745,7 @@ input DevicePlacementInput {
 
 "The placement, group override and newest unexpired report from the enrolled machine."
 type DeviceMapEntry {
+  automaticLocation: Boolean!
   pinName: String
   pinLatitude: Float
   pinLongitude: Float

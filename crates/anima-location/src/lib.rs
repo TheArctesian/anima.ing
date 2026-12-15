@@ -1,10 +1,70 @@
-//! Consent is local to a machine. Never send an address, identifier or credential to a lookup service.
-use crate::config::{home::Home, private_file};
-use chrono::Utc;
+//! One approximate observation for a requesting enrollment. No device credentials go to IP Guide.
+use chrono::{DateTime, TimeDelta, Utc};
 use daemon_core::wire::{LocationFix, LocationReport, LocationSource};
 use std::time::Duration;
 use tokio::sync::watch;
-use uuid::Uuid;
+
+/// Dropping this state cancels any pending request. Keep one instance per enrollment.
+#[derive(Default)]
+pub struct Estimate {
+    pending: Option<watch::Receiver<Option<LocationReport>>>,
+    retry: Option<DateTime<Utc>>,
+}
+
+impl Estimate {
+    /// Return the same fix until a successful push or expiry.
+    #[must_use]
+    pub fn report(&self, now: DateTime<Utc>) -> Option<LocationReport> {
+        (*self.pending.as_ref()?.borrow()).filter(|report| report.valid(now))
+    }
+
+    /// Act only on a successful authenticated metrics response.
+    pub fn follow(&mut self, requested: Option<bool>, now: DateTime<Utc>) {
+        self.schedule(requested, now, estimate());
+    }
+
+    fn schedule(
+        &mut self,
+        requested: Option<bool>,
+        now: DateTime<Utc>,
+        lookup: impl Future<Output = Option<LocationFix>> + Send + 'static,
+    ) {
+        if requested != Some(true) {
+            *self = Self::default();
+            return;
+        }
+        if self.retry.is_some_and(|next| now < next) || self.report(now).is_some() {
+            return;
+        }
+        let (tx, rx) = watch::channel(None);
+        self.pending = Some(rx);
+        self.retry = Some(now + TimeDelta::minutes(1));
+        tokio::spawn(async move {
+            let fix = tokio::select! {
+                () = tx.closed() => return,
+                result = lookup => result,
+            };
+            if fix.is_some() {
+                tx.send_replace(Some(LocationReport {
+                    at: Utc::now(),
+                    fix,
+                }));
+            }
+        });
+    }
+}
+
+async fn estimate() -> Option<LocationFix> {
+    if std::env::var("ANIMA_LOCATION_CLOUD").as_deref() != Ok("0")
+        && let Some(fix) = cloud()
+    {
+        return Some(fix);
+    }
+    if std::env::var("ANIMA_LOCATION_NETWORK").as_deref() == Ok("0") {
+        return None;
+    }
+    lookup().await
+}
 
 fn region(name: &str) -> Option<(f64, f64)> {
     Some(match name {
@@ -99,65 +159,40 @@ async fn lookup() -> Option<LocationFix> {
     decode(&bytes)
 }
 
-fn allowed(home: &Home, device: Uuid) -> bool {
-    private_file::read(&home.dir().join("map-consent"))
-        .ok()
-        .flatten()
-        .is_some_and(|bytes| bytes.as_slice() == device.as_bytes())
-}
-
-pub(super) async fn monitor(home: Home, device: Uuid, tx: watch::Sender<Option<LocationReport>>) {
-    let network = std::env::var("ANIMA_LOCATION_NETWORK").as_deref() == Ok("1");
-    let regions = std::env::var("ANIMA_LOCATION_CLOUD").as_deref() == Ok("1");
-    let mut reporting = false;
-    let mut next = Utc::now();
-    loop {
-        let consent = network || allowed(&home, device);
-        let now = Utc::now();
-        if !consent && !regions {
-            if reporting {
-                tx.send_replace(Some(LocationReport { at: now, fix: None }));
-                reporting = false;
-            }
-            next = now;
-        } else if now >= next {
-            let mut fix = cloud();
-            if fix.is_none() && consent {
-                fix = lookup().await;
-                if !network && !allowed(&home, device) {
-                    fix = None;
-                }
-            }
-            if fix.is_some() {
-                tx.send_replace(Some(LocationReport { at: now, fix }));
-                reporting = true;
-            }
-            next = now + chrono::TimeDelta::minutes(if fix.is_some() { 3 } else { 1 });
-        }
-        tokio::select! {
-            () = tx.closed() => return,
-            () = tokio::time::sleep(Duration::from_secs(60)) => {}
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     #[test]
-    fn device_map_background_permission_is_bound_to_enrolment() {
-        let dir = tempfile::tempdir().unwrap();
-        let home = Home::at(dir.path().join("daemon"));
-        home.ensure().unwrap();
-        let id = Uuid::from_u128(42);
-        assert!(!allowed(&home, id));
-        private_file::write(home.dir(), "map-consent", id.as_bytes()).unwrap();
-        assert!(allowed(&home, id));
-        assert!(!allowed(&home, Uuid::nil()));
-        std::fs::remove_file(home.dir().join("map-consent")).unwrap();
-        assert!(!allowed(&home, id));
+    fn device_map_estimate_requires_a_grant_and_clears_on_stop() {
+        let mut state = Estimate::default();
+        let now = Utc::now();
+        state.follow(None, now);
+        assert!(state.pending.is_none());
+        let fix = decode(br#"{"location":{"latitude":35,"longitude":50}}"#);
+        let report = LocationReport { at: now, fix };
+        let (tx, rx) = watch::channel(Some(report));
+        state.pending = Some(rx);
+        assert_eq!(state.report(now), Some(report));
+        assert_eq!(state.report(now + TimeDelta::minutes(5)), None);
+        state.follow(Some(false), now);
+        assert!(tx.is_closed());
+        assert_eq!(state.report(now), None);
     }
-
+    #[tokio::test]
+    async fn device_map_default_estimate_retries_until_accepted() {
+        let now = Utc::now();
+        let mut state = Estimate::default();
+        state.schedule(Some(true), now, async {
+            decode(br#"{"location":{"latitude":35,"longitude":50}}"#)
+        });
+        state.pending.as_mut().unwrap().changed().await.unwrap();
+        let report = state.report(now).unwrap();
+        assert_eq!(report.fix.unwrap().source.label(), "network");
+        state.schedule(Some(true), now + TimeDelta::minutes(1), async { None });
+        assert_eq!(state.report(now + TimeDelta::minutes(1)), Some(report));
+        state.follow(Some(false), now);
+        assert_eq!(state.report(now), None);
+    }
     #[test]
     fn device_map_background_sources() {
         assert_eq!(region("eu-west-1"), Some((53.35, -6.26)));
