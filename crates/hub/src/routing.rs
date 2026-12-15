@@ -2,6 +2,8 @@
 mod atlas;
 mod graphql;
 pub(crate) use graphql::follow::{HttpPost, RawPage};
+#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+mod retained;
 mod sign_in_copies;
 pub mod web_client;
 
@@ -87,6 +89,8 @@ pub fn all_routes_with_artifacts(
                 dependencies.clock.clone(),
                 store.clone(),
             );
+            #[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+            let downloads = downloads.merge(retained::router(&dependencies, store.clone()));
             devices
                 .layer(axum::Extension(store))
                 .merge(logged(downloads))

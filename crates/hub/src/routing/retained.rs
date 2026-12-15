@@ -1,11 +1,37 @@
 //! A2s disposable read. Never returns the archive or an installation capability.
-use super::{Downloads, Error, Json, Response, Router, State, StatusCode, access, header};
 use crate::work::projects::graphql::summary::Query;
+use crate::{
+    clock::Clock,
+    fleet::access,
+    schema,
+    work::artifacts::{Error, Store},
+};
+use axum::{
+    Json, Router,
+    extract::State,
+    http::{StatusCode, header},
+    response::Response,
+};
+use std::sync::Arc;
+
+#[derive(Clone)]
+struct Downloads {
+    db: sqlx::PgPool,
+    clock: Arc<dyn Clock>,
+    store: Store,
+}
+
 use axum::{extract::Request, response::IntoResponse as _, routing::post};
 use std::time::Duration;
 
-pub(super) fn router() -> Router<Downloads> {
-    Router::new().route("/builds/v1/retained-summary", post(handle))
+pub(super) fn router(deps: &schema::Dependencies, store: Store) -> Router {
+    Router::new()
+        .route("/builds/v1/retained-summary", post(handle))
+        .with_state(Downloads {
+            db: deps.pool.clone(),
+            clock: deps.clock.clone(),
+            store,
+        })
 }
 
 async fn handle(State(downloads): State<Downloads>, request: Request) -> Response {
