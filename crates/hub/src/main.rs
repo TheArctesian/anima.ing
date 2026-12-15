@@ -1,6 +1,8 @@
 //! Hub binary: serves the router or runs one of its commands (R-016, D-9, FRN-003, FRN-004, R-179).
 
 mod core_dumps;
+#[path = "main/history.rs"]
+mod history;
 #[path = "main/storage.rs"]
 mod startup_storage;
 #[cfg(unix)]
@@ -50,6 +52,10 @@ enum StartError {
     DatabaseUrl(std::io::ErrorKind),
     #[error("the database is unavailable")]
     Database(#[from] sqlx::Error),
+    #[error(
+        "rollback history upgrade held. Follow ROL-036 in docs/procedures/releases.md before running migrate --review-history"
+    )]
+    HistoryHold,
     #[error("the database migrations failed")]
     Migrate(#[from] sqlx::migrate::MigrateError),
     #[error("invalid log setup")]
@@ -79,7 +85,7 @@ enum StartError {
     #[error("the hub is not healthy: {0}")]
     Health(#[from] listen::HealthError),
     #[error(
-        "usage: anima-hub [migrate | operator set <username> | operator create <username> | \
+        "usage: anima-hub [migrate [--review-history | --check-history <cluster>] | operator set <username> | operator create <username> | \
          operator show | operator totp <username> [--disable | --new] | health | \
          release <sign | check | publish> <target> <version> <folder>]"
     )]
@@ -142,7 +148,9 @@ async fn run() -> Result<(), StartError> {
     let config = Arc::new(config::from_env(&env)?);
     match args.as_slice() {
         [] => serve(config).await,
-        ["migrate"] => migrate(&config).await,
+        ["migrate"] => history::migrate(&config, false).await,
+        ["migrate", "--review-history"] => history::migrate(&config, true).await,
+        ["migrate", "--check-history", cluster] => history::check(&config, cluster).await,
         ["operator", "set", username] => operator::set(&config, username).await,
         ["operator", "create", username] => operator::create(&config, username).await,
         ["operator", "show"] => operator::show(&config).await,
@@ -184,6 +192,7 @@ fn warn_without_probe_deny(config: &Config) {
 async fn database(config: &Config) -> Result<PgPool, StartError> {
     let pool = connect(config).await?;
     events::check_runtime_role(&pool).await?;
+    history::require_schema(&mut *pool.acquire().await?).await?;
     link_audit_entries(&pool).await?;
     permit_networks(&pool, config).await?;
     Ok(pool)
@@ -321,13 +330,6 @@ async fn open_sessions(
     let (live, ended) = sessions::open(pool, now).await?;
     tracing::info!(ended, "stale sessions ended");
     Ok(live)
-}
-
-/// Migrates as the owner role; serving never migrates (R-016).
-async fn migrate(config: &Config) -> Result<(), StartError> {
-    let pool = connect(config).await?;
-    anima_hub::MIGRATIONS.run(&pool).await?;
-    Ok(())
 }
 
 fn source_reach(

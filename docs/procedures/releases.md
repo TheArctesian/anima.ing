@@ -823,3 +823,23 @@ recovery state. The shutdown checks in steps 3 and 4 remain mandatory after the 
    exact running builds and receipts against the rehearsal on each endpoint. On failure or uncertainty keep
    the hold. If the migration committed, use only the verified compatible recovery artifact. Never start
    the previous binary on the upgraded database. Obtain separate approval to reopen service.
+
+### Owner clearance for rollback history
+
+The ordinary `anima-hub migrate` command holds an existing database without migration 1134. A new
+database can install automatically. A migrated database must have the successful entry, matching
+checksums and the rollback constraint. The serving process checks the constraint before startup
+writes. Never remove or edit the ledger to get past a hold.
+
+After steps 1 through 4, the database owner uses the independently verified candidate in a terminal
+with the reviewed owner URL file and runs `anima-hub migrate --review-history`. Compare the database,
+migration fingerprint and rollback evidence with the window record. Confirm the exact restore procedure
+with the second reviewer. A fresh challenge is valid for two minutes on that connection. The command
+checks for other sessions, prepared transactions and unfinished rollbacks, then locks the ledger and
+jobs and checks again. A changed receipt or ledger requires a fresh review. An orphan requires external
+reconciliation even when the queue is empty. The command cannot verify supervisor settings, revocation
+of old credentials, recovery artifacts or machine outcomes. The owner attests to those checks.
+
+If the result is lost, keep the hold and inspect the actual ledger before any retry. Resume at step 5
+only with verified completion. A missing or inconsistent ledger, an older database without the Jobs
+schema or an inaccessible local cluster requires a separate recovery assessment.
