@@ -111,7 +111,6 @@ async fn push(
         .as_ref()
         .filter(|_| signed == Signed::Confirmed);
     let rows = samples::rows(&accepted.points);
-    let daemon_version = accepted.daemon_version;
     let held = accepted.keys;
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
     let drives: Option<Vec<Drive>> = converted(accepted.drives);
@@ -131,8 +130,9 @@ async fn push(
         inventory: accepted.inventory.as_ref(),
         distribution: distribution.as_ref(),
         hardware: accepted.hardware.as_ref(),
+        location: accepted.location.as_ref(),
         containers: accepted.containers.as_ref(),
-        daemon_version: daemon_version.as_deref(),
+        daemon_version: accepted.daemon_version.as_deref(),
         agent_usage: accepted.agent_usage.as_ref(),
         agent_threads,
         session_references: accepted.session_references.as_ref(),

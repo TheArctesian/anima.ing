@@ -421,7 +421,7 @@ that owns the area.
 | SF-503 | The client sent files whose names may hold a secret to the hub in an import. Medium | Bots, the import in the client (task TH223; TH224) | Open (built in commit 976cb01ad) |
 | SF-506 | The names that stay behind were deduplicated in quadratic time with no limit. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
 | SF-507 | "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
-| SF-NEW-historysession | Application history can cross a session change. Medium | Hosting H142 | Open (built in f3f937541) |
+| SF-531 | Application history can cross a session change. Medium | Hosting H142 | Open (built in f3f937541) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -7482,7 +7482,7 @@ Correction: a field name with more than 8 digits is "a field with an unusual nam
 
 State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
 
-### SF-NEW-historysession: Application history can cross a session change. Medium
+### SF-531: Application history can cross a session change. Medium
 
 Requirements include HOST-036 and NET-004.
 

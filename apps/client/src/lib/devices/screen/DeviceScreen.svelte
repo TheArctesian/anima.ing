@@ -9,10 +9,14 @@
   import { useHub } from '$lib/hub/context';
   import { comparable } from '$lib/hosted/this-computer';
   import { watchLocalDisk, type LocalDisk } from '$lib/metrics/mobile/local-disk';
-  import { isApple } from '$lib/platform/mobile';
+  import { isApple, isMobile } from '$lib/platform/mobile';
   import { capabilities } from '$lib/platform/platform';
   import { press } from '$lib/motion/roles/press';
   import { crossFade } from '$lib/motion/roles/transitions';
+  import MobileLocation from '../atlas/location/MobileLocation.svelte';
+  import DeviceAtlas from '../atlas/DeviceAtlas.svelte';
+  import '../atlas/workspace.css';
+  import { currentComputerHost, currentComputerId } from '../atlas/current-computer';
   import DeviceGrid from '../card/DeviceGrid.svelte';
   import DeviceTable from '../card/DeviceTable.svelte';
   import PhoneHead from '../phone/PhoneHead.svelte';
@@ -64,11 +68,23 @@
   const sites = new Sites(hub);
   const list = $derived(listing.list);
   let localDisk = $state<LocalDisk>();
+  let localHost = $state<string | null>(null);
+  let map = $state(true);
+  let scope = $state.raw<readonly string[] | null>(null);
+  const currentId = $derived(currentComputerId(list?.devices ?? [], localHost));
   const shownDevices = $derived(list?.devices.map((device) =>
     localDisk !== undefined && device.readings != null && comparable(device.host) === localDisk.host
       ? { ...device, readings: { ...device.readings, diskPercent: localDisk.percent, diskMount: null, otherDrives: 0 } }
       : device,
   ) ?? []);
+  const mapShown = $derived(map && !phoneLayout());
+  const inventory = $derived(mapShown && scope !== null ? shownDevices.filter((device) => scope?.includes(device.id)) : shownDevices);
+  onMount(() => {
+    if (!capabilities().thisMachine) return;
+    let mounted = true;
+    void currentComputerHost(hub).then((host) => { if (mounted) localHost = host; });
+    return () => { mounted = false; };
+  });
   onMount(() => {
     if (capabilities().runnerReport && isApple(navigator)) return watchLocalDisk(hub, (disk) => (localDisk = disk));
   });
@@ -110,6 +126,7 @@
   });
 </script>
 
+<div class="devices-workspace" class:map={mapShown}>
 <!-- The phone layout has its own head and rows (mockup 4): one add button, the counts, the search, and no menus. -->
 {#if phoneLayout()}
   <PhoneHead tally={tally ?? NO_COUNTS} {query} {onQueryChange} {onAddDevice} />
@@ -122,10 +139,14 @@
       <FormButton tone="primary" icon="carbon:add" onclick={onAddDevice}>Add device</FormButton>
     {/snippet}
   </PageHeader>
-  <Toolbar {query} tags={tags.names} tagsNote={tags.note} sites={sites.options} sitesNote={sites.note} {onQueryChange} />
+  <Toolbar {query} tags={tags.names} tagsNote={tags.note} sites={sites.options} sitesNote={sites.note} {onQueryChange} mapOpen={map}
+    onMapToggle={() => { map = !map; scope = null; }} />
 </div>
 {/if}
 
+{#if capabilities().deviceLink && isMobile(navigator)}
+  <MobileLocation devices={shownDevices} />
+{/if}
 <LiveNotice message={listing.liveError?.message ?? listing.charges.error?.message ?? listing.memory.error?.message ?? null} />
 
 {#if listing.error !== null && list === null}
@@ -147,13 +168,18 @@
 
 <!-- One layer for each face: the skeleton, the list, the grid or the phone rows. A new face cross-fades over the old one
      in the same place (5.7.3, Loading); data that changes in a face stays in its layer and moves by its rows. -->
-<div class="results" aria-busy={listing.skeleton}>
+{#if mapShown}
+  <DeviceAtlas devices={shownDevices} {currentId} hubOrigin={hub.address.origin} scoped={scope !== null} onScope={(ids) => { scope = ids; }} />
+{/if}
+<div class="results" class:table={query.view === 'table'} aria-busy={listing.skeleton}>
   {#key face}
     <div class="layer" transition:crossFade>
       {#if listing.skeleton}
         <Skeleton view={query.view} grouped={grouped(query)} />
       {:else if list === null}
         <!-- Nothing has loaded yet, and the skeleton waits for its threshold. -->
+      {:else if inventory.length === 0 && scope !== null && map}
+        <div class="empty"><p>No matching devices at this location</p><button type="button" onclick={() => { scope = null; }}>Show all locations</button></div>
       {:else if list.devices.length === 0}
         <div class="empty">
           {#if isFiltered(query)}
@@ -178,9 +204,9 @@
       {:else if phoneLayout()}
         <PhoneRows devices={shownDevices} beats={listing.beats} {query} {onConnect} charges={listing.charges} memory={listing.memory} />
       {:else if query.view === 'table'}
-        <DeviceTable devices={shownDevices} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
+        <DeviceTable devices={inventory} {currentId} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {:else}
-        <DeviceGrid devices={shownDevices} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
+        <DeviceGrid devices={inventory} {currentId} atlas={mapShown} beats={listing.beats} {query} {onConnect} {onOpenWeb} {wake} screenSharing={sharing} charges={listing.charges} memory={listing.memory} />
       {/if}
       {#if !listing.skeleton && list?.hasNextPage === true}
         <div class="more">
@@ -198,6 +224,8 @@
       {/if}
     </div>
   {/key}
+</div>
+
 </div>
 
 <!-- In the phone layout the logs are a page of the bar, not a panel over the list (MOB-013). -->

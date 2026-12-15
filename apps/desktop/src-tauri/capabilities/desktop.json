@@ -31,6 +31,7 @@
     "allow-this-machine-read",
     "allow-daemon-bundled",
     "allow-daemon-install",
+    "allow-daemon-location",
     "allow-daemon-precedence",
     "allow-daemon-remove",
     "allow-daemon-applications-state",

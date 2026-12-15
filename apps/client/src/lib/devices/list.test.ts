@@ -7,6 +7,7 @@ const BY_NAME: ListQuery = { ...DEFAULT_QUERY, sort: 'NAME' };
 
 function device(name: string, status: CardDevice['status'] = 'UP', uptime: number | null = 1): CardDevice {
   return {
+    site: { id: 'lab', name: 'Lab' },
     id: name,
     name,
     host: `${name}.lan`,

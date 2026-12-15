@@ -1,0 +1,15 @@
+World map: Natural Earth, 1:110m land with a coordinate grid.
+https://www.naturalearthdata.com/about/terms-of-use/
+
+Regional roads, place names, parks, water and buildings:
+© OpenStreetMap contributors, Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+
+The regional GeoJSON bundles are extracts of the OpenFreeMap OpenMapTiles
+build 20261122_124456_pt, in the San Francisco Bay Area and Hong Kong.
+The extracts keep selected layers and properties and convert tile geometry
+to latitude and longitude. The corresponding source tile URL is also
+recorded inside the compressed GeoJSON files.
+https://openfreemap.org/
+https://openmaptiles.org/
+https://tiles.openfreemap.org/planet/20261122_124456_pt/{z}/{x}/{y}.pbf

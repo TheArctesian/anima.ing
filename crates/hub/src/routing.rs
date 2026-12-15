@@ -1,4 +1,5 @@
 //! Compose the hub routes under the shared network and origin policy.
+mod atlas;
 mod graphql;
 pub(crate) use graphql::follow::{HttpPost, RawPage};
 mod sign_in_copies;
@@ -188,6 +189,7 @@ fn beside_graphql(
     let web_root = dependencies.config.web_root.as_deref();
     tunnels(dependencies)
         .merge(devices)
+        .merge(logged(atlas::routes(dependencies, origin)))
         .merge(exposition(pool.clone(), clock.clone()))
         .merge(connect_github(dependencies, origin))
         .merge(schema::engine_routes(dependencies))
