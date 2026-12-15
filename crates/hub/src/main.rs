@@ -6,6 +6,8 @@ mod error;
 use error::StartError;
 #[path = "main/history.rs"]
 mod history;
+#[path = "main/local_history.rs"]
+mod local_history;
 #[path = "main/storage.rs"]
 mod startup_storage;
 #[cfg(unix)]
@@ -69,7 +71,7 @@ async fn run() -> Result<(), StartError> {
         [] => serve(config).await,
         ["migrate"] => history::migrate(&config, false).await,
         ["migrate", "--review-history"] => history::migrate(&config, true).await,
-        ["migrate", "--check-history", cluster] => history::check(&config, cluster).await,
+        ["migrate", "--check-history", cluster] => local_history::check(&config, cluster).await,
         ["operator", "set", username] => operator::set(&config, username).await,
         ["operator", "create", username] => operator::create(&config, username).await,
         ["operator", "show"] => operator::show(&config).await,
