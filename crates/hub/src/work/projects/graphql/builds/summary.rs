@@ -74,6 +74,16 @@ pub(crate) struct Binding {
     pub architecture: &'static str,
 }
 
+async fn snapshot(db: &PgPool) -> Result<sqlx::Transaction<'_, sqlx::Postgres>, StatusCode> {
+    const BUSY: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
+    let mut tx = db.begin().await.map_err(|_| BUSY)?;
+    sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        .execute(&mut *tx)
+        .await
+        .map_err(|_| BUSY)?;
+    Ok(tx)
+}
+
 impl Query {
     pub(crate) async fn observe(
         &self,
@@ -83,11 +93,7 @@ impl Query {
     ) -> Result<Binding, StatusCode> {
         const ABSENT: StatusCode = StatusCode::NOT_FOUND;
         const BUSY: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
-        let mut tx = db.begin().await.map_err(|_| BUSY)?;
-        sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-            .execute(&mut *tx)
-            .await
-            .map_err(|_| BUSY)?;
+        let mut tx = snapshot(db).await?;
         let session = retained::session(&mut tx, caller.0, caller.1, clock.now())
             .await
             .map_err(|_| BUSY)?
