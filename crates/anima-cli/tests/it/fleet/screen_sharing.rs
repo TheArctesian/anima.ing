@@ -2,15 +2,10 @@
 
 use serde_json::{Value, json};
 
-use crate::kit::Anima;
 use crate::kit::fake_hub::{FakeHub, data, refusal};
 
 const TOKEN: &str = "login-token-for-screen-sharing-tests";
 const DEVICE: &str = "0190a000-0000-7000-8002-000000000001";
-
-fn signed_in() -> Anima {
-    Anima::new().with("ANIMA_TOKEN", TOKEN)
-}
 
 fn setup(state: &str, message: Option<&str>) -> Value {
     json!({ "state": state, "requestedAt": "2026-11-28T09:00:00+00:00",
@@ -47,18 +42,12 @@ fn queries(hub: &FakeHub) -> Vec<String> {
 async fn lvs_010_set_up_starts_the_setup_and_says_how_to_see_the_answer() {
     let hub = FakeHub::start().await;
     hub.answer("ScreenSharingSetUp", started("PENDING"));
-    let run = signed_in()
-        .run(&[
-            "device",
-            "screen-sharing",
-            "set-up",
-            DEVICE,
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device screen-sharing set-up {DEVICE}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("PENDING"), "{}", run.stdout);
+    run.succeeds();
+    run.prints(&["PENDING"]);
     assert!(
         run.stderr
             .contains("anima device screen-sharing status 0190a000"),
@@ -85,19 +74,13 @@ async fn lvs_010_set_up_wait_reads_until_the_daemon_answered() {
             &json!("DAEMON"),
         ),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "screen-sharing",
-            "set-up",
-            DEVICE,
-            "--wait",
-            "--json",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device screen-sharing set-up {DEVICE} --wait --json"
+        ))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
+    run.succeeds();
     assert_eq!(run.json()["state"], "SET");
     assert_eq!(run.json()["message"], "krfb listens on 5900.");
     let polls = hub
@@ -125,18 +108,11 @@ async fn lvs_002_a_device_with_no_vnc_server_ends_with_exit_1_and_the_message() 
             &Value::Null,
         ),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "screen-sharing",
-            "set-up",
-            DEVICE,
-            "--wait",
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device screen-sharing set-up {DEVICE} --wait"))
         .await;
-    assert_eq!(run.code, 1, "{run:?}");
+    run.exits(1);
     assert!(
         run.stdout.contains("NO_SERVER") && run.stdout.contains("Install the package krfb."),
         "{}",
@@ -154,34 +130,20 @@ async fn cmd_021_a_device_that_is_not_linux_keeps_the_hub_refusal() {
             "Screen sharing setup needs a Linux device with a daemon.",
         ),
     );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "screen-sharing",
-            "set-up",
-            DEVICE,
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device screen-sharing set-up {DEVICE}"))
         .await;
-    assert_eq!(run.code, 2, "{run:?}");
-    assert!(
-        run.stderr.contains("needs a Linux device"),
-        "{}",
-        run.stderr
-    );
+    run.exits(2);
+    run.says("needs a Linux device");
 
-    let run = signed_in()
-        .run(&[
-            "device",
-            "screen-sharing",
-            "set-up",
-            DEVICE,
-            "--timeout",
-            "5",
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!(
+            "device screen-sharing set-up {DEVICE} --timeout 5"
+        ))
         .await;
-    assert_eq!(run.code, 2, "--timeout needs --wait: {run:?}");
+    run.exits(2);
 }
 
 #[tokio::test]
@@ -192,29 +154,17 @@ async fn lvs_010_status_shows_the_setup_and_who_set_the_credential() {
             "ScreenSharingStatus",
             device(&setup("SET", None), &json!("DAEMON")),
         );
-    let run = signed_in()
-        .run(&[
-            "device",
-            "screen-sharing",
-            "status",
-            DEVICE,
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device screen-sharing status {DEVICE}"))
         .await;
-    assert_eq!(run.code, 0, "{run:?}");
-    assert!(run.stdout.contains("never asked"), "{}", run.stdout);
-    assert!(run.stdout.contains("none"), "{}", run.stdout);
+    run.succeeds();
+    run.prints(&["never asked"]);
+    run.prints(&["none"]);
 
-    let run = signed_in()
-        .run(&[
-            "device",
-            "screen-sharing",
-            "status",
-            DEVICE,
-            "--hub",
-            &hub.origin,
-        ])
+    let run = hub
+        .operator(TOKEN)
+        .run(&format!("device screen-sharing status {DEVICE}"))
         .await;
     assert!(
         run.stdout.contains("SET") && run.stdout.contains("set by DAEMON"),
