@@ -421,6 +421,7 @@ that owns the area.
 | SF-503 | The client sent files whose names may hold a secret to the hub in an import. Medium | Bots, the import in the client (task TH223; TH224) | Open (built in commit 976cb01ad) |
 | SF-506 | The names that stay behind were deduplicated in quadratic time with no limit. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
 | SF-507 | "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
+| SF-NEW-historysession | Application history can cross a session change. Medium | Hosting H142 | Open (built in f3f937541) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -7480,6 +7481,21 @@ Effect, and who can cause it: the author of a file, by mistake. Effect: the valu
 Correction: a field name with more than 8 digits is "a field with an unusual name"; a schedule with a run of more than 12 letters and digits is named only as `schedule`. Test: `th224_a_value_where_a_name_or_a_schedule_goes_is_not_shown`.
 
 State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-NEW-historysession: Application history can cross a session change. Medium
+
+Requirements include HOST-036 and NET-004.
+
+In `apps/client/src/lib/hosting/history/ApplicationHistory.svelte`, the previous rows or a late reply could
+show names and job results after sign-out or a change of application. In `apps/client/src/lib/hub/request.ts`,
+a browser could repeat a lost history request after a different operator signed in on another tab.
+The Hub checks each request with its current credential. The first screen could show the second operator's history.
+
+H142 clears the rows on session reset and ignores replies from an earlier read. A lost browser history request
+now requires a manual retry. With a bearer token, the client can retry once with the same token.
+The automatic retry change covers only the Hosting history query. Other browser queries need separate review.
+
+State remains open. Built in f3f937541. See `history.svelte.test.ts`, `retry.test.ts` and HT-305.
 
 ## Closed
 

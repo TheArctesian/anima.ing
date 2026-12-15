@@ -116,23 +116,9 @@ it.each([200, 400])('H128: browser HTTP %i requires a fresh decision to read old
   expect(sent[1]).not.toContain('includeBack');
 });
 
-it.each([undefined, 'withoutRollbacks'] as const)('H128: browser history %s never repeats a lost POST under an ambient cookie', async (mode) => {
+it('H128: the manual older-Hub read never repeats a lost POST under an ambient cookie', async () => {
   const fetch = vi.fn().mockRejectedValue(new TypeError('lost'));
   const hub = createRequestHub({ address: NO_HUB_ADDRESS, token: () => Promise.resolve(null), fetch });
-  await expect(historyApi(hub).work('app', mode)).resolves.toMatchObject({ ok: false, error: { code: 'unreachable' } });
+  await expect(historyApi(hub).work('app', 'withoutRollbacks')).resolves.toMatchObject({ ok: false, error: { code: 'unreachable' } });
   expect(fetch).toHaveBeenCalledTimes(1);
-});
-
-it('H128: desktop history retries a lost connection with the original bearer', async () => {
-  const seen: (string | null)[] = [];
-  const token = vi.fn().mockResolvedValueOnce('first').mockResolvedValue('other');
-  const hub = createRequestHub({
-    address: NO_HUB_ADDRESS, token,
-    fetch: (_, init) => {
-      seen.push(new Headers(init?.headers).get('authorization'));
-      return seen.length === 1 ? Promise.reject(new TypeError('lost')) : Promise.resolve(Response.json({ data: { applicationWork: { nodes: [] } } }));
-    },
-  });
-  await expect(historyApi(hub).work('app')).resolves.toEqual({ ok: true, value: [] });
-  expect(seen).toEqual(['Bearer first', 'Bearer first']);
 });
