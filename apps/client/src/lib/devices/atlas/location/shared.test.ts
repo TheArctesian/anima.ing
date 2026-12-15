@@ -96,8 +96,10 @@ it.each(['Android', 'iPhone'])('binds native background consent to the enrolled 
   expect(mobileSharing).toHaveBeenLastCalledWith(origin, 'phone', false);
   const stop = reporter.start(origin);
   expect(mobileSharing).toHaveBeenLastCalledWith(origin, 'phone', true);
+  expect(mobileSharing).toHaveBeenCalledTimes(3);
   reporter.disable(origin);
   expect(mobileSharing).toHaveBeenLastCalledWith(origin, 'phone', false);
   expect(localStorage.length).toBe(0);
   stop();
+  expect(mobileSharing).toHaveBeenCalledTimes(4);
 });

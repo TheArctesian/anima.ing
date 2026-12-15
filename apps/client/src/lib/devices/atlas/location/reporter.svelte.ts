@@ -13,13 +13,19 @@ export class PositionReporter {
   status = $state('');
   #stop?: () => void;
 
+  #cancel(): void {
+    const stop = this.#stop;
+    this.#stop = undefined;
+    stop?.();
+  }
+
   start(origin: string): () => void {
     try {
       const id = localStorage.getItem(key(origin));
       if (id) this.enable(origin, id);
     } catch { /* No remembered permission. */ }
     return () => {
-      this.#stop?.();
+      this.#cancel();
       this.device = null;
       this.status = '';
     };
@@ -27,7 +33,7 @@ export class PositionReporter {
 
   disable(origin: string): void {
     const id = this.device;
-    this.#stop?.();
+    this.#cancel();
     this.device = null;
     this.status = '';
     try { localStorage.removeItem(key(origin)); } catch { this.status = 'Could not clear the saved preference.'; }
@@ -37,7 +43,7 @@ export class PositionReporter {
   }
 
   enable(origin: string, id: string): void {
-    this.#stop?.();
+    this.#cancel();
     this.device = id;
     this.status = 'Waiting for system location…';
     let active = true;

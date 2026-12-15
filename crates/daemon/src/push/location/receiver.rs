@@ -16,6 +16,7 @@ use uuid::Uuid;
 
 pub(super) struct Receiver {
     background: Option<tokio::sync::watch::Receiver<Option<LocationReport>>>,
+    estimate: Option<LocationReport>,
     precise_until: Option<DateTime<Utc>>,
     #[cfg(windows)]
     home: Home,
@@ -59,12 +60,14 @@ impl Receiver {
             home: home.clone(),
             last: None,
             background: None,
+            estimate: None,
             precise_until: None,
         })
     }
 
     pub(super) fn acknowledge(&mut self) {
         self.last = None;
+        self.estimate = None;
     }
 
     fn latest(&mut self, id: Uuid, now: DateTime<Utc>) -> Option<LocationReport> {
@@ -112,14 +115,18 @@ impl Receiver {
                 .map(|_| report.at + chrono::TimeDelta::minutes(4));
         }
         self.last = self.last.filter(|r| r.valid(now));
-        if self.last.is_none()
-            && self.precise_until.is_none_or(|until| until <= now)
-            && let Some(rx) = &mut self.background
+        if self.last.is_some() || self.precise_until.is_some_and(|until| until > now) {
+            return self.last;
+        }
+        // A batch may be too full or fail in transit. Keep the estimate until the
+        // hub acknowledges it, a newer observation replaces it, or it expires.
+        if let Some(rx) = &mut self.background
             && rx.has_changed().unwrap_or(false)
         {
-            return (*rx.borrow_and_update()).filter(|report| report.valid(now));
+            self.estimate = *rx.borrow_and_update();
         }
-        self.last
+        self.estimate = self.estimate.filter(|report| report.valid(now));
+        self.estimate
     }
 }
 
@@ -176,6 +183,17 @@ mod tests {
             receiver.latest(id, now + TimeDelta::minutes(4)),
             Some(estimate)
         );
+        let retry = now + TimeDelta::seconds(245);
+        assert_eq!(receiver.latest(id, retry), Some(estimate));
+        let withdrawal = LocationReport {
+            at: retry,
+            fix: None,
+        };
+        tx.send_replace(Some(withdrawal));
+        assert_eq!(receiver.latest(id, retry), Some(withdrawal));
+        assert_eq!(receiver.latest(id, retry), Some(withdrawal));
+        receiver.acknowledge();
+        assert_eq!(receiver.latest(id, retry), None);
     }
 
     #[test]
