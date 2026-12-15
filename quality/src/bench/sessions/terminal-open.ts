@@ -1,6 +1,6 @@
 // One "open session": the SessionStart mutation, then the terminal WebSocket with its single-use ticket, to the first terminal byte.
 import { graphql, type HubSession } from "../hub/session.ts";
-import { dataOf } from "./device-setup.ts";
+import { answerBody } from "./device-setup.ts";
 import { READY } from "./sshd.ts";
 
 export interface Opening {
@@ -59,7 +59,7 @@ export async function openSession(hub: HubSession, deviceId: string): Promise<Op
   const started = performance.now();
   const answer = await graphql(hub, START, { input: { deviceId, protocol: "SSH", display: { widthPx: 1280, heightPx: 800 } } });
   const mutatedAt = performance.now();
-  const { startSession } = dataOf<{ startSession: { sessionId: string; token: string; tunnelPath: string } }>("startSession", answer);
+  const { startSession } = answerBody<{ startSession: { sessionId: string; token: string; tunnelPath: string } }>("startSession", answer);
   const ws = `${hub.origin.replace("http", "ws")}${startSession.tunnelPath}?token=${startSession.token}`;
   const output = await waitForOutput(ws, started);
   await graphql(hub, "mutation($id: ID!) { endSession(id: $id) { id } }", { id: startSession.sessionId });

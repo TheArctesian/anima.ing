@@ -1,5 +1,5 @@
 // A throwaway PostgreSQL 17 server that the harness starts and removes, with the fleet kept as template databases.
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { binaryDirs, findTools } from "../gates/postgres.ts";
@@ -66,10 +66,6 @@ export function stopServer(server: Server): void {
   run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "fast", "-w", "stop"]);
 }
 
-export function removeCluster(name: string): void {
-  rmSync(join(CLUSTER_DIR, name), { recursive: true, force: true });
-}
-
 export function databaseUrl(server: Server, database: string): string {
   return `postgres://${encodeURIComponent(server.user)}@localhost:${server.port}/${database}?host=${encodeURIComponent(server.socketDir)}`;
 }
@@ -85,8 +81,3 @@ export function psql(server: Server, database: string, sql: string, variables: R
   return done.stdout.toString();
 }
 
-/** A fresh database for one run, copied from a template. */
-export function databaseFrom(server: Server, template: string, name: string): string {
-  psql(server, "postgres", `DROP DATABASE IF EXISTS ${name} WITH (FORCE); CREATE DATABASE ${name} TEMPLATE ${template};`);
-  return name;
-}
