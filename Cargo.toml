@@ -9,7 +9,6 @@ members = [
     "crates/agent-threads",
     "crates/daemon-core",
     "crates/daemon",
-    "crates/theme",
     "crates/providers/*",
     "crates/updater-signature",
     "crates/release-record",
