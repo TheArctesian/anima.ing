@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { Globe } from '$lib/devices/atlas/map/globe';
-  import type { Location } from './locations';
+  import { nodeTypes, cityTypes, type NodeType, type Location } from './locations';
   import FormButton from '$lib/forms/FormButton.svelte';
 
-  let { locations, selected, online, active, choose, status }: {
+  let { locations, selected, types, active, choose, status }: {
     locations: Location[];
     selected: Location | undefined;
-    online: Set<string>;
+    types: ReadonlyMap<string, ReadonlySet<NodeType>>;
     active: string | undefined;
     choose: (location: Location) => void;
     status: string;
@@ -49,8 +49,11 @@
     {#if globe}
       {#each locations as city (city.id)}
         {#if city.place}
-          <button class="pin" class:online={online.has(city.id)} class:chosen={selected?.id === city.id || active === city.id}
-            aria-label={city.city + ', ' + city.nation} title={city.city} onclick={() => choose(city)} {@attach marker(city)}>
+          {@const kinds = cityTypes(types.get(city.id))}
+          {@const description = city.city + ', ' + city.nation + ' · ' + kinds.join(' / ') + (types.has(city.id) ? '' : ' · Rent')}
+          <button class="pin" class:rent={!types.has(city.id)} class:chosen={selected?.id === city.id || active === city.id}
+            aria-label={description} title={description} onclick={() => choose(city)} {@attach marker(city)}>
+            {#each kinds as type (type)}<i data-type={type}></i>{/each}
             <span>{city.city}</span>
           </button>
         {/if}
@@ -61,7 +64,9 @@
       <FormButton icon="carbon:subtract" label="Zoom out" aria-disabled={zoom <= 1} onclick={() => globe?.zoomBy(-1)} />
       <FormButton icon="carbon:earth" label="Reset globe" onclick={() => globe?.reset()} />
     </div>
-    <div class="legend"><i class="online"></i>Online <i></i>Vultr</div>
+    <div class="legend">
+      {#each nodeTypes as type (type)}<span><i data-type={type}></i>{type}</span>{/each}
+    </div>
     {#if zoom >= 5}
       <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
     {/if}
@@ -72,9 +77,13 @@
 <style>
   .atlas { position: relative; overflow: hidden; background: var(--surface-sunken); min-block-size: 18rem; }
   .surface { position: absolute; inset: 0; }
-  .pin { border: 0; background: transparent; cursor: pointer; padding: var(--space-1); }
-  .pin::before, i { content: ''; display: block; inline-size: 0.62rem; block-size: 0.62rem; border-radius: 50%; background: var(--surface-base); border: 2px solid var(--accent); }
-  .online::before, i.online { background: var(--status-up); border-color: var(--surface-base); }
+  .pin { display: flex; align-items: center; border: 0; background: transparent; cursor: pointer; padding: var(--space-1); }
+  i { display: block; inline-size: 0.62rem; block-size: 0.62rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface-base); }
+  i[data-type="Workstation"] { background: var(--status-up); }
+  i[data-type="Local server"] { background: var(--text); border-radius: var(--radius-sm); }
+  i[data-type="Cloud server"] { border-radius: 0; transform: rotate(45deg); }
+  .rent i { background: var(--surface-base); border-color: var(--accent); }
+  .legend span { display: flex; align-items: center; gap: var(--space-2); }
   .pin span { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); }
   .chosen, .pin:hover, .pin:focus-visible { z-index: var(--layer-popover); }
   .chosen span, .pin:hover span, .pin:focus-visible span { display: block; }
@@ -83,7 +92,7 @@
   .connected { color: var(--status-up); }
   .zoom, .legend { position: absolute; display: flex; gap: var(--space-2); bottom: var(--space-4); }
   .zoom { right: var(--space-4); flex-direction: column; }
-  .legend { left: var(--space-4); align-items: center; }
+  .legend { left: var(--space-4); right: var(--space-4); width: fit-content; max-width: calc(100% - 6rem); flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-xs); }
   .credit { position: absolute; right: var(--space-3); top: var(--space-1); background: var(--surface-base); font-size: var(--text-xs); }
   .fallback { position: absolute; top: 40%; text-align: center; width: 100%; }
 </style>

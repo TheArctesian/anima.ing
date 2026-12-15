@@ -7,9 +7,10 @@
   import { write, fastest, latency } from '../runtime/preferences';
   import { requestExit, type LinkDevice } from '$lib/link/api';
   import Select from '$lib/forms/input/Select.svelte';
-  import { displayNode, nodeRegion, type Location } from './locations';
+  import { displayNode, nodeRegion, nodeTypes, nodeType, type Location } from './locations';
 
-  let { nodes, locations, profiles, save, locked }: {
+  let { inventory, nodes, locations, profiles, save, locked }: {
+    inventory: ReadonlyMap<string, string>;
     locked: boolean;
     nodes: readonly LinkDevice[];
     locations: Location[];
@@ -68,8 +69,16 @@
 <FormButton aria-disabled={locked || !nodes.length} busy={measuring} pendingLabel="Measuring" onclick={() => void measure()}>Measure and select fastest</FormButton>
 {#if progress}<p role="status">{progress}</p>{/if}
 <p>Disconnect to measure each running node through Link. Measuring leaves system routes unchanged.</p>
-<p>Place your nodes on the globe by choosing a nearby city. These labels stay on this computer.</p>
+<p>Choose the type and city for each node. These labels stay on this computer.</p>
 {#each nodes as node (node.key)}
+  <label>
+    {displayNode(node.name)}
+    <Select aria-label={'Node type for ' + displayNode(node.name)} value={profiles['type.' + node.key] ?? ''}
+      onchange={(event) => save({ ...profiles, ['type.' + node.key]: event.currentTarget.value })}>
+      <option value="">Automatic · {nodeType(node, {}, inventory)}</option>
+      {#each nodeTypes as type (type)}<option value={type}>{type}</option>{/each}
+    </Select>
+  </label>
   <label>
     <input type="checkbox" checked={profiles['trust.' + node.key] === 'on'}
       onchange={(event) => save({ ...profiles, ['trust.' + node.key]: event.currentTarget.checked ? 'on' : 'off' })} />
@@ -77,7 +86,7 @@
   </label>
   {#if !nodeRegion(node.name)}
     <label>
-      {node.name}
+      City
       <Select value={profiles[node.fingerprint] ?? ''} aria-label={'City for ' + node.name}
         onchange={(event) => save({ ...profiles, [node.fingerprint]: event.currentTarget.value })}>
         <option value="">No location</option>

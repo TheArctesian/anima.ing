@@ -36,3 +36,34 @@ export function displayNode(name: string): string {
 export function preferred(nodes: readonly LinkDevice[], saved: string): LinkDevice | undefined {
   return nodes.find((item) => item.fingerprint === saved) ?? nodes.find((item) => item.path === 'DIRECT') ?? nodes[0];
 }
+
+export const nodeTypes = ['Workstation', 'Local server', 'Cloud server'] as const;
+export type NodeType = typeof nodeTypes[number];
+
+export function nodeType(node: LinkDevice, profiles: Record<string, string>, inventory: ReadonlyMap<string, string>): NodeType {
+  const saved = profiles['type.' + node.key];
+  const override = nodeTypes.find((type) => type === saved);
+  if (override) return override;
+  const kind = inventory.get(node.address)?.toLowerCase();
+  if (nodeRegion(node.name) || kind === 'cloud server' || kind === 'cloud-server') return 'Cloud server';
+  return kind === 'server' || kind === 'local server' || kind === 'local-server' ? 'Local server' : 'Workstation';
+}
+
+export function cityTypes(types: ReadonlySet<NodeType> | undefined): readonly NodeType[] {
+  return types?.size ? nodeTypes.filter((type) => types.has(type)) : ['Cloud server'];
+}
+
+export function typesByCity(
+  nodes: readonly LinkDevice[],
+  region: (node: LinkDevice) => string | undefined,
+  typeOf: (node: LinkDevice) => NodeType,
+) {
+  const byCity = new Map<string, Set<NodeType>>();
+  for (const node of nodes) {
+    const id = region(node);
+    if (!id) continue;
+    const kinds = byCity.get(id) ?? new Set<NodeType>();
+    byCity.set(id, kinds.add(typeOf(node)));
+  }
+  return byCity;
+}

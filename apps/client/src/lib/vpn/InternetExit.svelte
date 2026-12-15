@@ -43,7 +43,7 @@
     if (paused) return status.action === 'blocked' ? 'Traffic blocked' : 'Connection lost';
     if (active) return 'Connected';
     if (pause) return 'Paused';
-    return pending ? 'Starting node' : 'Disconnected';
+    return pending ? 'Starting cloud server' : 'Disconnected';
   });
   let refreshing = false;
   let disposed = false;
@@ -212,7 +212,7 @@
       write(origin, '.deadline', String(deadline)); }}>
     {#snippet header()}
       <strong class:active role="status">{title}</strong>
-      <span>{displayNode(working || status.value || pending || quick?.name || 'Choose a location to rent a node')}</span>
+      <span>{displayNode(working || status.value || pending || quick?.name || 'Choose a location to rent a cloud server')}</span>
       {#if active && status.traffic}
         {#key status.options?.session}
           <Traffic sample={status.traffic} lookup={options.publicIp} />

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { latency, read } from '../runtime/preferences';
+  import { readDeviceKinds } from '$lib/devices/address/api';
   import { useHub } from '$lib/hub/context';
   import { onMount } from 'svelte';
   import { cloud, type Region } from '$lib/desktop/link/exit';
@@ -11,7 +12,7 @@
   import Profiles from './Profiles.svelte';
   import CloudExit from './CloudExit.svelte';
   import ExitGlobe from './ExitGlobe.svelte';
-  import { displayNode, locationOf, nodeRegion, type Location } from './locations';
+  import { displayNode, locationOf, nodeRegion, nodeType, cityTypes, typesByCity, type Location } from './locations';
   import './browser.css';
 
   let { nodes, profiles, save, status, connect, active, activeName, held, enroll, created, locked, header, ordering = $bindable(false) }: {
@@ -30,7 +31,16 @@
     header: import('svelte').Snippet;
   } = $props();
 
-  const origin = useHub().address.origin;
+  const hub = useHub();
+  const origin = hub.address.origin;
+  let inventory = $state.raw<ReadonlyMap<string, string>>(new Map());
+  const typeOf = (node: LinkDevice) => nodeType(node, profiles, inventory);
+  async function loadKinds(): Promise<void> {
+    try {
+      const result = await readDeviceKinds(hub);
+      if (result.ok) inventory = new Map(result.value.map(({ host, kind }) => [host, kind]));
+    } catch { /* Profiles and rental names still work without inventory access. */ }
+  }
   const favourite = (city: Location) => !!(profiles['city.' + city.id] === 'on' || profiles['country.' + city.country] === 'on');
   let locations = $state<Location[]>([]);
   let selected = $state<Location>();
@@ -46,8 +56,8 @@
   const region = (item: LinkDevice): string | undefined => nodeRegion(item.name) ?? profiles[item.fingerprint];
   const current = $derived(nodes.find((item) => item.key === active));
   const activeRegion = $derived(current ? region(current) : nodeRegion(activeName));
-  const visible = $derived(nodes.filter((node) => match(node.name + ' ' + (locations.find((place) => place.id === region(node))?.city ?? ''))));
-  const online = $derived(new Set(nodes.map((item) => region(item) ?? '')));
+  const visible = $derived(nodes.filter((node) => match(node.name + ' ' + typeOf(node) + ' ' + (locations.find((place) => place.id === region(node))?.city ?? ''))));
+  const types = $derived(typesByCity(nodes, region, typeOf));
   const here = $derived(nodes.filter((node) => selected && region(node) === selected.id));
 
   async function load(): Promise<void> {
@@ -62,7 +72,7 @@
       loading = false;
     }
   }
-  onMount(() => { void load(); });
+  onMount(() => { void load(); void loadKinds(); });
 
   function browse(next: typeof tab): void {
     if (ordering) return;
@@ -82,9 +92,10 @@
 
 {#snippet nodeRow(item: LinkDevice)}
   {@const rtt = latency(origin, item.key)}
+  {@const kind = typeOf(item)}
   <button class="exit-row" disabled={locked || active === item.key} onclick={() => void connect(item.key)}>
-    <Icon name="carbon:server-dns" />
-    <span>{displayNode(item.name)}<small>{locations.find((place) => place.id === region(item))?.city ?? item.address}</small>
+    <Icon name={kind === 'Workstation' ? 'carbon:screen' : kind === 'Local server' ? 'carbon:bare-metal-server' : 'carbon:server-dns'} />
+    <span>{displayNode(item.name)}<small>{kind} · {locations.find((place) => place.id === region(item))?.city ?? item.address}</small>
       <small>{rtt ? rtt + ' ms last measured' : item.path} · {item.streams ?? 0} streams</small></span>
     {#if active === item.key}<small>Connected</small>{:else}<span class="verb">{active ? 'Switch' : 'Connect'}</span>{/if}
   </button>
@@ -108,7 +119,7 @@
       {#if protection}
         <Protection {profiles} {save} locked={held || locked} />
       {:else if tab === 'Profiles'}
-        <Profiles {nodes} {locations} {profiles} {save} locked={held || locked} />
+        <Profiles {inventory} {nodes} {locations} {profiles} {save} locked={held || locked} />
       {:else if tab === 'Orders' || selected}
         {#if selected}
           {@const city = selected}
@@ -123,16 +134,16 @@
           <FormButton tone="ghost" size="sm" icon="carbon:arrow-left" aria-disabled={ordering} onclick={() => browse('Locations')}>All locations</FormButton>
           {#each here as item (item.key)}{@render nodeRow(item)}{/each}
         {:else}
-          <b>Manage a Vultr order</b>
+          <b>Manage a cloud server order</b>
         {/if}
         {#if selected && here.length && !another}
-          {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another node here</FormButton>{/if}
+          {#if !held && !locked}<FormButton tone="ghost" onclick={() => { another = true; }}>Rent another cloud server</FormButton>{/if}
         {:else}
           {#key selected?.id}
             <CloudExit {selected} bind:ordering canRent={!locked && !held} {enroll} {created} />
           {/key}
         {/if}
-        {#if selected && held}<p>Disconnect to rent another node.</p>{/if}
+        {#if selected && held}<p>Disconnect to rent a cloud server.</p>{/if}
       {:else}
         <Input type="search" icon="carbon:search" aria-label="Search" placeholder={tab === 'Nodes' ? 'Search nodes' : 'Search country or city'} bind:value={query} />
         {#if tab === 'Nodes'}
@@ -141,21 +152,21 @@
             <p>Recent connections</p>
             {#each recent.slice(0, 3) as item (item.key)}{@render nodeRow(item)}{/each}
           {/if}
-          <p>Online nodes ({visible.length})</p>
+          <p>Available nodes ({visible.length})</p>
           {#each visible as item (item.key)}{@render nodeRow(item)}
-          {:else}<p>{query ? 'No matching nodes.' : 'No other nodes online.'}</p>{/each}
-          <FormButton fill tone="ghost" icon="carbon:add" onclick={() => browse('Locations')}>Rent a Vultr node</FormButton>
+          {:else}<p>{query ? 'No matching nodes.' : 'No other nodes available.'}</p>{/each}
+          <FormButton fill tone="ghost" icon="carbon:add" onclick={() => browse('Locations')}>Rent a cloud server</FormButton>
         {:else if failed}
-          <p>Could not load Vultr locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
+          <p>Could not load locations.</p><FormButton onclick={() => void load()}>Retry</FormButton>
         {:else if loading}
           <p>Loading locations…</p>
         {:else}
-          <p>Vultr locations ({cities.length})</p>
+          <p>Locations ({cities.length})</p>
           {#each cities as city (city.id)}
             <button class="exit-row" onclick={() => choose(city)}>
               <span aria-hidden="true">{city.flag}</span>
-              <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city}</small></span>
-              <small>{online.has(city.id) ? 'Online' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
+              <span>{favourite(city) ? '★ ' : ''}{city.nation}<small>{city.city} · {cityTypes(types.get(city.id)).join(' / ')}</small></span>
+              <small>{types.has(city.id) ? 'View' : 'Rent'}</small><Icon name="carbon:chevron-right" size="sm" />
             </button>
           {:else}<p>No matching cities.</p>{/each}
         {/if}
@@ -163,6 +174,6 @@
     </div>
   </div>
   {#if !hidden}
-    <ExitGlobe {locations} {online} {choose} {status} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
+    <ExitGlobe {locations} {types} {choose} {status} selected={selected ?? locations.find((city) => city.id === activeRegion)} active={activeRegion} />
   {/if}
 </div>

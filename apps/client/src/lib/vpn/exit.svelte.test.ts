@@ -168,3 +168,43 @@ it('uses a preferred node and requests the next exit before switching', async ()
     vi.restoreAllMocks();
   }
 });
+
+it('shows each node type in a shared city and honours profile changes', async () => {
+  installAnimations();
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Linux');
+  const key = 'anima.vpn.last.https://mock.invalid.profiles';
+  localStorage.setItem(key, JSON.stringify({ fp1: 'fra', fp2: 'fra' }));
+  const linkDevices = ['Studio', 'Home', 'exit-fra-frankfurt-1234abcd'].map((name, i) => ({
+    name, key: name, fingerprint: 'fp' + (i + 1), address: 'fd::' + (i + 1), lastPresent: new Date().toISOString(),
+  }));
+  request.mockImplementation(async (_doc, args) => ({
+    ok: true,
+    value: 'after' in args ? { devices: {
+      pageInfo: { hasNextPage: false }, edges: [{ node: { host: 'fd::2', kind: 'server' } }],
+    } } : { linkDevices },
+  }));
+  shell.invoke.mockImplementation(async (command) => {
+    if (command === 'link_status') return { joined: true, state: 'up', publicKey: 'desktop' };
+    if (command === 'exit_cloud') return [{ id: 'fra', city: 'Frankfurt', country: 'DE' }];
+    return { action: 'stop', value: '' };
+  });
+  const app = mount(InternetExit, { target: document.body });
+  try {
+    flushSync();
+    click('Locations');
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Frankfurt · Workstation / Local server / Cloud server'));
+    expect(document.body.textContent).not.toMatch(/Online|Vultr/);
+    click('Profiles');
+    const field = document.querySelector<HTMLSelectElement>('[aria-label="Node type for Home"]');
+    if (!field) throw new Error('Missing node type');
+    field.value = 'Cloud server';
+    field.dispatchEvent(new Event('change', { bubbles: true }));
+    flushSync();
+    click('Locations');
+    expect(document.body.textContent).toContain('Frankfurt · Workstation / Cloud server');
+  } finally {
+    await unmount(app);
+    localStorage.removeItem(key);
+    vi.restoreAllMocks();
+  }
+});
