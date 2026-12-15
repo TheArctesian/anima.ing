@@ -352,7 +352,7 @@ The gates run in this order and stop at the first failure: `cargo fmt --check`,
 `cargo test --workspace --doc`, `cargo test --workspace --test pinning`, the six Go gates of `link/`
 (`gofmt`, `go vet`, `staticcheck`, `revive`, `go test -race`, `go build`), `bun install --frozen-lockfile`,
 `bun run lint`, `bun run check`, `bun run test`, `bun run --cwd apps/client build`,
-`bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:documents`,
+`bun run quality:limits`, `bun run quality:names`, `bun run quality:imports`, `bun run quality:clones`, `bun run quality:documents`,
 `bun run quality:baseline -- --base $BASE_REF`. See [quality/README.md](quality/README.md).
 Each cargo command of each worktree shares compiled Rust through sccache (`brew install sccache`, or
 `cargo install sccache --locked`): `.cargo/config.toml` names the wrapper `quality/bin/rustc-cache.sh`, which

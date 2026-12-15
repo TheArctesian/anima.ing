@@ -4,7 +4,7 @@ import { formatGateEvent, gateList, keptGoing, missingRequirement, runGates, typ
 
 const NAMES = [
   "fmt", "clippy", "rust-test", "doctest", "pinning",
-  "go-fmt", "go-vet", "go-staticcheck", "go-revive", "go-test", "go-build", "install", "lint", "check", "test", "build", "docker-patches", "limits", "names", "imports", "documents", "baseline",
+  "go-fmt", "go-vet", "go-staticcheck", "go-revive", "go-test", "go-build", "install", "lint", "check", "test", "build", "docker-patches", "limits", "names", "imports", "clones", "documents", "baseline",
 ];
 
 function recorder(codes: Record<number, number | Error> = {}) {
@@ -20,7 +20,7 @@ function recorder(codes: Record<number, number | Error> = {}) {
 }
 
 describe("gateList", () => {
-  test("CQ-010 lists the twenty-two gates in the documented order", () => {
+  test("CQ-010 lists the twenty-three gates in the documented order", () => {
     expect(gateList("phase-1").map((gate) => gate.name)).toEqual(NAMES);
   });
 
@@ -53,13 +53,13 @@ describe("gateList", () => {
 });
 
 describe("runGates", () => {
-  test("CQ-010 runs all twenty-two gates in order and succeeds", () => {
+  test("CQ-010 runs all twenty-three gates in order and succeeds", () => {
     const { ran, events, run, report } = recorder();
     const gates = gateList("phase-1");
     const outcome = runGates(gates, run, report);
     expect(outcome).toEqual({ exitCode: 0 });
     expect(ran).toEqual(gates.map((gate) => gate.argv));
-    expect(events.at(-1)).toEqual({ kind: "done", passed: 22, total: 22 });
+    expect(events.at(-1)).toEqual({ kind: "done", passed: 23, total: 23 });
   });
 
   test("CQ-010 stops at the first failing gate and returns its exit code", () => {
@@ -68,7 +68,7 @@ describe("runGates", () => {
     const outcome = runGates(gates, run, report);
     expect(ran).toHaveLength(3);
     expect(outcome).toEqual({ exitCode: 101, stoppedAt: gates[2] });
-    expect(events.at(-1)).toEqual({ kind: "done", passed: 2, total: 22, stoppedAt: gates[2] });
+    expect(events.at(-1)).toEqual({ kind: "done", passed: 2, total: 23, stoppedAt: gates[2] });
   });
 
   test("CQ-024 treats a runner that throws as a failure, not a skip", () => {
@@ -85,11 +85,11 @@ describe("runGates with keepGoing (a proof run)", () => {
     const { ran, events, run, report } = recorder({ 2: 101, 3: new Error("cargo-nextest is not on PATH"), 13: 1 });
     const gates = gateList("phase-1");
     const outcome = runGates(gates, run, report, { keepGoing: true });
-    expect(ran).toHaveLength(22);
+    expect(ran).toHaveLength(23);
     expect(outcome).toEqual({ exitCode: 101, failed: [gates[1], gates[2], gates[12]] });
     const done = events.at(-1);
-    expect(done).toEqual({ kind: "done", passed: 19, total: 22, failed: [gates[1], gates[2], gates[12]] });
-    if (done !== undefined) expect(formatGateEvent(done)).toBe("gates: 19/22 pass; failed: clippy, rust-test, lint");
+    expect(done).toEqual({ kind: "done", passed: 20, total: 23, failed: [gates[1], gates[2], gates[12]] });
+    if (done !== undefined) expect(formatGateEvent(done)).toBe("gates: 20/23 pass; failed: clippy, rust-test, lint");
   });
 
   test("passes when each gate passed", () => {
