@@ -95,4 +95,31 @@ mod tests {
         idle(&due, registered).await;
         assert_eq!(start.elapsed(), Duration::from_secs(30));
     }
+
+    #[tokio::test(start_paused = true)]
+    async fn registering_a_started_thread_wakes_an_idle_lane() {
+        let home = tempfile::tempdir().expect("home");
+        let report = agent_threads::managed::Report {
+            request: Uuid::nil(),
+            workspace: Uuid::nil(),
+            generation: 1,
+            principal: Uuid::nil(),
+            result: Some(agent_threads::control::Outcome::Started {
+                thread: Uuid::from_u128(1),
+                folder: std::path::PathBuf::new(),
+            }),
+        };
+        let registered = REGISTERED.notified();
+        tokio::pin!(registered);
+        registered.as_mut().enable();
+        assert!(super::super::register(
+            &home.path().join("outbox"),
+            "origin",
+            Uuid::nil(),
+            &report
+        ));
+        timeout(Duration::from_secs(1), idle(&BTreeMap::new(), registered))
+            .await
+            .expect("register wakes the lane");
+    }
 }
