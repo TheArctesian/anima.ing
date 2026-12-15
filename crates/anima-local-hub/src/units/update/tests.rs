@@ -260,6 +260,23 @@ fn a_hub_that_the_operator_stopped_gets_the_new_programs_and_stays_stopped() {
         "no start step: {ran:?}"
     );
     assert!(rig.folders.stopped_by_operator().exists());
+
+    // Maintenance PostgreSQL is down. An automatic launch must still respect
+    // the marker. Only the operator's explicit start opens this installed copy.
+    fs::remove_file(rig.folders.database().url_file(anima_database::Role::Owner)).unwrap();
+    let (outcome, actions) = rig.outcome(Platform::MacOs, |_| true);
+    assert_eq!(outcome.unwrap(), Outcome::Unchanged);
+    assert_eq!(actions, Vec::<String>::new());
+    assert!(rig.folders.stopped_by_operator().exists());
+    let mut calls = Vec::new();
+    install::start(&rig.request(), |step| {
+        calls.push(step.args[0].clone());
+        Ok(!guards::is_print(step))
+    })
+    .unwrap();
+    assert_eq!(calls, ["print", "bootstrap"]);
+    assert!(!rig.folders.stopped_by_operator().exists());
+    assert_eq!(rig.installed_program(), "two");
 }
 
 #[test]

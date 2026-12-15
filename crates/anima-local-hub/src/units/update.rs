@@ -61,6 +61,12 @@ impl Outcome {
 /// dormant, the operator can start the existing installation explicitly. An older
 /// database requires the reviewed whole-Hub transition before retrying the update.
 ///
+/// During a reviewed maintenance window leave the operator stop marker in place.
+/// With the exact upgraded PostgreSQL cluster available to the owner probe, use
+/// `update` to replace the binaries while the unit stays stopped. Keep restart
+/// paths fenced. Close maintenance PostgreSQL before a separately approved
+/// explicit `start`, which clears the marker and starts the bundled cluster.
+///
 /// # Errors
 /// [`InstallError::Busy`] when another change runs; when the digest cannot be made; or as
 /// [`install::install`].
