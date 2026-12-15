@@ -27,12 +27,6 @@ fn caller<'a>(ctx: &Context<'a>) -> Result<(&'a Identity, OperatorId)> {
             ) && actor.actor.kind() == ActorKind::User
         })
         .ok_or_else(|| coded("Sign in as the original operator.", ErrorCode::Forbidden))?;
-    if !cfg!(any(test, feature = "test-support")) {
-        return Err(coded(
-            "Source recovery is unavailable.",
-            ErrorCode::Unavailable,
-        ));
-    }
     Ok((identity, actor.id))
 }
 

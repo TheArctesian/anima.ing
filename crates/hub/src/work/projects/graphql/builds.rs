@@ -226,9 +226,7 @@ fn request(target: &Target, input: &SourceBuildInput) -> Result<NewJob> {
 }
 
 fn public_identity(target: &Target) -> Result<Option<CheckoutSource>> {
-    if !cfg!(any(test, feature = "test-support"))
-        || target.build_visibility != BuildVisibility::Public
-    {
+    if target.build_visibility != BuildVisibility::Public {
         return Ok(None);
     }
     Ok(Some(CheckoutSource {

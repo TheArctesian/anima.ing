@@ -1047,7 +1047,7 @@ In the disposable K1 approval, Access locks the exact originating credential and
 
 ### A2r · Source submission recovery (R-NEW-sourcebuildrecovery)
 
-For disposable tests Projects calls `jobs::recover_source` with its read-only transaction,
+Projects calls `jobs::recover_source` with its read-only transaction,
 original operator, normalized source job and submission identity. Jobs compares the exact
 operator, repository, checkout binding, request and normalized inputs. It returns only the
 job ID, state and attempt or absence. No enqueue, log, artifact, claim or device operation.
