@@ -150,7 +150,7 @@ impl Delivery {
         home: &Home,
         request: &DispatchRequest,
     ) -> Option<super::launch::PublicationProgress> {
-        retry_lock(|| {
+        let progress = retry_lock(|| {
             self.checked_reservation(request)?;
             self.store
                 .request_publication(request, self.credential_stamp(), || {
@@ -158,7 +158,11 @@ impl Delivery {
                 })
         })
         .await
-        .ok()
+        .ok();
+        if progress.is_some() {
+            crate::runtime::thread_sync::publication_requested();
+        }
+        progress
     }
 
     pub(crate) async fn remains_enrolled(&self, home: &Home) -> bool {
