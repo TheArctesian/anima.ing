@@ -21,10 +21,30 @@ pub(super) enum RuntimeReplyError {
 pub(super) struct Usage {
     pub input: Option<u64>,
     pub output: Option<u64>,
+    timing: Option<(u64, i32)>,
 }
 
 impl Usage {
+    // A runtime can put the counters and timings in separate stream events.
+    pub fn decode_ms(self) -> Option<i32> {
+        let (tokens, ms) = self.timing?;
+        (self.output == Some(tokens)).then_some(ms)
+    }
+
     fn update(&mut self, event: &Value) {
+        let timing = &event["timings"];
+        if let (Some(count), Some(ms)) = (
+            timing["predicted_n"].as_u64(),
+            timing["predicted_ms"].as_f64(),
+        ) && (1.0..=f64::from(i32::MAX)).contains(&ms)
+        {
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "bounded above, round to whole milliseconds"
+            )]
+            let elapsed = ms.round() as i32;
+            self.timing = Some((count, elapsed));
+        }
         let usage = &event["usage"];
         self.input = usage["prompt_tokens"]
             .as_u64()

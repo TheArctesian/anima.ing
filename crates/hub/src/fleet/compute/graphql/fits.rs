@@ -156,6 +156,9 @@ pub async fn gather(
     machines.sort_by(|one, other| one.name.cmp(&other.name));
     let ids: Vec<DeviceId> = machines.iter().map(|device| device.id).collect();
     let statuses = policy::statuses(db, &ids, now).await?;
+    let history = speed::History::read(db, &ids, now)
+        .await
+        .map_err(library::Error::from)?;
     let overheads = OverheadTable::default();
     let mut fits = Vec::new();
     for (device, status) in machines.iter().zip(statuses) {
@@ -170,7 +173,12 @@ pub async fn gather(
             id: ID(device.id.to_string()),
             name: device.name.clone(),
         };
-        fits.extend(of_model(&model, asked, machine, &place));
+        fits.extend(of_model(
+            &model,
+            asked,
+            machine,
+            (&place, history.on(device.id)),
+        ));
     }
     Ok(fits)
 }
@@ -179,7 +187,7 @@ fn of_model(
     model: &Model,
     asked: &Asked,
     machine: Machine<'_>,
-    place: &HostPlace,
+    (place, samples): (&HostPlace, &[speed::Sample]),
 ) -> Vec<ModelFitView> {
     let tag = asked.tag();
     model
@@ -189,8 +197,8 @@ fn of_model(
         .map(|variant| {
             let found = estimate(&model.facts, variant, machine, asked.context);
             let speed = speed::project(
-                variant.size_bytes(),
-                &variant.repository,
+                (variant.size_bytes(), &variant.repository),
+                samples,
                 machine,
                 found.as_ref().ok(),
             );

@@ -419,9 +419,19 @@ sends the records to the hub (Section 11). A record holds:
 | `choice` | `named`, `loaded` or `most_free_memory`. |
 | `waitedMs` | The time that the request waited for a load (Section 12). |
 | `inputTokens`, `outputTokens` | From the counts of the server; `null` when the server gave none. |
+| `decodeMs` | Optional runtime generation time in whole milliseconds when the runtime and the final usage count agree. |
 | `outcome` | `done`, `cancelled` (the caller closed the connection), `failed` (the server failed), or the code of a refusal. |
 
 No prompt, no output, no image, no file name, no header value and no key is in a record (LOG-007, SEC-C-010).
+
+For speed estimates the hub accepts only completed local requests with a verified copy,
+16 to 131072 output tokens and at least 100 ms of decoding. It ignores a known pooled
+placement and a batch arriving more than a minute after completion. If the runtime
+omits the timing, the hub uses the interval from the first byte through completion.
+A buffered reply normally has no such interval. Wait time cannot count as decoding.
+A missing or unusable timing leaves the receipt intact. A client may retry an
+unacknowledged batch without `decodeMs` for compatibility, keeping the original IDs.
+The speed estimate never changes admission or selects an engine.
 
 The model address sends the records each 10 seconds or at 100 records, the first of the two. When the hub does not
 answer, it keeps at most 10 000 records in memory, tries again after 10, 20, 40 seconds and then each 60 seconds,
