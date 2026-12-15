@@ -21,7 +21,7 @@
     generation += 1;
     items = [];
     limited = false;
-    problem = 'The session changed. Read history again.';
+    problem = 'The session changed.';
     status = 'failed';
   }
 

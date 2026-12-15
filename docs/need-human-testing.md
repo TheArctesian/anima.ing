@@ -5260,6 +5260,13 @@ the right result, time and actor. An older client must still read the other entr
 With an H82 grant for this installation, verify that the CLI and MCP list only the stamped rollback of the two
 and disclose neither the actor nor the log. The fixture needs no deployment or rollback on a live machine.
 
+Use an older disposable Hub that rejects the rollback argument. With a browser session, check that the
+client offers “Read history without rollbacks”. Only that button may start the separate older read.
+After it finishes, the notice must still say which actions are excluded. Check that a lost browser
+request offers “Read again” and sends no automatic retry. Change the application and reset the session
+while a response is pending. The previous actor and any delayed response must stay off the screen.
+With a desktop bearer, verify that negotiation keeps the original identity and application.
+
 Result: Open.
 
 ## HT-264 — Remove of an application in Hosting
