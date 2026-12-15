@@ -5,13 +5,13 @@ import type { Command } from "../src/bench/command.ts";
 import { buildTime } from "../src/bench/build-time.ts";
 import { count } from "../src/bench/count.ts";
 import { commands as daemon } from "../src/bench/daemon/commands.ts";
-import { fleet } from "../src/bench/fleet.ts";
+import { fleet, fleetAdvance } from "../src/bench/fleet.ts";
 import { commands as hub } from "../src/bench/hub/commands.ts";
 import { commands as sessions } from "../src/bench/sessions/commands.ts";
 import { sizes } from "../src/bench/sizes.ts";
 import { REPO_ROOT } from "../src/repository.ts";
 
-const COMMANDS: Record<string, Command> = { count, fleet, sizes, "g5-build": buildTime, ...hub, ...client, ...cli, ...daemon, ...sessions };
+const COMMANDS: Record<string, Command> = { count, fleet, "fleet-advance": fleetAdvance, sizes, "g5-build": buildTime, ...hub, ...client, ...cli, ...daemon, ...sessions };
 
 const [name = "", ...args] = process.argv.slice(2);
 const command = COMMANDS[name];

@@ -9,7 +9,12 @@
 --   checks_per_device   10     checks of each device (the first 9 of each 10 are probes, the 10th is a group)
 --   skew_device_factor  1      device 1 gets checks_per_device * factor checks (100 = the skewed fleet)
 --   raw_days            30     days of raw heartbeats (DB-009: 30)
---   sample_raw_days     =raw_days  days of raw metric samples (10 s resolution: 14 rows per series-minute*6)
+--   sample_raw_days     =raw_days  days of raw metric samples (one partition per day)
+--   dense_days          =raw_days  the newest days of raw heartbeats that hold every beat; each older day
+--                       (up to raw_days) keeps only every thin_every-th beat, so the partition count and the
+--                       index probes of "latest heartbeat of a check" stay those of DB-009, with fewer rows
+--   sample_dense_days   =sample_raw_days  the same for raw samples
+--   thin_every          60     the thinning step of the older days
 --   minute_days         7      days of minute aggregates (DB-009: 7)
 --   hour_days           90     days of hour aggregates (DB-009: 90)
 --   day_days            730    days of day aggregates (DB-009: 2 years); also the age of the devices
@@ -32,6 +37,9 @@
 \if :{?skew_device_factor} \else \set skew_device_factor 1 \endif
 \if :{?raw_days} \else \set raw_days 30 \endif
 \if :{?sample_raw_days} \else \set sample_raw_days :raw_days \endif
+\if :{?dense_days} \else \set dense_days :raw_days \endif
+\if :{?sample_dense_days} \else \set sample_dense_days :sample_raw_days \endif
+\if :{?thin_every} \else \set thin_every 60 \endif
 \if :{?minute_days} \else \set minute_days 7 \endif
 \if :{?hour_days} \else \set hour_days 90 \endif
 \if :{?day_days} \else \set day_days 730 \endif
@@ -47,7 +55,7 @@ SET work_mem = '256MB';
 SET max_parallel_maintenance_workers = 4;
 
 \echo == plan: :devices devices, :checks_per_device checks each (skew factor :skew_device_factor), anchor :anchor
-\echo == windows (days): heartbeats :raw_days, samples :sample_raw_days, minute :minute_days, hour :hour_days, day :day_days
+\echo == windows (days): heartbeats :raw_days (dense :dense_days), samples :sample_raw_days (dense :sample_dense_days), minute :minute_days, hour :hour_days, day :day_days, thin 1 in :thin_every
 
 DROP SCHEMA IF EXISTS fleet_tmp CASCADE;
 CREATE SCHEMA fleet_tmp;
@@ -56,7 +64,8 @@ CREATE TABLE fleet_tmp.cfg AS SELECT
     extract(epoch FROM :'anchor'::timestamptz)::bigint AS anchor_e,
     :devices::int AS devices, :checks_per_device::int AS cpd, :skew_device_factor::int AS skew,
     :raw_days::int AS raw_days, :sample_raw_days::int AS sample_days, :minute_days::int AS minute_days,
-    :hour_days::int AS hour_days, :day_days::int AS day_days, least(:sites, :devices)::int AS sites;
+    :hour_days::int AS hour_days, :day_days::int AS day_days, least(:sites, :devices)::int AS sites,
+    :dense_days::int AS dense_days, :sample_dense_days::int AS sample_dense_days, :thin_every::int AS thin;
 
 -- A stable pseudo-random number in [0, 1000000) from two integers.
 CREATE FUNCTION fleet_tmp.h(a bigint, b bigint) RETURNS bigint
@@ -149,7 +158,8 @@ SELECT k.id, md5('device' || k.device_idx)::uuid,
        CASE WHEN k.j % 10 IN (2, 3, 4) AND (k.j / 10) * 10 + 9 < dc.n THEN md5('check' || k.device_idx || '-' || ((k.j / 10) * 10 + 9))::uuid END,
        CASE WHEN k.j % 10 IN (2, 3, 4) AND (k.j / 10) * 10 + 9 < dc.n THEN 'group' END,
        k.type, k.type || '-' || lpad(k.j::text, 4, '0'), k.interval_s,
-       CASE k.type
+       -- The store keeps the settings without their type: it adds `type` from the column (checks/store/rows.rs config_of).
+       (CASE k.type
            WHEN 'icmp' THEN '{"type": "icmp"}'::jsonb
            WHEN 'tcp' THEN jsonb_build_object('type', 'tcp', 'port', CASE k.j % 10 WHEN 1 THEN 22 ELSE 443 END)
            WHEN 'tls' THEN '{"type": "tls"}'::jsonb
@@ -157,7 +167,7 @@ SELECT k.id, md5('device' || k.device_idx)::uuid,
            WHEN 'dns' THEN jsonb_build_object('type', 'dns', 'name', 'device-' || lpad(k.device_idx::text, 5, '0') || '.fleet.test')
            WHEN 'push' THEN '{"type": "push"}'::jsonb
            WHEN 'systemd' THEN '{"type": "systemd", "unit": "ssh.service"}'::jsonb
-           ELSE '{"type": "group"}'::jsonb END,
+           ELSE '{"type": "group"}'::jsonb END) - 'type',
        to_timestamp(c.anchor_e - (c.day_days + 30) * 86400), to_timestamp(c.anchor_e - 3600),
        CASE WHEN k.type = 'group' THEN 'up' WHEN lb.r < 3 THEN 'down' WHEN lb.r < 20 THEN 'degraded' ELSE 'up' END,
        CASE WHEN k.type <> 'group' AND lb.r < 3 THEN 3 ELSE 0 END,
@@ -212,18 +222,20 @@ SELECT format($f$
 INSERT INTO checks.heartbeats_%1$s
 SELECT c.id, to_timestamp(t.e),
        CASE WHEN r.r < 3 THEN 'down' WHEN r.r < 20 THEN 'degraded' ELSE 'up' END,
-       CASE WHEN r.r < 3 THEN NULL WHEN r.r < 20 THEN 1000 + (fleet_tmp.h(c.idx + 7, t.e) %% 500)::int
-            ELSE 5 + (fleet_tmp.h(c.idx + 7, t.e) %% 120)::int END,
+       CASE WHEN r.r < 3 THEN NULL WHEN r.r < 20 THEN 1000 + (r.hv / 1000 %% 500)::int
+            ELSE 5 + (r.hv / 1000 %% 120)::int END,
        CASE WHEN r.r < 3 THEN 'connection timed out' END
 FROM fleet_tmp.chk c
-CROSS JOIN LATERAL generate_series((%4$s - c.offset_s + c.interval_s - 1) / c.interval_s, (%5$s - 1 - c.offset_s) / c.interval_s) AS k
+CROSS JOIN LATERAL generate_series(((%4$s - c.offset_s + c.interval_s - 1) / c.interval_s + %6$s - 1) / %6$s * %6$s,
+                                   (%5$s - 1 - c.offset_s) / c.interval_s, %6$s) AS k
 CROSS JOIN LATERAL (SELECT k * c.interval_s + c.offset_s AS e) t
-CROSS JOIN LATERAL (SELECT fleet_tmp.h(c.idx, t.e) %% 1000 AS r) r
-WHERE c.type <> 'group'$f$, p.sfx, p.d_lo, p.d_hi, p.lo_e, p.hi_e) AS stmt
+CROSS JOIN LATERAL (SELECT hv, hv %% 1000 AS r FROM (SELECT fleet_tmp.h(c.idx, t.e) AS hv) q) r
+WHERE c.type <> 'group'$f$, p.sfx, p.d_lo, p.d_hi, p.lo_e, p.hi_e, p.step) AS stmt
 FROM (SELECT to_char(to_timestamp(d0) AT TIME ZONE 'UTC', 'YYYYMMDD') AS sfx,
              to_char(to_timestamp(d0) AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ' 00:00:00+00' AS d_lo,
              to_char(to_timestamp(d0 + 86400) AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ' 00:00:00+00' AS d_hi,
-             greatest(d0, c.anchor_e - c.raw_days * 86400) AS lo_e, least(d0 + 86400, c.anchor_e) AS hi_e
+             greatest(d0, c.anchor_e - c.raw_days * 86400) AS lo_e, least(d0 + 86400, c.anchor_e) AS hi_e,
+             CASE WHEN least(d0 + 86400, c.anchor_e) <= c.anchor_e - c.dense_days * 86400 THEN c.thin ELSE 1 END AS step
       FROM fleet_tmp.cfg c, generate_series((c.anchor_e - c.raw_days * 86400) / 86400 * 86400, (c.anchor_e - 1) / 86400 * 86400, 86400) d0
       ORDER BY d0) p
 \gexec
@@ -260,12 +272,14 @@ SELECT format($f$
 INSERT INTO metrics.samples_%1$s
 SELECT s.id, to_timestamp(t.e), fleet_tmp.val(s.lo, s.hi, s.kind, s.boot_e, s.idx, t.e)
 FROM fleet_tmp.ser s
-CROSS JOIN LATERAL generate_series((%4$s + s.interval_s - 1) / s.interval_s, (%5$s - 1) / s.interval_s) AS k
-CROSS JOIN LATERAL (SELECT k * s.interval_s AS e) t$f$, p.sfx, p.d_lo, p.d_hi, p.lo_e, p.hi_e) AS stmt
+CROSS JOIN LATERAL generate_series(((%4$s + s.interval_s - 1) / s.interval_s + %6$s - 1) / %6$s * %6$s,
+                                   (%5$s - 1) / s.interval_s, %6$s) AS k
+CROSS JOIN LATERAL (SELECT k * s.interval_s AS e) t$f$, p.sfx, p.d_lo, p.d_hi, p.lo_e, p.hi_e, p.step) AS stmt
 FROM (SELECT to_char(to_timestamp(d0) AT TIME ZONE 'UTC', 'YYYYMMDD') AS sfx,
              to_char(to_timestamp(d0) AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ' 00:00:00+00' AS d_lo,
              to_char(to_timestamp(d0 + 86400) AT TIME ZONE 'UTC', 'YYYY-MM-DD') || ' 00:00:00+00' AS d_hi,
-             greatest(d0, c.anchor_e - c.sample_days * 86400) AS lo_e, least(d0 + 86400, c.anchor_e) AS hi_e
+             greatest(d0, c.anchor_e - c.sample_days * 86400) AS lo_e, least(d0 + 86400, c.anchor_e) AS hi_e,
+             CASE WHEN least(d0 + 86400, c.anchor_e) <= c.anchor_e - c.sample_dense_days * 86400 THEN c.thin ELSE 1 END AS step
       FROM fleet_tmp.cfg c, generate_series((c.anchor_e - c.sample_days * 86400) / 86400 * 86400, (c.anchor_e - 1) / 86400 * 86400, 86400) d0
       ORDER BY d0) p
 \gexec
@@ -305,12 +319,12 @@ SELECT format($f$
 INSERT INTO checks.uptime_minute
 SELECT c.id, to_timestamp(t.e / 60 * 60),
        (r.r >= 20)::int, (r.r < 3)::int, (r.r >= 3 AND r.r < 20)::int, 0, 0, (r.r >= 3)::int,
-       CASE WHEN r.r < 3 THEN NULL WHEN r.r < 20 THEN 1000 + (fleet_tmp.h(c.idx + 7, t.e) %% 500)
-            ELSE 5 + (fleet_tmp.h(c.idx + 7, t.e) %% 120) END
+       CASE WHEN r.r < 3 THEN NULL WHEN r.r < 20 THEN 1000 + (r.hv / 1000 %% 500)
+            ELSE 5 + (r.hv / 1000 %% 120) END
 FROM fleet_tmp.chk c
 CROSS JOIN LATERAL generate_series((%1$s - c.offset_s + c.interval_s - 1) / c.interval_s, (%2$s - 1 - c.offset_s) / c.interval_s) AS k
 CROSS JOIN LATERAL (SELECT k * c.interval_s + c.offset_s AS e) t
-CROSS JOIN LATERAL (SELECT fleet_tmp.h(c.idx, t.e) %% 1000 AS r) r
+CROSS JOIN LATERAL (SELECT hv, hv %% 1000 AS r FROM (SELECT fleet_tmp.h(c.idx, t.e) AS hv) q) r
 WHERE c.type <> 'group'$f$, p.lo_e, p.hi_e) AS stmt
 FROM (SELECT greatest(d0, c.anchor_e - c.minute_days * 86400) AS lo_e, least(d0 + 86400, c.anchor_e) AS hi_e
       FROM fleet_tmp.cfg c, generate_series((c.anchor_e - c.minute_days * 86400) / 86400 * 86400, (c.anchor_e - 1) / 86400 * 86400, 86400) d0
@@ -408,11 +422,13 @@ ALTER TABLE metrics.day    ADD CONSTRAINT day_series_id_fkey    FOREIGN KEY (ser
 \echo == analyze, vacuum, volumes
 -- ---------------------------------------------------------------------------------------------
 DROP SCHEMA fleet_tmp CASCADE;
+-- advance.sql reads the anchor from here (a comment is the only mark the script leaves outside the tables it fills).
+SELECT format('COMMENT ON TABLE devices.sites IS %L', 'anima-fleet anchor=' || :'anchor') AS stmt \gexec
 ANALYZE;
-\if :vacuum
-VACUUM (ANALYZE, PARALLEL 4) checks.checks, checks.heartbeats, checks.uptime_minute, checks.uptime_hour, checks.uptime_day,
-    metrics.series, metrics.samples, metrics.minute, metrics.hour, metrics.day, devices.devices;
-\endif
+SELECT 'VACUUM (ANALYZE, PARALLEL 4) checks.checks, checks.heartbeats, checks.uptime_minute, checks.uptime_hour, checks.uptime_day, '
+       || 'metrics.series, metrics.samples, metrics.minute, metrics.hour, metrics.day, devices.devices' AS stmt
+WHERE :vacuum = 1
+\gexec
 
 \timing off
 WITH t(tbl, rel) AS (VALUES

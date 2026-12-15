@@ -68,6 +68,29 @@ function volumes(server: Server, database: string): { table: string; rows: numbe
   });
 }
 
+function fillWith(server: Server, shape: FleetShape, file: string, variables: string[]): void {
+  const filled = Bun.spawnSync(
+    [join(server.tools, "psql"), "-X", "-v", "ON_ERROR_STOP=1", ...variables.flatMap((pair) => ["-v", pair]),
+      "-h", server.socketDir, "-p", String(server.port), "-U", "anima_owner", "-d", shape.name, "-f", join(import.meta.dir, file)],
+    { stdout: "inherit", stderr: "inherit" },
+  );
+  if (filled.exitCode !== 0) throw new Error(`bench: ${file} failed`);
+}
+
+/** The sub-command `fleet-advance`: move the "now" of a fleet template to the present (raw rows and minute buckets). */
+export function fleetAdvance(_root: string, args: string[]): number {
+  const shape = fleetShape(valueOf(args, "--kind") ?? "normal", 30);
+  const server = startServer(FLEET_CLUSTER);
+  try {
+    const started = performance.now();
+    fillWith(server, shape, "fleet-advance.sql", []);
+    console.log(`bench: ${shape.name} advanced in ${Math.round((performance.now() - started) / 1000)} s`);
+    return 0;
+  } finally {
+    stopServer(server);
+  }
+}
+
 export function fleet(root: string, args: string[]): number {
   const tree = valueOf(args, "--tree") ?? root;
   const shape = fleetShape(valueOf(args, "--kind") ?? "normal", numberOf(args, "--raw-days", 30));
@@ -81,14 +104,9 @@ export function fleet(root: string, args: string[]): number {
     hubCommand({ tree, folder, urlFile: "owner.url" }, ["migrate"]);
     hubCommand({ tree, folder, urlFile: "hub.url" }, ["operator", "set", OPERATOR.username], `${OPERATOR.password}\n`);
     const migratedMs = performance.now() - started;
-    const filled = Bun.spawnSync(
-      [join(server.tools, "psql"), "-X", "-v", "ON_ERROR_STOP=1", "-v", `devices=${shape.devices}`, "-v", `checks_per_device=${shape.checksPerDevice}`,
-        "-v", `skew_device_factor=${shape.skew}`, "-v", `raw_days=${shape.rawDays}`, "-h", server.socketDir, "-p", String(server.port),
-        "-U", "anima_owner", "-d", shape.name, "-f", join(import.meta.dir, "fleet.sql")],
-      { stdout: "inherit", stderr: "inherit" },
-    );
     rmSync(folder, { recursive: true, force: true });
-    if (filled.exitCode !== 0) throw new Error("bench: fleet.sql failed");
+    fillWith(server, shape, "fleet.sql", [`devices=${shape.devices}`, `checks_per_device=${shape.checksPerDevice}`,
+      `skew_device_factor=${shape.skew}`, `raw_days=${shape.rawDays}`]);
     const report = {
       fleet: shape, commit: commitOf(tree, "HEAD"), made: new Date().toISOString(),
       migrate_ms: Math.round(migratedMs), fill_ms: Math.round(performance.now() - started - migratedMs),
