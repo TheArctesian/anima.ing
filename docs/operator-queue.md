@@ -594,6 +594,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-429 | Hosting navigation and Applications in Anima Nightly |
 | HT-432 | First request, model switch and recovery (C3-SERVE) |
 | HT-431 | Adaptive two-device inference (C3-POOL) |
+| HT-436 | The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007) |
 | HT-436Launch | Launch time of the real desktop window (bench S1) |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004) |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) |
