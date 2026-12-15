@@ -13,6 +13,7 @@
   import { capabilities } from '$lib/platform/platform';
   import { press } from '$lib/motion/roles/press';
   import { crossFade } from '$lib/motion/roles/transitions';
+  import MobileLocation from '../atlas/location/MobileLocation.svelte';
   import DeviceAtlas from '../atlas/DeviceAtlas.svelte';
   import '../atlas/workspace.css';
   import { currentComputerHost, currentComputerId } from '../atlas/current-computer';
@@ -143,6 +144,9 @@
 </div>
 {/if}
 
+{#if capabilities().deviceLink && isApple(navigator)}
+  <MobileLocation devices={shownDevices} />
+{/if}
 <LiveNotice message={listing.liveError?.message ?? listing.charges.error?.message ?? listing.memory.error?.message ?? null} />
 
 {#if listing.error !== null && list === null}

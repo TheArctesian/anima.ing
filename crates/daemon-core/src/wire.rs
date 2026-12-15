@@ -3,6 +3,8 @@
 mod agent_usage;
 mod android;
 mod batch;
+mod location;
+pub use location::{LocationFix, LocationReport};
 mod batteries;
 mod bodies;
 mod build_recipes;

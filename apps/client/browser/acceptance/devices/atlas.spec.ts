@@ -72,3 +72,24 @@ test('D18-ATLAS-GROUPS: colocated machines group automatically and can be separa
   await locations.click();
   await expect(button('Lab · 2')).toBeVisible();
 });
+
+test('D18-ATLAS-REPORTS: fresh reports group without setup and reopen with a shared name', async ({ page, hub }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  hub.position(DEVICE_IDS.macMini, 53.35, -6.26);
+  hub.position(DEVICE_IDS.nas, 53.3501, -6.26);
+  await openDevices(page);
+  await expect(page.getByText(/^2 of \d+ mapped$/)).toBeVisible();
+  const locations = page.locator('summary').filter({ hasText: 'Locations' });
+  await locations.click();
+  await expect(page.getByRole('button', { name: / · 2$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit groups' }).click();
+  const members = page.getByRole('region', { name: 'Device grouping' });
+  for (const name of [/^mac-mini/, /^nas/i]) await members.getByRole('checkbox', { name }).check();
+  await page.getByLabel('Group name').fill('Dublin office');
+  await page.getByRole('button', { name: 'Group together' }).click();
+  await expect(members).toBeHidden();
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await locations.click();
+  await expect(page.getByRole('button', { name: 'Dublin office · 2' })).toBeVisible();
+});

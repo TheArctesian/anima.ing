@@ -1491,3 +1491,10 @@ The body is `SignInCopy`:
 OD-THR146 is (A) (R-770): before step 1 of K10 Section 15.11 is built, both routes take the
 daemon token alone, on devices that the operator owns alone, as R-460 permits for the starts of threads; after it,
 both routes need the signature of Section 12, as `POST /daemon/v1/keys/fetch` does.
+
+### Optional device location (D18-ATLAS-REPORTS)
+
+A batch may include location with at (UTC instant) and fix, either null to withdraw or
+an object with latitude, longitude and accuracy (metres). It belongs only to the device
+authenticated for the batch. Omission makes no change. Ignore reports over five minutes
+old, more than a minute ahead, out of range or older than the stored report. No history.

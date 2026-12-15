@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
-import { clustersFor, editRules, groupsFor, readRules, writeRules } from './groups';
+import { clustersFor, editRules, groupsFor } from './groups';
 
 const a = { name: 'Office', latitude: 37.86, longitude: -122.26 };
 const b = { ...a, name: 'Laptop', latitude: 37.8602 };
@@ -43,12 +43,10 @@ it('uses the short path around the date line and accounts for latitude', () => {
   expect(Math.abs(groups[0]?.longitude ?? 0)).toBeCloseTo(180);
 });
 
-it('persists exceptions per hub and restores automatic grouping without changing other rules', () => {
+it('restores automatic grouping without changing other rules', () => {
   const named = editRules(new Map(), ['a', 'c'], 'Campus');
   const rules = editRules(named, ['b'], '');
-  expect(writeRules('hub1', rules)).toBe(true);
-  expect(readRules('hub2').size).toBe(0);
-  const restored = editRules(readRules('hub1'), ['a', 'c']);
+  const restored = editRules(rules, ['a', 'c']);
   expect([...restored]).toEqual([['b', '']]);
   expect(groupsFor(ids, { a, b, c }, editRules(restored, ['b']))[0]?.ids).toEqual(['a', 'b']);
 });

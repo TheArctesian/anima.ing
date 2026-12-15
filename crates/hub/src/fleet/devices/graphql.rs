@@ -31,8 +31,10 @@ pub use self::{
     standing::{
         BatteriesOf, ChecksOf, DaemonNeedOf, DaemonVersionOf, GpusOf, ReadingsOf, ResolvedIpOf,
         StaleOf, StatusOf, SuggestionsOf, UptimeOf, WebInterfacesOf, batteries_loader,
-        daemon_need_loader, daemon_version_loader, gpus_loader, readings_loader, stale_loader,
-        web_interface_suggestions_loader, web_interfaces_loader, work_loader,
+        credential_loader, daemon_need_loader, daemon_version_loader, device_loader,
+        devices_by_site_loader, gpus_loader, rdp_credential_loader, readings_loader, site_loader,
+        stale_loader, vnc_credential_loader, web_interface_suggestions_loader,
+        web_interfaces_loader, work_loader,
     },
 };
 pub(crate) use input::device_id;
@@ -46,7 +48,7 @@ use self::{
     ssh::DeviceSsh,
 };
 use super::{
-    DevicesById, DevicesBySite, Error, FieldError, SitesById, hub_device,
+    Error, FieldError, hub_device,
     model::{Device, NewSiteInput, Site},
     rules::{validate_change, validate_new_device, validate_new_site},
     store,
@@ -83,46 +85,6 @@ pub(crate) async fn stage_removal(
         .map_err(internal)
 }
 
-/// The loader behind `Device.site`: one query per batch of site ids. It has no cache, so one
-/// instance serves every request.
-#[must_use]
-pub fn site_loader(pool: PgPool) -> DataLoader<SitesById> {
-    DataLoader::new(SitesById(pool), tokio::spawn)
-}
-
-/// The loader behind `Site.devices`: one query per batch of site ids, no cache.
-#[must_use]
-pub fn devices_by_site_loader(pool: PgPool) -> DataLoader<DevicesBySite> {
-    DataLoader::new(DevicesBySite(pool), tokio::spawn)
-}
-
-/// The loader behind `SshSettings.credentialStored`: one query per batch of device ids, no
-/// cache, so a secret stored or cleared shows in the next request.
-#[must_use]
-pub fn credential_loader(pool: PgPool) -> DataLoader<CredentialStored> {
-    DataLoader::new(CredentialStored(pool), tokio::spawn)
-}
-
-/// The loader behind `RdpSettings.credentialStored`: one query per batch of device ids, no
-/// cache.
-#[must_use]
-pub fn rdp_credential_loader(pool: PgPool) -> DataLoader<RdpCredentialStored> {
-    DataLoader::new(RdpCredentialStored(pool), tokio::spawn)
-}
-
-/// The loader behind `VncSettings.credentialStored`: one query per batch of device ids, no
-/// cache.
-#[must_use]
-pub fn vnc_credential_loader(pool: PgPool) -> DataLoader<VncCredentialStored> {
-    DataLoader::new(VncCredentialStored(pool), tokio::spawn)
-}
-
-/// The loader behind `Site.wakeRelay`: one query per batch of device ids, no cache.
-#[must_use]
-pub fn device_loader(pool: PgPool) -> DataLoader<DevicesById> {
-    DataLoader::new(DevicesById(pool), tokio::spawn)
-}
-
 /// The loader behind `Device.status`: one `checks::statuses` call per batch, judged at the
 /// schema clock's time read once per batch (CHK-004). No cache.
 #[must_use]
@@ -155,6 +117,12 @@ pub struct Query;
 /// Merged into the root `Query` (`schema.rs`); the name only keeps it apart from the others.
 #[Object(name = "DevicesQuery")]
 impl Query {
+    #[graphql(guard = "Authenticated")]
+    async fn device_map(&self, ctx: &Context<'_>) -> Result<Vec<super::map::DeviceMapEntry>> {
+        crate::fleet::access::person_only(ctx)?;
+        super::map::read(ctx).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn sites(&self, ctx: &Context<'_>) -> Result<Vec<Site>> {
         store::list_sites(pool(ctx)?).await.map_err(to_graphql)
@@ -210,6 +178,17 @@ pub struct Mutation;
 /// Merged into the root `Mutation`.
 #[Object(name = "DevicesMutation")]
 impl Mutation {
+    #[graphql(guard = "Authenticated")]
+    async fn set_device_group(
+        &self,
+        ctx: &Context<'_>,
+        device_ids: Vec<ID>,
+        name: Option<String>,
+    ) -> Result<bool> {
+        crate::fleet::access::person_only(ctx)?;
+        super::map::edit(ctx, device_ids, name).await
+    }
+
     #[graphql(guard = "Authenticated")]
     async fn create_site(&self, ctx: &Context<'_>, name: String, subnet: Cidr) -> Result<Site> {
         let new = checked(validate_new_site(&NewSiteInput { name, subnet }), None)?;

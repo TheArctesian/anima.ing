@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
   <key>NSLocationUsageDescription</key>
-  <string>Show this enrolled Mac on the Devices map while it is open.</string>
+  <string>Share this enrolled Mac’s location with your hub once a minute while signed in.</string>
   <key>NSLocationWhenInUseUsageDescription</key>
-  <string>Show this enrolled Mac on the Devices map while it is open.</string>
+  <string>Share this enrolled Mac’s location with your hub once a minute while signed in.</string>
   <key>NSScreenCaptureUsageDescription</key>
   <string>Anima.ing captures the display during a Remote Desktop session you enable on this Mac.</string>
 </dict>

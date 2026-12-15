@@ -102,6 +102,7 @@ async fn mcp_003_an_api_key_with_allow_write_gets_change_tools_but_no_login_tool
     );
     for login_only in [
         "anima_device_update",
+        "anima_device_group",
         "anima_device_delete",
         "anima_retention_set",
         "anima_release_create",

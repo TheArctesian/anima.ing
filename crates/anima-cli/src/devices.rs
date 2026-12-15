@@ -6,6 +6,7 @@ pub mod delete;
 pub mod documents;
 pub mod get;
 pub mod list;
+pub mod map;
 pub mod metrics;
 pub mod os_update;
 pub mod saved;
@@ -28,6 +29,10 @@ pub enum DeviceCommand {
     OsUpdate(os_update::OsUpdateArgs),
     /// List devices, with filters and pages.
     List(list::ListArgs),
+    /// Show shared group overrides and fresh machine positions.
+    Map,
+    /// Set the shared map group of one or more devices.
+    Group(map::Group),
     /// Show one device by ID or exact name.
     Get(get::GetArgs),
     /// Add a device to a site.
@@ -79,6 +84,8 @@ impl DeviceCommand {
     async fn run_record(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
             Self::OsUpdate(args) => args.run(invocation).await,
+            Self::Map => map::read(invocation).await,
+            Self::Group(args) => args.run(invocation).await,
             Self::List(args) => args.run(invocation).await,
             Self::Get(args) => args.run(invocation).await,
             Self::Create(args) => args.run(invocation).await,

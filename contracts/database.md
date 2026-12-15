@@ -236,3 +236,10 @@ Retention (Phase 3): the periods in `retention.periods` replace the fixed values
 `checks.heartbeats`, `metrics.samples`, `events.event_log` and `notifications.deliveries`. The aggregates, `events.audit_log` (1 year, LOG-006) and `access.login_attempts`
 (90 days) stay fixed. `notifications.deliveries` partitions follow the K2 "Partitions" rule (`SECURITY DEFINER`
 functions owned by the owner role). Outbox rows are deleted 7 days after `sent_at` or `given_up_at`.
+
+### Device map (D18-ATLAS-REPORTS, migration 2224)
+
+devices.map_groups holds one override per device. Absence means automatic, an empty
+name means separate. devices.map_fixes holds one latest observation per enrolled daemon,
+deleted on revocation or after five minutes by the stale watch. A withdrawal replaces
+the observation with a timestamp alone to reject older observations. No position history.

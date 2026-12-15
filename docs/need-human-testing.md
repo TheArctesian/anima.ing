@@ -12319,7 +12319,14 @@ This check covers the installed WebView, the enrolled device label and trackpad 
    changes its view without a long flight. Turn Map off. The list and Grid remain usable.
 5. On an isolated hub, create a shared place and assign a site with two devices. Verify both
    positions from another client. Remove a local override and check that the site reappears.
-6. Enable Follow this computer. Check the system permission prompt, refusal, accuracy,
-   travel and stopping. Only the enrolled device moves. No measured fix goes to the hub.
+6. On a test Mac or Linux machine enable sharing in Set location. Refuse system access,
+   then grant it. Switch to another screen. On a second client verify the reporting
+   machine’s pin, timestamp and accuracy. Stop sharing and verify withdrawal. Disconnect
+   the sender and verify that the last fix expires after five minutes.
+   Repeat on iPhone and iPad while the app is in the foreground.
 7. Enable worldwide detail in the desktop app. Verify streets and building heights at a
    public location outside the bundled regions. Disconnect and check the offline fallback.
+8. With two enrolled machines together, name their group. On a second client check the
+   name, separate one device, then restore automatic grouping. Verify both clients agree.
+9. On a headless test host with a GPS receiver start the daemon with
+   `ANIMA_LOCATION_GPSD=1`. Check the remote pin. Stop gpsd and check expiry.

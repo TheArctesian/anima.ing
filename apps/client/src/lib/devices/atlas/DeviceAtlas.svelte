@@ -2,16 +2,18 @@
   import { onMount } from 'svelte';
   import { capabilities } from '$lib/platform/platform';
   import { useHub } from '$lib/hub/context';
-  import { SiteLocations, followComputer } from './location/sources.svelte';
+  import { SiteLocations } from './location/sources.svelte';
   import SiteAssignment from './location/SiteAssignment.svelte';
   import AtlasPin from './AtlasPin.svelte';
   import type { Globe } from './map/globe';
   import { MAX_ZOOM, MIN_ZOOM } from './map/zoom';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { CardDevice } from '../api';
+  import { reporter } from './location/reporter.svelte';
+  import { SharedMap } from './location/shared.svelte';
   import Grouping from './location/Grouping.svelte';
   import Locations from './location/Locations.svelte';
-  import { clustersFor, groupsFor, readRules, type Rules } from './location/groups';
+  import { clustersFor, groupsFor } from './location/groups';
   import { placement, readPlacements, writePlacements, type MapPin, type Placement } from './placements';
   import { districtAt } from './projection';
   import './atlas.css';
@@ -28,33 +30,15 @@
   const storageKey = $derived(`anima.device-placements.${hubOrigin}`);
   const sites = new SiteLocations(useHub());
   let overrides = $derived(readPlacements(storageKey));
-  let following = $state<string | null>(null);
-  let fix = $state<Placement | null>(null);
-  let accuracy = $state('');
+  const shared = new SharedMap(useHub());
+  onMount(() => shared.watch());
   const desktop = capabilities().thisMachine;
   let online = $state(false);
   let tileError = $state(false);
-  const places = $derived({ ...sites.inherited(devices), ...overrides,
-    ...(following && following === currentId && fix ? { [following]: fix } : {}) });
+  const reports = $derived(shared.reports((id) => byId.get(id)?.name ?? 'Reported position'));
+  const places = $derived({ ...sites.inherited(devices), ...reports, ...overrides });
   const selectedSite = $derived(devices.find((device) => device.id === deviceId)?.site);
-  $effect(() => {
-    if (!following) return;
-    if (following !== currentId) {
-      toggleFollow();
-      return;
-    }
-    return followComputer((point, status) => {
-      fix = point;
-      accuracy = status;
-      if (!point) following = null;
-    });
-  });
   $effect(() => { globe?.worldwide(online); });
-  function toggleFollow(): void {
-    fix = null;
-    following = following ? null : currentId;
-    accuracy = following ? 'Waiting for system location…' : '';
-  }
   function toggleTiles(): void {
     tileError = false;
     online = !online;
@@ -65,8 +49,6 @@
   let zoom = $state(1);
   let unavailable = $state(false);
   let surface: HTMLDivElement;
-  const groupKey = $derived(storageKey + '.groups');
-  let rules = $derived(readRules(groupKey));
   let grouping = $state(false);
   let editing = $state(false);
   let picking = $state(false);
@@ -77,7 +59,7 @@
   let message = $state('');
   const mapped = $derived(devices.filter((device) => Object.hasOwn(places, device.id)));
   const byId = $derived(new Map(devices.map((device) => [device.id, device])));
-  const groups = $derived(groupsFor(mapped.map((device) => device.id), places, rules));
+  const groups = $derived(groupsFor(mapped.map((device) => device.id), places, shared.rules));
   const level = $derived(Math.floor(zoom));
   const pins = $derived(clustersFor(groups, level));
   const here = $derived(mapped.find((device) => device.id === currentId));
@@ -140,8 +122,7 @@
     surface.focus({ preventScroll: true });
   }
 
-  function applyRules(next: Rules): void {
-    rules = next;
+  function applyRules(): void {
     grouping = false;
     selection = null;
     onScope(null);
@@ -219,7 +200,7 @@
     <p class="atlas-unavailable" role="status">The 3D map could not load. Devices are still available.</p>
   {/if}
   <div class="atlas-foot">
-    {#if following}<span role="status">{accuracy}</span>{/if}
+    {#if shared.unavailable}<span role="status">Hub map unavailable</span>{/if}
     {#if tileError}<span role="status">Online tiles unavailable. Using bundled detail.</span>{/if}
     {#if selection && !online && desktop && !districtAt(selection)}
       <FormButton size="sm" tone="ghost" onclick={() => { grouping = false; editing = true; }}>Enable worldwide detail…</FormButton>
@@ -239,7 +220,7 @@
     <a href="https://www.openstreetmap.org/copyright" tabindex="0">© OpenStreetMap</a>
   </div>
   {#if grouping}
-    <Grouping storageKey={groupKey} {rules} {groups} {devices} apply={applyRules} close={() => { grouping = false; }} />
+    <Grouping {shared} {groups} {devices} apply={applyRules} close={() => { grouping = false; }} />
   {:else if editing}
     <form class="atlas-location" onsubmit={save}>
       {#if desktop}
@@ -250,10 +231,15 @@
       {:else}
         <p>Worldwide street detail is available in the desktop app. This browser uses bundled maps.</p>
       {/if}
-      {#if currentId}
+      {#if desktop && (currentId || reporter.device)}
         <div class="atlas-form-actions">
-          <label><input type="checkbox" checked={following === currentId} onchange={toggleFollow} /> Follow this computer while the map is open</label>
-          <span role="status">{accuracy || 'Uses system location on this computer only.'}</span>
+          <label><input type="checkbox" checked={reporter.device !== null}
+            onchange={() => {
+              if (reporter.device) reporter.disable(hubOrigin);
+              else if (currentId) reporter.enable(hubOrigin, currentId);
+            }} /> Share this computer’s location with the hub</label>
+          <span>Once a minute while signed in, including other screens. Reports expire after five minutes.</span>
+          <span role="status">{reporter.status}</span>
         </div>
       {/if}
       <label><span>Device</span>
@@ -262,6 +248,11 @@
           {#each devices as device (device.id)}<option value={device.id}>{device.name}</option>{/each}
         </select>
       </label>
+      {#if reports[deviceId]}
+        {@const entry = shared.entries.find((row) => row.deviceId === deviceId)}
+        <p>Reported by this device · ±{Math.ceil(entry?.accuracy ?? 0)} m · {entry?.observedAt}
+          {Object.hasOwn(overrides, deviceId) ? ' · Local position overrides this report' : ''}</p>
+      {/if}
       {#if selectedSite}
         {#key selectedSite.id}<SiteAssignment {sites} site={selectedSite} />{/key}
       {/if}

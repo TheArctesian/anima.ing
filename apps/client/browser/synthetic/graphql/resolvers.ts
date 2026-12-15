@@ -76,6 +76,16 @@ export function rootValue(state: HubState): Record<string, unknown> {
   return {
     me: () => operatorView(state),
     places: () => [],
+    deviceMap: () => [...new Set([...state.mapGroups.keys(), ...state.mapReports.keys()])].map((deviceId) => ({
+      deviceId, groupName: state.mapGroups.get(deviceId), ...state.mapReports.get(deviceId),
+    })),
+    setDeviceGroup: ({ deviceIds, name }: { deviceIds: string[]; name?: string | null }) => {
+      for (const id of deviceIds) {
+        if (name == null) state.mapGroups.delete(id);
+        else state.mapGroups.set(id, name);
+      }
+      return true;
+    },
     sites: () => state.fixtures.sites,
     extensions: () => extensionRows(state.fixtures.extensionsOn),
     projects: projectConnection,

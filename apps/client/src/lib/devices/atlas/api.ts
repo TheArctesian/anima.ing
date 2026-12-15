@@ -40,3 +40,15 @@ export const CreateAtlasPlace = graphql(`
     createPlace(input: $input) { id parentId title latitude longitude siteIds }
   }
 `);
+
+export const ReadDeviceMap = graphql(`
+  query ReadDeviceMap {
+    deviceMap { deviceId groupName observedAt latitude longitude accuracy }
+  }
+`);
+
+export const EditDeviceGroup = graphql(`
+  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {
+    setDeviceGroup(deviceIds: $deviceIds, name: $name)
+  }
+`);

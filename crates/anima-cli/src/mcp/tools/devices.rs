@@ -9,6 +9,7 @@ mod compute_policy;
 mod container_summary;
 mod containers;
 mod daemon;
+mod group;
 mod metrics;
 pub mod model;
 mod os_update;
@@ -28,6 +29,7 @@ use crate::mcp::outcome::ToolError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeviceTool {
+    Group,
     OsUpdate,
     FleetOverview,
     Search,
@@ -82,7 +84,8 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 51] = [
+    pub const ALL: [Self; 52] = [
+        Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -139,6 +142,7 @@ impl DeviceTool {
     #[must_use]
     pub fn definition(self) -> Definition {
         match self {
+            Self::Group => group::definition(),
             Self::OsUpdate => os_update::definition(),
             Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
@@ -191,6 +195,7 @@ impl DeviceTool {
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
             Self::ContainerInspect => container_summary::read(hub, arguments).await,
+            Self::Group => group::call(hub, arguments).await,
             Self::OsUpdate => os_update::call(hub, arguments).await,
             Self::FleetOverview => read::overview(hub).await,
             Self::Search => read::search(hub, arguments).await,

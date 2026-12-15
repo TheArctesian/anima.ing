@@ -1,7 +1,7 @@
 import type { Hub } from '$lib/hub/hub';
 import type { CardDevice } from '../../api';
 import { AssignSite, AtlasPlaces, CreateAtlasPlace, sitePositions, type Places } from '../api';
-import { placement, type Placement, type Placements } from '../placements';
+import type { Placement, Placements } from '../placements';
 
 export class SiteLocations {
   records = $state.raw<Places>([]);
@@ -71,33 +71,4 @@ export class SiteLocations {
     }
     return result;
   }
-}
-
-export function followComputer(report: (point: Placement | null, message: string) => void): () => void {
-  const geo = navigator.geolocation;
-  let active = true;
-  let watch: number | undefined;
-  let expiry: ReturnType<typeof setTimeout> | undefined;
-  const clear = (): void => {
-    active = false;
-    clearTimeout(expiry);
-    if (watch !== undefined) geo.clearWatch(watch);
-  };
-  const fail = (): void => {
-    if (active) report(null, 'Location unavailable. Check system permissions or set a position manually.');
-    clear();
-  };
-  try {
-    watch = geo.watchPosition(({ coords }) => {
-      if (!active) return;
-      const point = placement('This computer', coords.latitude, coords.longitude);
-      if (!point) return fail();
-      report(point, 'System location within ' + Math.ceil(coords.accuracy) + ' m');
-      clearTimeout(expiry);
-      expiry = setTimeout(fail, 300_000);
-    }, fail, { enableHighAccuracy: true, maximumAge: 30_000, timeout: 25_000 });
-  } catch {
-    fail();
-  }
-  return clear;
 }

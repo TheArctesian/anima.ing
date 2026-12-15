@@ -200,6 +200,8 @@ type Documents = {
     "\n  query AtlasPlaces {\n    places { id parentId title latitude longitude siteIds }\n  }\n": typeof types.AtlasPlacesDocument,
     "\n  mutation AssignSite($site: ID!, $place: ID) {\n    setSitePlace(site: $site, place: $place) { id }\n  }\n": typeof types.AssignSiteDocument,
     "\n  mutation CreateAtlasPlace($input: PlaceInput!) {\n    createPlace(input: $input) { id parentId title latitude longitude siteIds }\n  }\n": typeof types.CreateAtlasPlaceDocument,
+    "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName observedAt latitude longitude accuracy }\n  }\n": typeof types.ReadDeviceMapDocument,
+    "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": typeof types.EditDeviceGroupDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": typeof types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": typeof types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": typeof types.SetDevicePolicyDocument,
@@ -601,6 +603,8 @@ const documents: Documents = {
     "\n  query AtlasPlaces {\n    places { id parentId title latitude longitude siteIds }\n  }\n": types.AtlasPlacesDocument,
     "\n  mutation AssignSite($site: ID!, $place: ID) {\n    setSitePlace(site: $site, place: $place) { id }\n  }\n": types.AssignSiteDocument,
     "\n  mutation CreateAtlasPlace($input: PlaceInput!) {\n    createPlace(input: $input) { id parentId title latitude longitude siteIds }\n  }\n": types.CreateAtlasPlaceDocument,
+    "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName observedAt latitude longitude accuracy }\n  }\n": types.ReadDeviceMapDocument,
+    "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n": types.EditDeviceGroupDocument,
     "\n  query DeviceBeats($deviceId: ID!) {\n    device(id: $deviceId) {\n      id\n      checks {\n        id\n        heartbeats(first: 50) {\n          edges {\n            node {\n              at\n              status\n              responseTimeMs\n            }\n          }\n        }\n      }\n    }\n  }\n": types.DeviceBeatsDocument,
     "\n  query DevicePolicy($id: ID!) {\n    device(id: $id) {\n      sessionLimit\n    }\n  }\n": types.DevicePolicyDocument,
     "\n  mutation SetDevicePolicy($id: ID!, $input: UpdateDeviceInput!) {\n    updateDevice(id: $id, input: $input) {\n      sessionLimit\n    }\n  }\n": types.SetDevicePolicyDocument,
@@ -1574,6 +1578,14 @@ export function graphql(source: "\n  mutation AssignSite($site: ID!, $place: ID)
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateAtlasPlace($input: PlaceInput!) {\n    createPlace(input: $input) { id parentId title latitude longitude siteIds }\n  }\n"): (typeof documents)["\n  mutation CreateAtlasPlace($input: PlaceInput!) {\n    createPlace(input: $input) { id parentId title latitude longitude siteIds }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName observedAt latitude longitude accuracy }\n  }\n"): (typeof documents)["\n  query ReadDeviceMap {\n    deviceMap { deviceId groupName observedAt latitude longitude accuracy }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n"): (typeof documents)["\n  mutation EditDeviceGroup($deviceIds: [ID!]!, $name: String) {\n    setDeviceGroup(deviceIds: $deviceIds, name: $name)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

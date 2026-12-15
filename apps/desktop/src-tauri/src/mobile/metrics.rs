@@ -92,21 +92,34 @@ pub async fn mobile_metrics_enrol(
 }
 
 #[tauri::command]
-pub async fn mobile_metrics_push(webview: Webview, origin: String) -> Result<(), &'static str> {
-    send(&webview, &origin)
+pub async fn mobile_metrics_push(
+    webview: Webview,
+    origin: String,
+    location: Option<(Uuid, daemon_core::wire::LocationReport)>,
+) -> Result<(), &'static str> {
+    send(&webview, &origin, location)
         .await
         .ok_or("could not report device readings")
 }
 
-async fn send(webview: &Webview, origin: &str) -> Option<()> {
+async fn send(
+    webview: &Webview,
+    origin: &str,
+    location: Option<(Uuid, daemon_core::wire::LocationReport)>,
+) -> Option<()> {
     let account = tokens::reporting_link(webview, origin).await?;
     let enrolled = credential(webview, &account).await?;
     let now = chrono::Utc::now();
     let path = webview.path().app_local_data_dir().ok()?;
-    let sample = readings::batch(enrolled.device, now, &path)?;
+    let mut sample = readings::batch(enrolled.device, now, &path)?;
+    if let Some((device, report)) = location {
+        if enrolled.device != device || !report.valid(now) {
+            return None;
+        }
+        sample.location = Some(report);
+    }
     #[cfg(target_os = "android")]
-    let sample = {
-        let mut sample = sample;
+    {
         let runner = webview.state::<tauri_plugin_runner::Runner<tauri::Wry>>();
         if let Ok(Ok(report)) = tokio::time::timeout(Duration::from_secs(3), runner.read()).await {
             sample.report_android(std::env::consts::ARCH, report);
@@ -118,8 +131,7 @@ async fn send(webview: &Webview, origin: &str) -> Option<()> {
         {
             sample.inventory = None;
         }
-        sample
-    };
+    }
     let response = post(&account, origin, "push")?
         .bearer_auth(enrolled.token.expose())
         .json(&sample)
@@ -158,7 +170,7 @@ pub(super) async fn workload_start(
     if matches!(action, "apps" | "stop-linux") {
         return Some(serde_json::json!({"action":action,"device":enrolled.device}));
     }
-    send(webview, origin).await?;
+    send(webview, origin, None).await?;
     if tokens::reporting_link(webview, origin).await? != account
         || credential(webview, &account).await?.device != enrolled.device
     {

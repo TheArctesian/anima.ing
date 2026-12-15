@@ -1,0 +1,7 @@
+query DeviceMap {
+  deviceMap { deviceId groupName observedAt latitude longitude accuracy }
+}
+
+mutation SetDeviceGroup($deviceIds: [ID!]!, $name: String) {
+  setDeviceGroup(deviceIds: $deviceIds, name: $name)
+}

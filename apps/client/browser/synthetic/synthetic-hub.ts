@@ -14,6 +14,7 @@ import { serveGuacamole, serveTerminal } from './tunnels';
 /** A hub that lives inside one browser context. Every request of the context ends here, so no network is used. */
 export interface SyntheticHub {
   readonly recording: Recorder;
+  position(id: string, latitude: number, longitude: number): void;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
   /** `operation` is the document's operation name; returns how many subscriptions got the event. */
@@ -87,6 +88,9 @@ export async function installSyntheticHub(context: BrowserContext, options: Opti
   await context.routeWebSocket(/.*/, (socket) => untilClosed(() => serveSocket(socket, servers, refuse), context));
   return {
     recording,
+    position(id, latitude, longitude) {
+      state.mapReports.set(id, { latitude, longitude, accuracy: 10, observedAt: now().toISOString() });
+    },
     async signIn() {
       const expires = Math.floor(now().getTime() / 1000) + COOKIE_MAX_AGE_SECONDS;
       const value = state.browserSessions.issue();

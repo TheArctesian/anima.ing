@@ -35,6 +35,7 @@ serde_json.workspace = true
 
 # The phone keeps its web view above the on-screen keyboard (mobile plan M4-1).
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+daemon-core = { path = "../../../crates/daemon-core" }
 tauri-plugin-keyboard = { path = "../keyboard" }
 tauri-plugin-runner = { path = "../runner" }
 tauri-plugin-workspace-preview = { path = "../workspace-preview" }
@@ -59,7 +60,6 @@ sha2.workspace = true
 base64.workspace = true
 
 chrono.workspace = true
-daemon-core = { path = "../../../crates/daemon-core" }
 uuid.workspace = true
 
 [target.'cfg(target_os = "android")'.dependencies]
@@ -115,6 +115,7 @@ notify = { version = "9", default-features = false, features = ["macos_kqueue"] 
 # user ID the daemon's install folder must belong to (MET-019). `fs`: whether this user may write a
 # folder for the command line tool (INS-009).
 [target.'cfg(all(unix, not(any(target_os = "android", target_os = "ios"))))'.dependencies]
+daemon-core = { path = "../../../crates/daemon-core" }
 nix = { version = "0.31", default-features = false, features = ["signal", "process", "user", "fs"] }
 
 # pidfd_open and pidfd_send_signal for the reaper (D-20): nix 0.31 has neither. `fs`: the POSIX

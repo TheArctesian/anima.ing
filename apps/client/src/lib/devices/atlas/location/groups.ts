@@ -7,30 +7,6 @@ export interface Cluster extends MapPin {
   readonly groups: readonly MapPin[];
 }
 
-export function readRules(key: string): Rules {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    const rules = new Map<string, string>();
-    if (Array.isArray(stored)) for (const item of stored as unknown[]) {
-      if (!Array.isArray(item)) continue;
-      const [id, name] = item as unknown[];
-      if (typeof id === 'string' && typeof name === 'string' && name.length <= 48) rules.set(id, name.trim());
-    }
-    return rules;
-  } catch {
-    return new Map();
-  }
-}
-
-export function writeRules(key: string, rules: Rules): boolean {
-  try {
-    localStorage.setItem(key, JSON.stringify([...rules]));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const radians = Math.PI / 180;
 function metres(a: Placement, b: Placement): number {
   const dLat = Math.sin((a.latitude - b.latitude) * radians / 2);

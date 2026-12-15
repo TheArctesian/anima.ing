@@ -190,8 +190,8 @@ extends the Devices list and its [approved mockup](../mockup/devices-v2/index.ht
 |---|---|---|
 | D18-ATLAS | Put one 3D map behind the desktop Devices page. Enable it on first use. Keep the title, controls, list or grid and Logs stationary while the camera moves. Use one camera for globe, neighborhood and street views. Keep wheel, pinch, drag, zoom buttons and the World reset available. Keep reduced motion and the existing phone layout. | Built in `51c730fb3`. Installed desktop acceptance remains open (HT-NEW-devicesatlas). |
 | D18-ATLAS-LOCATIONS | Automatically place devices from their hub Site and Place (PLC-002, PLC-006). Allow a shared Site assignment, local overrides and explicit foreground location updates on the enrolled computer. Offer worldwide OpenFreeMap vector detail with informed opt-in. Keep bundled detail available offline. | Built in `721b09726`. Installed verification remains open. |
-| D18-ATLAS-GROUPS | Group nearby devices automatically from their current positions. Keep groups stable across inventory sorting. Allow local group names, separating devices and restoring automatic grouping. Keep zoom aggregation independent of membership and avoid overlapping pins at one point. | Built in `61cda8b1b`. |
-| D18-ATLAS-REPORTS | Operator request, 2026-12-14. Report the enrolled machine's own position automatically after permission, through authenticated daemon pushes. Store one current fix per device with accuracy and expiry. Share group overrides on the hub, batch edits atomically and refresh other clients. Extend K1, K2 and K8 for these functions only. | In progress under D18-ATLAS |
+| D18-ATLAS-GROUPS | Group nearby devices automatically from their current positions. Keep groups stable across inventory sorting. Allow group names, separating devices and restoring automatic grouping. Keep zoom aggregation independent of membership and avoid overlapping pins at one point. | Built in `61cda8b1b`. |
+| D18-ATLAS-REPORTS | Operator request, 2026-12-14. Report the enrolled machine's own position automatically after permission, through authenticated daemon pushes. Store one current fix per device with accuracy and expiry. Share group overrides on the hub, batch edits atomically and refresh other clients. Extend K1, K2 and K8 for these functions only. | Built under R-NEW-atlasreports. Installed verification remains open. |
 
 Build D18-ATLAS in this order.
 
@@ -206,8 +206,7 @@ Build D18-ATLAS in this order.
    the camera. Filtering the inventory to that site is a separate action.
 3. Bundle Natural Earth world geometry and attributable OpenStreetMap regional and street
    geometry for the Bay Area and Hong Kong. Reveal the detail in stages, including street
-   names and raised buildings. The client loads the map from its own origin. Device positions
-   must stay on the client. The same inventory must work when 3D rendering is unavailable.
+   names and raised buildings. The client loads the map from its own origin. Manual pins stay on the client. The same inventory must work when 3D rendering is unavailable.
 4. Update the Devices mockup. Check the default, list and grid, position storage, status
    counts, camera drill-down and return, and stationary inventory in automated checks. Record
    native trackpad, WebView and reduced-motion checks in the human test register.
@@ -217,7 +216,7 @@ Build D18-ATLAS in this order.
 Use a stable device ID order and a 50 m radius around each group anchor. Recompute from
 current positions when devices move. At smaller scales combine pins for display only.
 Locations lists the individual groups even at identical coordinates. Edit groups saves
-exceptions on this client per hub. A common name groups machines within 1 km of the
+exceptions on the hub in a single transaction. Clients refresh on focus and every 15 seconds while visible. A common name groups machines within 1 km of the
 anchor so a travelling machine still appears in its actual region. Keep separate opts
 out. Use automatic removes the exception. These controls never change a network site.
 
@@ -225,16 +224,32 @@ out. Use automatic removes the exception. These controls never change a network 
 
 D18-ATLAS-LOCATIONS extends the original offline build. Read the existing Places and
 site memberships on open and window focus. Use the coordinates of the top-level place.
-An explicit local override wins over the site. A permission-based system fix takes priority
-only for the enrolled computer while following. Drop the fix after five minutes without
-an update. Do not store it or send it to the hub. Creating a shared place (100 m radius)
+D18-ATLAS-REPORTS adds the enrolled machine’s own report. A manual position on this
+client takes precedence, followed by the fresh report and then the shared site.
+The hub stores one observation per device and drops it after five minutes. A withdrawal
+clears the coordinates, retaining the time until expiry to reject older submissions.
+The daemon token binds the observation to its enrolled device. An unchanged batch
+without a location leaves the previous observation to expire.
+
+On a Mac or Linux desktop, enable sharing in Devices under Set location and allow the
+system prompt. While signed in, the desktop samples every minute across screens and
+hands the report to its local daemon. The iPhone and iPad apps send a foreground
+report through the mobile metrics credential after permission. A headless Unix daemon
+can use a local GPS receiver with `ANIMA_LOCATION_GPSD=1`. It asks gpsd on loopback
+port 2947 for a timed fix with horizontal accuracy. Without a source or a site a
+device stays unmapped. No third-party address lookup runs.
+
+Use `anima device map` with a personal login to read the shared state. Use
+`anima device group ID... --name NAME` to group, `--separate` to split or omit both
+to reset. The MCP tool `anima_device_group` edits groups without reading positions.
+Creating a shared place (100 m radius)
 and assigning a site are separate explicit hub writes. Neither changes the device network.
 
 Desktop users can enable worldwide detail for this hub. OpenFreeMap sees their IP and the
 tiles requested for the viewport. Geometry depends on local OpenStreetMap coverage.
 The K7 browser policy still restricts connections to the hub. Browser and offline users
 have the bundled world and two detailed areas. Wider browser coverage needs a same-origin
-tile service or a K7 decision. Remote reporting remains open under D18-ATLAS-REPORTS.
+tile service or a K7 decision.
 
 ## 4. Risks
 

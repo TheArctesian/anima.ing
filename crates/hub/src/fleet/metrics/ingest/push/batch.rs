@@ -58,6 +58,7 @@ pub(super) struct Push<'a> {
     pub(super) distribution: Option<&'a Distribution>,
     /// `None`: the hardware values are unchanged; `Some`: they replace the stored ones (CAP-032).
     pub(super) hardware: Option<&'a Hardware>,
+    pub(super) location: Option<&'a daemon_core::wire::LocationReport>,
     pub(super) containers: Option<&'a ContainerUsageBatch>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
     pub(super) daemon_version: Option<&'a str>,
@@ -110,6 +111,9 @@ pub(super) async fn write(
     let Some(taken) = store::take_batch(&mut tx, push.device, push.token, now).await? else {
         return Ok(Written::Refused(RefusalCode::TokenRefused));
     };
+    if let Some(report) = push.location {
+        devices::map::record(&mut tx, push.device, report).await?;
+    }
     store::record_version(&mut tx, push.device, push.daemon_version, now).await?;
     let since = now - NEW_SERIES_SPAN;
     let created = metrics_store::created_series(&mut tx, push.device, since, &rows.series).await?;

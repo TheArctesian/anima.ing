@@ -2,32 +2,35 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { CardDevice } from '../../api';
   import type { MapPin } from '../placements';
-  import { editRules, writeRules, type Rules } from './groups';
+  import type { SharedMap } from './shared.svelte';
 
   interface Props {
-    storageKey: string;
-    rules: Rules;
+    shared: SharedMap;
     groups: readonly MapPin[];
     devices: readonly CardDevice[];
     close: () => void;
-    apply: (next: Rules) => void;
+    apply: () => void;
   }
 
-  let { storageKey, rules, groups, devices, close, apply }: Props = $props();
+  let { shared, groups, devices, close, apply }: Props = $props();
   let selected = $state<string[]>([]);
   let name = $state('');
+  const rules = $derived(shared.rules);
+  let saving = $state(false);
   let error = $state(false);
   const labels = $derived(new Map(groups.flatMap((group) => group.ids.map((id) => [id, group.name] as const))));
 
-  function save(value?: string): void {
-    const next = editRules(rules, selected, value);
-    error = !writeRules(storageKey, next);
-    if (!error) apply(next);
+  async function save(value?: string): Promise<void> {
+    if (saving) return;
+    saving = true;
+    error = !await shared.save(selected, value);
+    saving = false;
+    if (!error) apply();
   }
 </script>
 
 <section class="atlas-location" aria-label="Device grouping">
-  <p>Devices within 50 m group automatically. A named group can span up to 1 km. Changes apply on this computer.</p>
+  <p>Devices within 50 m group automatically. A named group can span up to 1 km. Changes apply on every client of this hub.</p>
   <div class="atlas-members">
     {#each devices as device (device.id)}
       {@const rule = rules.get(device.id)}
@@ -45,10 +48,10 @@
         <option value={option}></option>
       {/each}
     </datalist>
-    <FormButton size="sm" aria-disabled={!selected.length || !name.trim()} onclick={() => { save(name.trim()); }}>Group together</FormButton>
-    <FormButton size="sm" aria-disabled={!selected.length} onclick={() => { save(''); }}>Keep separate</FormButton>
-    <FormButton size="sm" aria-disabled={!selected.length} onclick={() => { save(); }}>Use automatic</FormButton>
-    <FormButton size="sm" tone="ghost" onclick={close}>Cancel</FormButton>
+    <FormButton size="sm" aria-disabled={saving || !selected.length || !name.trim()} onclick={() => { void save(name.trim()); }}>Group together</FormButton>
+    <FormButton size="sm" aria-disabled={saving || !selected.length} onclick={() => { void save(''); }}>Keep separate</FormButton>
+    <FormButton size="sm" aria-disabled={saving || !selected.length} onclick={() => { void save(); }}>Use automatic</FormButton>
+    <FormButton size="sm" tone="ghost" aria-disabled={saving} onclick={close}>Cancel</FormButton>
   </div>
-  {#if error}<p role="alert">Could not save grouping on this computer.</p>{/if}
+  {#if error}<p role="alert">The hub could not save these changes.</p>{/if}
 </section>
