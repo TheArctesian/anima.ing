@@ -97,8 +97,9 @@ export function createHub(options: HubOptions): Hub {
   return {
     address,
     request: (document, variables) => {
-      const send = () => sendRequest(http, document, variables);
-      return recent === undefined ? send() : recent.answer(document, variables, send);
+      return recent === undefined
+        ? sendRequest(http, document, variables)
+        : recent.answer(document, variables, (answerLength) => sendRequest(http, document, variables, answerLength));
     },
     subscribe: (document, variables, sink, options) => socket.subscribe(document, variables, sink, options),
     status: connection.status,
