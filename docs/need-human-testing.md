@@ -12422,3 +12422,23 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
     switch the option off and verify the tile cache clears.
+
+## HT-NEW-peerlines — The guard of the runner on a Mac after the process lines (THR-049, R-315, FAS-008)
+
+State: Open. Built on `perf/machine-peer-lines`. On Linux the guard of the runner now reads the
+line of a client and of the runner from `/proc` (`crates/daemon/src/threads/tree/lines.rs`), and
+no `ps` starts for each client. On a Mac the guard still reads the whole table of `ps`, but the
+signature of `commands` in `crates/daemon/src/threads/runner/peer.rs` changed under
+`cfg(not(target_os = "linux"))`. Linux cannot compile or run that branch, and the gates of this
+branch ran on Linux only (R-438).
+
+1. On a Mac, in a worktree of the branch, run
+   `cargo clippy -p anima-daemon --all-targets -- -D warnings`. Expected: no warning.
+2. Run `cargo nextest run -p anima-daemon --lib -E 'test(thr_049)'`. Expected: each test passes;
+   the test of the table (`thr_049_the_lines_of_the_client_and_the_runner_answer_as_the_whole_table`)
+   runs; the Linux-only tests are not listed.
+3. With the installed desktop build of the branch, open Agents and answer one request of an agent.
+   Expected: the answer is accepted from the application, as before. In a thread, ask the agent to
+   run `anima agents approve` on its own request. Expected: the runner refuses it.
+
+Result: Open.

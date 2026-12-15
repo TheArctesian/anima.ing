@@ -91,11 +91,10 @@ fn fd_pid(fd: &OwnedFd) -> Option<u32> {
 }
 
 fn parent_pid(pid: u32) -> Option<u32> {
-    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
-    let (name, rest) = stat.rsplit_once(") ")?;
-    let read_pid = name.split_once(" (")?.0.parse::<u32>().ok()?;
-    (read_pid == pid).then_some(())?;
-    rest.split_whitespace().nth(1)?.parse().ok()
+    let stat = crate::threads::tree::stat(pid)?;
+    let field = |number| crate::threads::tree::stat_field(&stat, number);
+    (field(1)?.parse::<u32>().ok()? == pid).then_some(())?;
+    field(4)?.parse().ok()
 }
 
 fn proc_matches_namespace() -> bool {

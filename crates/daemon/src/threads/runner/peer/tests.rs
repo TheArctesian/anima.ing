@@ -78,7 +78,9 @@ async fn thr_049_a_client_that_cannot_be_read_is_taken_for_an_agent() {
         // GitHub refused one on 2026-11-23) takes the test for an agent: the rule fails
         // closed. Where each read works, the test is the person.
         let marked = crate::threads::marker::mark_of(pid).await;
-        let listed = commands().await.is_some_and(|rows| rows.contains_key(&pid));
+        let listed = commands(&[pid])
+            .await
+            .is_some_and(|rows| rows.contains_key(&pid));
         let grouped = !GROUPS_KNOWN || origin(pid).await.is_some();
         let readable = marked == Some(false) && listed && grouped;
         let me = i32::try_from(pid).ok();
@@ -129,7 +131,7 @@ async fn thr_049_a_process_that_left_the_holder_and_its_mark_is_still_of_an_agen
     // Its parent is now the first process of the system (or the nearest that adopts).
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     let seen = u32::try_from(left_pid).expect("a process ID");
-    let table = commands().await.expect("the table");
+    let table = commands(&[seen]).await.expect("the table");
     let group = origin(seen).await;
     let agent = of_an_agent(Some(left_pid), &holder_dir).await;
     let _ = holder.kill();
@@ -206,4 +208,70 @@ async fn thr_049_a_runner_in_a_namespace_of_its_own() {
 #[ignore = "the process that the test above starts; it only waits"]
 fn thr_049_a_process_that_stays() {
     std::thread::sleep(std::time::Duration::from_secs(30));
+}
+
+/// The rows that `lines` reads for a client and the runner give each check of `of_an_agent`
+/// the answer that the whole table gives, for each case of the tests above, an unknown client
+/// and a loop of parents.
+#[test]
+fn thr_049_the_lines_of_the_client_and_the_runner_answer_as_the_whole_table() {
+    let whole = table(
+        "  1 0 /sbin/init\n 9 1 test\n 10 9 runner\n 11 9 anima agents approve\n 12 1 detached\n \
+         13 12 child\n 14 10 claude --version\n 15 14 anima agents approve\n \
+         50 1 /Applications/Terminal\n 51 50 -zsh\n 52 51 anima agents approve x y\n \
+         60 1 /u/anima-daemon run\n 61 60 /u/anima-daemon holder /s/threads\n 62 61 claude -p\n \
+         63 62 /bin/bash -c anima agents approve a b\n 64 63 anima agents approve a b\n \
+         2 1 supervisor\n 3 2 daemon\n 4 2 holder\n 5 4 provider\n 6 5 helper\n 7 1 detached\n \
+         8 1 terminal\n 70 71 loop\n 71 70 loop\n",
+    );
+    let mark = holder_mark(Path::new("/s/threads"));
+    let read = |pid| whole.get(&pid).cloned();
+    for me in [10, 60, 3] {
+        for pid in whole.keys().copied().chain([99]).filter(|pid| *pid > 1) {
+            let rows = crate::threads::tree::lines(&[pid, me], read);
+            let case = format!("client {pid}, runner {me}");
+            assert_eq!(rows.contains_key(&pid), whole.contains_key(&pid), "{case}");
+            assert_eq!(
+                below_the_holder(&rows, pid, &mark),
+                below_the_holder(&whole, pid, &mark),
+                "{case}"
+            );
+            let line = BTreeSet::from([9, me]);
+            assert_eq!(
+                comes_from(&rows, pid, me, &line),
+                comes_from(&whole, pid, me, &line),
+                "{case}"
+            );
+            for same_group in [false, true] {
+                assert_eq!(
+                    supervised_agent(&rows, pid, me, same_group),
+                    supervised_agent(&whole, pid, me, same_group),
+                    "{case}, same group {same_group}"
+                );
+            }
+        }
+    }
+}
+
+/// The row of a live process reads from `/proc` as `ps` shows it; a process that does not exist
+/// has no row.
+#[cfg(target_os = "linux")]
+#[tokio::test]
+async fn thr_049_a_row_from_proc_is_the_row_of_ps() {
+    let me = std::process::id();
+    let output = crate::threads::tree::ps_output(&[
+        "-ww",
+        "-o",
+        "pid=,ppid=,command=",
+        "-p",
+        &me.to_string(),
+    ])
+    .await
+    .expect("ps");
+    let shown = table(&String::from_utf8_lossy(&output));
+    assert_eq!(
+        crate::threads::tree::parent_and_command(me),
+        shown.get(&me).cloned()
+    );
+    assert_eq!(crate::threads::tree::parent_and_command(u32::MAX), None);
 }

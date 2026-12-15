@@ -11,7 +11,11 @@ use std::time::Duration;
 use rustix::process::{Pid, Signal, kill_process, test_kill_process};
 
 pub(super) mod identity;
+mod lines;
 mod settle;
+#[cfg(target_os = "linux")]
+pub use lines::parent_and_command;
+pub use lines::{Commands, lines, stat, stat_field};
 pub use settle::{Killed, left_running, zombies_in};
 
 /// One row of the process table.
@@ -192,15 +196,7 @@ pub fn alive(pid: u32) -> bool {
 /// Whether the system says that `pid` ended and waits to be reaped. Only Linux tells it without
 /// a program (`/proc`); elsewhere this says no.
 fn zombie(pid: u32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| zombie_stat(&stat))
-}
-
-/// The state of `/proc/<pid>/stat` is the field after the name in parentheses (the name may hold
-/// spaces and parentheses, so the last `)` ends it).
-fn zombie_stat(stat: &str) -> bool {
-    stat.rfind(')')
-        .and_then(|end| stat[end + 1..].split_whitespace().next())
-        == Some("Z")
+    stat(pid).is_some_and(|stat| stat_field(&stat, 3) == Some("Z"))
 }
 
 /// What an end of processes found.
@@ -323,14 +319,6 @@ mod tests {
     fn thr_049_a_zombie_that_ps_lists_is_an_end() {
         let shown = "  401 Z\n  402 S+\n  403 Zs\nnot a row\n";
         assert_eq!(zombies_in(shown), BTreeSet::from([401, 403]));
-    }
-
-    #[test]
-    fn thr_049_a_zombie_does_not_run() {
-        assert!(zombie_stat("4242 (sh) Z 1 4242 4242 0 -1"));
-        assert!(zombie_stat("4242 (a (b) c) Z 1"));
-        assert!(!zombie_stat("4242 (sleep) S 1 4242"));
-        assert!(!zombie_stat("not a stat"));
     }
 
     #[test]
