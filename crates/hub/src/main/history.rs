@@ -1,6 +1,7 @@
 //! ROL-036. Only a fresh database or a compatible installation can migrate unattended.
 use super::{Config, StartError, connect};
 use anima_hub::MIGRATIONS;
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures_util::TryStreamExt;
 use sha2::{Digest, Sha256};
 use sqlx::{Connection, PgConnection, migrate::Migrate};
@@ -10,6 +11,23 @@ use std::{
 };
 
 const BACK: i64 = 1134;
+
+// Fixed membership at the H128 transition. New migrations may arrive out of order.
+// The embedded SQLx migrator remains the source of every expected checksum.
+const BASELINE: &[i64] = &[
+    1, 2, 3, 6, 10, 11, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 41, 42, 43, 44, 100, 110, 120, 121,
+    130, 131, 132, 133, 134, 135, 200, 210, 220, 221, 222, 300, 302, 310, 320, 321, 322, 323, 324,
+    325, 326, 400, 401, 500, 501, 502, 504, 505, 506, 507, 600, 601, 610, 611, 660, 661, 662, 700,
+    701, 702, 710, 711, 712, 713, 714, 715, 716, 717, 718, 719, 720, 721, 722, 723, 724, 725, 726,
+    727, 728, 800, 850, 851, 852, 853, 854, 855, 856, 900, 901, 920, 921, 960, 961, 962, 963, 964,
+    965, 966, 980, 981, 982, 983, 984, 985, 989, 990, 991, 992, 993, 995, 996, 998, 999, 1000,
+    1001, 1020, 1021, 1022, 1023, 1024, 1040, 1041, 1042, 1043, 1044, 1045, 1046, 1052, 1053, 1054,
+    1060, 1061, 1062, 1063, 1064, 1080, 1081, 1082, 1083, 1084, 1085, 1086, 1087, 1100, 1101, 1102,
+    1103, 1104, 1105, 1106, 1120, 1121, 1122, 1124, 1125, 1126, 1127, 1128, 1130, 1131, 1132, 1133,
+    1134, 2000, 2020, 2030, 2040, 2050, 2060, 2061, 2070, 2080, 2090, 2200, 2201, 2202, 2203, 2204,
+    2205, 2206, 2207, 2208, 2209, 2210, 2211, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2219, 2220,
+    2221, 2222, 2223, 2224, 2225, 2226,
+];
 
 fn require(ok: bool) -> Result<(), StartError> {
     if ok {
@@ -74,14 +92,11 @@ async fn inspect(db: &mut PgConnection) -> Result<State, StartError> {
         hash.update(&migration.checksum);
     }
     let current = rows.iter().any(|row| row.0 == BACK);
-    // The first H128 release already includes the out-of-order device migrations.
-    // Later migrations may still be pending on a compatible installation.
     if current {
         require(
-            MIGRATIONS
+            BASELINE
                 .iter()
-                .filter(|m| m.version <= 2226)
-                .all(|m| rows.iter().any(|row| row.0 == m.version)),
+                .all(|v| rows.binary_search_by_key(v, |row| row.0).is_ok()),
         )?;
     }
     for (version, success, checksum) in rows {
@@ -98,7 +113,7 @@ async fn inspect(db: &mut PgConnection) -> Result<State, StartError> {
         require_schema(db).await?;
         return Ok(State::Ready);
     }
-    Ok(State::Pending(format!("{:x}", hash.finalize())))
+    Ok(State::Pending(URL_SAFE_NO_PAD.encode(hash.finalize())))
 }
 
 async fn isolated(db: &mut PgConnection) -> Result<(), StartError> {
@@ -126,7 +141,7 @@ async fn evidence(db: &mut PgConnection) -> Result<(String, u64), StartError> {
         hash.update(digest);
         count += 1;
     }
-    Ok((format!("{:x}", hash.finalize()), count))
+    Ok((URL_SAFE_NO_PAD.encode(hash.finalize()), count))
 }
 
 fn confirm(database: &str, ledger: &str, receipts: &(String, u64)) -> Result<Instant, StartError> {
@@ -245,6 +260,20 @@ pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartErr
         options
             .get_socket()
             .is_some_and(|socket| socket == Path::new(lines[4])),
+    )?;
+    require(
+        options.get_database() == Some("anima")
+            && options.get_username() == "anima_owner"
+            && options.get_port().to_string() == lines[3],
+    )?;
+    #[cfg(windows)]
+    require(
+        options.get_host() == "127.0.0.1"
+            && options.get_socket().is_none()
+            && matches!(
+                options.get_ssl_mode(),
+                sqlx::postgres::PgSslMode::VerifyFull
+            ),
     )?;
     let mut db = PgConnection::connect_with(&options).await?;
     let mut tx = db.begin().await?;
