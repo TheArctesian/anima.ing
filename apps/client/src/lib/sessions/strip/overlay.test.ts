@@ -1,24 +1,11 @@
 // @vitest-environment jsdom
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { Hub } from '$lib/hub/hub';
-import { route } from '$lib/nav/route.fixture.svelte';
-import Layout from '../../../routes/+layout.svelte';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { overlayCovers } from '$lib/overlay/overlay.svelte';
-import type { SessionPort } from '../sessions.svelte';
-import {
-  cleanup,
-  prepare,
-  request,
-  settle,
-  show as mountLayout,
-} from './layout.fixture';
+import { cleanup, request, settle, show, useLayout } from './layout.fixture';
+import Layout from '../../../routes/+layout.svelte';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
-
+vi.mock('motion', async (original) => (await import('./layout.fixture')).motionMock(original));
 const webTabs: { readonly overlayOpen: boolean }[] = [];
 vi.mock('$lib/web-interfaces/tab/WebTab.svelte', async (importOriginal) => {
   const actual = await importOriginal<typeof import('$lib/web-interfaces/tab/WebTab.svelte')>();
@@ -32,55 +19,15 @@ vi.mock('$lib/web-interfaces/tab/WebTab.svelte', async (importOriginal) => {
   };
 });
 
-vi.mock('$app/state', async () => {
-  const { route } = await import('$lib/nav/route.fixture.svelte');
-  return {
-    page: {
-      get url() {
-        return new URL(route.pathname, 'http://localhost');
-      },
-    },
-  };
-});
-
-vi.mock('$lib/hub/hub', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/hub/hub')>()),
-  createHub: (): Hub =>
-    ({
-      address: { origin: 'https://hub.anima.ing', http: '', socket: '' },
-      status: { current: { connection: 'connected', lastContactAt: null } },
-      request: () => new Promise(() => undefined),
-      subscribe: () => () => undefined,
-      close: () => Promise.resolve(),
-    }) as unknown as Hub,
-}));
-
-vi.mock('$lib/sessions/api', async (importOriginal) => {
-  const { fake: state } = await import('./layout.fixture');
-  return {
-    ...(await importOriginal<typeof import('$lib/sessions/api')>()),
-    sessionsApi: () => state.api,
-  };
-});
-
-vi.mock('$lib/sessions/sessions.svelte', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('$lib/sessions/sessions.svelte')>();
-  const { spiedSessions } = await import('./layout.fixture');
-  return {
-    ...actual,
-    createSessions: (port: SessionPort) =>
-      spiedSessions(actual.createSessions, port),
-  };
-});
+vi.mock('$app/state', async () => (await import('./layout.fixture')).appStateMock());
+vi.mock('$lib/hub/hub', async (original) => (await import('./layout.fixture')).hubMock(original));
+vi.mock('$lib/sessions/api', async (original) => (await import('./layout.fixture')).sessionsApiMock(original));
+vi.mock('$lib/sessions/sessions.svelte', async (original) => (await import('./layout.fixture')).sessionsMock(original));
 
 beforeEach(() => {
   webTabs.length = 0;
-  prepare();
-  route.pathname = '/devices';
 });
-
-afterEach(cleanup);
+useLayout(Layout);
 
 const web = {
   id: 'wi-1',
@@ -103,7 +50,7 @@ const menuControl = () => {
 };
 
 function withWebTab() {
-  const sessions = mountLayout(Layout, popOut);
+  const sessions = show(popOut);
   sessions.openSession(request);
   sessions.openWeb({
     deviceId: 'web-1',
@@ -116,28 +63,21 @@ function withWebTab() {
   return sessions;
 }
 
-it('MAT-008, WEB-005: opening the Live sessions popover sets overlayOpen and closing it clears it', async () => {
-  withWebTab();
-  expect(covered()).toBe(false);
-  liveControl().click();
-  await settle();
-  expect(covered()).toBe(true);
-  liveControl().click();
-  await settle();
-  expect(covered()).toBe(false);
-});
+const escape = () => {
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+};
 
-it('MAT-008, WEB-005: opening a session tab menu sets overlayOpen and closing it clears it', async () => {
+it.each([
+  { name: 'the Live sessions popover', control: liveControl, close: () => { liveControl().click(); } },
+  { name: 'a session tab menu', control: menuControl, close: escape },
+])('MAT-008, WEB-005: opening $name sets overlayOpen and closing it clears it', async ({ control, close }) => {
   withWebTab();
-  menuControl().click();
+  expect(covered()).toBe(false);
+  control().click();
   await settle();
   expect(covered()).toBe(true);
-  document.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-  );
-  window.dispatchEvent(
-    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-  );
+  close();
   await settle();
   expect(covered()).toBe(false);
 });

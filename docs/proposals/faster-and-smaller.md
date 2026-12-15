@@ -12,7 +12,7 @@ From: the orchestrating session of the run "faster and smaller", 2026-12-14.
 Version: 1.0. Date: 2026-12-14.
 Status: the header of this document holds the state (PLN-020). History: Direction decided.
 Map: [work-plan.md](../work-plan.md). This proposal serves row 4.26 of [priorities.md](../plan/priorities.md).
-Identifiers: FAS-001 to FAS-018. Tasks: W1 to W5. Open decisions: none yet.
+Identifiers: FAS-001 to FAS-018. Tasks: W1 to W5. Open decisions: FAS-D1 to FAS-D7.
 
 ## 1. Goal
 
@@ -81,8 +81,16 @@ the [design specification](../spec/design-spec.md) and do not replace them.
 
 | Number | Question | State |
 | --- | --- | --- |
+| FAS-D1 | May a device status be drawn from the recent copy at launch, muted and with its age, on each launch and not only when the hub cannot be reached? This changes the meaning of R-157 and FND-007. | Open. Gain: not measured yet. The launch to real content (FAS-004) cannot reach its bar while the first row waits for the hub; the numbers so far are in [research/faster-and-smaller/speed-scorecard.md](../research/faster-and-smaller/speed-scorecard.md) (first readings, not the baseline). Evidence: `~/anima-perf-run/reports/bets-client.md`, bet B1b. |
+| FAS-D2 | May the desktop application stay resident, so that a launch is only the display of a window that already exists? This changes a function: the application starts hidden at login and the window hides when it closes. | Open. Gain: not measured yet; the control (an empty window of the shell) is not measured. Evidence: `~/anima-perf-run/reports/bets-client.md`, bet B3. |
+| FAS-D3 | May the folder `apps/desktop/src-tauri/spikes/od7` be removed? It holds 1,580 code lines and runs on no target. `docs/deferred.md` still holds an open check for it (the line that asks the operator to run the OD-7 spike). | Open. Gain: 1,580 code lines of product code (counter, exact). Nothing else changes. Evidence: `~/anima-perf-run/lanes/client/paths-before.md` and the counter output `~/anima-perf-run/runs/counter-baseline.files.txt`. |
+| FAS-D4 | May `anima` read the token once in each login session from the kernel session keyring, and not from the key store at each command (CMD-012)? The keyring is memory only, belongs to the user and ends with the session; logout and a change of token must clear it. | Open. Gain: the key store costs 5 to 16 ms for each command (ad hoc measurement at load 27 to 45, not the baseline); the command with a token in the environment takes about 3.7 to 6.8 ms of its own time. This bet is the way to the bar of FAS-006 on a normal install. Evidence: `~/anima-perf-run/reports/bets-cli.md`, bet B1, and `~/anima-perf-run/lanes/cli/paths-before.md`, path F1. The cost of the macOS keychain is a human check (HT-433). |
+| FAS-D5 | May the tracked copy `crates/anima-cli/schema.graphql` (6,785 code lines) be replaced by a copy that the build and the package step make from `contracts/schema.graphql`? INS-011 demands a copy that a gate compares, so this changes INS-011. | Open. Gain: 6,785 code lines (exact). Risk: a symbolic link fails on a Windows checkout; the copy must be made by `build.rs` and by a step before `cargo package`. Evidence: `~/anima-perf-run/reports/bets-cli.md`, bet B4; the gate that compares is `crates/anima-cli/tests/it/coverage.rs`. |
+| FAS-D6 | Which release profile? Fat LTO, one codegen unit and stripped symbols take the 8 carried programs from 254.6 MB to 129.2 MB (hub 128.4 to 60.9, `anima` 63.4 to 34.8, daemon 39.1 to 21.1), and the cold release build from 1,003 s to 1,928 s. The gates use the dev profile and do not pay; each release job pays about 15 more minutes. | Open. Gain in size: exact (`nm` and file sizes). Build times: estimate (different loads). The speed of the hub, the start time and the cli faults are not measured. The variants (strip only, thin LTO with strip) are being measured. Evidence: `~/anima-perf-run/reports/bets-workspace.md`, bet W1. |
+| FAS-D7 | Must the hub domains become crates, so that the compiler holds the boundary and an edit rebuilds one crate? This changes Section 13 of the design specification and moves about 281,000 lines; 875 lines of the text-parsing check in `quality/` can then go. | Open. Gain: estimate only (5 to 10 times faster rebuild of the hub after a one-line change; the hub crate alone takes 718 s in release today). Not spiked, because many sessions edit the hub. Evidence: `~/anima-perf-run/reports/bets-workspace.md`, bet W2. |
 
-None yet. A bet that needs a change of a requirement is added here with its measured gain.
+A bet that needs a change of a requirement is added here with its measured gain. "Estimate" means that
+the number comes from the code or from a different load and is not a measurement of the run.
 
 ## 6. Records
 

@@ -33,6 +33,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
+| HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) | A Mac, a build of `anima`, `hyperfine`, a signed-in hub (the disposable hub of the run is enough) | Open |
 | HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
@@ -5237,7 +5239,7 @@ the hub with given facts. No test started Docker or Compose on a real machine, a
 
 Status: Open. Requirement: HOST-036, NOT-001 (task H20 of hosted-applications-plan.md; R-691).
 
-For H142 (SF-NEW-historysession), use a disposable Hub with two test operators. Open application history.
+For H142 (SF-531), use a disposable Hub with two test operators. Open application history.
 Change the session in another tab while a read is pending. Check that the previous names disappear and that
 a late reply cannot show them again. After a lost connection, check that browser history waits for Read again.
 Switch applications while one read is pending. Only the current application can supply the result.
@@ -12329,5 +12331,54 @@ The [December 14 hardware check](research/compute/decode-checks.md) records part
    Disconnect the peer, then repeat with compute permission revoked. Confirm no replay, bounded
    local fallback if it fits and a visible failure otherwise. Check that a long generation
    and two clients cannot escape admission or trigger concurrent weight transfers.
+
+Result: Open.
+
+## HT-434 — The launch of the real Tauri window to real device rows (FAS-004)
+
+Status: Open. Related: FAS-004 of [the proposal faster and smaller](proposals/faster-and-smaller.md) and its [speed scorecard](research/faster-and-smaller/speed-scorecard.md).
+
+Built: a script, `quality/src/bench/client/tauri-launch.sh`, that starts the desktop binary on a virtual display (Xvfb),
+records the display at 60 frames each second with ffmpeg, and prints for each start the time to the first changed frame
+(`first_pixels_ms`) and the time after which nothing changes (`settled_ms`), both from the spawn of the application.
+The script is in the branch of the harness of the run (`perf/workspace-harness`); it is on `dev` only after that branch lands.
+
+Not covered by the tests: the script is not tested. It was checked only for its syntax (`bash -n`) and it never ran on the real
+shell. The numbers of the run for the launch to real content come from the browser build (Playwright with Chromium and WebKit
+against a release hub), not from the Tauri window. The script does not find the first device row: a person reads the frames.
+The error of the start of ffmpeg is 50 to 150 ms (estimate). No number from the real window is in the scorecard.
+
+Use a disposable hub with the fleet of the run or a small number of devices. Do not use the hub of the operator.
+
+1. Install `xvfb`, `ffmpeg` and `bash`. Build or take a build of the desktop application. Start it one time on a real display,
+   set the hub address, and sign in. Close it. The script cannot sign in.
+2. Run `quality/src/bench/client/tauri-launch.sh <path of the anima-desktop binary> 5`.
+   Expected: the script prints five lines `run N: first_pixels_ms=... settled_ms=...`. Each `settled_ms` is larger than its `first_pixels_ms`.
+3. Record one start by hand with the same ffmpeg command and extract the frames (for example with `ffmpeg -i file.mkv frames/%04d.png`).
+   Find the first frame that shows a device row. Expected: that frame is within about 150 ms of the `settled_ms` of that run.
+4. Write the five pairs of numbers and the frame time of step 3 in the result. Say whether the window of the shell was drawn
+   before the rows (an empty window) or at the same time.
+
+Result: Open.
+
+## HT-433 — The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012)
+
+Status: Open. Related: FAS-006 of [the proposal faster and smaller](proposals/faster-and-smaller.md) and decision FAS-D4.
+
+Built: nothing changes in the product. The run measured the cost of the key store on Linux only (the Secret Service: 5 to 16 ms for
+each command, an ad hoc measurement at a load of 27 to 45, not a baseline). `anima` reads the token from the macOS Keychain on a Mac
+(CMD-012), and that cost is not measured. The bar of FAS-006 is 10 ms of own time for each command.
+
+Not covered by the tests: any run on macOS. The gates of the run ran on Linux only.
+
+1. On a Mac, install `hyperfine` (for example `brew install hyperfine`). Sign in `anima` to a disposable hub, so that the token is in the Keychain.
+   Check that `anima device list` prints the list.
+2. Run `hyperfine --warmup 5 --runs 50 'anima device list'` and write the mean and the minimum.
+   If the Keychain asks for a permission, allow it once and run the command again: the answer to that question is not a part of the number.
+3. Take the same token and set it in the environment: `export ANIMA_TOKEN=<the token>`. Run
+   `hyperfine --warmup 5 --runs 50 'anima device list'` again. Write the mean and the minimum.
+   Do not write the token in the result.
+4. Run `hyperfine --warmup 5 --runs 50 'anima --version'` as the control (no hub, no token).
+   Expected: the difference between step 2 and step 3 is the cost of the Keychain for one command. The result gives the three means, the three minimums and the difference.
 
 Result: Open.
