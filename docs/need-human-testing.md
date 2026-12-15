@@ -11258,6 +11258,8 @@ Result: Open.
 
 State: Open.
 
+The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
+
 The scripted tests cannot check a CUDA driver or a real model. Follow the
 [local check](research/compute/magnitude-pilot.md) on a Linux x64 machine with one CUDA GPU.
 
@@ -12258,6 +12260,8 @@ native window, the desktop sidebar or platform rendering of the Hugging Face ico
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks](research/compute/magnitude-pilot.md).
 
+The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
+
 Use a disposable device with an approved llama-server release in its local sources. Start with no
 runtime running. Keep the model address and daemon on the same machine.
 
@@ -12277,6 +12281,8 @@ Result: Open.
 ## HT-431 — Adaptive two-device inference (C3-POOL)
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and measurements](research/compute/model-pool.md).
+
+The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
 
 1. Use two disposable signed devices at one site. Give them compute permission and the
    approved b13146 runtime. Enable work and start both daemons without pool files. Verify that different sites,

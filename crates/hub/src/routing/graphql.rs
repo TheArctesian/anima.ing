@@ -98,7 +98,7 @@ pub(super) fn router_with_model_address(
         db.clone(),
         clock.clone(),
         dependencies.vault.clone(),
-        dependencies.bus.clone(),
+        (dependencies.bus.clone(), dependencies.metrics_feed.clone()),
     );
     routes(GraphqlRoute {
         schema: schema::build_schema(dependencies),

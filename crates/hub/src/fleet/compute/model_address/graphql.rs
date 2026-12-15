@@ -38,13 +38,14 @@ pub(crate) fn runtime_schema(
     db: PgPool,
     clock: Arc<dyn Clock>,
     vault: Vault,
-    bus: Bus,
+    (bus, feed): (Bus, crate::fleet::metrics::Feed),
 ) -> RuntimeSchema {
     Schema::build(RuntimeQuery, RuntimeMutation, EmptySubscription)
         .data(db)
         .data(clock)
         .data(vault)
         .data(bus)
+        .data(feed)
         .disable_introspection()
         .limit_depth(12)
         .limit_complexity(80)
@@ -182,7 +183,7 @@ impl RuntimeMutation {
             &mut tx,
             bound.device,
             (records, dropped.unwrap_or_default()),
-            now,
+            (now, schema_dependency::<crate::fleet::metrics::Feed>(ctx)?),
         )
         .await
         .map_err(usage_error)?;
