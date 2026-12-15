@@ -17,3 +17,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d56ea33d3` (2026-12-13, M6-6), by source. The phone permission description uses the same controls, typography and spacing.
 - Compared: `6ff4f5c63` (2026-12-13, M6-6), by source and component tests. The settings section keeps the existing button labels and typography.
 - Compared: `da5929782` (2026-12-14, M6-7), by source. Device Kind still uses one field. Mobile enrollment sets workstation and Runner capabilities can change it to local server. Language controls stay in place.
+- Compared: `192eb9057` (2026-12-14, M6-7), by source. The paired sign-in variant requires an authenticator code. The mobile enrollment link and job status do not change the desktop language selector or its navigation.

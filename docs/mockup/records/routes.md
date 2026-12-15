@@ -35,3 +35,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `d56ea33d3` (2026-12-13, M6-6), by source. Pipeline submissions use the existing paired control socket. Public route settings are unchanged.
 - Compared: `6ff4f5c63` (2026-12-13, M6-6), by source and component tests. The phone panel refactor changes no routes or routing permissions.
 - Compared: `da5929782` (2026-12-14, M6-7), by source. The local job controls do not create routes or change the route settings panel.
+- Compared: `192eb9057` (2026-12-14, M6-7), by source. The mobile settings label and job controls leave the Routes link and route details unchanged.
