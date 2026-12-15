@@ -1,12 +1,37 @@
 //! Four independent lanes prevent one slow node exchange from stalling every transcript.
 use super::{HubTarget, Registry, publish};
 use std::{collections::BTreeMap, time::Duration};
-use tokio::time::Instant;
+use tokio::{sync::Notify, time::Instant};
 use uuid::Uuid;
+
+static REGISTERED: Notify = Notify::const_new();
+
+/// Tells every idle lane that a thread joined the registry.
+pub(super) fn registered() {
+    REGISTERED.notify_waiters();
+}
+
+/// Returns when a lane has work: a thread was registered, or the earliest due time came.
+async fn idle(
+    due: &BTreeMap<Uuid, Instant>,
+    registered: std::pin::Pin<&mut tokio::sync::futures::Notified<'_>>,
+) {
+    match due.values().min() {
+        Some(at) => tokio::select! {
+            () = registered => (),
+            () = tokio::time::sleep_until(*at) => (),
+        },
+        None => registered.await,
+    }
+}
 
 pub(super) async fn worker(registry: &Registry, target: &HubTarget, lane: u8) {
     let mut due = BTreeMap::<Uuid, Instant>::new();
     loop {
+        // Enabled before the registry is read, so a thread registered meanwhile is not missed.
+        let registered = REGISTERED.notified();
+        tokio::pin!(registered);
+        registered.as_mut().enable();
         let now = Instant::now();
         let Some(ids) = registry.ids() else {
             tokio::time::sleep(Duration::from_secs(5)).await;
@@ -22,7 +47,7 @@ pub(super) async fn worker(registry: &Registry, target: &HubTarget, lane: u8) {
             .min_by_key(|(_, at)| **at)
             .map(|(id, _)| *id);
         let Some(id) = next else {
-            tokio::time::sleep(Duration::from_millis(250)).await;
+            idle(&due, registered).await;
             continue;
         };
         let delay = if let Some(journal) = registry.read(id) {
@@ -31,5 +56,43 @@ pub(super) async fn worker(registry: &Registry, target: &HubTarget, lane: u8) {
             Duration::from_secs(5)
         };
         due.insert(id, Instant::now() + delay);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+    use tokio::time::timeout;
+
+    #[tokio::test(start_paused = true)]
+    async fn an_empty_lane_sleeps_until_a_thread_is_registered() {
+        let due = BTreeMap::new();
+        let registered = REGISTERED.notified();
+        tokio::pin!(registered);
+        registered.as_mut().enable();
+        assert!(
+            timeout(Duration::from_secs(3600), idle(&due, registered.as_mut()))
+                .await
+                .is_err()
+        );
+        let registered = REGISTERED.notified();
+        tokio::pin!(registered);
+        registered.as_mut().enable();
+        super::registered();
+        timeout(Duration::from_secs(1), idle(&due, registered))
+            .await
+            .expect("wakes");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_waiting_lane_wakes_at_its_due_time_and_not_before() {
+        let start = Instant::now();
+        let due = BTreeMap::from([(Uuid::nil(), start + Duration::from_secs(30))]);
+        let registered = REGISTERED.notified();
+        tokio::pin!(registered);
+        registered.as_mut().enable();
+        idle(&due, registered).await;
+        assert_eq!(start.elapsed(), Duration::from_secs(30));
     }
 }
