@@ -843,3 +843,10 @@ of old credentials, recovery artifacts or machine outcomes. The owner attests to
 If the result is lost, keep the hold and inspect the actual ledger before any retry. Resume at step 5
 only with verified completion. A missing or inconsistent ledger, an older database without the Jobs
 schema or an inaccessible local cluster requires a separate recovery assessment.
+
+For a local Hub, keep its stop marker and external restart fencing throughout the maintenance window.
+After owner clearance, keep the maintenance database running for the desktop compatibility check.
+Use the stopped update path only. Confirm the installed programs changed while the marker stayed in
+place. Shut down the independent maintenance database cleanly before the separately approved start.
+Do not use a fresh installation or a step back to get around a hold. If the expected unit, marker,
+local database or endpoint is missing, pause and review recovery with the owner.
