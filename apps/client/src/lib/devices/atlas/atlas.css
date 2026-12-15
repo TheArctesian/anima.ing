@@ -113,6 +113,8 @@
   inset-inline-end: 0;
   display: grid;
   min-inline-size: max-content;
+  max-block-size: 50vh;
+  overflow: auto;
   padding: var(--space-1);
   border: var(--border-thin) solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -230,4 +232,23 @@
   display: flex;
   align-items: center;
   color: var(--text);
+}
+
+.atlas-members {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--space-2);
+  overflow: auto;
+  max-block-size: 26vh;
+}
+
+.atlas-members label {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.atlas-members small {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
 }

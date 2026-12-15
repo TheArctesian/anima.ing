@@ -9,7 +9,10 @@
   import { MAX_ZOOM, MIN_ZOOM } from './map/zoom';
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { CardDevice } from '../api';
-  import { pinsFor, placement, readPlacements, writePlacements, type MapPin, type Placement } from './placements';
+  import Grouping from './location/Grouping.svelte';
+  import Locations from './location/Locations.svelte';
+  import { clustersFor, groupsFor, readRules, type Rules } from './location/groups';
+  import { placement, readPlacements, writePlacements, type MapPin, type Placement } from './placements';
   import { districtAt } from './projection';
   import './atlas.css';
 
@@ -62,7 +65,9 @@
   let zoom = $state(1);
   let unavailable = $state(false);
   let surface: HTMLDivElement;
-  let locations: HTMLDetailsElement;
+  const groupKey = $derived(storageKey + '.groups');
+  let rules = $derived(readRules(groupKey));
+  let grouping = $state(false);
   let editing = $state(false);
   let picking = $state(false);
   let deviceId = $state('');
@@ -72,7 +77,9 @@
   let message = $state('');
   const mapped = $derived(devices.filter((device) => Object.hasOwn(places, device.id)));
   const byId = $derived(new Map(devices.map((device) => [device.id, device])));
-  const pins = $derived(pinsFor(mapped.map((device) => device.id), places, 2 ** Math.max(0, Math.floor(zoom) - 2)));
+  const groups = $derived(groupsFor(mapped.map((device) => device.id), places, rules));
+  const level = $derived(Math.floor(zoom));
+  const pins = $derived(clustersFor(groups, level));
   const here = $derived(mapped.find((device) => device.id === currentId));
   const district = $derived(zoom < 9 ? null : districtAt(selection ?? undefined));
 
@@ -116,6 +123,7 @@
   });
 
   function toggleEditor(): void {
+    grouping = false;
     editing = !editing;
     picking = false;
   }
@@ -126,12 +134,17 @@
     onScope(null);
   }
 
-  function select(pin: MapPin): void {
+  function select(pin: MapPin, multiple = false): void {
     selection = pin;
-    const sites = new Set(pin.ids.map((id) => places[id]?.name));
-    globe?.focus(pin, sites.size > 1);
-    if (locations.contains(document.activeElement) || surface.contains(document.activeElement)) surface.focus({ preventScroll: true });
-    locations.open = false;
+    globe?.focus(pin, multiple);
+    surface.focus({ preventScroll: true });
+  }
+
+  function applyRules(next: Rules): void {
+    rules = next;
+    grouping = false;
+    selection = null;
+    onScope(null);
   }
 
   function showCurrent(): void {
@@ -172,10 +185,6 @@
     else message = 'Enter a name and valid coordinates.';
   }
 
-  function locationLabel(pin: MapPin): string {
-    const names = new Set(pin.ids.map((id) => places[id]?.name));
-    return names.size > 1 ? districtAt(pin)?.name ?? 'Nearby locations' : pin.name;
-  }
 </script>
 
 <svelte:window onkeydown={(event) => { if (event.key === 'Escape') picking = false; }} />
@@ -193,16 +202,7 @@
       <FormButton size="sm" tone="ghost" icon="carbon:subtract" label="Zoom out" aria-disabled={globe === undefined || zoom <= MIN_ZOOM} onclick={() => { globe?.zoomBy(-1); }} />
       <FormButton size="sm" tone="ghost" icon="carbon:add" label="Zoom in" aria-disabled={globe === undefined || zoom >= MAX_ZOOM} onclick={() => { globe?.zoomBy(1); }} />
       <FormButton size="sm" tone="ghost" onclick={reset}>World</FormButton>
-      <details class="atlas-locations" bind:this={locations}>
-        <summary>Locations</summary>
-        <div>
-          {#each pins as pin (pin.ids[0])}
-            <FormButton size="sm" tone="ghost" onclick={() => { select(pin); }}>{locationLabel(pin)} · {pin.ids.length}</FormButton>
-          {:else}
-            <p>No mapped devices</p>
-          {/each}
-        </div>
-      </details>
+      <Locations {pins} {select} deviceName={(id) => byId.get(id)?.name ?? id} edit={() => { editing = false; picking = false; grouping = !grouping; }} />
       <FormButton size="sm" tone="secondary" aria-expanded={editing} onclick={toggleEditor}>Set location</FormButton>
     </div>
   </div>
@@ -210,9 +210,9 @@
   {#if globe !== undefined}
     {@const map = globe}
     {#each pins as pin (pin.ids[0])}
-      <AtlasPin {pin} label={locationLabel(pin)} attach={(element) => map.marker(element, pin)}
-        current={currentId !== null && pin.ids.includes(currentId)} selected={selection?.name === pin.name}
-        devices={byId} choose={select} />
+      <AtlasPin {pin} label={pin.name} attach={(element) => map.marker(element, pin)}
+        current={currentId !== null && pin.ids.includes(currentId)} selected={selection !== null && pin.ids.some((id) => selection?.ids.includes(id))}
+        devices={byId} choose={() => { select(pin, pin.groups.length > 1); }} />
     {/each}
   {/if}
   {#if unavailable}
@@ -222,7 +222,7 @@
     {#if following}<span role="status">{accuracy}</span>{/if}
     {#if tileError}<span role="status">Online tiles unavailable. Using bundled detail.</span>{/if}
     {#if selection && !online && desktop && !districtAt(selection)}
-      <FormButton size="sm" tone="ghost" onclick={() => { editing = true; }}>Enable worldwide detail…</FormButton>
+      <FormButton size="sm" tone="ghost" onclick={() => { grouping = false; editing = true; }}>Enable worldwide detail…</FormButton>
     {/if}
     {#if scoped}
       <FormButton size="sm" tone="ghost" onclick={() => { onScope(null); }}>Show all devices</FormButton>
@@ -238,7 +238,9 @@
     <a href="https://openmaptiles.org/" tabindex="0">OpenMapTiles</a>
     <a href="https://www.openstreetmap.org/copyright" tabindex="0">© OpenStreetMap</a>
   </div>
-  {#if editing}
+  {#if grouping}
+    <Grouping storageKey={groupKey} {rules} {groups} {devices} apply={applyRules} close={() => { grouping = false; }} />
+  {:else if editing}
     <form class="atlas-location" onsubmit={save}>
       {#if desktop}
       <div class="atlas-form-actions">

@@ -46,22 +46,3 @@ export function writePlacements(key: string, placements: Placements): boolean {
     return false;
   }
 }
-
-export function pinsFor(ids: readonly string[], places: Placements, zoom: number): MapPin[] {
-  const pins: MapPin[] = [];
-  for (const id of ids) {
-    if (!Object.hasOwn(places, id)) continue;
-    const place = places[id];
-    if (place === undefined) continue;
-    const near = pins.findIndex((pin) => distance(pin, place) < 12 / zoom);
-    const pin = pins[near];
-    if (pin === undefined) pins.push({ ...place, ids: [id] });
-    else pins[near] = { ...pin, ids: [...pin.ids, id] };
-  }
-  return pins;
-}
-
-function distance(first: Placement, second: Placement): number {
-  const width = Math.abs(first.longitude - second.longitude);
-  return Math.hypot(Math.min(width, 360 - width), first.latitude - second.latitude);
-}

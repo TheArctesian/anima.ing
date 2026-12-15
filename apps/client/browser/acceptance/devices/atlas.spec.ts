@@ -42,3 +42,33 @@ test('D18-ATLAS: a local device position survives reload and can be removed', as
   await page.getByRole('button', { name: 'Remove location' }).click();
   await expect(page.getByText(/^0 of \d+ mapped$/)).toBeVisible();
 });
+
+test('D18-ATLAS-GROUPS: colocated machines group automatically and can be separated or restored', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await openDevices(page);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  for (const id of [DEVICE_IDS.macMini, DEVICE_IDS.nas]) {
+    await button('Set location').click();
+    await page.getByLabel('Device', { exact: true }).selectOption(id);
+    await page.getByLabel('Location name').fill('Lab');
+    await page.getByLabel('Latitude').fill('53.35');
+    await page.getByLabel('Longitude').fill('-6.26');
+    await button('Save on this computer').click();
+  }
+  const locations = page.locator('summary').filter({ hasText: 'Locations' });
+  await locations.click();
+  await expect(button('Lab · 2')).toBeVisible();
+  await button('Edit groups').click();
+  const member = page.getByRole('region', { name: 'Device grouping' }).getByRole('checkbox', { name: /mac-mini/ });
+  await member.check();
+  await button('Keep separate').click();
+  await page.reload();
+  await locations.click();
+  await expect(button('Nearby locations · 2')).toBeVisible();
+  await button('Edit groups').click();
+  await expect(member).toHaveAccessibleName(/Separate/);
+  await member.check();
+  await button('Use automatic').click();
+  await locations.click();
+  await expect(button('Lab · 2')).toBeVisible();
+});
