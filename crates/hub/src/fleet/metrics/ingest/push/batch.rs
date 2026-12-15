@@ -111,9 +111,6 @@ pub(super) async fn write(
     let Some(taken) = store::take_batch(&mut tx, push.device, push.token, now).await? else {
         return Ok(Written::Refused(RefusalCode::TokenRefused));
     };
-    if let Some(report) = push.location {
-        devices::map::record(&mut tx, push.device, report).await?;
-    }
     store::record_version(&mut tx, push.device, push.daemon_version, now).await?;
     let since = now - NEW_SERIES_SPAN;
     let created = metrics_store::created_series(&mut tx, push.device, since, &rows.series).await?;
@@ -212,6 +209,9 @@ async fn write_machine(
             Some(MetricsSource::Daemon),
         )
         .await?;
+    }
+    if let Some(report) = push.location {
+        devices::map::record(tx, push.device, report).await?;
     }
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;

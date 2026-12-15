@@ -88,7 +88,7 @@ pub(super) async fn read(ctx: &Context<'_>) -> Result<Vec<DeviceMapEntry>> {
         .collect())
 }
 
-pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) -> Result<bool> {
+fn checked_ids(ids: &[ID], name: Option<&str>) -> Result<Vec<Uuid>> {
     if ids.is_empty() || ids.len() > 1000 {
         return Err(invalid(&[FieldError::new(
             "deviceIds",
@@ -105,7 +105,6 @@ pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) 
         .collect::<Result<Vec<_>>>()?;
     ids.sort_unstable();
     ids.dedup();
-    let name = name.as_deref();
     if name
         .is_some_and(|n| n.trim() != n || n.chars().count() > 48 || n.chars().any(char::is_control))
     {
@@ -114,6 +113,12 @@ pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) 
             "Use up to 48 characters without surrounding spaces or control characters.",
         )]));
     }
+    Ok(ids)
+}
+
+pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) -> Result<bool> {
+    let name = name.as_deref();
+    let ids = checked_ids(&ids, name)?;
     let trail = Trail::from_context(ctx)?;
     let mut tx = begin(ctx).await?;
     let found = sqlx::query_as::<_, (DeviceId, String)>(

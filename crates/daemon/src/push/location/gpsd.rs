@@ -75,7 +75,7 @@ mod tests {
     fn device_map_gpsd_requires_current_valid_position() {
         let line = r#"{"class":"TPV","mode":3,"time":"2026-12-14T02:15:00Z","lat":37,"lon":-122,"epx":3,"epy":4}"#;
         let now = "2026-12-14T02:15:01Z".parse().unwrap();
-        assert_eq!(decode(line, now).unwrap().fix.unwrap().accuracy, 5.0);
+        assert!((decode(line, now).unwrap().fix.unwrap().accuracy - 5.0).abs() < f64::EPSILON);
         assert!(decode(&line.replace("TPV", "SKY"), now).is_none());
         assert!(decode(&line.replace(":3,", ":1,"), now).is_none());
         assert!(decode(line, now + chrono::TimeDelta::minutes(5)).is_none());
