@@ -6837,7 +6837,7 @@ type Mutation {
   setApplicationFollow(applicationId: ID!, follow: ApplicationFollow!): ApplicationSource!
   "Apply the commit that waits as pending, by that commit. CONFLICT when none waits. Login or browser token only (D-23, R-100; task H23)."
   applyPendingSource(applicationId: ID!): ApplicationApplyRequest!
-  "Queue the way back of a managed application to the images of its kept version (HOST-032). It does not bring back data. A write credential: a login, a browser session, an API key or an MCP tool (K10 Section 6.4.12). CONFLICT when Anima did not install the application or a different item of it runs; the machine refuses with nothing_kept when no version is kept."
+  "Queue the way back of a managed application to the images of its kept version (HOST-032). It does not bring back data. A write credential: a login, a browser session, an API key or an MCP tool (K10 Section 6.4.12). The Hub requires the same verified installation at queue and dispatch (H128). CONFLICT if verification is absent or the binding changes during admission. The machine refuses with nothing_kept when no version is kept."
   queueApplicationBack(applicationId: ID!): ApplicationBackRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!

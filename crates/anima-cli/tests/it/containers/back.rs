@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use crate::kit::Anima;
-use crate::kit::fake_hub::{FakeHub, data};
+use crate::kit::fake_hub::{FakeHub, data, refusal};
 use crate::mcp::session::{API_KEY, Desk, assert_protocol_only, hub};
 
 use super::{DEVICE, TOKEN};
@@ -167,4 +167,50 @@ async fn h91_cli_and_mcp_follow_one_rollback_and_refuse_a_different_receipt() {
             .count(),
         1
     );
+}
+
+#[tokio::test]
+async fn h128_rollback_conflict_returns_no_receipt_or_follow_up_request() {
+    const MESSAGE: &str = "Rollback requires a verified installation on this machine.";
+    let hub = hub().await;
+    for _ in 0..2 {
+        hub.answer("QueueApplicationBack", refusal("CONFLICT", MESSAGE));
+    }
+    let run = anima(&hub, &["application", "rollback", APPLICATION, "--json"]).await;
+    assert_ne!(run.code, 0);
+    assert_eq!(run.error()["code"], "CONFLICT");
+    assert!(run.stderr.contains(MESSAGE));
+    assert!(run.stdout.is_empty());
+
+    let desk = Desk::new();
+    let (mut session, _) = desk.start(&hub, API_KEY, &["--allow-write"]).await;
+    let reply = session
+        .call(
+            "anima_application_back",
+            json!({"application": APPLICATION}),
+        )
+        .await;
+    assert_eq!(reply["isError"], true, "{reply}");
+    assert!(
+        reply["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains(MESSAGE),
+        "{reply}"
+    );
+    assert!(reply["structuredContent"]["back"]["id"].is_null());
+    let (printed, stderr) = session.finish().await;
+    assert_protocol_only(&printed, &stderr, API_KEY);
+    let operations = hub
+        .seen()
+        .into_iter()
+        .filter(|call| {
+            matches!(
+                call.operation.as_str(),
+                "QueueApplicationBack" | "ApplicationBackStatus"
+            )
+        })
+        .map(|call| call.operation)
+        .collect::<Vec<_>>();
+    assert_eq!(operations, ["QueueApplicationBack", "QueueApplicationBack"]);
 }

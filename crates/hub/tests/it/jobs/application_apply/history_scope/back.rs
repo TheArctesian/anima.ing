@@ -1,4 +1,6 @@
 //! H128 keeps old readers and old jobs outside the opt-in summary.
+mod verification;
+
 use super::{
     APPLICATION, Actor, PVE_01, PgPool, StatusCode, Value, Work, bearer, code, enqueue, finish,
     hosting, json, key, summary,
@@ -151,16 +153,17 @@ async fn h128_queued_back_needs_its_exact_stamp_even_on_a_legacy_binding(pool: P
     }
 }
 
-async fn device_waiter(pool: &PgPool, owner: i32) {
+async fn waiting(pool: &PgPool, owner: i32, query: &str) {
     use std::time::Duration;
 
     tokio::time::timeout(Duration::from_secs(8), async {
         loop {
             let waiting: bool = sqlx::query_scalar(
                 "SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname=current_database()
-                    AND query LIKE '%FROM devices.devices%FOR UPDATE%' AND $1=ANY(pg_blocking_pids(pid)))",
+                    AND query LIKE $2 AND $1=ANY(pg_blocking_pids(pid)))",
             )
             .bind(owner)
+            .bind(query)
             .fetch_one(pool)
             .await
             .unwrap();
@@ -171,7 +174,7 @@ async fn device_waiter(pool: &PgPool, owner: i32) {
         }
     })
     .await
-    .expect("rollback admission must wait on the device before it locks a binding");
+    .expect("rollback must wait for the selected lock");
 }
 
 #[sqlx::test(
@@ -191,7 +194,7 @@ async fn h128_back_never_follows_a_reinstall_during_admission(pool: PgPool) {
     let (result, ()) = tokio::join!(
         work.daemons.operate(QUEUE, json!({"id":APPLICATION})),
         async {
-            device_waiter(&pool, owner).await;
+            waiting(&pool, owner, "%FROM devices.devices%FOR UPDATE%").await;
             sqlx::query("DELETE FROM jobs.application_machines WHERE application_id::text = $1")
                 .bind(APPLICATION)
                 .execute(&mut *replacement)

@@ -87,6 +87,7 @@ pub(in crate::work::jobs) async fn next(
               LEFT JOIN jobs.application_history_work work ON work.job_id = queued.id
             WHERE binding.device_id = queued.machine_id
               AND binding.application_id::text = queued.parameters->>'application'
+              AND (queued.work_type <> 'application_back' OR (binding.history_installed AND work.kind = 'back'))
               AND ((binding.history_generation = work.generation
                     AND work.device_id = binding.device_id AND work.application_id = binding.application_id)
                    OR (queued.work_type IN ('application_apply', 'application_remove')
