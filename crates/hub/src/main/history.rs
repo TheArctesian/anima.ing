@@ -184,39 +184,46 @@ pub(super) async fn migrate(config: &Config, review: bool) -> Result<(), StartEr
             require(matches!(inspect(&mut tx).await?, State::Ready))?;
             tx.commit().await?;
         }
-        (State::Pending(ledger), true) => {
-            isolated(&mut db).await?;
-            let target: String = sqlx::query_scalar(
-                "SELECT concat(datname, ' oid ', oid, ' session ', pg_backend_pid())
-                 FROM pg_database WHERE datname = current_database()",
-            )
-            .fetch_one(&mut *db)
-            .await?;
-            let receipts = evidence(&mut db).await?;
-            sqlx::query("SET idle_session_timeout = '125s'")
-                .execute(&mut *db)
-                .await?;
-            let started = confirm(&target, &ledger, &receipts)?;
-            let mut tx = db.begin().await?;
-            sqlx::query(
-                "LOCK TABLE public._sqlx_migrations, jobs.jobs IN ACCESS EXCLUSIVE MODE NOWAIT",
-            )
-            .execute(&mut *tx)
-            .await?;
-            isolated(&mut tx).await?;
-            require(matches!(inspect(&mut tx).await?, State::Pending(now) if now == ledger))?;
-            require(
-                evidence(&mut tx).await? == receipts
-                    && started.elapsed() < Duration::from_secs(120),
-            )?;
-            MIGRATIONS.run(&mut *tx).await?;
-            require_schema(&mut tx).await?;
-            isolated(&mut tx).await?;
-            tx.commit().await?;
-        }
+        (State::Pending(ledger), true) => reviewed(&mut db, &ledger).await?,
         _ => return Err(StartError::HistoryHold),
     }
     db.unlock().await?;
+    Ok(())
+}
+
+async fn reviewed(db: &mut PgConnection, ledger: &str) -> Result<(), StartError> {
+    isolated(db).await?;
+    let target: String = sqlx::query_scalar(
+        "SELECT concat(datname, ' oid ', oid, ' session ', pg_backend_pid())
+                 FROM pg_database WHERE datname = current_database()",
+    )
+    .fetch_one(&mut *db)
+    .await?;
+    let receipts = evidence(db).await?;
+    sqlx::query("SET idle_session_timeout = '125s'")
+        .execute(&mut *db)
+        .await?;
+    let started = confirm(&target, ledger, &receipts)?;
+    apply_reviewed(db, ledger, receipts, started).await
+}
+
+async fn apply_reviewed(
+    db: &mut PgConnection,
+    ledger: &str,
+    receipts: (String, u64),
+    started: Instant,
+) -> Result<(), StartError> {
+    let mut tx = db.begin().await?;
+    sqlx::query("LOCK TABLE public._sqlx_migrations, jobs.jobs IN ACCESS EXCLUSIVE MODE NOWAIT")
+        .execute(&mut *tx)
+        .await?;
+    isolated(&mut tx).await?;
+    require(matches!(inspect(&mut tx).await?, State::Pending(now) if now == ledger))?;
+    require(evidence(&mut tx).await? == receipts && started.elapsed() < Duration::from_secs(120))?;
+    MIGRATIONS.run(&mut *tx).await?;
+    require_schema(&mut tx).await?;
+    isolated(&mut tx).await?;
+    tx.commit().await?;
     Ok(())
 }
 
@@ -234,22 +241,12 @@ fn bounded_file(path: &std::path::Path) -> Result<zeroize::Zeroizing<String>, St
     Ok(text)
 }
 
-// Only the desktop supervisor calls this read-only probe. Compare its checked
-// address before connecting, then match the live postmaster to the local cluster.
-pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartError> {
-    use std::{fs, path::Path};
+fn local_options(
+    config: &Config,
+    lines: &[&str],
+) -> Result<sqlx::postgres::PgConnectOptions, StartError> {
     use zeroize::Zeroizing;
-    let path = Path::new(cluster);
-    let pid = path.join("postmaster.pid");
     let hold = |_| StartError::HistoryHold;
-    require(path.is_absolute() && !path.is_symlink() && !pid.is_symlink())?;
-    let before = bounded_file(&pid)?;
-    let lines: Vec<_> = before.lines().collect();
-    require(
-        lines.len() >= 8
-            && lines[7].trim() == "ready"
-            && fs::canonicalize(lines[1]).map_err(hold)? == path.canonicalize().map_err(hold)?,
-    )?;
     let mut url = Zeroizing::new(String::new());
     io::stdin()
         .take(4097)
@@ -266,7 +263,7 @@ pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartErr
     require(
         options
             .get_socket()
-            .is_some_and(|socket| socket == Path::new(lines[4])),
+            .is_some_and(|socket| socket == std::path::Path::new(lines[4])),
     )?;
     require(
         options.get_database() == Some("anima")
@@ -282,6 +279,25 @@ pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartErr
                 sqlx::postgres::PgSslMode::VerifyFull
             ),
     )?;
+    Ok(options)
+}
+
+// Only the desktop supervisor calls this read-only probe. Compare its checked
+// address before connecting, then match the live postmaster to the local cluster.
+pub(super) async fn check(config: &Config, cluster: &str) -> Result<(), StartError> {
+    use std::{fs, path::Path};
+    let path = Path::new(cluster);
+    let pid = path.join("postmaster.pid");
+    let hold = |_| StartError::HistoryHold;
+    require(path.is_absolute() && !path.is_symlink() && !pid.is_symlink())?;
+    let before = bounded_file(&pid)?;
+    let lines: Vec<_> = before.lines().collect();
+    require(
+        lines.len() >= 8
+            && lines[7].trim() == "ready"
+            && fs::canonicalize(lines[1]).map_err(hold)? == path.canonicalize().map_err(hold)?,
+    )?;
+    let options = local_options(config, &lines)?;
     let mut db = PgConnection::connect_with(&options).await?;
     let mut tx = db.begin().await?;
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
