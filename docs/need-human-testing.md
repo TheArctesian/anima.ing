@@ -7100,6 +7100,10 @@ fill 1 MiB.
    Expected: the same lines as step 3. With the system unit: `sudo journalctl -u anima-daemon -n 20`.
 ### HT-100: the list and the thread scroll on their own (THR-013, THR-014)
 
+Note (faster-and-smaller, FAS): the screen `ThreadsScreen.svelte` and its parts `ThreadList.svelte` and `ThreadView.svelte`
+were removed because no route mounted them (`/threads` redirects to Code). This check no longer has a screen to test in this
+form. The operator decides if it is closed or moved to the Code page.
+
 Built on the branch `threads/scroll`, in `apps/client/src/lib/agent-threads` (`ThreadsScreen.svelte`, `ThreadList.svelte`,
 `ThreadView.svelte`) and `apps/client/src/lib/scroll/room.ts`. The tests run in jsdom, which does not lay out a page: they
 prove that the thread goes to its end and that the button "Newest" comes and goes, with a made layout. They do not prove

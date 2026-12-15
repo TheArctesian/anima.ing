@@ -1,11 +1,15 @@
+// @vitest-environment jsdom
+import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { askFrame, madeShell, rowFrame, saidFrame, stateFrame, THREAD } from './frames.fixture';
+import { ThreadsStore } from '../../store.svelte';
 import { LiveThreads, REPLAY_GAP_MS, REPLAY_MS } from '../live.svelte';
 import { MERGE_MS } from '../notify';
 import { TEXT_CHARS, waitingWords, withSent } from '../timeline';
 import { OVER_LIMIT } from '../refusals';
 import { outcomeFrom, runRowFrom, type Outcome } from '../run';
 
+const NOW = new Date('2026-11-20T10:05:00Z');
 const AWAY = { front: false, chosen: null };
 
 afterEach(() => vi.useRealTimers());
@@ -310,4 +314,25 @@ describe('what the page shows before the runner answers', () => {
     expect(withSent(own, sent)).toBe(own);
     expect(withSent([], null)).toEqual([]);
   });
+});
+
+it('keeps shared live threads current after the view that created the store is destroyed', async () => {
+  const shell = madeShell();
+  const live = new LiveThreads(shell, () => ({ front: true, chosen: THREAD }), () => NOW);
+  await live.begin();
+  shell.emit(stateFrame(1, 'working'));
+  let store!: ThreadsStore;
+  let shown: string | undefined;
+  const dispose = $effect.root(() => {
+    store = new ThreadsStore({ list: () => Promise.resolve([]), read: () => Promise.reject(new Error('no file')) }, null, () => NOW, live);
+    store.chosen = THREAD;
+    $effect(() => { shown = store.liveThread?.row.state; });
+  });
+  flushSync();
+  expect(shown).toBe('working');
+  dispose();
+  shell.emit(saidFrame(2, { kind: 'message', text: 'Finished', parent: null }));
+  shell.emit(stateFrame(3, 'idle'));
+  expect(store.liveThread?.row.state).toBe('idle');
+  expect(store.listedRows?.map((row) => row.id)).toContain(THREAD);
 });
