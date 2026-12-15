@@ -1,0 +1,41 @@
+.devices-workspace.map {
+  --map-gutter: calc(var(--page-gutter, 0px) + var(--page-room, 0px));
+
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-block-size: calc(var(--viewport-block-size) - var(--logs-header-size));
+  margin-block-start: calc(-1 * var(--space-8));
+  margin-inline: calc(-1 * var(--map-gutter));
+  padding-block-start: var(--space-8);
+  padding-inline: var(--map-gutter);
+  background: var(--surface-sunken);
+}
+
+.devices-workspace.map .head {
+  position: relative;
+  z-index: var(--layer-sticky);
+}
+
+.devices-workspace.map .results {
+  --device-card-min-inline-size: calc(var(--space-16) * 4);
+  --device-group-height: var(--control-sm);
+  --device-group-before: var(--space-1);
+
+  position: relative;
+  inline-size: min(100%, clamp(34rem, 64%, 58rem));
+  max-block-size: calc(var(--viewport-block-size) - 11rem - var(--logs-header-size));
+  min-block-size: 10rem;
+  overflow: auto;
+  padding-block-end: var(--space-3);
+  scrollbar-width: thin;
+}
+
+.devices-workspace.map .results.table {
+  inline-size: 100%;
+}
+
+.devices-workspace.map .results .card,
+.devices-workspace.map .results .device-list {
+  background: var(--material-panel-bg);
+}

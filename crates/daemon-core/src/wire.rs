@@ -3,6 +3,9 @@
 mod agent_usage;
 mod android;
 mod batch;
+#[path = "wire/location/report.rs"]
+mod location;
+pub use location::{LocationFix, LocationReport, LocationSource};
 mod batteries;
 mod bodies;
 mod build_recipes;

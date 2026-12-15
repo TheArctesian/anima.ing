@@ -1044,3 +1044,17 @@ settlement within the same installed lifetime. This change is disposable only.
 R-868 adds `devices::threshold_source_generation(&mut PgConnection, DeviceId) -> Result<Uuid, devices::Error>`. It reads under the device lock. Metrics owns `ThresholdMetric` (CPU or memory), `ThresholdWindow` (exact generation, window end, three optional minute sums and observed slot count) and `seal_threshold_window(&mut PgConnection, (DeviceId, ThresholdMetric), (Uuid, &dyn Clock)) -> Result<Option<ThresholdWindow>, metrics::Error>`. Metrics retains generation ownership and only projects the exact current sealed evidence under the caller's transaction. The Hub fixture wiring calls Metrics before Checks in one transaction. Checks owns rule evaluation and incident retirement. Notifications stores synthetic intentions outside its dispatch tables. After the decision writes, Metrics rechecks the exact enrollment, authoritative clock and window age before the fixture commits. This step adds no new domain import edge or public GraphQL root.
 
 In the disposable K1 approval, Access locks the exact originating credential and independent same-origin Browser session. Metrics locks the current fixture profile. Checks owns the inert request, exact rule mutation, durable approval receipt and reviewed destination pins. Notifications supplies typed `FixtureDestination` values from its own fixed fixture grant registry under row locks. The browser action locks and revalidates this projection through commit. The disposable preparation stores an issuing boot fingerprint, and the intent uses the same suspend-aware monotonic primitive as the independent K10 grant. K10 grant generation and authorization remain unchanged. The Checks scheduler passes only these persisted pinned generations to Notifications. A missing or retired grant has no authority in this interface. A replacement with the same channel ID requires exact review before enqueue. There is no generic Check or Maintenance action or connection to the ordinary sender.
+
+### A2r · Source submission recovery (R-882)
+
+Projects calls `jobs::recover_source` with its read-only transaction,
+original operator, normalized source job and submission identity. Jobs compares the exact
+operator, repository, checkout binding, request and normalized inputs. It returns only the
+job ID, state and attempt or absence. No enqueue, log, artifact, claim or device operation.
+
+Projects may check `extensions::require_on` in that same transaction. It uses the existing
+switch read and the existing dependency rules with the caller's PostgreSQL executor.
+
+For this read only, `access::source_recovery_session` accepts the authenticated identity,
+Hub time and the read transaction. It checks the same operator's current sign-in and, for
+linked command-line access, the current parent sign-in. It returns only true or false.

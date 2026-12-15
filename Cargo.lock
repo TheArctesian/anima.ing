@@ -738,10 +738,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "anima-theme"
-version = "0.1.0"
-
-[[package]]
 name = "anima-windows"
 version = "0.1.0"
 dependencies = [

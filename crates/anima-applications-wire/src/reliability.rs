@@ -24,7 +24,7 @@ pub const DOWNTIME_MAXIMUM_SECONDS: u64 = 24 * 60 * 60;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FailoverMethod {
-    /// Restart on this machine from the existing health check and Docker restart policy.
+    /// Observe health on this machine. Docker handles exits under each service policy.
     HealthCheckRestart,
     /// A second server stays ready. Not wired.
     HotStandby,
@@ -52,7 +52,7 @@ pub struct FailoverReference {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LadderAction {
-    /// The recorded Docker policy restarts a container after it exits.
+    /// At least one recorded service policy allows restart on exit. Missing evidence also yields false.
     pub supervisor_restarts_exit: bool,
     /// HOST-033 shows health and does not restore earlier images.
     pub rolls_back: bool,
@@ -70,7 +70,7 @@ pub struct RestartLadder {
     pub downtime_threshold_seconds: u64,
     /// True when no accepted override is set.
     pub downtime_threshold_is_default: bool,
-    /// The method this build acts on.
+    /// The supported method, independent of whether an applicable policy was recorded.
     pub active_failover: FailoverMethod,
     /// Restart, rollback and move.
     pub action: LadderAction,
@@ -81,7 +81,7 @@ pub struct RestartLadder {
 const METHODS: &[FailoverReference] = &[
     FailoverReference {
         method: FailoverMethod::HealthCheckRestart,
-        summary: "Restart on this machine from the Docker restart policy and the health wait.",
+        summary: "Docker may restart an exited container under its service policy. Health status alone does not trigger a restart. The downtime threshold is informational.",
         wired: true,
     },
     FailoverReference {
@@ -106,7 +106,7 @@ const METHODS: &[FailoverReference] = &[
     },
 ];
 
-/// Whether Docker restarts the container after it exits.
+/// Whether this declaration allows Docker to restart a container after an exit.
 #[must_use]
 pub const fn restarts_exit(mode: Mode) -> bool {
     matches!(mode, Mode::Always | Mode::UnlessStopped | Mode::OnFailure)

@@ -102,8 +102,9 @@ pub async fn on_keys(db: &PgPool) -> Result<HashSet<Key>, Error> {
 ///
 /// # Errors
 /// `Off` (`CONFLICT` at the API) when it is off; `Database` when the read fails.
-pub async fn require_on(db: &PgPool, key: Key) -> Result<(), Error> {
-    if on_keys(db).await?.contains(&key) {
+pub async fn require_on(db: impl sqlx::PgExecutor<'_>, key: Key) -> Result<(), Error> {
+    let stored = store::switched_on(db).await?;
+    if on_set(registry(), stored.iter().map(String::as_str)).contains(&key) {
         Ok(())
     } else {
         Err(Error::Off(key))

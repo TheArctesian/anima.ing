@@ -1,7 +1,5 @@
 // The hub's side of one session WebSocket under the real Guacamole client (K4 §4, §5): pass `FAKE_TUNNEL_SOCKET` as `WebSocket`. No vitest import here.
-import type { SocketConstructor } from '../state';
-
-type Listener = (event: { code: number; reason: string; wasClean: boolean }) => void;
+import { FakeSocket, asSocketConstructor } from '../../fake/socket.fixture';
 
 /** How many Unicode code points `text` holds: the unit of every Guacamole element length (guacd, the hub). */
 export function codePoints(text: string): number {
@@ -39,45 +37,12 @@ function base64(text: string): string {
   return btoa(String.fromCharCode(...new TextEncoder().encode(text)));
 }
 
-export class FakeTunnelSocket {
-  static readonly CONNECTING = 0;
-  static readonly OPEN = 1;
-  static readonly CLOSING = 2;
-  static readonly CLOSED = 3;
+export class FakeTunnelSocket extends FakeSocket {
   static made: FakeTunnelSocket[] = [];
 
-  static reset(): void {
-    FakeTunnelSocket.made = [];
-  }
-
-  static latest(): FakeTunnelSocket {
-    const socket = FakeTunnelSocket.made.at(-1);
-    if (socket === undefined) throw new Error('no tunnel socket was made');
-    return socket;
-  }
-
-  readyState = FakeTunnelSocket.CONNECTING;
-  readonly sent: string[] = [];
-  closedByClient: number | undefined;
-  onopen: ((event: unknown) => void) | null = null;
-  onclose: Listener | null = null;
-  onerror: ((event: unknown) => void) | null = null;
-  onmessage: ((event: { data: string }) => void) | null = null;
-  private readonly closeListeners: Listener[] = [];
-
-  constructor(
-    readonly url: string,
-    readonly protocol?: string | string[],
-  ) {
-    FakeTunnelSocket.made.push(this);
-  }
-
-  addEventListener(type: string, listener: Listener): void {
-    if (type === 'close') this.closeListeners.push(listener);
-  }
-
-  send(text: string): void {
-    this.sent.push(text);
+  /** The text frames the client sent. */
+  get sent(): string[] {
+    return this.frames;
   }
 
   /** The client's instructions, decoded, without its internal pings. */
@@ -85,20 +50,9 @@ export class FakeTunnelSocket {
     return this.sent.flatMap(decodeInstructions).filter(([opcode]) => opcode !== '');
   }
 
-  /** The client closes; the hub answers the close handshake with `code` (default 1000) on the next microtask. */
-  close(code = 1000): void {
-    if (this.readyState >= FakeTunnelSocket.CLOSING) return;
-    this.readyState = FakeTunnelSocket.CLOSING;
-    this.closedByClient = code;
-    queueMicrotask(() => {
-      this.finish(code);
-    });
-  }
-
   /** The upgrade succeeds and the hub sends its internal `0.,36.<uuid>;` instruction, which opens the tunnel. */
-  open(uuid = '00000000-0000-4000-8000-000000000000'): void {
-    this.readyState = FakeTunnelSocket.OPEN;
-    this.onopen?.({});
+  override open(uuid = '00000000-0000-4000-8000-000000000000'): void {
+    super.open();
     this.receive(encodeInstruction('', uuid));
   }
 
@@ -131,19 +85,6 @@ export class FakeTunnelSocket {
   disconnect(): void {
     this.instruction('disconnect');
   }
-
-  /** The hub closes the socket with `code` (K4 §5); 1006 before `open` is a refused upgrade. */
-  closeWith(code: number): void {
-    this.finish(code);
-  }
-
-  private finish(code: number): void {
-    if (this.readyState === FakeTunnelSocket.CLOSED) return;
-    this.readyState = FakeTunnelSocket.CLOSED;
-    const event = { code, reason: '', wasClean: code === 1000 };
-    for (const listener of this.closeListeners) listener(event);
-    this.onclose?.(event);
-  }
 }
 
-export const FAKE_TUNNEL_SOCKET = FakeTunnelSocket as unknown as SocketConstructor;
+export const FAKE_TUNNEL_SOCKET = asSocketConstructor(FakeTunnelSocket);

@@ -40,6 +40,9 @@ pub fn spawn_stale_watch(db: PgPool, bus: Bus, clock: Arc<dyn Clock>) -> JoinHan
             {
                 tracing::warn!("expired threshold evidence could not be removed");
             }
+            if devices::map::expire(&db, now).await.is_err() {
+                tracing::warn!("expired device positions could not be removed");
+            }
             if let Err(error) = mark_stale(&db, &bus, now).await {
                 tracing::error!(%error, "stale daemons could not be marked");
             }

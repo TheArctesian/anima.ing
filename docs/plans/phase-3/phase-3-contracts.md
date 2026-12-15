@@ -580,7 +580,6 @@ closes with 4002.
 - If D-27 takes option B: the primitive row adds `nord-11-deep`, `nord-12-deep`, `nord-13-deep`,
   `nord-14-deep` and `nord-15-deep`. Each is the Nord colour mixed toward `nord-0` until it reaches 3:1 against
   `nord-6`. Only the light mode's `status-*` and `chart-*` values use them. Components never name them.
-- The Rust output (`crates/theme`) does not change.
 
 ## K6 — Fixtures (`contracts/fixtures/phase3.json`)
 

@@ -15,6 +15,7 @@
   import type { CardScreenSharing } from '$lib/devices/screen-sharing/setup';
   import type { WakeApi } from '$lib/sessions/wake/api';
   import type { WebInterface } from '$lib/web-interfaces/api';
+  import CurrentComputer from '../atlas/CurrentComputer.svelte';
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import { reorderMotion } from '$lib/motion/roles/reorder.svelte';
   import { hostLine, shortHost } from './card';
@@ -37,12 +38,13 @@
     wake?: WakeApi;
     screenSharing?: CardScreenSharing;
     /** The latest charge of each battery of each device (MET-032). */
+    currentId?: string | null;
     charges?: Pick<LiveCharges, 'of'>;
     /** The bytes of memory in use of the hub's own device (HMD-073). */
     memory?: Pick<LiveMemory, 'of'>;
   }
 
-  const { devices, beats, query = UNGROUPED, onConnect, onOpenWeb, wake, screenSharing, charges, memory }: Props = $props();
+  const { devices, beats, query = UNGROUPED, onConnect, onOpenWeb, wake, screenSharing, charges, memory, currentId }: Props = $props();
   /** The usage column has a slot for the memory of a GPU and for the battery only when a device of the list has one (MET-008, MET-032). */
   const slots = $derived(usageSlots(devices));
   const held = new HeldOrder<CardDevice>(
@@ -93,6 +95,7 @@
                   <div class="addresses">
                     <span class="host" title={line.host}>{shortHost(line.host)}</span>
                     {#if line.ip !== null}<span class="host ip" title={line.ip}>{line.ip}</span>{/if}
+                    {#if currentId === device.id}<CurrentComputer mac={device.os === 'MACOS'} />{/if}
                     <span class="narrow-uptime">{uptimeText(device.uptime)}</span>
                   </div>
                 </div>

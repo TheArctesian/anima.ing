@@ -1,52 +1,9 @@
 // @vitest-environment jsdom
-import { flushSync, mount, tick, unmount } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import { endTransitionsAtOnce } from '$lib/devices/transitions.fixture';
 import { CPU_ONLY } from '$lib/metrics/metrics.fixture';
-import Page from './+page.svelte';
-import { parseDeviceId } from './device-id';
+import { current, settle, show, unmountPage } from './harness/page.harness';
 import { ID, answers, device, route } from './page.fixture.svelte';
-
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
-
-const current = vi.hoisted(() => ({ hub: undefined as unknown, goto: [] as [string, unknown][] }));
-vi.mock('$lib/hub/context', () => ({ useHub: () => current.hub }));
-vi.mock('$lib/sessions/sessions.svelte', () => ({ useSessions: () => ({ openSession: () => undefined }) }));
-vi.mock('$app/navigation', () => ({
-  goto: (href: string, options: unknown) => {
-    current.goto.push([href, options]);
-    return Promise.resolve();
-  },
-}));
-vi.mock('$app/state', async () => {
-  const { route: shown } = await import('./page.fixture.svelte');
-  return {
-    page: {
-      get url() {
-        return new URL(`/devices/${shown.param}${shown.search}`, 'http://localhost');
-      },
-      get params() {
-        return { id: shown.param };
-      },
-      get state() {
-        return shown.state;
-      },
-    },
-  };
-});
-
-endTransitionsAtOnce();
-
-let app: ReturnType<typeof mount> | undefined;
-
-async function settle(): Promise<void> {
-  for (let turn = 0; turn < 8; turn += 1) await tick();
-  flushSync();
-}
 
 const ssh = (extra: Record<string, unknown> = {}) =>
   answers({
@@ -55,28 +12,7 @@ const ssh = (extra: Record<string, unknown> = {}) =>
     ...extra,
   });
 
-async function show(hubAnswers: Record<string, unknown>, search = ''): Promise<ReturnType<typeof fakeHub>> {
-  route.search = search;
-  const fake = fakeHub(hubAnswers);
-  current.hub = fake.hub;
-  app = mount(Page, { target: document.body, props: { data: { id: parseDeviceId(route.param) } } });
-  await settle();
-  return fake;
-}
-
 const metricRequests = (fake: ReturnType<typeof fakeHub>) => fake.requests.filter((request) => request.operation === 'DeviceMetrics');
-
-beforeEach(() => {
-  current.goto = [];
-  route.param = ID;
-  route.state = {};
-});
-
-afterEach(async () => {
-  if (app) await unmount(app);
-  app = undefined;
-  document.body.replaceChildren();
-});
 
 it('D-7: a device without SSH metrics sends no metrics request and links to Settings', async () => {
   const fake = await show(answers());
@@ -115,8 +51,7 @@ it('D-5: choosing a range writes it to the URL; the hour leaves no query', async
 
 it('D-6: leaving the page stops the live subscription', async () => {
   const fake = await show(ssh());
-  await unmount(app ?? {});
-  app = undefined;
+  await unmountPage();
   expect(fake.listeners('MetricsAdded')).toBe(0);
 });
 

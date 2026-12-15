@@ -628,7 +628,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </table>
 </main>
 </div>
-<figcaption>Frame 27, dark, H129. The Applications overview keeps the global sidebar. Select the Hosting chevron to reduce its list to icons. The client keeps this choice across sections in the same window. The one Hub notice is closed. See Frame 1 for expanded row controls.</figcaption>
+<figcaption>Frame 27, dark, H129. The Hosting sidebar meets the global sidebar even in a wide window. The page keeps its right gutter. Select the Hosting chevron to reduce its list to icons. The client keeps this choice across sections in the same window. The one Hub notice is closed. See Frame 1 for expanded row controls.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width:1440px; min-height:780px">
@@ -696,7 +696,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   </table>
 </main>
 </div>
-<figcaption>Frame 27, light, H129. The Applications overview keeps the global sidebar. Select the Hosting chevron to reduce its list to icons. The client keeps this choice across sections in the same window. The one Hub notice is open with one Retry for the affected reads. See Frame 1 for expanded row controls.</figcaption>
+<figcaption>Frame 27, light, H129. The Hosting sidebar meets the global sidebar even in a wide window. The page keeps its right gutter. Select the Hosting chevron to reduce its list to icons. The client keeps this choice across sections in the same window. The one Hub notice is open with one Retry for the affected reads. See Frame 1 for expanded row controls.</figcaption>
 </figure>
 <figure>
 <div class="v2 host-phone" data-theme="light">
@@ -795,7 +795,20 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
               <span class="line"><b>Recorded configuration</b><button class="btn quiet" type="button">Read configuration again</button></span>
               <span class="sec">Restart declarations from the last verified installation. Recorded 11 Dec, 10:00.</span>
               <span class="sec">Configuration version <code>0190a000-0000-7000-8005-000000000089</code></span>
-              <span class="line"><span class="cell2"><span class="sec">server</span>Unless stopped</span><span class="cell2"><span class="sec">migrations</span>No declaration</span><span class="cell2"><span class="sec">worker</span>On failure (3 retries)</span></span>
+              <div class="line" style="align-items: flex-start; flex-wrap: wrap; padding-block: var(--space-3)">
+                <section class="cell2" style="flex: 1 1 20rem" aria-label="Container exit">
+                  <b>Container exit · Policies vary by service</b>
+                  <span class="sec">At least one service may restart on exit under its recorded policy.</span>
+                  <span class="line"><code>migrations</code><span>No declaration</span></span>
+                  <span class="line"><code>server</code><span>Restart unless stopped</span></span>
+                  <span class="line"><code>worker</code><span>On failure (up to 3 retries)</span></span>
+                </section>
+                <section class="cell2" style="flex: 1 1 20rem" aria-label="Health checks">
+                  <b>Health checks</b>
+                  <span class="sec">A failed health check alone does not trigger a restart.</span>
+                  <span class="sec">The default downtime threshold of <b>15 minutes</b> is informational only. Anima does not automatically roll back the app or move it to another machine.</span>
+                </section>
+              </div>
               <div class="pane cell2" style="padding: var(--space-3)">
                 <b>Compare a restart policy</b>
                 <span class="sec">This draft stays in this view. Comparing reads the latest configuration and leaves the installation unchanged.</span>
@@ -996,7 +1009,20 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
               <span class="line"><b>Recorded configuration</b><button class="btn quiet" type="button">Read configuration again</button></span>
               <span class="sec">Restart declarations from the last verified installation. Recorded 11 Dec, 10:00.</span>
               <span class="sec">Configuration version <code>0190a000-0000-7000-8005-000000000089</code></span>
-              <span class="line"><span class="cell2"><span class="sec">server</span>Unless stopped</span><span class="cell2"><span class="sec">migrations</span>No declaration</span><span class="cell2"><span class="sec">worker</span>On failure (3 retries)</span></span>
+              <div class="line" style="align-items: flex-start; flex-wrap: wrap; padding-block: var(--space-3)">
+                <section class="cell2" style="flex: 1 1 20rem" aria-label="Container exit">
+                  <b>Container exit · Policies vary by service</b>
+                  <span class="sec">At least one service may restart on exit under its recorded policy.</span>
+                  <span class="line"><code>migrations</code><span>No declaration</span></span>
+                  <span class="line"><code>server</code><span>Restart unless stopped</span></span>
+                  <span class="line"><code>worker</code><span>On failure (up to 3 retries)</span></span>
+                </section>
+                <section class="cell2" style="flex: 1 1 20rem" aria-label="Health checks">
+                  <b>Health checks</b>
+                  <span class="sec">A failed health check alone does not trigger a restart.</span>
+                  <span class="sec">The default downtime threshold of <b>15 minutes</b> is informational only. Anima does not automatically roll back the app or move it to another machine.</span>
+                </section>
+              </div>
               <div class="pane cell2" style="padding: var(--space-3)">
                 <b>Compare a restart policy</b>
                 <span class="sec">This draft stays in this view. Comparing reads the latest configuration and leaves the installation unchanged.</span>
