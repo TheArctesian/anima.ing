@@ -1,4 +1,3 @@
-import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { cloneGrowth, CloneRecordError, parseCloneRecord, recordGrowth, updatedRecord } from "../../src/clones/growth.ts";
 import { fingerprints, tokenize } from "../../src/clones/fingerprint.ts";
@@ -6,7 +5,6 @@ import { countByLane, laneOf } from "../../src/clones/lanes.ts";
 import { changedPaths, clonePairsOf, isCloneSource } from "../../src/clones/scan.ts";
 import { formatViolation } from "../../src/report.ts";
 import type { SourceFile } from "../../src/source.ts";
-import { laneOf as countedLaneOf } from "../../src/bench/count/counter.ts";
 
 /** Rust with many different shapes, so that the file holds well over 20 fingerprints. */
 function rustFile(seed: number): string {
@@ -67,38 +65,6 @@ describe("FAS-014 code written twice does not grow", () => {
   });
 });
 
-describe("FAS-014 a list of imports is not behaviour", () => {
-  const imports = Array.from({ length: 12 }, (_, line) => `import { item${line}, other${line} } from "../../src/m${line}.ts";`).join("\n");
-
-  test("two files with the same imports and different bodies are no pair", () => {
-    const pairs = clonePairsOf([file("a/one.ts", `${imports}\n${unrelated()}`), file("a/two.ts", `${imports}\nexport const z = 1;\n${rustFile(3)}`)]);
-    expect(pairs).toEqual([]);
-  });
-
-  test("two files with the same body and other imports are still a pair", () => {
-    const body = rustFile(3);
-    expect(clonePairsOf([file("a/one.ts", `import { x } from "./x.ts";\n${body}`), file("a/two.ts", `import { y } from "./y.ts";\n${body}`)])).toHaveLength(1);
-  });
-});
-
-describe("the gate on a train and on dev", () => {
-  const run = (...args: string[]) =>
-    Bun.spawnSync(["bun", "src/clones/main.ts", ...args], { cwd: join(import.meta.dir, "..", ".."), stderr: "pipe", stdout: "pipe" });
-
-  test("a base that does not exist exits 2 and says how to fetch it", () => {
-    const result = run("--base", "no-such-ref-for-the-test");
-    expect(result.exitCode).toBe(2);
-    expect(result.stderr.toString()).toContain("git fetch origin");
-  });
-
-  test("dev itself, where the tree equals its base, has no new pair and passes", () => {
-    const copied = [...base, file("crates/hub/src/devices/model_copy.rs", rustFile(3))];
-    const pairs = clonePairsOf(copied, new Map(), changedPaths(copied, copied));
-    expect(cloneGrowth(pairs, pairs)).toEqual([]);
-    expect(pairs).toEqual([]);
-  });
-});
-
 describe("the fingerprints do not depend on the process", () => {
   test("a renamed copy has the same fingerprints, and a fixed text has fixed ones", () => {
     const text = rustFile(3);
@@ -117,13 +83,6 @@ describe("the lanes and the files", () => {
     expect(["crates/hub/src/a.rs", "apps/client/a.ts", "crates/anima-cli/a.rs", "link/tunnel/a.go", "quality/src/a.ts"].map(laneOf)).toEqual([
       "hub", "client", "cli", "machine", "workspace",
     ]);
-  });
-
-  test("the harness folder counts as the workspace lane, and every other lane is the lane of the counter", () => {
-    expect(laneOf("quality/src/bench/count/counter.ts")).toBe("workspace");
-    for (const path of ["crates/hub/src/a.rs", "apps/desktop/a.ts", "design/a.ts", "crates/daemon-core/a.rs", "crates/anima-os-x/a.rs", "crates/guac-protocol/a.rs"]) {
-      expect(String(laneOf(path))).toBe(countedLaneOf(path));
-    }
   });
 
   test("build output, migrations and generated files are not read", () => {

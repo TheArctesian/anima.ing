@@ -386,12 +386,13 @@ Entries only shrink. Never add one by hand.
 
 A clone pair is two source files (`.rs`, `.ts`, `.js`, `.svelte`, `.go`; no build output, no migration) that share
 at least 20 fingerprints and at least 0.30 of the fingerprints of the smaller file. The method is the one of
-`dedup.py` of the skill `unix-modularity-standardiser`: comments removed, names to `N`, literals to `L`, grams of 12
+`dedup.py` of the skill `unix-modularity-standardiser`: comments removed, import lines of scripts removed (a list of imports names what a file uses, not what it does), names to `N`, literals to `L`, grams of 12
 tokens, winnowing with a window of 8. The hash is FNV-1a, so the count is the same in each process. The tokenizer is
 not Pygments, so the counts differ from that script (a Rust doc line is a string and an attribute is a comment, as
 in Pygments; Pygments splits a string into several literal tokens, here it is one).
 A pair belongs to the lane of the path that sorts first (`hub`, `client`, `cli`, `machine`, `workspace`, the lanes of
-the run "faster and smaller": `src/clones/lanes.ts`).
+the run "faster and smaller"). The folders of a lane are owned by `src/bench/count/counter.ts`; its `harness` folder is
+the `workspace` lane here. A base that does not exist exits 2 and says to run `git fetch origin`.
 
 The gate reads the tree and the tree at `git merge-base HEAD <ref>`. It looks only at the pairs that hold a file that
 the branch changed, because a pair of two unchanged files is the same in both trees. A lane that holds more of these
