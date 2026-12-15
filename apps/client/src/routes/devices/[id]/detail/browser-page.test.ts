@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BROWSER, DESKTOP_MAC } from '$lib/platform/answers.fixture';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import { current, mountPage, settle, show } from '../page.harness';
+import { current, mountPage, settle, show } from '../harness/page.harness';
 import { ID, OTHER_ID, answers, device, event, route } from '../page.fixture.svelte';
 
 const hosting = vi.hoisted(() => ({ answers: undefined as unknown }));

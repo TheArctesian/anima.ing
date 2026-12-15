@@ -2,7 +2,7 @@
 import { expect, it } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import { CPU_ONLY } from '$lib/metrics/metrics.fixture';
-import { current, settle, show, unmountPage } from './page.harness';
+import { current, settle, show, unmountPage } from './harness/page.harness';
 import { ID, answers, device, route } from './page.fixture.svelte';
 
 const ssh = (extra: Record<string, unknown> = {}) =>

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import { button, settle, show } from '../page.harness';
+import { button, settle, show } from '../harness/page.harness';
 import { ID, answers, device } from '../page.fixture.svelte';
 
 const RDP_SECRET = 'rdp-hunter2';

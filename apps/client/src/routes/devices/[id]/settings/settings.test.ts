@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { WebInterface } from '$lib/web-interfaces/api';
-import { button, current, settle, show } from '../page.harness';
+import { button, current, settle, show } from '../harness/page.harness';
 import { ID, KEY, answers, device, route } from '../page.fixture.svelte';
 
 function field(id: string): HTMLInputElement {

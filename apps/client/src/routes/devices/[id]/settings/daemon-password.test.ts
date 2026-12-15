@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import { button, settle, show } from '../page.harness';
+import { button, settle, show } from '../harness/page.harness';
 import { ID, answers, device } from '../page.fixture.svelte';
 
 async function openRow(protocol: 'rdp' | 'vnc'): Promise<void> {

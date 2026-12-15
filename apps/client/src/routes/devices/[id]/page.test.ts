@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { button, current, settle, show, unmountPage } from './page.harness';
+import { button, current, settle, show, unmountPage } from './harness/page.harness';
 import { ID, OTHER_ID, answers, beatsPage, check, device, event, heartbeat, route, session } from './page.fixture.svelte';
 
 const browser = vi.hoisted(() => vi.fn(() => Promise.resolve()));

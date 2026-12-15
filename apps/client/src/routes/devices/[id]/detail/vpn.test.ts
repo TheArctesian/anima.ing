@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { node, picture } from '$lib/vpn/vpn.fixture';
-import { show, unmountPage } from '../page.harness';
+import { show, unmountPage } from '../harness/page.harness';
 import { ID, OTHER_ID, answers } from '../page.fixture.svelte';
 
 const showVpn = (vpn: unknown) => show(answers({ Vpn: { vpn } }));

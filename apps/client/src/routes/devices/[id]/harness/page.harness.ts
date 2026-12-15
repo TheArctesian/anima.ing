@@ -2,9 +2,9 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import { endTransitionsAtOnce } from '$lib/devices/transitions.fixture';
-import Page from './+page.svelte';
-import { parseDeviceId } from './device-id';
-import { ID, answers, route } from './page.fixture.svelte';
+import Page from '../+page.svelte';
+import { parseDeviceId } from '../device-id';
+import { ID, answers, route } from '../page.fixture.svelte';
 
 // The device page's neighbours as every test of the page sees them. A test file imports this module before
 // anything that reaches the page, so these mocks are in place when the page loads.
