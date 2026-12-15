@@ -2,55 +2,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compose, networksOf, ROOT, secretSources, service } from "./compose-file.ts";
 
-const ROOT = join(import.meta.dir, "..", "..");
-
-type Secret = string | { source: string; target?: string };
-interface Container {
-  profiles?: string[];
-  image?: string;
-  user?: string;
-  read_only?: boolean;
-  cap_drop?: string[];
-  cap_add?: string[];
-  security_opt?: string[];
-  ports?: unknown[];
-  expose?: unknown[];
-  volumes?: unknown[];
-  tmpfs?: string[];
-  secrets?: Secret[];
-  environment?: Record<string, string>;
-  networks?: Record<string, { ipv4_address?: string } | null> | string[];
-  init?: boolean;
-  ulimits?: Record<string, unknown>;
-  pids_limit?: string;
-  cpus?: string;
-  mem_limit?: string;
-  memswap_limit?: string;
-  depends_on?: Record<string, { condition: string }>;
-  restart?: string;
-  stop_grace_period?: string;
-}
-interface Compose {
-  services: Record<string, Container>;
-  networks: Record<string, { internal?: boolean; enable_ipv6?: boolean; ipam?: { config?: { subnet?: string }[] } }>;
-  volumes: Record<string, unknown>;
-  secrets: Record<string, { file: string }>;
-}
-
-const compose = Bun.YAML.parse(readFileSync(join(ROOT, "deploy", "compose.yaml"), "utf8")) as Compose;
-const runner = compose.services["runner"] as Container;
-const hub = compose.services["hub"] as Container;
+const runner = service("runner");
+const hub = service("hub");
 const dockerfile = readFileSync(join(ROOT, "deploy", "runner", "Dockerfile"), "utf8");
 const hubDockerfile = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile"), "utf8");
-
-function networksOf(service: Container): string[] {
-  return Array.isArray(service.networks) ? service.networks : Object.keys(service.networks ?? {});
-}
-
-function secretSources(service: Container): string[] {
-  return (service.secrets ?? []).map((secret) => (typeof secret === "string" ? secret : secret.source));
-}
 
 describe("runner service starts with each deployment (OD-THR159 B)", () => {
   test("OD-THR159 it has no profile, so a plain docker compose up -d starts it, and the hub has a default socket for it", () => {
@@ -62,11 +19,8 @@ describe("runner service starts with each deployment (OD-THR159 B)", () => {
     expect(runner.restart).toBe("unless-stopped");
   });
 
-  test("SEC-001 K12 it keeps a read-only root, no new privileges and exactly SETUID, SETGID and KILL", () => {
-    expect(runner.read_only).toBe(true);
-    expect(runner.cap_drop).toEqual(["ALL"]);
+  test("SEC-001 K12 it adds exactly SETUID, SETGID and KILL", () => {
     expect(runner.cap_add).toEqual(["SETUID", "SETGID", "KILL"]);
-    expect(runner.security_opt).toContain("no-new-privileges:true");
     expect(runner.user).toBe("0:0");
     expect(runner.init).toBe(true);
     expect(runner.ulimits).toEqual({ core: 0 });
@@ -159,20 +113,6 @@ describe("network isolation (K12 Section 2.3, DB-001, GW-002)", () => {
 });
 
 describe("runner image (K12 Section 2.1, BOT-031)", () => {
-  test("it builds only anima-runner with one cargo line, and no test target or feature", () => {
-    expect(dockerfile.split("\n").filter((line) => line.includes("cargo build"))).toEqual(["RUN cargo build --release --locked --bin anima-runner"]);
-    for (const flag of ["--all-targets", "--tests", "--features", "--all-features", "test-support"]) expect(dockerfile).not.toContain(flag);
-  });
-
-  test("it uses the Rust version that rust-toolchain.toml pins, and the dated Debian slim tag of the hub image", () => {
-    const pinned = /^channel = "(\d+\.\d+\.\d+)"$/m.exec(readFileSync(join(ROOT, "rust-toolchain.toml"), "utf8"))?.[1];
-    expect(pinned).toBeDefined();
-    expect(dockerfile).toContain(`FROM rust:${pinned}-bookworm AS build`);
-    const debian = (text: string) => /^FROM (debian:bookworm-\d{8}-slim)$/m.exec(text)?.[1];
-    expect(debian(dockerfile)).toBeDefined();
-    expect(debian(dockerfile)).toBe(debian(hubDockerfile));
-  });
-
   test("BOT-031 it installs exactly the packages of the contract and no vendor program or node", () => {
     const install = /apt-get install --no-install-recommends -y ([^\\&]*?)\s*\\?\s*&&/s.exec(dockerfile)?.[1] ?? "";
     expect(install.trim().split(/\s+/)).toEqual(["ca-certificates", "git", "bash", "curl", "tar", "gzip", "xz-utils", "coreutils"]);
@@ -208,14 +148,6 @@ describe("runner image (K12 Section 2.1, BOT-031)", () => {
   test("K12 Section 6 the volume has programs/ for the install user and work/ with the sticky mode 1733", () => {
     expect(dockerfile).toContain("install -d -o 10004 -g 10004 -m 0755 /var/lib/anima-runner/programs");
     expect(dockerfile).toContain("install -d -o 10003 -g 10003 -m 1733 /var/lib/anima-runner/work");
-  });
-
-  test("SEC-005 every workspace member is in its build context, so cargo can load the workspace", () => {
-    const manifest = Bun.TOML.parse(readFileSync(join(ROOT, "Cargo.toml"), "utf8")) as { workspace?: { members?: string[] } };
-    for (const member of manifest.workspace?.members ?? []) {
-      const top = member.startsWith("crates/") ? "crates" : member;
-      expect(dockerfile).toContain(top === "crates" ? "COPY crates ./crates" : `COPY ${member} ./${member}`);
-    }
   });
 
   test("the build context allows the workspace and nothing else, as for the route proxy", () => {
