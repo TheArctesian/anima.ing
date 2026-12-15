@@ -250,3 +250,38 @@ pub(super) async fn save(conn: &mut PgConnection, job: &Job) -> Result<(), Error
     }
     Ok(())
 }
+
+pub(super) async fn requested_source(
+    conn: &mut PgConnection,
+    operator: crate::ids::OperatorId,
+    source: &super::SourceSubmission,
+) -> Result<Option<Job>, Error> {
+    let sql = format!(
+        "{SELECT_JOB} WHERE id = (SELECT job FROM jobs.source_build_submissions
+         WHERE request=$1 AND operator=$2 AND repository=$3
+         AND checkout_account IS NOT DISTINCT FROM $4
+         AND checkout_repository IS NOT DISTINCT FROM $5
+         AND public_account IS NOT DISTINCT FROM $6
+         AND public_repository IS NOT DISTINCT FROM $7)"
+    );
+    sqlx::query_as::<_, JobRow>(&sql)
+        .bind(source.request)
+        .bind(operator)
+        .bind(source.repository)
+        .bind(source.checkout.map(|value| value.account))
+        .bind(
+            source
+                .checkout
+                .map(|value| value.forge_repository.to_string()),
+        )
+        .bind(source.public_identity.map(|value| value.account))
+        .bind(
+            source
+                .public_identity
+                .map(|value| value.forge_repository.to_string()),
+        )
+        .fetch_optional(conn)
+        .await?
+        .map(Job::try_from)
+        .transpose()
+}

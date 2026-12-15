@@ -107,6 +107,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 | 2040–2099 (operator, 2026-11-13; ruling number to be assigned; K-E8) | reserved | — | other engine domains; not assigned now, apart from the ranges of K-E8 Section 1 (2040–2079, R-147, R-148) |
 | 2100–3599 (operator, 2026-11-13; ruling number to be assigned; K-E8) | the extensions | one schema each | as Section 5.2 of `docs/plans/extensions-plan.md` (Projects 2200–2299, `projects`); a foreign key points only into a lower range |
 | 2218–2219 (AnimaOS source builds) | work/jobs | `jobs` | `source_build_submissions` binds the submission ID to the signed-in operator, repository and job. Private checkout also binds the source account and numeric forge repository ID. `repository_token_releases` has one row per job and attempt. It records the device, sealed revocation credential, forge expiry, release time and next revocation retry. Hub revocation or forge expiry clears the sealed value. |
+| 2224 (A2r, R-882) | work/jobs | `jobs` | Nullable paired source account UUID and forge repository ID for new public source submissions with a request ID. Leave prior rows unbound. These fields cannot grant checkout. |
 
 ## Roles (R-016, LOG-006)
 
