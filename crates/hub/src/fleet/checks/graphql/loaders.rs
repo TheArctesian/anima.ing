@@ -3,7 +3,10 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use async_graphql::dataloader::{DataLoader, Loader};
+use async_graphql::{
+    Context, Lookahead, Value,
+    dataloader::{DataLoader, Loader},
+};
 use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 
@@ -15,8 +18,11 @@ use crate::{
         notifications::{self, CheckNotifications},
     },
     ids::{CheckId, DeviceId},
+    schema::primed,
     status::Status,
 };
+
+use super::heartbeat::{FIRST_PAGE, paging};
 
 /// The status each check shows, with pause, groups, maintenance and the device's manual flag
 /// applied: the rules of `device_status`, for many checks at once (CHK-004, CHK-006).
@@ -47,17 +53,13 @@ impl Loader<CheckId> for CheckStatuses {
         let active = maintenance::active_targets(&self.db, now)
             .await
             .map_err(|e| Arc::new(Error::Maintenance(e)))?;
-        let mut by_device: HashMap<DeviceId, Vec<status::Standing>> = HashMap::new();
-        for standing in standings {
-            by_device.entry(standing.device).or_default().push(standing);
-        }
+        let shown: HashMap<CheckId, Status> = status::of_checks(&standings, &known, &active)
+            .into_values()
+            .flatten()
+            .collect();
         Ok(owners
             .into_iter()
-            .filter_map(|(check, owner)| {
-                let device = known.iter().find(|device| device.id == owner)?;
-                let own = by_device.get(&owner).map_or(&[][..], Vec::as_slice);
-                Some((check, status::of_check(check, device, own, &active)))
-            })
+            .filter_map(|(check, _)| shown.get(&check).map(|status| (check, *status)))
             .collect())
     }
 }
@@ -117,6 +119,34 @@ impl Loader<PageKey> for HeartbeatPages {
         }
         Ok(pages)
     }
+}
+
+/// Reads ahead, in one call of [`HeartbeatPages`], the first page that `field` (a selection of
+/// `Check.heartbeats`) asks for each of `checks`; a page after a cursor, or a page size out of
+/// range, loads as before (API-005).
+///
+/// # Errors
+/// When the schema has no loader of heartbeats.
+pub async fn warm_heartbeats(
+    ctx: &Context<'_>,
+    field: &Lookahead<'_>,
+    checks: &[CheckId],
+) -> async_graphql::Result<()> {
+    if !field.exists() || primed::argument(field, "after").is_some_and(|after| after != Value::Null)
+    {
+        return Ok(());
+    }
+    let first = match primed::argument(field, "first") {
+        None | Some(Value::Null) => Some(FIRST_PAGE),
+        Some(Value::Number(number)) => number.as_i64().and_then(|n| i32::try_from(n).ok()),
+        Some(_) => None,
+    };
+    let Some(Ok((size, before))) = first.map(|first| paging(first, None)) else {
+        return Ok(());
+    };
+    let limit = u32::try_from(size + 1).unwrap_or(u32::MAX);
+    let keys = checks.iter().map(|check| (*check, limit, before));
+    primed::warm::<HeartbeatPages, _>(ctx, keys).await
 }
 
 /// The uptime of each check over a window, from the aggregate tables; a check with no counted
