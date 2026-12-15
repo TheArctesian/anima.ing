@@ -54,7 +54,7 @@ pub(crate) async fn read(
     }
     let application = application_id.to_string();
     let device = device_id.to_string();
-    let configuration = hub
+    let mut configuration = hub
         .run::<ApplicationConfiguration>(k1::Variables {
             application_id: application.clone(),
             device_id: device.clone(),
@@ -71,6 +71,12 @@ pub(crate) async fn read(
                     .to_owned(),
         });
     }
+    // Only a settled record may supply declarations to the table, JSON or MCP.
+    if let Some(row) = &mut configuration
+        && enum_name(&row.state) != "RECORDED"
+    {
+        row.recorded = None;
+    }
     Ok(RecordedObservation {
         application_id,
         device_id,
@@ -85,15 +91,18 @@ fn supervisor_restarts(
     let Some(recorded) = configuration.and_then(|row| row.recorded.as_ref()) else {
         return false;
     };
-    recorded.services.iter().any(|service| {
-        service.restart_policy.as_ref().is_some_and(|policy| {
-            recorded_mode(&enum_name(&policy.mode)).is_some_and(reliability::restarts_exit)
-        })
-    })
+    recorded
+        .services
+        .iter()
+        .filter_map(recorded_mode)
+        .any(reliability::restarts_exit)
 }
 
-fn recorded_mode(name: &str) -> Option<Mode> {
-    match name {
+fn recorded_mode(
+    service: &k1::ApplicationConfigurationManagedApplicationConfigRecordedServices,
+) -> Option<Mode> {
+    let policy = service.restart_policy.as_ref()?;
+    match enum_name(&policy.mode).as_str() {
         "NO" => Some(Mode::No),
         "ALWAYS" => Some(Mode::Always),
         "UNLESS_STOPPED" => Some(Mode::UnlessStopped),
@@ -108,7 +117,7 @@ fn detail(value: &RecordedObservation) -> Table {
     table.pair("Machine", value.device_id.to_string());
     let Some(config) = &value.configuration else {
         table.pair("Configuration", "Unavailable for this installation.");
-        ladder_rows(&mut table, &value.reliability);
+        ladder_rows(&mut table, value);
         return table;
     };
     table.pair("Configuration", enum_name(&config.state));
@@ -119,7 +128,7 @@ fn detail(value: &RecordedObservation) -> Table {
             table.pair(&service.service, policy_text(service));
         }
     }
-    ladder_rows(&mut table, &value.reliability);
+    ladder_rows(&mut table, value);
     table
 }
 
@@ -131,35 +140,58 @@ fn policy_text(
         |restart| {
             let mode = enum_name(&restart.mode);
             match (mode.as_str(), restart.failure_limit.as_deref()) {
+                ("NO", _) => "No restart on exit".to_owned(),
+                ("ALWAYS", _) => "Always restart on exit".to_owned(),
+                ("UNLESS_STOPPED", _) => "Restart unless stopped".to_owned(),
                 ("ON_FAILURE", Some("0")) => "On failure (no retry limit)".to_owned(),
-                (_, Some(limit)) => format!("{mode} ({limit} retries)"),
-                (_, None) => mode,
+                ("ON_FAILURE", Some("1")) => "On failure (up to 1 retry)".to_owned(),
+                ("ON_FAILURE", Some(limit)) => format!("On failure (up to {limit} retries)"),
+                ("ON_FAILURE", None) => "On failure (no limit declared)".to_owned(),
+                _ => mode,
             }
         },
     )
 }
 
-fn ladder_rows(table: &mut Table, ladder: &RestartLadder) {
+fn exit_summary(value: &RecordedObservation) -> &'static str {
+    if value.reliability.action.supervisor_restarts_exit {
+        return "At least one service may restart on exit under its recorded policy.";
+    }
+    let recorded = value
+        .configuration
+        .as_ref()
+        .and_then(|row| row.recorded.as_ref());
+    let disabled = recorded.is_some_and(|record| {
+        !record.services.is_empty()
+            && record
+                .services
+                .iter()
+                .all(|service| recorded_mode(service) == Some(Mode::No))
+    });
+    if disabled {
+        "All recorded service policies disable restart on exit."
+    } else {
+        "Unknown. No recorded policy confirms a restart on exit."
+    }
+}
+
+fn ladder_rows(table: &mut Table, value: &RecordedObservation) {
+    let ladder = &value.reliability;
+    let seconds = ladder.downtime_threshold_seconds;
     let downtime = if ladder.downtime_threshold_is_default {
         format!(
-            "{} seconds (platform default)",
-            ladder.downtime_threshold_seconds
+            "{} minutes ({seconds} seconds, platform default, informational only)",
+            seconds / 60
         )
     } else {
-        format!(
-            "{} seconds (this application)",
-            ladder.downtime_threshold_seconds
-        )
+        format!("{seconds} seconds (this application, informational only)")
     };
     table.pair("Downtime threshold", downtime);
+    table.pair("Same-machine restart", exit_summary(value));
     table.pair(
-        "Same-machine restart",
-        if ladder.action.supervisor_restarts_exit {
-            "Docker restarts the container after it exits."
-        } else {
-            "Docker does not restart the container after it exits."
-        },
+        "Health checks",
+        "Health status alone does not trigger a restart.",
     );
-    table.pair("Failover", "Health-check restart");
+    table.pair("Failover", "No automatic rollback.");
     table.pair("Another machine", "Not moved");
 }
