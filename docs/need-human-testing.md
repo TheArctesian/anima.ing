@@ -12237,13 +12237,15 @@ Result: Open.
 
 ### HT-429 — Hosting navigation and Applications in Anima Nightly
 
-Status: Open. Related to H129 of [the Hosting plan](plans/hosted-applications-plan.md).
+Status: Open. Related to H129 and H141 of [the Hosting plan](plans/hosted-applications-plan.md).
 
-Use a Nightly build with H129 and a disposable Hub. Browser tests cannot check the
+Use a Nightly build with H129 and H141 and a disposable Hub. Browser tests cannot check the
 native window, the desktop sidebar or platform rendering of the Hugging Face icon.
 
 1. Open Hosting from the global sidebar. Collapse the Hosting sidebar and open
    each destination with the keyboard. The global sidebar stays in place.
+   Widen the window past 1920 px. Expand and collapse each sidebar. Their
+   edges still meet and the page keeps a narrow right gutter.
    Expand Hosting. Open Models, then Library and Hugging Face. Each page has
    its own selection. Back returns to the previous page.
 2. Check light and dark appearances. Narrow the window. The Hugging Face icon
