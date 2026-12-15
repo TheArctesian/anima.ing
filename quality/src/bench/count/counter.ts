@@ -1,7 +1,7 @@
 // The counter of the run "faster and smaller": code lines for each lane, product, test and the rest apart.
-import { countCodeLines, stripComments } from "../lexing.ts";
-import { globToRegExp } from "../glob.ts";
-import { extensionOf } from "../source.ts";
+import { countCodeLines, stripComments } from "../../lexing.ts";
+import { globToRegExp } from "../../glob.ts";
+import { extensionOf } from "../../source.ts";
 
 export const LANES = ["hub", "client", "cli", "machine", "workspace", "harness"] as const;
 export type Lane = (typeof LANES)[number];
@@ -18,7 +18,7 @@ export interface Tally {
 export type Count = Record<Lane, Tally>;
 
 const LANE_GLOBS: [Lane, string[]][] = [
-  ["harness", ["quality/bin/bench.ts", "quality/src/bench/**", "quality/tests/bench/**"]],
+  ["harness", ["quality/src/bench/**", "quality/tests/bench/**"]],
   ["hub", ["crates/hub/**", "crates/anima-database/**", "crates/anima-gateway/**", "crates/guac-protocol/**"]],
   ["client", ["apps/client/**", "apps/desktop/**", "design/**"]],
   ["cli", ["crates/anima-cli/**"]],

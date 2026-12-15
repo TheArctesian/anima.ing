@@ -4,7 +4,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { print } from "../../../../../apps/client/node_modules/graphql/index.js";
 import * as generated from "../../../../../apps/client/src/lib/hub/generated/graphql.ts";
-import { commitOf } from "../../tree.ts";
+import { commitOf } from "../../count/tree.ts";
 import { documentNames } from "../operations.ts";
 
 const root = join(import.meta.dir, "..", "..", "..", "..", "..");

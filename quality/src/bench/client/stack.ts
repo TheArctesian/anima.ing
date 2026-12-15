@@ -8,7 +8,7 @@ import { HUB_CPUS, browserOf, signedContext, type Browser, type BrowserContext, 
 import { startHub, stopHub, type HubSession } from "../hub/session.ts";
 import { psql } from "../postgres.ts";
 import { record, type RunRecord } from "../run-record.ts";
-import { commitOf } from "../tree.ts";
+import { commitOf } from "../count/tree.ts";
 import { watchTraffic, type Traffic } from "./traffic.ts";
 import { install } from "./watch.ts";
 

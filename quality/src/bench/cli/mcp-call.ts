@@ -7,7 +7,7 @@ import { numberOf, valueOf } from "../arguments.ts";
 import { graphql, startHub, stopHub } from "../hub/session.ts";
 import { record } from "../run-record.ts";
 import { summarise } from "../samples.ts";
-import { commitOf } from "../tree.ts";
+import { commitOf } from "../count/tree.ts";
 import { animaEnvironment, throwawayHome } from "./environment.ts";
 import { McpFailed, openMcp } from "./mcp-session.ts";
 import { pinned, releaseBinary, waitForHub } from "../processes.ts";

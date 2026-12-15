@@ -3,7 +3,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { numberOf, valueOf } from "./arguments.ts";
 import { record } from "./run-record.ts";
-import { commitOf } from "./tree.ts";
+import { commitOf } from "./count/tree.ts";
 
 const PACKAGES = ["-p", "anima-hub", "-p", "anima-cli", "-p", "anima-daemon"];
 

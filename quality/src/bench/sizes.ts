@@ -1,7 +1,7 @@
 // The sub-command `sizes` (G4): the size of each release binary and of the client bundle of a measuring tree.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { commitOf } from "./tree.ts";
+import { commitOf } from "./count/tree.ts";
 import { record } from "./run-record.ts";
 import { valueOf } from "./arguments.ts";
 

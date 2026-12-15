@@ -5,7 +5,7 @@ import { numberOf, valueOf } from "../arguments.ts";
 import { sleep, pinned, releaseBinary, waitForHub } from "../processes.ts";
 import { startHub, stopHub } from "../hub/session.ts";
 import { record } from "../run-record.ts";
-import { commitOf } from "../tree.ts";
+import { commitOf } from "../count/tree.ts";
 import { countByRoute, startCountingProxy, type SeenRequest } from "./counting-proxy.ts";
 import { daemonHome, enrolDaemon } from "./enrol.ts";
 import { busiestThreads, clockTicksPerSecond, deltaByName, readThreads, type ThreadCounters } from "./proc-stats.ts";

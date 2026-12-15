@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { numberOf, valueOf } from "../arguments.ts";
 import { psql, startServer, stopServer } from "../postgres.ts";
 import { RUNS_DIR } from "../run-record.ts";
-import { commitOf } from "../tree.ts";
+import { commitOf } from "../count/tree.ts";
 import type { Target } from "./operations.ts";
 import { graphql, startHub, stopHub, FLEET_CLUSTER, type Answer, type HubSession } from "./session.ts";
 

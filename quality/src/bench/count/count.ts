@@ -1,10 +1,10 @@
 // The sub-command `count`: the counter at one commit, as JSON and as a table.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { globToRegExp, parseGeneratedList } from "../glob.ts";
+import { globToRegExp, parseGeneratedList } from "../../glob.ts";
 import { addFile, emptyCount, isCounted as isCountedPath, table, totals } from "./counter.ts";
 import { commitOf, readTree } from "./tree.ts";
-import { valueOf } from "./arguments.ts";
+import { valueOf } from "../arguments.ts";
 
 export function count(root: string, args: string[]): number {
   const ref = valueOf(args, "--ref") ?? "HEAD";

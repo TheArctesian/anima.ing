@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { globToRegExp } from "../../src/glob.ts";
-import { addFile, emptyCount, isCounted, laneOf, totals, type Lane } from "../../src/bench/counter.ts";
+import { addFile, emptyCount, isCounted, laneOf, totals, type Lane } from "../../src/bench/count/counter.ts";
 
 describe("counter", () => {
   test.each([
@@ -10,7 +10,7 @@ describe("counter", () => {
     ["apps/desktop/src-tauri/src/main.rs", "client"],
     ["crates/anima-cli/src/main.rs", "cli"],
     ["crates/providers/src/lib.rs", "workspace"],
-    ["quality/src/bench/counter.ts", "harness"],
+    ["quality/src/bench/count/counter.ts", "harness"],
     ["quality/src/limits.ts", "workspace"],
   ] satisfies [string, Lane][])("puts %s in the lane %s", (path, lane) => {
     expect(laneOf(path)).toBe(lane);
@@ -52,7 +52,7 @@ describe("counter", () => {
 
   test("keeps the harness out of the total", () => {
     const count = emptyCount();
-    addFile(count, "quality/src/bench/count.ts", "export const a = 1;\n");
+    addFile(count, "quality/src/bench/count/count.ts", "export const a = 1;\n");
     expect(count.harness.product).toBe(1);
     expect(totals(count).product).toBe(0);
   });

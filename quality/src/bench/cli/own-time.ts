@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { numberOf, valueOf } from "../arguments.ts";
 import { startHub, stopHub } from "../hub/session.ts";
 import { record } from "../run-record.ts";
-import { commitOf } from "../tree.ts";
+import { commitOf } from "../count/tree.ts";
 import { animaEnvironment, throwawayHome } from "./environment.ts";
 import { runHyperfine, type Measured, type Timed } from "./hyperfine.ts";
 import { releaseBinary, waitForHub } from "../processes.ts";

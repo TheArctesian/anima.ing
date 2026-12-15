@@ -7,7 +7,7 @@ import { waitForHub } from "../processes.ts";
 import { startHub, stopHub } from "../hub/session.ts";
 import { record } from "../run-record.ts";
 import { summarise } from "../samples.ts";
-import { commitOf } from "../tree.ts";
+import { commitOf } from "../count/tree.ts";
 import { denies, denyAllExcept, pickLocalAddress } from "./address.ts";
 import { addStandIn } from "./device-setup.ts";
 import { directSshMs } from "./direct-ssh.ts";

@@ -5,7 +5,7 @@ import { numberOf, valueOf } from "./arguments.ts";
 import { FLEET_CLUSTER, hubEnvironment, hubFolder } from "./hub/session.ts";
 import { psql, startServer, stopServer, type Server } from "./postgres.ts";
 import { RUNS_DIR } from "./run-record.ts";
-import { commitOf } from "./tree.ts";
+import { commitOf } from "./count/tree.ts";
 
 export const OPERATOR = { username: "perf", password: "perf-harness-pass-1" };
 
