@@ -1,0 +1,81 @@
+// A throwaway PostgreSQL 17 server that the harness starts and removes, with the fleet kept as template databases.
+import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { homedir, userInfo } from "node:os";
+import { join } from "node:path";
+import { binaryDirs, findTools } from "../gates/postgres.ts";
+
+export const CLUSTER_DIR = process.env["ANIMA_BENCH_PG_DIR"] ?? join(homedir(), "anima-perf-run", "pg");
+
+/** The PostgreSQL 17 tools: ANIMA_BENCH_PG_BIN, the gate's places and PATH, then the nix store. */
+export function postgresTools(): string {
+  const fromNix = existsSync("/nix/store")
+    ? readdirSync("/nix/store").filter((name) => /^[a-z0-9]{32}-postgresql-17\.\d+$/.test(name)).map((name) => `/nix/store/${name}/bin`)
+    : [];
+  const explicit = process.env["ANIMA_BENCH_PG_BIN"];
+  const dirs = [...(explicit ? [explicit] : []), ...binaryDirs(process.env["PATH"] ?? ""), ...fromNix];
+  const found = findTools(dirs, ["initdb", "pg_ctl", "psql"], existsSync);
+  if (found === undefined) throw new Error("bench: PostgreSQL 17 initdb, pg_ctl and psql not found; set ANIMA_BENCH_PG_BIN");
+  return found;
+}
+
+export interface Server {
+  tools: string;
+  dir: string;
+  socketDir: string;
+  port: number;
+  user: string;
+}
+
+function run(argv: string[], quiet = true): void {
+  const done = Bun.spawnSync(argv, { stdout: quiet ? "ignore" : "inherit", stderr: "inherit", env: { ...process.env, LC_ALL: "C", LANG: "C" } });
+  if (done.exitCode !== 0) throw new Error(`bench: ${argv.join(" ")} failed with exit ${done.exitCode}`);
+}
+
+/** Start the server of the cluster `name` (made on first use); the data stays on disk for the next run. */
+export function startServer(name: string, port = 55432): Server {
+  const tools = postgresTools();
+  const dir = join(CLUSTER_DIR, name);
+  const socketDir = join(dir, "socket");
+  const user = userInfo().username;
+  if (!existsSync(join(dir, "data", "PG_VERSION"))) {
+    mkdirSync(dir, { recursive: true });
+    run([join(tools, "initdb"), "-D", join(dir, "data"), "-U", user, "-A", "trust", "-E", "UTF8", "--locale=C", "--no-sync"]);
+  }
+  mkdirSync(socketDir, { recursive: true });
+  const options = [
+    "-c listen_addresses=''", `-c unix_socket_directories='${socketDir}'`, `-c port=${port}`, "-c fsync=off",
+    "-c synchronous_commit=off", "-c full_page_writes=off", "-c max_connections=200", "-c shared_buffers=1GB",
+    "-c max_wal_size=8GB", "-c shared_preload_libraries=pg_stat_statements", "-c pg_stat_statements.track=all",
+  ].join(" ");
+  run([join(tools, "pg_ctl"), "-D", join(dir, "data"), "-l", join(dir, "server.log"), "-o", options, "-w", "start"]);
+  return { tools, dir, socketDir, port, user };
+}
+
+export function stopServer(server: Server): void {
+  run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "fast", "-w", "stop"]);
+}
+
+export function removeCluster(name: string): void {
+  rmSync(join(CLUSTER_DIR, name), { recursive: true, force: true });
+}
+
+export function databaseUrl(server: Server, database: string): string {
+  return `postgres://${encodeURIComponent(server.user)}@localhost:${server.port}/${database}?host=${encodeURIComponent(server.socketDir)}`;
+}
+
+/** Run SQL with psql against one database; returns stdout (tuples only, unaligned). */
+export function psql(server: Server, database: string, sql: string, variables: Record<string, string | number> = {}): string {
+  const vars = Object.entries(variables).flatMap(([key, value]) => ["-v", `${key}=${value}`]);
+  const done = Bun.spawnSync(
+    [join(server.tools, "psql"), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1", ...vars, "-h", server.socketDir, "-p", String(server.port), "-d", database],
+    { stdin: Buffer.from(sql), stdout: "pipe", stderr: "pipe" },
+  );
+  if (done.exitCode !== 0) throw new Error(`bench: psql failed: ${done.stderr.toString()}`);
+  return done.stdout.toString();
+}
+
+/** A fresh database for one run, copied from a template. */
+export function databaseFrom(server: Server, template: string, name: string): string {
+  psql(server, "postgres", `DROP DATABASE IF EXISTS ${name} WITH (FORCE); CREATE DATABASE ${name} TEMPLATE ${template};`);
+  return name;
+}

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { globToRegExp, parseGeneratedList } from "../glob.ts";
 import { addFile, emptyCount, isCounted as isCountedPath, table, totals } from "./counter.ts";
 import { commitOf, readTree } from "./tree.ts";
+import { valueOf } from "./arguments.ts";
 
 export function count(root: string, args: string[]): number {
   const ref = valueOf(args, "--ref") ?? "HEAD";
@@ -28,8 +29,3 @@ export function count(root: string, args: string[]): number {
 }
 
 
-
-export function valueOf(args: string[], flag: string): string | undefined {
-  const at = args.indexOf(flag);
-  return at === -1 ? undefined : args[at + 1];
-}

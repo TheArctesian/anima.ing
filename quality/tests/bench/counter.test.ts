@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { globToRegExp } from "../../src/glob.ts";
-import { addFile, emptyCount, isCounted, laneOf, totals } from "../../src/bench/counter.ts";
+import { addFile, emptyCount, isCounted, laneOf, totals, type Lane } from "../../src/bench/counter.ts";
 
 describe("counter", () => {
   test.each([
@@ -12,7 +12,7 @@ describe("counter", () => {
     ["crates/providers/src/lib.rs", "workspace"],
     ["quality/src/bench/counter.ts", "harness"],
     ["quality/src/limits.ts", "workspace"],
-  ])("puts %s in the lane %s", (path, lane) => {
+  ] satisfies [string, Lane][])("puts %s in the lane %s", (path, lane) => {
     expect(laneOf(path)).toBe(lane);
   });
 
