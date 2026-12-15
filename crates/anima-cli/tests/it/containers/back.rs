@@ -180,7 +180,7 @@ async fn h128_rollback_conflict_returns_no_receipt_or_follow_up_request() {
     assert_ne!(run.code, 0);
     assert_eq!(run.error()["code"], "CONFLICT");
     assert!(run.stderr.contains(MESSAGE));
-    assert!(run.stdout.is_empty());
+    assert_eq!(run.stdout, "");
 
     let desk = Desk::new();
     let (mut session, _) = desk.start(&hub, API_KEY, &["--allow-write"]).await;
