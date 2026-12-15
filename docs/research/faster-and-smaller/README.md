@@ -2,13 +2,23 @@
 
 Part of the proposal [faster-and-smaller.md](../../proposals/faster-and-smaller.md). This folder is a record. A report here must not add a requirement (PLN-010); the requirements are FAS-001 to FAS-018 of the proposal.
 
-Version: 1.0. Date: 2026-12-14. The numbers are not here yet: the harness is the first task (W1).
+Version: 1.1. Date: 2026-12-14. The harness (task W1) measured a first set of numbers. They are first readings, not the baseline: the baseline batch has not run under the timed lock. Each scorecard says which of its numbers are which.
 
-## What will be here
+## Documents
 
-- The speed scorecard: for each metric, its start event, its stop event, where it is measured, the baseline, the control, the ratio and the bar. Hub metrics cold and warm.
-- The size scorecard: the first output of the counter and each later output, for product code and for test code, for each lane.
-- The shape scorecard: the results of `quality:limits`, `quality:names` and `quality:imports`, the clone report, and the steps of three paths for each lane with the number of steps that needed a guess.
-- The method: the fleet (volumes and how it was made), the machine, the locks and the keep-or-revert rule.
+| Document | Job |
+| --- | --- |
+| [method.md](method.md) | The harness commands, the locks and the machine, the keep-or-revert rule, the fleet with its volumes and the decision on the raw history, and the controls. |
+| [speed-scorecard.md](speed-scorecard.md) | The metrics S1 to S12 and the cost metrics G1 to G5: clock start, clock stop, where measured, bar, baseline and control. Hub metrics cold and warm. A separate table holds the first readings that are not the baseline. |
+| [size-scorecard.md](size-scorecard.md) | The first output of the counter for each lane, product code and test code apart, and the distance to half. The columns "after" are empty. |
+| [shape-scorecard.md](shape-scorecard.md) | The results of `quality:limits`, `quality:names` and `quality:imports`, the clone report, and the steps of the paths of each lane with the guesses. |
+| [bets.md](bets.md) | Each bet with its state and its numbers so far, counts apart from times, and the handoffs between lanes. |
+
+## What will be added
+
+- The baseline of the speed scorecard, then the ratio of each bet.
 - The result of each bet, with what was learned from a spike that failed.
+- The output of the counter and the shape measurements at the end.
 - The final report.
+
+The open decisions that a bet raised are in section 5 of the proposal (FAS-D1 to FAS-D7). The human checks of the run are in [need-human-testing.md](../../need-human-testing.md) (`HT-434`, `HT-433`).
