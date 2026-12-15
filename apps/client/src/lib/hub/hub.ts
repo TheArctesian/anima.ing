@@ -35,6 +35,7 @@ export interface Hub {
   request<TResult, TVariables extends Variables>(
     document: TypedDocumentNode<TResult, TVariables>,
     variables: TVariables,
+    timeoutMs?: number,
   ): Promise<HubResult<TResult>>;
   /**
    * Returns the function that stops it (API-002). A refused (close 4403) or unreadable token gives the sink `error`
@@ -96,10 +97,11 @@ export function createHub(options: HubOptions): Hub {
   const recent = options.recent === undefined ? undefined : createRecentCopy({ ...options.recent, address, now, served: connection.copyShown });
   return {
     address,
-    request: (document, variables) => {
+    request: (document, variables, limit = http.timeoutMs) => {
+      const request = limit === http.timeoutMs ? http : { ...http, timeoutMs: limit };
       return recent === undefined
-        ? sendRequest(http, document, variables)
-        : recent.answer(document, variables, (answerLength) => sendRequest(http, document, variables, answerLength));
+        ? sendRequest(request, document, variables)
+        : recent.answer(document, variables, (answerLength) => sendRequest(request, document, variables, answerLength));
     },
     subscribe: (document, variables, sink, options) => socket.subscribe(document, variables, sink, options),
     status: connection.status,
@@ -119,5 +121,5 @@ export function createRequestHub(options: Omit<HubOptions, 'WebSocket' | 'now' |
     signal: () => undefined,
     timeoutMs: options.timeoutMs ?? HUB_TIMEOUT_MS,
   };
-  return { address, request: (document, variables) => sendRequest(http, document, variables) };
+  return { address, request: (document, variables, limit = http.timeoutMs) => sendRequest({ ...http, timeoutMs: limit }, document, variables) };
 }

@@ -79,6 +79,11 @@ impl LinkDevice {
         (self.0.expires > DateTime::UNIX_EPOCH).then_some(self.0.expires)
     }
 
+    /// Last authenticated presence heartbeat.
+    async fn last_present(&self) -> Option<DateTime<Utc>> {
+        self.0.seen
+    }
+
     /// The streams open now.
     async fn streams(&self) -> i32 {
         saturated(self.0.streams)
@@ -121,6 +126,60 @@ pub struct Mutation;
 
 #[Object(name = "LinkMutation")]
 impl Mutation {
+    /// A short-lived private connection offer for one enrolled caller.
+    #[graphql(guard = "Authenticated")]
+    async fn open_internet_exit(
+        &self,
+        ctx: &Context<'_>,
+        target: String,
+        caller: String,
+    ) -> Result<String> {
+        operator_only(ctx, "openInternetExit")?;
+        ctx.insert_http_header("Cache-Control", "no-store");
+        if target == caller
+            || [&target, &caller]
+                .iter()
+                .any(|key| key.len() != 72 || !key.starts_with("nodekey:"))
+        {
+            return Err(invalid(&[FieldError::new("target", KEY_RULE)]));
+        }
+        let control = control_of(ctx)?;
+        let devices: Vec<ListedDevice> = control
+            .call(Request::DevicesList)
+            .await
+            .map_err(|error| to_graphql(&error, None))?;
+        let enrolled = |key: &str| {
+            devices
+                .iter()
+                .find(|item| item.key == key)
+                .map(|item| clean(&item.name, NAME_CHARS))
+                .ok_or_else(|| to_graphql(&Error::Refused(Refusal::DeviceUnknown), None))
+        };
+        let source = enrolled(&caller)?;
+        let destination = enrolled(&target)?;
+        change::run(
+            ctx,
+            Change {
+                call: async move {
+                    control
+                        .call::<String>(Request::ExitOpen {
+                            target: &target,
+                            caller: &caller,
+                        })
+                        .await
+                },
+                field: None,
+                entry_of: move |_: &String| change::exit_requested(&source, &destination),
+                unwritten: |_: String| {
+                    std::future::ready(
+                        "The hub could not record the exit request. The unused offer will expire.",
+                    )
+                },
+            },
+        )
+        .await
+    }
+
     /// Manage only the fixed recipes on an opted-in Android phone.
     #[graphql(guard = "Authenticated")]
     #[expect(

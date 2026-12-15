@@ -100,7 +100,7 @@ func (l *Link) readRequests(ctx context.Context, stream net.Conn) {
 }
 
 func (l *Link) local() dial.Local {
-	return dial.Local{Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Hub: func(ctx context.Context) (net.Conn, error) {
+	return dial.Local{Relay: func() tunnel.Relay { return l.identity().Hub.Relay() }, Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Hub: func(ctx context.Context) (net.Conn, error) {
 		ctx, cancel := context.WithTimeout(ctx, dialLimit)
 		defer cancel()
 		return l.tunnel().Dial(ctx, tunnel.OpenPort)

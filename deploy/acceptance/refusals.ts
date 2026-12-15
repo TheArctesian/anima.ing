@@ -71,6 +71,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "setProjectBuildPin",
   "mergePullRequest",
   "mergePullRequests",
+  "openInternetExit",
   "createLinkInvite",
   "createComputerInstall",
   "androidApplications",
