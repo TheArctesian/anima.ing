@@ -1,0 +1,19 @@
+// The sub-commands of the harness for the hub: one for each metric, named by its id in the scorecard.
+import type { Command } from "../command.ts";
+import { axumRow } from "./control.ts";
+import { ingest } from "./ingest.ts";
+import { hubMemory } from "./memory.ts";
+import { operations } from "./measure.ts";
+import { ingestToSocket } from "./socket.ts";
+import { hubStart } from "./start.ts";
+import { write } from "./write.ts";
+
+export const commands: Record<string, Command> = {
+  "s6-hub-start": hubStart,
+  "s7-operations": operations,
+  "g1-ingest": ingest,
+  "g2-write": write,
+  "g3-hub-memory": hubMemory,
+  "s8-ingest-to-socket": ingestToSocket,
+  "c-axum-row": axumRow,
+};
