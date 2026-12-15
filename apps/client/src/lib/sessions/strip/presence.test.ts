@@ -1,63 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Hub } from '$lib/hub/hub';
+import { describe, expect, it, vi } from 'vitest';
 import { duration } from '$lib/motion/tokens';
-import { runs } from '$lib/motion/engine.fixture';
-import { route } from '$lib/nav/route.fixture.svelte';
-import Layout from '../../../routes/+layout.svelte';
-import type { PopOutPort, SessionPort } from '../sessions.svelte';
 import { grow } from './grow';
-import { cleanup, openStarted, prepare, settle, show as mountLayout } from './layout.fixture';
+import { settle, showStarted, useLayout } from './layout.fixture';
+import Layout from '../../../routes/+layout.svelte';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
+vi.mock('motion', async (original) => (await import('./layout.fixture')).motionMock(original));
+vi.mock('$app/state', async () => (await import('./layout.fixture')).appStateMock());
+vi.mock('$lib/hub/hub', async (original) => (await import('./layout.fixture')).hubMock(original));
+vi.mock('$lib/sessions/api', async (original) => (await import('./layout.fixture')).sessionsApiMock(original));
+vi.mock('$lib/sessions/sessions.svelte', async (original) => (await import('./layout.fixture')).sessionsMock(original));
 
-vi.mock('$app/state', async () => {
-  const { route } = await import('$lib/nav/route.fixture.svelte');
-  return {
-    page: {
-      get url() {
-        return new URL(route.pathname, 'http://localhost');
-      },
-    },
-  };
-});
-
-vi.mock('$lib/hub/hub', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/hub/hub')>()),
-  createHub: (): Hub =>
-    ({
-      address: { origin: 'https://hub.anima.ing', http: '', socket: '' },
-      status: { current: { connection: 'connected', lastContactAt: null } },
-      // The nav's live-session item asks the hub; nothing answers here.
-      request: () => new Promise(() => undefined),
-      subscribe: () => () => undefined,
-      close: () => Promise.resolve(),
-    }) as unknown as Hub,
-}));
-
-vi.mock('$lib/sessions/api', async (importOriginal) => {
-  const { fake: state } = await import('./layout.fixture');
-  return { ...(await importOriginal<typeof import('$lib/sessions/api')>()), sessionsApi: () => state.api };
-});
-
-vi.mock('$lib/sessions/sessions.svelte', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('$lib/sessions/sessions.svelte')>();
-  const { spiedSessions } = await import('./layout.fixture');
-  return { ...actual, createSessions: (port: SessionPort) => spiedSessions(actual.createSessions, port) };
-});
-
-const show = (popOut?: PopOutPort) => mountLayout(Layout, popOut);
-
-beforeEach(() => {
-  prepare();
-  runs.length = 0;
-  route.pathname = '/devices';
-});
-
-afterEach(cleanup);
+useLayout(Layout);
 
 const moving = { reduced: false };
 const reduced = { reduced: true };
@@ -145,8 +99,7 @@ describe('grow: reversal mid-flight (MOT-002)', () => {
 });
 
 it('MOT-005 / MV-002: the last tab closes with the strip still shown and out of the flow, and the strip goes when the exit ends', async () => {
-  const sessions = show();
-  await openStarted(sessions);
+  await showStarted();
   const strip = document.querySelector('[role="tablist"]');
   expect(strip?.hasAttribute('hidden')).toBe(false);
   document.querySelector<HTMLButtonElement>('button[aria-label="Close web-1 SSH session"]')?.click();
@@ -160,9 +113,7 @@ it('MOT-005 / MV-002: the last tab closes with the strip still shown and out of 
 });
 
 it('MOT-005: with two tabs closed in quick succession the strip stays shown until the second exit ends', async () => {
-  const sessions = show();
-  await openStarted(sessions);
-  await openStarted(sessions);
+  await showStarted(2);
   const strip = document.querySelector('[role="tablist"]');
   const pending: { element: Element; done: () => void }[] = [];
   Object.defineProperty(Element.prototype, 'animate', {

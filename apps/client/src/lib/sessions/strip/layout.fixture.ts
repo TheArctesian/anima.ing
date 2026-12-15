@@ -2,7 +2,10 @@
 import { readFileSync } from 'node:fs';
 import { createRawSnippet, flushSync, mount, unmount, type Component } from 'svelte';
 import { compile } from 'svelte/compiler';
-import { vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
+import type { Hub } from '$lib/hub/hub';
+import { fakeRun, runs } from '$lib/motion/engine.fixture';
+import { route } from '$lib/nav/route.fixture.svelte';
 import type { SessionsApi } from '../api';
 import type { PopOutPort, SessionPort, Sessions } from '../sessions.svelte';
 import { FakeTerminalSocket } from '../tunnel/terminal/fake/socket.fixture';
@@ -105,13 +108,70 @@ function giveMatchMedia(): void {
   });
 }
 
-export function show(layout: Component<{ children: ReturnType<typeof createRawSnippet> }>, popOut?: PopOutPort): Sessions {
+type Layout = Component<{ children: ReturnType<typeof createRawSnippet> }>;
+let layout: Layout;
+
+export function show(popOut?: PopOutPort): Sessions {
   fake.popOut = popOut;
   const children = createRawSnippet(() => ({ render: () => '<p id="page">page</p>' }));
   app = mount(layout, { target: document.body, props: { children } });
   flushSync();
   giveMatchMedia();
   return fake.sessions;
+}
+
+/** Each strip test file: the layout `show` mounts, a fresh fake hub and stubs before each case, the route on Devices, and the unmount after it. */
+export function useLayout(component: Layout): void {
+  beforeEach(() => {
+    layout = component;
+    prepare();
+    runs.length = 0;
+    route.pathname = '/devices';
+  });
+  afterEach(cleanup);
+}
+
+// One-line bodies for the `vi.mock` factories of the strip tests. `vi.mock` is hoisted above the imports, so each
+// test file names its five modules and passes `importOriginal` here. They are function declarations: a factory can run
+// while this module is still loading, and only a declaration is hoisted.
+type Original<T> = () => Promise<T>;
+
+export async function motionMock(original: Original<typeof import('motion')>) {
+  return { ...(await original()), animate: fakeRun };
+}
+
+export function appStateMock() {
+  return {
+    page: {
+      get url() {
+        return new URL(route.pathname, 'http://localhost');
+      },
+    },
+  };
+}
+
+export async function hubMock(original: Original<typeof import('$lib/hub/hub')>) {
+  return {
+    ...(await original()),
+    // The nav's live-session item asks the hub; nothing answers here.
+    createHub: (): Hub =>
+      ({
+        address: { origin: 'https://hub.anima.ing', http: '', socket: '' },
+        status: { current: { connection: 'connected', lastContactAt: null } },
+        request: () => new Promise(() => undefined),
+        subscribe: () => () => undefined,
+        close: () => Promise.resolve(),
+      }) as unknown as Hub,
+  };
+}
+
+export async function sessionsApiMock(original: Original<typeof import('../api')>) {
+  return { ...(await original()), sessionsApi: () => fake.api };
+}
+
+export async function sessionsMock(original: Original<typeof import('../sessions.svelte')>) {
+  const actual = await original();
+  return { ...actual, createSessions: (port: SessionPort) => spiedSessions(actual.createSessions, port) };
 }
 
 export const request = { deviceId: 'web-1', deviceName: 'web-1', protocol: 'SSH', origin: null } as const;
@@ -128,6 +188,13 @@ export async function openStarted(sessions: Sessions, origin: DOMRect | null = n
   FakeResizeObserver.resize(800, 600);
   await settle();
   return id;
+}
+
+/** The layout with `count` tabs, each started. */
+export async function showStarted(count = 1, popOut?: PopOutPort): Promise<Sessions> {
+  const sessions = show(popOut);
+  for (let tab = 0; tab < count; tab += 1) await openStarted(sessions);
+  return sessions;
 }
 
 function addDeclarations(rules: Map<string, Map<string, string>>, selector: string, body: string): void {

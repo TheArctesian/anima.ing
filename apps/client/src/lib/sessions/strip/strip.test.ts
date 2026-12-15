@@ -1,62 +1,18 @@
 // @vitest-environment jsdom
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Hub } from '$lib/hub/hub';
+import { describe, expect, it, vi } from 'vitest';
 import { iconShape, type IconName, type IconPart } from '$lib/icons/icons';
-import { runs } from '$lib/motion/engine.fixture';
 import { route } from '$lib/nav/route.fixture.svelte';
+import { componentRules, fake, flexBasis, keyframes, openStarted, request, settle, show, showStarted, tabs, useLayout, visiblePanels } from './layout.fixture';
 import Layout from '../../../routes/+layout.svelte';
-import type { PopOutPort, SessionPort } from '../sessions.svelte';
-import { cleanup, componentRules, fake, flexBasis, keyframes, openStarted, prepare, request, settle, show as mountLayout, tabs, visiblePanels } from './layout.fixture';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
+vi.mock('motion', async (original) => (await import('./layout.fixture')).motionMock(original));
+vi.mock('$app/state', async () => (await import('./layout.fixture')).appStateMock());
+vi.mock('$lib/hub/hub', async (original) => (await import('./layout.fixture')).hubMock(original));
+vi.mock('$lib/sessions/api', async (original) => (await import('./layout.fixture')).sessionsApiMock(original));
+vi.mock('$lib/sessions/sessions.svelte', async (original) => (await import('./layout.fixture')).sessionsMock(original));
 
-vi.mock('$app/state', async () => {
-  const { route } = await import('$lib/nav/route.fixture.svelte');
-  return {
-    page: {
-      get url() {
-        return new URL(route.pathname, 'http://localhost');
-      },
-    },
-  };
-});
-
-vi.mock('$lib/hub/hub', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/hub/hub')>()),
-  createHub: (): Hub =>
-    ({
-      address: { origin: 'https://hub.anima.ing', http: '', socket: '' },
-      status: { current: { connection: 'connected', lastContactAt: null } },
-      request: () => new Promise(() => undefined),
-      subscribe: () => () => undefined,
-      close: () => Promise.resolve(),
-    }) as unknown as Hub,
-}));
-
-vi.mock('$lib/sessions/api', async (importOriginal) => {
-  const { fake: state } = await import('./layout.fixture');
-  return { ...(await importOriginal<typeof import('$lib/sessions/api')>()), sessionsApi: () => state.api };
-});
-
-vi.mock('$lib/sessions/sessions.svelte', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('$lib/sessions/sessions.svelte')>();
-  const { spiedSessions } = await import('./layout.fixture');
-  return { ...actual, createSessions: (port: SessionPort) => spiedSessions(actual.createSessions, port) };
-});
-
-const show = (popOut?: PopOutPort) => mountLayout(Layout, popOut);
-
-beforeEach(() => {
-  prepare();
-  runs.length = 0;
-  route.pathname = '/devices';
-});
-
-afterEach(cleanup);
+useLayout(Layout);
 
 it('no tabs: the strip is hidden and the pages show', () => {
   show();
@@ -65,9 +21,7 @@ it('no tabs: the strip is hidden and the pages show', () => {
 });
 
 it('RA-001: two opens of one device give two tabs with name and protocol; the newest is selected', async () => {
-  const sessions = show();
-  await openStarted(sessions);
-  await openStarted(sessions);
+  await showStarted(2);
   const label = (tab: HTMLElement) => [tab.querySelector('.name'), tab.querySelector('.protocol')].map((part) => part?.textContent);
   expect(tabs().map(label)).toEqual([
     ['web-1', 'SSH'],
@@ -78,9 +32,7 @@ it('RA-001: two opens of one device give two tabs with name and protocol; the ne
 });
 
 it('RA-001: switching tabs keeps both sessions mounted and shows only the selected one', async () => {
-  const sessions = show();
-  await openStarted(sessions);
-  await openStarted(sessions);
+  await showStarted(2);
   tabs()[0]?.click();
   flushSync();
   expect(tabs().map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false']);
@@ -90,9 +42,7 @@ it('RA-001: switching tabs keeps both sessions mounted and shows only the select
 });
 
 it('RA-001 / UI-015: the labelled close button ends that session once and keeps the other tab', async () => {
-  const sessions = show();
-  await openStarted(sessions);
-  await openStarted(sessions);
+  await showStarted(2);
   const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close web-1 SSH session"]');
   expect(close?.getAttribute('title')).toBe('Close web-1 SSH session');
   close?.click();
@@ -104,20 +54,12 @@ it('RA-001 / UI-015: the labelled close button ends that session once and keeps 
 
 it('LOG-007: a failed end warns with the error name only, never its message', async () => {
   using warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const sessions = show();
-  await openStarted(sessions);
+  await showStarted();
   fake.port.end.mockRejectedValueOnce(new Error('secret-marker'));
   document.querySelector<HTMLButtonElement>('button[aria-label="Close web-1 SSH session"]')?.click();
   await settle();
   expect(warn).toHaveBeenCalledExactlyOnceWith('Ending the session failed:', 'Error');
   expect(JSON.stringify(warn.mock.calls)).not.toContain('secret-marker');
-});
-
-it('MOT-005: a new tab grows with transform-origin at the control that opened it', async () => {
-  const sessions = show();
-  await openStarted(sessions, new DOMRect(400, 300, 50, 20));
-  const growing = keyframes.find((frames) => frames.some((frame) => 'transformOrigin' in frame));
-  expect(growing?.[0]?.transformOrigin).toBe('425px 310px');
 });
 
 describe('layout mount (WP-14 E-2)', () => {
@@ -134,8 +76,7 @@ describe('layout mount (WP-14 E-2)', () => {
   });
 
   it('D-11: the nav Devices item leaves the session tab open and shows the pages', async () => {
-    const sessions = show();
-    await openStarted(sessions);
+    const sessions = await showStarted();
     const devices = document.querySelector<HTMLElement>('nav a[href="/devices"]');
     // jsdom cannot follow the link; the router is not under test here.
     document.addEventListener(
@@ -157,16 +98,14 @@ describe('layout mount (WP-14 E-2)', () => {
 
 describe('pop out (RA-002, D-13)', () => {
   it('with no port, no menu and no "Pop out" are offered', async () => {
-    const sessions = show();
-    await openStarted(sessions);
+    await showStarted();
     expect(document.querySelector('[role="tablist"] [aria-haspopup="menu"]')).toBeNull();
     expect(document.querySelector('[role="tablist"]')?.textContent).not.toContain('Pop out');
   });
 
   it('with a port, "Pop out" in the tab menu opens the device in a window once, the tab leaves and its session ends', async () => {
     const popOut = vi.fn(() => Promise.resolve());
-    const sessions = show(popOut);
-    await openStarted(sessions);
+    await showStarted(1, popOut);
     const more = document.querySelector<HTMLButtonElement>('[role="tablist"] [aria-haspopup="menu"]');
     expect(more?.getAttribute('aria-label')).toBe('More for web-1 SSH session');
     more?.click();
@@ -180,8 +119,7 @@ describe('pop out (RA-002, D-13)', () => {
 
   it('with a port, dragging a tab out of the strip calls it once with the device', async () => {
     const popOut = vi.fn(() => Promise.resolve());
-    const sessions = show(popOut);
-    await openStarted(sessions);
+    await showStarted(1, popOut);
     const slot = document.querySelector<HTMLElement>('[data-slot]');
     if (slot === null) throw new Error('no tab');
     const at = (type: string, y: number) =>
@@ -233,8 +171,7 @@ it('MOT-007: the strip, not the page, carries the exit: no translate is written 
 });
 
 it('D-11: a route change (back, goto) shows the pages and keeps the tabs', async () => {
-  const sessions = show();
-  await openStarted(sessions);
+  const sessions = await showStarted();
   route.pathname = '/settings';
   flushSync();
   expect(sessions.active).toBeNull();
@@ -294,7 +231,8 @@ describe('RDP and VNC tabs (RA-001, Section 5.7 "Session tab open")', () => {
     expect(labels.map((label) => label?.hasAttribute('data-remote'))).toEqual([false, true, true]);
   });
 
-  it.each(['RDP', 'VNC'] as const)('MOT-005: a new %s tab grows from the control that opened it, as an SSH tab does', (protocol) => {
+
+  it.each(['SSH', 'RDP', 'VNC'] as const)('MOT-005: a new %s tab grows with transform-origin at the control that opened it', (protocol) => {
     const sessions = show();
     sessions.openSession({ ...request, protocol, origin: new DOMRect(400, 300, 50, 20) });
     flushSync();
