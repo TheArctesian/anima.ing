@@ -133,8 +133,12 @@ async fn assert_denied(app: &axum::Router, uri: &str, operator: &str) {
 }
 
 pub(super) fn image_archive() -> (Vec<u8>, String) {
-    let config =
-        br#"{"os":"linux","architecture":"amd64","rootfs":{"diff_ids":[],"type":"layers"}}"#;
+    platform_archive(
+        br#"{"os":"linux","architecture":"amd64","rootfs":{"diff_ids":[],"type":"layers"}}"#,
+    )
+}
+
+pub(super) fn platform_archive(config: &[u8]) -> (Vec<u8>, String) {
     let config_digest = digest(config);
     let manifest = serde_json::to_vec(&json!({
         "schemaVersion": 2,
@@ -155,10 +159,7 @@ pub(super) fn image_archive() -> (Vec<u8>, String) {
             br#"{"imageLayoutVersion":"1.0.0"}"#.as_slice(),
         ),
         ("index.json".to_owned(), index.as_slice()),
-        (
-            format!("blobs/sha256/{}", &config_digest[7..]),
-            config.as_slice(),
-        ),
+        (format!("blobs/sha256/{}", &config_digest[7..]), config),
         (
             format!("blobs/sha256/{}", &manifest_digest[7..]),
             manifest.as_slice(),

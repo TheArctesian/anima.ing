@@ -1,6 +1,7 @@
 //! Disposable A2s proof. A synthetic signed worker retains bytes without any actual build.
 mod cli;
 mod interleave;
+mod manifests;
 
 use super::{
     Body, PERMITTED, PVE_01, PgPool, Request, StatusCode, Store, Value, Work, claim_of,
@@ -64,10 +65,12 @@ async fn retain(work: &Work, app: &Router, token: &str, job: &Value) -> Value {
         .sign(upload(token, &offer, Body::from(archive)), work.now())
         .await;
     assert_eq!(send(app, sent, PERMITTED).await.status(), StatusCode::OK);
-    assert_eq!(
-        work.report(token, &report_of(job, "done")).await.0,
-        StatusCode::OK
-    );
+    let done = Request::post("/work/v1/report")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::from(report_of(job, "done").to_string()))
+        .unwrap();
+    let done = work.daemons.signers.sign(done, work.now()).await;
+    assert_eq!(send(app, done, PERMITTED).await.status(), StatusCode::OK);
     json!({"status":"retained-bytes-verified","source":"unproven","target":"linux/amd64",
         "archiveBytes":offer.bytes.to_string(),"selectedDigest":manifest})
 }
