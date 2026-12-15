@@ -9246,6 +9246,23 @@ installation. There is no new authority to roll back, read files, read actor nam
 The operator also chose “Require exact stamps and plan for queue drain”. Before an upgrade,
 stop new rollback submissions and let all queued and active rollbacks finish or expire. Do not
 dispatch an unstamped rollback after the upgrade. There is no deployment approval.
+
+## R-NEW-h128verified — Verified rollback installation and the H128 release safeguard
+
+Operator, 2026-12-15, Hosting orchestration session. The answers were “Approve dev integration with a mandatory release safeguard”
+and “Require a verified installation at both steps and test this on disposable data”.
+
+Under CON-001 this extends R-NEW-h128history to ordinary development builds of the
+[H128 K1 and K2 changes](../contracts/hosting-application-history.md#h128-rollback-history) after independent review
+and the required gates. Require the same verified installation when the Hub queues a rollback and when it
+dispatches the job. Lock the binding at each step. An unverified legacy binding and a pending first apply
+are ineligible. Earlier rollbacks receive no new stamps. The existing credential and approval rules remain.
+
+The [release procedure](procedures/releases.md) must block an upgrade across migration 1134 until the old
+Hub generation is stopped, stale processes and reconnects are excluded, rollback work is drained, unknown
+outcomes are reconciled and the recovery build accepts the complete ledger. This decision authorizes
+disposable tests and development integration. It grants no live upgrade, rollback or deployment authority.
+
 ## R-882 — Recover one exact source submission (A2r, PRO-031, CMD-030)
 
 Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable

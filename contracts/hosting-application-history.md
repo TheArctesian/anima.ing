@@ -116,12 +116,14 @@ Independent review needs to confirm the opt-in WRITE issuance compatibility with
 
 ## H128 rollback history
 
-R-NEW-h128history amends K1 and K2 for disposable implementation. Both `applicationWork` and
+R-NEW-h128history and R-NEW-h128verified amend K1 and K2 for development builds. Both `applicationWork` and
 `applicationHistorySummary` accept `includeBack: Boolean = false`. Omission, null and false preserve
 the previous list. True adds `BACK` for `application_back` before pagination. Keep this choice for every page.
 An updated reader can retry the same read once without this argument when an older Hub specifically rejects
 the unknown argument. It must keep the same identity, root, fields, scope and cursor. Never change to an
-operator query after a summary fails.
+operator query after a summary fails. With an ambient browser cookie, do not repeat a lost request or
+negotiate automatically. Offer a fresh read without rollbacks only for that specific schema rejection.
+Clear history on session reset and discard delayed replies after session or application changes.
 
 The operator list includes older rollbacks. The scoped list includes only new work stamped in the same
 transaction as enqueue, with its exact application, device, generation and next ordinal. Never reconstruct
@@ -129,7 +131,21 @@ a past stamp. A rollback does not mark a new installation, retire a grant or cla
 The existing high-water mark, opaque IDs, fixed causes, grant and expiry checks still apply. No data about
 files, retained images or approval is added to the summary. Keep the existing operator-only actor field.
 
-Before an upgrade, stop new rollback requests and drain every queued and active rollback on the old Hub.
-Check the queue again after stopping the old writers. Do not upgrade while any rollback remains active.
-The new Hub dispatches a rollback only with its matching job stamp and current application, device and
-generation. An unstamped queued rollback cannot run and follows the normal queue timeout.
+For `queueApplicationBack`, require an existing verified installation (`history_installed`).
+A pending initial apply, a failed installation and a legacy binding without a verified successful
+apply do not qualify. Return `CONFLICT` without a receipt. Record the device and generation on the first
+read. After locking the device, lock that exact verified binding again before inserting the job. Refuse
+a replacement even if it reuses both IDs. A legacy installation may qualify after a successful matching
+stamped apply. Never infer verification from a previous job for the same application and machine.
+
+At dispatch, require the exact job, application, machine, current generation and `back` kind. After selecting
+the job, lock the binding and stamp and recheck installation before claiming. Missing, null, stale or wrong
+stamps do not permit dispatch. Work that stays ineligible follows the normal queue timeout. These checks
+apply to all existing callers. They add no new authority or machine operation.
+
+**Release safeguard.** Apply the [release procedure](../docs/procedures/releases.md) before any upgrade
+across migration 1134. Stop new submissions. Reconcile all queued, active and uncertain rollback outcomes.
+Expiry alone cannot establish what a worker did. Stop every old Hub reader and writer, prevent reconnects
+and restarts, and recheck after outstanding transactions settle. Require forward recovery that recognizes
+the complete migration ledger. Keep the upgrade on hold if any evidence is missing. A successful health
+check alone is insufficient.

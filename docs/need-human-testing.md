@@ -5276,6 +5276,11 @@ request offers “Read again” and sends no automatic retry. Change the applica
 while a response is pending. The previous actor and any delayed response must stay off the screen.
 With a desktop bearer, verify that negotiation keeps the original identity and application.
 
+On the disposable fixture only, confirm that a pending installation and an unverified older binding
+both return a conflict with no rollback receipt. After a verified matching apply, confirm that losing
+verification before dispatch prevents a claim. Check that CLI, MCP and the browser expose the conflict
+and do not queue a second request. The separate release safeguard is mandatory before any actual upgrade.
+
 Result: Open.
 
 ## HT-264 — Remove of an application in Hosting
