@@ -181,6 +181,35 @@ The record is `docs/research/motion/client-2026-11-23.md`. Each task obeys reduc
 | --- | --- | --- |
 | OD-MOT-1 | Under reduced motion the opacity fades of 150 to 200 ms (`duration-fast`, `duration-base`) stay; only movement and scale stop. Does "reduce" also make the fades instant? | Keep the fades: a short fade moves nothing, and it shows that the content changed (MOT-041) |
 
+## Devices map (D18, 2026-12-14)
+
+The operator approved the integrated preview for implementation on 2026-12-14. This task
+extends the Devices list and its [approved mockup](../mockup/devices-v2/index.html).
+
+| Task | Work and acceptance | State |
+|---|---|---|
+| D18-ATLAS | Put one 3D map behind the desktop Devices page. Enable it on first use. Keep the title, controls, list or grid and Logs stationary while the camera moves. Use one camera for globe, neighborhood and street views. Keep wheel, pinch, drag, zoom buttons and the World reset available. Keep reduced motion and the existing phone layout. | In progress |
+| D18-ATLAS-LOCATIONS | Plan for location shared between clients, opt-in device reports and more detailed regions. Confirm accuracy, visibility, retention and offline tile hosting before changing the contracts. | Not started |
+
+Build D18-ATLAS in this order.
+
+1. Keep the existing Devices read and enrolled-link identity. Mark the matching device as
+   This Mac or This computer. An operator can set or remove a named position for a device on
+   this client. A device with no position stays in the inventory. Use the client and hub
+   origin to scope the saved positions. Make no hub, command or MCP change for this UI
+   preference (CMD-030).
+2. Add the map layer and location controls to the existing route. Aggregate nearby positions
+   on the globe. Show the status counts that exist and include state names in the spoken
+   label. Open a group at neighborhood scale and split it into sites. Selecting a site moves
+   the camera. Filtering the inventory to that site is a separate action.
+3. Bundle Natural Earth world geometry and attributable OpenStreetMap regional and street
+   geometry for the Bay Area and Hong Kong. Reveal the detail in stages, including street
+   names and raised buildings. The client loads the map from its own origin. Device positions
+   must stay on the client. The same inventory must work when 3D rendering is unavailable.
+4. Update the Devices mockup. Check the default, list and grid, position storage, status
+   counts, camera drill-down and return, and stationary inventory in automated checks. Record
+   native trackpad, WebView and reduced-motion checks in the human test register.
+
 ## 4. Risks
 
 - **OpenDyslexic.** It has two weights. The light display title and the medium labels must still
