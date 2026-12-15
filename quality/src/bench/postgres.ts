@@ -57,10 +57,11 @@ export function startServer(name: string, port = 55432): Server {
   return { tools, dir, socketDir, port, user };
 }
 
-/** Stop the server unless another harness run still has its database on it (`run_*`). */
+/** Stop the server unless another harness process still uses it: a run database (`run_*`) or any other connection. */
 export function stopServer(server: Server): void {
   if (!isRunning(server.tools, server.dir)) return;
-  const others = psql(server, "postgres", "SELECT count(*) FROM pg_database WHERE datname LIKE 'run\\_%';").trim();
+  const others = psql(server, "postgres", `SELECT (SELECT count(*) FROM pg_database WHERE datname LIKE 'run\\_%')
+    + (SELECT count(*) FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid());`).trim();
   if (others !== "0") return;
   run([join(server.tools, "pg_ctl"), "-D", join(server.dir, "data"), "-m", "fast", "-w", "stop"]);
 }
