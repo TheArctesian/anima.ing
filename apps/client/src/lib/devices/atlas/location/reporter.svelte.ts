@@ -78,7 +78,7 @@ export const reporter = new PositionReporter();
 export function watchReports(hub: Hub): () => void {
   const mobile = capabilities().deviceLink && isMobile(navigator);
   const metrics = mobile ? watchMobileMetrics(hub) : undefined;
-  const stop = (mobile && isApple(navigator)) || capabilities().thisMachine
+  const stop = (mobile && isApple(navigator)) || capabilities().daemonLocation
     ? reporter.start(hub.address.origin) : undefined;
   return () => { metrics?.(); stop?.(); };
 }

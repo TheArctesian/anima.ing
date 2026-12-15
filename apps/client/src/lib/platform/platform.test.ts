@@ -32,7 +32,7 @@ describe('shellCapabilities (WP-42 D-4)', () => {
     ['R-059, R-079, NAV-007: on Linux', LINUX],
     ['R-059, R-079, NAV-007, WIN2: on Windows', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'],
   ])('%s the desktop app has no Sharing settings to open, keeps its own title bar and has the native hub, device controls and release builder', (_name, agent) => {
-    expect(shellCapabilities(computer(agent))).toEqual({ ...DESKTOP_MAC, systemSettings: false, overlayTitleBar: false, framelessWindow: true });
+    expect(shellCapabilities(computer(agent))).toEqual({ ...DESKTOP_MAC, daemonLocation: agent === LINUX, systemSettings: false, overlayTitleBar: false, framelessWindow: true });
   });
 
   it('RA-002: the shell has no pop-out window command, so pop-out is no on every desktop', () => {

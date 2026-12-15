@@ -2,7 +2,11 @@
 
 use std::collections::BTreeSet;
 
-const NOT_ON_WINDOWS: [(&str, &str); 12] = [
+const NOT_ON_WINDOWS: [(&str, &str); 13] = [
+    (
+        "daemon::location::daemon_location",
+        "hands a position to the enrolled daemon using a private Unix datagram socket (D18-ATLAS-REPORTS)",
+    ),
     (
         "daemon::manage_applications::daemon_applications_state",
         "reads Manage applications of this computer; the applications program runs on Linux only (H32)",

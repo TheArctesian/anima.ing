@@ -231,7 +231,7 @@
       {:else}
         <p>Worldwide street detail is available in the desktop app. This browser uses bundled maps.</p>
       {/if}
-      {#if desktop && (currentId || reporter.device)}
+      {#if capabilities().daemonLocation && (currentId || reporter.device)}
         <div class="atlas-form-actions">
           <label><input type="checkbox" checked={reporter.device !== null}
             onchange={() => {
