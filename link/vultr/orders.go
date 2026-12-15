@@ -12,16 +12,16 @@ import (
 	"slices"
 )
 
-type order struct{ Region, Plan, SSH, Tag string }
+type order struct{ Region, Plan, Tag string }
 
 func record(path string, r Request) (order, bool, error) {
 	var nonce [12]byte
 	rand.Read(nonce[:])
-	saved := order{r.Region, r.Plan, r.SSH, "anima-exit-" + hex.EncodeToString(nonce[:])}
+	saved := order{r.Region, r.Plan, "anima-exit-" + hex.EncodeToString(nonce[:])}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if errors.Is(err, os.ErrExist) {
 		previous, readErr := load(path)
-		if readErr != nil || previous.Region != r.Region || previous.Plan != r.Plan || previous.SSH != r.SSH {
+		if readErr != nil || previous.Region != r.Region || previous.Plan != r.Plan {
 			return order{}, false, errors.New("order name already used")
 		}
 		return previous, false, nil
@@ -67,8 +67,11 @@ func (r Request) find(ctx context.Context, saved order) (instance, error) {
 }
 
 func (r Request) create(ctx context.Context, path string) (instance, error) {
-	if r.Confirm != "accept-charges" || r.Token == "" || !identifier.MatchString(r.SSH) {
+	if r.Confirm != "accept-charges" || r.Token == "" {
 		return instance{}, errInput
+	}
+	if _, err := r.bootstrap(); err != nil {
+		return instance{}, err
 	}
 	plans, err := r.plans(ctx)
 	if err != nil {

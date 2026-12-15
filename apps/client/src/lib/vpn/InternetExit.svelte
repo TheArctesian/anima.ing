@@ -1,97 +1,147 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { changeExit, supportsExit, type ExitStatus } from '$lib/desktop/link/exit';
-  import { readLink } from '$lib/desktop/link/shell';
-  import CopyText from '$lib/forms/copy/CopyText.svelte';
+  import { joinLink, readLink } from '$lib/desktop/link/shell';
+  import { useHub } from '$lib/hub/context';
+  import { linkApi, requestExit, type LinkDevice } from '$lib/link/api';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import Select from '$lib/forms/input/Select.svelte';
   import CloudExit from './CloudExit.svelte';
-  import Input from '$lib/forms/input/Input.svelte';
 
+  const hub = useHub();
+  const api = linkApi(hub);
   let available = $state(false);
   let status = $state<ExitStatus>({ action: 'stop', value: '' });
-  let mode = $state<'connect' | 'offer'>('connect');
-  let key = $state('');
-  let entry = $state('');
+  let nodes = $state<readonly LinkDevice[]>([]);
+  let target = $state('');
+  let pending = $state('');
+  let deadline = 0;
   let error = $state('');
   let busy = $state(false);
+  let refreshing = false;
+  let disposed = false;
 
-  async function refresh(): Promise<void> {
-    if (busy) return;
+  async function enroll(name: string): Promise<string> {
+    const result = await api.invite(name);
+    if (!result.ok) throw 'Only the hub operator can add a node.';
+    return result.value.invite;
+  }
+
+  async function caller(): Promise<string> {
+    let local = await readLink();
+    if (local.ok && !local.value.joined) {
+      const result = await joinLink(await enroll('VPN desktop'));
+      if (!result.ok) throw new Error('Cannot join');
+      for (let attempt = 0; attempt < 20; attempt++) {
+        local = await readLink();
+        if (!local.ok || local.value.publicKey) break;
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      }
+    }
+    if (!local.ok || !local.value.publicKey) throw new Error('Link unavailable');
+    return local.value.publicKey;
+  }
+
+  async function connect(key: string): Promise<void> {
+    const node = nodes.find((item) => item.key === key);
+    if (busy || !node) return;
+    busy = true;
+    pending = '';
+    error = '';
     try {
-      const current = await changeExit('status');
-      if (!busy) status = current;
+      const source = await caller();
+      const secret = await requestExit(hub, key, source);
+      if (!disposed) status = await changeExit('connect', secret, node.name);
     } catch {
-      error = 'Could not read the local exit status.';
+      error = 'Could not connect. Check that both devices use the latest Link on this hub and approve system routing when prompted.';
+    } finally {
+      busy = false;
     }
   }
 
-  async function run(action: ExitStatus['action']): Promise<void> {
-    if (busy) return;
+  async function disconnect(): Promise<void> {
     busy = true;
     error = '';
     try {
-      status = await changeExit(action, entry.trim());
-      entry = '';
+      status = await changeExit('stop');
     } catch {
-      error = action === 'connect' ? 'Check the exit code and make sure port 1080 is free.' : 'Could not change the exit. Check the device key and network.';
+      error = 'Check your network settings. Could not confirm that routing stopped.';
     } finally {
       busy = false;
+    }
+  }
+
+  async function refreshNodes(): Promise<void> {
+    const [local, all] = await Promise.all([readLink(), api.devices()]);
+    if (busy || disposed) return;
+    if (!local.ok || !all.ok) throw new Error('Unavailable');
+    nodes = all.value.filter((item) => item.key !== local.value.publicKey && item.lastPresent && Date.parse(item.lastPresent) > Date.now() - 45000);
+    if (!nodes.some((item) => item.key === target)) target = nodes[0]?.key ?? '';
+    const added = pending && nodes.find((item) => item.name === pending);
+    if (added) {
+      target = added.key;
+      await connect(target);
+    } else if (pending && Date.now() > deadline) {
+      pending = '';
+      error = 'Node has not joined yet. Check the order in Vultr. Charges continue until deleted.';
+    }
+  }
+
+  async function refresh(): Promise<void> {
+    if (busy || refreshing) return;
+    refreshing = true;
+    try {
+      const current = await changeExit('status');
+      if (busy || disposed) return;
+      if (status.action === 'connect' && current.action === 'stop') error = 'Connection lost. Normal system routing has resumed.';
+      status = current;
+      if (current.action === 'connect') return;
+      await refreshNodes();
+    } catch {
+      nodes = [];
+      error = 'Could not load running nodes. Check this hub’s Link connection.';
+    } finally {
+      refreshing = false;
     }
   }
 
   onMount(() => {
     if (!supportsExit()) return;
     available = true;
-    void readLink().then((result) => {
-      if (result.ok) key = result.value.publicKey ?? '';
-    });
     void refresh();
     const timer = setInterval(() => void refresh(), 5000);
-    return () => clearInterval(timer);
+    return () => { disposed = true; clearInterval(timer); };
   });
 </script>
 
 {#if available}
   <details>
-    <summary>Internet exit · {status.action === 'stop' ? 'Off' : status.action === 'offer' ? 'Sharing' : 'Proxy running'}</summary>
+    <summary>System VPN · {status.action === 'connect' ? status.value : pending ? 'Starting node' : 'Off'}</summary>
     <div class="body">
-      {#if status.action === 'stop'}
-        <div class="actions">
-          {#each ['connect', 'offer'] as choice (choice)}
-            <FormButton tabindex={0} aria-pressed={mode === choice} aria-disabled={busy} tone={mode === choice ? 'secondary' : 'ghost'} onclick={() => {
-              mode = choice === 'offer' ? 'offer' : 'connect';
-              entry = '';
-              error = '';
-            }}>{choice === 'offer' ? 'Share this connection' : 'Use another node'}</FormButton>
-          {/each}
-        </div>
-        {#if mode === 'connect' && key === ''}
-          <p>Join a hub and start Anima Link to use another node.</p>
-        {:else}
-          {#if mode === 'connect'}
-            <CopyText label="Give this device key to the exit node" text={key} />
-            <Input type="password" aria-label="Exit code" placeholder="Paste the exit code" autocomplete="off" bind:value={entry} />
-          {:else}
-            <p>Allow one device to send internet traffic through this computer. Sites will see this computer’s IP address.</p>
-            <Input aria-label="Allowed device key" placeholder="Paste the device key" autocomplete="off" bind:value={entry} />
-          {/if}
-          <div>
-            <FormButton tabindex={0} tone="primary" {busy} pendingLabel="Starting" aria-disabled={!entry.trim()} onclick={() => void run(mode)}>
-              {mode === 'connect' ? 'Start proxy' : 'Create exit code'}
-            </FormButton>
-          </div>
-        {/if}
+      {#if status.action === 'connect'}
+        <p>This computer routes internet traffic through {status.value}.</p>
+        <div><FormButton tabindex={0} {busy} pendingLabel="Disconnecting" onclick={() => void disconnect()}>Disconnect</FormButton></div>
       {:else}
-        {#if status.action === 'offer'}
-          <CopyText label="Send this private code to the allowed device" text={status.value} shown="••••••••" />
+        <p>Route this computer’s internet traffic through a Link node. Allow system changes when prompted. If the connection drops, normal routing resumes.</p>
+        {#if pending}
+          <p role="status">Waiting for {pending} to join. Keep this panel open to connect automatically.</p>
+          <div><FormButton tabindex={0} onclick={() => { pending = ''; }}>Cancel automatic connection</FormButton></div>
+        {:else if nodes.length}
+          <Select aria-label="Running node" bind:value={target} disabled={busy}>
+            {#each nodes as item (item.key)}<option value={item.key}>{item.name} · {item.address}</option>{/each}
+          </Select>
+          <div><FormButton tabindex={0} tone="primary" {busy} pendingLabel="Connecting" aria-disabled={!target} onclick={() => void connect(target)}>Connect</FormButton></div>
         {:else}
-          <CopyText label="SOCKS5 proxy for apps on this computer" text={status.value} />
-          <p>Only apps configured to use this proxy send traffic through the exit. Enable proxy DNS in those apps.</p>
+          <p>No other Link nodes online.</p>
         {/if}
-        <div><FormButton tabindex={0} {busy} pendingLabel="Stopping" onclick={() => void run('stop')}>{status.action === 'offer' ? 'Stop sharing' : 'Stop proxy'}</FormButton></div>
       {/if}
-      <CloudExit />
       {#if error}<p role="alert">{error}</p>{/if}
+      <CloudExit canRent={!busy && !pending && status.action === 'stop'} enroll={async (name) => {
+        const source = await caller();
+        const all = await api.devices();
+        if (!all.ok || !all.value.some((item) => item.key === source)) throw 'This computer must belong to this hub.';
+        return enroll(name);
+      }} created={(name) => { pending = name; deadline = Date.now() + 300000; error = ''; }} />
     </div>
   </details>
 {/if}
@@ -100,7 +150,6 @@
   details { margin-block-start: var(--space-4); border-block-start: var(--border-thin) solid var(--border-subtle); }
   summary { padding-block: var(--space-3); cursor: pointer; font-weight: var(--weight-medium); }
   .body { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
-  .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
   p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
   [role='alert'] { color: var(--status-down); }
 </style>

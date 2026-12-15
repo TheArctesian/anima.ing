@@ -11,7 +11,11 @@
   let plan = $state('');
   let name = $state('');
   let token = $state('');
-  let ssh = $state('');
+  let { enroll, created, canRent }: {
+    canRent: boolean;
+    enroll: (name: string) => Promise<string>;
+    created: (name: string) => void;
+  } = $props();
   let confirm = $state('');
   let busy = $state(false);
   let error = $state('');
@@ -32,7 +36,11 @@
         plans = await cloud<string[]>({ action, region });
         if (plans.length === 0) error = 'No supported plans available here.';
       } else {
-        host = await cloud<ExitHost>({ action, token, name, region, plan, ssh, confirm });
+        const label = `exit-${name}-${crypto.randomUUID().slice(0, 8)}`;
+        const invite = action === 'create' ? await enroll(label) : '';
+        host = await cloud<ExitHost>({ action, token, name, region, plan, invite, confirm });
+        if (action === 'create') created(label);
+        if (action === 'destroy') created('');
         token = '';
       }
     } catch (reason) {
@@ -51,7 +59,7 @@
     <Input aria-label="Vultr API key" type="password" autocomplete="off" placeholder="Vultr API key" bind:value={token} />
     <div class="actions">
       <FormButton tabindex={0} aria-disabled={!token || !name} onclick={() => void run('status')}>Check order</FormButton>
-      {#if regions.length === 0}
+      {#if canRent && regions.length === 0}
         <FormButton tabindex={0} onclick={() => void run('regions')}>Find locations</FormButton>
       {/if}
     </div>
@@ -59,15 +67,11 @@
       <p>{host.region} · {host.plan} · {host.status}</p>
       <CopyText label="Instance ID" text={host.id} />
       {#if host.status !== 'deletion requested'}
-        {#if host.main_ip && host.main_ip !== '0.0.0.0'}
-          <CopyText label="Host for the SSH offer command" text={host.main_ip} />
-          <p>Run deploy/exits/offer on your computer with this host and the Linux Link binary. Enter the device key and keep the SSH session open.</p>
-        {/if}
-        <p>Stopping the proxy leaves this node billable. To delete it, enter its instance ID and API key.</p>
+        <p>Disconnecting leaves this node billable. To delete it, enter its instance ID and API key.</p>
         <Input aria-label="Confirm instance ID" placeholder="Instance ID to delete" bind:value={confirm} />
         <div><FormButton tabindex={0} tone="danger" aria-disabled={!token || confirm !== host.id} onclick={() => void run('destroy')}>Delete instance</FormButton></div>
       {/if}
-    {:else if regions.length > 0}
+    {:else if canRent && regions.length > 0}
       <Select aria-label="Country and city" bind:value={region} onchange={(event) => {
         region = event.currentTarget.value;
         if (region) void run('plans');
@@ -80,16 +84,15 @@
           <option value="" disabled>Compute plan</option>
           {#each plans as id (id)}<option value={id}>{id}</option>{/each}
         </Select>
-        <Input aria-label="Vultr SSH key ID" placeholder="Vultr SSH key ID" bind:value={ssh} />
         {#if plan && selected}
           <label><input type="checkbox" checked={confirm === 'accept-charges'} onchange={(event) => { confirm = event.currentTarget.checked ? 'accept-charges' : ''; }} />
             I accept Vultr’s charges for one {plan} instance in {selected.city} until I delete it.
           </label>
-          <div><FormButton tabindex={0} aria-disabled={!name || !ssh || !token || confirm !== 'accept-charges'} onclick={() => void run('create')}>Rent instance</FormButton></div>
+          <div><FormButton tabindex={0} aria-disabled={!/^[a-z0-9-]{1,48}$/.test(name) || !token || confirm !== 'accept-charges'} onclick={() => void run('create')}>Rent and connect</FormButton></div>
         {/if}
       {/if}
     {/if}
-    {#if busy}<p role="status">Contacting Vultr…</p>{/if}
+    {#if busy}<p role="status">Checking order…</p>{/if}
     {#if error}<p role="alert">{error}</p>{/if}
   </fieldset>
 </details>

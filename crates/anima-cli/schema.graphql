@@ -3991,6 +3991,7 @@ type AndroidAppState {
 
 """A device the link permits (LNK-004)."""
 type LinkDevice {
+  lastPresent: DateTime
   "The device's public key, as revokeLinkDevice takes it."
   key: String!
   "The short form of key that anima-link join prints on the device."
@@ -6889,6 +6890,8 @@ type Mutation {
   # S6: the device link (FRN-009, OR-S6-3)
   "An invite for a new device. An empty name lets the joining device supply its own. An explicit name has 1 to 64 visible characters. Shown once, works once and expires (LNK-003). The response is no-store. Writes an audit entry without the invite (LOG-005, LOG-007). Login or browser token only (D-23)."
   createLinkInvite(name: String!): LinkInvite!
+  "Begin a private exit session between two enrolled devices. Operator only."
+  openInternetExit(target: String!, caller: String!): String!
   "Removes the device with this key from the link and closes its streams; returns how many it closed (LNK-004). NOT_FOUND when the link does not list the key. Writes an audit entry. Login or browser token only (D-23)."
   revokeLinkDevice(key: String!): Int!
   "Manage bundled services and Alpine jobs on a paired Android device with remote deployments enabled. Login or browser token only (D-23)."

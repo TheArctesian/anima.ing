@@ -397,7 +397,7 @@ or a builder.
 
 | Task | Work | State |
 | --- | --- | --- |
-| LINK-EXIT | Offer an opt-in internet exit on an Anima Link peer. Use Tailcat forwarding, caller key approval and the local client to choose a peer. Support existing nodes and Linux nodes on the operator's Vultr account. Test loss of a peer, name resolution, IPv4 and IPv6. Check OS routing separately from proxy traffic. | In progress |
+| LINK-EXIT | Choose an online Link device for system routing. The hub authorizes the caller key and the desktop manages the routing adapter. Support existing nodes and Linux nodes on the operator's Vultr account. Test loss of a peer, name resolution, IPv4 and IPv6. Check OS routing separately from proxy traffic. | In progress |
 
 ## 7. Risks
 

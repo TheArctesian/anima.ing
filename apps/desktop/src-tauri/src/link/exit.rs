@@ -1,8 +1,10 @@
 //! One local exit process. Dropping stdin stops it even when the app exits.
+mod release;
+mod routing;
 use std::{process::Stdio, time::Duration};
 
 use serde::{Deserialize, Serialize};
-use tauri::{Runtime, State, Webview};
+use tauri::{Manager, Runtime, Webview};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     process::{Child, Command},
@@ -16,7 +18,6 @@ use super::{LinkError, PROGRAM, environment, folders, from_main};
 #[derive(Clone, Copy, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Action {
-    Offer,
     Connect,
     Status,
     Stop,
@@ -26,9 +27,9 @@ pub enum Action {
 pub struct Exit(Mutex<Option<Running>>);
 
 struct Running {
-    child: Child,
-    action: Action,
-    ready: Zeroizing<String>,
+    shutdown: tokio::sync::oneshot::Sender<()>,
+    worker: tokio::task::JoinHandle<()>,
+    node: String,
 }
 
 #[derive(Serialize)]
@@ -38,7 +39,7 @@ pub struct Status {
 }
 
 impl Running {
-    async fn start(action: Action, value: &str) -> Result<Self, LinkError> {
+    async fn start(value: &str) -> Result<Child, LinkError> {
         if value.is_empty() || value.len() > 16000 || value.contains(['\r', '\n']) {
             return Err(LinkError::Failed);
         }
@@ -48,11 +49,7 @@ impl Running {
             .env_clear()
             .envs(environment(|key| std::env::var_os(key)));
         command.args(["exit", "-stop-with-stdin"]);
-        match action {
-            Action::Offer => command.arg("offer"),
-            Action::Connect => command.arg("-state").arg(folders()?.device).arg("connect"),
-            _ => return Err(LinkError::Failed),
-        };
+        command.arg("-state").arg(folders()?.device).arg("connect");
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -75,58 +72,71 @@ impl Running {
             .read_line(&mut ready)
             .await
             .map_err(|_| LinkError::Failed)?;
-        let valid = match action {
-            Action::Offer => ready.starts_with("anima-exit.1."),
-            Action::Connect => ready.trim() == "127.0.0.1:1080",
-            _ => false,
-        };
-        if !valid {
+        if ready.trim() != "127.0.0.1:1080" {
             return Err(LinkError::NoAnswer);
         }
-        Ok(Self {
-            child,
-            action,
-            ready,
-        })
+        Ok(child)
+    }
+
+    fn supervise(mut child: Child, mut route: Child, node: String) -> Self {
+        let (shutdown, stop) = tokio::sync::oneshot::channel();
+        // Reap both processes even when the Extensions page is closed.
+        let worker = tokio::spawn(async move {
+            tokio::select! {
+                _ = child.wait() => {},
+                _ = route.wait() => {},
+                _ = stop => {},
+            }
+            let _ = child.kill().await;
+            let _ = route.wait().await;
+        });
+        Self {
+            shutdown,
+            worker,
+            node,
+        }
+    }
+
+    async fn stop(self) -> Result<(), LinkError> {
+        let _ = self.shutdown.send(());
+        timeout(Duration::from_secs(10), self.worker)
+            .await
+            .map_err(|_| LinkError::Busy)?
+            .map_err(|_| LinkError::Failed)
     }
 }
 
 #[tauri::command]
 pub async fn link_exit<R: Runtime>(
     webview: Webview<R>,
-    exit: State<'_, Exit>,
     action: Action,
     value: Option<String>,
+    node: Option<String>,
 ) -> Result<Status, LinkError> {
     from_main(webview.label())?;
+    let exit = webview.state::<Exit>();
     let mut current = exit.0.lock().await;
-    if let Some(running) = current.as_mut()
-        && running
-            .child
-            .try_wait()
-            .map_err(|_| LinkError::Failed)?
-            .is_some()
+    let ended = current
+        .as_ref()
+        .is_some_and(|running| running.worker.is_finished());
+    if (ended || matches!(action, Action::Stop))
+        && let Some(running) = current.take()
     {
-        *current = None;
+        running.stop().await?;
     }
-    match action {
-        Action::Status => (),
-        Action::Stop => {
-            if let Some(mut running) = current.take() {
-                running.child.kill().await.map_err(|_| LinkError::Failed)?;
-            }
+    if matches!(action, Action::Connect) {
+        if current.is_some() {
+            return Err(LinkError::Busy);
         }
-        Action::Connect | Action::Offer => {
-            if current.is_some() {
-                return Err(LinkError::Busy);
-            }
-            let input = Zeroizing::new(value.ok_or(LinkError::Failed)?);
-            *current = Some(
-                timeout(Duration::from_secs(35), Running::start(action, &input))
-                    .await
-                    .map_err(|_| LinkError::NoAnswer)??,
-            );
-        }
+        let input = Zeroizing::new(value.ok_or(LinkError::Failed)?);
+        let node = node.ok_or(LinkError::Failed)?;
+        let mut child = timeout(Duration::from_secs(35), Running::start(&input))
+            .await
+            .map_err(|_| LinkError::NoAnswer)??;
+        let route = timeout(Duration::from_secs(120), routing::start(&mut child))
+            .await
+            .map_err(|_| LinkError::NoAnswer)??;
+        *current = Some(Running::supervise(child, route, node));
     }
     Ok(current.as_ref().map_or_else(
         || Status {
@@ -134,8 +144,8 @@ pub async fn link_exit<R: Runtime>(
             value: String::new(),
         },
         |running| Status {
-            action: running.action,
-            value: running.ready.trim().to_owned(),
+            action: Action::Connect,
+            value: running.node.clone(),
         },
     ))
 }
@@ -150,6 +160,11 @@ pub async fn exit_cloud<R: Runtime>(
     if input.len() > 16384 {
         return Err("Request too large.".into());
     }
+    let input = Zeroizing::new(
+        release::prepare(&webview, &input)
+            .await
+            .ok_or("No verified Linux Link release for this app. No order placed.")?,
+    );
     let program = crate::carried::program(PROGRAM).ok_or("Anima Link is missing.")?;
     let folder = folders()
         .map_err(|_| "No application folder.")?

@@ -22,13 +22,19 @@ var errExit = errors.New("exit: check the pairing code, caller key and network")
 // Offer shares this computer with one explicitly chosen device.
 func Offer(ctx context.Context, value, relay string, out io.Writer) error {
 	var err error
-	var cfg tunnel.HubConfig
+	var selected tunnel.Relay
 	if relay != "" {
-		cfg.Relay, err = tunnel.OwnRelay(relay)
+		selected, err = tunnel.OwnRelay(relay)
 		if err != nil {
 			return err
 		}
 	}
+	return OfferOn(ctx, value, selected, out)
+}
+
+// OfferOn reuses the relay that the enrolled device already trusts.
+func OfferOn(ctx context.Context, value string, relay tunnel.Relay, out io.Writer) error {
+	cfg := tunnel.HubConfig{Relay: relay}
 	var caller tunnel.DeviceKey
 	if caller.UnmarshalText([]byte(value)) != nil || caller.IsZero() {
 		return errExit
@@ -43,11 +49,36 @@ func Offer(ctx context.Context, value, relay string, out io.Writer) error {
 		return errExit
 	}
 	defer hub.Close()
+	lease, err := hub.Listen(449)
+	if err != nil {
+		return errExit
+	}
+	defer lease.Close()
 	code := base64.RawURLEncoding.EncodeToString([]byte(hub.Address().Reveal()))
 	if _, err := fmt.Fprintln(out, exitPrefix+code); err != nil {
 		return err
 	}
-	<-ctx.Done()
+	waiting, stop := context.WithTimeout(ctx, 90*time.Second)
+	defer stop()
+	closePending := context.AfterFunc(waiting, func() { _ = lease.Close() })
+	peer, err := lease.Accept()
+	closePending()
+	if err != nil {
+		return errExit
+	}
+	defer peer.Close()
+	stopPeer := context.AfterFunc(ctx, func() { _ = peer.Close() })
+	defer stopPeer()
+	var beat [1]byte
+	for ctx.Err() == nil {
+		_ = peer.SetDeadline(time.Now().Add(45 * time.Second))
+		if _, err = io.ReadFull(peer, beat[:]); err != nil {
+			return nil
+		}
+		if _, err = peer.Write(beat[:]); err != nil {
+			return nil
+		}
+	}
 	return nil
 }
 
@@ -85,6 +116,14 @@ func Connect(ctx context.Context, client Client, out io.Writer) error {
 	if err := device.Register(ctx); err != nil {
 		return errExit
 	}
+	lease, err := device.Dial(ctx, 449)
+	if err != nil {
+		return errExit
+	}
+	defer lease.Close()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go keepExit(ctx, cancel, lease)
 	addr, err := net.ResolveTCPAddr("tcp", client.Listen)
 	if err != nil || !addr.IP.IsLoopback() {
 		return errExit
@@ -98,4 +137,25 @@ func Connect(ctx context.Context, client Client, out io.Writer) error {
 		return err
 	}
 	return Serve(ctx, device, ln)
+}
+
+func keepExit(ctx context.Context, cancel context.CancelFunc, lease net.Conn) {
+	defer cancel()
+	ticker := time.NewTicker(10 * time.Second)
+	defer ticker.Stop()
+	for {
+		_ = lease.SetDeadline(time.Now().Add(10 * time.Second))
+		var beat [1]byte
+		if _, err := lease.Write([]byte{1}); err != nil {
+			return
+		}
+		if _, err := io.ReadFull(lease, beat[:]); err != nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
 }

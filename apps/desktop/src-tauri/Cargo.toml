@@ -21,6 +21,8 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
+release-record = { path = "../../../crates/release-record" }
+updater-signature = { path = "../../../crates/updater-signature" }
 remote-login = { path = "../../../crates/remote-login" }
 # `unstable`: child web views in the main window and moving them to a window of their own
 # (`Window::add_child`, `Webview::reparent`) for device web views (WEB-004, D-3).

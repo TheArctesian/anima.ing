@@ -1,10 +1,13 @@
 package vultr
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
+	"os/exec"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -44,7 +47,7 @@ func TestOrderSurvivesLostReply(t *testing.T) {
 	client.Transport = cloud
 	defer func() { client.Transport = previous }()
 	folder := t.TempDir()
-	order := Request{Action: "create", Name: "sample", Region: "abc", Plan: "vc2-example", SSH: "test-key", Token: "synthetic"}
+	order := Request{Action: "create", Name: "sample", Region: "abc", Plan: "vc2-example", Invite: "anima-invite.1.synthetic", Version: "1.0.1", Digest: strings.Repeat("a", 64), Token: "synthetic"}
 	if _, err := order.Run(t.Context(), folder); err == nil || cloud.posts != 0 {
 		t.Fatal("purchase without confirmation")
 	}
@@ -63,5 +66,31 @@ func TestOrderSurvivesLostReply(t *testing.T) {
 	order.Confirm = "test-vm"
 	if _, err = order.Run(t.Context(), folder); err != nil || cloud.deletes != 1 {
 		t.Fatalf("delete: %v", err)
+	}
+}
+
+func TestBootstrapsFromVerifiedRelease(t *testing.T) {
+	r := Request{Token: "provider-secret", Invite: "anima-invite.1.example", Digest: strings.Repeat("a", 64), Version: "1.2.3"}
+	cloud, err := r.bootstrap()
+	script, decode := base64.StdEncoding.DecodeString(cloud)
+	body := string(script)
+	if err != nil || decode != nil || strings.Contains(body, r.Token) || strings.Contains(body, "ssh") {
+		t.Fatal("unsafe guest configuration")
+	}
+	for _, part := range []string{"/1.2.3/anima-link", r.Digest, base64.StdEncoding.EncodeToString([]byte(r.Invite + "\n")), "join -state", "device -state", "systemctl enable --now"} {
+		if !strings.Contains(body, part) {
+			t.Fatal("missing guest setup step")
+		}
+	}
+	if runtime.GOOS != "windows" {
+		cmd := exec.Command("/bin/sh", "-n")
+		cmd.Stdin = strings.NewReader(body)
+		if cmd.Run() != nil {
+			t.Fatal("invalid cloud-init script")
+		}
+	}
+	r.Version = "1.2.3; false"
+	if _, err := r.bootstrap(); err == nil {
+		t.Fatal("accepted untrusted version")
 	}
 }

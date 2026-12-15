@@ -12309,7 +12309,7 @@ State: Open
 
 The automated tests use a local relay and a simulated purchase. Check the desktop build and OS routes on two machines.
 
-1. Follow [Internet exits](../deploy/exits/README.md) to share from the second computer. A third key must fail. A proxied request from the allowed computer must show the second computer's public address.
-2. Use the optional routing profile on a disposable test machine. Check IPv4, IPv6 and DNS with a browser and a running hub session. Internet requests must use the selected exit and the hub must remain reachable.
-3. Stop sharing. The next proxied request must fail. Stop the routing adapter and check that the original network works.
-4. With approval for a billable test, rent a VM, check the same order twice, offer the exit and repeat step 1. Expect one VM. Delete it and confirm its removal in Vultr.
+1. Follow [System VPN](../deploy/exits/README.md). Choose a running device. Cancel the OS prompt and confirm routes stay unchanged. Connect again and approve. There should be no pairing or SSH step.
+2. Compare browser and terminal public addresses with the exit. Check IPv4, IPv6, DNS and hub access on macOS and Linux.
+3. Disconnect, quit the app, revoke a device and interrupt the network in separate runs. Check removal of the adapter and restoration of ordinary routing.
+4. With approval for a billable test, rent a VM and check automatic connection. Check the order twice and expect one VM. Delete it, confirm removal in Vultr and revoke the retired device.

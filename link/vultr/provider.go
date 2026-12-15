@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	errInput     = errors.New("check the order name, region, SSH key ID and plan")
+	errInput     = errors.New("check the order name, region, release and plan")
 	errUncertain = errors.New("check the order tag in Vultr before placing another order")
 	identifier   = regexp.MustCompile("^[a-z0-9-]{1,64}$")
 	client       = &http.Client{Timeout: 25 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
@@ -28,7 +28,9 @@ type Request struct {
 	Name    string
 	Region  string
 	Plan    string
-	SSH     string
+	Invite  string
+	Version string
+	Digest  string
 	Confirm string
 }
 
@@ -125,7 +127,11 @@ func (r Request) plans(ctx context.Context) ([]string, error) {
 }
 
 func (r Request) purchase(ctx context.Context, tag string) (instance, error) {
-	payload, err := json.Marshal(map[string]any{"region": r.Region, "plan": r.Plan, "os_id": 2625, "sshkey_id": []string{r.SSH}, "label": tag, "tags": []string{tag}, "enable_ipv6": true})
+	cloud, err := r.bootstrap()
+	if err != nil {
+		return instance{}, err
+	}
+	payload, err := json.Marshal(map[string]any{"region": r.Region, "plan": r.Plan, "os_id": 2625, "user_data": cloud, "label": tag, "tags": []string{tag}, "enable_ipv6": true})
 	if err != nil {
 		return instance{}, errInput
 	}
