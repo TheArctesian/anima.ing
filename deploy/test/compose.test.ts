@@ -2,45 +2,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compose, type Container, networksOf, ROOT, secretSources } from "./compose-file.ts";
 
-const ROOT = join(import.meta.dir, "..", "..");
-const COMPOSE_PATH = join(ROOT, "deploy", "compose.yaml");
-
-type Dict = Record<string, unknown>;
-interface Container {
-  image?: string;
-  ports?: string[];
-  networks?: string[] | Dict;
-  secrets?: (string | { source: string; target?: string })[];
-  environment?: Record<string, string>;
-  depends_on?: Record<string, { condition: string }>;
-  logging?: { driver: string; options: Record<string, string> };
-  read_only?: boolean;
-  cap_drop?: string[];
-  security_opt?: string[];
-  command?: string[];
-  cap_add?: string[];
-  restart?: string;
-  tmpfs?: string[];
-  volumes?: (string | { type?: string; source?: string; target?: string; read_only?: boolean; bind?: { selinux?: string } })[];
-  healthcheck?: { test: string[]; interval?: string; retries?: number };
-  init?: boolean;
-  build?: { additional_contexts?: Record<string, string> };
-}
-interface Compose {
-  services: Record<string, Container>;
-  networks: Record<string, { internal?: boolean; driver_opts?: Record<string, string> } | null>;
-  volumes: Record<string, unknown>;
-  secrets: Record<string, { file: string }>;
-}
-
-const compose = Bun.YAML.parse(readFileSync(COMPOSE_PATH, "utf8")) as Compose;
 const services = Object.entries(compose.services);
-
-function networksOf(service: Container): string[] {
-  const networks = service.networks ?? [];
-  return Array.isArray(networks) ? networks : Object.keys(networks);
-}
 
 function namedMounts(service: Container, volume: string): string[] {
   return (service.volumes ?? []).flatMap((entry) => {
@@ -50,10 +14,6 @@ function namedMounts(service: Container, volume: string): string[] {
     }
     return entry.source === volume ? [`${entry.target} ${entry.read_only === true ? "ro" : "rw"}`] : [];
   });
-}
-
-function secretsOf(service: Container): string[] {
-  return (service.secrets ?? []).map((secret) => (typeof secret === "string" ? secret : secret.source)).sort();
 }
 
 describe("published ports (NET-003, DB-001, GW-002)", () => {
@@ -106,7 +66,7 @@ describe("secrets (DB-002, SEC-004, DNS-003)", () => {
 
   for (const [name, secrets] of Object.entries(expected)) {
     test(`DB-002 ${name} has exactly its secrets`, () => {
-      expect(secretsOf(compose.services[name] as Container)).toEqual(secrets);
+      expect(secretSources(compose.services[name] as Container).sort()).toEqual(secrets);
     });
   }
 
@@ -124,7 +84,7 @@ describe("secrets (DB-002, SEC-004, DNS-003)", () => {
 
   test("SEC-004 every service secret is declared", () => {
     for (const [, service] of services) {
-      for (const secret of secretsOf(service)) expect(compose.secrets).toHaveProperty(secret);
+      for (const secret of secretSources(service).sort()) expect(compose.secrets).toHaveProperty(secret);
     }
   });
 
@@ -252,7 +212,7 @@ describe("hardening and images (SEC-001)", () => {
     ]);
     expect(dockerfile).toMatch(/^FROM guacamole\/guacd:\d+\.\d+\.\d+$/m);
     expect(dockerfile.match(/^FROM /gm)).toHaveLength(1);
-    expect(compose.services["guacd"]?.build?.additional_contexts?.["fonts"]).toBe("../apps/client/src/styles/fonts");
+    expect(compose.services["guacd"]?.build).toMatchObject({ additional_contexts: { fonts: "../apps/client/src/styles/fonts" } });
   });
 
   test("DNS-002 certs is healthy only when tls.pem exists, runs with init, and keeps lego state", () => {
