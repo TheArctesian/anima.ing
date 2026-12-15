@@ -103,6 +103,12 @@ export async function stopHub(session: HubSession, keepServer = false): Promise<
   await session.process.exited;
   psql(session.server, "postgres", `DROP DATABASE IF EXISTS ${session.database} WITH (FORCE);`);
   if (!keepServer) stopServer(session.server);
+  const code = session.process.exitCode;
+  if (code !== null && code !== 0 && code !== 143) {
+    console.error(`bench: hub exited ${String(code)}; its log is kept in ${session.hubLog}`);
+    rmSync(join(session.folder, "key"), { force: true });
+    return;
+  }
   rmSync(session.folder, { recursive: true, force: true });
 }
 
@@ -123,5 +129,13 @@ export async function graphql(session: Pick<HubSession, "origin" | "token">, que
   });
   const text = await response.text();
   const ms = performance.now() - started;
-  return { status: response.status, ms, bytes: Buffer.byteLength(text), body: JSON.parse(text) as unknown };
+  return { status: response.status, ms, bytes: Buffer.byteLength(text), body: parsed(text) };
+}
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return { text };
+  }
 }
