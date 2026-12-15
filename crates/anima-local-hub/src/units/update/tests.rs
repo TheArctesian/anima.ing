@@ -10,6 +10,7 @@ use tempfile::TempDir;
 
 use super::{Outcome, update};
 use crate::programs::tests::{carried, private_folder};
+use crate::units::history::fixture;
 use crate::units::install::InstallError;
 use crate::units::install::{self, Request, is_installed};
 use crate::{Carried, Folders};
@@ -25,6 +26,7 @@ fn rig() -> Rig {
     let folder = private_folder();
     let folders = Folders::new(folder.path().join("home/hub"), folder.path().join("s")).unwrap();
     let source = carried(folder.path(), "one");
+    fixture::write(&source, "one");
     Rig {
         folder,
         folders,
@@ -53,6 +55,9 @@ impl Rig {
 
     fn install(&self) {
         install::install(&self.request(), &self.source, |_| Ok(true)).unwrap();
+        if !self.folders.database().root().exists() {
+            fixture::ready(&self.folders);
+        }
     }
 
     fn update(&self) -> (bool, Vec<String>) {
@@ -74,7 +79,10 @@ impl Rig {
     }
 
     fn installed_program(&self) -> String {
-        fs::read_to_string(self.folders.programs().join("bin/anima-hub")).unwrap()
+        let program = fs::read_to_string(self.folders.programs().join("bin/anima-hub")).unwrap();
+        let mark = program.lines().nth(1).unwrap().strip_prefix("# ").unwrap();
+        assert_eq!(program, fixture::program(mark));
+        mark.to_owned()
     }
 
     fn data(&self) -> Vec<(PathBuf, Vec<u8>)> {
@@ -113,7 +121,7 @@ impl Rig {
     }
 
     fn new_programs(&self) {
-        fs::write(self.source.program("anima-hub"), "two").unwrap();
+        fixture::write(&self.source, "two");
     }
 }
 
@@ -121,6 +129,7 @@ type Act = (&'static str, fn(&Rig));
 
 mod fifo;
 mod guards;
+mod history;
 mod listen;
 
 const STOP: &str = "/bin/launchctl bootout";
