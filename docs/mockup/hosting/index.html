@@ -485,7 +485,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .rm .warn { color: var(--status-warning-text); }
 .v2 .rm .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 500; }
 /* ---------- A Compose project that Anima did not install, adopted or not (Frames 22 and 23, task H16, HOST-031). Only tokens; no new value. ---------- */
-.v2 .adopt { display: grid; gap: var(--space-2); padding: var(--space-3) 0 var(--space-3) var(--space-6); grid-column: 1 / -1; }
+.v2 .adopt { display: grid; gap: var(--space-2); padding-block: var(--space-3); grid-column: 1 / -1; }
 .v2 .adopt .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .v2 .adopt .acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .v2 .adopt p { margin: 0; color: var(--text-secondary); line-height: 1.5; }
@@ -2566,11 +2566,19 @@ application_apply output: Error response from daemon: pull access denied for wik
   </li>
   <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><span class="sec" style="padding-left: var(--space-6); grid-column: 1 / -1">Started by Compose in <span class="mono" style="color: var(--text)">/srv/paperless</span> from <span class="mono" style="color: var(--text)">/srv/paperless/compose.yaml</span></span></li>
   <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px"><div class="adopt">
-    <span class="line"><span class="tag up">Adopted at the machine</span><span class="sec">Recorded folder</span><span class="mono">/srv/paperless</span><span class="sec">and file</span><span class="mono">/srv/paperless/compose.yaml</span></span>
-    <span class="acts"><button class="btn" type="button">Start</button><button class="btn" type="button">Stop</button><button class="btn" type="button">Restart</button><button class="btn" type="button">Update</button></span>
-    <p role="status">Confirming that the stack stopped.</p>
-    <span class="acts"><span class="sec">Request <code>paper-stop</code></span><button class="btn" type="button">Read status again</button></span>
-    <p role="alert">The result of the action is unavailable. Read the same receipt again.</p>
+    <span class="line"><strong>Compose controls</strong><span class="tag up">Adopted at the machine</span></span>
+    <p>Observed on nas · Running</p>
+    <p>Recorded folder <code>/srv/paperless</code></p>
+    <p>File <code>/srv/paperless/compose.yaml</code></p>
+    <span class="acts"><button class="btn" disabled>Start</button><button class="btn" disabled>Stop</button><button class="btn" disabled>Restart</button><button class="btn" disabled>Update</button></span>
+    <section class="line" aria-label="Action receipt" style="justify-content: space-between; padding: var(--space-3) var(--space-4); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-sunken)">
+      <div class="cell2">
+        <span class="line"><strong>Action receipt · Stop</strong><span class="sec">Request <code>paper-stop</code></span></span>
+        <p role="alert" style="color: var(--status-down-text)">The result of the action is unavailable. Read the same receipt again.</p>
+        <p>Last reported stage · <code>finishing</code></p>
+      </div>
+      <button class="btn" type="button">Read status again</button>
+    </section>
   </div></li>
   <li class="tr dense" style="grid-template-columns: minmax(0, 1.1fr) 150px minmax(0, 1.3fr) 140px">
     <span class="cell2" style="padding-left: var(--space-6)"><b class="mono" style="font-size: var(--t-sm); font-weight: 400">paperless-webserver-1</b><span class="sec">Container of paperless</span></span>
@@ -2589,7 +2597,7 @@ application_apply output: Error response from daemon: pull access denied for wik
   </div></li>
 </ul>
 </div>
-<figcaption>Frame 22, dark, 1280 px: an open Compose project that Anima did not install (no Managed label; HOST-031, task H16, R-211). paperless is adopted at the machine: the mark "Adopted at the machine", the folder and the files that the machine recorded at the adoption (read only, only on the open project), and Start, Stop, Restart and Update. Update gets the newest images and starts them. After an action, the row shows its receipt and observed state. Stop confirms completion separately from health. If a read fails, Read status again follows the same receipt (H90). gitea is not adopted: no action, and the line "Adopt it at the machine". When the hub does not know if the machine adopted a project, the actions are there as for paperless, and a refusal "not adopted" shows "Adopt it at the machine". The names, folders and machine are examples.</figcaption>
+<figcaption>Frame 22, dark, 1280 px: an open Compose project that Anima did not install (no Managed label; HOST-031, task H16, R-211). paperless is adopted at the machine: the mark "Adopted at the machine", the folder and the files that the machine recorded at the adoption (read only, only on the open project), and Start, Stop, Restart and Update. Update gets the newest images and starts them. After an action, the row shows its receipt and observed state. Stop confirms completion separately from health. If a read fails, the last stage replaces live progress and Read status again follows the same receipt (H90, H155). gitea is not adopted: no action, and the line "Adopt it at the machine". When the hub does not know if the machine adopted a project, the actions are there as for paperless, and a refusal "not adopted" shows "Adopt it at the machine". The names, folders and machine are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
