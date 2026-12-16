@@ -60,8 +60,31 @@ struct Model {
     engine: Option<String>,
 }
 
+// The private worker keeps its router's server ID. Both the daemon report
+// and the client receipt must name a pinned engine and release (C3-AUTO).
+pub(in crate::fleet::compute) fn worker(engine: &str, release: &str) -> Option<&'static str> {
+    match (engine, release) {
+        ("magnitude", "0.3.29") => Some("magnitude"),
+        ("rustingstrata", "1.8.5") => Some("rustingstrata"),
+        _ => None,
+    }
+}
+
+fn worker_version(version: &str) -> Option<&'static str> {
+    let (engine, release) = version.split_once('-')?;
+    worker(engine, release)
+}
+
+pub(super) fn private_worker(release: &RuntimeRelease) -> Option<&'static str> {
+    if release.runtime != "llama_server" || release.backend.as_deref() != Some("cuda") {
+        return None;
+    }
+    worker_version(release.version.as_deref()?)
+}
+
 fn is_version(text: &str) -> bool {
-    (1..=64).contains(&text.len())
+    worker_version(text).is_none()
+        && (1..=64).contains(&text.len())
         && text
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b".+_-".contains(&byte))
@@ -105,7 +128,7 @@ pub fn of_report(body: &Value) -> Option<Vec<ServerRuntime>> {
                     Model {
                         engine: Some(engine),
                     },
-                ] if runtime == Runtime::LlamaServer && engine == "magnitude-0.3.29" => {
+                ] if runtime == Runtime::LlamaServer && worker_version(engine).is_some() => {
                     (Some(engine.clone()), Some("cuda".to_owned()))
                 }
                 models if models.iter().all(|m| m.engine.is_none()) => {

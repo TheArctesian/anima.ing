@@ -326,7 +326,17 @@ async fn keep_loads(
                     tokio::time::timeout(CLAIM_ON, permission(&hub)).await.ok().flatten()
                         .filter(|_| switch_on(&home))
                 } else { None };
-                loads.authorized_tick(&servers, grant).await;
+                let revoked = async {
+                    loop {
+                        tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+                        if !switch_on(&home)
+                            || tokio::time::timeout(CLAIM_ON, permission(&hub)).await.ok().flatten() != grant
+                        {
+                            return;
+                        }
+                    }
+                };
+                Box::pin(loads.authorized_tick(&servers, grant, revoked)).await;
             } => {}
         }
     }

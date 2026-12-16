@@ -164,15 +164,3 @@ impl Demand<'_> {
         Ok(pending)
     }
 }
-
-/// Resolve only the engine family. The caller verifies it against the local inventory.
-pub(super) async fn engine(
-    db: &PgPool,
-    device: DeviceId,
-    server: uuid::Uuid,
-) -> Result<&'static str, Error> {
-    let worker=sqlx::query_scalar::<_,bool>(
-        "SELECT EXISTS (SELECT 1 FROM compute.server_runtimes WHERE device_id=$1 AND server_id=$2 AND version LIKE 'magnitude-%')"
-    ).bind(device).bind(server).fetch_one(db).await?;
-    Ok(if worker { "magnitude" } else { "llama.cpp" })
-}
