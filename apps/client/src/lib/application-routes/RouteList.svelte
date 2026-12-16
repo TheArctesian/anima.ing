@@ -29,12 +29,13 @@
 
 <div class="views">
   <Segmented label="Route view" size="sm" options={views} bind:value={store.view} />
-  <AddRoute onadd={() => { store.adding = true; }} />
+  <div class="actions">
+    <FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>
+    <AddRoute onadd={() => { store.adding = true; }} />
+  </div>
 </div>
 
-<HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
-  {#snippet extra()}<FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>{/snippet}
-</HostingToolbar>
+<HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
 <p class="note">{summary(store.viewRoutes)}</p>
 
 {#snippet rows(list: readonly ApplicationRoute[], label: string)}
@@ -74,6 +75,7 @@
 {/if}
 
 <style>
+  .actions,
   .views {
     display: flex;
     flex-wrap: wrap;

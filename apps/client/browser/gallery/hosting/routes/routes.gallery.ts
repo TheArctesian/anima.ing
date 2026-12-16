@@ -61,6 +61,10 @@ for (const mode of MODES) {
     await hostingScreen(page, mode);
     const mutations = await injectInventory(page);
     await page.goto(`${HUB_ORIGIN}/hosting/routes`);
+    await expect(page.getByText('photos.example.test', { exact: true })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    mkdirSync(FOLDER, { recursive: true });
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-inventory.png` });
     await page.getByRole('radio', { name: 'Certificates', exact: true }).click();
     const expired = page.getByRole('list', { name: 'Expired certificates' });
     const lost = expired.getByRole('button', { name: /photos\.example\.test/ });
