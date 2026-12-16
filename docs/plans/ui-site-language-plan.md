@@ -287,35 +287,38 @@ in a test. Release it only with its real data source and the stated fallback.
 | WS-01 | Record the four reference screens and navigation paths. Test the existing shell at desktop and narrow widths. | Layout review | Client built | `c456cdc20` |
 | WS-02 | Device Overview with aligned charts, health, check history and interval selection. | WS-01 | Client built | `c456cdc20` |
 | WS-03 | Storage by drive and mount, with a treemap, accessible table and Docker breakdown. | WS-02 | Client built | `c456cdc20` |
-| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Approved follow-up | — |
+| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Reads wired | `f6c67b3d8` |
 | WS-05 | Full Logs view with filters, timeline, event details, live follow and export of the selection. | WS-01 | Loaded rows only | `c456cdc20` |
-| WS-06 | Complete interval counts, incident drill-down from device charts and return to the original selection. | WS-02, WS-05, interval reads | Partial | `c456cdc20` |
-| WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Partial | `c456cdc20` |
+| WS-06 | Complete interval counts, incident drill-down from device charts and return to the original selection. | WS-02, WS-05, interval reads | Reads wired | `f6c67b3d8` |
+| WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Reads wired | `f6c67b3d8` |
 | WS-08 | Open a project's full Git history from its card. Draw the parent graph and preserve the other project tabs. | WS-07 | Client built | `c456cdc20` |
-| WS-09 | Inspect changed files and bounded diffs. Link commits to verified build records. | WS-08, commit detail and build identity reads | Partial | `c456cdc20` |
+| WS-09 | Inspect changed files and bounded diffs. Link commits to verified build records. | WS-08, commit detail and build identity reads | Reads wired | `f6c67b3d8` |
 | WS-10 | Release list, platform stages and selected job output. Share applicable parts with project builds. | WS-01, check A4 before implementation | Client built | `c456cdc20` |
 | WS-11 | Join both navigation paths and qualify the four screens together. | WS-02 through WS-10, or record each outstanding dependency explicitly | Nightly pending | `c456cdc20` |
 
 ### Implementation evidence, 2026-12-16
 
-[Reference screens](../mockup/client-workspaces/index.html). The client uses the existing
-contracts. The test hub covers the chart link, the Storage panel at desktop and phone
-widths, the project card and Back, and the event inspector. Desktop component tests
-cover the release selector, job output and search after redaction. See HT-NEW-workspaces
-for the remaining native checks.
+[Reference screens](../mockup/client-workspaces/index.html). R-NEW-workspaces
+resolves OD-W-NEW-workspaces. See HT-NEW-workspaces for native qualification.
 
-- The chart link selects five minutes on each side of the pin. The timeline counts
-  and CSV cover loaded events only. An old interval can fall outside the 500-row limit.
-- Activity requests up to four visible repositories per query and 100 commits each.
-  A continuation, stale read or missing repository makes the result partial. History
-  pages separately. The SHA inspector reads the message and checks on demand. It
-  matches the project ID, full repository name and full SHA against the latest 20
-  project jobs, and shows each matching target. File diffs open at the forge.
-- R-NEW-workspaces resolves OD-W-NEW-workspaces. Implement the approved reads separately.
-  WS-04 adds bounded folder and verified Docker mount measurements through K8 and K1.
-  K1 supplies complete interval counts for WS-06, daily totals for WS-07 and bounded
-  commit diffs for WS-09. R-602 covers K8 changes
-  for MET-033 through MET-036. It does not set the wire format for MET-037.
+- WS-04 uses the [K8 storage observation](../../contracts/daemon-push.md#optional-storage-observation-met-037-ws-04).
+  The Storage panel refreshes the report once per minute. Only measured folders on the
+  selected mount count toward used space. Docker figures stay separate. Read it with
+  `anima device metrics DEVICE --json` or `anima_device_metrics`.
+- WS-06 uses the same filters for the stored event bins and the list, with an exclusive
+  end time. The chart link opens a ten-minute window. Live counts refresh every 15 seconds.
+  CSV covers only the loaded selection. Use `anima event list --since START --until END --timeline`
+  or set `timeline` in `anima_events_search`.
+- WS-07 batches four visible repositories at a time. The hub follows a pinned head
+  through at most 20 pages of 100 commits from the last 28 UTC days. A full final page
+  or stale source marks the result partial. Use `anima repo commits REPO --activity`
+  or set `activity` in `anima_commits_list`. The old hub preview remains page-limited.
+- WS-09 reads file changes only for the selected SHA. It verifies the SHA in the reply,
+  applies the file access rule and redacts patches before clipping them. Up to 30 files,
+  8 KiB per patch and 64 KiB total. Binary and unavailable patches keep the forge link.
+  Use `anima repo commits REPO --ref SHA --diff`. MCP cannot read file contents.
+  The build link checks project ID, full repository name and full SHA against the
+  latest 20 project jobs. Desktop component tests cover the release selector and output.
 
 ### First check the data
 
@@ -328,11 +331,11 @@ permissions and redaction. Layout work that uses existing reads can proceed sepa
 | Use | Current evidence | Required work or fallback |
 | --- | --- | --- |
 | Resource history | `Device.metrics` supplies labelled series. This schema lists HOUR, DAY and WEEK. | Use recorded timestamps and units. Show longer ranges only when served. A missing sample remains missing. |
-| Disk space | `Storage.drives` and `Mount` report drives and mounted file systems. `containerStorage(deviceId:)` reports machine-wide Docker usage, with rounded strings. | A drive identity does not establish which drive contains Docker. Keep Docker separate until the device supplies the association. WS-04 needs bounded folder measurements and evidence that categories do not overlap. |
-| Card activity | `ProjectRepository.commitCount` and `lastCommitAt` do not give daily activity. | Supply a batched, cached read for visible repositories. Include the time window, coverage, freshness and counts. A partial read cannot establish zero activity. |
-| Git graph and files | `commits(repository:, ref:, first:, after:)` supplies parents and cursors. The current client fragment omits parents. No per-commit patch is present in this read. | Select parents in the list. Request files and patch excerpts on selection only. Until available, link to the forge commit. |
+| Disk space | `Storage.report` gives configured folder measurements and an optional Docker mount. | Never add Docker totals to physical use. Keep unknown or overlapping folders out of the breakdown. |
+| Card activity | `CommitConnection.activity` supplies UTC dates, counts and a partial flag. | A partial read cannot establish zero activity. |
+| Git graph and files | `Commit.parents` and `Commit.diff` provide graph edges and selected changes. | Keep the forge link for omitted excerpts. |
 | Build state | Release jobs and project work jobs have different identities. `BuildJob` exposes stage timestamps. `attempts` counts leases that ended without a report. | Read actual stage times and preserve unknowns. Verify repository, full commit and target before linking. Do not derive an attempt number from the lease count. |
-| Time intervals | `events` supports severity, source, device, text, since and cursor paging. `eventAdded` streams new events. The filter has no upper time bound or histogram. | Add a bounded end time and counts by interval and severity over the same authorized filter. Until then, label counts and exports as loaded events only. |
+| Time intervals | `EventConnection.timeline` aggregates the filtered interval independently of paging. | Label loaded-only coverage when counts are unavailable. |
 
 ### WS-01 and WS-11. Shell and navigation
 

@@ -18,3 +18,4 @@
 
 - Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The December study replaces the single wide chart with linked charts. The drive table and mobile trend remain available.
 - Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.

@@ -31,3 +31,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 
 - Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). Storage is under More. A synthetic drive and its table fit at 430 px in Chromium and WebKit. The Logs chips remain on the phone.
 - Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.
+- Compared: `f6c67b3d8` (2026-12-16). Storage adds measured folders to the allocation table, Logs counts the full interval and Projects uses daily totals with bounded file excerpts. Checked the existing desktop and phone layouts.
