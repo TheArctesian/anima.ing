@@ -94,10 +94,48 @@ fn growth_or_lost_device_stops_qualification() {
     assert!(!fits(&limits, Some(21), Some(0)));
 }
 
+fn unthrottled(text: &str) -> bool {
+    let mut fields = text.trim().split(',').map(str::trim);
+    matches!(
+        (fields.next(), fields.next(), fields.next()),
+        (Some("Not Active"), Some("Not Active"), None)
+    )
+}
+
+// A slow, hot second engine cannot fairly compete with a cold first engine.
+// Never write clock, thermal or power settings.
+pub(super) async fn cool() -> Option<()> {
+    let mut cmd = tokio::process::Command::new("/usr/bin/nvidia-smi");
+    cmd.env_clear().kill_on_drop(true).args([
+        "--query-gpu=clocks_event_reasons.sw_thermal_slowdown,clocks_event_reasons.hw_thermal_slowdown",
+        "--format=csv,noheader,nounits",
+    ]);
+    let output = tokio::time::timeout(Duration::from_secs(4), cmd.output())
+        .await
+        .ok()?
+        .ok()?;
+    (output.status.success() && unthrottled(std::str::from_utf8(&output.stdout).ok()?))
+        .then_some(())
+}
+
+#[test]
+fn refuse_throttled_or_missing_telemetry() {
+    assert!(unthrottled("Not Active, Not Active\n"));
+    for s in [
+        "Active, Not Active",
+        "Not Active, Active",
+        "Not Active, N/A",
+        "",
+    ] {
+        assert!(!unthrottled(s));
+    }
+}
+
 pub(super) async fn tight() {
     loop {
         tokio::time::sleep(Duration::from_secs(2)).await;
-        if available().is_none_or(|m| m < 2 * GIB)
+        if cool().await.is_none()
+            || available().is_none_or(|m| m < 2 * GIB)
             || !matches!(cards().await.as_deref(),Some([(_,free)]) if *free>=GIB/2)
         {
             return;

@@ -130,12 +130,16 @@ impl Loads {
         trial: (&mut Pending, OnNode, &Scope),
         revoked: impl Future<Output = ()>,
     ) -> Progress {
+        let measured = async {
+            super::pressure::cool().await?;
+            self.advance(at, trial, stop).await
+        };
         tokio::select! {
             biased;
             () = preempt(stop) => Progress::Interrupted,
             () = super::pressure::tight() => Progress::Failed,
             () = revoked => Progress::Interrupted,
-            result = tokio::time::timeout(Duration::from_mins(9), self.advance(at, trial, stop)) => {
+            result = tokio::time::timeout(Duration::from_mins(9), measured) => {
                 result.ok().flatten().unwrap_or(Progress::Failed)
             }
         }
@@ -182,6 +186,7 @@ impl Loads {
                     ok = measure => ok?,
                     () = super::pressure::watch(pid, scope) => return None,
                 };
+                super::pressure::cool().await?;
                 if !correct {
                     return Some(Progress::Incompatible);
                 }
@@ -192,6 +197,7 @@ impl Loads {
             }
             Step::Baseline => {
                 let trial = self.baseline(at, node, (started, stop)).await?;
+                super::pressure::cool().await?;
                 p.results.base.push(trial);
             }
             Step::Complete => return None,
