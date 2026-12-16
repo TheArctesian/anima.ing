@@ -20,6 +20,7 @@ pub(in crate::model::load) struct Placements {
     pub(in crate::model::load) peer: Option<Peer>,
     current: Option<Placement>,
     history: History,
+    pressure: Option<(Uuid, Instant)>,
     sample: Option<Snapshot>,
     retry: Option<(Uuid, Instant)>,
     pub(in crate::model::load) trial: Option<Uuid>,
@@ -31,6 +32,7 @@ struct Placement {
     plan: Plan,
     session: Option<Session>,
 }
+mod recovery;
 mod samples;
 mod selection;
 use selection::Choice;
@@ -55,6 +57,7 @@ impl Placements {
     pub(in crate::model::load) fn forget(&mut self, copy: Uuid) {
         if self.current.as_ref().is_some_and(|p| p.copy == copy) {
             self.current = None;
+            self.pressure = None;
         }
     }
     pub(in crate::model::load) fn tracks(&self, copy: Uuid) -> bool {
@@ -112,7 +115,7 @@ impl Loads {
     async fn apply(
         &mut self,
         at: &At<'_>,
-        node: &OnNode,
+        (node, grant): (&OnNode, Option<recovery::Return<'_>>),
         (plan, session): (Plan, Option<Session>),
     ) -> Result<(), Cause> {
         let share = if session.is_some() {
@@ -135,6 +138,11 @@ impl Loads {
         {
             return Err(Cause::MemoryBusy);
         }
+        let by = match grant {
+            Some(grant) if grant.allowed(Instant::now()) => By::Return(grant.waiting),
+            Some(_) => return Err(Cause::MemoryBusy),
+            None => By::Order,
+        };
         let mut copy = node.clone();
         let id = copy.held.copy;
         copy.held.parts = vec![(Memory::Main, plan.ram), (Memory::Gpu(0), plan.gpu)];
@@ -147,7 +155,7 @@ impl Loads {
             session,
         });
         tracing::info!(copy=%id,?plan,"Loading llama.cpp placement");
-        self.load_one(at, copy, &By::Order).await
+        self.load_one(at, copy, &by).await
     }
 
     async fn compare(
@@ -212,7 +220,7 @@ impl Loads {
         let started = Instant::now();
         if let Ok(Some(session)) = timeout(Duration::from_secs(23), link.reserve(plan.remote)).await
         {
-            let loaded = self.apply(at, node, (plan, Some(session))).await;
+            let loaded = self.apply(at, (node, None), (plan, Some(session))).await;
             if loaded.is_ok()
                 && let Some(cost) = self.measure(at, choice.key.copy, started.elapsed()).await
                 && wins(choice.local, cost)
@@ -240,46 +248,6 @@ impl Loads {
             Ok(())
         } else {
             Err(Cause::MemoryBusy)
-        }
-    }
-
-    // Check before lost() removes the copy and its placement. Never replay prompts.
-    pub(in crate::model::load) async fn recover(&mut self, at: &At<'_>, permitted: bool) {
-        let Some(p) = self.pool.current.as_ref() else {
-            return;
-        };
-        let Some(session) = p.session.as_ref() else {
-            return;
-        };
-        let Some(node) = self.copies.get(&p.copy).cloned() else {
-            return;
-        };
-        let Some(router) = at.routers.get(&node.server) else {
-            return;
-        };
-        let dead = session.lost();
-        if !dead
-            && (!session.draining()
-                || router
-                    .usage(p.copy)
-                    .await
-                    .is_none_or(|u| u.in_progress != 0))
-        {
-            return;
-        }
-        self.pool.retry = Some((node.held.copy, Instant::now() + Duration::from_mins(10)));
-        if !self.unload_one(at, node.held.copy, false).await
-            || !permitted
-            || !self.copies.is_empty()
-        {
-            return;
-        }
-        let Some((layout, ram, gpu)) = self.dimensions(&node, self.policy_share).await else {
-            return;
-        };
-        if let Some(local) = layout.plan(ram, gpu, 0) {
-            tracing::warn!(copy=%node.held.copy,dead,"Model peer unavailable, returning to local serving");
-            let _ = self.apply(at, &node, (local, None)).await;
         }
     }
 }

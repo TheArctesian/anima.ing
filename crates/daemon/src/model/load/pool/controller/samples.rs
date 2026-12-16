@@ -72,7 +72,7 @@ impl Loads {
         (key, plan, measure): (Snapshot, Plan, bool),
     ) -> Result<Option<Cost>, Cause> {
         let started = Instant::now();
-        self.apply(at, node, (plan, None)).await?;
+        self.apply(at, (node, None), (plan, None)).await?;
         if !measure {
             return Ok(None);
         }

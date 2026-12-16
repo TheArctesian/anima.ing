@@ -102,7 +102,7 @@ impl Loads {
     pub async fn tick(&mut self, at: &At<'_>, permitted: bool, stop: &AtomicBool) {
         let started = std::time::Instant::now();
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        self.recover(at, permitted).await;
+        self.recover(at, permitted, stop).await;
         self.observe(at).await;
         let pending: Vec<Uuid> = self
             .copies
