@@ -6,9 +6,9 @@
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';
-  import CopyState from './CopyState.svelte';
+  import CopyState from './status/CopyState.svelte';
   import CopyKeep from './CopyKeep.svelte';
-  import CopyDetail from './CopyDetail.svelte';
+  import CopyDetail from './status/CopyDetail.svelte';
   import PullCopy from './PullCopy.svelte';
   import RuntimeValidation from './RuntimeValidation.svelte';
   import { copyPills, machineGroups, reportedLoaded, shownCopies } from './rows';

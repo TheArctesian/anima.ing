@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { CopyRow } from './rows';
+  import type { CopyRow } from '../rows';
 
   const { row, fleet }: { row: CopyRow; fleet: boolean } = $props();
 </script>
