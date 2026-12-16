@@ -12214,6 +12214,12 @@ Relay recipe. The shipped recipe and real engine paths remain unavailable.
    with a fresh test code and compare the scoped receipt ID, job state and
    observed health. Reopen the receipt and verify that the job count stays fixed.
 
+For H157, compare desktop and narrow views in both appearances. Let a check
+expire with a test code in the field. Verify the approval disappears and
+a subsequent successful check starts with an empty field. Recheck while still
+fresh and verify the same clearing. Confirm the receipt distinguishes apply state
+and observed health while retaining the same job ID.
+
 Result: Open.
 
 

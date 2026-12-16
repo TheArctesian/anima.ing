@@ -1999,14 +1999,52 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <section class="pane" aria-label="Review the configuration" style="margin-top: var(--space-4); padding: var(--space-5)">
     <h3>Review the configuration</h3>
     <dl class="facts">
-      <dt>Machine</dt><dd>Atlas Lab · <code>0190a000-0000-7000-8002-000000000012</code></dd>
+      <dt>Target machine</dt><dd>Atlas Lab · <code>0190a000-0000-7000-8002-000000000012</code></dd>
       <dt>Loopback host port</dt><dd>Default <code>127.0.0.1:8080</code> · Effective <code>127.0.0.1:41001</code> → relay:8080</dd>
       <dt>Display details</dt><dd>Default Off · Effective On</dd>
-      <dt>Machine admission</dt><dd>Not checked</dd>
+      <dt>Recipe revision</dt><dd><code>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</code></dd>
+      <dt>Plan digest</dt><dd><code>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</code></dd>
     </dl>
     <div class="acts"><button class="btn go" type="button">Prepare review request</button></div>
   </section>
 </div>
+<div class="v2" data-theme="light" style="width: 900px; padding: var(--space-6); overflow-wrap: anywhere">
+  <section class="pane" aria-label="Review Relay configuration" style="padding:var(--space-5)">
+    <h2>Review Relay configuration</h2>
+    <p>1.2 · Pending review</p>
+    <p style="padding:var(--space-3); background:var(--surface-base)">Target machine <strong>Atlas Lab</strong> <code>0190a000-0000-7000-8002-000000000012</code></p>
+    <dl class="facts">
+      <dt>Loopback host port</dt><dd>Shipped default <code>127.0.0.1:8080 → relay:8080</code> · Effective <code>127.0.0.1:41001 → relay:8080</code></dd>
+      <dt>Display details</dt><dd>Shipped default Off · Effective On</dd>
+      <dt>Recipe revision</dt><dd><code>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</code></dd>
+      <dt>Plan digest</dt><dd><code>aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</code></dd>
+    </dl>
+    <details><summary>Image digests</summary><code>sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc</code></details>
+    <dl class="facts">
+      <dt>Application ID</dt><dd><code>0190a000-0000-7000-8002-000000000014</code></dd>
+      <dt>Request ID</dt><dd><code>0190a000-0000-7000-8002-000000000011</code></dd>
+      <dt>Request expires</dt><dd>Dec 11, 2026 at 12:20 PM</dd>
+    </dl>
+    <h3>Machine admission</h3>
+    <p>Check expired</p><p>Check the machine again before approval.</p>
+    <p>Observed Dec 11, 2026 at 12:10:05 PM</p><p>Valid until Dec 11, 2026 at 12:10:50 PM</p>
+    <div class="acts"><button class="btn" type="button">Check machine</button><button class="btn" type="button">Refresh status</button></div>
+  </section>
+</div>
+<p>Light, light (H157). Once a machine check expires, approval waits for a new check and a fresh code.</p>
+<div class="v2" data-theme="dark" style="width: 390px; padding:var(--space-4); overflow-wrap:anywhere">
+  <section class="pane" aria-label="Apply receipt" style="padding:var(--space-4)">
+    <h2>Review Relay configuration</h2>
+    <p>1.2 · Queued</p>
+    <dl style="padding:var(--space-3);background:var(--surface-base)">
+      <dt>Apply state</dt><dd>Done</dd>
+      <dt>Observed health</dt><dd>No check</dd>
+      <dt>Apply job</dt><dd><code>0190a000-0000-7000-8002-000000000013</code></dd>
+    </dl>
+    <p>Target machine <strong>Atlas Lab</strong><br><code>0190a000-0000-7000-8002-000000000012</code></p>
+  </section>
+</div>
+<p>Dark, 390 px (H157). The receipt starts with execution and health, followed by the target, settings and identifiers from Frame 10b.</p>
 <figcaption>Frame 10a, Catalogue configuration (H75). Only reviewed typed settings are offered. An exact plan names the recipe revision and machine before a separately signed-in browser checks admission and confirms the apply. Queue state and runtime health have their own fields on that review.</figcaption>
 </figure>
 <figure>
