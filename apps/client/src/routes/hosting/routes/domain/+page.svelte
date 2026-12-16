@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DomainStages from '$lib/hosting/domains/DomainStages.svelte';
   import { resolve } from '$app/paths';
   import { goto } from '$app/navigation';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -58,9 +59,12 @@
 
 <div class="domains">
   <a href={resolve('/hosting/routes')}>Back to Routes</a>
+  <DomainStages current="DNS zone" />
   <h2>Connect a domain</h2>
-  <p>Choose the exact DNS zone in the signed-in Hub browser. The zone will then await DNS proof.</p>
+  <p>Choose the zone you manage. A signed-in operator confirms it in the Hub browser before reviewing DNS guidance.</p>
   <form onsubmit={prepare}>
+    <h3>Manual DNS</h3>
+    <p>Leave the zone blank to choose it during review. Preparing a connection makes no DNS changes.</p>
     <Field label="DNS zone (optional)">
       {#snippet children(link)}<Input {...link} mono bind:value={domain} maxlength={253} autocapitalize="none" spellcheck="false" placeholder="example.com" />{/snippet}
     </Field>
@@ -94,7 +98,29 @@
     justify-items: start;
     gap: var(--space-3);
   }
+  .domains { max-inline-size: 52rem; gap: var(--space-4); }
   h2, h3, p, ul { margin: 0; }
+  h2 { font-size: var(--text-lg); }
+  h3 { font-size: var(--text-md); }
+  p, span { font-size: var(--text-sm); }
+  form {
+    padding: var(--space-5);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+  }
+  form :global(.field) { inline-size: min(100%, 28rem); min-inline-size: 0; }
+  ul, header { inline-size: 100%; }
+  li, header { justify-content: space-between; }
+  li a { font-family: var(--font-mono); overflow-wrap: anywhere; }
+  li span { display: inline-flex; align-items: center; gap: var(--space-2); }
+  li span::before {
+    content: '';
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--status-unknown);
+  }
   p, span { color: var(--text-secondary); }
   form, section { inline-size: 100%; }
   a { color: var(--accent); text-underline-offset: 0.15em; }
