@@ -168,7 +168,7 @@ it('queues a desktop build of a public repository with its version and lists the
   expect(document.body.textContent).toContain('macOS universal');
   expect(document.querySelector('[aria-label="Recent requests on this device"]')).toBeNull();
 
-  answers['ProjectBuildLog'] = { job: { job: { id: job }, log: 'step checkout: done' } };
+  answers['ProjectBuildLog'] = { job: { job: { id: job, projectId: project.id, type: 'build', attempt: 0 }, log: 'step checkout: done' } };
   const row = [...document.querySelectorAll('button[aria-expanded]')].find((element) => element.textContent?.includes('Desktop build'));
   if (!(row instanceof HTMLButtonElement)) throw new Error('Missing build row');
   row.click();
@@ -258,4 +258,40 @@ it('keeps an unconfirmed selection distinct from a saved pin after a lost reply'
   await vi.waitFor(() => expect(document.body.textContent).toContain('Selection unconfirmed'));
   expect(document.body.textContent).not.toContain('Last known settings shown');
   expect(fake.requests.filter(({ operation }) => operation === 'SetProjectBuildPin')).toHaveLength(1);
+});
+
+it('separates the requested commit and the job log, discarding stale or mismatched attempts', async () => {
+  const build = { ...desktopJob, state: 'DONE', attempt: 1, endedAt: '2026-12-06T10:05:00Z',
+    build: { recipe: 'source_image_v1', target: 'linux-aarch64', commit } };
+  const answers: Record<string, unknown> = { ProjectBuildList: { jobs: { nodes: [build] } } };
+  const fake = fakeHub(answers);
+  const api = sourceBuildApi(fake.hub);
+  const late = Promise.withResolvers<Awaited<ReturnType<typeof api.log>>>();
+  vi.spyOn(api, 'log').mockReturnValueOnce(late.promise);
+  app = mount(BuildsPanel, { target: document.body, props: { api, project } });
+  const row = await vi.waitFor(() => {
+    const found = document.querySelector<HTMLButtonElement>('button.row');
+    if (!found) throw new Error('Expected build history');
+    return found;
+  });
+  row.click();
+  await tick();
+  expect(document.body.textContent).toContain('Attempt 1');
+  expect(document.body.textContent).toContain(commit);
+  expect(document.body.textContent).toContain('source verification');
+  expect(document.querySelector('time[datetime="2026-12-06T10:05:00Z"]')).not.toBeNull();
+  answers.ProjectBuildList = { jobs: { nodes: [{ ...build, attempt: 2 }] } };
+  button('Refresh builds').click();
+  await vi.waitFor(() => expect(row.getAttribute('aria-expanded')).toBe('false'));
+  const old = { id: job, attempt: 1, projectId: project.id, type: 'build' };
+  answers.ProjectBuildLog = { job: { job: old, log: 'old' } };
+  row.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Could not confirm'));
+  answers.ProjectBuildLog = { job: { job: { ...old, attempt: 2 }, log: 'current' } };
+  button('Refresh job log').click();
+  await vi.waitFor(() => expect(document.querySelector('pre')?.textContent).toBe('current'));
+  late.resolve({ ok: true, value: { job: { job: old, log: 'stale' } } });
+  await tick();
+  expect(document.querySelector('pre')?.textContent).toBe('current');
+  expect(document.body.textContent).toContain('May include earlier attempts');
 });

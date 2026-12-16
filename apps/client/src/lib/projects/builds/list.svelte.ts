@@ -7,6 +7,7 @@ export class ProjectBuildList {
   open = $state<string | null>(null);
   log = $state<string | null>(null);
   logError = $state('');
+  private generation = 0;
   private reading = false;
 
   constructor(private api: SourceBuildApi, private project: string) {}
@@ -17,21 +18,43 @@ export class ProjectBuildList {
     try {
       const result = await this.api.list(this.project);
       this.available = result.ok;
-      if (result.ok) this.builds = result.value.jobs.nodes.filter((job) => job.type === 'build');
+      const previous = this.builds.find((job) => job.id === this.open);
+      this.builds = result.ok ? result.value.jobs.nodes.filter((job) => job.type === 'build') : [];
+      const current = this.builds.find((job) => job.id === this.open);
+      if (!current || current.attempt !== previous?.attempt) this.close();
     } finally { this.reading = false; }
   }
 
-  async toggle(id: string): Promise<void> {
-    if (this.open === id) {
-      this.open = null;
-      return;
-    }
-    this.open = id;
+  private close(): void {
+    this.generation += 1;
+    this.open = null;
     this.log = null;
     this.logError = '';
-    const result = await this.api.log(id);
-    if (this.open !== id) return;
-    if (result.ok && result.value.job?.job.id === id) this.log = result.value.job.log;
-    else this.logError = 'The log of this build is not available.';
+  }
+
+  async toggle(id: string): Promise<void> {
+    const collapse = this.open === id;
+    this.close();
+    if (collapse || !this.builds.some((job) => job.id === id)) return;
+    this.open = id;
+    await this.readLog();
+  }
+
+  async readLog(): Promise<void> {
+    const current = this.builds.find((job) => job.id === this.open);
+    if (!current) return;
+    const generation = ++this.generation;
+    this.log = null;
+    this.logError = '';
+    const result = await this.api.log(current.id);
+    if (generation !== this.generation) return;
+    const detail = result.ok ? result.value.job : null;
+    const job = detail?.job;
+    if (detail && job && job.id === current.id && job.attempt === current.attempt
+      && job.projectId === this.project && job.type === 'build') {
+      this.log = detail.log;
+    } else {
+      this.logError = 'Could not confirm this build attempt. Refresh the build history and try again.';
+    }
   }
 }
