@@ -128,7 +128,10 @@ async function checkDeploymentTarget(page: Page): Promise<void> {
   await deploy.getByLabel('Apply ID').fill('target-apply');
   await deploy.getByRole('button', { name: 'Check status' }).click();
   await expect(deploy.getByRole('button', { name: 'Go back to earlier images' })).toBeVisible();
+  await expect(deploy.getByText(inventory.managed, { exact: true })).toBeHidden();
+  await deploy.getByText('Application and device IDs', { exact: true }).press('Enter');
   await expect(deploy.getByText(inventory.managed, { exact: true })).toBeVisible();
+  await expect(deploy.getByText(target.id, { exact: true })).toBeVisible();
   await deploy.getByRole('button', { name: 'Close' }).click();
   await expect(deploy).toBeHidden();
 }
