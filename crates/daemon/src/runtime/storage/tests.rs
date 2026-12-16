@@ -1,4 +1,3 @@
-
 use super::*;
 #[test]
 fn workspace_discovery_and_policy_never_accept_remote_paths() {

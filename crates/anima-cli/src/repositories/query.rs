@@ -1,6 +1,6 @@
 use super::documents::{
-    BranchList, CommitList, CommitListChecked, RepositoryReleaseList, branch_list, commit_list,
-    commit_list_checked, repository_release_list,
+    BranchList, CommitList, CommitListChecked, CommitReport, RepositoryReleaseList, branch_list,
+    commit_list, commit_list_checked, repository_release_list,
 };
 use crate::forge::rows::Rows;
 use crate::hub::{Hub, HubError};
@@ -92,8 +92,6 @@ pub(crate) async fn report(
     vars: super::documents::commit_report::Variables,
 ) -> Result<serde_json::Value, HubError> {
     Ok(serde_json::json!(
-        hub.run::<super::documents::CommitReport>(vars)
-            .await?
-            .commits
+        hub.run::<CommitReport>(vars).await?.commits
     ))
 }
