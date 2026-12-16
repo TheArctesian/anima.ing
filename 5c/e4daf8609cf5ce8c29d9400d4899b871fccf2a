@@ -1,0 +1,2 @@
+2026-12-16T05:01:05.331Z
+`bun run quality:documents` failed on the merge commit: docs/mockup/records/hosting.md: screen-changed-after-mockup apps/client/src/routes/hosting has 2 layout file(s) that changed after 08516e355; compare [hosting/index.html](hosting/index.html) again
