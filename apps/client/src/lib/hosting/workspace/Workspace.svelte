@@ -51,7 +51,7 @@
   let expanded = $state(false);
   const drawer = $derived(open && !!logs && (!full || tab !== 'Logs') && (!narrow || full));
   let region = $state<HTMLElement>();
-  let detail = $state<HTMLElement>();
+  let detail = $state<HTMLButtonElement>();
   let link = $state<HTMLButtonElement>();
   let opener = $state<HTMLElement>();
   let activation: HTMLElement | null = null;
@@ -129,9 +129,9 @@
       {@render children()}
     </div>
     {#if open && full}
-      <div class="detail" tabindex="-1" bind:this={detail}>
+      <div class="detail">
         <div class="bar">
-          <button class="back" type="button" onclick={back}><Icon name="carbon:chevron-left" />Back to list</button>
+          <button class="back" bind:this={detail} type="button" onclick={back}><Icon name="carbon:chevron-left" />Back to list</button>
           {@render heading()}
           {#if previous}<FormButton tone="ghost" size="sm" icon="carbon:chevron-left" label="Previous" onclick={previous} />{/if}
           {#if next}<FormButton tone="ghost" size="sm" icon="carbon:chevron-right" label="Next" onclick={next} />{/if}
