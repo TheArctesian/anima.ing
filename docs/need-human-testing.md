@@ -33,6 +33,8 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
+| HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) | A Mac, a build of `anima`, `hyperfine`, a signed-in hub (the disposable hub of the run is enough) | Open |
 | HT-435 | The Devices map in the installed desktop client (D18-ATLAS) | Anima desktop build with D18-ATLAS, a Mac with a trackpad, a test hub and one enrolled Mac | Open |
@@ -12318,6 +12320,52 @@ The [December 14 hardware check](research/compute/decode-checks.md) records part
    Disconnect the peer, then repeat with compute permission revoked. Confirm no replay, bounded
    local fallback if it fits and a visible failure otherwise. Check that a long generation
    and two clients cannot escape admission or trigger concurrent weight transfers.
+
+Result: Open.
+
+### HT-437 — Internet exits (LINK-EXIT)
+
+State: Open
+
+The automated tests use a local relay and a simulated purchase. Check the desktop build and OS routes on two machines.
+
+1. Follow [System VPN](../deploy/exits/README.md). Choose a running device. Cancel the OS prompt and confirm routes stay unchanged. Connect again and approve. There should be no pairing or SSH step.
+2. Compare browser and terminal public addresses with the exit. Check IPv4, IPv6, DNS and hub access on macOS and Linux.
+3. Interrupt the exit with the default settings. Verify tunneled traffic stops and the adapter stays up. Restore the peer with a reachable hub and verify automatic reconnection to that same node from another view. Revoke the device and confirm it cannot reconnect. Disconnect during a retry and verify it stays disconnected.
+   - Disable the kill switch and repeat the interruption. Verify normal routing returns. Check quitting restores normal routing with the kill switch off. With it enabled, quit and force-quit in separate runs, verify traffic stays blocked, then reopen and disconnect from the tray without hub access.
+   - Test startup, hidden-window controls, all three pause lengths, sleep and wake, network changes and failover with an explicitly trusted backup. Compare measured latencies and verify measuring leaves routes unchanged.
+   - Check the installer on macOS, systemd Linux and Windows. Check the Anima OS image boots with an idle service and the existing Link unit can still act as an exit.
+   - Verify custom DNS using an operator-controlled resolver. Compare the external addresses of an excluded process and a tunneled process. Verify IPv6 and DNS during a peer outage from outside the laptop.
+   - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
+   - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
+4. With approval for a billable test, rent a VM and check automatic connection. Check the order twice and expect one VM. Verify the quote, plan limit, saved key, enrollment outside the VPN screen and the chosen expiration. Confirm removal in Vultr and revoke the retired device.
+## HT-436 — The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007)
+
+Status: Open. Related: FAS-004 of [the proposal faster and smaller](proposals/faster-and-smaller.md); the copy is FND-007.
+
+Built: the copy of recent answers (`apps/client/src/lib/hub/recent/recent.ts`) decides from the length of the answer text,
+which the request already has, whether an answer is too long to keep (more than 1,000,000 characters, `DESKTOP_LIMITS`).
+Before this change it ran `JSON.stringify` on the whole value of each copied query and then dropped the text when it was too long.
+Tests prove that a long answer is not written out (the count of `JSON.stringify` calls on the value is 0), that a short answer is
+kept, and that it is given when the hub is unreachable. The copy exists only in the desktop shell, so the browser build cannot show
+the time. The saved time of the Devices load (an estimate of 30 to 60 ms of the main thread for a 10 MB answer) is not measured.
+
+Not covered by the tests: the time in the real web view (WebKitGTK on Linux, WKWebView on macOS); that no copy is kept for a long
+answer and the earlier copy of the same key is removed; the rule for an answer near the limit (the length of the text with the
+`data` envelope, not of the value, is compared, so the limit is a few characters stricter than before).
+
+Use a disposable hub. Do not use the hub of the operator.
+
+1. Build the desktop application at the parent commit and at this commit, with the web view inspector available. Sign in to the
+   disposable hub whose Devices answer is above 1,000,000 characters.
+2. In each build, open the inspector, start a profile of the main thread, and open the Devices screen (or reload it). Stop the profile.
+   Find the call `JSON.stringify` under the callers of the request of `Devices`.
+   Expected: the parent build shows one long call (tens of milliseconds); this build shows none for the `Devices` answer.
+3. Close the hub (stop it) and reload the Devices screen in each build.
+   Expected: both builds show no list from the copy (it was too long), and the status says the hub is unreachable.
+4. With a small fleet (a Devices answer below 1,000,000 characters), repeat step 3.
+   Expected: both builds show the last list from the copy with its age in the status.
+5. Write the two times of step 2 in the result.
 
 Result: Open.
 

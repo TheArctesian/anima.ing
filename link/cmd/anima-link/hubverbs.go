@@ -53,6 +53,13 @@ type permitRequest struct {
 
 func hubVerbs(link *hublink.Link, permitted *devices.Store) map[string]control.Verb {
 	return map[string]control.Verb{
+		"exit.open": func(ctx context.Context, args json.RawMessage) (any, error) {
+			var req struct{ Target, Caller tunnel.DeviceKey }
+			if err := control.Arguments(args, &req); err != nil {
+				return nil, err
+			}
+			return link.InternetExit(ctx, req.Target, req.Caller)
+		},
 		"android.apps": androidnode.Applications(link.Open, permitted),
 		"status": func(context.Context, json.RawMessage) (any, error) {
 			return hubStatus{Role: "hub", Relay: link.Relay().Name(), Devices: permitted.Count()}, nil

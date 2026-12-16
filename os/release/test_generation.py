@@ -126,6 +126,7 @@ find os -type f | sort > "$1/assembly-files"
         inputs = {
             'anima-daemon': b'daemon bytes',
             'anima-link': b'link bytes',
+            'anima-exit-router': b'router bytes',
             'SOURCE-REVISION': revision,
             'SOURCE-SHA256': b'projected source checksums',
             'CARGO-LOCK-SHA256': b'cargo lock checksum',
@@ -175,7 +176,7 @@ find os -type f | sort > "$1/assembly-files"
         payload = self.source / 'os/payload'
         payload.mkdir()
         revision = self.git('rev-parse', 'HEAD').stdout
-        for name in ('anima-daemon', 'anima-link', 'SOURCE-SHA256', 'CARGO-LOCK-SHA256',
+        for name in ('anima-daemon', 'anima-link', 'anima-exit-router', 'SOURCE-SHA256', 'CARGO-LOCK-SHA256',
                      'GO-SUM-SHA256', 'BINARY-SHA256', 'LINK-BINARY-SHA256'):
             (payload / name).write_bytes(name.encode())
         (payload / 'SOURCE-REVISION').write_bytes(revision)
