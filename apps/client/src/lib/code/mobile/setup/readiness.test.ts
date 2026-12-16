@@ -31,3 +31,18 @@ it('reports an owned session and an authorized external source separately from c
   expect(result).toMatchObject({ ready: true, sessions: 1, room: false });
   expect(result.programs[0]).toMatchObject({ signIn: 'No confirmed sign-in', sources: 1 });
 });
+
+it('TH232 distinguishes an overdue Code connection from the metrics feed and provider availability', async () => {
+  const channel = { lastPollAt: '2026-12-10T12:00:00Z', fresh: false, files: false };
+  const { hub, requests } = fakeHub({
+    MobileRemoteTargets: { agentThreadStartTargets: [
+      { device: 'native', program: 'codex', folder: 'example', expiresAt: new Date(Date.now() + 60_000).toISOString() },
+    ] },
+    MobileCodeConnection: { agentThreadConnection: channel },
+    CodeSignInSources: { agentSignInSources: [] },
+  });
+  const state = await readiness(hub, 'native', false);
+  expect(state).toMatchObject({ ready: false, channel });
+  expect(state.programs[0].offered).toBe(false);
+  expect(requests).toContainEqual({ operation: 'MobileCodeConnection', variables: { device: 'native' } });
+});

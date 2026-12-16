@@ -79,7 +79,12 @@ impl Shared {
             };
         #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
         let id = None;
-        super::probe::measure_target(program, &order, id).await?;
+        let result = super::probe::measure_target(program, &order, id).await;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if result.is_err() {
+            loads.withdraw(ask.copy);
+        }
+        result?;
         let models = &loads.folders.models;
         let files = std::fs::read_dir(models.join("copies").join(ask.copy.to_string()))
             .map_or(0, |entries| entries.filter_map(Result::ok).count());
