@@ -87,7 +87,10 @@ pub(super) async fn read(
     }))
 }
 
-async fn current(conn: &mut PgConnection, repository: RepositoryId) -> Result<Option<Target>> {
+pub(super) async fn current(
+    conn: &mut PgConnection,
+    repository: RepositoryId,
+) -> Result<Option<Target>> {
     let Some(row) = reads::reach(&mut *conn, repository)
         .await
         .map_err(internal)?

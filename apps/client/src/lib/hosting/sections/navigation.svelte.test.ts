@@ -70,13 +70,13 @@ it('H129: a missing machine list is distinct from a measured zero', () => {
   }
 });
 
-it('H129: Hugging Face shows the face with hands without repeating its accessible name', () => {
+it('H129: Hugging Face uses the registered vector mark without repeating its accessible name', () => {
   open('/hosting/hugging-face', 1);
   for (const name of ['Collapse Hosting sidebar', 'Expand Hosting sidebar']) {
     const link = document.querySelector('a[href="/hosting/hugging-face"]');
     expect(link?.getAttribute('aria-label')).toBe('Hugging Face');
-    expect(link?.querySelector('[aria-hidden="true"]')?.textContent).toBe('🤗');
-    expect(document.querySelector('nav')?.textContent?.split('🤗')).toHaveLength(2);
+    expect(link?.querySelectorAll('svg[aria-hidden="true"][viewBox="0 0 24 24"] path')).toHaveLength(6);
+    expect(link?.textContent).not.toContain('🤗');
     toggle(name);
   }
 });
@@ -94,4 +94,15 @@ it('H129: a new page in the same window keeps compact mode and the Models prefer
   open('/hosting/library', 2);
   expect(links()).toHaveLength(8);
   expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/library');
+});
+
+it('H148 keeps the phone menu separate from the saved desktop width', () => {
+  open('/hosting/library', 1);
+  const menu = document.querySelector('button[aria-label="Hosting menu"]');
+  expect(menu?.getAttribute('aria-expanded')).toBe('false');
+  toggle('Hosting menu');
+  expect(menu?.getAttribute('aria-expanded')).toBe('true');
+  expect(document.querySelector('nav')?.classList.contains('compact')).toBe(false);
+  toggle('Hosting menu');
+  expect(menu?.getAttribute('aria-expanded')).toBe('false');
 });

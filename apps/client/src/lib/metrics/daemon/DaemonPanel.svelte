@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { setAutomatic } from '$lib/devices/enrollment/automatic';
   import { onDestroy, onMount, tick } from 'svelte';
   import type { ThisComputerShell } from '$lib/desktop/daemon/shell';
   import Field from '$lib/devices/form/form/Field.svelte';
@@ -232,7 +233,13 @@
     confirmLabel="Revoke daemon"
     onConfirm={async () => {
       const done = await install.revoke();
-      if (done.ok) confirming = false;
+      if (done.ok) {
+        confirming = false;
+        if (here.offered) {
+          try { setAutomatic(origin, false); }
+          catch { here.error = 'Automatic enrollment could not be turned off. Check device storage.'; }
+        }
+      }
       return done;
     }}
     onCancel={() => { confirming = false; }}

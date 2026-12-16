@@ -44,6 +44,7 @@ impl Loads {
                 model: &copy.model,
                 projector: copy.projector.as_deref(),
                 settings: &copy.settings,
+                fit: copy.fit.as_ref(),
             })
             .collect();
         let text = preset(&entries).ok_or(Cause::CopyNotReady)?;
@@ -140,6 +141,8 @@ impl Loads {
     ) -> Result<(), Cause> {
         let (copy, server) = (on_node.held.copy, on_node.server);
         let router = at.routers.get(&server).ok_or(Cause::CopyUnknown)?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        let on_node = self.with_fit(on_node).await?;
         self.copies.insert(copy, on_node);
         self.publish_load(at, copy);
         let started = async {
@@ -217,7 +220,7 @@ impl Loads {
             .join(ask.copy.to_string());
         super::files::check(&folder, Runtime::LlamaServer)?;
         let files_bytes = crate::model::pull::bytes_of(&self.folders.models, ask.copy);
-        let (reserved, parts) = self.placement(ask, files_bytes, at.usable);
+        let (reserved, parts) = self.placement(ask, (files_bytes, &model), at.usable);
         let now = at.now;
         Ok(OnNode {
             held: Held {
@@ -234,6 +237,7 @@ impl Loads {
             projector,
             settings: ask.settings.clone(),
             decodes: 0,
+            fit: None,
         })
     }
 

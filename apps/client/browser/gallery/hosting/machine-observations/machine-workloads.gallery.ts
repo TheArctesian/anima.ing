@@ -111,7 +111,10 @@ async function inspectWorkloadIds(page: Page): Promise<void> {
   await expect(page.getByText('target-copy', { exact: true })).toBeVisible();
   await expect(page.getByText('peer-copy', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /target.example.test/ }).click();
-  await expect(page.getByText('target-route', { exact: true })).toBeVisible();
+  const routeId = page.getByText('target-route', { exact: true });
+  await expect(routeId).toBeHidden();
+  await page.locator('summary').filter({ hasText: 'Target identifiers' }).press('Enter');
+  await expect(routeId).toBeVisible();
   await expect(page.getByText('peer-route', { exact: true })).toHaveCount(0);
 }
 
@@ -128,7 +131,10 @@ async function checkDeploymentTarget(page: Page): Promise<void> {
   await deploy.getByLabel('Apply ID').fill('target-apply');
   await deploy.getByRole('button', { name: 'Check status' }).click();
   await expect(deploy.getByRole('button', { name: 'Go back to earlier images' })).toBeVisible();
+  await expect(deploy.getByText(inventory.managed, { exact: true })).toBeHidden();
+  await deploy.getByText('Application and device IDs', { exact: true }).press('Enter');
   await expect(deploy.getByText(inventory.managed, { exact: true })).toBeVisible();
+  await expect(deploy.getByText(target.id, { exact: true })).toBeVisible();
   await deploy.getByRole('button', { name: 'Close' }).click();
   await expect(deploy).toBeHidden();
 }

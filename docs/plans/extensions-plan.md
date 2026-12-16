@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.21 (2026-12-11). R-841 adds the app groups and twelve planned workflows in Sections 4.20 and 5.6. Version 0.20 (2026-12-11). R-840 retires standalone XP-11 and sets the direction for native apps, hosted connections, bundles and private authors. New interfaces and recipes are for planning only. Version 0.19 (2026-12-10): R-787 decides OD-E37 (A) and R-788 fixes the use of tokens of a profile folder; tasks AU-17 and AU-18 are built on their branch. Version 0.18 (2026-12-09): AU-16 is built on its branch; OD-E37 is open (the handle of a profile in By account). Version 0.17 (2026-12-09): R-785 decides OD-E35 and R-784 decides OD-E36; tasks AU-15 and AU-16. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.14 (2026-12-04): R-705 decides OD-E33: the hub keeps a route for cloud models only (RTR-002, Section 4.15). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131. Version 0.12 (2026-12-04): R-716 decides OD-E7: Health reads Garmin through the bridge of Section 4.9.1. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1, which did the grouping on 2026-11-13. Version 0.10 (2026-12-04): R-743 decides OD-E4 (VIS-003): extraction uses no model of a different provider. Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (task OB1); R-144 holds the tasks until WP-53. Version 0.8 (2026-12-04): R-709 decides OD-OBS24: Dub runs with local parts only and no account at a third party; if OB0 fails, short links run Shlink (OBS-045). Version 0.6 (2026-12-03): OBS-065 follows the private pool plan AC-D41 to AC-D43 (operator, 2026-12-03, "A: accept all five"). Version 0.4 (2026-11-19): R-241 (operator, first-hand, 2026-11-19, 16:24 to 16:36 PT) decides OD-OBS1 to OD-OBS14 and merges the observability suite into Section 4.17 (OBS-001 to OBS-066, not approved; task OB1); the plan has 19 extensions (OD-OBS11). Version 0.5 (2026-11-19): R-242 (first-hand, 16:50 to 17:08 PT) decides OD-OBS7 and OD-OBS15 to OD-OBS20 (Dub for short links, automatic image updates, OD-E6 reversed when the extension works); OD-OBS21 to OD-OBS25 are open (the managed stacks against R-226 to R-238). R-196 (2026-11-18) withdraws AIS-009 to AIS-017 (Section 4.12.1) and adds a note at EXT-009. Version 0.3 (2026-11-18). The operator approved the engine items and Projects one at a time, not the plan as one document. On `main`: E0-1, E0-2, E0-8 without its launch briefs, the Projects extension (PRO-001 to PRO-004) and Connect GitHub (PRJ-039 to PRJ-042) (Section 4, tiers 2a and 3a). E0-4 is on `main` since 2026-11-17, without its client component. E0-5 and E0-6 are on `main` in part since the merge of the branch `engine/e0-5-places` (2026-11-18): their task table says what is built. E0-3, E0-7 after its contract and the other extensions are not on `main`. The operator decided T0 of E0-5 and of E0-6, the contract ruling and the gate on 2026-11-18 (R-144 to R-148). The index of the work items holds the state of each item ([work-items/](../work-items/README.md), "Engine", "Extensions" and "Decisions").
+evidence: Version 0.22 (2026-12-15). Sections 4.21 and 5.7 propose five Library views, ten related workflows and a personal knowledge graph. Version 0.21 (2026-12-11). R-841 adds the app groups and twelve planned workflows in Sections 4.20 and 5.6. Version 0.20 (2026-12-11). R-840 retires standalone XP-11 and sets the direction for native apps, hosted connections, bundles and private authors. New interfaces and recipes are for planning only. Version 0.19 (2026-12-10): R-787 decides OD-E37 (A) and R-788 fixes the use of tokens of a profile folder; tasks AU-17 and AU-18 are built on their branch. Version 0.18 (2026-12-09): AU-16 is built on its branch; OD-E37 is open (the handle of a profile in By account). Version 0.17 (2026-12-09): R-785 decides OD-E35 and R-784 decides OD-E36; tasks AU-15 and AU-16. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.14 (2026-12-04): R-705 decides OD-E33: the hub keeps a route for cloud models only (RTR-002, Section 4.15). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131. Version 0.12 (2026-12-04): R-716 decides OD-E7: Health reads Garmin through the bridge of Section 4.9.1. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1, which did the grouping on 2026-11-13. Version 0.10 (2026-12-04): R-743 decides OD-E4 (VIS-003): extraction uses no model of a different provider. Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (task OB1); R-144 holds the tasks until WP-53. Version 0.8 (2026-12-04): R-709 decides OD-OBS24: Dub runs with local parts only and no account at a third party; if OB0 fails, short links run Shlink (OBS-045). Version 0.6 (2026-12-03): OBS-065 follows the private pool plan AC-D41 to AC-D43 (operator, 2026-12-03, "A: accept all five"). Version 0.4 (2026-11-19): R-241 (operator, first-hand, 2026-11-19, 16:24 to 16:36 PT) decides OD-OBS1 to OD-OBS14 and merges the observability suite into Section 4.17 (OBS-001 to OBS-066, not approved; task OB1); the plan has 19 extensions (OD-OBS11). Version 0.5 (2026-11-19): R-242 (first-hand, 16:50 to 17:08 PT) decides OD-OBS7 and OD-OBS15 to OD-OBS20 (Dub for short links, automatic image updates, OD-E6 reversed when the extension works); OD-OBS21 to OD-OBS25 are open (the managed stacks against R-226 to R-238). R-196 (2026-11-18) withdraws AIS-009 to AIS-017 (Section 4.12.1) and adds a note at EXT-009. Version 0.3 (2026-11-18). The operator approved the engine items and Projects one at a time, not the plan as one document. On `main`: E0-1, E0-2, E0-8 without its launch briefs, the Projects extension (PRO-001 to PRO-004) and Connect GitHub (PRJ-039 to PRJ-042) (Section 4, tiers 2a and 3a). E0-4 is on `main` since 2026-11-17, without its client component. E0-5 and E0-6 are on `main` in part since the merge of the branch `engine/e0-5-places` (2026-11-18): their task table says what is built. E0-3, E0-7 after its contract and the other extensions are not on `main`. The operator decided T0 of E0-5 and of E0-6, the contract ruling and the gate on 2026-11-18 (R-144 to R-148). The index of the work items holds the state of each item ([work-items/](../work-items/README.md), "Engine", "Extensions" and "Decisions").
 ---
 
 # Anima Extensions Plan
@@ -11,8 +11,8 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Extensions plan |
-| Version | 0.21 |
-| Date | 2026-12-11 |
+| Version | 0.22 |
+| Date | 2026-12-15 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: In progress. Version 0.19 (2026-12-10): R-787 decides OD-E37; R-788; AU-17 and AU-18. Version 0.18 (2026-12-09): AU-16 built; OD-E37 open. Version 0.17 (2026-12-09): R-785 and R-784 decide OD-E35 and OD-E36. Version 0.16 (2026-12-09): OD-E35 and OD-E36 were open (DEF-019). Version 0.15 (2026-12-05): OD-E34 is open: MET-036 (R-602) and TML-013 (R-704) give a different limit and text for the clock warning, so task E0-4 T10 waits. Version 0.7 (2026-12-04): R-735 approves the changes of Section 1.2 (SPEC); R-704 decides OD-E16 (TML-013, task T10 of E0-4); R-731 decides OD-E17 (RLK-005, RLK-006). R-738 changes the note at EXT-009 (agent tools). Version 0.8 (2026-12-04): R-709 decides OD-OBS24 (OBS-045, OB0). Version 0.9 (2026-12-04): R-725 approves OBS-001 to OBS-066 (Section 4.17, OB1). Version 0.10 (2026-12-04): R-743 decides OD-E4: it changes VIS-003 and the rows of the hosted vision model in Section 9. Version 0.11 (2026-12-04): OD-E5 is recorded as decided by task E0-1 (Section 7). Version 0.12 (2026-12-04): R-716 decides OD-E7 (Section 4.9.1, Section 7). Version 0.13 (2026-12-04): OD-E11 is recorded as decided by R-131 (Section 7). Version 0.14 (2026-12-04): R-705 decides OD-E33 (Section 1.2, Section 4.15, RTR-002, Section 7). Version 0.6 (2026-12-03) changes OBS-065: on a hosted hub the public path goes through the door of the pool to a second listener of the hub (the private pool plan AC-D41 to AC-D43). Version 0.4 (2026-11-19) adds Section 4.17, the observability suite (R-241), changes the count of the extensions from 15 to 19 (EXT-009, Section 1.1) and adds XP-17 to XP-20 after XP-02 in XP-005. The operator did not approve the plan as one document: version 0.1 of 2026-11-03 was "For review". The operator approved the engine items and Projects one at a time, and they are built (Section 0). Version 0.2 adds Section 0 and the tasks of E0-5 to E0-7, moves the Bots proposal to its own document, and records OD-E18. It changes no requirement, except the folder name in ENG-012. Version 0.3 records the decisions of 2026-11-18 (R-144 to R-148): it changes FIL-001 and REM-008, decides OD-E1 and OD-E18, and adds OD-E19 and task T6 of E0-5. |
 | Related | [design-spec.md](../spec/design-spec.md), [implementation-plan.md](../archive/phase-1/implementation-plan.md) (Phase 1, done and in the archive; XP-002 uses its task loop) |
@@ -20,6 +20,9 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 This document obeys the writing rules in Section 0 of the design specification.
 
 ## 0. How to build from this plan
+
+**2026-12-15 planning request.** See [Library and related extensions](#421-library-and-related-extensions) and [their first tests](#57-library-and-related-workflows).
+These proposals keep the existing delivery order and gates.
 
 **2026-12-11 review (R-840 and R-841).** Start with [the page](#35-extensions-page), [the app groups](#420-apps-and-optional-modules) and [the twelve workflows](#56-module-delivery).
 Section 5.5 covers shared package checks. Section 5.6 gives each workflow a first test and prerequisites.
@@ -1186,6 +1189,8 @@ Goodreads closed its API in 2020. Letterboxd gives its API only to approved appl
 - **LIB-010.** The hub must poll the Goodreads and Letterboxd RSS feeds each 6 hours. An RSS entry that matches an existing book or film must update it. It must not add a copy.
 - **LIB-011.** Each watched date of a film must make a timeline entry with the category "media". A film on physical media (DVD, Blu-ray) can have a place, as LIB-004.
 
+See [Section 4.21](#421-library-and-related-extensions) for proposed views within Books and links to other apps.
+
 ### 4.15 Model gateway
 
 **Purpose.** Give each operator computer one address for AI model requests. The keys stay on the hub. **Class:** C. The hub keeps counts only, not the text of a request.
@@ -1550,6 +1555,45 @@ Keep precise locations, private invitations, replies, meeting content and person
 Use the source class for linked records. A link or preview must not expose protected fields to a less restricted view.
 Keep provider credentials under SRC-008. Review each field and destination in the launch brief before using live data.
 
+### 4.21 Library and related extensions
+
+The operator requested these additions to the plan on 2026-12-15. They are proposals for review.
+Start the design review with Library, Atlas, Commonplace and Academy. For example, find a marked passage on a shelf,
+compare its translation, locate the author on a map, save a note and use the note in a lesson.
+Each step can also start from a source that the operator selects directly.
+
+#### Five views within Books
+
+Keep Books and Films as the base tabs (LIB-009). Keep the cover grid and filters (LIB-008).
+Offer the following views inside Books. A missing link to another app leaves the local view usable.
+
+| View | What the operator can do | What the view needs |
+| --- | --- | --- |
+| Shelves | Search for a physical copy and see its spine outlined in the original shelf photo. Correct a boundary or move a copy. | A confirmed copy, place, photo reference and region. Show the capture date. After a move, mark the old image as historical. |
+| Atlas | Explore the collection by place and century. Trace a movement across cities. | Distinguish where a work was written, where an edition appeared and where a copy is kept. Show uncertain dates as ranges. Open the wider Atlas only on request. |
+| Timeline | Explore a personal canon through acquisitions, reading, highlights and writing. | Separate publication dates from personal events. Leave missing dates unknown. A purchase alone gives no evidence of reading or agreement. |
+| Connections | Explore a genealogy of ideas. Follow an influence, a disagreement or a shared reference back to a passage. Use Antilibrary to find gaps against a chosen bibliography. | Distinguish citations from claims of influence. Name the comparison list and edition. Show unmatched titles for review before calling a work absent. |
+| Reading desk | Compare editions and translations side by side. Capture marginalia from a page. Use Dialectic to compare two arguments. | Keep handwriting separate from printed text. Link each passage to its edition and page or location. Let the operator correct alignment. With only catalogue data, offer metadata comparison and leave the argument unanswered. |
+
+For a reading journey, let the operator choose a question, available books and time per week.
+Offer an editable twelve-week route through the collection. Academy can add exercises.
+For ambient discovery, let the operator enable suggestions for one Writing draft and selected sources.
+Show why a passage appeared. Inserting a quotation and its citation takes an explicit action.
+
+#### Personal knowledge graph
+
+Use the record links of EXT-020 to connect people, works, editions, copies, passages, ideas, places, events and notes.
+The source app owns the record. A link records its direction, relation, source reference, evidence location and review state.
+For example, a passage that names an author supports “mentions”. A claim of influence needs separate evidence.
+Keep a personal interpretation distinct from a source statement. Let the operator inspect, correct or reject a suggestion.
+
+Use structured links for navigation. Optional similarity search can suggest a connection. It cannot establish a fact.
+Apply VIS-001 to VIS-004 to extraction. Use the operator's selected eligible model for a permitted task.
+Keep manual links, barcode lookup and source browsing available without a model.
+Check access to each endpoint and the evidence before search, display or model use.
+On revocation, remove derived previews, search matches and suggestions that depend on that access.
+Test indirect disclosure through counts and paths as well as through quotations.
+
 ## 5. Build order: engine first, then one workflow per extension
 
 The extensions start only when the current device manager build is finished: Phase 1 is accepted, `phase-1` is merged into `main`, and the macOS and Linux desktop applications are built.
@@ -1795,6 +1839,38 @@ For each task, check that disabling the module leaves other consumers and their 
 | EXT-M10 · Game Worlds | Hosting, a reachable game server and a supported network path. | Compare Minecraft and Valheim for the first recipe. Verify a real join, defer an update during play and restore a saved world separately. Do not offer UDP through the link ahead of OD-HOST-48. | Not started |
 | EXT-M11 · Kitchen display for Household Dashboard | Home and a private kitchen display template. Live access depends on a scoped, revocable display session. | Preview selected events and chores with fixtures. Verify the display cannot open private messages, controls or the operator account. Revoke the session and check that the screen clears. | Not started |
 | EXT-M12 · Page changes in Page Monitoring | Projects (XP-02) and an existing changedetection.io connection. | Watch a release notice. Ignore a cosmetic change and show one source-linked difference after repeat delivery. Opening a Code task requires an explicit action. Keep image updates and uptime checks in their existing tools. | Not started |
+
+### 5.7 Library and related workflows
+
+These proposed tests serve [priority row 4.8](../plan/priorities.md) and [Section 4.21](#421-library-and-related-extensions).
+The review order below applies within this group. Keep the first three workflows of Section 5.6 in their current order.
+The owners below are proposed homes for the work. No new registry key, grant or service follows from a row.
+Apply the prerequisites of Section 5.6 before implementation. Keep the XP-13 acceptance test in Section 5.3 independent.
+
+#### First design review
+
+| Task | Proposed owner and inputs | First acceptance test | State |
+| --- | --- | --- | --- |
+| EXT-M13 · Library | Library (XP-13), Places and extraction proposals. Use a sample in the [texts](https://github.com/TheArctesian/texts) export format. | Import the same sample twice. Retain two physical copies of one edition. Flag an invalid ISBN. Confirm each spine, locate one copy in the photo and move it. Compare two translations and save a corrected handwritten note with its page. | Proposed |
+| EXT-M14 · Atlas | Map (XP-01) with optional Library, History and photo links. | Move a time slider between two centuries. Show an author's residence, a publication and a personal visit as different events. Remove the visit grant and retain only the permitted events. | Proposed |
+| EXT-M15 · Commonplace | Writing (XP-03) with selected quotations, observations and fragments. | Save a passage and a personal observation. Suggest a related fragment in one permitted draft. Open the evidence, reject the suggestion and verify that it stays dismissed. Keep the draft unchanged. | Proposed |
+| EXT-M16 · Academy | A learning module with selected books, papers or notes. Optional speech and reminder access. | Build a twelve-week reading journey from available works. Edit a week, answer an oral or written question, check the cited passage and schedule spaced review. Keep progress when a source is offline. | Proposed |
+
+Test the graph across these four workflows with two editions of one work. Follow a note to the correct passage and place.
+Revoke access to that passage. Repeat the search and lesson with the old session open. Check that neither exposes the passage,
+a cached answer based on it or a path through it. Keep independently authored notes accessible under their own grants.
+
+#### Further design reviews
+
+| Task | Proposed owner and inputs | First acceptance test | State |
+| --- | --- | --- | --- |
+| EXT-M17 · Museum | Belongings inventory (EXT-M02), places and selected evidence. | Curate a small exhibition of art, antiques and souvenirs. Trace an object's ownership through two receipts. Leave a gap in its provenance visible. | Proposed |
+| EXT-M18 · Archive | History (XP-07) with selected Drive files, family records, photographs and letters. | Find a scanned letter by a corrected name and approximate date. Open the original page. Preserve conflicting dates and keep Class A extraction on the client. | Proposed |
+| EXT-M19 · Studio | Writing with selected visual references from Library, Wardrobe and photos. | Assemble a board of architecture, paintings, clothing and furniture. Inspect why two images were grouped, remove one and retain the source links for the rest. | Proposed |
+| EXT-M20 · Expeditions | Trips (EXT-M01) with optional Atlas and Library links. | Plan a walk around a book, a historical figure and a movement. Trace each stop to evidence. Skip one stop and verify it never becomes a recorded visit. | Proposed |
+| EXT-M21 · Correspondence | People (XP-05) with selected letters, messages and events. | Read a relationship history across two sources. Keep two people with the same name separate. Remove one source and check that its excerpts disappear. Read access permits no send. | Proposed |
+| EXT-M22 · Laboratory | A personal experiment log with optional Health (XP-08) and History links. | Record a hypothesis, baseline and duration before a trial. Compare daily habits with selected observations. Show missing days and distinguish correlation from causation. | Proposed |
+| EXT-M23 · Time Machine | History (XP-07) with selected files, music, photos, locations, projects and reading. | Reconstruct a week across midnight and a time zone change. Open the source of each event, count each play once and leave intervals without evidence unknown. | Proposed |
 
 ## 6. Repository changes
 

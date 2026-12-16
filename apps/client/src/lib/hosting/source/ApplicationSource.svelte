@@ -65,6 +65,11 @@
       <FormButton size="sm" tone="ghost" onclick={() => { refresh += 1; }}>Read source again</FormButton>
     {/if}
   </div>
+  {#if calls.readApplied !== undefined}
+    {#key `${applicationId}:${deviceId}:${refresh}`}
+      <AppliedSource read={calls.readApplied} {applicationId} {deviceId} />
+    {/key}
+  {/if}
   {#if loading}
     <p role="status">Reading the saved source…</p>
   {:else if refused}
@@ -72,26 +77,22 @@
   {:else if source === null}
     <p>No repository source is recorded for this application.</p>
   {:else}
-    <p>Source recorded for this application. Apply completion is shown separately in History.</p>
+    <strong>Deployment queue</strong>
+    <dl class="queue">
+      <div><dt>Last queued commit</dt><dd><code>{source.commit}</code></dd></div>
+      {#if source.pending !== null}<div><dt>{source.problem === null ? 'Pending commit' : 'Last observed pending commit'}</dt><dd><code>{source.pending}</code></dd></div>{/if}
+      {#if source.held !== null}<div><dt>Hold</dt><dd>{hold(source.held)}</dd></div>{/if}
+      <div><dt>Last recorded source check</dt><dd>{source.checkedAt === null ? 'None' : checkTime(source.checkedAt)}</dd></div>
+    </dl>
     <dl>
       <div><dt>Follow policy</dt><dd>{policy(source.follow)}</dd></div>
       <div><dt>Repository ID</dt><dd><code>{source.repository}</code></dd></div>
       <div><dt>Compose path</dt><dd><code>{source.path}</code></dd></div>
       {#if source.branch !== null}<div><dt>Followed branch</dt><dd><code>{source.branch}</code></dd></div>{/if}
-      <div><dt>Last queued commit</dt><dd><code>{source.commit}</code></dd></div>
-      <div><dt>Last recorded source check</dt><dd>{source.checkedAt === null ? 'None' : checkTime(source.checkedAt)}</dd></div>
-      {#if source.pending !== null}<div><dt>{source.problem === null ? 'Pending commit' : 'Last observed pending commit'}</dt><dd><code>{source.pending}</code></dd></div>{/if}
-      {#if source.held !== null}<div><dt>Hold</dt><dd>{hold(source.held)}</dd></div>{/if}
     </dl>
     {#if source.problem !== null}<p class="notice" role="status">{source.problem}</p>{/if}
   {/if}
 </section>
-
-{#if calls.readApplied !== undefined}
-  {#key `${applicationId}:${deviceId}:${refresh}`}
-    <AppliedSource read={calls.readApplied} {applicationId} {deviceId} />
-  {/key}
-{/if}
 
 <style>
   .source {
@@ -114,6 +115,24 @@
     gap: var(--space-2) var(--space-4);
   }
 
+  .queue {
+    grid-template-columns: minmax(0, 1fr);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
+    padding-block-end: var(--space-3);
+  }
+
+  .queue > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    align-items: baseline;
+    gap: var(--space-1);
+  }
+
+  strong {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
   dl, dd, p {
     margin: 0;
   }
@@ -125,6 +144,7 @@
 
   code {
     font-family: var(--font-mono);
+    font-size: var(--text-sm);
     overflow-wrap: anywhere;
   }
 

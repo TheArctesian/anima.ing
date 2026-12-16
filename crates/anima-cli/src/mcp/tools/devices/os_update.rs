@@ -41,7 +41,7 @@ pub fn definition() -> Definition {
         "anima_device_os_update",
         Access::Login,
         Effect::Sets,
-        "Read Anima OS update status, check the signed release feed or stage an update. Requires private SSH with an accepted host key and saved credentials. Downloads continue on the device after disconnecting. Activation and rollback restart the device and must be confirmed in the desktop app or CLI.",
+        "Read Anima OS update status, check the signed release feed or stage an update. Uses authenticated Anima Link or the configured legacy connection. Downloads continue on the device after disconnecting. Activation, restart scheduling and rollback require confirmation in the app or CLI.",
     ).returns(&[("update", "object", "Current update state or a requested acknowledgement; a request is not completion.")])
 }
 

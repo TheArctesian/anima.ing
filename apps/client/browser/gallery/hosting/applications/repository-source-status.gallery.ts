@@ -15,6 +15,9 @@ const PENDING = 'b34e733d5369ed019a41d76ccf0a003f231a4c16';
 const APPLIED = '8bcc6f2eec84f4e9864cb3cb2ba57ecd23ee4817';
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'small-dark' },
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
@@ -72,7 +75,7 @@ async function injectSource(page: Page): Promise<{ observed: unknown[]; applied:
 }
 
 for (const mode of MODES) {
-  test(`H87 expands the recorded source for one managed application at ${mode.width}px`, async ({ page }) => {
+  test(`H87 expands the recorded source for one managed application at ${mode.width}px ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
@@ -99,6 +102,9 @@ for (const mode of MODES) {
     const evidence = page.getByRole('region', { name: 'Applied repository evidence' });
     await expect(evidence).toContainText(APPLIED);
     await expect(evidence).toContainText('Settled at');
+    await expect(evidence).not.toContainText(QUEUED);
+    await expect(evidence).not.toContainText(PENDING);
+    expect(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     const target = { applicationId: inventory.managed, deviceId: inventory.readable.id };
     expect(applied).toEqual([target]);
     expect(mutations).toEqual([]);

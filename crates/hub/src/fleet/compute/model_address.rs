@@ -5,6 +5,7 @@ mod demand;
 pub mod graphql;
 pub(crate) mod operator;
 mod route;
+mod stop;
 mod usage;
 
 use axum::http::{HeaderMap, header::AUTHORIZATION};

@@ -261,7 +261,7 @@ const MAX_LOADS: usize = 16;
 /// others are left out, so a machine cannot put text of its choice where the screen shows them.
 /// `None` when the time is not RFC 3339.
 fn checked_state(state: &ModelState) -> Option<ModelState> {
-    chrono::DateTime::parse_from_rfc3339(&state.at).ok()?;
+    let at = chrono::DateTime::parse_from_rfc3339(&state.at).ok()?;
     let found = state
         .found
         .iter()
@@ -286,6 +286,9 @@ fn checked_state(state: &ModelState) -> Option<ModelState> {
         .collect();
     Some(ModelState {
         at: state.at.clone(),
+        bandwidth: state
+            .bandwidth
+            .filter(|sample| sample.fresh(at.timestamp())),
         found,
         servers,
     })

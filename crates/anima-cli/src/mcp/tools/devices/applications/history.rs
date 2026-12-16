@@ -37,7 +37,7 @@ pub(in crate::mcp::tools::devices) fn definition() -> Definition {
         "anima_application_history",
         Access::KeyRead(KeyPermission::ApplicationHistory),
         Effect::Reads,
-        "Read one application and machine pair granted to this key for its current managed installation. Each entry has a state, fixed reason, timestamps and an opaque summary ID. No actor names, logs or job selectors.",
+        "Read one application and machine pair granted to this key for its current managed installation. Includes stamped rollbacks on supported Hubs. Each entry has a state, fixed reason, timestamps and an opaque summary ID. No actor names, logs or job selectors.",
     ).returns(&[
         ("applicationId", "string", "The requested managed application."),
         ("deviceId", "string", "The requested machine."),

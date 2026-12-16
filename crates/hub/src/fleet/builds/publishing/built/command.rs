@@ -11,12 +11,12 @@ use crate::{
     clock::SystemClock,
     config,
     fleet::builds::{
+        Version,
         model::Target,
         publishing::{
             bucket::{Bucket, BucketError},
             updater_key::{UpdaterKey, UpdaterKeyError},
         },
-        version::Version,
     },
 };
 

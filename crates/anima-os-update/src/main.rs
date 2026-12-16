@@ -8,6 +8,8 @@ mod command;
 mod download;
 #[cfg(target_os = "linux")]
 mod feed;
+#[cfg(any(target_os = "linux", test))]
+mod link_request;
 #[cfg(target_os = "linux")]
 mod remote;
 #[cfg(target_os = "linux")]
@@ -74,6 +76,9 @@ async fn run() -> Result<serde_json::Value> {
     }
     if !nix::unistd::Uid::effective().is_root() {
         return Err(Error::Refused("Local owner authentication required."));
+    }
+    if args == ["remote-link"] {
+        return serve_link().await;
     }
     if let Some(outcome) = window::dispatch(&args).await {
         return outcome;
@@ -157,6 +162,26 @@ async fn maintenance(action: &str) -> Result<Option<anima_os_maintenance::Lease>
         Some(operation) => Ok(Some(anima_os_maintenance::Lease::prepare(operation).await?)),
         None => Ok(None),
     }
+}
+
+#[cfg(target_os = "linux")]
+async fn serve_link() -> Result<serde_json::Value> {
+    use std::io::Write as _;
+    std::io::stdout().write_all(b"ANIMA-UPDATE/1 status check download activate rollback\n")?;
+    std::io::stdout().flush()?;
+    let request = link_request::read(std::io::stdin().lock())
+        .ok_or(Error::Refused("Invalid update request."))?;
+    if let Some(args) = request.window {
+        window::dispatch(&args)
+            .await
+            .ok_or(Error::Refused("Invalid update window."))??;
+        return Ok(serde_json::json!({"requested":true}));
+    }
+    let mut value = remote::dispatch(&request.action, request.review.as_deref()).await?;
+    if request.action == "status" {
+        value["windowControl"] = serde_json::json!(true);
+    }
+    Ok(value)
 }
 
 #[cfg(all(test, target_os = "linux"))]

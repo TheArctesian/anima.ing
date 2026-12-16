@@ -564,3 +564,30 @@ gives what a caller sees.
   cannot read a request or an answer, cannot learn the server key, and cannot make the
   model address send a request to a different computer or to a port that is not a server of the server list.
 - **A person who controls a node** (in L1-13) sees each request that goes to it as plain text (CHAT-030).
+
+## Placement at dispatch (C3-BASE, R-888)
+
+Section 10 can carry an optional versioned placement for a completed load.
+The model address captures it from the local daemon before dispatch. Identify
+the load generation, engine, release, layers, optional peer and context where
+known. Derive timing provenance from server counts and timing or the observed
+stream interval. A placement hint is not authorization. Ignore unsupported,
+inconsistent and incomplete samples for calibration. Never infer a local run
+from a split whose peer left before the receipt reached the Hub. A previous
+Hub can receive the original usage fields with the same IDs. Older timing
+records cannot prove the performance of a specific engine.
+
+Keep the request stages and cancellation rules of Section 12. Display extra
+preparation detail outside the stream. Preserve the route, original deadline,
+copy and request identity while waiting. A second waiter cannot cause a
+second load. Status and cancellation stay local to the model address.
+
+For shared loads, new model addresses supply a fresh opaque waiter UUID to
+`routeModelRequest`. A loading route can include the node, the `loadJob` ID and an optional
+`step` for inventory, loading or validation. The response header
+`Anima-Peer-Layers` reports the number of remote layers if the local snapshot
+matches. A missing header gives no evidence about layer placement.
+`stopModelLoad` can take the same `waiter` and `loadJob` IDs with the copy.
+The Hub checks the bound node, exact pending automatic job, pin and remaining
+waiters. Missing or stale ownership cannot cancel a newer load. These fields
+are optional on the wire for compatibility. They contain no caller input.

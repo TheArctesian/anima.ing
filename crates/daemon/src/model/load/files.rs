@@ -53,7 +53,7 @@ fn is_index(name: &str) -> bool {
 }
 
 /// Opens a regular file with no link followed, and gives its length.
-pub(super) fn open(path: &Path) -> Result<(File, u64), Cause> {
+pub(in crate::model) fn open(path: &Path) -> Result<(File, u64), Cause> {
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC;
     let file =
         File::from(rustix::fs::open(path, flags, Mode::empty()).map_err(|_| Cause::FileRejected)?);

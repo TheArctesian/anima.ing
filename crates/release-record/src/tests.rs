@@ -2,6 +2,7 @@
 
 mod checks;
 mod fields;
+mod versions;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use sha2::{Digest as _, Sha256};

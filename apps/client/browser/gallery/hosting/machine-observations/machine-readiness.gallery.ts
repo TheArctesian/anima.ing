@@ -12,6 +12,9 @@ import { EVERY_STATE } from '../../threads/scenario';
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h68/', import.meta.url));
 const SETUP_FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h69/', import.meta.url));
 const modes: readonly Mode[] = [
+  { width: 1920, theme: 'light', dyslexic: false, folder: 'wide-light' },
+  { width: 1024, theme: 'light', dyslexic: false, folder: 'compact-light' },
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'small-dark' },
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
@@ -134,6 +137,8 @@ for (const mode of modes) {
     const atlasReadiness = atlas.getByText('Docker readable');
     await expect(atlas.locator('time')).toHaveAttribute('datetime', scenario.receivedAt);
     const visibleCells = [atlasReadiness, atlas.locator('time')];
+    const inventory = page.getByRole('region', { name: 'Machine inventory' });
+    expect(await inventory.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     if (mode.width >= 1280) {
       visibleCells.push(page.getByRole('columnheader', { name: 'Volumes', exact: true }), atlas.getByRole('cell').nth(5));
     }
@@ -144,7 +149,7 @@ for (const mode of modes) {
       });
       expect(clipped, `Fleet item ${await visible.innerText()} overflows by ${clipped} px`).toBeLessThanOrEqual(0);
     }
-    await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-fleet.png` });
+    await page.screenshot({ scale: 'css', animations: 'disabled', path: `${FOLDER}${mode.folder}-fleet.png` });
 
     reads.length = 0;
     await page.getByRole('link', { name: machine.device.name, exact: true }).press('Enter');
@@ -156,7 +161,7 @@ for (const mode of modes) {
     await expect(detail).toContainText('docker · EXITED');
     expect(reads).toEqual([machine.device.id]);
     expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
-    await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-detail.png` });
+    await page.screenshot({ scale: 'css', animations: 'disabled', path: `${FOLDER}${mode.folder}-detail.png` });
 
     await verifyOlderHub(page);
     const cedar = scenario.machines.find(({ device }) => device.name === 'cedar');

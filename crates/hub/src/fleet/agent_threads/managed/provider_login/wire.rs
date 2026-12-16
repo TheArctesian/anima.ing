@@ -16,6 +16,9 @@ pub(super) enum Event {
     PasteChallenge {
         verification_url: String,
     },
+    SharedReady,
+    SharedAccepted,
+    AlreadySignedIn,
     Succeeded,
     Failed,
     Cancelled,

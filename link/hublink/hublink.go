@@ -296,6 +296,22 @@ func dialFault(err error) string {
 	return "no answer"
 }
 
+// InternetExit binds an operator request to the selected enrolled node.
+func (l *Link) InternetExit(ctx context.Context, target, caller tunnel.DeviceKey) (string, error) {
+	addr, ok := l.devices.AddressOf(target)
+	if !ok || !l.devices.Permits(caller) || target == caller {
+		return "", dial.ErrRefused
+	}
+	ctx, cancel := context.WithTimeout(ctx, dial.AnswerLimit)
+	defer cancel()
+	lease := dial.ExitLease{Caller: caller, Permitted: func() bool { return l.devices.Permits(target) && l.devices.Permits(caller) }}
+	code, err := l.asked.Exit(ctx, addr, lease, func(line string) error { return l.present.Write(addr, line) })
+	if !lease.Permitted() {
+		return "", dial.ErrRefused
+	}
+	return code, err
+}
+
 // OpenPreview asks the enrolled node to connect a leased workspace endpoint.
 func (l *Link) OpenPreview(ctx context.Context, device netip.Addr, preview workspacepreview.Open) (net.Conn, func(), error) {
 	return l.asked.OpenPreview(ctx, device, preview, func(line string) error { return l.present.Write(device, line) })
@@ -304,4 +320,9 @@ func (l *Link) OpenPreview(ctx context.Context, device netip.Addr, preview works
 // OpenProvider asks the enrolled node to open a transient workspace sign-in stream.
 func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login workspaceauth.Login) (net.Conn, func(), error) {
 	return l.asked.OpenProvider(ctx, device, login, func(line string) error { return l.present.Write(device, line) })
+}
+
+// OpenUpdate asks the enrolled node for its fixed OS update socket.
+func (l *Link) OpenUpdate(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
+	return l.asked.OpenUpdate(ctx, device, func(line string) error { return l.present.Write(device, line) })
 }

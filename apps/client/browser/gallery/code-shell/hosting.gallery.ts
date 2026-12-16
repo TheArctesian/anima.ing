@@ -96,6 +96,8 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
       await opened(page, '/settings#routes', storedSettings(chosen));
       await expect(page).toHaveURL(/\/hosting\/routes$/);
       await page.goto(`${HUB_ORIGIN}/settings`);
+      await expect(page.getByRole('link', { name: 'Routes in Hosting' })).toHaveCount(0);
+      await page.getByRole('searchbox', { name: 'Search settings' }).fill('Routes');
       await expect(page.getByRole('link', { name: 'Routes in Hosting' })).toHaveAttribute('href', '/hosting/routes');
       await shot(page, `${FOLDER}${chosen.folder}/hosting-5-settings-index.png`);
     });
@@ -146,3 +148,24 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
     });
   });
 }
+
+test('H148 keeps the current model destination when a phone menu closes after resizing', async ({ page }) => {
+  test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Run with the synthetic shell.');
+  const mode = MODES.find((item) => item.width === 1280 && !item.dyslexic);
+  if (mode === undefined) throw new Error('No desktop gallery mode');
+  await page.setViewportSize({ width: mode.width, height: HEIGHT });
+  await opened(page, '/hosting/library', storedSettings(mode));
+  const nav = page.getByRole('navigation', { name: 'Hosting sections' });
+  await nav.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
+  await page.setViewportSize({ width: 320, height: HEIGHT });
+  const menu = nav.getByRole('button', { name: 'Hosting menu' });
+  await menu.press('Enter');
+  await expect(nav.getByRole('link')).toHaveCount(8);
+  await nav.getByRole('button', { name: 'Model sections' }).press('Enter');
+  await menu.press('Space');
+  await expect(nav.getByRole('link')).toHaveCount(1);
+  await expect(nav.getByRole('link', { name: 'Library' })).toHaveAttribute('aria-current', 'page');
+  await page.setViewportSize({ width: mode.width, height: HEIGHT });
+  await expect(nav.getByRole('button', { name: 'Expand Hosting sidebar' })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Library' })).toBeVisible();
+});

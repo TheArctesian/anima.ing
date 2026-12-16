@@ -9,7 +9,7 @@ use super::{
     config_view::ConfigView,
     enums::CheckKind,
     error::{from_devices, from_shared, to_graphql},
-    heartbeat::{HeartbeatConnection, connection, paging},
+    heartbeat::{FIRST_PAGE, HeartbeatConnection, connection, paging},
     loaders::{CheckStatuses, CheckUptimes, HeartbeatPages, LastHeartbeats, NotificationChoices},
 };
 use crate::{
@@ -20,6 +20,7 @@ use crate::{
         devices::{self, Device},
         notifications::CheckNotifications,
     },
+    schema::primed,
     status::Status,
 };
 
@@ -93,9 +94,8 @@ impl Check {
 
     /// The status shown: pause, groups, maintenance and the device's manual flag applied.
     async fn status(&self, ctx: &Context<'_>) -> Result<Status> {
-        let shown = schema_dependency::<DataLoader<CheckStatuses>>(ctx)?
-            .load_one(self.id)
-            .await
+        let shown = primed::load_one::<CheckStatuses, _>(ctx, self.id)
+            .await?
             .map_err(from_shared)?;
         Ok(shown.unwrap_or(Status::Unknown))
     }
@@ -145,15 +145,14 @@ impl Check {
     async fn heartbeats(
         &self,
         ctx: &Context<'_>,
-        #[graphql(default_with = "Some(100)")] first: Option<i32>,
+        #[graphql(default_with = "Some(FIRST_PAGE)")] first: Option<i32>,
         after: Option<String>,
     ) -> Result<HeartbeatConnection> {
         let (size, before) =
-            paging(first.unwrap_or(100), after.as_deref()).map_err(|e| invalid(&e))?;
+            paging(first.unwrap_or(FIRST_PAGE), after.as_deref()).map_err(|e| invalid(&e))?;
         let limit = u32::try_from(size + 1).unwrap_or(u32::MAX);
-        let fetched = schema_dependency::<DataLoader<HeartbeatPages>>(ctx)?
-            .load_one((self.id, limit, before))
-            .await
+        let fetched = primed::load_one::<HeartbeatPages, _>(ctx, (self.id, limit, before))
+            .await?
             .map_err(from_shared)?
             .unwrap_or_default();
         Ok(connection(fetched, size))

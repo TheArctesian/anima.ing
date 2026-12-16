@@ -238,7 +238,7 @@ func startDevice(t *testing.T, hub runningHub, more ...string) (state, local str
 
 func loadDevice(t *testing.T, state string) identity.Device {
 	t.Helper()
-	dir, err := statedir.Open(state)
+	dir, err := statedir.Beside(state)
 	if err != nil {
 		t.Fatal(err)
 	}

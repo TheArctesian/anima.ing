@@ -10,3 +10,9 @@
 - Limits: The static reference shows delivery receipts, not an agent transcript. Managed transcript/approval and workspace lifecycle controls exist in source; their integrated behavior remains unqualified. The browser comparison covers the preview-close state. The remaining native and mobile states await comparison. TH182 (2026-12-07): the built view has a bar with a return button (this computer), the title and a refresh button, and a disclosure "Command delivery"; the reference has only the title. The page was not compared at 720 px in this pass.
 
 - TH228 (2026-12-12). If the node has no managed workspace service, the desktop offers New project on this computer when its local runner is available. The button opens the local Git form. It does not submit a node request.
+
+- Compared: `7e18723e1` (2026-12-15, TH232). The managed composer now includes the paperclip picker. The phone shows project progress and hides delivery and workspace controls behind settings. Compared the composer by source and the phone start flow in WebKit.
+
+- Compared: `3772d1412` (2026-12-15, TH232). Compared the managed composer with its mockup. It offers restoration of a refused message and attachments while the same session is selected. Uncertain receipts remain pending.
+
+- Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. The shared sign-in selector blocks a missing saved source and offers Retry sign-in check before launching.

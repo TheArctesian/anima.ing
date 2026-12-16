@@ -173,8 +173,15 @@ impl Thread {
             return self.change_answered(id, ok);
         };
         let opening = codex.waiting_for_side_chat();
+        let starting = codex.thread.is_none() && !opening;
         match codex.reply(*number, ok, result) {
             Ok(lines) => {
+                // Remote starts wait for an idle offer before sending the first prompt.
+                // Codex can acknowledge thread/start without a separate idle notification.
+                if starting && codex.thread.is_some() && self.pending == 0 && self.program.is_none()
+                {
+                    self.program = Some(ProgramState::Idle);
+                }
                 let refused = codex.refused_turn();
                 let mut steps: Vec<Step> = lines.into_iter().map(Step::Write).collect();
                 if self.row.model.is_none() && codex.model_provider.is_some() {
