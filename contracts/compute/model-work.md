@@ -2,7 +2,7 @@
 
 Status: **accepted** (R-344, operator, 2026-11-22: "all of it review after"; version 0.3 as written). The security review
 SEC-C-012 still runs, after the acceptance and beside the build; SF-298 and SF-300 stay Open until code closes them or the
-operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.10, 2026-12-13 (R-878, automatic local offload under the CUDA router, Section 11.1). Version 0.9, 2026-12-05 (R-751, task L1-NEW-open: the setting `organisations` has no default list, so the machine takes a pull from each organisation until its owner writes a list; Sections 7 and 10.1). Version 0.8, 2026-11-23 (task L1-15,
+operator accepts them ([security-findings.md](../../docs/security-findings.md)). Version 0.11, 2026-12-16 (R-NEW-autorunner, private CUDA worker identity in Section 11.1). Version 0.10, 2026-12-13 (R-878, automatic local offload under the CUDA router, Section 11.1). Version 0.9, 2026-12-05 (R-751, task L1-NEW-open: the setting `organisations` has no default list, so the machine takes a pull from each organisation until its owner writes a list; Sections 7 and 10.1). Version 0.8, 2026-11-23 (task L1-15,
 R-484: Section 11.1, the loading, the memory and the pin,
 after a design read and a security read by separate reviewers; the type `model_keep`; the members `reserveBytes`
 and `keep` of `model_load`; the cause `memory_busy`; the members `models` and `memory` of the runtime report;
@@ -859,6 +859,36 @@ resident and admit no second copy. A conflicting load can release an idle, unpin
 reservation rules apply. The server keeps its router identity. Its sole entry in `models` carries
 `engine` set to `magnitude-0.3.29` while offloaded. The hub uses that engine version and CUDA for
 validation so a change of engine invalidates the result.
+
+**Private RustingStrata worker (C3-AUTO, R-NEW-autorunner).** Uses RustingStrata by Vasyl Trefilov.
+A qualified local CUDA worker also keeps the empty router's server ID and
+`runtime: llama_server`. Its sole entry in `servers[].models` carries
+`engine: rustingstrata-1.8.5`. The Hub records that exact version and the
+`cuda` backend for validation. A worker version cannot come from `installed`
+alone. The Hub cannot order this worker by name. Changing the serving engine
+invalidates the earlier validation, even when the router version is unknown.
+The model address uses the worker's own listener, key and process tree.
+This worker has no peer.
+
+Only a Hub demand load under the device policy can schedule a comparison.
+Keep explicit settings, pins and healthy resident copies. On a single
+supported NVIDIA GPU, compare a compatible local GGUF on the managed
+4,096-token CUDA router with the same files on a private worker. Serve the
+first request on the existing path. After natural unload, require a fresh
+device grant for each idle start. A waiting order takes precedence. The node
+fetches only fixed, digest-checked runtime files. Neither a benchmark prompt
+nor its reply goes to the Hub. Do not profile a user's message.
+
+Compare three starts per engine, eight synthetic requests per start. Include
+startup once in the time for one request. Require a repeatable improvement
+above 10% in median total service time and at most 10% regression in p95
+time to first visible text. Require successful generation, a tool call,
+observed CUDA use within budget and draft evidence when requested. A
+comparison expires after 14 days or when the model, hardware, driver,
+software, settings or budget no longer match. An incorrect reference answer disqualifies the worker for the same
+14 days. Retry a transient failure after ten minutes. Recheck before publishing. On a failed start fall back
+before dispatch. Withdraw an unhealthy worker, drain live requests where
+possible and never replay a dispatched request.
 
 **The memories of a load.** The node counts its reservations for each memory apart: `main` (the main memory) and
 `gpu` with the index of each GPU of its inventory that has its own memory (`gpu0`, `gpu1`). The usable memory of

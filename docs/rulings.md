@@ -9377,3 +9377,12 @@ effective device policy locally with a bounded grant. Keep automatic
 selection under the existing work switch. Qualify local and paired
 serving separately. OD-C34 keeps the third machine behind the C4 review
 and a separate decision. This does not authorize deployment or a release.
+
+## R-NEW-autorunner — Select a qualified runner per model and machine (C3-AUTO)
+
+On 2026-12-16 the operator asked for the remaining validation and automatic
+selection of the most efficient runner for each model and machine. Apply
+the device policy and the qualification criteria of Section 12.6 of the
+[compute plan](plans/compute-plan.md). Use local measurements on the same
+model files. Preserve explicit choices and active requests. This does not
+authorize replacement weights, deployment or a release.

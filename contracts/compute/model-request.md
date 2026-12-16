@@ -1,6 +1,6 @@
 # The model address: the listener on each computer, the list of models, the choice of a node, the refusals and the record of use
 
-Status: **written, not accepted**. Version 0.2, 2026-12-13 (R-878, private worker in Section 6). Version 0.1, 2026-11-26; R-539 (2026-11-28) wrote Section 3.1 and the key of Section 11 (task L1-9). R-466 (operator, 2026-11-23, first-hand) permits task
+Status: **written, not accepted**. Version 0.3, 2026-12-16 (R-NEW-autorunner, private CUDA worker in Sections 6 and 12). Version 0.2, 2026-12-13 (R-878, private worker in Section 6). Version 0.1, 2026-11-26; R-539 (2026-11-28) wrote Section 3.1 and the key of Section 11 (task L1-9). R-466 (operator, 2026-11-23, first-hand) permits task
 L1-10 of [compute-plan.md](../../docs/plans/compute-plan.md) to write this new contract (CON-001). A ruling that
 accepts the text gives it its contract number, as R-344 gave K11 its number. The work on the model key and on the
 path of a request has the security tag (SEC-C-012): a separate security reviewer reads this text before its
@@ -258,11 +258,15 @@ file in a folder of the run time of its user, which is not backed up and which a
 
 - `device` is the device of the daemon. The model address refuses a request for this computer with
   `node_unreachable` when `device` is not the device of its credential (Section 3).
-- For automatic offload (K11 Section 11.1), the same server identifier names the verified worker
-  instead of the empty router. Its `runtime` is `magnitude` with exactly one copy. Only this entry
-  takes `modelId`, the worker's local model identifier. The address checks the worker's tree and
-  key as usual, sends that identifier in `model` at step 5 and sends Messages to `/anthropic/v1/messages`.
-  The identifier stays local. The client still sees its own model name.
+- For a private CUDA worker (K11 Section 11.1), the server identifier names the
+  verified worker in place of its empty router. The worker serves exactly one copy.
+  Only these workers take `modelId`. For `runtime: magnitude` it is the worker's
+  local identifier beginning with `local:`. For `runtime: rustingstrata` it must
+  equal the copy's lowercase, hyphenated UUID. The address checks the engine,
+  worker tree and key, then sends that identifier in `model` at step 5. Only
+  Magnitude uses the alternate Messages path `/anthropic/v1/messages` when
+  that endpoint is supported. The identifier stays local. The caller sees
+  its own model name.
 - `tree` is the tree of the server of K11 Section 9: on Linux `cgroup`, the path of the cgroup of the server; on
   macOS `processes`, a list of `{ "pid": <number>, "started": "<time>" }`, each process that the daemon recorded in
   the tree at its last poll.
@@ -472,6 +476,9 @@ gives what a caller sees.
   can receive a prompt. The route names the engine in `engine`. The address checks it against
   the private local inventory and returns it in `Anima-Engine`. If a previously ready copy has
   disappeared or changed engine, `refresh: true` requests a new report before forwarding.
+  A validated RustingStrata worker uses the engine name `rustingstrata`.
+  Changing to or from a private worker or moving the worker to another
+  server requires a fresh validation of the copy.
 - **A load on demand (FIT-020).** When the copy of the route is not loaded, the hub sends `model_load` to its node
   (K11 Section 11.1) with the keep of the copy, and the route gives `load: loading`. The model address does not send
   the request before the copy is `ready` or `active`. It never selects a different model or a different named node.
@@ -576,6 +583,10 @@ inconsistent and incomplete samples for calibration. Never infer a local run
 from a split whose peer left before the receipt reached the Hub. A previous
 Hub can receive the original usage fields with the same IDs. Older timing
 records cannot prove the performance of a specific engine.
+
+For `rustingstrata`, a version 1 dispatch must name release `1.8.5`, backend
+`cuda`, zero peer layers and no peer. A missing or invalid placement cannot
+contribute a measured speed for this worker.
 
 Keep the request stages and cancellation rules of Section 12. Display extra
 preparation detail outside the stream. Preserve the route, original deadline,
