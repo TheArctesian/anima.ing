@@ -12175,6 +12175,12 @@ machine, state and source filters. Follow the recovered operation and confirm
 that each read preserves the original job count. Use a sibling key to verify
 that it cannot recover the first key's request.
 
+On the H151 Nightly build, repeat in light and dark at desktop and narrow widths.
+Verify the request shows the exact recipe, machine and revision before approval.
+Check a completed operation with an unhealthy application, then a missing health
+reading. Interrupt a status read, verify the last confirmed state stays labelled,
+and use Retry status read without creating another operation.
+
 
 ## HT-416 — Review typed Catalogue settings in Anima Nightly
 
