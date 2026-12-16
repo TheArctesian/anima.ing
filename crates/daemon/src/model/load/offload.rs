@@ -7,7 +7,8 @@ use crate::model::{
 };
 use daemon_core::model_work::memory::{Held, room::SETTLE_SECONDS};
 use daemon_core::model_work::{cause::Cause, memory::OnServer};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+use tempfile::TempDir;
 use uuid::Uuid;
 
 impl Loads {
@@ -60,50 +61,89 @@ impl Loads {
         if self.copies.values().any(|n| !can_switch(&n.held, at.now)) {
             return Err(Cause::MemoryBusy);
         }
+        let Some(launcher) = self.cuda.get(&ask.server) else {
+            return Ok(false);
+        };
+        let started = Instant::now();
+        // Downloads and integrity checks can fail or take minutes. Keep current
+        // workers available and recheck their activity before freeing memory.
+        let stage = Resident::prepare(&self.folders, node, launcher);
+        let Ok(root) = tokio::time::timeout(Duration::from_mins(20), stage)
+            .await
+            .unwrap_or(Err(magnitude::Error::Deadline))
+            .inspect_err(
+                |cause| tracing::warn!(%cause,"Worker preparation failed, retaining loaded copies"),
+            )
+        else {
+            return Ok(false);
+        };
+        self.check_idle(at).await?;
         for copy in self.copies.keys().copied().collect::<Vec<_>>() {
             if !self.unload_one(at, copy, false).await {
                 return Err(Cause::MemoryBusy);
             }
         }
-        self.start_worker(at, ask, node).await
+        self.start_worker(at, node, (started, root)).await
+    }
+
+    async fn check_idle(&self, at: &At<'_>) -> Result<(), Cause> {
+        for node in self.copies.values() {
+            let copy = node.held.copy;
+            let used = if let Some(native) = self.resident.as_ref().filter(|w| w.copy == copy) {
+                native.usage()
+            } else {
+                let router = at.routers.get(&node.server).ok_or(Cause::MemoryBusy)?;
+                router.usage(copy).await.ok_or(Cause::MemoryBusy)?
+            };
+            if used.in_progress != 0
+                || used.decodes != node.decodes
+                || !can_switch(&node.held, at.now)
+            {
+                return Err(Cause::MemoryBusy);
+            }
+        }
+        Ok(())
     }
 
     async fn start_worker(
         &mut self,
         at: &At<'_>,
-        ask: &Ask<'_>,
         node: &OnNode,
+        (started, root): (Instant, TempDir),
     ) -> Result<bool, Cause> {
-        let started = std::time::Instant::now();
-        let (Some(publication), Some(launcher)) = (&self.publication, self.cuda.get(&ask.server))
+        let copy = node.held.copy;
+        let (Some(publication), Some(launcher)) = (&self.publication, self.cuda.get(&node.server))
         else {
             return Ok(false);
         };
         let mut candidate = node.clone();
-        let Some(worker) = self.launch_worker(at, &mut candidate, launcher).await else {
+        let Some(worker) = self
+            .launch_worker(at, &mut candidate, (launcher, root, started.elapsed()))
+            .await
+        else {
             return Ok(false);
         };
         self.pool.sample_worker(&worker, started.elapsed()).await;
-        let router = at.routers.get(&ask.server).ok_or(Cause::CopyUnknown)?;
-        let entry = worker.address(ask.server).ok_or(Cause::Listener)?;
-        if !publication.worker((ask.server, &router.key), ask.copy, entry) {
+        let router = at.routers.get(&node.server).ok_or(Cause::CopyUnknown)?;
+        let entry = worker.address(node.server).ok_or(Cause::Listener)?;
+        if !publication.worker((node.server, &router.key), copy, entry) {
             return Err(Cause::Listener);
         }
         candidate.held.state = OnServer::Ready;
         candidate.held.used_at = super::now();
-        tracing::info!(copy=%ask.copy,engine="magnitude", reason="sparse weights exceed memory",startup_ms=started.elapsed().as_millis(),parts=?candidate.held.parts,"Local model ready");
+        tracing::info!(copy=%copy,engine="magnitude", reason="sparse weights exceed memory",startup_ms=started.elapsed().as_millis(),parts=?candidate.held.parts,"Local model ready");
         self.resident = Some(worker);
-        self.copies.insert(ask.copy, candidate);
+        self.copies.insert(copy, candidate);
         Ok(true)
     }
     async fn launch_worker(
         &self,
         at: &At<'_>,
         candidate: &mut OnNode,
-        launcher: &std::path::Path,
+        (launcher, root, elapsed): (&std::path::Path, TempDir, Duration),
     ) -> Option<Resident> {
-        let start = Resident::start(&self.folders, at, candidate, launcher);
-        tokio::time::timeout(Duration::from_mins(20),start).await
+        let start = Resident::start(&self.folders, at, candidate, (launcher, root));
+        tokio::time::timeout(Duration::from_mins(20).saturating_sub(elapsed),start).await
             .unwrap_or(Err(magnitude::Error::Deadline))
             .inspect_err(|error|tracing::warn!(reason=%error,"Magnitude unavailable, checking llama.cpp admission"))
             .ok().flatten()
