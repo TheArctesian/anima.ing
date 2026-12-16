@@ -108,7 +108,7 @@ it('H21: the page of a route gives its state, its checks, its traffic and Make p
   await open();
   row('vault.example.com')?.click();
   flushSync();
-  expect(document.querySelector('h3')?.textContent).toBe('vault.example.com');
+  expect(document.querySelector('aside h2')?.textContent).toBe('vault.example.com');
   expect(text()).toContain('Waits for consent at the machine');
   const checks = document.querySelector('ul[aria-label="Checks"]')?.textContent ?? '';
   expect(checks).toContain('The name is proven');
@@ -119,7 +119,7 @@ it('H21: the page of a route gives its state, its checks, its traffic and Make p
   expect(reasonOf(makePublic ?? undefined)).toContain('Consent at atlas is not given');
   expect(document.querySelector('section[aria-label="Traffic"]')?.textContent).toContain('9 MB');
   expect(document.querySelector('section[aria-label="DNS records"]')).toBeNull();
-  button('Routes')?.click();
+  button('Close inspector')?.click();
   flushSync();
   expect(row('vault.example.com')).toBeDefined();
 });
@@ -212,7 +212,7 @@ it('H108 groups observed expiry without treating a stream or an unissued route a
   expect(traffic?.textContent).toContain('Refused9');
   expect(calls.checked).toEqual([]);
   expect(calls.removed).toEqual([]);
-  button('Routes')?.click();
+  button('Close inspector')?.click();
   flushSync();
   expect(document.querySelector('ul[aria-label="Expired certificates"]')).not.toBeNull();
   expect(text()).toContain('0 serving, 2 waiting');
@@ -228,4 +228,38 @@ it('H108 an unavailable route selection never substitutes another route detail',
   button('Back to routes')?.click();
   flushSync();
   expect(row('vault.example.com')).toBeDefined();
+});
+
+it('H167: DNS proof, machine selection and serving are independent, and inspection sends no request', async () => {
+  const store = await open();
+  const vault = calls.routes.find((entry) => entry.id === 'route-vault');
+  if (!vault) throw new Error('Missing vault fixture');
+  store.machine = vault.deviceId;
+  store.filter = 'PROVEN';
+  flushSync();
+  expect(row('wiki.example.com')).toBeUndefined();
+  expect(row('code.example.com')).toBeUndefined();
+  expect(row('tracks.example.com')).toBeUndefined();
+  store.machine = '';
+  flushSync();
+  row(vault.name)?.click();
+  flushSync();
+  expect(row(vault.name)?.getAttribute('aria-pressed')).toBe('true');
+  expect(document.querySelector('aside')?.textContent).toContain('Not serving');
+  button('Full details')?.click();
+  flushSync();
+  expect(document.querySelector('.detail h2')?.textContent).toBe(vault.name);
+  button('Previous')?.click();
+  flushSync();
+  expect(store.shown?.name).toBe('tracks.example.com');
+  button('Back to list')?.click();
+  flushSync();
+  expect(store.machine).toBe('');
+  store.machine = vault.deviceId;
+  flushSync();
+  expect(text()).toContain('Check all includes hidden routes');
+  expect(text()).toContain('This route is outside the current list filters.');
+  expect(store.filter).toBe('PROVEN');
+  expect(calls.checked).toEqual([]);
+  expect(calls.removed).toEqual([]);
 });

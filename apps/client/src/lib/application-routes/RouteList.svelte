@@ -11,10 +11,12 @@
 
   /** Frame 1 of the mockup routes: the routes of the hub, one row each, with the choice of which to show and Check all. */
   const { store, now = () => new Date() }: { store: RoutesStore; now?: () => Date } = $props();
+  const id = $props.id();
   const counts = $derived(store.counts);
   const options = $derived<{ value: RouteFilter; label: string; count: number }[]>([
     { value: 'ALL', label: 'All', count: counts.ALL },
     { value: 'NEEDS_YOU', label: 'Needs you', count: counts.NEEDS_YOU },
+    { value: 'PROVEN', label: 'DNS proven', count: counts.PROVEN },
     { value: 'PUBLIC', label: 'Public', count: counts.PUBLIC },
     { value: 'PRIVATE', label: 'Private', count: counts.PRIVATE },
   ]);
@@ -27,16 +29,25 @@
   const certificates = $derived(certificateGroups(store.visible, now()));
 </script>
 
+<div class="totals">
+  <span><b>{counts.PROVEN} / {counts.ALL}</b> DNS proven</span>
+  <span><b>{counts.PRIVATE}</b> private</span>
+  <span><b>{counts.PUBLIC}</b> public</span>
+  <span class:attention={counts.PROVEN !== counts.ALL}><b>{counts.ALL - counts.PROVEN}</b> {counts.ALL - counts.PROVEN === 1 ? 'needs' : 'need'} DNS</span>
+</div>
 <div class="views">
   <Segmented label="Route view" size="sm" options={views} bind:value={store.view} />
   <div class="actions">
-    <FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>
+    {#if store.visible.length < store.routes.length}
+      <span id="{id}-scope" class="note">Check all includes hidden routes</span>
+    {/if}
+    <FormButton size="sm" tone="ghost" aria-describedby={store.visible.length < store.routes.length ? id + '-scope' : undefined} {busy} onclick={() => void store.checkAll()}>Check all</FormButton>
     <AddRoute onadd={() => { store.adding = true; }} />
   </div>
 </div>
 
 <div class="filters">
-  <HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
+  <HostingToolbar find="Find a route" machines={store.machines} bind:machine={store.machine} bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
 </div>
 <p class="note">{summary(store.viewRoutes)}</p>
 
@@ -49,9 +60,9 @@
       {@const to = target(route, store.deviceNames)}
       {@const passed = traffic(route)}
       <li class:need={needsYou(route, now())}>
-        <button type="button" class="row" onclick={() => { store.select(route.id); }}>
-          <span class="cell"><b class="mono name">{route.name}</b><span class="sec">{kindAndAccess(route)}</span></span>
-          <span class="cell"><span>{to.head}</span><span class="mono sec target">{to.detail}</span></span>
+        <button type="button" class="row" aria-pressed={store.selected === route.id} onclick={() => { store.select(route.id); }}>
+          <span class="cell"><b class="name"><Icon name="carbon:earth" size="sm" />{route.name}</b><span class="sec">{kindAndAccess(route)}</span></span>
+          <span class="cell"><span>{to.head}</span><span class="sec target">{to.detail}</span></span>
           <span class="cell"><StatusWord tone={proof.tone} label={proof.label} /><StatusWord tone={certificate.tone} label={certificate.label} /></span>
           <span class="cell end"><span>{passed.head}</span><span class="sec">{passed.detail}</span></span>
           <span class="chevron"><Icon name="carbon:chevron-right" size="sm" /></span>
@@ -77,6 +88,16 @@
 {/if}
 
 <style>
+  .totals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+  .totals b { font-size: var(--text-md); color: var(--text); margin-inline-end: var(--space-1); }
+  .attention, .attention b { color: var(--status-warning-text); }
+
   .actions,
   .views {
     display: flex;
@@ -110,10 +131,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    overflow: clip;
-    background: var(--surface-raised);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
   }
 
   .head,
@@ -147,6 +165,10 @@
     background: var(--surface-hover);
   }
 
+  .row[aria-pressed='true'] {
+    background: var(--surface-selected);
+    box-shadow: inset var(--border-focus) 0 var(--accent);
+  }
   .row:focus-visible {
     outline: var(--border-focus) solid var(--focus-ring);
     outline-offset: calc(var(--border-focus) * -1);
@@ -175,12 +197,11 @@
   }
 
   .name {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
     font-weight: var(--weight-medium);
-    color: var(--accent);
-  }
-
-  .mono {
-    font-family: var(--font-mono);
+    color: var(--text);
   }
 
   .sec {
@@ -199,7 +220,7 @@
     font-weight: var(--weight-medium);
   }
 
-  @container (max-width: 44rem) {
+  @container (max-width: 37rem) {
     .chevron { display: none; }
     .head { display: none; }
     .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }

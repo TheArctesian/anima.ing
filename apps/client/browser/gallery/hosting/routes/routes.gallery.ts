@@ -12,6 +12,8 @@ import { EVERY_STATE } from '../../threads/scenario';
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h108/', import.meta.url));
 const REMOVAL = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h113/', import.meta.url));
 const MODES: readonly Mode[] = [
+  { width: 1512, theme: 'dark', dyslexic: false, folder: 'wide-dark' },
+  { width: 1512, theme: 'light', dyslexic: false, folder: 'wide-light' },
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
   { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
@@ -64,7 +66,7 @@ for (const mode of MODES) {
     await expect(page.getByText('photos.example.test', { exact: true })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
-    await page.screenshot({ path: `${FOLDER}${mode.folder}-inventory.png` });
+    await page.screenshot({ scale: 'css', path: `${FOLDER}${mode.folder}-inventory.png` });
     await page.getByRole('radio', { name: 'Certificates', exact: true }).click();
     const expired = page.getByRole('list', { name: 'Expired certificates' });
     const lost = expired.getByRole('button', { name: /photos\.example\.test/ });
@@ -74,9 +76,15 @@ for (const mode of MODES) {
     await expect(page.getByText('stream.example.test', { exact: true })).toBeHidden();
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
-    await page.screenshot({ path: `${FOLDER}${mode.folder}-certificates.png` });
+    await page.screenshot({ scale: 'css', path: `${FOLDER}${mode.folder}-certificates.png` });
     await lost.press('Enter');
     await expect(page.getByRole('heading', { name: 'photos.example.test' })).toBeVisible();
+    const sheet = page.getByRole('dialog');
+    if (await sheet.count()) {
+      await expect.poll(() => sheet.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+      await expect(sheet.getByRole('region', { name: 'Serving status' })).toBeFocused();
+    }
+    await page.screenshot({ scale: 'css', path: `${FOLDER}${mode.folder}-preview.png` });
     await expect(page.getByRole('list', { name: 'Checks' })).toContainText('Previously verified proof was lost. 3 unsuccessful checks reported.');
     await expect(page.getByRole('region', { name: 'DNS records' })).toContainText('anima-route=HubDemo.AbC_9');
     await expect(page.getByRole('region', { name: 'Traffic' })).toContainText('Refused');
@@ -87,10 +95,16 @@ for (const mode of MODES) {
     await expect(page.getByText(inventory.device.id, { exact: true })).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual([]);
-    await page.screenshot({ path: `${FOLDER}${mode.folder}-detail.png` });
+    await page.screenshot({ scale: 'css', path: `${FOLDER}${mode.folder}-detail.png` });
     const identity = page.getByRole('region', { name: 'Route', exact: true });
     await identity.evaluate((region) => { region.scrollIntoView({ block: 'start' }); });
-    await page.screenshot({ path: `${FOLDER}${mode.folder}-evidence.png` });
+    await page.screenshot({ scale: 'css', path: `${FOLDER}${mode.folder}-evidence.png` });
+    await page.getByRole('button', { name: 'Full details' }).press('Enter');
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Back to list' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open atlas' })).toBeVisible();
+    await page.screenshot({ scale: 'css', path: `${FOLDER}${mode.folder}-full.png` });
+    expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual([]);
   });
 
   test(`H113 removal review and verified receipt at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
@@ -113,13 +127,13 @@ for (const mode of MODES) {
     await expect.poll(() => dialog.evaluate((panel) => getComputedStyle(panel).opacity)).toBe('1');
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual([]);
     mkdirSync(REMOVAL, { recursive: true });
-    await page.screenshot({ path: `${REMOVAL}${mode.folder}-review.png`, animations: 'disabled' });
+    await page.screenshot({ scale: 'css', path: `${REMOVAL}${mode.folder}-review.png`, animations: 'disabled' });
     await dialog.getByRole('button', { name: 'Remove route' }).press('Enter');
     await expect(page.getByText(`Removed the route for ${target.name} (${target.id}).`, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: new RegExp(redirect.name) })).toBeVisible();
     await expect(targetRow).toHaveCount(0);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual(['RemoveApplicationRoute']);
     await expect(dialog).toBeHidden();
-    await page.screenshot({ path: `${REMOVAL}${mode.folder}-receipt.png`, animations: 'disabled' });
+    await page.screenshot({ scale: 'css', path: `${REMOVAL}${mode.folder}-receipt.png`, animations: 'disabled' });
   });
 }

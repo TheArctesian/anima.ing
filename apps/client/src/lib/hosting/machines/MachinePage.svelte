@@ -105,7 +105,7 @@
         {:else if title === 'Volumes'}
           <VolumeList store={store.volumes} machineDetail />
         {:else}
-          <RoutesSection store={store.routes} {adder} />
+          <RoutesSection store={store.routes} {adder} embedded />
         {/if}
       </section>
     {/each}
