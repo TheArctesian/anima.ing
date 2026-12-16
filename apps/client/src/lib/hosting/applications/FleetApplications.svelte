@@ -49,7 +49,7 @@
     {@const matches = row.managedApplicationId === null || routes.status !== 'ready' ? [] :
       routes.routes.filter((route) => route.applicationId === row.managedApplicationId && route.deviceId === group.id)}
     <tbody>
-      <tr class="summary" id={`hosting-row-${row.key}`} data-selection-id={row.selectionId}>
+      <tr class="summary" class:open id={`hosting-row-${row.key}`} data-selection-id={row.selectionId}>
         <th scope="row">
           <button type="button" aria-label="{row.name} on {machine}" aria-expanded={open} onclick={() => { store.toggle(row.key); }}>
             <BrandMark mark={row.mark} size="sm" />
@@ -78,9 +78,14 @@
       </tr>
       {#if open}
         <tr class="details"><td colspan="4" class="expanded">
-          <p>{group.name} · {group.state} · {group.summary}</p>
+          <div class="context">
+            <Icon name="carbon:bare-metal-server" />
+            <strong>{machine}</strong>
+            <span>{group.state} · {group.summary}</span>
+            {#if row.grouped}<span class="origin">{row.managedApplicationId === null ? 'Not managed' : 'Managed'} · {row.what}</span>{/if}
+          </div>
           <table aria-label="Details for {row.name} on {machine}">
-            <thead><tr><th scope="col">Application or container</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col">Controls</th></tr></thead>
+            <thead class:labels={row.grouped}><tr><th scope="col">Application or container</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col">Controls</th></tr></thead>
             <tbody>{@render inventoryRow(group, row)}</tbody>
           </table>
         </td></tr>
@@ -123,12 +128,35 @@
   thead th:nth-child(2) { inline-size: 25%; }
   thead th:nth-child(3) { inline-size: 17%; }
   .summary:hover { background: var(--surface-hover); }
-  .expanded { padding: var(--space-3); background: var(--surface-sunken); }
+  .summary.open { background: var(--accent-tint); }
+  .summary.open th { box-shadow: inset var(--space-1) 0 var(--accent); }
+  .expanded {
+    padding: var(--space-4);
+    background: var(--surface-raised);
+    border-block-end: var(--border-thin) solid var(--border-strong);
+  }
+
+  .context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    margin-block-end: var(--space-2);
+  }
+  .context strong { color: var(--text); font-weight: var(--weight-medium); }
+  .origin { margin-inline-start: auto; }
+  .labels th {
+    block-size: 0;
+    padding-block: 0;
+    font-size: 0;
+    border: 0;
+  }
   .expanded table { font-size: var(--text-sm); }
   .expanded thead th:last-child { inline-size: calc(var(--control-lg) * 4 + var(--space-8)); }
   .expanded thead th:nth-child(2) { inline-size: 17%; }
   .expanded thead th:first-child { inline-size: auto; }
-  .expanded p { color: var(--text-secondary); margin: 0 0 var(--space-2); }
   .secondary { color: var(--text-secondary); font-size: var(--text-sm); }
   .empty { padding-block: var(--space-4); }
 
@@ -195,6 +223,8 @@
     .summary td:nth-child(2) { color: var(--text-secondary); grid-area: 2 / 1; }
     .summary td:last-child { grid-column: 1 / -1; }
     .summary td:nth-child(3) { grid-area: 1 / 2; }
-    .expanded { padding: var(--space-1); }
+    .expanded { padding: var(--space-3); }
+    .context { gap: var(--space-1) var(--space-2); }
+    .origin { margin-inline-start: 0; inline-size: 100%; }
   }
 </style>

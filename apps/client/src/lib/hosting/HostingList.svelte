@@ -71,31 +71,33 @@
   {@const opens = row.grouped}
   {@const single = row.containers[0]}
   {@const open = store.open.includes(row.key)}
-  <tr id={routes !== undefined && store.view === 'applications' ? undefined : `hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
-    <th scope="row">
-      <ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} />
-      {#if canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
-    </th>
-    <td>
-      <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
-      {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
-    </td>
-    <td class="sub">{update(row)}</td>
-    <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
-  </tr>
+  {#if opens && routes !== undefined && store.view === 'applications'}
+    <tr class="run-summary" data-selection-id={row.selectionId}>
+      <th colspan="4" scope="row">
+        <div class="runtime">
+          <strong>Containers</strong>
+          <span>{row.runningCount} of {row.containers.length} running</span>
+          {#if row.projectControls}
+            <RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />
+          {/if}
+        </div>
+      </th>
+    </tr>
+  {:else}
+    <tr id={routes !== undefined && store.view === 'applications' ? undefined : `hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
+      <th scope="row">
+        <ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} />
+        {#if canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
+      </th>
+      <td>
+        <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
+        {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
+      </td>
+      <td class="sub">{update(row)}</td>
+      <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+    </tr>
+  {/if}
   {#if opens && open}
-    {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
-      <tr class="inner started">
-        <th scope="row" colspan="4"><ApplicationPlacement {row} selectedMachine={store.only !== null} /></th>
-      </tr>
-    {/if}
-    {#if row.managedApplicationId !== null}
-      <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
-      <tr class="inner history">
-        <td colspan="4"><ApplicationEvidence history={store.history} source={store.source} configuration={showConfiguration ? store.configuration : undefined}
-          applicationId={row.managedApplicationId} deviceId={group.id} /></td>
-      </tr>
-    {/if}
     {@const adopted = row.projectControls ? adoption(row) : null}
     {#if adopted !== null}
       <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
@@ -111,6 +113,18 @@
         <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
       </tr>
     {/each}
+    {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
+      <tr class="inner started">
+        <th scope="row" colspan="4"><ApplicationPlacement {row} selectedMachine={store.only !== null} /></th>
+      </tr>
+    {/if}
+    {#if row.managedApplicationId !== null}
+      <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
+      <tr class="inner history">
+        <td colspan="4"><ApplicationEvidence history={store.history} source={store.source} configuration={showConfiguration ? store.configuration : undefined}
+          applicationId={row.managedApplicationId} deviceId={group.id} /></td>
+      </tr>
+    {/if}
   {/if}
 {/snippet}
 
@@ -193,6 +207,19 @@
   }
 
   .action { text-align: end; }
+
+  .runtime {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+  }
+
+  .runtime strong { font-size: var(--text-md); color: var(--text); font-weight: var(--weight-medium); }
+  .runtime span { margin-inline-end: auto; }
+  .run-summary th { padding-inline: 0; }
+
 
   .group th {
     background: var(--surface-sunken);
