@@ -94,10 +94,10 @@
 {/snippet}
 
 {#snippet preview()}
-  {@render inspector(false)}
   <button class="full-link" type="button" bind:this={link} onclick={show}>
     Full details <Icon name="carbon:arrow-right" size="sm" />
   </button>
+  {@render inspector(false)}
 {/snippet}
 
 <div class="workspace" class:withLogs={open && Boolean(logs)} {@attach measure}>
@@ -191,7 +191,7 @@
     gap: var(--space-2);
   }
   button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
-  .full-link { margin-block-start: var(--space-4); }
+  .full-link { margin-block-end: var(--space-2); }
   .tabs { display: flex; gap: var(--space-5); border-block-end: var(--border-thin) solid var(--border-subtle); margin-block-end: var(--space-4); }
   .tabs button { color: var(--text-secondary); }
   .tabs button[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 calc(-1 * var(--border-focus)) var(--accent); }
