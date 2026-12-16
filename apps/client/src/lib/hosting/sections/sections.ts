@@ -10,6 +10,7 @@ export interface HostingSection {
   readonly description: string;
   /** A child of the Models section. */
   readonly below?: true;
+  readonly projects?: true;
   /** A section that supplies its own body without the description. */
   readonly bare?: true;
 }
@@ -24,8 +25,8 @@ export const HOSTING_SECTIONS: readonly HostingSection[] = [
   { path: '/hosting/hugging-face', title: 'Hugging Face', icon: 'simple-icons:huggingface', description: 'Find a model on Hugging Face and add it to the library.', below: true },
   { path: '/hosting/storage', title: 'Storage', icon: 'carbon:data-base', description: 'Docker volumes and disk usage by machine.' },
   { path: '/hosting/routes', title: 'Routes', icon: 'carbon:branch', description: 'Names of yours that the hub sends to your applications.', bare: true },
-  { path: '/hosting/projects', title: 'Projects', icon: 'carbon:folder-shared', description: 'Repositories and services by project.' },
-  { path: '/hosting/builds', title: 'Builds', icon: 'carbon:code', description: 'Recent build jobs for one project.' },
+  { path: '/hosting/projects', title: 'Projects', projects: true, icon: 'carbon:folder-shared', description: 'Repositories and services by project.' },
+  { path: '/hosting/builds', title: 'Builds', projects: true, icon: 'carbon:code', description: 'Recent build jobs for one project.' },
 ];
 
 export function sectionOf(pathname: string): HostingSection {

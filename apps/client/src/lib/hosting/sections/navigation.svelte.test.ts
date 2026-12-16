@@ -15,7 +15,7 @@ afterEach(async () => {
 });
 
 function open(path: string, online: number | null) {
-  const props = $state({ current: sectionOf(path), online });
+  const props = $state({ current: sectionOf(path), online, projectsOn: true });
   app = mount(HostingSections, { target: document.body, props });
   flushSync();
   return props;
@@ -105,4 +105,16 @@ it('H148 keeps the phone menu separate from the saved desktop width', () => {
   expect(document.querySelector('nav')?.classList.contains('compact')).toBe(false);
   toggle('Hosting menu');
   expect(menu?.getAttribute('aria-expanded')).toBe('false');
+});
+
+it('H168 keeps both development links behind the Projects extension in either sidebar state', () => {
+  const props = open('/hosting', 1);
+  props.projectsOn = false;
+  flushSync();
+  expect(links()).toHaveLength(8);
+  toggle('Collapse Hosting sidebar');
+  expect(links().some(([path]) => path === '/hosting/projects' || path === '/hosting/builds')).toBe(false);
+  props.projectsOn = true;
+  flushSync();
+  expect(links()).toHaveLength(10);
 });

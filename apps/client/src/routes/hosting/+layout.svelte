@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { useExtensions } from '$lib/extensions/store.svelte';
   import { page } from '$app/state';
   import { hostingApi } from '$lib/hosting/api';
   import { provideHead } from '$lib/hosting/sections/head.svelte';
@@ -9,6 +10,9 @@
   import { resolve as entrance } from '$lib/motion/roles/resolve';
 
   const { children }: { children: Snippet } = $props();
+  const extensions = useExtensions();
+  const projectsOn = $derived(extensions.status === 'ready' && extensions.isOn('projects')
+    && extensions.settled.some((item) => item.key === 'projects' && item.on));
   const current = $derived(sectionOf(page.url.pathname));
   const head = provideHead();
   const api = hostingApi(useHub());
@@ -29,7 +33,7 @@
 </script>
 
 <div class="hosting">
-  <HostingSections {current} {online} />
+  <HostingSections {current} {online} {projectsOn} />
   <section class="page" aria-labelledby="hosting-section" data-section="hosting-{current.title.toLowerCase()}">
     <header {@attach entrance()}>
       <div>
@@ -38,7 +42,11 @@
       </div>
       {@render head.actions?.()}
     </header>
-    {@render children()}
+    {#if current.projects && !projectsOn}
+      <p role="status">{extensions.status === 'loading' ? 'Checking Projects…' : 'The Projects extension is unavailable.'}</p>
+    {:else}
+      {@render children()}
+    {/if}
   </section>
 </div>
 

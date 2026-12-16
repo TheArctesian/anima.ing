@@ -4,7 +4,10 @@
   import Icon from '$lib/icons/Icon.svelte';
   import { HOSTING_SECTIONS, type HostingSection } from './sections';
 
-  const { current, online }: { current: HostingSection; online: number | null } = $props();
+  const { current, online, projectsOn = false }: {
+    current: HostingSection; online: number | null; projectsOn?: boolean;
+  } = $props();
+  const sections = $derived(HOSTING_SECTIONS.filter((entry) => !entry.projects || projectsOn));
   // The shell recreates the page on navigation. Save just the two display choices per window.
   function preferred(key: string): boolean {
     try {
@@ -60,7 +63,7 @@
     </button>
   </div>
   <div class="links" id="{selected}-links">
-    {#each HOSTING_SECTIONS as section (section.path)}
+    {#each sections as section (section.path)}
       {@const group = section.path === models}
       {#if section.path === '/hosting/projects' && !compact && !phone}
         <div class="group-heading">Development</div>
