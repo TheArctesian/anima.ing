@@ -24,7 +24,8 @@
   import './controls.css';
   import LaunchProgress from '../launch/LaunchProgress.svelte';
   import FirstCommand from '../launch/FirstCommand.svelte';
-  import { dedicated, targetKey, discover, locations, preferredNode } from '../launch/targets';
+  import { transferStatus, holdFirst } from '../files/transfers.svelte';
+  import { childNames, dedicated, targetKey, discover, locations, preferredNode } from '../launch/targets';
 
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
@@ -46,6 +47,7 @@
     { scope, key: scope.key('launch') },
   ));
   const hub = useHub();
+  const upload = transferStatus(untrack(() => scope));
   let sharedSource = $state<string | null>(null);
   let sharing = $state(false);
   let projects = $state.raw<Record<string, PhoneLabel[]>>({});
@@ -75,8 +77,7 @@
   let hubTarget = $state<{ project: string; program: StartTarget['program']; persistWorkspace?: true } | null>(null);
   const suggestions = $derived(node
     ? (projects[node.device] ?? []).filter((item) => item.program === node?.program && (item.source ?? '') === sharedSource).map((item) => item.name)
-    : targets.filter((item) => item.device === selected?.device && item.program === selected.program
-      && item.project === selected.project && item.folder.slice(0, item.folder.lastIndexOf('/')) === selected.folder).map((item) => item.folder.slice((selected?.folder.length ?? 0) + 1)));
+    : childNames(targets, selected));
   const agent = $derived(node?.program ?? hubTarget?.program ?? selected?.program);
   let access = $state<Mode | ''>('');
   let prompt = $state(untrack(() => scope.draft('')));
@@ -91,13 +92,14 @@
   const setup = $derived(loaded && !locked && !launch.pending && connection === 'connected'
     && !offline && failure === '' && targets.length === 0 && nodes.length === 0 && hubTarget === null);
   const resume = $derived(!!node && suggestions.includes(projectName.trim()) && !prompt.trim() && !scope.files.files.length);
-  const ready = $derived((!scope.files.files.length || !!node) && !(node && (sharing || sharedSource === null)) && !offline && connection === 'connected' && !locked && !fetching
+  const ready = $derived((!scope.files.files.length || !!node || !!selected) && !(node && (sharing || sharedSource === null)) && !offline && connection === 'connected' && !locked && !fetching
     && (!creating || (validName && (node !== null || (selected !== null && parents.includes(selected)))))
     && (node !== null || hubTarget !== null || selected !== null) && access !== '' && (resume || prompt.trim() !== ''));
 
   function applyInventory(available: Awaited<ReturnType<typeof discover>> | null): boolean {
     ({ offline: sleeping, nodes, projects } = available ?? { offline: [], nodes: [], projects: {} });
     const remembered = preferredNode(nodes, scope.target);
+    if (scope.files.files.length && targets.some((item) => targetKey(item) === scope.target)) return true;
     if ((scope.files.files.length || node) && !remembered) {
       failure = scope.files.files.length ? 'Your computer is unavailable. Reconnect or remove attachments to switch computers.'
         : 'Reconnect the selected computer or choose another computer.';
@@ -119,6 +121,7 @@
     const [result, available] = await Promise.all([api.targets(), openNode ? discover(hub) : null]);
     fetching = false;
     loaded = true;
+    if (result.ok) targets = result.value;
     if (!applyInventory(available)) return;
     if (!result.ok) {
       if (node && nodes.some((item) => item.device === node?.device)) return;
@@ -133,7 +136,6 @@
       } else failure = remoteError(result.error);
       return;
     }
-    targets = result.value;
     restoreSelection();
   }
 
@@ -168,8 +170,7 @@
     scope.rememberTarget(targetKey(target), true);
   }
 
-  const lifetime = new AbortController();
-  onDestroy(() => lifetime.abort());
+  const lifetime = new AbortController(); onDestroy(() => lifetime.abort());
 
   async function refreshSelection(target: StartTarget): Promise<boolean> {
     const draft = { prompt, creating, projectName, access };
@@ -202,8 +203,11 @@
     }
     const path = creating ? folder + '/' + projectName.trim().normalize('NFC') : folder;
     const input = { device, project, folder: path, program, access, prompt };
-    void launch.start((id) => api.start({ ...input, launch: id }));
+    const transfer = upload.take(scope.files);
+    void launch.start((id) => api.start({ ...input, launch: id }, transfer));
   }
+
+  $effect(() => { if (thread && launch.receipt?.firstCommand) holdFirst(scope, thread, launch.receipt.firstCommand, prompt); });
 
   function differentThread(): void {
     scope.files.clear();
@@ -218,9 +222,7 @@
     void loadTargets();
   }
 
-  $effect(() => {
-    if (!locked && !loaded) untrack(() => { void loadTargets(); });
-  });
+  $effect(() => { if (!locked && !loaded) untrack(() => { void loadTargets(); }); });
 
   $effect(() => {
     untrack(() => { void launch.refresh(); });
@@ -280,13 +282,14 @@
         <CodeIcon name="folder" size="md" /><span>{hubTarget ? hubTarget.project : selected === null ? 'Choose project' : selected.folder.split('/').filter(Boolean).at(-1)}</span>
       </button>
       {#if roots.length > 0 || nodes.length > 0}
-        <button class="project-chip" type="button" disabled={locked || fetching} onclick={beginProject}><CodeIcon name="plus" />New project</button>
+        <button class="project-chip" type="button" disabled={locked || fetching || scope.files.files.length > 0} onclick={beginProject}><CodeIcon name="plus" />New project</button>
       {/if}
     </div>
     {/if}
     {/if}
-    <PromptComposer files={node || scope.files.files.length ? scope.files : undefined} expanded start={creating} {resume} placeholder={resume ? 'Optional message' : creating ? 'Describe what to build' : 'Describe a task or ask a question'} bind:value={prompt} label="First prompt" action={resume ? 'Open project' : launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
-      {#if setup}
+    <PromptComposer files={node || selected || scope.files.files.length ? scope.files : undefined} expanded start={creating} {resume} placeholder={resume ? 'Optional message' : creating ? 'Describe what to build' : 'Describe a task or ask a question'} bind:value={prompt} label="First prompt" action={resume ? 'Open project' : launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
+      {#if upload.message}<span role="status">{upload.message}</span>
+      {:else if setup}
         <span class="access-label">Draft a message while you connect</span>
       {:else if creating}
         <span class="access-label">Supervised</span>

@@ -23,14 +23,14 @@
   let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
 </script>
 
-<form class="composer" class:expanded class:with-leading={leading !== undefined} onsubmit={submit}>
+<form class="composer" class:expanded class:compact={!!files && !expanded} class:with-leading={leading !== undefined} onsubmit={submit}>
   {#if leading}<div class="leading">{@render leading()}</div>{/if}
   <label>
     <span class="sr-only">{label}</span>
     <textarea onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
-    {#if files}<Files draft={files} {locked} />{/if}
+    {#if files}<Files draft={files} {locked} inline={!expanded} />{/if}
     <div class="context">{#if children}{@render children()}{/if}</div>
     <button class:start type="submit" disabled={!ready} aria-label={action}>
       {#if start}{resume ? 'Open' : 'Start'}{:else}<span class="sr-only">{action}</span><CodeIcon name="arrow-up" size="md" />{/if}
@@ -61,6 +61,12 @@
   .composer:not(.expanded) .context { grid-column: 1 / -1; grid-row: 2; }
   .context:empty { display: none; }
   .composer:not(.expanded) button { grid-column: 2; grid-row: 1; }
+  .composer.compact { grid-template-columns: var(--target-min-touch) minmax(0, 1fr) var(--target-min-touch); }
+  .composer.compact.with-leading { grid-template-columns: repeat(2, var(--target-min-touch)) minmax(0, 1fr) var(--target-min-touch); }
+  .composer.compact label { grid-column: -3; }
+  .composer.compact textarea { padding-inline: var(--space-1); }
+  .composer.compact button { grid-column: -2; }
+  .composer.compact .context { grid-row: auto; }
   .composer:focus-within { border-color: var(--focus-ring); }
   label { display: block; min-inline-size: 0; }
   textarea {

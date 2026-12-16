@@ -82,6 +82,9 @@ pub(in crate::fleet) async fn admit_command(
     (command, thread): (&str, Uuid),
     (payload, offer): (Payload, Option<&Offer>),
 ) -> Result<Commanded, Error> {
+    if matches!(payload, Payload::Prompt { files: Some(_), .. }) {
+        return Err(Error::malformed());
+    }
     if command.is_empty() || command.len() > 256 || command.chars().any(char::is_control) {
         return Err(Error::malformed());
     }

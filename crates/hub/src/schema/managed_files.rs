@@ -13,6 +13,23 @@ fn context(device: DeviceId, request: Uuid) -> String {
 }
 
 impl PartCipher for Vault {
+    fn seal_native(&self, context: &str, bytes: Vec<u8>) -> Option<Vec<u8>> {
+        Some(
+            self.seal(&Secret::new(bytes), context.as_bytes())
+                .ok()?
+                .to_bytes(),
+        )
+    }
+    fn read_native(
+        &self,
+        context: &str,
+        bytes: &[u8],
+    ) -> Option<agent_threads::control::attach::remote::Part> {
+        let data = self
+            .open(&Sealed::from_bytes(bytes).ok()?, context.as_bytes())
+            .ok()?;
+        serde_json::from_slice(data.expose()).ok()
+    }
     fn seal_part(&self, device: DeviceId, request: Uuid, bytes: Vec<u8>) -> Option<Vec<u8>> {
         let data = Secret::new(bytes);
         Some(
