@@ -39,6 +39,8 @@ fn automatic(one: &Listed) -> bool {
 
 pub(super) struct Demand<'a> {
     pub bound: &'a Bound,
+    pub callers: &'a super::stop::Waiters,
+    pub waiter: Option<uuid::Uuid>,
     pub client: ClientAddr,
     pub share: u8,
     pub refresh: bool,
@@ -46,6 +48,9 @@ pub(super) struct Demand<'a> {
 }
 
 fn blocked(job: &Job, now: DateTime<Utc>) -> Option<&'static str> {
+    if job.asked.work_type == WorkType::ModelKeep || job.state == State::Stopped {
+        return None;
+    }
     if !job.state.is_final() {
         return Some(if job.refused_by.is_empty() {
             "loading"
@@ -90,9 +95,21 @@ impl Demand<'_> {
             return Ok(Route::refused("no_validated_copy"));
         }
         let recent = jobs::serving_jobs(&mut tx, device, id, copy.pull_job).await?;
+        let mut pending = Route::pending("loading", id);
+        if let Some(load) = recent
+            .iter()
+            .find(|j| j.asked.work_type == WorkType::ModelLoad && !j.state.is_final())
+        {
+            self.callers.join(load.id, self.waiter, None);
+            pending.load_job = Some(async_graphql::ID(load.id.to_string()));
+        }
         for job in &recent {
             if let Some(code) = blocked(job, now) {
-                return Ok(Route::pending(code, id));
+                return Ok(if code == "loading" {
+                    pending
+                } else {
+                    Route::refused(code)
+                });
             }
         }
         let last = |kind| recent.iter().find(|job| job.asked.work_type == kind);
@@ -122,10 +139,13 @@ impl Demand<'_> {
                 copies::validation::validate(&mut tx, (id, self.loads), asker, now).await?;
             }
         } else if one.status.state != CopyState::Validating {
-            jobs::enqueue_in(&mut tx, order::demand(device, id, self.share), asker, now).await?;
+            let job = jobs::enqueue_in(&mut tx, order::demand(device, id, self.share), asker, now)
+                .await?;
+            self.callers.join(job.id, self.waiter, Some(now));
+            pending.load_job = Some(async_graphql::ID(job.id.to_string()));
         }
         tx.commit().await?;
-        Ok(Route::pending("loading", id))
+        Ok(pending)
     }
 }
 

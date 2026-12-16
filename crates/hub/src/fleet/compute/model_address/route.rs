@@ -33,6 +33,7 @@ pub struct ModelAddressResolved {
 
 #[derive(Default, SimpleObject)]
 pub struct ModelAddressRoute {
+    pub(super) load_job: Option<ID>,
     copy: Option<ID>,
     node: Option<ModelAddressNode>,
     server: Option<ID>,
@@ -87,7 +88,12 @@ impl ModelAddressRoute {
 
 pub(super) async fn route(
     db: &PgPool,
-    (bound, client): (&Bound, ClientAddr),
+    (bound, client, callers, waiter): (
+        &Bound,
+        ClientAddr,
+        &super::stop::Waiters,
+        Option<uuid::Uuid>,
+    ),
     (address, requested, wait, refresh): (&str, Option<&str>, i32, bool),
     now: DateTime<Utc>,
 ) -> Result<ModelAddressRoute, Error> {
@@ -140,7 +146,9 @@ pub(super) async fn route(
     }) else {
         return Ok(Route::refused("no_validated_copy"));
     };
-    demand::Demand {
+    let mut pending = demand::Demand {
+        callers,
+        waiter,
         refresh,
         bound,
         client,
@@ -148,7 +156,11 @@ pub(super) async fn route(
         loads: &loads,
     }
     .advance(db, one, now)
-    .await
+    .await?;
+    if pending.load.is_some() {
+        pending.node = Some(local.into());
+    }
+    Ok(pending)
 }
 
 pub(super) fn is_fresh(now: DateTime<Utc>, read_at: DateTime<Utc>) -> bool {

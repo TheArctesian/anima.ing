@@ -11,13 +11,9 @@ async fn poll(hub: &Daemons, key: &str) -> Value {
     r["data"]["routeModelRequest"].clone()
 }
 
-#[sqlx::test(
-    migrator = "anima_hub::MIGRATIONS",
-    fixtures(path = "../../../fixtures", scripts("devices"))
-)]
-async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
-    copies::seed_library(&pool).await;
-    let work = Work::new(&pool).await;
+async fn cold(pool: &sqlx::PgPool) -> (Work, String, Daemons, String, Value) {
+    copies::seed_library(pool).await;
+    let work = Work::new(pool).await;
     let token = work.daemons.token_for(PVE_01).await;
     work.claim(&token, &model_claim(&json!([]))).await;
     model::hardware(&work).await;
@@ -30,7 +26,7 @@ async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
         &copies::done(copy, "downloaded"),
     )
     .await;
-    let hub = Daemons::served(&pool, start()).await;
+    let hub = Daemons::served(pool, start()).await;
     let issued = hub
         .operate(
             "mutation($device:ID!){issueModelAddressCredential(device:$device){value}}",
@@ -40,6 +36,17 @@ async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
     let key = issued["data"]["issueModelAddressCredential"]["value"]
         .as_str()
         .unwrap();
+    (work, token, hub, key.to_owned(), copy.clone())
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
+    let (work, token, hub, key, copy) = cold(&pool).await;
+    let copy = &copy;
+    let key = key.as_str();
     let ready = || poll(&hub, key);
     let (a, b) = tokio::join!(ready(), ready());
     assert_eq!(a["load"], "loading", "{a}");
@@ -75,4 +82,60 @@ async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
     let route = ready().await;
     assert_eq!(route["load"], "ready", "{route}");
     assert_eq!(route["server"], PVE_01);
+}
+
+async fn loading(hub: &Daemons, key: &str, waiter: &str) -> Value {
+    let q = r#"mutation($waiter:ID!) {
+        routeModelRequest(model:"qwen3:8b-q4_k_m",wait:120, waiter:$waiter){loadJob node{name}}
+    }"#;
+    let result = hub.graphql(Some(key), q, json!({"waiter":waiter})).await;
+    assert!(result["errors"].is_null(), "{result}");
+    let route = &result["data"]["routeModelRequest"];
+    assert!(route["node"]["name"].is_string());
+    route["loadJob"].clone()
+}
+
+async fn cancel(hub: &Daemons, key: &str, copy: &Value, pair: (&Value, &str)) {
+    let q = "mutation($copy:ID!,$job:ID!,$waiter:ID!){stopModelLoad(copy:$copy,loadJob:$job,waiter:$waiter)}";
+    let args = json!({"copy":copy, "job":pair.0, "waiter":pair.1});
+    let result = hub.graphql(Some(key), q, args).await;
+    assert_eq!(result["data"]["stopModelLoad"], true, "{result}");
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn rtr_039_only_last_waiter_can_cancel_its_own_pending_load(pool: sqlx::PgPool) {
+    let (work, token, hub, key, copy) = cold(&pool).await;
+    assert_eq!(poll(&hub, &key).await["load"], "loading");
+    finish(&work, &token, "model_report", &state()).await;
+    hub.clock.advance(TimeDelta::seconds(1));
+    work.daemons.clock.advance(TimeDelta::seconds(1));
+    let a = "0192f6aa-0000-7000-8000-000000000021";
+    let b = "0192f6aa-0000-7000-8000-000000000022";
+    let first = loading(&hub, &key, a).await;
+    assert!(first.is_string());
+    assert_eq!(loading(&hub, &key, b).await, first);
+    cancel(&hub, &key, &copy, (&first, a)).await;
+    cancel(&hub, &key, &copy, (&first, a)).await;
+    assert_eq!(loading(&hub, &key, b).await, first);
+    cancel(&hub, &key, &copy, (&first, b)).await;
+    hub.clock.advance(TimeDelta::seconds(1));
+    let next = loading(&hub, &key, a).await;
+    assert!(next.is_string());
+    assert_ne!(first, next);
+    cancel(&hub, &key, &copy, (&first, a)).await;
+    assert_eq!(loading(&hub, &key, a).await, next);
+    let (_, job) = work.claim(&token, &model_claim(&json!([]))).await;
+    assert_eq!(job["type"], "model_load");
+    cancel(&hub, &key, &copy, (&next, a)).await;
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM jobs.jobs WHERE work_type='model_unload' AND parameters->>'copy'=$1",
+    )
+    .bind(copy.as_str().unwrap())
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(count, 1);
 }
