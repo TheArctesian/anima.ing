@@ -107,7 +107,7 @@
     {#if !chat.listing && (chat.models.length === 0 || chat.listProblem !== '')}
       <details class="setup">
         <summary>Connect a local model</summary>
-        <p>Find this computer with <code>anima devices list</code>. Register this enrolled device with the selected hub using <code>anima model address register --device &lt;device-id&gt;</code>. In Hosting → Models, validate a copy on this computer, then refresh models.</p>
+        <p>Chat registers this computer once for all validated models. Check that it is enrolled on this hub and has a validated copy in Hosting → Models, then refresh models. To intentionally replace previous access, find this computer with <code>anima devices list</code> and run <code>anima model address register --device &lt;device-id&gt;</code> on the same hub.</p>
       </details>
     {/if}
     {#if chat.storageIssue === 'changed'}<p class="error" role="alert">This chat changed in another window. Reload to get its saved history.</p>

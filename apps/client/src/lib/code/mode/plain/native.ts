@@ -26,7 +26,11 @@ export type Discover = () => Promise<readonly { id: string }[]>;
 function explain(error: unknown): string {
   switch (error) {
     case 'Register the model address for this hub first.':
-      return 'Register this computer with the selected hub before sending messages.';
+      return 'Enrol this computer with the selected hub, then refresh models to register Chat automatically.';
+    case 'Sign in to register this computer for Chat.':
+      return 'Sign in to this hub on the desktop, then refresh models.';
+    case 'The hub did not allow first-time model registration.':
+      return 'Automatic registration was unavailable. Check enrolment and prior access. Chat cannot restore revoked access.';
     case 'The operating system key store could not access the model-address credential.':
       return 'Unlock the system key store and refresh models.';
     case 'The hub does not answer.':

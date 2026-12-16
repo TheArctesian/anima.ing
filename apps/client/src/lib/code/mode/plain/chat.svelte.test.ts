@@ -189,7 +189,7 @@ it('lists hub models without granting send access until native registration succ
   calls.listChatModels.mockRejectedValueOnce('Register the model address for this hub first.')
     .mockResolvedValue({ data: [{ id: 'ready' }] });
   mountAt(LOCAL, 'operator-one', () => Promise.resolve([{ id: 'remote' }, { id: 'remote' }]));
-  await vi.waitFor(() => expect(alert()).toContain('Register this computer'));
+  await vi.waitFor(() => expect(alert()).toContain('register Chat automatically'));
   expect(document.querySelector('select')?.value).toBe('remote');
   expect(document.querySelectorAll('option')).toHaveLength(1);
   type('Show me a summary');
@@ -199,4 +199,15 @@ it('lists hub models without granting send access until native registration succ
   await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('ready'));
   expect(alert()).toBe('');
   expect(button('Send').getAttribute('aria-disabled')).toBe('false');
+});
+
+it('keeps the draft and explains that automatic registration cannot restore access', async () => {
+  calls.listChatModels.mockRejectedValue('The hub did not allow first-time model registration.');
+  mountAt(LOCAL);
+  await vi.waitFor(() => expect(alert()).toContain('cannot restore revoked access'));
+  type('Keep this draft');
+  button('Refresh models').click();
+  await vi.waitFor(() => expect(calls.listChatModels).toHaveBeenCalledTimes(2));
+  expect(draft()).toBe('Keep this draft');
+  expect(button('Send').getAttribute('aria-disabled')).toBe('true');
 });
