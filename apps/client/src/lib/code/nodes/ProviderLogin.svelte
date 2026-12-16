@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount } from 'svelte';
   import type { NodeCodeApi } from './api';
   import type { Workspace } from './receipts';
   import ProgramMark from '../icons/ProgramMark.svelte';
   import { challenge } from './login-event';
 
-  const { api, device, workspace, provider }: { api: NodeCodeApi; device: string; workspace: Workspace; provider: 'codex' | 'claude_code' } = $props();
+  const { api, device, workspace, provider, source, onready }: { source?: string | undefined; onready?: () => void; api: NodeCodeApi; device: string; workspace: Workspace; provider: 'codex' | 'claude_code' } = $props();
   let phase = $state<'idle' | 'opening' | 'challenge' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'expired'>('idle');
   let code = $state('');
   let url = $state('');
@@ -25,22 +25,32 @@
     code = ''; url = ''; session = ''; returned = '';
     phase = next;
   }
+  function expectedSuccess(): boolean {
+    return phase === 'waiting' || (provider === 'codex' && phase === 'challenge') || (automatic && phase === 'opening');
+  }
   function receive(value: unknown): void {
     if (!value || typeof value !== 'object' || !('state' in value)) { end('failed'); return; }
-    const found = challenge(value, provider);
+    const found = source ? null : challenge(value, provider);
     if (found && phase === 'opening') {
       code = found.code; url = found.url; session = found.session;
       phase = 'challenge';
-    } else if (value.state === 'succeeded' && (phase === 'waiting' || (provider === 'codex' && phase === 'challenge'))) end('succeeded');
-    else if (value.state === 'expired' || value.state === 'cancelled' || value.state === 'failed') end(value.state);
+    } else if (value.state === 'succeeded' && expectedSuccess()) {
+      end('succeeded');
+      onready?.();
+    } else if (value.state === 'expired' || value.state === 'cancelled' || value.state === 'failed') end(value.state);
     else end('failed');
   }
-  function start(): void {
+  let automatic = false;
+  onMount(() => { if (onready) start(true); });
+  function start(reuse = false): void {
     if (active || !workspace.ready || !workspace.enabled) return;
+    automatic = reuse;
     const current = ++attempt;
     phase = 'opening';
     timer = setTimeout(() => { if (current === attempt) end('expired'); }, 600_000);
-    stop = api.login(device, workspace, provider === 'codex' ? 'codex' : 'claude', {
+    const program = provider === 'codex' ? 'codex' : 'claude';
+    const route = source ? program + '-shared:' + source : reuse ? program + '-auto' : program;
+    stop = api.login(device, workspace, route, {
       next(value) { if (current === attempt) receive(value); },
       error() { if (current === attempt) end('failed'); },
       complete() { if (current === attempt) end('failed'); },
@@ -82,6 +92,6 @@
   {#if active}
     <button type="button" class="node-secondary" onclick={() => end('cancelled')}>Cancel sign-in</button>
   {:else}
-    <button type="button" class="node-secondary" disabled={!workspace.ready || !workspace.enabled} onclick={start}>Sign in to {name}</button>
+    <button type="button" class="node-secondary" disabled={!workspace.ready || !workspace.enabled} onclick={() => start(Boolean(onready || source))}>{source ? 'Retry shared sign-in' : 'Sign in to ' + name}</button>
   {/if}
 </section>

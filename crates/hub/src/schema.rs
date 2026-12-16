@@ -217,6 +217,7 @@ fn with_bots(
 /// claims and browser tickets, and the pace of the remote thread changes.
 fn with_pending_requests(builder: Builder) -> Builder {
     builder
+        .data(bots::sign_ins::workspace::sender())
         .data(agent_threads::managed::provider_login::Replies::default())
         .data(link::Claims::default())
         .data(link::ComputerClaims::default())

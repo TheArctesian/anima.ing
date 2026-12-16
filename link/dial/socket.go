@@ -32,19 +32,31 @@ type ProviderOpener func(context.Context, netip.Addr, workspaceauth.Login) (net.
 
 // ServeWithProviders adds transient human sign-in on the private hub socket.
 func ServeWithProviders(listener net.Listener, open Opener, preview PreviewOpener, provider ProviderOpener) {
+	ServeWithUpdates(listener, open, preview, provider, nil)
+}
+
+type UpdateOpener func(context.Context, netip.Addr) (net.Conn, func(), error)
+
+// ServeWithUpdates enables the OS controller only on the private hub socket.
+func ServeWithUpdates(listener net.Listener, open Opener, preview PreviewOpener, provider ProviderOpener, update UpdateOpener) {
 	for {
 		local, err := listener.Accept()
 		if err != nil {
 			return
 		}
-		go serve(local, open, preview, provider)
+		go serve(local, open, preview, provider, update)
 	}
 }
 
-func serve(local net.Conn, open Opener, preview PreviewOpener, provider ProviderOpener) {
+func serve(local net.Conn, open Opener, preview PreviewOpener, provider ProviderOpener, update UpdateOpener) {
 	_ = local.SetDeadline(time.Now().Add(lineLimit))
 	line, read := readLine(local)
 	device, port, valid := parseDial(line)
+	address, updating := strings.CutPrefix(line, "os-update ")
+	if updating && update != nil {
+		addr, err := netip.ParseAddr(address)
+		device, valid = addr, err == nil && addr.Is6() && addr.Zone() == ""
+	}
 	var binding *workspacepreview.Open
 	var login *workspaceauth.Login
 	if fields := strings.Split(line, " "); read && len(fields) == 3 && fields[0] == "provider" && provider != nil {
@@ -68,7 +80,9 @@ func serve(local net.Conn, open Opener, preview PreviewOpener, provider Provider
 	var stream net.Conn
 	var release func()
 	var err error
-	if login != nil {
+	if updating {
+		stream, release, err = update(ctx, device)
+	} else if login != nil {
 		stream, release, err = provider(ctx, device, *login)
 	} else if binding != nil {
 		stream, release, err = preview(ctx, device, *binding)

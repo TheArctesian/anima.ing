@@ -1,0 +1,79 @@
+import { expect, type Page } from '@playwright/test';
+
+import { HUB_ORIGIN } from '../../synthetic/access';
+
+export async function managedProject(page: Page): Promise<void> {
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    const body = route.request().postData() ?? '';
+    if (body.includes('CodeWorkspaceInventory')) {
+      const inventory = { device: 'dev-2', available: true, workspaces: [],
+        capacity: { cpuMillis: 1000, memoryBytes: 2 ** 30, storageBytes: 0, tasks: 256 } };
+      await route.fulfill({ json: { data: { managedNodeWorkspaces: inventory } } });
+    } else if (body.includes('CodeSignInSources')) {
+      const source = { program: 'claude_code', deviceId: 'dev-1', state: 'SIGNED_IN', copy: 'PERMITTED' };
+      await route.fulfill({ json: { data: { agentSignInSources: [source] } } });
+    } else await route.fallback();
+  });
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Run on').selectOption({ label: 'build-box · Claude Code' });
+  await expect(page.getByLabel('Sign-in source')).toHaveValue('dev-1');
+  await page.getByLabel('Project name').fill('Clock');
+  await page.getByLabel('First prompt').fill('Build a timer');
+  await checkWidth(page);
+  await page.getByRole('button', { name: 'Start thread' }).click();
+  await expect(page.getByRole('alert')).toContainText('2 GiB');
+  await page.getByRole('button', { name: 'Back to project' }).click();
+  await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
+  await expect(page.getByLabel('Project name')).toHaveValue('Clock');
+  const source = page.getByLabel('Sign-in source');
+  await expect(source).toHaveValue('dev-1');
+  await source.selectOption('');
+  await page.getByRole('button', { name: 'Start thread' }).click();
+  await expect(page.getByRole('alert')).toContainText('2 GiB');
+  await page.getByRole('button', { name: 'Back to project' }).click();
+  await expect(source).toHaveValue('');
+  await source.selectOption('dev-1');
+  await checkWidth(page);
+}
+
+export async function largeProject(page: Page): Promise<void> {
+  await page.addStyleTag({ content: 'html { font-size: 150% !important; }' });
+  await page.getByRole('button', { name: 'New project' }).click();
+  const name = page.getByLabel('Project name');
+  await name.fill('../invalid');
+  await expect(page.getByText(/Start with a letter/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start thread' })).toBeDisabled();
+  await expect(page.getByText(/LongComputerName/).first()).toBeAttached();
+  await checkWidth(page);
+  await name.fill('Clock');
+  await page.getByLabel('First prompt').fill('Build a timer');
+  const size = page.viewportSize();
+  if (!size) throw new Error('Missing viewport');
+  await page.setViewportSize({ width: size.width, height: 300 });
+  const submit = page.getByRole('button', { name: 'Start thread' });
+  await submit.scrollIntoViewIfNeeded();
+  await expect(submit).toBeInViewport({ ratio: 0.99 });
+  await submit.click({ trial: true });
+  await checkWidth(page);
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  await checkWidth(page);
+  await submit.click({ trial: true });
+  await page.addStyleTag({ content: 'html { font-size: 150% !important; }' });
+  await page.setViewportSize(size);
+  const back = page.getByRole('button', { name: 'Back to Code' });
+  await back.click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(name).toHaveValue('Clock');
+  await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
+}
+
+async function checkWidth(page: Page) {
+  const form = page.locator('.new-conversation');
+  expect(await form.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  const controls = form.locator('input, select, textarea, button');
+  const small = await controls.evaluateAll((items) => items.filter((item) => {
+    const box = item.getBoundingClientRect();
+    return box.width > 0 && (box.width < 44 || box.height < 44);
+  }).map((item) => item.getAttribute('aria-label')));
+  expect(small).toEqual([]);
+}

@@ -52,6 +52,8 @@
     localProject = true;
     remote = false;
   }
+  import type { OpenNode } from '$lib/code/nodes/workspace/phone';
+  let projectNode = $state<OpenNode>();
   let remote = $state(!here && !mobile);
   /** The node that the start question chose; the node view opens on it (TH182). */
   let startOn = $state('');
@@ -63,17 +65,22 @@
 <svelte:window onstorage={() => (chatEnabled = here && chatModeEnabled())} />
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
-  <NodeCode {startOn} oncreatehere={here && store.live !== null && store.live.linked !== false ? createHere : undefined} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Code threads' : 'Code on this computer'} />
+  <NodeCode {phone} {projectNode} {startOn} oncreatehere={here && store.live !== null && store.live.linked !== false ? createHere : undefined} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Close and return to Code' : 'Code on this computer'} />
 {:else if here}
   {#if chatEnabled}
     <DesktopModes {store} {localProject} onnodes={showNodes} />
   {:else}
     <CodePage {store} {localProject} onnodes={showNodes} />
   {/if}
-{:else if phone}
-  <MobileCode onnodes={() => (remote = true)} />
-{:else}
+{:else if !phone}
   <EmptyState title="Open Code in Anima" line="Code currently shows threads started by Anima on this computer. Open the desktop app on that computer.">
     {#snippet action()}<FormButton onclick={() => (remote = true)}>Code on a node</FormButton>{/snippet}
   </EmptyState>
+{/if}
+
+<!-- Keep the mobile draft mounted while managing a node. -->
+{#if phone && !here}
+  <div hidden={remote && !page.url.searchParams.has('thread')}>
+    <MobileCode openNode={(node) => { projectNode = node; remote = true; }} onnodes={() => { projectNode = undefined; remote = true; }} />
+  </div>
 {/if}

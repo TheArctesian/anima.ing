@@ -1,5 +1,6 @@
 //! TH33 local settings and the same sharing eligibility check used by the K8 publisher.
 
+pub(crate) mod projects;
 use std::path::{Path, PathBuf};
 
 use agent_threads::drive::{Mode, Program};
@@ -66,6 +67,7 @@ pub struct Target {
 pub struct Policy {
     settings: Settings,
     sharing: Option<UsageSettings>,
+    dir: PathBuf,
     workspace: Option<PathBuf>,
     roots: Vec<PathBuf>,
     user: PathBuf,
@@ -93,6 +95,7 @@ impl Policy {
             .cloned()
             .collect();
         Self {
+            dir: home.dir().to_owned(),
             settings,
             sharing,
             workspace,
@@ -114,7 +117,11 @@ impl Policy {
 
     #[must_use]
     pub fn publishable(&self, folder: &Path) -> bool {
-        if self.workspace.as_deref().is_some_and(|root| folder != root) {
+        if self
+            .workspace
+            .as_deref()
+            .is_some_and(|root| folder != root && !projects::registered(&self.dir, root, folder))
+        {
             return false;
         }
         self.sharing
@@ -125,7 +132,39 @@ impl Policy {
     /// Locally configured bindings between a hub project and its installed provider pair.
     #[must_use]
     pub fn configured_targets(&self) -> Vec<Target> {
-        self.targets(self.settings.targets.iter().cloned())
+        let mut offered = self.targets(self.settings.targets.iter().cloned());
+        let Some(root) = &self.workspace else {
+            return offered;
+        };
+        let parents: Vec<_> = offered
+            .iter()
+            .filter(|t| &t.folder == root)
+            .cloned()
+            .collect();
+        if parents.is_empty() {
+            return offered;
+        }
+        let Ok(entries) = root.read_dir() else {
+            return offered;
+        };
+        let mut children: Vec<_> = entries
+            .flatten()
+            .take(256)
+            .map(|entry| entry.path())
+            .filter(|path| projects::registered(&self.dir, root, path))
+            .collect();
+        children.sort();
+        for folder in children.into_iter().take(24) {
+            for parent in &parents {
+                if self.eligible(&folder, parent.program).is_ok() {
+                    offered.push(Target {
+                        folder: folder.clone(),
+                        ..parent.clone()
+                    });
+                }
+            }
+        }
+        offered
     }
 
     /// Return only complete pairs from the inventory passed by the local publisher.
@@ -158,7 +197,9 @@ impl Policy {
         self.eligible(&launch.folder, launch.program)?;
         if !targets.iter().any(|target| {
             target.project == project
-                && target.folder == launch.folder
+                && (target.folder == launch.folder
+                    || (self.workspace.as_ref() == Some(&target.folder)
+                        && projects::registered(&self.dir, &target.folder, &launch.folder)))
                 && target.program == launch.program
         }) {
             return Err(Refusal::TargetUnavailable);

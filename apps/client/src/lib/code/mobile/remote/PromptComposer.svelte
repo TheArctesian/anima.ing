@@ -9,13 +9,14 @@
     ready: boolean;
     locked?: boolean;
     expanded?: boolean;
+    start?: boolean;
     placeholder?: string;
     submit: (event: SubmitEvent) => void;
     children?: Snippet;
     leading?: Snippet;
   }
 
-  let { value = $bindable(), label, action, ready, locked = false, expanded = false, placeholder = 'Message', submit, children, leading }: Props = $props();
+  let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, placeholder = 'Message', submit, children, leading }: Props = $props();
 </script>
 
 <form class="composer" class:expanded class:with-leading={leading !== undefined} onsubmit={submit}>
@@ -26,8 +27,8 @@
   </label>
   <div class="composer-footer">
     <div class="context">{#if children}{@render children()}{/if}</div>
-    <button type="submit" disabled={!ready} aria-label={action}>
-      <span class="sr-only">{action}</span><CodeIcon name="arrow-up" size="md" />
+    <button class:start type="submit" disabled={!ready} aria-label={action}>
+      {#if start}Start{:else}<span class="sr-only">{action}</span><CodeIcon name="arrow-up" size="md" />{/if}
     </button>
   </div>
 </form>
@@ -70,14 +71,14 @@
     background: transparent;
     color: var(--text);
     font: inherit;
-    font-size: var(--text-lg);
+    font-size: max(1rem, var(--text-lg));
     line-height: var(--leading-relaxed);
     resize: none;
     field-sizing: content;
   }
 
   textarea::placeholder { color: var(--text-secondary); }
-  .composer-footer { display: flex; align-items: end; gap: var(--space-2); }
+  .composer-footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
   .context { flex: 1; min-inline-size: 0; color: var(--text-secondary); font-size: var(--text-sm); }
   button {
     display: inline-flex;
@@ -97,6 +98,8 @@
     cursor: pointer;
   }
 
+  .composer-footer:has(.start) .context { flex: 1 0 min-content; max-inline-size: 100%; overflow-wrap: anywhere; }
+  button.start { margin-inline-start: auto; inline-size: auto; padding-inline: var(--space-5); font-size: var(--text-lg); }
   button:disabled { opacity: var(--opacity-disabled); cursor: default; }
   .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>

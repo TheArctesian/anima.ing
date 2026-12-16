@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
 import type { Hub } from '$lib/hub/hub';
 import MobileCode from '../MobileCode.svelte';
-import { button, select } from '../remote/write.fixture';
+import { button, fill, select } from '../remote/write.fixture';
 import { installAnimations } from '$lib/forms/animations.fixture';
 beforeEach(installAnimations);
 
@@ -16,13 +16,13 @@ let app: ReturnType<typeof mount> | undefined;
 vi.mock('$app/state', () => ({ page: { get url() { return url; } } }));
 vi.mock('$lib/hub/context', () => ({ useHub: () => hub }));
 
-function open(answers: Record<string, unknown>, search = '', endpoint = 'https://hub.test/graphql') {
+function open(answers: Record<string, unknown>, search = '', endpoint = 'https://hub.test/graphql', openNode?: () => void) {
   url = new URL(`https://hub.test/code${search}`);
   answers['MobileRemoteOperator'] ??= { me: { id: 'operator-a' } };
   const mock = fakeHub(answers);
   hub = { ...mock.hub, address: { ...mock.hub.address, http: endpoint } };
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
-  app = mount(MobileCode, { target: document.body });
+  app = mount(MobileCode, { target: document.body, props: openNode ? { openNode } : {} });
   return mock.requests;
 }
 
@@ -59,6 +59,45 @@ it('filters projects across computers and clears elevated access when switching 
   flushSync();
   expect(document.querySelector('select')?.value).toBe('');
   expect(button('Done').disabled).toBe(true);
+});
+
+it.each(['/Users/person/Anima-Workspaces', '/Users/Shared/Anima-Workspaces-501'])('starts a new project from the phone on the selected computer in %s', async (folder) => {
+  const other = { ...TARGET, folder: '/Users/other/Anima-Workspaces' };
+  const chosen = { ...TARGET, folder, device: 'studio', project: 'studio-project' };
+  const offers = { agentThreadStartTargets: [other, { ...chosen, expiresAt: '2020-01-01T00:00:00Z' }] };
+  const requests = open({
+    MobileRemoteTargets: offers,
+    MobileRemoteStart: { code: 'unreachable', message: 'Lost response' },
+  }, folder.endsWith('-501') ? '?new&project' : '?new');
+  if (!folder.endsWith('-501')) {
+    await vi.waitFor(() => { button('New project'); });
+    button('New project').click();
+  }
+  await vi.waitFor(() => { expect(document.querySelector('input[aria-label="Project name"]')).not.toBeNull(); });
+  fill('Build a timer');
+  flushSync();
+  const computer = document.querySelector<HTMLSelectElement>('select[aria-label="Run on"]');
+  const name = document.querySelector<HTMLInputElement>('input[aria-label="Project name"]');
+  if (!computer || !name) throw new Error('Missing project controls');
+  computer.selectedIndex = 1;
+  computer.dispatchEvent(new Event('change', { bubbles: true }));
+  for (const value of ['../elsewhere', 'My timer']) {
+    name.value = value;
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    expect(button('Start thread').disabled).toBe(value !== 'My timer');
+  }
+  offers.agentThreadStartTargets = [chosen, other];
+  button('Start thread').click();
+  await vi.waitFor(() => {
+    const calls = requests.filter((request) => request.operation === 'MobileRemoteStart');
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.variables['input']).toMatchObject({
+      device: 'studio', project: 'studio-project', folder: folder + '/My timer', access: 'ask', program: 'codex',
+      prompt: 'Build a timer',
+    });
+    expect(calls[0]?.variables['input']).toMatchObject({ prompt: expect.stringContaining('Build a timer') });
+  });
 });
 
 it('prepares a supervised desktop clone for review without sending it automatically', async () => {
@@ -215,4 +254,50 @@ it('explains an incompatible runner and keeps sign-in management available', asy
   await vi.waitFor(() => { expect(document.body.textContent).toContain('Update both to the same version.'); });
   expect(document.body.textContent).toContain('No sign-in on the hub');
   expect(document.body.textContent).not.toContain('Use hub · Supervised');
+});
+
+
+it('offers managed nodes for a new project even without desktop folders', async () => {
+  const requests = open({
+    MobileRemoteTargets: { agentThreadStartTargets: [] },
+    CodeInboxNodes: { devices: { pageInfo: { hasNextPage: false }, edges: [
+      { node: { id: DEVICE, name: 'Node A', os: 'LINUX', status: 'UP' } },
+      { node: { id: 'offline', name: 'Node B', os: 'LINUX', status: 'DOWN' } },
+    ] } },
+    CodeWorkspaceInventory: { managedNodeWorkspaces: { device: DEVICE, available: true, workspaces: [] } },
+  }, '?new&project', undefined, vi.fn());
+  await vi.waitFor(() => expect(document.querySelector('select[aria-label="Run on"]')?.textContent).toContain('Node A'));
+  expect(document.body.textContent).not.toContain('Node B');
+  expect(requests.some((item) => item.operation === 'CodeWorkspaceSubmit')).toBe(false);
+});
+
+it('requires the person to authorize the first hub copy before starting on a node', async () => {
+  const source = 'framework';
+  const saved = { program: 'codex', deviceId: source, copiedAt: '2026-12-15T00:00:00Z' };
+  const requests = open({
+    MobileRemoteTargets: { agentThreadStartTargets: [] },
+    CodeInboxNodes: { devices: { pageInfo: { hasNextPage: false }, edges: [
+      { node: { id: DEVICE, name: 'Node A', os: 'LINUX', status: 'UP' } },
+    ] } },
+    CodeWorkspaceInventory: { managedNodeWorkspaces: { device: DEVICE, available: true, workspaces: [] } },
+    CodeHubSignIns: { hubAgentSignIns: [] },
+    CodeSignInSources: { agentSignInSources: [
+      { program: 'codex', deviceId: source, state: 'SIGNED_IN', copy: 'PERMITTED' },
+      { program: 'codex', deviceId: 'off', state: 'SIGNED_IN', copy: 'OFF' },
+    ] },
+    CodeHubSignInCopy: { copyAgentSignInToHub: saved },
+  }, '?new&project', undefined, vi.fn());
+  await vi.waitFor(() => { button('Share from framework'); });
+  const name = document.querySelector<HTMLInputElement>('input[aria-label="Project name"]');
+  if (!name) throw new Error('Missing name');
+  name.value = 'Timer';
+  name.dispatchEvent(new Event('input', { bubbles: true }));
+  fill('Build a timer');
+  flushSync();
+  expect(button('Start thread').disabled).toBe(true);
+  expect(requests.some((item) => item.operation === 'CodeHubSignInCopy')).toBe(false);
+  expect(document.body.textContent).not.toContain('Use off');
+  button('Share from framework').click();
+  await vi.waitFor(() => expect(button('Start thread').disabled).toBe(false));
+  expect(requests.find((item) => item.operation === 'CodeHubSignInCopy')?.variables).toEqual({ program: 'codex', device: source });
 });

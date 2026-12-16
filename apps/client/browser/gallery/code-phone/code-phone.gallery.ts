@@ -1,3 +1,4 @@
+import { largeProject, managedProject } from './project-layout';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -130,6 +131,22 @@ async function showHub(page: Page): Promise<void> {
 }
 
 const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
+  {
+    name: 'phone-managed', open: managedProject,
+  },
+  {
+    name: 'phone-large', open: largeProject,
+  },
+  {
+    name: 'phone-create',
+    open: async (page) => {
+      await page.getByRole('button', { name: 'New project' }).click();
+      await page.getByLabel('Project name').fill('Clock');
+      await page.getByLabel('First prompt').fill('Build a timer');
+      await expect(page.getByRole('button', { name: 'Start thread' })).toBeEnabled();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    },
+  },
   {
     name: 'phone-projects',
     open: async (page) => {
@@ -267,7 +284,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.
-for (const viewport of SIZES) for (const theme of THEMES) {
+for (const viewport of [...SIZES, { width: 320, height: 568 }]) for (const theme of THEMES) {
   const folder = `${theme}-phone-${String(viewport.width)}`;
   test.describe(`code-phone-${folder}`, () => {
     test.skip(process.env['GALLERY_CODE_PHONE'] !== '1', 'The phone pictures of the Code page are made only when asked.');
@@ -281,7 +298,7 @@ for (const viewport of SIZES) for (const theme of THEMES) {
         }, storedSettings({ theme, width: viewport.width, dyslexic: false, folder: '' }));
         await installDesktopShell(page.context(), EVERY_STATE);
         const hub = await installSyntheticHub(page.context(), {});
-        await installCodeAnswers(page.context());
+        await installCodeAnswers(page.context(), screen.name === 'phone-large');
         await hub.signIn();
         await page.goto(`${HUB_ORIGIN}/code`);
         await screen.open(page);

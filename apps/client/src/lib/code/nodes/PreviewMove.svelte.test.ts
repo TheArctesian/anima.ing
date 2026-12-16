@@ -110,3 +110,31 @@ it('recovers the selected port and requests a fresh handoff only for the moved w
   }
   expect(popup.close).toHaveBeenCalledExactlyOnceWith();
 });
+
+it('keeps the phone draft off other workspaces and replacement generations', async () => {
+  const rows = [workspaceRow(workspace, 7, []), workspaceRow(other, 8, [])];
+  const fake = fakeHub({
+    DeviceHosts: { devices: { edges: [{ node: { id: source, name: 'Studio' } }], pageInfo: { hasNextPage: false } } },
+    CodeNodeWorkspaces: { managedCodeWorkspaces: rows },
+  });
+  current.hub = fake.hub;
+  const app = mount(NodeCode, { target: document.body, props: {
+    phone: true, projectNode: { device: source, program: 'codex', name: 'Studio', workspace, generation: 7 },
+  } });
+  try {
+    const draft = document.querySelector('textarea');
+    if (!draft) throw new Error('Missing composer');
+    await vi.waitFor(() => expect(draft.disabled).toBe(false));
+    draft.value = 'Keep this on Studio';
+    draft.dispatchEvent(new Event('input', { bubbles: true }));
+    for (const replacement of [[], [workspaceRow(workspace, 8, [])]]) {
+      rows.splice(0, rows.length, workspaceRow(other, 8, []), ...replacement);
+      byLabel('Refresh nodes').click();
+      await vi.waitFor(() => expect(document.body.textContent).toContain('unavailable or restarted'));
+      await vi.waitFor(() => expect(byLabel('Refresh nodes').disabled).toBe(false));
+      expect(draft.disabled).toBe(true);
+      expect(draft.value).toBe('Keep this on Studio');
+    }
+    expect(fake.requests.some((request) => request.operation === 'CodeNodeSubmit')).toBe(false);
+  } finally { await unmount(app); }
+});

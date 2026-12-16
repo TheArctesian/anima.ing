@@ -724,7 +724,7 @@ distinct `paste-challenge` frame.
 ### Human Claude reply integration
 
 `managedCodeProviderLogin` now accepts an optional closed provider name (`codex`
-by default, or `claude`). A validated Claude `paste-challenge` includes an ephemeral
+by default, `claude`, `codex-auto`, `claude-auto`, or the explicit shared routes below). A validated Claude `paste-challenge` includes an ephemeral
 session ID. The hub holds at most 64 live Claude handles and four per person,
 scoped to their original device/workspace/generation/deadline. The human-only
 `replyManagedCodeProviderLogin(session,code)` accepts one bounded code after the
@@ -743,6 +743,72 @@ retries a reply. Both operations remain excluded from MCP because they carry a
 human authentication session. Live account, socket cleanup and mobile/desktop
 interaction acceptance remain in HT-188.
 
+
+### Phone project sign-in
+
+For a new phone project the client requests `codex-auto` or `claude-auto`. The
+hub passes the existing provider name and a separate optional `reuse` boolean
+through the private link. Omission means false. Manual sign-in keeps its challenge
+flow. Only the automatic route lets the packaged worker run the provider's login
+status command first, in the selected workspace as the agent user. A zero exit
+code sends `already-signed-in`. The hub accepts it only before a challenge on a
+reuse request, rechecks authorization and returns the normal success event.
+All other status results open the standard live sign-in flow.
+
+### Phone project ownership and retry (TH232)
+
+A managed prepare action may carry a hub-only `phoneProject` object with a name,
+a program (`codex` or `claude_code`) and an optional source device UUID. The hub
+validates this metadata, strips it from the execution command and stores it in
+the owner's row in the enqueue transaction. Migration 2228 leaves older rows
+unlabelled. The active binding is unique per principal, node and label. A new
+phone reads this label in `managedNodeWorkspaces`. Neither a label nor a
+workspace ID grants access. The label never carries a provider profile or prompt.
+
+The client derives UUIDv8 workspace and lifecycle request IDs from a SHA-256
+digest of the project scope and operation, respectively. Retries use the
+original request. A stopped workspace starts the next generation. The client
+checks readiness, enablement and sign-in before sending the first prompt.
+Each labelled workspace has its own mounted project directory at
+`/home/agent/workspace`. Changing provider or source selects a separate workspace.
+Use the original provider and source to resume those files.
+
+Native starts keep the advertised project UUID and program. A personal
+`Anima-Workspaces` offer also accepts a direct child with a validated name.
+The hub verifies the enrolled device, live account offer and parent pair.
+The daemon requires the enrollment-bound grant and a supervised interactive
+start to create a child. It uses a directory descriptor and exclusive mkdir,
+then records the device and inode in private daemon storage. Existing unrelated
+folders and symlinks cannot be adopted. The holder validates the target again
+before starting the provider. Registered child folders can appear in the next
+offer. The original prompt is unchanged. Older hubs or daemons can refuse a
+child start. Refresh the offer after installing compatible versions.
+
+### Sharing a sign-in with a managed node
+
+A person in the app can select a signed-in source computer that allows copying.
+The existing human confirmation saves or replaces the hub copy for that program.
+Starting a project with that source authorizes the selected workspace to use it.
+The routes are `codex-shared:<source-device-uuid>` and
+`claude-shared:<source-device-uuid>`. Neither accepts command-line or API tokens,
+an agent actor, or the destination itself as a source. The node receives the
+provider and a `shared` flag on the private link. The flag excludes `reuse`.
+
+The workspace owner broker opens a fixed login worker in the exact running
+generation. Only after the worker reports `shared-ready` does the hub check the
+source's latest reported permission and sign-in state, the sealed copy's origin
+and revision, and the person's workspace access. It sends one bounded binary
+frame on this live connection. The app receives only the result. An older
+endpoint, a mismatched copy or a refusal fails closed.
+
+The worker uses a private, memory-backed provider directory in the container.
+The provider status check must succeed before the app submits the task.
+The workspace is a trust boundary. Code running as the agent user can read the
+shared profile, so only trusted nodes and projects should use it. Stopping the
+workspace removes the memory-backed profile. Turning off sharing blocks future
+transfers after the hub receives the report. It does not revoke an existing
+provider session. The worker does not sync refreshed credentials back to the
+hub or the source.
 
 ### Workspace deletion
 

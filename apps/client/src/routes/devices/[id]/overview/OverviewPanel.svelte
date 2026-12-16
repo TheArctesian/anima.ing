@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { readiness } from '$lib/code/mobile/setup/readiness';
+  import CodeReadiness from './CodeReadiness.svelte';
   import OsUpdatePanel from '$lib/os-updates/OsUpdatePanel.svelte';
   import type { OsUpdateCalls } from '$lib/os-updates/api';
   import type { Snippet } from 'svelte';
@@ -57,6 +59,7 @@
     onOpenWeb?: ((webInterface: WebInterface, button: HTMLElement) => void) | undefined;
     onSection?: ((section: SettingsSection | null) => void) | undefined;
     /** Asks the hub what it keeps; the card is drawn only for the hub's own device (HMD-073). */
+    readCode?: (() => ReturnType<typeof readiness>) | undefined;
     osUpdates?: OsUpdateCalls | undefined;
     /** The switch "takes work"; the card is drawn only for a device whose daemon reports (USE-004, USE-008). */
     work?: MachineWorkCalls | undefined;
@@ -64,7 +67,7 @@
     checksSummary?: Snippet | undefined;
   }
 
-  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks }: Props = $props();
+  const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks }: Props = $props();
   const hub = $derived(isHubDevice(device));
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
   const fullest = $derived(storageRows(metrics.view?.drives ?? []).flatMap((drive) => drive.mounts)
@@ -111,6 +114,9 @@
         {/if}
         <AboutCard {device} />
         {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} />{/if}
+        {#if readCode && !hub}
+          {#key device.id}<CodeReadiness read={readCode} offline={device.status === 'DOWN'} />{/key}
+        {/if}
         {#if osUpdates}<OsUpdatePanel calls={osUpdates} deviceId={device.id} />{/if}
         {#if hub}
           <!-- HMD-073: the page of the hub asks the account for the figures of its plan; the hub holds none. -->

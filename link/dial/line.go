@@ -68,6 +68,7 @@ func openLine(port uint16, id string) string {
 
 // Request is one request of the hub for a local port of the device.
 type Request struct {
+	Update   bool
 	Exit     string
 	Provider *workspaceauth.Login
 	Preview  *workspacepreview.Open
@@ -78,6 +79,9 @@ type Request struct {
 // ParseRequest reads a line of the hub on the reverse port, without its newline.
 func ParseRequest(line string) (Request, bool) {
 	fields := strings.Split(line, " ")
+	if len(fields) == 2 && fields[0] == "os-update" && validID(fields[1]) {
+		return Request{Update: true, id: fields[1]}, true
+	}
 	if len(fields) == 3 && fields[0] == "exit" && validID(fields[1]) && len(fields[2]) == 72 && strings.HasPrefix(fields[2], "nodekey:") {
 		return Request{Exit: fields[2], id: fields[1]}, true
 	}

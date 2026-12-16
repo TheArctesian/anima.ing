@@ -1,3 +1,4 @@
+import { automatic } from '$lib/devices/enrollment/automatic';
 import { readCloudDevice } from '$lib/desktop/cloud/device';
 import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
 import { readLink } from '$lib/desktop/link/shell';
@@ -159,6 +160,7 @@ export function installDaemonHere(parts: DaemonHereParts): Promise<DaemonHere> {
 
 /** On each hub, not only a hosted hub, the app installs the daemon of this computer at the sign-in and at each start (R-382, HMD-053). */
 export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void): Promise<DaemonHere> {
+  if (!automatic(hub.address.origin)) return Promise.resolve({ kind: 'not-ready' });
   show('installing');
   // A hosted hub has no VPN (R-222): the app finds this computer there only through the link.
   const hosted = hubIsHosted(hub.address.origin);
@@ -167,9 +169,12 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
     bundled: daemonBundled,
     address: hosted || isOnThisComputer(hub.address) ? () => thisLinkAddress(hub) : () => vpnAddress(machine),
     devices: () => devicesApi(hub).deviceHosts(),
-    ...(hosted ? {} : { add: () => addToOwnHub(hub, machine) }),
+    add: () => automatic(hub.address.origin)
+      ? addToOwnHub(hub, hosted ? async () => null : machine)
+      : Promise.resolve('failed'),
     enrol: (deviceId) => metricsApi(hub).enrolDaemon(deviceId),
-    install: installDaemon,
+    install: (code, origin) => automatic(origin) ? installDaemon(code, origin)
+      : Promise.resolve({ ok: false, problem: 'unavailable', message: 'Automatic enrollment is off.' }),
     origin: hub.address.origin,
     precedence: daemonPrecedence,
     keychainWaits: daemonKeychainWaits,

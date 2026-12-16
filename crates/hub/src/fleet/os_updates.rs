@@ -1,4 +1,4 @@
-//! Owner-requested signed OS updates over the device's pinned private SSH connection.
+//! Owner-requested signed OS updates through Anima Link or legacy pinned SSH.
 
 #![expect(
     clippy::unused_async_trait_impl,
@@ -12,7 +12,18 @@ use std::time::Duration;
 use async_graphql::Enum;
 use serde_json::Value;
 
-use crate::fleet::ssh::{FixedCommand, HexDigits, SshLink};
+use crate::fleet::{
+    ssh::{self, FixedCommand, SshLink},
+    targets::Reached,
+};
+use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
+
+const CAPABILITIES: &[u8] = b"ANIMA-UPDATE/1 status check download activate rollback\n";
+
+enum Connection {
+    Enrolled(Reached),
+    Legacy(Box<SshLink>),
+}
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Enum)]
 pub enum OsUpdateAction {
@@ -42,9 +53,15 @@ pub enum Error {
     #[error(transparent)]
     Link(#[from] crate::fleet::ssh::LinkError),
     #[error(
-        "This device cannot provide remote OS updates. Install an OS image with remote update controls and check SSH access."
+        "This device cannot provide remote OS updates. Install a signed image with compatible Anima Link update controls."
     )]
     Unsupported,
+    #[error("The node did not confirm the update request. Check update status before retrying.")]
+    Interrupted,
+    #[error(
+        "The node declined the update. Check its maintenance state and review the update again."
+    )]
+    Declined,
     #[error("The device returned an invalid update response.")]
     Invalid,
     #[error("The update changed. Review it again before restarting.")]
@@ -52,16 +69,26 @@ pub enum Error {
 }
 
 async fn run(
-    link: &mut SshLink,
+    link: &mut Connection,
     action: Option<OsUpdateAction>,
-    review: Option<&HexDigits>,
+    review: Option<&str>,
 ) -> Result<Value, Error> {
+    let link = match link {
+        Connection::Legacy(link) => link,
+        Connection::Enrolled(stream) => {
+            return tokio::time::timeout(Duration::from_secs(20), exchange(stream, action, review))
+                .await
+                .map_err(|_| Error::Interrupted)?;
+        }
+    };
     let mut command = FixedCommand::new("sudo")
         .arg("-n")
         .arg("/run/current-system/sw/bin/anima-os-update")
         .arg(action.map_or("remote-status", OsUpdateAction::command));
     if let Some(review) = review {
-        command = command.arg("--review").hex(review);
+        command = command
+            .arg("--review")
+            .hex(&ssh::HexDigits::parse(review).ok_or(Error::Invalid)?);
     }
     let output = link.run(&command, Duration::from_secs(20)).await?;
     if output.cut || output.stdout.len() > 65536 {
@@ -75,9 +102,70 @@ async fn run(
         }
         return Err(Error::Unsupported);
     }
-    let value: Value = serde_json::from_slice(&output.stdout).map_err(|_| Error::Invalid)?;
+    response(&output.stdout)
+}
+
+async fn exchange(
+    stream: &mut (impl AsyncRead + AsyncWrite + Unpin),
+    action: Option<OsUpdateAction>,
+    review: Option<&str>,
+) -> Result<Value, Error> {
+    let name = action
+        .map_or("remote-status", OsUpdateAction::command)
+        .trim_start_matches("remote-");
+    let line = match review {
+        None if !action.is_some_and(OsUpdateAction::restarts) => format!("{name}\n"),
+        Some(revision)
+            if action.is_some_and(OsUpdateAction::restarts)
+                && revision.len() == 64
+                && ssh::HexDigits::parse(revision).is_some() =>
+        {
+            format!("{name} {revision}\n")
+        }
+        _ => return Err(Error::Invalid),
+    };
+    // Require the exact protocol and action set before sending any command.
+    let mut greeting = [0; CAPABILITIES.len()];
+    stream
+        .read_exact(&mut greeting)
+        .await
+        .map_err(|_| Error::Interrupted)?;
+    if greeting != CAPABILITIES {
+        return Err(Error::Unsupported);
+    }
+    stream
+        .write_all(line.as_bytes())
+        .await
+        .map_err(|_| Error::Interrupted)?;
+    let mut bytes = Vec::new();
+    stream
+        .take(65537)
+        .read_to_end(&mut bytes)
+        .await
+        .map_err(|_| Error::Interrupted)?;
+    if bytes.is_empty() {
+        return Err(Error::Interrupted);
+    }
+    if bytes.len() > 65536 {
+        return Err(Error::Invalid);
+    }
+    response(&bytes)
+}
+
+fn response(bytes: &[u8]) -> Result<Value, Error> {
+    let value: Value = serde_json::from_slice(bytes).map_err(|_| Error::Invalid)?;
+    if value["ok"] == false {
+        return Err(if value["code"] == "REVIEW_CHANGED" {
+            Error::ReviewChanged
+        } else {
+            Error::Declined
+        });
+    }
     if value["ok"] != true || !value["value"].is_object() {
         return Err(Error::Invalid);
     }
     Ok(value["value"].clone())
 }
+
+#[cfg(test)]
+mod tests;

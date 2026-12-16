@@ -41,6 +41,7 @@ func listen(t *testing.T, serve func(net.Conn)) *net.TCPAddr {
 // bench is a hub desk and one device, with a loopback listener in place of the tunnel.
 type bench struct {
 	desk      dial.Desk
+	update    func(context.Context) (net.Conn, error)
 	permit    func(uint16) context.Context
 	rdp       func(context.Context) (net.Conn, error)
 	from      netip.Addr
@@ -80,7 +81,7 @@ func (b *bench) ask(line string) error {
 	if !valid {
 		return nil
 	}
-	local := dial.Local{Permit: b.permit, RDP: b.rdp, Hub: func(ctx context.Context) (net.Conn, error) {
+	local := dial.Local{Update: b.update, Permit: b.permit, RDP: b.rdp, Hub: func(ctx context.Context) (net.Conn, error) {
 		var dialer net.Dialer
 		return dialer.DialContext(ctx, "tcp", b.openPort.String())
 	}}
@@ -212,6 +213,48 @@ func TestOnlyAWholeOpenLineIsARequest(t *testing.T) {
 	} {
 		if _, valid := dial.ParseRequest(line); valid {
 			t.Errorf("the line %q was read as a request", line)
+		}
+	}
+}
+
+func TestPrivateUpdateChannel(t *testing.T) {
+	b := newBench(t, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, _, err := b.desk.OpenUpdate(ctx, theDevice, b.ask); !errors.Is(err, dial.ErrRefused) {
+		t.Fatalf("disabled controller: %v", err)
+	}
+	b.update = func(context.Context) (net.Conn, error) {
+		client, controller := net.Pipe()
+		go func() { defer controller.Close(); _, _ = io.Copy(controller, controller) }()
+		return client, nil
+	}
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	go dial.ServeWithUpdates(listener, nil, nil, nil, func(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
+		if device != theDevice {
+			return nil, nil, dial.ErrBadRequest
+		}
+		return b.desk.OpenUpdate(ctx, device, b.ask)
+	})
+	stream, err := net.Dial("tcp", listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	_ = stream.SetDeadline(time.Now().Add(5 * time.Second))
+	_, _ = io.WriteString(stream, "os-update "+theDevice.String()+"\n")
+	ok := make([]byte, 3)
+	if _, err := io.ReadFull(stream, ok); err != nil || string(ok) != "ok\n" {
+		t.Fatalf("open %q: %v", ok, err)
+	}
+	exchange(t, stream, "status\n")
+	for _, bad := range []string{"os-update", "os-update bad", "os-update " + strings.Repeat("ab", 16) + " activate"} {
+		if _, valid := dial.ParseRequest(bad); valid {
+			t.Fatalf("accepted %q", bad)
 		}
 	}
 }

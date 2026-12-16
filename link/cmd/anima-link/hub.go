@@ -218,7 +218,7 @@ func (h hubRun) serve(ctx context.Context, link *hublink.Link, stop context.Canc
 		return false, err
 	}
 	defer dials.Close()
-	go dial.ServeWithProviders(dials, androidnode.DataPorts(link.Open), link.OpenPreview, link.OpenProvider)
+	go dial.ServeWithUpdates(dials, androidnode.DataPorts(link.Open), link.OpenPreview, link.OpenProvider, link.OpenUpdate)
 	if err := h.mover.Landed(); err != nil {
 		return false, err
 	}

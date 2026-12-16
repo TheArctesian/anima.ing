@@ -13,13 +13,13 @@ export function recoveryScope(endpoint: string, account: string, api: RemoteCode
   let active = true;
   const pins = new SvelteSet<string>();
   const drafts = new Map<string, string>();
-  let target: string | null = null;
+  const choice = targetPreference(endpoint, account);
 
   function close(): void {
     active = false;
     drafts.clear();
     pins.clear();
-    target = null;
+    choice.target = null;
   }
 
   function key(intent: Intent): string {
@@ -46,8 +46,10 @@ export function recoveryScope(endpoint: string, account: string, api: RemoteCode
       if (!active || text === '') drafts.delete(thread);
       else drafts.set(thread, text);
     },
-    get target() { return target; },
-    rememberTarget(key: string): void { if (active) target = key; },
+    get target() { return choice.target; },
+    rememberTarget(key: string, preferred = false): void {
+      if (active) choice.remember(key, preferred);
+    },
     async authorize(): Promise<HubResult<null>> {
       if (!active) return refused;
       const result = await api.operator();
@@ -71,3 +73,17 @@ export function recoveryScope(endpoint: string, account: string, api: RemoteCode
 }
 
 export type RecoveryScope = ReturnType<typeof recoveryScope>;
+
+function targetPreference(endpoint: string, account: string) {
+  const preference = 'anima.code.target:' + JSON.stringify([endpoint, account]);
+  let target: string | null = null;
+  try { target = localStorage.getItem(preference); } catch { /* Use memory only. */ }
+  return {
+    target,
+    remember(key: string, preferred: boolean) {
+      this.target = key;
+      if (!preferred) return;
+      try { localStorage.setItem(preference, key); } catch { /* Use memory only. */ }
+    },
+  };
+}

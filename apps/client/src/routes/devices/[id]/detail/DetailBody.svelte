@@ -14,6 +14,7 @@
   import { HostingStore } from '$lib/hosting/store.svelte';
   import { thisComputerShell } from '$lib/desktop/daemon/shell';
   import { screenSharingCalls } from '$lib/devices/screen-sharing/calls';
+  import { readiness } from '$lib/code/mobile/setup/readiness';
   import { osUpdatesApi } from '$lib/os-updates/api';
   import { machineWorkApi } from '$lib/devices/work/api';
   import { readKept } from '$lib/hosted/kept/api';
@@ -231,6 +232,7 @@
             onSection={settings}
             readKept={() => readKept(hub)}
             {work}
+            readCode={['MACOS', 'LINUX', 'WINDOWS'].includes(device.os ?? '') ? () => readiness(hub, id, device.os === 'LINUX') : undefined}
             osUpdates={device.os === 'LINUX' && device.host.toLowerCase().startsWith('fd41:4e49:4d41:') ? osUpdates : undefined}
             checksSummary={phone ? phoneChecks : undefined}
           />
