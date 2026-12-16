@@ -36,7 +36,6 @@
     border-block-start: var(--border-thin) solid var(--border-subtle);
     background: var(--surface-raised);
     color: var(--text);
-    z-index: 1;
   }
   button {
     display: flex;
