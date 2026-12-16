@@ -33,7 +33,8 @@
   let conversionProblem = $state('');
   let composeField: HTMLTextAreaElement | undefined = $state();
 
-  const lineNumbers = $derived(Array.from({ length: Math.max(lineCount(compose), 1) }, (_, index) => index + 1));
+  let gutter: HTMLSpanElement | undefined = $state();
+  const lineNumbers = $derived(Array.from({ length: compose.split('\n').length }, (_, index) => index + 1));
   const environmentFaults = $derived(environmentProblems(environment));
   const options = $derived([
     { value: 'compose' as const, label: 'Compose file' },
@@ -89,8 +90,8 @@
   <div class="pane" hidden={pane !== 'compose'}>
     <label class="field">Compose file
       <span class="code">
-        <span class="gutter" aria-hidden="true">{#each lineNumbers as number (number)}<span>{number}</span>{/each}</span>
-        <textarea rows="12" wrap="off" spellcheck={false} autocapitalize="none" bind:this={composeField} bind:value={compose} oninput={() => { syntax = null; syntaxProblem = ''; }}></textarea>
+        <span class="gutter" aria-hidden="true" bind:this={gutter}>{#each lineNumbers as number (number)}<span>{number}</span>{/each}</span>
+        <textarea rows="12" wrap="off" spellcheck={false} autocapitalize="none" onscroll={(event) => { if (gutter !== undefined) gutter.scrollTop = event.currentTarget.scrollTop; }} bind:this={composeField} bind:value={compose} oninput={() => { syntax = null; syntaxProblem = ''; }}></textarea>
       </span>
     </label>
     <p class="hint">Use variable references for secret values. The hub reads this draft to check syntax.</p>
@@ -181,6 +182,11 @@
   .gutter {
     display: grid;
     align-content: start;
+    block-size: 0;
+    min-block-size: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    border-inline-end: var(--border-thin) solid var(--border-subtle);
     padding: var(--space-3) var(--space-2);
     color: var(--text-tertiary);
     font-family: var(--font-mono);
@@ -216,6 +222,7 @@
     overflow: auto;
   }
 
+  .code:focus-within,
   textarea:focus-visible {
     outline: var(--border-thin) solid var(--accent);
   }
