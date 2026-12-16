@@ -12586,7 +12586,10 @@ Confirm enrollment on sign-in and that an explicit opt-out survives restart and 
 Verify project creation and reopening on a second phone. Check the keyboard and
 safe areas in both orientations. Use a temporary authorized source for each
 provider and require a correct first reply. Revoke only the test grant and
-verify that the next transfer fails. Confirm update status, staging, workload
+verify that the next transfer fails. On an isolated workspace, let shared access
+expire and confirm Stop stays available. Renew from the same source. Check the
+draft and ensure that no prompt repeats. Return to setup after a network outage
+and confirm the phone opens the same project. Confirm update status, staging, workload
 protection, restart review, boot health and rollback on disposable appliances.
 On a narrow phone, reopen a nested project from Projects and retry an unavailable
 source. Kill and reopen the app with an unsent attachment. Check that sign-out

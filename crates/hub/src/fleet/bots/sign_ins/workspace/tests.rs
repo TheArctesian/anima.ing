@@ -26,7 +26,7 @@ async fn managed_sign_in_shares_only_the_selected_provider_and_permitted_source(
     };
     use tokio::io::AsyncReadExt;
     let workspace = Workspace::seed(&pool).await;
-    let source: DeviceId = "0190a000-0000-7000-8002-000000000008".parse().unwrap();
+    let source = enrolled(&pool, workspace.device).await;
     let vault = test_vault();
     sqlx::query("INSERT INTO bots.sign_in_reports VALUES ($1,1,now())")
         .bind(source)
@@ -117,7 +117,7 @@ async fn direct_delivery_rechecks_both_ends_and_keeps_no_hub_copy(pool: PgPool) 
     use super::CopyRequests;
     use crate::fleet::bots::sign_ins;
     let workspace = Workspace::seed(&pool).await;
-    let source: DeviceId = "0190a000-0000-7000-8002-000000000008".parse().unwrap();
+    let source = enrolled(&pool, workspace.device).await;
     sqlx::query("INSERT INTO bots.sign_in_reports VALUES ($1,1,now())")
         .bind(source)
         .execute(&pool)
@@ -225,4 +225,73 @@ async fn answer_source(
         book.deliver(source, &answer, tokio::time::Instant::now()),
         Delivery::Taken
     );
+}
+
+async fn enrolled(pool: &PgPool, target: DeviceId) -> DeviceId {
+    let source: DeviceId = "0190a000-0000-7000-8002-000000000008".parse().unwrap();
+    for (device, byte) in [(target, 1_u8), (source, 2)] {
+        sqlx::query("INSERT INTO metrics.daemons(device_id,token_sha256,expires_at) VALUES($1,$2,now()+interval '1 day')")
+            .bind(device).bind(vec![byte;32]).execute(pool).await.unwrap();
+    }
+    source
+}
+
+async fn allowed(pool: &PgPool, row: &Workspace, action: serde_json::Value) -> bool {
+    sqlx::query_scalar("SELECT agent_threads.provider_allowed($1,$2,1,$3,$4)")
+        .bind(row.device)
+        .bind(row.id)
+        .bind(row.principal)
+        .bind(action)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn source_withdrawal_is_sticky_and_always_allows_stop(pool: PgPool) {
+    use crate::fleet::bots::{model::Program, store::sign_in_sources::report};
+    use daemon_core::wire::{SignInCopySwitch, SignInState};
+    use serde_json::json;
+    let row = Workspace::seed(&pool).await;
+    let source = enrolled(&pool, row.device).await;
+    let start = json!({"call":"start","program":"codex"});
+    let create = "INSERT INTO agent_threads.provider_grants
+        (device_id,workspace,generation,principal,program,source,source_enrollment,target_enrollment,session,expires_at)
+        SELECT d.device_id,$2,1,$3,'codex',f.device_id,f.threshold_enrollment_generation,
+        d.threshold_enrollment_generation,gen_random_uuid(),now()+interval '1 hour'
+        FROM metrics.daemons d JOIN metrics.daemons f ON f.device_id=$4 WHERE d.device_id=$1";
+    sqlx::query(create)
+        .bind(row.device)
+        .bind(row.id)
+        .bind(row.principal)
+        .bind(source)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let yes = SignInCopySwitch::Permitted;
+    for (i, copy) in [yes, yes, SignInCopySwitch::Off, yes]
+        .into_iter()
+        .enumerate()
+    {
+        report(
+            &mut pool.acquire().await.unwrap(),
+            (source, i64::try_from(i).unwrap() + 1),
+            &[(Program::Codex, SignInState::SignedIn, copy)],
+            row.now,
+        )
+        .await
+        .unwrap();
+        if i == 1 {
+            sqlx::query("UPDATE agent_threads.provider_grants SET confirmed=true")
+                .execute(&pool)
+                .await
+                .unwrap();
+        }
+        assert_eq!(allowed(&pool, &row, start.clone()).await, i == 1);
+        assert!(allowed(&pool, &row, json!({"call":"stop"})).await);
+        assert!(allowed(&pool, &row, json!({"call":"start","program":"claude_code"})).await);
+    }
 }

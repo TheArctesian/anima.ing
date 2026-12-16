@@ -27,6 +27,8 @@ export async function projectId(key: string): Promise<string> {
   return [hex.slice(0, 8), hex.slice(8, 12), '8' + hex.slice(13, 16), 'a' + hex.slice(17, 20), hex.slice(20)].join('-');
 }
 
+export class SetupDisconnected extends Error {}
+
 // Only inventory reads and identity-bound lifecycle requests can be replayed.
 async function connected<T>(setup: Setup, call: () => Promise<HubResult<T>>): Promise<T> {
   const until = Date.now() + 120000;
@@ -34,7 +36,8 @@ async function connected<T>(setup: Setup, call: () => Promise<HubResult<T>>): Pr
     setup.signal.throwIfAborted();
     const result = await call();
     if (result.ok) return result.value;
-    if (result.error.code !== 'unreachable' || Date.now() >= until) throw new Error(result.error.message);
+    if (result.error.code !== 'unreachable') throw new Error(result.error.message);
+    if (Date.now() >= until) throw new SetupDisconnected('Still offline. Reconnect to continue.');
     setup.progress('Connection lost. Waiting to reconnect…');
     await reconnect(setup, until);
     setup.progress('Reconnecting to your project…');
@@ -50,13 +53,14 @@ async function reconnect(setup: Setup, until: number) {
     if (answer.ok) return;
     if (answer.error.code !== 'unreachable') throw new Error(answer.error.message);
   } while (Date.now() < until);
-  throw new Error('Still offline. Reconnect and try this project again.');
+  throw new SetupDisconnected('Still offline. Reconnect and try this project again.');
 }
 
 async function read(setup: Setup) {
   const result = await connected(setup, () => setup.api.workspaceInventory(setup.device));
   const view = inventory(result.managedNodeWorkspaces, setup.device);
-  if (!view?.available) throw new Error('This node is unavailable. Check its connection and try again.');
+  if (!view) throw new Error('Could not verify this computer’s workspace list.');
+  if (!view.available) throw new SetupDisconnected('This computer is unavailable. Check its connection and try again.');
   return view;
 }
 
@@ -74,7 +78,7 @@ async function waitFor<T>(setup: Setup, readValue: () => Promise<T | undefined>)
     if (value !== undefined) return value;
     await new Promise((resolve) => setTimeout(resolve, 2000));
   } while (Date.now() < until);
-  throw new Error('Still waiting for this node. Try again to check the same workspace.');
+  throw new SetupDisconnected('Still waiting for this node. Try again to check the same workspace.');
 }
 
 async function provision(setup: Setup, id: string, action: Action, expired?: string): Promise<Row> {

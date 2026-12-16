@@ -8,7 +8,7 @@
   import ProviderLogin from '../ProviderLogin.svelte';
   import type { Workspace } from '../receipts';
   import { preferredModel } from './preference/model';
-  import { current, prepare, projectId, type Destination, type OpenNode, type Setup } from './phone';
+  import { current, prepare, projectId, SetupDisconnected, type Destination, type OpenNode, type Setup } from './phone';
   import '../nodes.css';
 
   const { target, task, scope, cancel, open }: {
@@ -27,8 +27,18 @@
   let error = $state('');
   let sending = $state(false);
   let setup: Setup;
+  let interrupted = $state(false);
+  let connecting = false;
+
+  function resume() {
+    if (!document.hidden && interrupted && !connecting && !sending && !workspace && scope.active) void connect();
+  }
 
   async function connect() {
+    connecting = true;
+    interrupted = false;
+    error = '';
+    status = 'Connecting to your computer…';
     try {
       const project = target.project;
       const key = 'anima.phone.workspace:' + JSON.stringify([hub.address.http, scope.account, device, program, ...(target.source ? [target.source] : []), ...(project ? ['project', project] : [])]);
@@ -37,7 +47,11 @@
         key, ...(project ? { project: await projectId(JSON.stringify([scope.account, device, program, target.source, project])),
           label: { name: project, program, ...(target.source ? { source: target.source } : {}) } } : {}),
         connection: () => scope.authorize(),
-        authorize: async () => (await scope.authorize()).ok,
+        authorize: async () => {
+          const owner = await scope.authorize();
+          if (!owner.ok && owner.error.code === 'unreachable') throw new SetupDisconnected('Waiting for your connection…');
+          return owner.ok;
+        },
         progress: (text) => { status = text; },
       };
       const row = await prepare(setup);
@@ -48,8 +62,9 @@
       }
       workspace = row;
     } catch (cause) {
+      interrupted = cause instanceof SetupDisconnected;
       error = cause instanceof Error ? cause.message : 'Unable to connect to this workspace.';
-    }
+    } finally { connecting = false; }
   }
 
   async function attach(row: Workspace) {
@@ -111,7 +126,17 @@
     }
     open({ ...target, workspace: row.workspace, generation: row.generation }, accepted);
   }
-  onMount(() => { void connect(); });
+  onMount(() => {
+    void connect();
+    window.addEventListener('online', resume);
+    document.addEventListener('visibilitychange', resume);
+    const timer = setInterval(() => { if (navigator.onLine) resume(); }, 30000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', resume);
+      document.removeEventListener('visibilitychange', resume);
+    };
+  });
   onDestroy(() => stop.abort());
 </script>
 
@@ -120,6 +145,7 @@
   <h2>{target.name}</h2>
   {#if error}<p role="alert">{error}</p>
   {:else if !workspace || sending}<p role="status">{status}</p>{/if}
+  {#if interrupted}<button type="button" class="node-secondary" onclick={resume}>Retry connection</button>{/if}
   {#if workspace && !sending && !error}
     {@const row = workspace}
     <ProviderLogin {api} {device} workspace={row} provider={program} source={target.source} onready={() => { void launch(row); }} />
