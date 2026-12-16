@@ -124,6 +124,7 @@
     <form onsubmit={(event) => void preview(event)}>
       <fieldset disabled={busy || prepared !== null}>
         <legend>Machine and settings</legend>
+        <p class="guidance">Preview changes against the recipe defaults. Preparing a request leaves the machine unchanged.</p>
         <div class="fields">
           <label>Machine
             <select required bind:value={device} onchange={reset}>
@@ -195,6 +196,7 @@
 
   legend { font-weight: var(--weight-medium); }
 
+  .guidance { margin-block: var(--space-1) var(--space-3); font-size: var(--text-sm); }
   .fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));

@@ -45,6 +45,8 @@ const PLAN = {
 const ADMISSION_TIME = Date.parse('2026-12-11T20:10:05.000Z');
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1600, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
@@ -87,7 +89,7 @@ async function fixture(page: Page) {
     } else if (body.query.includes('mutation CheckCatalogueOverride')) {
       operations.push('check');
       expect(body.variables).toEqual({ id: REQUEST, revision: 1 });
-      checkedAt = ADMISSION_TIME;
+      checkedAt = await page.evaluate(() => Date.now());
       await route.fulfill({ json: { data: { checkCatalogueOverrideAdmission: current() } } });
     } else if (body.query.includes('mutation ApproveCatalogueOverride')) {
       operations.push('approve');
@@ -102,7 +104,7 @@ async function fixture(page: Page) {
 }
 
 for (const mode of MODES) {
-  test(`H75 reviews typed Catalogue settings at ${mode.width} px`, async ({ page }) => {
+  test(`H75 reviews typed Catalogue settings at ${mode.width} px in ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.clock.setFixedTime(ADMISSION_TIME);
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
@@ -145,6 +147,27 @@ for (const mode of MODES) {
     }
     await page.screenshot({ path: `${FOLDER}${mode.folder}-review.png`, fullPage: mode.width >= 560 });
 
+    if (mode.folder === 'desktop-light') {
+      await page.getByLabel('Authenticator code').fill('777777');
+      await page.clock.setFixedTime(ADMISSION_TIME + 5_000);
+      await page.getByRole('button', { name: 'Check machine' }).click();
+      await expect(page.getByLabel('Authenticator code')).toHaveValue('');
+      await page.getByLabel('Authenticator code').fill('666666');
+      await page.getByRole('button', { name: 'Refresh status' }).click();
+      await expect(page.getByLabel('Authenticator code')).toHaveValue('');
+    }
+    if (mode.folder === 'phone-dark') {
+      await page.getByLabel('Authenticator code').fill('888888');
+      await page.clock.setFixedTime(ADMISSION_TIME + 45_000);
+      await expect(page.getByText('Check expired', { exact: true })).toBeVisible();
+      await expect(page.getByLabel('Authenticator code')).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Approve and queue apply' })).toBeHidden();
+      await expect(page.getByRole('button', { name: 'Check machine' })).toBeVisible();
+      expect(operations).toEqual(['preview', 'prepare', 'check']);
+      await page.screenshot({ path: `${FOLDER}${mode.folder}-expired.png` });
+      await page.getByRole('button', { name: 'Check machine' }).click();
+      await expect(page.getByLabel('Authenticator code')).toHaveValue('');
+    }
     await page.getByLabel('Authenticator code').fill('123456');
     await page.getByRole('button', { name: 'Approve and queue apply' }).click();
     await expect(page.getByRole('alert')).toContainText('Approval could not be confirmed.');
@@ -153,7 +176,9 @@ for (const mode of MODES) {
     await page.getByRole('button', { name: 'Refresh status' }).click();
     await expect(page.getByText(OPERATION, { exact: true })).toBeVisible();
     await expect(page.getByText('No check', { exact: true })).toBeVisible();
-    expect(operations).toEqual(['preview', 'prepare', 'check', 'approve']);
+    expect(operations).toEqual(mode.folder === 'phone-dark' || mode.folder === 'desktop-light'
+      ? ['preview', 'prepare', 'check', 'check', 'approve']
+      : ['preview', 'prepare', 'check', 'approve']);
     if (mode.width < 560) {
       await page.getByText(OPERATION, { exact: true }).evaluate((job) => job.scrollIntoView({ block: 'center' }));
     }
