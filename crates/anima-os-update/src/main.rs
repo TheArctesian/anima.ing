@@ -83,7 +83,17 @@ async fn run() -> Result<serde_json::Value> {
         std::io::stdout().flush()?;
         let request = link_request::read(std::io::stdin().lock())
             .ok_or(Error::Refused("Invalid update request."))?;
-        return remote::dispatch(&request.action, request.review.as_deref()).await;
+        if let Some(args) = request.window {
+            window::dispatch(&args)
+                .await
+                .ok_or(Error::Refused("Invalid update window."))??;
+            return Ok(serde_json::json!({"requested":true}));
+        }
+        let mut value = remote::dispatch(&request.action, request.review.as_deref()).await?;
+        if request.action == "status" {
+            value["windowControl"] = serde_json::json!(true);
+        }
+        return Ok(value);
     }
     if let Some(outcome) = window::dispatch(&args).await {
         return outcome;

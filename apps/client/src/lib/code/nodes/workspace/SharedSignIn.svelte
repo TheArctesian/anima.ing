@@ -7,11 +7,11 @@
   import type { Destination } from './phone';
   import type { RecoveryScope } from '../../mobile/remote/recovery';
 
-  let { target, machines, scope, selected = $bindable(''), busy = $bindable(false) }: {
+  let { target, machines, scope, selected = $bindable<string | null>(null), busy = $bindable(false) }: {
     target: Destination;
     machines: ReadonlyMap<string, string>;
     scope: RecoveryScope;
-    selected: string;
+    selected: string | null;
     busy: boolean;
   } = $props();
   const api = botsApi(useHub());
@@ -19,7 +19,7 @@
   let chosen = $state('');
   let error = $state('');
   const name = $derived(programName(target.program));
-  const label = (id: string) => machines.get(id) ?? id;
+  const label = (id: string) => machines.get(id) ?? 'Computer · ' + id.slice(-6);
 
   const preference = $derived('source:' + target.device + ':' + target.program);
   let live = false;
@@ -31,39 +31,40 @@
     error = '';
   }
 
+  async function refresh() {
+    busy = true;
+    error = '';
+    selected = null;
+    const list = await api.sources(target.program);
+    if (!live) return;
+    busy = false;
+    const preferred = scope.draft(preference);
+    sources = list.ok ? list.value.filter((s) => s.deviceId !== target.device && s.program === target.program
+      && s.state === 'SIGNED_IN' && s.copy === 'PERMITTED') : [];
+    if (preferred === 'local') choose('');
+    else if (!list.ok) error = 'Cannot check shared sign-ins. Retry or choose a sign-in on this computer.';
+    else if (preferred && !sources.some((s) => s.deviceId === preferred)) {
+      error = 'The saved sign-in is unavailable. Choosing another sign-in opens a separate workspace.';
+    } else if (preferred) choose(preferred);
+    else if (sources[0]) choose(sources[0].deviceId);
+    else choose('');
+  }
+
   onMount(() => {
     live = true;
-    selected = '';
-    busy = true;
-    void api.sources(target.program).then((list) => {
-      if (!live) return;
-      busy = false;
-      if (!list.ok) {
-        error = 'Shared sign-ins are unavailable. You can still sign in on the node.';
-        return;
-      }
-      sources = list.value.filter((s) => s.deviceId !== target.device && s.program === target.program
-        && s.state === 'SIGNED_IN' && s.copy === 'PERMITTED');
-      const preferred = scope.draft(preference);
-      if (preferred === 'local') return;
-      if (preferred && !sources.some((s) => s.deviceId === preferred)) {
-        error = 'The previous sign-in is unavailable. Check your choice before starting.';
-        return;
-      }
-      if (preferred) choose(preferred);
-      else if (sources.length === 1 && sources[0]) choose(sources[0].deviceId);
-    });
-    return () => { live = false; busy = false; selected = ''; };
+    void refresh();
+    return () => { live = false; busy = false; };
   });
 
 </script>
 
-{#if sources.length}
+{#if sources.length || error}
   <label>{name} sign-in
     <span class="computer">
-      <span aria-hidden="true">{chosen ? label(chosen) : 'Sign in on ' + target.name}</span>
+      <span aria-hidden="true">{error ? 'Choose a sign-in' : chosen ? label(chosen) : 'Sign in on ' + target.name}</span>
       <CodeIcon name="chevron-down" />
-      <select disabled={busy} aria-label="Sign-in source" value={chosen} onchange={(event) => choose(event.currentTarget.value)}>
+      <select disabled={busy} aria-label="Sign-in source" value={error ? 'missing' : chosen} onchange={(event) => choose(event.currentTarget.value)}>
+      {#if error}<option value="missing" disabled>Choose a sign-in</option>{/if}
       <option value="">Sign in on {target.name}</option>
       {#each sources as item (item.deviceId)}
         <option value={item.deviceId}>Use {label(item.deviceId)}</option>
@@ -71,10 +72,13 @@
       </select>
     </span>
   </label>
-  {#if chosen}
-    <small>Programs here can use this sign-in until you stop the workspace.</small>
+  {#if chosen && !error}
+    <small>Programs here can use this sign-in until the workspace stops.</small>
   {/if}
 {:else if busy}
   <small>Checking shared sign-ins…</small>
 {/if}
-{#if error}<p role="alert">{error}</p>{/if}
+{#if error}
+  <small role="alert">{error}</small>
+  <button type="button" class="computer" onclick={() => void refresh()}>Retry sign-in check</button>
+{/if}

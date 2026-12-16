@@ -6,6 +6,7 @@
 )]
 
 pub mod graphql;
+mod window;
 
 use std::time::Duration;
 
@@ -31,20 +32,23 @@ pub enum OsUpdateAction {
     Download,
     Activate,
     Rollback,
+    Schedule,
+    CancelWindow,
 }
 
 impl OsUpdateAction {
-    const fn command(self) -> &'static str {
-        match self {
+    const fn command(self) -> Result<&'static str, Error> {
+        Ok(match self {
             Self::Check => "remote-check",
             Self::Download => "remote-download",
             Self::Activate => "remote-activate",
             Self::Rollback => "remote-rollback",
-        }
+            Self::Schedule | Self::CancelWindow => return Err(Error::Invalid),
+        })
     }
 
     const fn restarts(self) -> bool {
-        matches!(self, Self::Activate | Self::Rollback)
+        matches!(self, Self::Activate | Self::Rollback | Self::Schedule)
     }
 }
 
@@ -73,6 +77,12 @@ async fn run(
     action: Option<OsUpdateAction>,
     review: Option<&str>,
 ) -> Result<Value, Error> {
+    if matches!(
+        action,
+        Some(OsUpdateAction::Schedule | OsUpdateAction::CancelWindow)
+    ) {
+        return Err(Error::Invalid);
+    }
     let link = match link {
         Connection::Legacy(link) => link,
         Connection::Enrolled(stream) => {
@@ -84,7 +94,7 @@ async fn run(
     let mut command = FixedCommand::new("sudo")
         .arg("-n")
         .arg("/run/current-system/sw/bin/anima-os-update")
-        .arg(action.map_or("remote-status", OsUpdateAction::command));
+        .arg(action.map_or(Ok("remote-status"), OsUpdateAction::command)?);
     if let Some(review) = review {
         command = command
             .arg("--review")
@@ -111,7 +121,7 @@ async fn exchange(
     review: Option<&str>,
 ) -> Result<Value, Error> {
     let name = action
-        .map_or("remote-status", OsUpdateAction::command)
+        .map_or(Ok("remote-status"), OsUpdateAction::command)?
         .trim_start_matches("remote-");
     let line = match review {
         None if !action.is_some_and(OsUpdateAction::restarts) => format!("{name}\n"),
@@ -124,6 +134,13 @@ async fn exchange(
         }
         _ => return Err(Error::Invalid),
     };
+    send(stream, &line).await
+}
+
+async fn send(
+    stream: &mut (impl AsyncRead + AsyncWrite + Unpin),
+    line: &str,
+) -> Result<Value, Error> {
     // Require the exact protocol and action set before sending any command.
     let mut greeting = [0; CAPABILITIES.len()];
     stream

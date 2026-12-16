@@ -298,5 +298,5 @@ it('selects a permitted live source without creating or replacing the hub copy',
   expect(requests.some((item) => item.operation === 'CodeHubSignInCopy')).toBe(false);
   expect(document.body.textContent).not.toContain('Use off');
   expect(requests.some((item) => item.operation === 'CodeHubSignIns')).toBe(false);
-  expect(document.body.textContent).toContain('until you stop the workspace');
+  expect(document.body.textContent).toContain('until the workspace stops');
 });

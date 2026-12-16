@@ -1,15 +1,17 @@
+import { untrack } from 'svelte';
+import { SvelteMap } from 'svelte/reactivity';
 import type { Receipt } from '../receipts';
 import { NodeDraft } from './selection.svelte';
 
 export class Conversations {
-  private readonly drafts = new Map<string, NodeDraft>();
+  readonly drafts = new SvelteMap<string, NodeDraft>();
 
   forThread(device: string, workspace: string, generation: number, thread: string | null): NodeDraft {
     const key = JSON.stringify([device, workspace, generation, thread]);
     const saved = this.drafts.get(key);
     if (saved) return saved;
     const draft = new NodeDraft();
-    this.drafts.set(key, draft);
+    untrack(() => this.drafts.set(key, draft));
     return draft;
   }
   settle(receipts: Record<string, Receipt>) {

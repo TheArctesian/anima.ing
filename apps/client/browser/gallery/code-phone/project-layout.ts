@@ -43,6 +43,7 @@ export async function managedProject(page: Page): Promise<void> {
   await expect(page.getByLabel('Project name')).toHaveValue('Clock');
   await expect(model).toHaveValue('test-model');
   await expect(page.getByLabel('Run on')).toBeDisabled();
+  await restoreAfterReload(page);
   await page.getByLabel('Remove paste.png').click();
   await page.getByLabel(/Remove long-attachment/).click();
   await expect(page.getByLabel('Run on')).toBeEnabled();
@@ -101,18 +102,18 @@ async function checkWidth(page: Page) {
 }
 
 export async function customLocation(page: Page): Promise<void> {
-  const root = { device: 'dev-1', project: 'p2', folder: '/Users/you/Anima-Workspaces', program: 'codex', expiresAt: '2099-01-01T00:00:00Z' };
-  const child = { ...root, folder: root.folder + '/Design' };
+  const root = { device: 'dev-1', project: 'p2', folder: '/Users/you/Anima-Workspaces-501', program: 'codex', expiresAt: '2099-01-01T00:00:00Z' };
+  const child = { ...root, folder: root.folder + '/Design/Deep' };
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
     if (!route.request().postData()?.includes('MobileRemoteTargets')) return route.fallback();
     await route.fulfill({ json: { data: { agentThreadStartTargets: [
       root, child, { ...child, project: 'different', folder: root.folder + '/Other' },
-      { ...child, folder: child.folder + '/Deep' },
+      { ...root, folder: root.folder + '/Design' }, { ...root, folder: root.folder + '/../Other' },
     ] } } });
   });
   await page.getByRole('button', { name: 'New project' }).click();
   const select = page.getByLabel('Project location');
-  await expect(select.locator('option')).toHaveCount(2);
+  await expect(select.locator('option')).toHaveCount(3);
   await select.selectOption({ label: child.folder });
   await page.getByLabel('Project name').fill('Clock');
   await page.getByLabel('First prompt').fill('Build a timer');
@@ -130,4 +131,45 @@ export async function customLocation(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'New project' }).click();
   await expect(select).toHaveValue(JSON.stringify([child.device, child.project, child.folder, child.program]));
   await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
+}
+
+async function restoreAfterReload(page: Page) {
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
+  await expect(page.getByLabel('Project name')).toHaveValue('Clock');
+  await expect(page.getByLabel('Sign-in source')).toHaveValue('dev-1');
+  await expect(page.getByLabel('Remove paste.png')).toBeVisible();
+  await checkWidth(page);
+}
+
+export async function savedProject(page: Page): Promise<void> {
+  let permitted = false;
+  const project = { name: 'Calendar', source: '11111111-1111-4111-8111-111111111111', program: 'claude_code' };
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    const body = route.request().postData() ?? '';
+    if (body.includes('CodeWorkspaceInventory')) {
+      const workspace = '22222222-2222-4222-8222-222222222222';
+      const row = { workspace, request: '33333333-3333-4333-8333-333333333333', phoneProject: project,
+        action: { kind: 'prepare', storage_bytes: 2 ** 31 }, state: 'completed',
+        receipt: { result: { workspace, generation: 0, phase: 'prepared' } } };
+      await route.fulfill({ json: { data: { managedNodeWorkspaces: { device: 'dev-2', available: true, workspaces: [row] } } } });
+    } else if (body.includes('CodeSignInSources')) {
+      const source = { program: project.program, deviceId: project.source, state: 'SIGNED_IN', copy: 'PERMITTED' };
+      await route.fulfill({ json: { data: { agentSignInSources: permitted ? [source] : [] } } });
+    } else await route.fallback();
+  });
+  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByLabel('Open saved project').selectOption('0');
+  await expect(page.getByLabel('Project name')).toHaveValue(project.name);
+  await expect(page.getByRole('alert')).toContainText('saved sign-in is unavailable');
+  await page.getByLabel('First prompt').fill('Check the calendar');
+  await expect(page.getByRole('button', { name: 'Start thread' })).toBeDisabled();
+  permitted = true;
+  await page.getByRole('button', { name: 'Retry sign-in check' }).click();
+  await expect(page.getByLabel('Sign-in source')).toHaveValue(project.source);
+  await page.getByLabel('First prompt').fill('');
+  await expect(page.getByRole('button', { name: 'Open project' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Open project' })).toBeInViewport({ ratio: 0.99 });
+  await checkWidth(page);
 }
