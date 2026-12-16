@@ -23,7 +23,8 @@ async fn a2t_stale_current_flag_replacement_and_fresh_review(pool: PgPool) {
         &pool,
         "INSERT INTO projects.staging_reviews
       SELECT '00000000-0000-0000-0000-00000000000f',binding,2,project,service,owner,
-             environment,application,device,history_generation,enrollment,false
+             environment,application,device,history_generation,enrollment,
+             registration,association,epoch,entitlement
         FROM projects.staging_reviews JOIN jobs.application_machines
           ON application=application_id AND device=device_id",
     )
@@ -44,12 +45,7 @@ async fn a2t_stale_current_flag_replacement_and_fresh_review(pool: PgPool) {
     .await;
     change(
         &pool,
-        "UPDATE projects.staging_reviews SET current_review=false WHERE revision=1",
-    )
-    .await;
-    change(
-        &pool,
-        "UPDATE projects.staging_reviews SET current_review=true WHERE revision=2",
+        "UPDATE projects.staging_scope SET current_review=(SELECT review FROM projects.staging_reviews WHERE revision=2)",
     )
     .await;
     let mut fresh = input();
@@ -72,30 +68,6 @@ async fn a2t_stale_current_flag_replacement_and_fresh_review(pool: PgPool) {
 )]
 async fn a2t_scope_and_pending_removal(pool: PgPool) {
     let hidden = json!({"data":{(KEY):null}});
-    for (field, original) in [
-        ("eligible=false", "eligible=true"),
-        ("settled=false", "settled=true"),
-        (
-            "service=gen_random_uuid()",
-            "service=(SELECT service FROM projects.staging_reviews)",
-        ),
-        (
-            "device=gen_random_uuid()",
-            "device=(SELECT device FROM projects.staging_reviews)",
-        ),
-        (
-            "application=gen_random_uuid()",
-            "application=(SELECT application FROM projects.staging_reviews)",
-        ),
-    ] {
-        change(&pool, &format!("UPDATE projects.staging_scope SET {field}")).await;
-        assert_eq!(lookup(&pool).await, hidden);
-        change(
-            &pool,
-            &format!("UPDATE projects.staging_scope SET {original}"),
-        )
-        .await;
-    }
     assert!(lookup(&pool).await["data"][KEY].is_object());
     change(&pool, "INSERT INTO jobs.jobs
         (id,work_type,kind,machine_id,parameters,limit_seconds,limit_idle_seconds,

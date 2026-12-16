@@ -1,3 +1,4 @@
+mod authority;
 mod replacement;
 
 use super::{Clock, Identity, PgPool, Query, TokenKind, Uuid, access};
