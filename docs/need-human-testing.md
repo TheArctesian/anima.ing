@@ -12606,7 +12606,12 @@ answer quality, actual CUDA placement, physical headroom or cancellation on a re
 
 The [first physical trials](research/compute/runner-pilot.md#measurements-on-2026-12-16)
 cover the two GGUF runners, NInfer host experts and the EXL3 text adapter.
-The next pass needs independent quality review and device-side cancellation checks.
+C3-AUTO adds [same-file measurements](research/compute/gguf-validation.md)
+and [separate artifact checks](research/compute/specialty-validation.md).
+Review those results and the reference cases. Confirm a normal chat on an
+enrolled machine, natural idle qualification, revalidation after a worker
+change, withdrawal under pressure and recovery on a later request. A trial
+must never publish an address. A working explicit choice must stay in place.
 
 1. Follow the linked instructions. Run llama.cpp and RustingStrata on the same GGUF.
    Alternate the order and collect at least three reports per runner. Check that the
