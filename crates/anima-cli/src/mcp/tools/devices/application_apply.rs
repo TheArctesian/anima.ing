@@ -100,11 +100,11 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
     } else if tool == DeviceTool::ApplicationApplies {
         applies_definition()
     } else if tool == DeviceTool::ApplicationApplyStatus {
-        Definition::new::<Status>(
+        Definition::new::<apply::Status>(
             "anima_application_apply_status",
             Access::Read,
             Effect::Reads,
-            "Read the state and health of a managed Compose apply by its ID. A failed attempt with reason secret_failed needs a fresh operator submission.",
+            "Read the state and health of a managed Compose apply. Use checks for bounded tracking. Resume a pending read with the same ID. A failure with reason secret_failed needs a fresh operator submission.",
         ).returns(&[("apply", "object", "The apply ID, application ID, device ID, state, health and reason.")])
     } else {
         Definition::new::<Targets>(
@@ -173,8 +173,8 @@ async fn call_apply(
             ApplyRead::Recovery(page) => Ok(crate::mcp::arguments::json(&page)),
         }
     } else if tool == DeviceTool::ApplicationApplyStatus {
-        let requested: Status = parse(arguments)?;
-        Ok(json!({ "apply": apply::status(hub, requested.id).await? }))
+        let requested: apply::Status = parse(arguments)?;
+        Ok(json!({ "apply": requested.read(hub).await? }))
     } else {
         let _: Targets = parse(arguments)?;
         Ok(json!({ "devices": apply::list_targets(hub).await? }))

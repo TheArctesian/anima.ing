@@ -3,6 +3,7 @@
 mod approval;
 mod history;
 mod removal;
+mod tracking;
 mod worker;
 
 use serde_json::{Value, json};
@@ -152,6 +153,7 @@ async fn check(
     assert_eq!(watch.json()["terminal"], true);
     assert_eq!(watch.json()["install"]["operation_id"], row["operationId"]);
     assert_eq!(watch.json()["install"]["observed_health"], health);
+    tracking::settled((hub, token), session, receipt, health).await;
 }
 
 async fn revoked(hub: &RealHub, token: &str, session: &mut Session, receipt: &Value) {
@@ -167,6 +169,11 @@ async fn revoked(hub: &RealHub, token: &str, session: &mut Session, receipt: &Va
     for (command, tool, input) in [
         (&args(receipt, device)[..], RECOVER, filter(receipt, device)),
         (&watch[..], WATCH, json!({"id":receipt["id"],"checks":1})),
+        (
+            &tracking::args(text(receipt, "jobId"))[..],
+            tracking::TOOL,
+            json!({"id":receipt["jobId"],"checks":2}),
+        ),
     ] {
         let cli = hub.anima().with("ANIMA_TOKEN", token).run(command).await;
         assert_eq!(cli.code, 4);
