@@ -771,7 +771,10 @@ start waits for the existing session to stop or fail before it can be admitted.
 
 The client derives UUIDv8 workspace and lifecycle request IDs from a SHA-256
 digest of the project scope and operation, respectively. Retries use the
-original request. A stopped workspace starts the next generation. The client
+original request. Only a queued request that the hub marked expired before
+delivery gets a fresh retry identity, derived from the workspace and expired
+request. All phones converge on that retry. An unresolved offer requires a
+receipt check. A stopped workspace starts the next generation. The client
 checks readiness, enablement and sign-in before sending the first prompt.
 Each labelled workspace has its own mounted project directory at
 `/home/agent/workspace`. Changing provider or source selects a separate workspace.

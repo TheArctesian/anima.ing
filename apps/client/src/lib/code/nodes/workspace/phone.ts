@@ -77,10 +77,10 @@ async function waitFor<T>(setup: Setup, readValue: () => Promise<T | undefined>)
   throw new Error('Still waiting for this node. Try again to check the same workspace.');
 }
 
-async function provision(setup: Setup, id: string, action: Action): Promise<Row> {
+async function provision(setup: Setup, id: string, action: Action, expired?: string): Promise<Row> {
   const { api, device, storage, key } = setup;
   const pending = key + ':' + id + ':' + action.kind;
-  const request = storage.getItem(pending) ?? (setup.project
+  const request = expired ? await projectId(JSON.stringify([id, 'after-expiry', expired])) : storage.getItem(pending) ?? (setup.project
     ? await projectId(JSON.stringify([id, action])) : crypto.randomUUID());
   if (!uuid(request)) throw new Error('Invalid workspace request.');
   await check(setup);
@@ -118,11 +118,23 @@ async function projectRoot(setup: Setup) {
   return { row, id, capacity: view.capacity };
 }
 
+// The hub expires only requests that never left the queue. An offered request
+// with no receipt is unresolved and must never get another identity here.
+async function retryExpired(setup: Setup, row: Row, capacity: Awaited<ReturnType<typeof read>>['capacity']) {
+  const { action, phoneProject } = row;
+  if (!setup.label || !phoneProject || row.state !== 'expired' || row.failure || row.checkout) return row;
+  if (action.kind !== 'prepare' && action.kind !== 'start') return row;
+  if (!fitsCapacity(capacity, action)) throw new Error('Wait for free capacity on this computer and try again.');
+  setup.progress('Resuming project setup…');
+  const retry = action.kind === 'prepare' ? { ...action, phoneProject } : action;
+  return provision(setup, row.workspace, retry, row.request);
+}
+
 export async function prepare(setup: Setup): Promise<Workspace> {
   const { storage, key, device, api, progress } = setup;
   const root = await projectRoot(setup);
   const { id, capacity } = root;
-  let row = root.row;
+  let row = root.row && await retryExpired(setup, root.row, capacity);
   if (!row) {
     const action = { kind: 'prepare' as const, storage_bytes: 2 ** 31, ...(setup.label ? { phoneProject: setup.label } : {}) };
     if (!fitsCapacity(capacity, action)) throw new Error('This node needs 2 GiB of workspace storage.');

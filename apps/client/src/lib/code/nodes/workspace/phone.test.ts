@@ -216,3 +216,48 @@ it('retains unsent drafts per conversation and erases them on account change', (
   expect(first.text).toBe('');
   expect(first.files.files).toHaveLength(0);
 });
+
+it.each(['expired', 'unresolved', 'revoked'])('retries only an undelivered project start (%s)', async (state) => {
+  const { setup, rows } = fixture();
+  const request = crypto.randomUUID();
+  const phoneProject = { name: 'Calendar', program: 'codex' as const };
+  setup.project = workspace;
+  setup.label = phoneProject;
+  const restore = () => {
+    localStorage.clear();
+    localStorage.setItem(key + ':' + workspace + ':start', request);
+    rows[0] = Object.assign(record(workspace, request, start), { state, phoneProject, receipt: null });
+  };
+  restore();
+  const sent = vi.spyOn(setup.api, 'submitWorkspace').mockImplementation(async (_, next, id, action) => {
+    rows[0] = Object.assign(record(id, next, action), { phoneProject });
+    return { ok: true, value: { queueManagedWorkspaceRequest: next } };
+  });
+  if (state !== 'expired') {
+    await expect(prepare(setup)).rejects.toThrow('Manage workspaces');
+    expect(sent).not.toHaveBeenCalled();
+    return;
+  }
+  await prepare(setup);
+  const next = sent.mock.calls[0]?.[1];
+  expect(next).not.toBe(request);
+  expect(sent).toHaveBeenCalledWith(device, next, workspace, start);
+  restore();
+  await prepare(setup);
+  expect(sent.mock.calls[1]?.[1]).toBe(next);
+});
+
+it('keeps the shared source and project binding when a prepare request expired before delivery', async () => {
+  const { setup, rows } = fixture();
+  const phoneProject = { name: 'Clock', program: 'claude_code' as const, source: crypto.randomUUID() };
+  const action = { kind: 'prepare', storage_bytes: 2 ** 31 };
+  const expired = crypto.randomUUID();
+  rows[0] = Object.assign(record(workspace, expired, action), { state: 'expired', phoneProject, receipt: null });
+  const sent = vi.spyOn(setup.api, 'submitWorkspace').mockImplementation(async (_, next, id, submitted) => {
+    rows[0] = Object.assign(record(id, next, submitted), { phoneProject });
+    return { ok: true, value: { queueManagedWorkspaceRequest: next } };
+  });
+  await prepare({ ...setup, project: workspace, label: phoneProject });
+  expect(sent.mock.calls.map((call) => call[3])).toEqual([{ ...action, phoneProject }, start]);
+  expect(sent.mock.calls[0]?.[1]).not.toBe(expired);
+});
