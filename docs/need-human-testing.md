@@ -12598,6 +12598,23 @@ a unique detail. Disconnect during setup and confirm a single session on another
 phone. Test a revoked device, an expired enrollment and a pending renewal
 separately. Inspect large text, the safe area and Start with the keyboard open.
 
+## HT-NEW-chatregister — First Chat registration on desktop (CH22)
+
+Status: Open. The hub tests use a temporary database. The desktop tests use a temporary
+daemon folder. They cannot check a real sign-in and OS key store together.
+
+1. Sign in to an updated test hub on a Mac or Linux computer newly enrolled with that
+   hub. Prepare a validated local model. Leave the model address unregistered.
+2. Open Chat in two windows. Allow the OS key store prompt if shown. Expect one
+   credential issue in the hub audit log. Refresh models in both windows and send a
+   short message. Expect a reply and no second issue.
+3. Reopen Chat after restarting the app. Expect the same model without another issue.
+4. On this disposable test device only, run `anima model address revoke --device <id>`
+   for that hub. Reopen Chat and refresh models. Expect no new issue and no ability to
+   send. A visible hub catalogue does not grant access.
+5. Open Chat on a different hub where the computer is not enrolled. Expect no issue
+   there and no change to the first hub.
+
 ## HT-441 — Additional local runners (C3-RUNNERS)
 
 Status: Open. The [runner pilot](research/compute/runner-pilot.md) has fixture tests for

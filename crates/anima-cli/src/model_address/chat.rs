@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use crate::hub::Origin;
 
-use super::command::{inventory_directory, registered_hub};
+use super::command::{inventory_directory, register_first, registered, registered_hub};
 use super::policy::{Endpoint, Refusal};
 use super::route;
 use super::{hub, protocol, usage};
@@ -45,6 +45,29 @@ async fn open(origin: Origin) -> Result<crate::hub::Hub, ChatError> {
     tokio::task::spawn_blocking(move || registered_hub(origin))
         .await
         .map_err(|_| ChatError("The model-address credential could not be read.".into()))?
+        .map_err(|error| ChatError(error.to_string()))
+}
+
+/// Check the local store before asking the desktop for operator access.
+///
+/// # Errors
+/// A locked or unreadable entry is never treated as a missing registration.
+pub async fn has_registration(origin: Origin) -> Result<bool, ChatError> {
+    registered(origin)
+        .await
+        .map_err(|error| ChatError(error.to_string()))
+}
+
+/// Request first use only. The device must come from the local daemon enrolment.
+///
+/// # Errors
+/// A previous issue, lost enrolment or store failure needs operator attention.
+pub async fn first_registration(
+    operator: &crate::hub::Hub,
+    device: uuid::Uuid,
+) -> Result<(), ChatError> {
+    register_first(operator, device)
+        .await
         .map_err(|error| ChatError(error.to_string()))
 }
 
