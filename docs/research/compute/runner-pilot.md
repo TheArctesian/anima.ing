@@ -43,6 +43,9 @@ or speed for an installed copy.
   set `EXL_PYTHON` to the `bin/python` of a trusted virtual environment created with
   `/usr/bin/python3.12 -m venv`. Use the upstream CPython 3.12 Linux x64 wheel for
   CUDA 12.8 and Torch 2.10.0, `torch==2.10.0+cu128` and `tokenizers==0.22.2`.
+  Triton needs a C compiler and the matching Python 3.12 development headers.
+  Provide them on the host or copy the contents of the distribution package's
+  `usr/include` tree into the virtual environment's `include` directory.
   The adapter checks the ExLlamaV3 package and native extension. Other dependencies
   are part of the trusted environment. Set `EXL_MODEL` to all checkpoint and tokenizer
   files at [yeasah revision d63c90b9](https://huggingface.co/yeasah/Qwen3.6-35B-A3B-exl3/tree/d63c90b9cf3c3d6a2eac7d61781a6082a0bfdc66).
@@ -94,3 +97,80 @@ and a warm p95 first-text regression of at most 10%. Review the individual check
 The rank is evidence for a pilot. It cannot approve automatic routing, prove
 independent cold starts or establish answer quality. Repeat [HT-NEW-localrunners](../../need-human-testing.md)
 before a rollout.
+
+## Measurements on 2026-12-16
+
+Keep llama.cpp as the default for this GGUF. With compiled kernels available,
+RustingStrata decoded 53% faster and reduced estimated time for ten requests by
+12.5%. Its warm p95 time to first text increased by 36%. This exceeded the 10%
+limit. A fresh kernel cache also made the first answer take minutes.
+
+These are process restarts on the same RTX A5000 (24 GiB, driver 595.104.02),
+Core i9-9940X and 93 GiB of RAM on Linux. Each row covers three starts and
+24 timed warm answers. The limits were 21,100 MiB of GPU memory and 48 GiB
+of host memory per scope. Each engine received one request at a time, a 4,096
+token context, temperature zero, thinking disabled and 128 output tokens.
+The harness alternated short and long prompts. It ran the restart series in
+blocks by engine. The two GGUF engines read the same file. The pilot observed
+draft proposals in each RustingStrata run.
+
+| Engine on restarts | First answer from launch | Warm tokens/s | Warm first text | Warm p95 first text | Warm total | Projected ten requests |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| llama.cpp b13146 | 9.65 s | 108.52 | 227 ms | 343 ms | 1.402 s | 22.27 s |
+| RustingStrata 1.8.5 with two drafts | 9.43 s | 166.43 | 366 ms | 466 ms | 1.117 s | 19.49 s |
+
+Timings are medians unless marked p95. The projection adds nine median warm
+totals to the first answer from launch. Decode uses native timing when the
+stream reports matching token counts and duration. Otherwise it estimates the
+rate from the stream. First text and total time are measured at the client.
+
+With fresh kernel directories the two first answers took 242 and 284 seconds
+on RustingStrata and 9.88 and 30.49 seconds on llama.cpp. These two starts per
+engine fall below the ranking minimum. File cache state was uncontrolled and
+some early runs overlapped background downloads. The harness checks digests
+on every start, outside the timings. Interrupting a real GGUF read stopped
+the command in 35 ms and left the private scratch directory empty.
+
+Observed GPU peaks were 20,734 MiB for RustingStrata and 20,738 MiB for
+llama.cpp. Their maximum host charges were 23,910 and 7,583 MiB respectively.
+A shared file page may be charged outside the scope. Do not use those host
+measurements as a sizing rule.
+
+### Other artifacts
+
+These are separate observations of one start and eight warm requests per
+artifact. The checkpoint formats and quantizations differ. Neither can win
+the GGUF comparison or authorize a model replacement.
+
+| Engine | First answer from launch | Warm tokens/s | Warm first text | Warm total | Peak GPU | Peak host charge |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| NInfer-all with host experts, 7 GiB expert cache and two drafts | 24.30 s | 113.17 | 879 ms | 1.950 s | 12,282 MiB | 19,381 MiB |
+| ExLlamaV3 with EXL3 | 76.53 s | 142.30 | 332 ms | 1.231 s | 18,208 MiB | 3,282 MiB |
+
+All four runners passed basic arithmetic, interruption and recovery, and two
+overlapping client requests. The servers could queue those requests. This
+check does not demonstrate parallel decoding. Both GGUF engines and NInfer
+passed the tool case. NInfer also showed draft proposals. ExLlamaV3's text
+adapter rejected tools. Its initial generation failed during compilation
+despite a ready API. Supplying the Python headers inside the temporary
+environment fixed the failure. Only complete trials are in the data.
+
+Repeat in alternating order, check unconstrained NInfer device mode on a
+card with enough headroom, and review answer quality, GPU cancellation and
+licensing before considering any routing change. These observations apply
+only to this machine, the listed inputs and the measured request lengths.
+
+### Replay without weights
+
+The [trial reports](runner-2026-12-16.json) use a shared study label in place
+of the machine fingerprint. To reproduce the ten-request comparison, run
+
+```sh
+bun -e '
+import {score} from "./quality/src/bench/runners/score.ts"
+import reports from "./docs/research/compute/runner-2026-12-16.json"
+console.log(JSON.stringify(score(10, reports.ggufRepeat), null, 2))
+'
+```
+
+Use `ggufFresh`, `ninferHost` and `exl3` separately to inspect the other trials.

@@ -12604,6 +12604,10 @@ Status: Open. The [runner pilot](research/compute/runner-pilot.md) has fixture t
 authentication, streamed generation, budgets and comparison. The tests cannot establish
 answer quality, actual CUDA placement, physical headroom or cancellation on a real card.
 
+The [first physical trials](research/compute/runner-pilot.md#measurements-on-2026-12-16)
+cover the two GGUF runners, NInfer host experts and the EXL3 text adapter.
+The next pass needs independent quality review and device-side cancellation checks.
+
 1. Follow the linked instructions. Run llama.cpp and RustingStrata on the same GGUF.
    Alternate the order and collect at least three reports per runner. Check that the
    artifact, device and budgets agree. Compare with and without drafts. A requested
