@@ -102,8 +102,7 @@ fn record<'a>(pinned: Option<Node<'a>>, candidates: impl Iterator<Item = Node<'a
         "Placement",
         pinned
             .as_ref()
-            .map(Node::label)
-            .unwrap_or_else(|| "Automatic".into()),
+            .map_or_else(|| "Automatic".into(), Node::label),
     );
     if let Some(pin) = pinned {
         if let Some(target) = pin.target.filter(|_| {
