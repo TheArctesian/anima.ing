@@ -9357,3 +9357,12 @@ archive length, selected digest, storage result and explicit unproven source onl
 No direct browser read, API key, MCP tool, grant or new installation authority. Do not change
 download, image inspection, publication or deployment permissions. This ruling authorizes
 no release or production operation.
+## R-887 — Automatic approximate placement
+
+On 2026-12-15 the operator requested automatic approximate location for every enrolled
+machine by default, with precise location optional and opt-out from the hub. This
+replaces R-883's local consent requirement for cloud and network estimates only.
+D18-ATLAS-AUTO adds a signed-in person's per-device policy to K1 and K2, the
+placement switch to the CLI and the estimate request to K8. Enrolled reporters
+may use IP Guide for their own public egress address when no region is available.
+Precise measurements still need local permission. MCP receives no position data.

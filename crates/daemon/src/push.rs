@@ -120,6 +120,7 @@ pub struct Pusher {
     /// call of the Keychain waits.
     marks: Option<Home>,
     location: Option<location::Receiver>,
+    estimate: anima_location::Estimate,
     /// Whether this pusher put the mark.
     marked: bool,
     /// The key of the device; `None` for a pusher that signs nothing.
@@ -154,6 +155,7 @@ impl Pusher {
             unstored: None,
             marks: None,
             location: None,
+            estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
         }

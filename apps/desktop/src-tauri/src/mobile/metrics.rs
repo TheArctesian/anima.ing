@@ -19,6 +19,20 @@ use zeroize::Zeroizing;
 
 use super::tokens;
 
+static ESTIMATE: std::sync::Mutex<Option<(String, Uuid, anima_location::Estimate)>> =
+    std::sync::Mutex::new(None);
+
+async fn requested(mut response: reqwest::Response) -> Option<bool> {
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.ok()? {
+        if body.len() + chunk.len() > 65536 {
+            return None;
+        }
+        body.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice::<serde_json::Value>(&body).ok()?["requestEstimate"].as_bool()
+}
+
 const SCOPE: &str = "ing.anima.mobile.metrics";
 
 fn post(account: &str, origin: &str, action: &str) -> Option<RequestBuilder> {
@@ -122,6 +136,12 @@ async fn send(
             return None;
         }
         sample.location = Some(report);
+    } else if let Ok(state) = ESTIMATE.lock()
+        && let Some((link, id, estimate)) = state.as_ref()
+        && *id == enrolled.device
+        && link == &account
+    {
+        sample.location = estimate.report(now);
     }
     #[cfg(target_os = "android")]
     {
@@ -138,6 +158,7 @@ async fn send(
         }
     }
     let response = post(&account, origin, "push")?
+        .header("x-anima-estimate", "1")
         .bearer_auth(enrolled.token.expose())
         .json(&sample)
         .send()
@@ -155,6 +176,24 @@ async fn send(
         && let Ok(mut last) = ANNOUNCED.lock()
     {
         *last = Some((sample.device, std::time::Instant::now()));
+    }
+    let request = requested(response).await;
+    if tokens::reporting_link(webview, origin).await.as_ref() == Some(&account)
+        && let Ok(mut state) = ESTIMATE.lock()
+    {
+        if !state
+            .as_ref()
+            .is_some_and(|(link, id, _)| *id == enrolled.device && link == &account)
+        {
+            *state = Some((
+                account,
+                enrolled.device,
+                anima_location::Estimate::default(),
+            ));
+        }
+        if let Some((_, _, estimate)) = state.as_mut() {
+            estimate.follow(request, now);
+        }
     }
     Some(())
 }

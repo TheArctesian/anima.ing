@@ -14,7 +14,7 @@ impl Pusher {
     #[must_use]
     pub fn with_marks(self, home: crate::config::home::Home) -> Self {
         Self {
-            location: super::location::Receiver::start(&home, self.device),
+            location: super::location::Receiver::open(&home),
             marks: Some(home),
             ..self
         }

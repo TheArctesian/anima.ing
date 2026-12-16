@@ -70,6 +70,7 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
     invocation.output.data(&answer, |data| {
         let mut table = Table::new(vec![
             "Device",
+            "Approximate",
             "Group",
             "Pin",
             "Pin latitude",
@@ -91,6 +92,11 @@ pub async fn read(invocation: &Invocation) -> Result<(), Failure> {
                 |v: Option<f64>| Cell::from(v.map_or_else(|| "-".to_owned(), |x| x.to_string()));
             table.row(vec![
                 Cell::new(&entry.device_id),
+                Cell::new(if entry.automatic_location {
+                    "On"
+                } else {
+                    "Off"
+                }),
                 Cell::new(group),
                 Cell::new(entry.pin_name.as_deref().unwrap_or("-")),
                 number(entry.pin_latitude),
@@ -124,6 +130,9 @@ pub struct SetDevicePlacement;
 #[derive(Debug, clap::Args)]
 pub struct Placement {
     device_id: String,
+    /// Change only automatic approximate reporting on the hub.
+    #[arg(long, value_name="true|false", conflicts_with_all=["name","latitude","longitude","category"])]
+    automatic_location: Option<bool>,
     #[arg(long, requires_all=["latitude","longitude"])]
     name: Option<String>,
     #[arg(long, requires = "name", allow_negative_numbers = true)]
@@ -143,6 +152,7 @@ impl Placement {
             .run::<SetDevicePlacement>(set_device_placement::Variables {
                 device_id: self.device_id,
                 input: Some(set_device_placement::DevicePlacementInput {
+                    automatic_location: self.automatic_location,
                     pin_name: self.name,
                     pin_latitude: self.latitude,
                     pin_longitude: self.longitude,
