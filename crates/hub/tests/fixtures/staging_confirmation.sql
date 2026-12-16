@@ -123,3 +123,11 @@ BEGIN
     ON CONFLICT DO NOTHING RETURNING review INTO result;
     RETURN result;
 END $$;
+
+-- One synthetic tenant. Only the test creates its trusted initial witness.
+-- Simulated external state outlives selective restoration of the staging_lab tables.
+CREATE TABLE staging_lab.witness (
+    tenant int PRIMARY KEY CHECK(tenant=1), epoch uuid NOT NULL,
+    stamp bytea NOT NULL, state text NOT NULL CHECK(state IN ('ready','reserved','hold'))
+);
+INSERT INTO staging_lab.witness SELECT 1,epoch,fingerprint,'ready' FROM staging_lab.identity, staging_lab.seal;

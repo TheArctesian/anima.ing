@@ -1,10 +1,5 @@
--- One synthetic tenant. Only the test creates its trusted initial witness.
--- Simulated external state outlives selective restoration of the staging_lab tables.
-CREATE TEMP TABLE recovery (
-    tenant int PRIMARY KEY CHECK(tenant=1), epoch uuid NOT NULL,
-    stamp bytea NOT NULL, state text NOT NULL CHECK(state IN ('ready','reserved','hold'))
-);
-INSERT INTO recovery SELECT 1,epoch,fingerprint,'ready' FROM staging_lab.identity, staging_lab.seal;
+-- Each test connection sees the same witness. Reconnecting never seeds it again.
+CREATE TEMP VIEW recovery AS SELECT * FROM staging_lab.witness;
 
 CREATE FUNCTION pg_temp.allowed() RETURNS boolean LANGUAGE plpgsql AS $$
 BEGIN
