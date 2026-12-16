@@ -20,12 +20,8 @@ pub struct CommitsArgs {
     /// Also count each commit's checks (costs two GitHub requests for each commit).
     #[arg(long)]
     checks: bool,
-    /// Read 28 UTC days of activity for this ref.
-    #[arg(long,conflicts_with_all=["checks","all","after","limit"])]
-    activity: bool,
-    /// Inspect the bounded file changes of the first commit at this ref.
-    #[arg(long,conflicts_with_all=["checks","all","after","limit"])]
-    diff: bool,
+    #[command(flatten)]
+    report: CommitReportArgs,
     /// Commits per page, 1 to 100.
     #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(i64).range(1..=MAX_PAGE))]
     limit: i64,
@@ -40,6 +36,16 @@ pub struct CommitsArgs {
     fresh: bool,
 }
 
+#[derive(Debug, clap::Args)]
+struct CommitReportArgs {
+    /// Read 28 UTC days of activity for this ref.
+    #[arg(long, conflicts_with_all = ["checks", "all", "after", "limit"])]
+    activity: bool,
+    /// Inspect the bounded file changes of the first commit at this ref.
+    #[arg(long, conflicts_with_all = ["checks", "all", "after", "limit"])]
+    diff: bool,
+}
+
 impl CommitsArgs {
     /// Prints the commits as a table or, with `--json`, as the K1 `CommitConnection`.
     ///
@@ -52,15 +58,15 @@ impl CommitsArgs {
             .switch("--checks", self.checks);
         let hub = invocation.hub()?;
         let repository = resolve(&hub, &self.repository).await?;
-        if self.activity || self.diff {
+        if self.report.activity || self.report.diff {
             let data = super::query::report(
                 &hub,
                 super::documents::commit_report::Variables {
                     repository,
                     ref_: self.reference,
                     fresh: Some(self.fresh),
-                    activity: self.activity,
-                    diff: self.diff,
+                    activity: self.report.activity,
+                    diff: self.report.diff,
                 },
             )
             .await?;
