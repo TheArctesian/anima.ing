@@ -13,7 +13,6 @@ use daemon_core::device_key::HEADER;
 use http_body_util::{BodyExt as _, Full};
 use hyper::{
     Request,
-    body::Body as HttpBody,
     header::{AUTHORIZATION, CONTENT_TYPE, HOST},
 };
 use hyper_util::rt::TokioIo;
@@ -189,6 +188,9 @@ impl Local {
         answer
     }
 
+    /// Sends `request` with a body of any kind on a connection of its own (the artifact upload,
+    /// which only Linux builds).
+    #[cfg(target_os = "linux")]
     pub(super) async fn send<T, B>(
         &self,
         request: Request<B>,
@@ -196,7 +198,7 @@ impl Local {
         read_ok: impl FnOnce(u16, &[u8]) -> Option<T>,
     ) -> Answer<T>
     where
-        B: HttpBody<Data = Bytes> + Send + 'static,
+        B: hyper::body::Body<Data = Bytes> + Send + 'static,
         B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
     {
         let stream = match self.connect().await {
