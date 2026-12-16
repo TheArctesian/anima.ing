@@ -85,6 +85,7 @@
 </script>
 
 <Modal open solid title="Clean up {machine.name}" describedBy="{ids}-about" preset="sm" {onClose}>
+  <p class="identifier">Machine ID <code>{machine.id}</code></p>
   <p id="{ids}-about">Machine policy determines eligible resources. Volumes, protected resources, adopted containers and networks, and kept images stay in place.</p>
   {#if prune === null}
     {#if estimateState === 'loading'}
@@ -94,16 +95,17 @@
     {:else}
       <p class="estimate">Estimates apply to the Docker engine as a whole.</p>
     {/if}
-    <fieldset>
+    <fieldset disabled={busy || receiptUnavailable}>
       <legend>Cleanup classes</legend>
       {#each CHOICES as choice (choice.member)}
         {@const free = freeable(storage, choice)}
-        <label class="choice">
+        <label class="choice" class:selected={chosen.includes(choice.member)}>
           <input type="checkbox" value={choice.member} bind:group={chosen} />
-          <span><strong>{choice.label}</strong>{#if estimateState === 'ready'}<span class="estimate"> · {free === null ? 'Estimate unavailable' : `Docker estimate ${free}`}</span>{/if}</span>
+          <span><strong>{choice.label}</strong>{#if estimateState === 'ready'}<span class="estimate">{free === null ? 'Estimate unavailable' : `Docker estimate ${free}`}</span>{/if}</span>
         </label>
       {/each}
     </fieldset>
+    <p class="impact" aria-live="polite">{chosen.length === 0 ? 'Select at least one class.' : 'Cleanup permanently removes eligible items in the selected classes.'}</p>
   {:else}
     {@const current = prune}
     {@const counts = removedLines(current)}
@@ -142,12 +144,30 @@
     border: 0;
   }
 
+  legend {
+    font-weight: var(--weight-medium);
+    margin-block-end: var(--space-2);
+  }
+
+  .impact {
+    border-inline-start: var(--border-focus) solid var(--status-warning);
+    padding-inline-start: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
   .choice {
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: var(--space-3);
     display: flex;
     align-items: start;
     gap: var(--space-2);
   }
 
+  .choice.selected { background: var(--surface-raised); }
+  .choice .estimate { display: block; }
+  .identifier { overflow-wrap: anywhere; }
+  .identifier,
   .estimate,
   dt {
     color: var(--text-secondary);
@@ -155,6 +175,9 @@
   }
 
   .receipt {
+    background: var(--surface-raised);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
     display: grid;
     gap: var(--space-3);
     margin: 0;
