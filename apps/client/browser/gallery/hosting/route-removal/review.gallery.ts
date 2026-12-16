@@ -7,6 +7,7 @@ import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, storedSettings, type Mode } from '../../shots';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
+import { checkApprovalFocus } from '../routes/approval';
 
 const REQUEST = '0190a000-0000-7000-8008-000000000113';
 const ROUTE = '0190a000-0000-7000-8009-000000000113';
@@ -89,11 +90,7 @@ for (const mode of CASES) {
     expect(approvals).toEqual([]);
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
-    const approval = page.getByRole('button', { name: 'Approve route removal' });
-    await page.getByLabel('Authenticator code').press('Tab');
-    await expect(approval).toBeFocused();
-    await expect(approval).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await checkApprovalFocus(page, 'Approve route removal');
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-review.png` });
 
     const code = review.getByRole('textbox', { name: 'Authenticator code' });

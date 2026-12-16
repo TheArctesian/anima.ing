@@ -6,6 +6,7 @@ import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, storedSettings, type Mode } from '../../shots';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
+import { checkApprovalFocus } from './approval';
 
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h109/', import.meta.url));
 const REQUEST = {
@@ -71,11 +72,7 @@ for (const mode of MODES) {
     expect(calls).toHaveLength(0);
 
     mkdirSync(FOLDER, { recursive: true });
-    const approval = page.getByRole('button', { name: 'Approve pending route' });
-    await page.getByLabel('Authenticator code').press('Tab');
-    await expect(approval).toBeFocused();
-    await expect(approval).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await checkApprovalFocus(page, 'Approve pending route');
     await page.screenshot({ path: `${FOLDER}${mode.folder}-review.png` });
     const code = page.getByLabel('Authenticator code');
     await code.fill('104762');

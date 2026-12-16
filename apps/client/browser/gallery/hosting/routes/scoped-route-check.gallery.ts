@@ -7,6 +7,7 @@ import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, storedSettings, type Mode } from '../../shots';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
+import { checkApprovalFocus } from './approval';
 
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h111-review/', import.meta.url));
 const ID = '0190a000-0000-7000-8001-000000000111';
@@ -77,11 +78,7 @@ for (const mode of modes) {
     await expect(page.getByText('the Hub may stop serving', { exact: false })).toBeVisible();
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
-    const approval = page.getByRole('button', { name: 'Approve DNS check' });
-    await page.getByLabel('Authenticator code').press('Tab');
-    await expect(approval).toBeFocused();
-    await expect(approval).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await checkApprovalFocus(page, 'Approve DNS check');
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}/${mode.folder}-review.png` });
 
     await page.getByLabel('Authenticator code').fill('123456');
