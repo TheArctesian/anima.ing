@@ -6,11 +6,12 @@
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Icon from '$lib/icons/Icon.svelte';
+  import CopyState from './CopyState.svelte';
   import CopyKeep from './CopyKeep.svelte';
   import CopyDetail from './CopyDetail.svelte';
   import PullCopy from './PullCopy.svelte';
   import RuntimeValidation from './RuntimeValidation.svelte';
-  import { copyPills, machineGroups, reportedLoaded, shownCopies, type CopyRow } from './rows';
+  import { copyPills, machineGroups, reportedLoaded, shownCopies } from './rows';
   import type { CopiesStore } from './store.svelte';
 
   /**
@@ -125,7 +126,7 @@
                   <span>{row.address}</span><Icon name={selected === row.id ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />
                 </button> <span class="sub">{row.what}</span>
               </th>
-              <td>{@render state(row)}</td>
+              <td><CopyState {row} fleet={!machineDetail} /></td>
               {#if !machineDetail}<td class="place">{group.name}</td>{/if}
               <td class="action">
                 {#if !row.removing}
@@ -145,16 +146,6 @@
     </table>
     </div>
   {/if}
-{/snippet}
-
-{#snippet state(row: CopyRow)}
-  <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
-  {#if row.percent !== null}
-    <progress max="100" value={row.percent} aria-label="Download of {row.address}"></progress>
-    <span class="sub">{row.progress}</span>
-  {/if}
-  {#if row.reason !== ''}<span class="sub reason">{row.reason}</span>{/if}
-  {#if row.load !== ''}<span class="sub load">{row.load}</span>{/if}
 {/snippet}
 
 {#key removalCycle}
@@ -293,7 +284,6 @@
     color: var(--text-secondary);
   }
 
-  .reason,
   .failure {
     color: var(--status-down);
   }
@@ -309,40 +299,6 @@
     background: var(--status-down-wash);
   }
 
-  progress {
-    display: block;
-    inline-size: 100%;
-    block-size: var(--space-1);
-    margin-block: var(--space-1);
-    accent-color: var(--accent);
-  }
-
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    white-space: nowrap;
-  }
-
-  /* The dot repeats the word beside it; colour is never the only sign (MAT-005). */
-  .dot {
-    inline-size: var(--space-2);
-    block-size: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--status-unknown);
-  }
-
-  .up .dot {
-    background: var(--status-up);
-  }
-
-  .down .dot {
-    background: var(--status-down);
-  }
-
-  .warning .dot {
-    background: var(--status-warning);
-  }
   @container (max-width: 36rem) {
     table, tbody, .detail, .detail > td { display: block; }
     thead { display: none; }
@@ -360,8 +316,7 @@
     }
 
 
-    .action,
-    .state {
+    .action {
       white-space: normal;
     }
   }
