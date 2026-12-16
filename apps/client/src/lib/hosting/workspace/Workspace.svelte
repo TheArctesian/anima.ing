@@ -125,7 +125,7 @@
         {:else}{@render inspector(true)}{/if}
       </div>
     {:else if open && narrow}
-      <Modal open {title} onClose={close} width={7} solid>
+      <Modal open {title} onClose={close} width={7} solid dismissible>
         <div data-hosting-sheet>
           {#if subtitle}<p>{subtitle}</p>{/if}
           {@render preview()}
