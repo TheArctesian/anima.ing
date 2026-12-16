@@ -19,18 +19,21 @@ pub(super) struct Source<'a> {
     pub usage: usage::Sink,
 }
 
+fn requested_model(body:&serde_json::Map<String,Value>) -> Result<String,Refusal> {
+    body.get("model")
+        .and_then(Value::as_str)
+        .filter(|name| !name.is_empty() && name.len() <= 255)
+        .map(str::to_owned)
+        .ok_or(Refusal::MODEL_UNKNOWN)
+}
+
 pub(super) async fn submit(
     source: Source<'_>,
     endpoint: Endpoint,
     headers: &hyper::HeaderMap,
     mut body: serde_json::Map<String, Value>,
 ) -> Result<Response<Body>, Refusal> {
-    let name = body
-        .get("model")
-        .and_then(Value::as_str)
-        .filter(|name| !name.is_empty() && name.len() <= 255)
-        .ok_or(Refusal::MODEL_UNKNOWN)?
-        .to_owned();
+    let name = requested_model(&body)?;
     let named_node = headers
         .get("anima-node")
         .map(|value| value.to_str())

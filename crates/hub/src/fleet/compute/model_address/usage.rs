@@ -178,7 +178,7 @@ pub(super) async fn append(
             .dispatch
             .as_ref()
             .filter(|d| record.placement_version == Some(1) && d.valid());
-        let local = local && (legacy || stamped.is_some_and(|d| d.local()));
+        let local = local && (legacy || stamped.is_some_and(dispatch::ModelDispatchInput::local));
         let timing = local.then(|| record.elapsed(now)).flatten();
         insert(conn, (Uuid::from(device), id, node), record, timing).await?;
     }

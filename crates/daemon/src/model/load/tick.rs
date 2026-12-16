@@ -100,6 +100,7 @@ impl Loads {
     /// One tick: the use, the idle unloads, then at most one return. An unload that the router does not confirm
     /// is tried again at the next tick.
     pub async fn tick(&mut self, at: &At<'_>, permitted: bool, stop: &AtomicBool) {
+        let started = std::time::Instant::now();
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         self.recover(at, permitted).await;
         self.observe(at).await;
@@ -134,7 +135,7 @@ impl Loads {
             usable: at.usable,
             held: &held,
             busy_at: &self.busy_at,
-            permitted,
+            permitted: permitted && started.elapsed() < std::time::Duration::from_secs(15),
         };
         let Some(copy) = next(&node, &waiting, at.now) else {
             return;

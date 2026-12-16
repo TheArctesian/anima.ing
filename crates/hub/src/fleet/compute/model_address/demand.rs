@@ -75,6 +75,18 @@ fn blocked(job: &Job, now: DateTime<Utc>) -> Option<&'static str> {
 }
 
 impl Demand<'_> {
+    fn pending(&self,id:CopyId,recent:&[Job])->Route {
+        let mut pending = Route::pending("loading", id);
+        if let Some(load) = recent
+            .iter()
+            .find(|j| j.asked.work_type == WorkType::ModelLoad && !j.state.is_final())
+        {
+            self.callers.join(load.id, self.waiter, None);
+            pending.load_job = Some(async_graphql::ID(load.id.to_string()));
+        }
+        pending
+    }
+
     pub async fn advance(
         &self,
         db: &PgPool,
@@ -95,14 +107,7 @@ impl Demand<'_> {
             return Ok(Route::refused("no_validated_copy"));
         }
         let recent = jobs::serving_jobs(&mut tx, device, id, copy.pull_job).await?;
-        let mut pending = Route::pending("loading", id);
-        if let Some(load) = recent
-            .iter()
-            .find(|j| j.asked.work_type == WorkType::ModelLoad && !j.state.is_final())
-        {
-            self.callers.join(load.id, self.waiter, None);
-            pending.load_job = Some(async_graphql::ID(load.id.to_string()));
-        }
+        let mut pending = self.pending(id, &recent);
         for job in &recent {
             if let Some(code) = blocked(job, now) {
                 return Ok(if code == "loading" {

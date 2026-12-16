@@ -121,16 +121,7 @@ pub(super) async fn route(
         return Ok(Route::refused("policy_stops"));
     };
     let loads = loads::by_copy(db).await?;
-    let best = copies
-        .iter()
-        .filter_map(|one| {
-            let load = loads.get(&(device, one.copy.id))?;
-            (one.status.state == CopyState::Validated
-                && is_fresh(now, load.read_at)
-                && matches!(load.state, LoadState::Ready | LoadState::Active))
-            .then_some((one, load))
-        })
-        .max_by_key(|(copy, load)| load_priority(copy, load));
+    let best = preferred(&copies,&loads,device,now);
     if !refresh && let Some((copy, load)) = best {
         let mut ready = Route::found(local, &copy.copy, load, requested.is_some());
         ready.engine = Some(demand::engine(db, device, load.server).await?);
@@ -165,6 +156,19 @@ pub(super) async fn route(
 
 pub(super) fn is_fresh(now: DateTime<Utc>, read_at: DateTime<Utc>) -> bool {
     now.signed_duration_since(read_at) <= MAX_REPORT_AGE
+}
+
+fn preferred<'a>(copies:&'a [Listed],loads:&'a std::collections::HashMap<(DeviceId,CopyId),Load>,device:DeviceId,now:DateTime<Utc>)->Option<(&'a Listed,&'a Load)>{
+    copies
+        .iter()
+        .filter_map(|one| {
+            let load = loads.get(&(device, one.copy.id))?;
+            (one.status.state == CopyState::Validated
+                && is_fresh(now, load.read_at)
+                && matches!(load.state, LoadState::Ready | LoadState::Active))
+            .then_some((one, load))
+        })
+        .max_by_key(|(copy, load)| load_priority(copy, load))
 }
 
 fn load_priority<'a>(copy: &'a Listed, load: &Load) -> (bool, u64, &'a str) {

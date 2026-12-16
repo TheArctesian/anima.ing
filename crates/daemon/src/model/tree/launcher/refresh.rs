@@ -14,8 +14,8 @@ use tokio::sync::watch;
 const ROOT: &str = "https://releases.anima.ing/runtimes";
 const PENDING: &str = "runtime-list-pending";
 const SIGNATURE_BYTES: usize = 4096;
-const DAILY: Duration = Duration::from_secs(86_400);
-const RETRY: Duration = Duration::from_secs(900);
+const DAILY: Duration = Duration::from_days(1);
+const RETRY: Duration = Duration::from_mins(15);
 
 struct Pair {
     sequence: u64,

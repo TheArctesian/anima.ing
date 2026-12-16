@@ -168,6 +168,7 @@ impl RuntimeQuery {
 
 #[Object]
 impl RuntimeMutation {
+    #[expect(clippy::too_many_arguments, reason = "the private wire separates the optional job and waiter for legacy callers")]
     async fn stop_model_load(
         &self,
         ctx: &Context<'_>,

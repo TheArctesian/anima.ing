@@ -23,8 +23,7 @@ const MAX_FILE: u64 = 64 << 10;
 struct Inventory {
     version: u32,
     device: Uuid,
-    #[serde(rename = "written")]
-    _written: chrono::DateTime<chrono::Utc>,
+    written: chrono::DateTime<chrono::Utc>,
     servers: Vec<Server>,
 }
 
@@ -224,7 +223,7 @@ pub(super) fn for_copy(
     if route.engine != one.engine() {
         return Err(Refusal::BUSY);
     }
-    one.dispatch = placement::read(folder, list.device, list._written, (route.copy, &one));
+    one.dispatch = placement::read(folder, list.device, list.written, (route.copy, &one));
     Ok(one)
 }
 

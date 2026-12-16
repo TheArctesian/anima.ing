@@ -212,6 +212,8 @@ async fn join_pool(pool: Option<JoinHandle<()>>) {
 }
 
 async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receiver<bool>) {
+    #[cfg(target_os = "linux")]
+    crate::model::tree::launcher::refresh(node.folders.state.clone(), home.clone(), halted.clone());
     let pool = load::pool::begin(&node, hub.clone(), home.clone(), halted.clone());
     let check = tokio::spawn(check(
         Arc::clone(&node.servers),
