@@ -8,11 +8,13 @@ pub(super) fn verify(
     index: &Value,
     blobs: &BTreeMap<String, Blob>,
     claimed: &str,
+    target: Option<&mut super::selection::Target>,
 ) -> Result<Verified> {
     let mut traversal = Traversal {
         blobs,
         claimed,
         selected: None,
+        target,
         budget: 10_000,
         provenance: Evidence::default(),
     };
@@ -26,6 +28,7 @@ pub(super) fn verify(
 struct Traversal<'a> {
     blobs: &'a BTreeMap<String, Blob>,
     claimed: &'a str,
+    target: Option<&'a mut super::selection::Target>,
     selected: Option<Image>,
     budget: usize,
     provenance: Evidence,
@@ -74,7 +77,11 @@ impl Traversal<'_> {
             }
             "application/vnd.oci.image.manifest.v1+json"
             | "application/vnd.docker.distribution.manifest.v2+json" => {
-                self.manifest(descriptor, &value)?
+                let platforms = self.manifest(descriptor, &value)?;
+                if let Some(target) = &mut self.target {
+                    target.observe(descriptor, &value, platforms.first())?;
+                }
+                platforms
             }
             _ => return invalid(),
         };
