@@ -159,23 +159,17 @@ pub fn succeeded(measure: &Job) -> bool {
             })
 }
 
-/// Whether the server runs a different runtime, version or backend than the one that validated the copy. A value
-/// that the hub does not know on either side is no evidence of a change.
+/// A private worker needs its own validation even when the router version is
+/// ambiguous or missing. Unknown ordinary releases are no evidence of a change.
 #[must_use]
 pub fn changed(validated_on: Option<&RuntimeRelease>, now: Option<&RuntimeRelease>) -> bool {
+    let worker = super::runtimes::private_worker;
+    if validated_on.and_then(worker) != now.and_then(worker) {
+        return true;
+    }
     let (Some(then), Some(now)) = (validated_on, now) else {
         return false;
     };
-    // Even an ambiguous router version cannot inherit a worker validation.
-    let offload = |release: &RuntimeRelease| {
-        release
-            .version
-            .as_deref()
-            .is_some_and(|v| v.starts_with("magnitude-"))
-    };
-    if offload(then) != offload(now) {
-        return true;
-    }
     let differs =
         |a: &Option<String>, b: &Option<String>| matches!((a, b), (Some(a), Some(b)) if a != b);
     then.runtime != now.runtime

@@ -54,6 +54,8 @@ pub(in crate::fleet) struct Start {
     pub pair: Pair,
     pub access: String,
     pub prompt: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub files: Option<Uuid>,
     /// The imported session that the start continues (OD-THR149 A).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub resume: Option<Resume>,

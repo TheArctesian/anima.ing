@@ -15,6 +15,7 @@ const STEPS = new Map([
   ['validate', 'Checking the model with a test request…'],
   ['llama.cpp', 'Waiting for the first token from llama.cpp…'],
   ['magnitude', 'Waiting for the first token from Magnitude…'],
+  ['rustingstrata', 'Waiting for the first token from RustingStrata…'],
 ]);
 
 const REFUSALS = new Map([

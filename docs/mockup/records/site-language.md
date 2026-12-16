@@ -23,3 +23,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3772d1412` (2026-12-15, TH232). The device detail card uses the site secondary and ghost actions. The enrollment action wraps under the status control at large sizes. No change to site navigation or the device list.
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Compared the phone form with the shared control language. The header picker uses native selection and the update review keeps explicit action labels.
+
+- Compared: `14f800ca7` (2026-12-16, TH232). Reviewed the phone composer at both widths and in both themes. Continue, Run tests and Explain fit on one line at 320 CSS pixels.

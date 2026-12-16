@@ -3,7 +3,8 @@
 [C3-RUNNERS](../../plans/compute-plan.md) is a research pilot for the Qwen3.6 35B A3B family.
 The commands read trusted local inputs. They do not install a runtime, replace a model,
 change the compute policy or send traffic through the user's model address.
-The production baseline stays in place. See [the automatic planner](model-pool.md).
+For serving, see [the automatic planner](model-pool.md) and
+[the device comparison](#automatic-selection) below.
 
 Uses RustingStrata by Vasyl Trefilov. The [upstream license](https://github.com/RustingStudio/RustingStrata/blob/v1.8.5/LICENSE.md)
 and attribution apply to the upstream worker. No worker binary is in this repository.
@@ -174,3 +175,68 @@ console.log(JSON.stringify(score(10, reports.ggufRepeat), null, 2))
 ```
 
 Use `ggufFresh`, `ninferHost` and `exl3` separately to inspect the other trials.
+
+
+## Automatic selection
+
+C3-AUTO uses the [model work contract](../../../contracts/compute/model-work.md)
+for managed demand loads. It uses the local measurements for one copy only.
+The [GGUF validation](gguf-validation.md) and [other formats](specialty-validation.md)
+are examples from a single machine. Their timings do not set defaults.
+
+The first comparison targets the managed b13146 CUDA router on Linux x86-64
+with one NVIDIA GPU of compute capability 8.0, 8.6 or 8.9. It reads the GGUF
+architecture, checks every named shard and budgets the sum of their sizes
+plus 4 GiB of host memory. It requires an admitted local placement and at least
+8 GiB in the GPU budget. The [supported Qwen families](https://github.com/RustingStudio/RustingStrata/blob/v1.8.5/docs/MODELS.md)
+considered here are `qwen3`, `qwen3moe`, `qwen3next`, `qwen35`,
+`qwen35moe` and `qwen4exp`. The last three use two drafts only with a
+matching next-token head. Other machines, models and explicit settings
+keep their existing serving paths. Never replace the user's weights with
+a different quantization to obtain a faster score.
+
+A thermal slowdown signal before, during or after a trial discards the
+comparison. No power, clock or fan settings change.
+
+The node checks the upstream executable and license and the unmodified
+[NVRTC wheel](https://pypi.org/project/nvidia-cuda-nvrtc-cu12/12.8.93/)
+against fixed sizes and hashes. Keep the [CUDA terms](https://docs.nvidia.com/cuda/archive/12.8.1/eula/index.html)
+with the NVIDIA distribution. Hosts requiring a signed launch list must
+receive that list through the normal release process. A missing approval
+leaves the existing router in service.
+
+Check the candidate on [seven exact references](../../../quality/src/bench/runners/validation/answers.ts)
+including two overlapping requests. A wrong answer keeps the baseline
+for 14 days, even when both engines make the same mistake. A transient
+failure starts a ten-minute cooldown. Tests also require a correct tool
+call, simple generation and retrieval, and a fresh Hub validation upon
+an engine change.
+
+After an idle preparation start to compile GPU kernels, alternate the
+order of the two engines across three pairs of starts. Charge a fresh
+load to each comparison and check eight responses of 128 tokens per
+start. The median winning start must beat even the quickest baseline
+start, and its slowest start must beat the median baseline, counting
+one median request in each total. Apply the service and first-text
+thresholds in the contract as well. A warm decode rate alone cannot win.
+Only the local daemon keeps the last 32 comparison records, with numeric
+durations, a timestamp and an opaque identity. No user prompt is needed.
+
+### Anima launcher check on 16 December 2026
+
+On the A5000 from the [matched trials](gguf-validation.md), Anima's fetch
+child retrieved the pinned license, executable and NVRTC wheel into a
+disposable directory. All three digests matched. The ignored
+`model::load::runners::live::contained_cuda_runner` test used a separate
+user service with delegation, a 48 GiB memory cap and zero swap. It used
+the same read-only GGUF and a copy of the compiled kernel cache. Its parent
+router identity was a fixture. It did not publish a model address.
+
+The first launch stopped at the pressure guard. The monitor did not
+distinguish a missing sample from a budget overrun in that run. The second
+launch used the same limits. It reached validated generation after 21.94 s
+in a debug build, passed authentication, tool and retrieval checks, showed
+actual draft proposals and completed eight 128-token streams. It failed
+the separate reference suite. The worker and listener stopped. This checks
+the worker path and the refusal to qualify. A successful promotion through
+the installed client and Hub still needs [HT-441](../../need-human-testing.md#ht-441--additional-local-runners-c3-runners).

@@ -108,7 +108,8 @@ pub(super) async fn route(
         Ok(node) => node,
         Err(code) => return Ok(Route::refused(code)),
     };
-    let Some(copies) = local_copies(db, device, address).await? else {
+    let loads = loads::by_copy(db).await?;
+    let Some(copies) = local_copies(db, device, address, &loads).await? else {
         return Ok(Route::refused("model_unknown"));
     };
     if copies.is_empty() {
@@ -121,11 +122,10 @@ pub(super) async fn route(
     else {
         return Ok(Route::refused("policy_stops"));
     };
-    let loads = loads::by_copy(db).await?;
     let best = preferred(&copies, &loads, device, now);
     if !refresh && let Some((copy, load)) = best {
         let mut ready = Route::found(local, &copy.copy, load, requested.is_some());
-        ready.engine = Some(demand::engine(db, device, load.server).await?);
+        ready.engine = Some(copy.worker.unwrap_or("llama.cpp"));
         return Ok(ready);
     }
     let Some(one) = copies.iter().max_by_key(|c| {
@@ -235,13 +235,14 @@ async fn local_copies(
     db: &PgPool,
     device: DeviceId,
     address: &str,
+    loads: &std::collections::HashMap<(DeviceId, CopyId), Load>,
 ) -> Result<Option<Vec<Listed>>, Error> {
     let models = library::list(db).await?;
     let Some((model, tag)) = resolve(&models, address) else {
         return Ok(None);
     };
     Ok(Some(
-        copies::list(db)
+        copies::for_loads(db, loads)
             .await?
             .into_iter()
             .filter(|one| {

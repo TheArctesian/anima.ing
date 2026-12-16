@@ -12592,6 +12592,11 @@ On a narrow phone, reopen a nested project from Projects and retry an unavailabl
 source. Kill and reopen the app with an unsent attachment. Check that sign-out
 clears the draft. On disposable images, review and cancel a scheduled window,
 then verify a changed selection cannot restart under the previous approval.
+On a signed-in mobile client, attach a synthetic photo and multi-part text file
+to a new native Codex project. Repeat with a Claude follow-up. Verify the
+response describes the supplied files. With an old daemon, verify a file
+prompt is refused intact. Reopen the thread and retry after upgrading. Confirm
+the picker and send action fit with a hardware and software keyboard at 320 px.
 For both managed providers, paste an image, take a photo and attach a multi-part
 file before starting and during a conversation. Check the provider can describe
 a unique detail. Disconnect during setup and confirm a single session on another
@@ -12606,7 +12611,12 @@ answer quality, actual CUDA placement, physical headroom or cancellation on a re
 
 The [first physical trials](research/compute/runner-pilot.md#measurements-on-2026-12-16)
 cover the two GGUF runners, NInfer host experts and the EXL3 text adapter.
-The next pass needs independent quality review and device-side cancellation checks.
+C3-AUTO adds [same-file measurements](research/compute/gguf-validation.md)
+and [separate artifact checks](research/compute/specialty-validation.md).
+Review those results and the reference cases. Confirm a normal chat on an
+enrolled machine, natural idle qualification, revalidation after a worker
+change, withdrawal under pressure and recovery on a later request. A trial
+must never publish an address. A working explicit choice must stay in place.
 
 1. Follow the linked instructions. Run llama.cpp and RustingStrata on the same GGUF.
    Alternate the order and collect at least three reports per runner. Check that the
