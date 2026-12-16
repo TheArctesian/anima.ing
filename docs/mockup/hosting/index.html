@@ -2559,9 +2559,11 @@ application_apply output: Error response from daemon: pull access denied for wik
     <section class="pane" aria-label="Review catalogue install" style="padding: var(--space-5); max-width: 42rem;">
       <h2 class="title">Review catalogue install</h2>
       <p class="note">Confirm this recipe and target before queuing the install.</p>
+      <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--space-4)">
+        <div><dt>Catalogue entry</dt><dd><strong>Vaultwarden · 1.34.3</strong><br><code>vaultwarden</code></dd></div>
+        <div><dt>Machine</dt><dd><a href="#machines">Atlas</a><br><code>0190a000-0000-7000-8002-000000000012</code></dd></div>
+      </dl>
       <dl>
-        <dt>Catalogue entry</dt><dd>Vaultwarden · 1.34.3<br><code>vaultwarden</code></dd>
-        <dt>Machine</dt><dd>atlas<br><code>0190a000-0000-7000-8002-000000000012</code></dd>
         <dt>Machine policy</dt><dd>This recipe publishes a network port and needs the machine's Open to the network setting.</dd>
         <dt>Recipe revision</dt><dd><code>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</code></dd>
         <dt>Request</dt><dd><code>0190a000-0000-7000-8002-000000000011</code></dd>
@@ -2613,18 +2615,23 @@ application_apply output: Error response from daemon: pull access denied for wik
     <section class="pane" aria-label="Catalogue install" style="padding: var(--space-5); max-width: 42rem;">
       <h2 class="title">Catalogue install</h2>
       <p class="note">The operator approved this install.</p>
+      <dl style="display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--space-4)">
+        <div><dt>Catalogue entry</dt><dd><strong>Vaultwarden · 1.34.3</strong><br><code>vaultwarden</code></dd></div>
+        <div><dt>Machine</dt><dd><a href="#machines">Atlas</a><br><code>0190a000-0000-7000-8002-000000000012</code></dd></div>
+      </dl>
       <section class="pane" aria-label="Install progress" style="padding: var(--space-4); background: var(--surface-base); margin-block: var(--space-4);">
-        <h3>Install progress</h3>
+        <h3>Install progress <small style="float:right">Queue receipt · Accepted</small></h3>
+        <dl style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)">
+          <div><dt>Apply state</dt><dd><span style="color:var(--status-up)">●</span> Completed</dd></div>
+          <div><dt>Observed health</dt><dd style="color:var(--status-down-text)">● Unhealthy</dd></div>
+        </dl>
+        <p class="note">The install completed. Check the unhealthy application before starting another install.</p>
         <dl>
           <dt>Operation ID</dt><dd><code>0190a000-0000-7000-8002-000000000013</code></dd>
-          <dt>Queue receipt</dt><dd>Accepted</dd>
-          <dt>Apply state</dt><dd>Completed</dd>
-          <dt>Observed health</dt><dd>Unhealthy</dd>
+          <dt>Application ID</dt><dd><code>0190a000-0000-7000-8002-000000000014</code></dd>
         </dl>
       </section>
       <dl>
-        <dt>Catalogue entry</dt><dd>Vaultwarden · 1.34.3<br><code>vaultwarden</code></dd>
-        <dt>Machine</dt><dd>atlas<br><code>0190a000-0000-7000-8002-000000000012</code></dd>
         <dt>Machine policy</dt><dd>This recipe publishes a network port and needs the machine's Open to the network setting.</dd>
         <dt>Recipe revision</dt><dd><code>bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb</code></dd>
         <dt>Request</dt><dd><code>0190a000-0000-7000-8002-000000000011</code></dd>
@@ -2643,7 +2650,7 @@ application_apply output: Error response from daemon: pull access denied for wik
     <section class="pane" aria-label="Recover installs" style="padding: var(--space-5)">
       <p><a href="#applications">Back to Applications</a></p>
       <h2 class="title">Recover installs</h2>
-      <p class="note">Find an operation you started and follow its current result.</p>
+      <p class="note">Find an install you started. Check its progress and the last reported application health.</p>
       <div class="toolbar" aria-label="Filter install history">
         <label>Machine <select><option>Atlas</option></select></label>
         <label>Application ID <input placeholder="Any application"></label>
@@ -2652,15 +2659,23 @@ application_apply output: Error response from daemon: pull access denied for wik
         <button class="btn" type="button">Refresh results</button>
       </div>
       <table>
-        <thead><tr><th>Operation</th><th>Result</th><th>Source</th><th>Inspect</th></tr></thead>
+        <thead><tr><th>Operation</th><th>Apply state</th><th>Observed health</th><th>Source</th><th>Inspect</th></tr></thead>
         <tbody>
-          <tr><td>Atlas<br><code>0190a000-0000-7000-8002-000000000013</code></td><td>Running<br>Health unavailable</td><td>Reviewed handoff</td><td><a href="#receipt">Open receipt</a></td></tr>
-          <tr><td>Atlas<br><code>0190a000-0000-7000-8002-000000000014</code></td><td>Completed<br>Unhealthy</td><td>Direct submission</td><td><button class="btn" type="button">Inspect operation</button></td></tr>
+          <tr><td>Atlas<br><code>0190a000-0000-7000-8002-000000000013</code></td><td>Running</td><td>Health unavailable</td><td>Reviewed handoff</td><td><a href="#receipt">Open receipt</a></td></tr>
+          <tr style="background:var(--surface-base)"><td>Atlas<br><code>0190a000-0000-7000-8002-000000000014</code></td><td>Completed</td><td style="color:var(--status-down-text)">● Unhealthy</td><td>Direct submission</td><td><button class="btn" type="button">Inspect operation</button></td></tr>
         </tbody>
       </table>
       <section class="pane" aria-label="Install progress" style="padding: var(--space-4); margin-block-start: var(--space-4)">
-        <h3>Install progress</h3>
-        <dl><dt>Queue receipt</dt><dd>Accepted</dd><dt>Apply state</dt><dd>Completed</dd><dt>Observed health</dt><dd>Unhealthy</dd></dl>
+        <h3>Install progress <small style="float:right">Queue receipt · Accepted</small></h3>
+        <dl style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3)">
+          <div><dt>Apply state</dt><dd><span style="color:var(--status-up)">●</span> Completed</dd></div>
+          <div><dt>Observed health</dt><dd style="color:var(--status-down-text)">● Unhealthy</dd></div>
+        </dl>
+        <p class="note">The install completed. Check the unhealthy application before starting another install.</p>
+        <dl>
+          <dt>Operation ID</dt><dd><code>0190a000-0000-7000-8002-000000000014</code></dd>
+          <dt>Application ID</dt><dd><code>0190a000-0000-7000-8002-000000000015</code></dd>
+        </dl>
       </section>
     </section>
   </div>
