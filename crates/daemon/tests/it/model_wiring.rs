@@ -103,7 +103,7 @@ async fn sf_317_an_install_that_an_earlier_run_left_is_removed_before_the_first_
     let left = runtime.join(".unpack-a1b2c3");
     std::fs::create_dir_all(left.join("bin")).expect("a left folder");
     std::fs::write(left.join("bin/llama-server"), b"x").expect("a file");
-    let installed = runtime.join("b8100-cpu");
+    let installed = runtime.join("b8200-cpu");
     std::fs::create_dir_all(&installed).expect("an install");
     let outside = root.path().join("outside");
     std::fs::create_dir_all(&outside).expect("a folder");
@@ -124,7 +124,7 @@ async fn sf_317_an_install_that_an_earlier_run_left_is_removed_before_the_first_
 
 fn start_item() -> String {
     let start = json!({
-        "server": SERVER, "runtime": "llama_server", "version": "b8100", "backend": "cpu", "settings": {},
+        "server": SERVER, "runtime": "llama_server", "version": "b8200", "backend": "cpu", "settings": {},
     });
     json!({
         "id": "0192f6aa-0000-7000-8000-000000000077", "type": "server_start", "kind": "model", "attempt": 1,

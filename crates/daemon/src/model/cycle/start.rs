@@ -69,6 +69,8 @@ impl Node {
             ))
         };
         Ok(Server {
+            release: release.clone(),
+            bundle: entry.bundle,
             runtime: release.runtime.as_str(),
             launch: Box::new(launch),
             running: None,

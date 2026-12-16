@@ -8,7 +8,7 @@ use daemon_core::model_work::{
 };
 
 impl Node {
-    fn candidates(&self) -> Vec<Release> {
+    fn candidates(&self, cuda: bool) -> Vec<Release> {
         let backends = [
             Backend::Cuda,
             Backend::Metal,
@@ -30,12 +30,13 @@ impl Node {
                 || entry.os != self.os.as_str()
                 || entry.architecture != self.architecture.as_str()
                 || releases::accepted(&release).is_err()
+                || (entry.bundle.is_some() && release.backend == Backend::Cuda && !cuda)
             {
                 continue;
             }
             let installed = install::installed(&self.folders, &release, entry);
             let number = Release::number(release.runtime, &release.version);
-            choices.push(((!installed, rank, std::cmp::Reverse(number)), release));
+            choices.push(((rank, !installed, std::cmp::Reverse(number)), release));
         }
         choices.sort_by_key(|(score, _)| *score);
         choices.into_iter().map(|(_, release)| release).collect()
@@ -66,21 +67,44 @@ impl Node {
         {
             return Err(Cause::MemberUnknown);
         }
+        if !self.switch_on {
+            return Err(Cause::SwitchOff);
+        }
+        if self.settings.sandbox {
+            return Err(Cause::IsolationFailed);
+        }
+        let (existing, mut tried) = self.current_router(server).await?;
+        if let Some(last) = existing {
+            let result = self.run_load(order).await;
+            if !self.can_retry(result).await {
+                return result;
+            }
+            tried.push(last);
+            self.stop_server(*server).await?;
+        }
+        self.try_backends(order, *copy, tried).await
+    }
+
+    async fn current_router(
+        &self,
+        server: &uuid::Uuid,
+    ) -> Result<(Option<Release>, Vec<Release>), Cause> {
         let mut tried = Vec::new();
         let existing = {
             let servers = self.servers.lock().await;
-            let backend = servers
-                .automatic
-                .filter(|(id, _)| id == server)
-                .map(|(_, b)| b);
+            let release = servers
+                .map
+                .get(server)
+                .filter(|_| servers.automatic == Some(*server))
+                .map(|s| s.release.clone());
             match servers.map.get(server).map(|s| &s.state) {
-                Some(ServerState::Ready) => Some(backend.ok_or(Cause::RuntimeNotConfigured)?),
+                Some(ServerState::Ready) => Some(release.ok_or(Cause::RuntimeNotConfigured)?),
                 Some(ServerState::Starting | ServerState::Restarting) => {
                     return Err(Cause::MemoryBusy);
                 }
                 Some(ServerState::Failed(Cause::StartFailed)) => {
-                    if let Some(b) = backend {
-                        tried.push(b);
+                    if let Some(last) = release {
+                        tried.push(last);
                     }
                     None
                 }
@@ -88,15 +112,7 @@ impl Node {
                 _ => None,
             }
         };
-        if let Some(backend) = existing {
-            let result = self.run_load(order).await;
-            if !self.can_retry(result).await {
-                return result;
-            }
-            tried.push(backend);
-            self.stop_server(*server).await?;
-        }
-        self.try_backends(order, *copy, tried).await
+        Ok((existing, tried))
     }
 
     async fn run_load(&self, order: &Order) -> Result<(), Cause> {
@@ -115,20 +131,26 @@ impl Node {
         &self,
         order: &Order,
         copy: uuid::Uuid,
-        mut tried: Vec<Backend>,
+        mut tried: Vec<Release>,
     ) -> Result<(), Cause> {
         let mut failed = Cause::RuntimeNotInstalled;
-        let mut choices = self.candidates();
+        let cuda = self.sources.sources.iter().any(|s| {
+            s.os == self.os.as_str()
+                && s.architecture == self.architecture.as_str()
+                && s.bundle.is_some()
+                && s.backend == Backend::Cuda.as_str()
+        }) && compatible_driver().await;
+        let mut choices = self.candidates(cuda);
         self.servers.lock().await.history.rank(copy, &mut choices);
-        // Give a failed backend one last chance when it is the only installed choice.
-        if choices.iter().all(|r| tried.contains(&r.backend)) {
+        // Retry an old failure only when no other release can serve the copy.
+        if choices.iter().all(|r| tried.contains(r)) {
             tried.clear();
         }
         for release in choices {
-            if tried.contains(&release.backend) {
+            if tried.contains(&release) {
                 continue;
             }
-            tried.push(release.backend);
+            tried.push(release.clone());
             if let Err(cause) = install::install(&release, &self.place()).await {
                 failed = cause;
                 continue;
@@ -155,9 +177,55 @@ impl Node {
         let start = std::time::Instant::now();
         self.start(self.device, release, &ServerSettings::default())
             .await?;
-        self.servers.lock().await.automatic = Some((self.device, release.backend));
+        self.servers.lock().await.automatic = Some(self.device);
         let result = self.run_load(order).await;
         tracing::info!(backend=?release.backend, elapsed_ms=start.elapsed().as_millis(),success=result.is_ok(),"Managed router load");
         result
+    }
+}
+
+// CUDA 12.x minor compatibility on Linux x86_64 starts with 525.60.13.
+// Probe the driver before fetching the default archive and CUDA libraries.
+// Locally configured releases can target different drivers.
+async fn compatible_driver() -> bool {
+    use std::time::Duration;
+    let mut command = tokio::process::Command::new("/usr/bin/nvidia-smi");
+    command.env_clear().kill_on_drop(true).args([
+        "--query-gpu=driver_version",
+        "--format=csv,noheader,nounits",
+    ]);
+    let Ok(Ok(out)) = tokio::time::timeout(Duration::from_secs(4), command.output()).await else {
+        return false;
+    };
+    out.status.success() && std::str::from_utf8(&out.stdout).is_ok_and(supports_cuda)
+}
+
+fn supports_cuda(versions: &str) -> bool {
+    !versions.is_empty()
+        && versions.lines().all(|line| {
+            let mut parts = line.trim().split('.');
+            let mut component = || parts.next()?.parse::<u32>().ok();
+            let (Some(major), Some(minor)) = (component(), component()) else {
+                return false;
+            };
+            let patch = match parts.next() {
+                Some(n) => n.parse::<u32>().ok(),
+                None => Some(0),
+            };
+            parts.next().is_none() && patch.is_some_and(|n| (major, minor, n) >= (525, 60, 13))
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::supports_cuda;
+
+    #[test]
+    fn check_cuda_compatibility_before_the_first_download() {
+        assert!(supports_cuda("525.60.13\n"));
+        assert!(supports_cuda("595.45\n595.45\n"));
+        assert!(!supports_cuda("525.60.12"));
+        assert!(!supports_cuda("535.10.1\nN/A\n"));
+        assert!(!supports_cuda(""));
     }
 }

@@ -1,5 +1,7 @@
 //! `runtime_install` (Section 6, CAG-008): no shell, no install script, no package manager.
 
+mod bundle;
+
 use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
@@ -7,6 +9,7 @@ use tempfile::TempDir;
 use daemon_core::model_work::cause::Cause;
 use daemon_core::model_work::folders::Folders;
 use daemon_core::model_work::names::Word as _;
+use daemon_core::model_work::releases::catalog::Bundle;
 use daemon_core::model_work::releases::fetch::{FetchOrder, child_deadline};
 use daemon_core::model_work::releases::{self, Release, SourceEntry, Sources};
 
@@ -45,20 +48,37 @@ fn fits(path: &Path, need: u64, reserve: u64) -> bool {
     folders::free_bytes(path).is_ok_and(|free| free >= need.saturating_add(reserve))
 }
 
+pub(super) async fn verify(program: &Path, bundle: Option<Bundle>) -> Result<(), Cause> {
+    let Some(bundle) = bundle else {
+        return Ok(());
+    };
+    let path = program.to_owned();
+    tokio::task::spawn_blocking(move || bundle::check(&path, bundle))
+        .await
+        .map_err(|_| Cause::Checksum)?
+}
+
+// Jobs and the worker can arrive together. Only one installation may write
+// into the runtime folder. Waiters see the final rename and share the download.
+static INSTALL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
 /// # Errors
 /// The cause of Section 5 for the first step that fails.
 pub async fn install(release: &Release, place: &Place<'_>) -> Result<(), Cause> {
+    let _guard = INSTALL.lock().await;
     releases::accepted(release)?;
     let entry = place.sources.find(release, place.os, place.architecture)?;
     if installed(place.folders, release, entry) {
-        return Ok(());
+        let program = place.folders.release(release).join(&entry.program);
+        return verify(&program, entry.bundle).await;
     }
     folders::make_all(place.folders).map_err(|_| Cause::LimitDisk)?;
     let roots = [&place.folders.state, &place.folders.runtimes];
-    if !roots
-        .iter()
-        .all(|root| fits(root, entry.size_bytes, place.reserve))
-    {
+    let need = entry.bundle.map_or(entry.size_bytes, |bundle| {
+        let extra = bundle.dependency.map_or(0, |dep| dep.bytes);
+        bundle.bytes.saturating_add(entry.size_bytes.max(extra))
+    });
+    if !roots.iter().all(|root| fits(root, need, place.reserve)) {
         return Err(Cause::LimitDisk);
     }
     let target = Target {
@@ -70,9 +90,40 @@ pub async fn install(release: &Release, place: &Place<'_>) -> Result<(), Cause> 
     let temporary = unpack_folder(&target)?;
     let order = order(&target, temporary.path())?;
     fetch::spawn::fetch_in_child(place.program, &order, child_deadline(entry.size_bytes)).await?;
+    if let Some(bundle) = entry.bundle {
+        dependency(&target, place.program, temporary.path(), bundle).await?;
+    }
     tokio::task::spawn_blocking(move || settle(temporary, &target))
         .await
         .map_err(|_| Cause::LimitDisk)?
+}
+
+// Upstream ships CUDA user-space libraries separately. The verified ggml
+// backend uses $ORIGIN. Never mutate the system library path or install a driver.
+async fn dependency(
+    target: &Target,
+    program: &Path,
+    root: &Path,
+    bundle: Bundle,
+) -> Result<(), Cause> {
+    let Some(dep) = bundle.dependency else {
+        return Ok(());
+    };
+    let temp = unpack_folder(target)?;
+    let mut request = order(target, temp.path())?;
+    request.address = dep.address();
+    request.sha256 = dep.digest.to_owned();
+    request.size_bytes = dep.bytes;
+    fetch::spawn::fetch_in_child(program, &request, child_deadline(dep.bytes)).await?;
+    let into = root.join(bundle.directory);
+    for file in dep.files {
+        let source = temp.path().join(dep.directory).join(file);
+        if !source.symlink_metadata().is_ok_and(|m| m.is_file()) {
+            return Err(Cause::ArchiveRejected);
+        }
+        std::fs::rename(source, into.join(file)).map_err(|_| Cause::LimitDisk)?;
+    }
+    Ok(())
 }
 
 fn order(target: &Target, into: &Path) -> Result<FetchOrder, Cause> {
@@ -161,6 +212,9 @@ fn settle(temporary: TempDir, target: &Target) -> Result<(), Cause> {
     let program = temporary.path().join(&target.entry.program);
     if !std::fs::symlink_metadata(&program).is_ok_and(|meta| meta.is_file()) {
         return Err(Cause::ArchiveRejected);
+    }
+    if let Some(bundle) = target.entry.bundle {
+        bundle::check(&program, bundle)?;
     }
     std::fs::rename(temporary.path(), target.folders.release(&target.release))
         .map_err(|_| Cause::LimitDisk)?;

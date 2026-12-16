@@ -6,6 +6,8 @@ use std::time::Duration;
 
 use daemon_core::model_work::cause::Cause;
 use daemon_core::model_work::loopback::{self, Verdict};
+use daemon_core::model_work::names::Word as _;
+use daemon_core::model_work::releases::{Release, catalog::Bundle};
 use daemon_core::model_work::supervision::{Next, Supervision};
 use uuid::Uuid;
 
@@ -39,6 +41,8 @@ impl ServerState {
 }
 
 pub struct Server {
+    pub release: Release,
+    pub(super) bundle: Option<Bundle>,
     pub runtime: &'static str,
     /// Each start gets a new port; `None` when no port is free.
     pub launch: Box<dyn Fn() -> Option<(Launch, u16)> + Send>,
@@ -53,7 +57,7 @@ pub struct Server {
 pub struct Servers {
     pub(super) history: history::History,
     /// Only a router created for an automatic request may be replaced on load failure.
-    pub(super) automatic: Option<(Uuid, daemon_core::model_work::names::Backend)>,
+    pub(super) automatic: Option<Uuid>,
     pub map: BTreeMap<Uuid, Server>,
     publication: Option<Publication>,
 }
@@ -83,6 +87,7 @@ fn unreadable() -> loopback::Socket {
 impl Server {
     async fn launch_now(&mut self, now: u64) -> Result<(), Cause> {
         let (launch, port) = (self.launch)().ok_or(Cause::StartFailed)?;
+        super::install::verify(&launch.program, self.bundle).await?;
         let running = server::spawn(&launch).await?;
         self.running = Some((running, port));
         self.state = ServerState::Starting;
@@ -203,7 +208,7 @@ impl Servers {
 
     /// `false` when no such server is on this node.
     pub async fn stop(&mut self, id: Uuid) -> bool {
-        if self.automatic.is_some_and(|(router, _)| router == id) {
+        if self.automatic == Some(id) {
             self.automatic = None;
         }
         let Some(mut server) = self.map.remove(&id) else {
@@ -260,5 +265,8 @@ fn address_server(id: Uuid, server: &Server) -> Option<address::Server> {
         return None;
     }
     let (running, port) = server.running.as_ref()?;
-    address::Server::verified(id, server.runtime, *port, running)
+    let mut entry = address::Server::verified(id, server.runtime, *port, running)?;
+    entry.release.clone_from(&server.release.version);
+    entry.backend = server.release.backend.as_str().to_owned();
+    Some(entry)
 }
