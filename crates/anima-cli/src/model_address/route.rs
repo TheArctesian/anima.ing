@@ -28,6 +28,14 @@ fn requested_model(body: &serde_json::Map<String, Value>) -> Result<String, Refu
         .ok_or(Refusal::MODEL_UNKNOWN)
 }
 
+fn requested_node(headers: &hyper::HeaderMap) -> Result<Option<&str>, Refusal> {
+    headers
+        .get("anima-node")
+        .map(|value| value.to_str())
+        .transpose()
+        .map_err(|_| Refusal::NODE)
+}
+
 pub(super) async fn submit(
     source: Source<'_>,
     endpoint: Endpoint,
@@ -35,11 +43,7 @@ pub(super) async fn submit(
     mut body: serde_json::Map<String, Value>,
 ) -> Result<Response<Body>, Refusal> {
     let name = requested_model(&body)?;
-    let named_node = headers
-        .get("anima-node")
-        .map(|value| value.to_str())
-        .transpose()
-        .map_err(|_| Refusal::NODE)?;
+    let named_node = requested_node(headers)?;
     let wait = seconds(headers)?;
     let ticket = source.requests.begin(requested(headers)?, wait)?;
     let mut tracking = usage::Tracking::new(source.usage, "chat_completions");
