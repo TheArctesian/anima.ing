@@ -9,6 +9,9 @@ use uuid::Uuid;
 use super::{Error, Receipt, Store, disk, model, registry::Publisher};
 use crate::ids::{DeviceId, JobId};
 
+#[cfg(unix)]
+mod observation;
+
 type ReadLease = (OwnedSemaphorePermit, Store);
 
 pub(super) struct ReadyImage {

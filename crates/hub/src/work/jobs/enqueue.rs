@@ -1,6 +1,8 @@
 //! Job admission and insertion, shared by ordinary and replayable submissions.
 mod source_submission;
 
+#[cfg(unix)]
+pub(crate) use source_submission::retained_holder;
 pub(crate) use source_submission::{enqueue_source, recover_source, submitted};
 
 use super::{
