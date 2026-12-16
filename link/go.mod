@@ -10,6 +10,8 @@ tool (
 require (
 	github.com/coder/websocket v1.8.15
 	github.com/tailscale/tailcat v0.7.1-0.20261105151022-e00cdde6ff78
+	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55
+	golang.org/x/sys v0.48.0
 	tailscale.com v1.105.0-pre.0.20261013225543-fb79793d99f5
 )
 
@@ -88,7 +90,6 @@ require (
 	github.com/spf13/afero v1.15.0 // indirect
 	github.com/tailscale/certstore v0.1.1-0.20260409135935-3638fb84b77d // indirect
 	github.com/tailscale/gliderssh v0.3.4-0.20260716005906-1a0f895faf28 // indirect
-	github.com/tailscale/go-winio v0.0.0-20231025203758-c4f33415bf55 // indirect
 	github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f // indirect
 	github.com/tailscale/netlink v1.1.1-0.20240822203006-4d49adab4de7 // indirect
 	github.com/tailscale/peercred v0.0.0-20250107143737-35a0c7bd7edc // indirect
@@ -108,7 +109,6 @@ require (
 	golang.org/x/mod v0.41.0 // indirect
 	golang.org/x/net v0.60.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
-	golang.org/x/sys v0.48.0 // indirect
 	golang.org/x/term v0.46.0 // indirect
 	golang.org/x/text v0.42.0 // indirect
 	golang.org/x/time v0.16.0 // indirect

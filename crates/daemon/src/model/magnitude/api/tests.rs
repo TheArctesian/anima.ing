@@ -136,3 +136,28 @@ fn worker_ids_cannot_select_another_path() {
         assert!(identifier(wrong).is_err());
     }
 }
+
+#[test]
+fn only_an_explicit_model_refusal_excludes_a_worker() {
+    let code = br#"{"error":{"code":"unsupported_model"}}"#;
+    let path = "/api/v1/models/local:qwen:123/load-plan";
+    assert!(matches!(
+        response_error(path, StatusCode::UNPROCESSABLE_ENTITY, code),
+        Error::Unsupported
+    ));
+    assert!(matches!(
+        response_error("/api/v1/instances", StatusCode::BAD_REQUEST, code),
+        Error::Unsupported
+    ));
+    for (route, status, bytes) in [
+        (path, StatusCode::UNAUTHORIZED, code.as_slice()),
+        (path, StatusCode::SERVICE_UNAVAILABLE, code),
+        (CHAT, StatusCode::BAD_REQUEST, code),
+        (path, StatusCode::BAD_REQUEST, b"unsupported_model"),
+    ] {
+        assert!(matches!(
+            response_error(route, status, bytes),
+            Error::Status(_)
+        ));
+    }
+}

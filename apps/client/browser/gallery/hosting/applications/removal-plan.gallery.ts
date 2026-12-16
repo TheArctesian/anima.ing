@@ -21,6 +21,14 @@ const modes: readonly { mode: Mode; volumes: boolean; count: number | null; rece
     mode: { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
     volumes: false, count: null, receipt: 'retain-data option for managed volumes',
   },
+  {
+    mode: { width: 1600, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+    volumes: true, count: 0, receipt: 'reported a volume count of 0',
+  },
+  {
+    mode: { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
+    volumes: true, count: null, receipt: 'The machine returned no volume count.',
+  },
   { mode: phone, volumes: true, count: 1, receipt: 'reported a volume count of 1' },
   {
     mode: { ...phone, folder: 'phone-light-unavailable' },
@@ -108,6 +116,7 @@ for (const { mode, volumes, count, receipt } of modes) {
     const dialog = page.getByRole('dialog', { name: 'Remove tracks' });
     await expect(dialog).toContainText('tracks.example.test');
     await expect(dialog).toContainText(ROUTE);
+    await expect(dialog).toContainText('including any stored Compose revision');
     await expect(dialog).toContainText('Exact purge ownership is unknown');
     await expect(dialog).toContainText('The Hub resolves the current machine when submission starts.');
     await expect(dialog).not.toContainText(CANARY);
@@ -132,6 +141,10 @@ for (const { mode, volumes, count, receipt } of modes) {
     await expect(dialog.getByRole('status')).toContainText('Removed 2 containers, 1 network.');
     await expect(dialog).toContainText(receipt);
     await expect(dialog).toContainText(RECEIPT);
+    await expect(dialog).toContainText(DEVICE);
+    const heading = !volumes ? 'Retention requested' : count === null ? 'Volume count unavailable' : 'Reported volume count';
+    await expect(dialog.getByRole('heading', { name: heading })).toBeVisible();
+    expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(calls).toEqual(['members', 'routes', 'queue', 'status', 'status']);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-receipt.png` });
   });

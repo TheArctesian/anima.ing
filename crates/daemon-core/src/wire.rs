@@ -74,6 +74,7 @@ pub use update::{
     BatchUpdate, MAX_RECORD_BYTES, MAX_SIGNATURE_BYTES, MAX_TRIES, ReleaseRecord, TryCause,
     TryResult, UpdateInstruction, UpdateRequest, UpdateTry,
 };
+pub use work::model::Bandwidth;
 pub use work::{
     ADMISSION_HUB_SECONDS, ADMISSION_LOCAL_SECONDS, ADMISSION_PARAMETER_BYTES,
     ADMISSION_QUEUE_SECONDS, ADMISSION_REPORT_SECONDS, ADMISSION_WORK_SECONDS, AdmissionPort,

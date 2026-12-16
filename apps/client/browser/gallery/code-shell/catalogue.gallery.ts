@@ -11,7 +11,7 @@ import { EVERY_STATE } from '../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
 
-for (const chosen of MODES.filter((mode) => !mode.dyslexic && [800, 1280].includes(mode.width))) {
+for (const chosen of MODES.filter((mode) => !mode.dyslexic && [800, 1280, 1600].includes(mode.width))) {
   test.describe(`catalogue-${chosen.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The Hosting pictures are made only when asked.');
     test.use({ viewport: { width: chosen.width, height: HEIGHT }, colorScheme: chosen.theme });
@@ -32,11 +32,15 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [800, 1280].includ
       await expect(featured).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `${FOLDER}${chosen.folder}/hosting-catalogue-browse.png` });
-      await featured.click();
+      await featured.press('Enter');
 
       const detail = page.getByRole('group', { name: 'jellyfin recipe' });
       const entries = page.getByRole('region', { name: 'Entries' });
       await expect(detail).toBeFocused();
+      await page.screenshot({ path: `${FOLDER}${chosen.folder}/hosting-catalogue-recipes.png` });
+      const facts = detail.getByText('Recipe details and image digests', { exact: true });
+      await expect(detail.getByText('sha256:0', { exact: true })).toBeHidden();
+      await facts.press('Enter');
       await expect(detail.getByText('Not tested on a machine', { exact: true })).toBeVisible();
       await expect(detail.getByText('sha256:0', { exact: true })).toBeVisible();
       expect(await detail.getByRole('region', { name: 'About jellyfin' }).evaluate(
@@ -50,8 +54,8 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && [800, 1280].includ
       if (chosen.width === 800) expect(detailBox.y).toBeGreaterThanOrEqual(listBox.y + listBox.height);
       else expect(detailBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
 
-      await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `${FOLDER}${chosen.folder}/hosting-catalogue-recipes.png` });
+      await facts.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${FOLDER}${chosen.folder}/hosting-catalogue-facts.png` });
 
       await detail.getByRole('button', { name: 'Close' }).click();
       await expect(featured).toBeFocused();

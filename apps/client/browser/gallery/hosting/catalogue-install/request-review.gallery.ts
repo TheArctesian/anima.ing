@@ -30,6 +30,8 @@ const REQUEST = {
 };
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1600, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
@@ -63,7 +65,7 @@ async function installReviewFixture(page: Page): Promise<{ approvals: unknown[];
 }
 
 for (const mode of MODES) {
-  test(`H65 reviews the exact request and H76 resumes the same install at ${mode.width} px`, async ({ page }) => {
+  test(`H65 reviews the exact request and H76 resumes the same install at ${mode.width} px in ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
@@ -92,6 +94,9 @@ for (const mode of MODES) {
     await expect(page.getByLabel('Authenticator code')).toBeHidden();
     const progress = page.getByRole('region', { name: 'Install progress' });
     await expect(progress.getByText('The latest operation status is unavailable.')).toBeVisible();
+    await expect(progress.getByText('Unavailable', { exact: true })).toHaveCount(2);
+    mkdirSync(PROGRESS, { recursive: true });
+    await page.screenshot({ path: `${PROGRESS}${mode.folder}-unavailable.png` });
     await expect(progress.getByText('Unhealthy', { exact: true })).toBeHidden();
     await progress.getByRole('button', { name: 'Retry status read' }).click();
     await expect(progress.getByText('Completed', { exact: true })).toBeVisible();

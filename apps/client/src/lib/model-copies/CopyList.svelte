@@ -59,6 +59,7 @@
   {:else if store.status === 'ready' && groups.length === 0}
     <p class="empty">No model matches the search and the choice.</p>
   {:else}
+    <div class="copies">
     <table>
       <caption>The models on each machine</caption>
       <thead>
@@ -67,10 +68,10 @@
       {#each groups as group (group.id)}
         <tbody>
           <tr class="group">
-            <th scope="rowgroup" colspan="3"><span class="name">{group.name}</span> <span class="summary">{group.summary}</span></th>
+            <th scope="rowgroup" colspan="3"><span class="name"><Icon name="carbon:bare-metal-server" /> {group.name}</span> <span class="summary">{group.summary}</span></th>
           </tr>
           {#each group.rows as row (row.id)}
-            <tr class:wash={row.tone === 'down'} class={row.tone}>
+            <tr class:chosen={selected === row.id} class:wash={row.tone === 'down'} class={row.tone}>
               <th scope="row">
                 <button type="button" class="address" aria-expanded={selected === row.id} aria-controls={selected === row.id ? detailsId : undefined}
                   aria-label="Details for {row.address} on {group.name}" onclick={() => { selected = selected === row.id ? '' : row.id; }}>
@@ -97,6 +98,7 @@
         </tbody>
       {/each}
     </table>
+    </div>
   {/if}
 {/if}
 
@@ -112,6 +114,7 @@
 
 {#key removalCycle}
   <ConfirmModal
+    solid
     open={removing !== null}
     title="Remove {removing?.address ?? ''} from {removing?.machine ?? ''}?"
     body={removalMessage}
@@ -175,6 +178,9 @@
     white-space: nowrap;
   }
 
+  .chosen > * { background: var(--accent-tint); }
+  .chosen > th { box-shadow: inset var(--space-1) 0 var(--accent); }
+  .detail > td { background: var(--surface-raised); padding: var(--space-4); }
   .group th {
     background: var(--surface-sunken);
     color: var(--text-secondary);
@@ -214,9 +220,7 @@
     text-decoration: underline;
   }
 
-  .detail td {
-    background: var(--surface-sunken);
-  }
+  .copies { container-type: inline-size; }
 
   .sub {
     display: block;
@@ -273,15 +277,22 @@
   .warning .dot {
     background: var(--status-warning);
   }
-  @media (max-width: 540px) {
+  @container (max-width: 36rem) {
+    table, tbody, .detail, .detail > td { display: block; }
+    thead { display: none; }
+    tr:not(.detail) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      border-block-end: var(--border-thin) solid var(--border-subtle);
+    }
+    tr:not(.detail) > * { border: 0; min-inline-size: 0; }
+    tr:not(.detail) > th { grid-column: 1 / -1; overflow-wrap: anywhere; }
     th,
     td {
       padding-inline: var(--space-2);
     }
 
-    thead th:nth-child(3) {
-      inline-size: calc(var(--control-lg) * 2.5);
-    }
 
     .action,
     .state {

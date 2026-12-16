@@ -155,10 +155,7 @@ pub fn of<'a>(
 /// The bytes of the file of a hook; `None` when it is no file that can run.
 fn runnable(file: &Path) -> Option<Vec<u8>> {
     let about = std::fs::metadata(file).ok()?;
-    #[cfg(unix)]
     let runs = std::os::unix::fs::PermissionsExt::mode(&about.permissions()) & 0o111 != 0;
-    #[cfg(not(unix))]
-    let runs = true;
     if !about.is_file() || !runs || about.len() > MOST {
         return None;
     }
@@ -345,13 +342,10 @@ fn unwritten(failed: &std::io::Error) -> GitRefusal {
 /// the copy would be written through it.
 fn own_folder(folder: &Path) -> Result<(), GitRefusal> {
     let meta = std::fs::symlink_metadata(folder).map_err(|failed| unwritten(&failed))?;
-    #[cfg(unix)]
     let ours = {
         use std::os::unix::fs::MetadataExt as _;
         meta.uid() == rustix::process::getuid().as_raw() && meta.mode().trailing_zeros() >= 6
     };
-    #[cfg(not(unix))]
-    let ours = true;
     if meta.is_dir() && ours {
         Ok(())
     } else {

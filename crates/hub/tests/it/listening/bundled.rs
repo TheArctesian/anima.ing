@@ -124,6 +124,35 @@ fn set_operator(hub_url: &Path, key: &Path) {
     assert!(set, "{stderr}");
 }
 
+fn check_history(layout: &Layout, key: &Path, approved: bool) {
+    let owner = layout.url_file(Role::Owner);
+    let mut probe = super::spawn_with_input(
+        &["migrate", "--check-history", text(&layout.cluster())],
+        &[
+            ("ANIMA_DATABASE_URL_FILE", text(&owner)),
+            ("ANIMA_KEY_FILE", text(key)),
+        ],
+    );
+    probe
+        .0
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(&std::fs::read(owner).unwrap())
+        .unwrap();
+    let mut reply = String::new();
+    probe
+        .0
+        .stdout
+        .take()
+        .unwrap()
+        .read_to_string(&mut reply)
+        .unwrap();
+    let (ok, stderr) = finished(probe);
+    assert_eq!(ok, approved, "{stderr}");
+    assert_eq!(reply, if approved { "history-1134-ready\n" } else { "" });
+}
+
 #[test]
 fn db_002_r_016_the_hub_migrates_and_serves_on_the_bundled_database() {
     let folder = private_folder();
@@ -132,7 +161,9 @@ fn db_002_r_016_the_hub_migrates_and_serves_on_the_bundled_database() {
     let key = folder.path().join("anima_key");
     std::fs::write(&key, STANDARD.encode([5_u8; 32])).unwrap();
 
+    check_history(&layout, &key, false);
     migrate(&layout.url_file(Role::Owner), &key);
+    check_history(&layout, &key, true);
     set_operator(&layout.url_file(Role::Hub), &key);
     serves_and_is_healthy(&layout.url_file(Role::Hub), &key);
 

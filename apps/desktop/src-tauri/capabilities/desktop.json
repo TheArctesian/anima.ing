@@ -51,6 +51,8 @@
     "allow-link-join",
     "allow-link-status",
     "allow-link-leave",
+    "allow-exit-cloud",
+    "allow-link-exit",
     "allow-link-ports",
     "allow-link-access",
     "allow-hub-listener-check",

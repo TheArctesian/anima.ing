@@ -80,7 +80,7 @@
       {#each chat.turns as turn (turn.id)}{@render exchange(turn.model, turn.prompt, turn.answer)}{/each}
       {#if chat.pending !== null}
         {@render exchange(chat.pending.model, chat.pending.prompt, chat.pending.answer, true)}
-        <p class="quiet" role="status">Generating reply…</p>
+        <p class="quiet" role="status">{chat.progress}</p>
       {:else if chat.turns.length === 0 && chat.models.length !== 0}
         <h2>Start a chat</h2>
       {/if}

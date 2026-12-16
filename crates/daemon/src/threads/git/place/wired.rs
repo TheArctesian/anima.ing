@@ -149,12 +149,6 @@ fn home(places: &Places, records: &Path) -> Result<Home, BadPlace> {
 #[cfg(all(test, unix))]
 mod tests;
 
-#[cfg(unix)]
 fn this_user() -> u32 {
     records::this_user()
-}
-
-#[cfg(not(unix))]
-const fn this_user() -> u32 {
-    0
 }

@@ -251,7 +251,7 @@ async fn poll(
         return Err(refused(RefusalCode::TokenRefused));
     }
     let delivery = match request {
-        Poll::Code(request) => managed::poll(&mut tx, device, request, now)
+        Poll::Code(request) => managed::poll(&mut tx, device, request, (now, &state.vault))
             .await
             .map(Delivery::Code)
             .map_err(|error| match error {

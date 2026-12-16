@@ -4,8 +4,8 @@
 use serde_json::{Map, Value};
 
 use crate::fleet::builds::{
+    Version,
     model::{Target, UploadedFile},
-    version::Version,
 };
 
 /// The file the job lists its digests in (UPD-010).

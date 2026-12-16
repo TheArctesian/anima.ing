@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/TheArctesian/anima/link/control"
+	"github.com/TheArctesian/anima/link/exit"
 	"github.com/TheArctesian/anima/link/hublink/testhub"
 	"github.com/TheArctesian/anima/link/ports"
 	"github.com/TheArctesian/anima/link/statedir"
@@ -257,5 +259,56 @@ func TestK8ADeviceLinkDoesNotStartWithADaemonSocketThatOtherUsersCanReach(t *tes
 	code := run(context.Background(), []string{"device", "-state", stateDir(t), "-daemon-socket", filepath.Join(folder, "link.sock")}, stdio{strings.NewReader(""), io.Discard, log})
 	if code == 0 || !strings.Contains(log.String(), "other users can reach") {
 		t.Fatalf("exit %d, log %q; want a refusal that names the exposed path", code, log)
+	}
+}
+
+func TestInternetExitThroughHub(t *testing.T) {
+	hub := startHub(t)
+	state, _ := startDevice(t, hub)
+	caller, _ := loadDevice(t, state).Key.Public().MarshalText()
+	open := func(target []byte) (string, int) {
+		return hub.ctl(t, "exit.open", fmt.Sprintf(`{"target":%q,"caller":%q}`, target, caller))
+	}
+	if _, status := open(caller); status == 0 {
+		t.Fatal("allowed own device")
+	}
+	unknown, _ := tunnel.NewPrivateKey().Public().MarshalText()
+	if _, status := open(unknown); status == 0 {
+		t.Fatal("allowed unknown device")
+	}
+	other, _ := startDevice(t, hub)
+	target, _ := loadDevice(t, other).Key.Public().MarshalText()
+	var code string
+	deadline := time.Now().Add(40 * time.Second)
+	for {
+		text, status := open(target)
+		if status == 0 && json.Unmarshal([]byte(text), &code) == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("exit unavailable, status %d", status)
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	defer cancel()
+	r, w := io.Pipe()
+	defer r.Close()
+	done := make(chan error, 1)
+	go func() {
+		err := exit.Connect(ctx, exit.Client{State: state, Listen: "127.0.0.1:0", Code: code}, w)
+		w.Close()
+		done <- err
+	}()
+	if _, err := bufio.NewReader(r).ReadString('\n'); err != nil {
+		t.Fatal("cannot reach exit")
+	}
+	if _, status := hub.ctl(t, "devices.revoke", fmt.Sprintf(`{"key":%q}`, caller)); status != 0 {
+		t.Fatal("revoke failed")
+	}
+	select {
+	case <-done:
+	case <-time.After(30 * time.Second):
+		t.Fatal("revocation left proxy running")
 	}
 }

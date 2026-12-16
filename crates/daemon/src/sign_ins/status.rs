@@ -43,7 +43,11 @@ pub const fn state_of(exit: Option<i32>) -> SignInState {
 }
 
 /// Runs the status command at `executable` with the environment of the login `env`.
-async fn exit_of(executable: &Path, program: Program, env: &[(String, String)]) -> Option<i32> {
+pub(crate) async fn exit_of(
+    executable: &Path,
+    program: Program,
+    env: &[(String, String)],
+) -> Option<i32> {
     let run = tokio::process::Command::new(executable)
         .args(arguments(program))
         .env_clear()

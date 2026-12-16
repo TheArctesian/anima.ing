@@ -36,6 +36,7 @@ use crate::{
         web_interfaces::{Suggestion, WebInterface},
     },
     scalars::IpAddr,
+    schema::primed,
     status::Status,
 };
 
@@ -46,9 +47,8 @@ impl Device {
     }
 
     async fn site(&self, ctx: &Context<'_>) -> Result<Site> {
-        schema_dependency::<DataLoader<SitesById>>(ctx)?
-            .load_one(self.site)
-            .await
+        primed::load_one::<SitesById, _>(ctx, self.site)
+            .await?
             .map_err(to_graphql)?
             .ok_or_else(|| to_graphql(Error::NotFound(Missing::Site(self.site))))
     }
@@ -66,9 +66,8 @@ impl Device {
         if let Some(literal) = self.ip {
             return Ok(Some(IpAddr(literal)));
         }
-        let resolved = schema_dependency::<DataLoader<ResolvedIpOf>>(ctx)?
-            .load_one(self.id)
-            .await
+        let resolved = primed::load_one::<ResolvedIpOf, _>(ctx, self.id)
+            .await?
             .map_err(internal)?;
         Ok(resolved.map(IpAddr))
     }
@@ -101,17 +100,15 @@ impl Device {
 
     /// The worst status of the device's checks (CHK-004).
     async fn status(&self, ctx: &Context<'_>) -> Result<Status> {
-        let status = schema_dependency::<DataLoader<StatusOf>>(ctx)?
-            .load_one(self.id)
-            .await
+        let status = primed::load_one::<StatusOf, _>(ctx, self.id)
+            .await?
             .map_err(internal)?;
         Ok(status.unwrap_or(Status::Unknown))
     }
 
     async fn checks(&self, ctx: &Context<'_>) -> Result<Vec<Check>> {
-        let checks = schema_dependency::<DataLoader<ChecksOf>>(ctx)?
-            .load_one(self.id)
-            .await
+        let checks = primed::load_one::<ChecksOf, _>(ctx, self.id)
+            .await?
             .map_err(internal)?;
         Ok(checks.unwrap_or_default())
     }
@@ -127,9 +124,8 @@ impl Device {
 
     /// The device's web interfaces in creation order (WEB-001).
     async fn web_interfaces(&self, ctx: &Context<'_>) -> Result<Vec<WebInterface>> {
-        let interfaces = schema_dependency::<DataLoader<WebInterfacesOf>>(ctx)?
-            .load_one(self.id)
-            .await
+        let interfaces = primed::load_one::<WebInterfacesOf, _>(ctx, self.id)
+            .await?
             .map_err(internal)?;
         Ok(interfaces.unwrap_or_default())
     }
@@ -145,18 +141,16 @@ impl Device {
 
     /// Uptime ratio 0..1 from the aggregate tables; null with no counted beats (CHK-011).
     async fn uptime(&self, ctx: &Context<'_>, window: UptimeWindow) -> Result<Option<f64>> {
-        schema_dependency::<DataLoader<UptimeOf>>(ctx)?
-            .load_one((self.id, window))
-            .await
+        primed::load_one::<UptimeOf, _>(ctx, (self.id, window))
+            .await?
             .map_err(internal)
     }
 
     /// The current CPU, memory, disk, interface and load readings; null without a sample in
     /// the last 2 minutes (MET-004).
     async fn readings(&self, ctx: &Context<'_>) -> Result<Option<Readings>> {
-        schema_dependency::<DataLoader<ReadingsOf>>(ctx)?
-            .load_one(self.id)
-            .await
+        primed::load_one::<ReadingsOf, _>(ctx, self.id)
+            .await?
             .map_err(internal)
     }
 
@@ -191,9 +185,8 @@ impl Device {
     /// The batteries that power the device, by name, as its daemon last listed them; empty for
     /// a device with none (MET-032).
     async fn batteries(&self, ctx: &Context<'_>) -> Result<Vec<Battery>> {
-        let batteries = schema_dependency::<DataLoader<BatteriesOf>>(ctx)?
-            .load_one(self.id)
-            .await
+        let batteries = primed::load_one::<BatteriesOf, _>(ctx, self.id)
+            .await?
             .map_err(internal)?;
         Ok(batteries.unwrap_or_default())
     }
@@ -304,9 +297,8 @@ impl Device {
     /// The weak settings the client marks with a badge, from the saved settings (RA-020).
     async fn access_warnings(&self, ctx: &Context<'_>) -> Result<Vec<AccessWarning>> {
         let pinned = self.vnc.enabled
-            && schema_dependency::<DataLoader<ServerCertificatesByDevice>>(ctx)?
-                .load_one(VncCertificateKey(self.id))
-                .await
+            && primed::load_one::<ServerCertificatesByDevice, _>(ctx, VncCertificateKey(self.id))
+                .await?
                 .map_err(internal)?
                 .is_some();
         Ok(access_warnings(&self.rdp, &self.vnc, pinned))

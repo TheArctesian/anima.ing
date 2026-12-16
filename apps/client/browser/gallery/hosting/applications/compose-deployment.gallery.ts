@@ -19,6 +19,8 @@ const receipt = { id: APPLY, applicationId: APPLICATION, deviceId: DEVICE, state
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'small-dark' },
+  { width: 1440, theme: 'light', dyslexic: false, folder: 'desktop-light' },
 ];
 
 async function installDeployment(page: Page): Promise<{ queued: unknown[]; reads: unknown[]; acceptStatus: () => void }> {

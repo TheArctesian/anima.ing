@@ -33,20 +33,24 @@ describe the allowances. They are estimates. A weight cap does not guarantee a l
 On a cold request the model address polls every two seconds. The hub uses the bound device and a
 completed library pull. It requests a fresh inventory, a load and a fixed validation probe as needed.
 Concurrent requests share pending jobs. A request for a different machine still fails locally.
-The daemon uses a configured llama-server release from `model-sources.json`, preferring an installed
-release. It can install one through the normal verified installer. If a managed router fails during
-startup or crashes on an otherwise empty load, it can try another configured backend.
+An absent `model-sources.json` selects bundled, digest-pinned llama.cpp sources. An explicit
+list replaces them, even if empty. The daemon prefers a permitted installed release and verifies
+it on reuse. On an empty router, startup failure can trigger another eligible release. Keep
+existing sources and the previous verified runtime until the replacement passes validation.
 
 The desktop chat requests `Anima-Wait: 900` to allow time for an initial compilation.
 For external clients the default wait is 120 seconds. Use the same header for a cold start.
-A timeout ends the request. A pending job can finish and a later request resumes the checks.
+A timeout ends the request. Cancellation releases that caller's wait. The last waiter can stop
+a matching automatic load. Shared work and pins survive a single caller leaving.
 `Anima-Wait: 0` returns immediately when there is no ready route. The `Anima-Engine` response header
 identifies the locally verified engine. The daemon records the selection, startup time and estimated
 memory by tier. The usage record includes the time spent waiting. These estimates do not measure
 SSD bandwidth or guarantee a particular GPU split. The daemon keeps its last 64 managed startup observations in memory. On the same copy it ranks
 recently failed releases last for five minutes and can compare startup times of successful releases.
-A restart clears that history. Engine selection still uses memory pressure. It does not yet learn
-from completed prompt throughput.
+A restart clears that history. On a qualifying spill the controller compares local synthetic
+timings and at most one peer. It accounts for startup before switching. The Hub separately
+uses completed requests to calibrate the estimate shown before download. Actual prompts are
+never replayed for benchmarking.
 
 ## Run a check
 

@@ -99,6 +99,24 @@ pub fn pool_share(
     device: DeviceId,
     now: DateTime<Utc>,
 ) -> std::pin::Pin<Box<dyn Future<Output = Result<PoolAccess, jobs::Error>> + Send + '_>> {
+    permitted_share(db, device, now, true)
+}
+
+/// Local inference has the same resource checks without a peer.
+pub fn local_share(
+    db: &PgPool,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> std::pin::Pin<Box<dyn Future<Output = Result<PoolAccess, jobs::Error>> + Send + '_>> {
+    permitted_share(db, device, now, false)
+}
+
+fn permitted_share(
+    db: &PgPool,
+    device: DeviceId,
+    now: DateTime<Utc>,
+    pooled: bool,
+) -> std::pin::Pin<Box<dyn Future<Output = Result<PoolAccess, jobs::Error>> + Send + '_>> {
     Box::pin(async move {
         let node = devices::get(db, device)
             .await
@@ -108,6 +126,7 @@ pub fn pool_share(
             .map_err(|_| jobs::Error::ModelPolicy)?;
         Ok(policies
             .first()
+            .filter(|p| !pooled || !p.policy.local_only)
             .filter(|p| !node.maintenance && p.verdict.is_ok() && p.policy.memory_share > 0)
             .map(|p| (node.site, p.policy.memory_share)))
     })
@@ -174,6 +193,18 @@ pub async fn set_policy(
     policy: &DevicePolicy,
     now: DateTime<Utc>,
 ) -> Result<(), StoreError> {
+    apply(conn, device, (*policy, Some(policy.local_only)), now)
+        .await
+        .map(drop)
+}
+
+/// Read the existing choice under the device lock for clients that omit it.
+pub(super) async fn apply(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    (mut policy, local_only): (DevicePolicy, Option<bool>),
+    now: DateTime<Utc>,
+) -> Result<bool, StoreError> {
     devices::lock(conn, device)
         .await
         .map_err(|error| match error {
@@ -181,5 +212,12 @@ pub async fn set_policy(
             devices::Error::Database(error) => StoreError::Database(error),
             _ => StoreError::Unreadable,
         })?;
-    store::write(conn, device, policy, now).await
+    policy.local_only = match local_only {
+        Some(value) => value,
+        None => store::policy_for(conn, device)
+            .await?
+            .is_some_and(|p| p.local_only),
+    };
+    store::write(conn, device, &policy, now).await?;
+    Ok(policy.local_only)
 }

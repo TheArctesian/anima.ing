@@ -2,7 +2,7 @@
 
 Part of the [research folder](README.md). This document is a record. It adds no requirement (PLN-010). The requirements are FAS-010 to FAS-012 of the [proposal](../../proposals/faster-and-smaller.md).
 
-Version: 1.0. Date: 2026-12-14. State: the first output of the counter. The columns "after" are empty.
+Version: 1.1. Date: 2026-12-15 (state at 13:00 PST). State: the first output of the counter, and section 5 with what landed. Section 4 (the counter after) is still empty: the counter was not run on the end state.
 
 ## 1. The counter
 
@@ -65,3 +65,29 @@ Rules for this table (the charter and FAS-010 to FAS-012):
 - A line that a generator writes is a removal only when the generator and its source are smaller than what they replace, the output is not kept in the repository or is counted, and nobody edits it by hand.
 - A fix that adds lines is paid for by a removal in the same lane. The harness is counted apart.
 - Each function stays and each behaviour stays under test. The number of tests falls because cases move into a table, not because cases go.
+
+## 5. What landed, and the distance to half (Tue 2026-12-15, 13:00 PST)
+
+Counter baseline: product 605,289, test 424,918, rest 43,875 code lines at `3796d7149`. Half is 515,105 lines in all. The counter was not run on `dev` at the end; the figures below are the lines that each landed branch removed, read from the merge in `git diff --shortstat` (all text lines, blanks and comments included) or from the report of the branch (code lines, where the report gives them). They are not counter output. Growth of `dev` by other sessions is not counted here.
+
+| Landed branch | Lines removed | Kind |
+| --- | ---: | --- |
+| `workspace-remove-theme-crate` | 70 code lines (262 deleted, 11 added) | product |
+| `client-tests-tables-1` | 677 code lines (1,159 deleted, 418 added) | test |
+| `deploy-tests-tables-1` | 228 net (390 deleted, 162 added) | test |
+| `client-remove-threads-screen` | 2,077 deleted, 36 added; 1,413 code lines (client product 177,748 to 176,335) | product |
+| `link-tests-tables-1` | 15 net (98 deleted, 83 added); one family kept, 92 to 74 lines; three families reverted for a gain under 15 % | test |
+| `client-remove-unused-files` | 110 raw product lines in 3 dead files; 140 deleted, 3 added; fontkit dropped (24 lock lines) | product |
+| `documents-*`, `workspace-harness` | none (the harness is counted apart) | |
+
+Pushed and not landed, with a line effect: `perf/machine-threads-unix-only` removes 140 product lines; `perf/hub-devices-page-primed` adds 346 product and 154 test lines; `perf/machine-managed-transcripts-wake` adds 23 product and 35 test lines; `perf/client-copy-no-stringify` adds about 10 lines. Local only: `perf/cli-tests-tables-1` (campaign, not reviewed).
+
+Taken together the landed removals are about 2,900 code lines, well under 1 % of the 1,030,207 product and test lines. Half of the code is not reachable by this route, for the reasons that the notes of the run give:
+
+- The tools find no dead code: the sweeps of five lanes and two traces found little beyond the removals above.
+- The one-owner redesigns that could remove thousands of lines were killed by measurement. In the cli, only 15 % of the tool inputs equal a command input (0.3 to 0.9 k lines, not 9 to 13 k), and a read tool is already its document: 71 of 109 read tools read through the operation of the command, and the spike saved 1.5 % (bar 15 %).
+- Test campaigns keep about one family in three, and most families give 4 to 12 %. The client campaign gave about 85 lines net for each family-hour; the link campaign kept 1 family in 4.
+- The largest single prize, the tracked copy of the schema (6,785 lines), waits for an operator ruling on INS-011 (FAS-D5). Hub domains as crates (FAS-D7) moves code and removes none.
+- The window of the run was 32 hours with two build slots on a busy laptop.
+
+The true distance at 13:00 PST is therefore about 512,000 lines of the 515,105, and no lane has a path to half in the time that remains.

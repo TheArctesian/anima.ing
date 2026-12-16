@@ -2,11 +2,10 @@
 
 use chrono::{TimeDelta, Utc};
 
-use super::{RELEASE, start};
+use super::{RELEASE, numbered, start};
 use crate::fleet::builds::{
     model::{Commit, Release, UploadedFile},
     page, upload,
-    version::Version,
 };
 
 const SHA: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -69,7 +68,7 @@ fn bld_063_the_proposed_feed_is_a_json_object_of_at_most_64_kib() {
 fn release(at: chrono::DateTime<Utc>) -> Release {
     Release {
         id: RELEASE.parse().unwrap(),
-        version: Version::new(0, 1, 12),
+        version: numbered(0, 1, 12),
         commit: Commit("a".repeat(40)),
         created_by: "operator".to_owned(),
         created_at: at,

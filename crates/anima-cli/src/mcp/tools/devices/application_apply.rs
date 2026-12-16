@@ -74,7 +74,7 @@ pub(super) fn definition_of(tool: DeviceTool) -> Definition {
             "anima_application_back",
             Access::Write,
             Effect::Acts,
-            "Roll back one managed application to the earlier images kept on its machine, with no pull. Volumes keep their current data, which can be incompatible with the earlier application. Use anima_application_back_status with the returned ID to follow the same request and read its reported health.",
+            "Roll back one verified application installation to the earlier images kept on its machine, with no pull. The Hub checks the same installation at queue and dispatch. Volumes keep their current data, which can be incompatible with the earlier application. Use anima_application_back_status with the returned ID to follow the same request and read its reported health.",
         ).returns(&[("back", "object", "The ID, application ID, device ID, state and reason.")])
     } else if tool == DeviceTool::ApplicationBackStatus {
         Definition::new::<Status>(

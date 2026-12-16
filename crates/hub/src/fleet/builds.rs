@@ -20,7 +20,6 @@ mod store;
 mod tests;
 mod updates;
 mod upload;
-mod version;
 
 use chrono::{DateTime, Utc};
 use sqlx::{PgConnection, PgPool};
@@ -41,8 +40,8 @@ pub use publishing::{
     publish_ready, publishing_off, release_command, sign_built, upload_urls,
 };
 pub use release::ReleaseInput;
+pub use release_record::Version;
 pub use updates::Updates;
-pub use version::Version;
 
 use crate::{
     api_errors::field_names,

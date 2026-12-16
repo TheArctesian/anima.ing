@@ -1,5 +1,9 @@
 # The hub on this computer (`anima-local-hub`)
 
+**Check before replacement.** For an existing Hub database, including a backup, use the
+[rollback history release check](../releases.md#rollback-history-release-check) before stopping or replacing
+the installed Hub. Keep unattended updates and automatic restarts on hold during this change.
+
 When the hub runs inside the desktop application (one-click plan S4), it runs as a background
 program of your user. It starts at login and runs when the application window is closed. The
 program is `anima-local-hub`. It starts the database (`anima-database`,

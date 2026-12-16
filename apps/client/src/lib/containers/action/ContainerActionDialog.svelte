@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Select from '$lib/forms/input/Select.svelte';
@@ -98,11 +99,10 @@
   }
 </script>
 
-<Modal open solid title="{name} on {deviceName}" preset="sm" onClose={() => { if (!sending) onClose(); }} returnTo={focusAfterClose}>
-  <p class="fact"><span>Container ID</span><code>{containerId}</code></p>
+<Modal open solid centered icon="carbon:bare-metal-server" title="{name} on {deviceName}" preset="md" onClose={() => { if (!sending) onClose(); }} returnTo={focusAfterClose}>
   {#if status === null}
     <label class="choice">Action
-      <Select bind:value={chosen}>
+      <Select bind:value={chosen} disabled={sending}>
         <option value="" disabled>Choose action</option>
         {#each ACTIONS as action (action.value)}
           <option value={action.value}>{action.label}</option>
@@ -110,18 +110,26 @@
       </Select>
     </label>
     {#if chosen === 'STOP' || chosen === 'RESTART'}
-      <p class="note">This can interrupt requests to the container.</p>
+      <p class="impact"><Icon name="carbon:warning" /> This can interrupt requests to the container.</p>
     {/if}
   {:else}
-    <p class="fact"><span>Requested action</span><b>{ACTIONS.find((action) => action.value === chosen)?.label}</b></p>
-    <p role="status" class="result">{actionMessage(status)}</p>
-    <p class="fact"><span>Action ID</span><code>{status.id}</code></p>
+    <div class="receipt">
+      <div><h3>Requested action</h3><strong>{ACTIONS.find((action) => action.value === chosen)?.label}</strong></div>
+      <div>
+        <h3>Action status</h3>
+        <p role="status" class="result" class:failure={status.state === 'failed'}>{actionMessage(status)}</p>
+      </div>
+    </div>
     {#if actionEnded(status)}
       <section aria-label="Current container health">
         <h3>Current container health</h3>
         {#if readingHealth || observation === null}<p role="status">Reading {deviceName}…</p>
         {:else if 'container' in observation}
-          <p><b>{HEALTH[observation.container.health]}</b> <span class="note">· {observation.container.status}</span></p>
+          {@const latest = observation.container}
+          <p class="health" class:failure={latest.health === 'UNHEALTHY'} class:healthy={latest.health === 'HEALTHY'}>
+            <Icon name="carbon:activity" /><b>{HEALTH[latest.health]}</b>
+            {#if latest.status}<span class="note">{latest.status}</span>{/if}
+          </p>
         {:else if 'missing' in observation}
           <p>The device no longer lists this container ID.</p>
         {:else}<p class="error" role="alert">{observation.problem}</p>{/if}
@@ -129,6 +137,10 @@
     {/if}
   {/if}
   {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
+  <dl>
+    <div><dt>Container ID</dt><dd><code>{containerId}</code></dd></div>
+    {#if status !== null}<div><dt>Action ID</dt><dd><code>{status.id}</code></dd></div>{/if}
+  </dl>
   {#snippet footer()}
     <FormButton data-autofocus aria-disabled={sending} onclick={onClose}>{status === null ? 'Cancel' : 'Close'}</FormButton>
     {#if status === null}
@@ -147,45 +159,43 @@
 </Modal>
 
 <style>
-  .fact {
+  .choice, dl, dl div { display: grid; gap: var(--space-2); }
+  .choice { font-weight: var(--weight-medium); }
+  .receipt {
     display: grid;
-    gap: var(--space-1);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-md);
+  }
+  h3, dt, .note {
     color: var(--text-secondary);
     font-size: var(--text-sm);
+    font-weight: var(--weight-regular);
   }
-
-  .choice {
-    display: grid;
-    gap: var(--space-2);
+  h3, dd, p { margin: 0; }
+  h3 { margin-block-end: var(--space-1); }
+  strong, .result { font-weight: var(--weight-medium); }
+  section, .error { margin-block-start: var(--space-4); }
+  .impact, .health { display: flex; align-items: center; gap: var(--space-2); }
+  .health { flex-wrap: wrap; }
+  .note { overflow-wrap: anywhere; }
+  .impact {
     margin-block-start: var(--space-3);
-  }
-
-  p {
-    margin-block: var(--space-3) 0;
-  }
-
-  .note {
-    color: var(--text-secondary);
+    background: var(--status-warning-tint);
+    color: var(--status-warning-text);
     font-size: var(--text-sm);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
   }
-
-  .result { font-weight: var(--weight-medium); }
-
-  section {
-    margin-block-start: var(--space-4);
-    padding-block-start: var(--space-3);
+  .error, .failure { color: var(--status-down-text); }
+  .healthy { color: var(--status-up-text); }
+  dl {
+    margin: var(--space-4) 0 0;
     border-block-start: var(--border-thin) solid var(--border-subtle);
+    padding-block-start: var(--space-3);
   }
-
-  h3 { margin: 0; font-size: var(--text-sm); }
-  section p { margin-block-start: var(--space-1); }
-
-  .error {
-    color: var(--status-down);
-  }
-
-  code {
-    font-family: var(--font-mono);
-    overflow-wrap: anywhere;
-  }
+  dl div { gap: var(--space-1); }
+  code { font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; user-select: all; }
 </style>

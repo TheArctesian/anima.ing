@@ -89,6 +89,7 @@ impl Query {
         application_id: ID,
         #[graphql(default_with = "Some(20)")] first: Option<i32>,
         after: Option<String>,
+        #[graphql(default_with = "Some(false)")] include_back: Option<bool>,
     ) -> Result<application_work::ApplicationWorkConnection> {
         operator_only(ctx, "applicationWork")?;
         let application = application_id
@@ -101,9 +102,14 @@ impl Query {
             .ok_or_else(|| bad("first"))?;
         let after = after.as_deref().map(view::cursor).transpose()?;
         let mut conn = pool(ctx)?.acquire().await.map_err(internal)?;
-        let rows = history::work(&mut conn, application, (i64::from(first) + 1, after))
-            .await
-            .map_err(internal)?;
+        let rows = history::work(
+            &mut conn,
+            application,
+            include_back.unwrap_or(false),
+            (i64::from(first) + 1, after),
+        )
+        .await
+        .map_err(internal)?;
         application_work::page(rows, limit)
     }
 
@@ -120,8 +126,15 @@ impl Query {
         device_id: ID,
         #[graphql(default_with = "Some(20)")] first: Option<i32>,
         after: Option<String>,
+        #[graphql(default_with = "Some(false)")] include_back: Option<bool>,
     ) -> Result<Option<history_summary::ApplicationHistorySummaryConnection>> {
-        history_summary::read(ctx, (application_id, device_id), (first, after)).await
+        history_summary::read(
+            ctx,
+            (application_id, device_id),
+            (first, after),
+            include_back.unwrap_or(false),
+        )
+        .await
     }
 
     /// The recorded declaration of one exact installed application and device (H89).

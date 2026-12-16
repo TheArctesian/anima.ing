@@ -5,10 +5,17 @@ use std::net::{IpAddr, Ipv4Addr};
 use chrono::{DateTime, TimeDelta, Utc};
 
 use super::{
+    Version,
     model::{Arch, BuildJob, Builder, Commit, JobState, Os, Platform, StateTimes, Target},
-    version::Version,
 };
 use crate::ids::{BuildJobId, BuilderId, ReleaseId};
+
+/// A version of the three numbers, written as the parser reads it.
+pub(in crate::fleet::builds) fn numbered(major: u32, minor: u32, patch: u32) -> Version {
+    format!("{major}.{minor}.{patch}")
+        .parse()
+        .expect("a version")
+}
 
 const JOB: &str = "0190a000-0000-7000-8009-000000000001";
 const RELEASE: &str = "0190a000-0000-7000-8009-000000000002";
@@ -44,7 +51,7 @@ fn queued_job() -> BuildJob {
         id: JOB.parse::<BuildJobId>().unwrap(),
         release: RELEASE.parse::<ReleaseId>().unwrap(),
         target: Target::LinuxX86_64,
-        version: Version::new(0, 1, 12),
+        version: numbered(0, 1, 12),
         commit: Commit("a".repeat(40)),
         state: JobState::Queued,
         failure_reason: None,
@@ -74,4 +81,3 @@ mod lines;
 mod queue;
 mod releases;
 mod uploads;
-mod versions;

@@ -100,8 +100,9 @@ impl Loads {
     /// One tick: the use, the idle unloads, then at most one return. An unload that the router does not confirm
     /// is tried again at the next tick.
     pub async fn tick(&mut self, at: &At<'_>, permitted: bool, stop: &AtomicBool) {
+        let started = std::time::Instant::now();
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        self.recover(at, permitted).await;
+        self.recover(at, permitted, stop).await;
         self.observe(at).await;
         let pending: Vec<Uuid> = self
             .copies
@@ -134,7 +135,7 @@ impl Loads {
             usable: at.usable,
             held: &held,
             busy_at: &self.busy_at,
-            permitted,
+            permitted: permitted && started.elapsed() < std::time::Duration::from_secs(15),
         };
         let Some(copy) = next(&node, &waiting, at.now) else {
             return;
@@ -228,5 +229,42 @@ impl Loads {
             self.end_mark(copy);
         }
         waiting
+    }
+}
+
+impl super::Shared {
+    // No periodic policy traffic on an idle computer.
+    pub(crate) fn needs_permit(&self) -> bool {
+        self.loads.try_lock().is_ok_and(|loads| {
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            if loads
+                .copies
+                .keys()
+                .any(|copy| loads.pool.layers(*copy).is_some_and(|(_, n, _)| n > 0))
+            {
+                return true;
+            }
+            loads.kept.values().any(|k| k.displaced && k.keep.pinned)
+        })
+    }
+
+    /// A permission is consumed by this tick only. A missing permission
+    /// permits cleanup but never automatic return or recovery.
+    pub(crate) async fn authorized_tick(
+        &self,
+        servers: &super::supervise::Shared,
+        share: Option<u8>,
+    ) {
+        let start = std::time::Instant::now();
+        let routers = super::routers(servers).await;
+        let Ok(mut loads) = self.loads.try_lock() else {
+            return;
+        };
+        let budget = share.map_or(loads.policy_share, |s| s.min(loads.policy_share));
+        let memory = loads.budget(budget).await;
+        let allowed = share.is_some() && start.elapsed() < std::time::Duration::from_secs(30);
+        loads
+            .tick(&super::at(&routers, &memory), allowed, &self.waiting)
+            .await;
     }
 }

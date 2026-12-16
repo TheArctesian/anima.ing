@@ -5,3 +5,7 @@ mutation LinkInvite($name: String!) {
     expiresAt
   }
 }
+
+mutation LinkExit($target: String!, $caller: String!) {
+  openInternetExit(target: $target, caller: $caller)
+}

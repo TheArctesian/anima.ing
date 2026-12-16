@@ -1,5 +1,7 @@
 //! H82 reads the existing protected root without selecting operator names or output.
 
+mod back;
+
 use graphql_parser::query::{Definition, OperationDefinition, Selection, Value as Input};
 use serde_json::{Value, json};
 
@@ -56,8 +58,10 @@ fn assert_projection(query: &str) {
         panic!("history selects one root");
     };
     assert_eq!(root.name, "applicationWork");
-    let arguments = ["applicationId", "first", "after"]
-        .map(|name| (name.to_owned(), Input::Variable(name.to_owned())));
+    let mut arguments = ["applicationId", "first", "after"]
+        .map(|name| (name.to_owned(), Input::Variable(name.to_owned())))
+        .to_vec();
+    arguments.push(("includeBack".to_owned(), Input::Boolean(true)));
     assert_eq!(root.arguments, arguments);
     let [Selection::Field(nodes), Selection::Field(page)] = root.selection_set.items.as_slice()
     else {
@@ -175,7 +179,7 @@ async fn h82_scoped_cli_and_mcp_select_the_same_page_without_fallback() {
         "ApplicationHistorySummary",
         data(json!({"applicationHistorySummary":{
             "nodes":[{
-                "id":"ah82_synthetic", "kind":"UPDATE", "state":"FAILED", "reason":"limit_disk",
+                "id":"ah82_synthetic", "kind":"BACK", "state":"FAILED", "reason":"limit_disk",
                 "queuedAt":"2026-12-11T12:00:00Z", "endedAt":"2026-12-11T12:00:45Z",
                 "actorName":ACTOR, "log":LOG
             }],
@@ -204,6 +208,7 @@ async fn h82_scoped_cli_and_mcp_select_the_same_page_without_fallback() {
         .await;
     assert_eq!(result["isError"], false, "{result}");
     assert_eq!(result["structuredContent"], output.json());
+    assert_eq!(output.json()["history"]["nodes"][0]["kind"], "BACK");
     session.finish().await;
     let calls = hub.seen();
     let history: Vec<_> = calls
@@ -218,6 +223,7 @@ async fn h82_scoped_cli_and_mcp_select_the_same_page_without_fallback() {
                 "applicationId":APPLICATION,"deviceId":DEVICE,"first":1,"after":"opaque-cursor"
             })
         );
+        assert!(call.query.contains("includeBack: true"));
         assert!(!call.query.contains("actorName") && !call.query.contains("applicationWork"));
     }
 }

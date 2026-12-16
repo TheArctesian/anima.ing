@@ -3,6 +3,8 @@
 
 mod device_removal;
 mod loaders;
+pub(crate) mod managed_files;
+pub mod primed;
 mod roots;
 mod threshold_fixture;
 mod token_revocation;
@@ -165,10 +167,15 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
     .disable_suggestions()
     .extension(access::SignInRequired)
     .extension(projects::RequestReads)
+    .extension(primed::Primed)
     .data(config)
     .data(clock.clone())
     .data(pool.clone())
     .data(bus)
+    .data(std::sync::Arc::new(vault.clone())
+        as std::sync::Arc<
+            dyn crate::fleet::agent_threads::managed::PartCipher,
+        >)
     .data(vault);
     let builder = with_bots(builder, runner, bot_nodes, sign_in_copies);
     let builder = with_pending_requests(builder).data(session_reads);
@@ -215,6 +222,7 @@ fn with_bots(
 /// claims and browser tickets, and the pace of the remote thread changes.
 fn with_pending_requests(builder: Builder) -> Builder {
     builder
+        .data(bots::sign_ins::workspace::sender())
         .data(agent_threads::managed::provider_login::Replies::default())
         .data(link::Claims::default())
         .data(link::ComputerClaims::default())

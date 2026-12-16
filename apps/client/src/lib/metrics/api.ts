@@ -104,6 +104,12 @@ const DaemonStatus = graphql(`
   }
 `);
 
+const RecoverExpiredDaemon = graphql(`
+  mutation RecoverExpiredDaemon($deviceId: ID!) {
+    recoverExpiredDaemon(deviceId: $deviceId) { code expiresAt }
+  }
+`);
+
 const EnrolDaemon = graphql(`
   mutation EnrolDaemon($deviceId: ID!) {
     enrolDaemon(deviceId: $deviceId) {
@@ -185,6 +191,10 @@ export function metricsApi(hub: Hub) {
       return { ok: true, value: { metricsSource, metricsStale, daemonVersion: daemonVersion ?? null } };
     },
     /** A new code voids the earlier unused ones, and each works once (MET-012, K8 Section 3). */
+    recoverExpired: async (deviceId: string): Promise<DaemonEnrolment | null> => {
+      const result = await hub.request(RecoverExpiredDaemon, { deviceId });
+      return result.ok ? result.value.recoverExpiredDaemon ?? null : null;
+    },
     enrolDaemon: async (deviceId: string): Promise<HubResult<DaemonEnrolment>> => {
       const result = await hub.request(EnrolDaemon, { deviceId });
       return result.ok ? { ok: true, value: result.value.enrolDaemon } : result;
