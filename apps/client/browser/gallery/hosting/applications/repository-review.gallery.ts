@@ -15,9 +15,11 @@ const SHA = 'e35db623db9a0057666435f8cf6adc01956327b9';
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'small-dark' },
+  { width: 1440, theme: 'light', dyslexic: false, folder: 'desktop-light' },
 ];
 
-async function connected(page: Page): Promise<string[]> {
+async function connected(page: Page, branch: string): Promise<string[]> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
   const mutations: string[] = [];
@@ -38,7 +40,7 @@ async function connected(page: Page): Promise<string[]> {
       case 'ForgeBranches':
         expect(wire.variables).toMatchObject({ repository: REPO, fresh: true });
         await route.fulfill({ json: { data: { branches: {
-          edges: [{ node: { name: 'main', sha: SHA, protected: true, default: true } }],
+          edges: [{ node: { name: branch, sha: SHA, protected: true, default: true } }],
           read: { at: '2026-12-11T20:00:00Z', stale: false, problem: null },
           pageInfo: { hasNextPage: false, endCursor: null, hasPreviousPage: false, startCursor: null },
         } } } });
@@ -59,22 +61,30 @@ for (const mode of MODES) {
       for (const [key, value] of Object.entries(settings)) localStorage.setItem(key, value);
     }, storedSettings(mode));
     await installDesktopShell(page.context(), EVERY_STATE);
-    const mutations = await connected(page);
+    const branch = mode.width === 320 ? 'release/' + 'candidate'.repeat(8) : 'main';
+    const path = mode.width === 320 ? 'deploy/' + 'production'.repeat(7) + '/compose.yaml' : 'deploy/compose.yaml';
+    const mutations = await connected(page, branch);
     await page.goto(`${HUB_ORIGIN}/hosting`);
     await page.getByRole('button', { name: 'Deploy Compose' }).click();
     const editor = page.getByRole('dialog', { name: 'Deploy Compose' });
     await editor.getByRole('radio', { name: 'From a repository' }).click();
-    await editor.getByRole('textbox', { name: 'Branch or commit' }).fill('main');
-    await editor.getByRole('textbox', { name: 'Path' }).fill('deploy/compose.yaml');
+    await editor.getByRole('textbox', { name: 'Branch or commit' }).fill(branch);
+    await editor.getByRole('textbox', { name: 'Path' }).fill(path);
     await editor.getByRole('button', { name: 'Read branch commit' }).click();
     const pinned = editor.getByRole('button', { name: 'Use this commit' });
     await expect(editor.getByText(SHA, { exact: true })).toBeVisible();
+    await expect(editor.getByText(path, { exact: true })).toBeVisible();
+    await expect(editor.getByText(branch, { exact: true })).toBeVisible();
     await pinned.scrollIntoViewIfNeeded();
     await expect(editor).toHaveCSS('opacity', '1');
     await page.evaluate(() => document.fonts.ready);
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-review.png` });
-    await pinned.click();
+    await expect(editor.getByRole('heading', { name: 'Requested revision' })).toBeVisible();
+    await expect(editor.getByRole('region', { name: 'Branch observation' })).toContainText('Observed branch head');
+    expect(await editor.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+    await pinned.focus();
+    await page.keyboard.press('Enter');
     await expect(editor.getByRole('textbox', { name: 'Branch or commit' })).toHaveValue(SHA);
     await expect(editor.getByRole('combobox', { name: 'Follow the branch' })).toBeDisabled();
     expect(mutations.filter((operation) => /Apply|Hosting.*Approve/u.test(operation))).toEqual([]);

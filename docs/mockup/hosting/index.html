@@ -2156,7 +2156,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <div class="scrim" style="position: absolute; inset: 0; display: grid; place-items: center; background: var(--scrim)">
   <div role="dialog" aria-modal="true" aria-labelledby="deploy-title" style="width: 880px; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-6); background: var(--surface-overlay); border-radius: var(--radius-lg); box-shadow: var(--shadow)">
     <div style="display: flex; align-items: center; gap: var(--space-3)"><h2 id="deploy-title" style="margin: 0; font-size: var(--t-lg)">Deploy Compose</h2><span class="grow"></span><button class="btn quiet sm" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
-    <div style="display: flex; align-items: center; gap: var(--space-2)"><span class="sec">Target device</span><button class="btn sm" type="button">nas ▾</button></div>
+    <div class="grid2" style="padding-bottom: var(--space-4); border-bottom: var(--border-thin) solid var(--border-subtle)">
+      <label>Target device<span class="field"><select><option>nas</option></select></span></label>
+      <fieldset class="src"><legend>Source</legend><label><input type="radio" checked> Paste a file</label><label><input type="radio"> From a repository</label></fieldset>
+    </div>
     <div role="radiogroup" aria-label="File" style="display: flex; gap: var(--space-1); border-bottom: var(--border-thin) solid var(--border-subtle)">
       <button class="btn sm" role="radio" aria-checked="true" type="button" style="border-bottom: 2px solid var(--accent)">Compose file</button>
       <button class="btn bare sm" role="radio" aria-checked="false" type="button">Environment file 3</button>
@@ -2242,12 +2245,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="dc-title">
   <h2 id="dc-title">Deploy Compose</h2>
-  <label class="lab">Target device
-    <span class="field"><select aria-label="Target device"><option>nas</option></select></span></label>
-  <fieldset class="src" aria-label="Source">
-    <label><input type="radio" name="dc-src"> Paste a file</label>
-    <label><input type="radio" name="dc-src" checked> From a repository</label>
-  </fieldset>
+  <div class="grid2">
+    <label>Target device<span class="field"><select><option>nas</option></select></span></label>
+    <fieldset class="src"><legend>Source</legend>
+      <label><input type="radio" name="dc-src"> Paste a file</label>
+      <label><input type="radio" name="dc-src" checked> From a repository</label>
+    </fieldset>
+  </div>
+  <h3>Requested revision</h3>
   <div class="grid2">
     <label>Repository<span class="field"><select aria-label="Repository"><option>acme/tracks</option></select></span></label>
     <label>Branch or commit<span class="field"><input value="main" aria-label="Branch or commit"></span></label>
@@ -2255,15 +2260,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <label>Follow the branch<span class="field"><select aria-label="Follow the branch"><option>Auto</option></select></span></label>
   </div>
   <p class="warn" role="note">Auto applies each new commit of main without you. Anyone who can push to main controls what nas runs. A force-push, a refused rule or a new variable still waits for you.</p>
-  <section aria-label="Branch observation">
-    <button class="btn sm" type="button">Read branch commit</button>
-    <p>Observed <code>main</code> at <code>e35db623db9a0057666435f8cf6adc01956327b9</code>.</p>
-    <p>Compose path <code>deploy/compose.yaml</code>.</p>
-    <button class="btn sm" type="button">Use this commit</button>
+  <p class="note">The Hub reads the branch head at submission. Pin a commit to deploy the version you reviewed.</p>
+  <section aria-label="Branch observation" style="padding: var(--space-4); background: var(--surface-sunken); border-radius: var(--radius-lg)">
+    <div class="toolbar"><strong>Observed branch head</strong><span class="grow"></span><button class="btn sm" type="button">Read branch commit</button></div>
+    <p><code>main</code> · <code>deploy/compose.yaml</code></p>
+    <code>e35db623db9a0057666435f8cf6adc01956327b9</code>
     <p class="note">Branch observed <time datetime="2026-12-11T20:00:00Z">Dec 11, 2026, 12:00 PM</time>.</p>
+    <button class="btn sm" type="button">Use this commit</button>
   </section>
-  <p>The Hub reads the branch head at submission. Use a commit SHA to hold the version you reviewed.</p>
-  <label class="lab">Environment file<span class="field"><input placeholder="NAME=value" aria-label="Environment file"></span></label>
+  <details><summary>Environment file</summary></details>
+  <details><summary>Update an existing application</summary></details>
+  <details><summary>Track an apply</summary></details>
   <div class="foot"><button class="btn" type="button">Close</button><button class="btn primary" type="button">Queue apply</button></div>
 </div>
 </div>
@@ -2389,14 +2396,15 @@ application_apply output: Error response from daemon: pull access denied for wik
 <div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="gb-title">
   <h2 id="gb-title">Deploy Compose</h2>
-  <p role="status">Applied. The application is healthy.</p>
-  <dl class="grid2" style="margin: 0">
-    <dt>Device</dt><dd>nas</dd>
-    <dt>Application ID</dt><dd><code>0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e</code></dd>
-    <dt>Apply ID</dt><dd><code>0192f6aa-0000-7000-8000-000000000001</code></dd>
-  </dl>
-  <section aria-label="Earlier images" style="display: grid; justify-items: start; gap: var(--space-2)">
-    <h2 class="title" style="margin: 0">Roll back images for this application?</h2>
+  <h3 class="sec">Deployment receipt</h3>
+  <strong role="status">Applied. The application is healthy.</strong>
+  <strong>nas</strong>
+  <p class="note">Apply ID <code>0192f6aa-0000-7000-8000-000000000001</code></p>
+  <details><summary>Application and device IDs</summary></details>
+  <section aria-label="Earlier images" style="display: grid; justify-items: start; gap: var(--space-2); border-top: var(--border-thin) solid var(--border-subtle); padding-top: var(--space-4)">
+    <h3 style="margin: 0">Roll back images for this application?</h3>
+    <span class="sec">Application ID</span><code>0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d9e</code>
+    <span class="sec">Device ID</span><code>0192f6b0-7c1e-7a3b-9d2f-4e5a6b7c8d21</code>
     <p style="margin: 0">Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
     <div class="toolbar">
       <button class="btn sm" type="button">Cancel rollback</button>
@@ -2404,13 +2412,14 @@ application_apply output: Error response from daemon: pull access denied for wik
     </div>
   </section>
   <section aria-label="Earlier images, after the way back" style="display: grid; justify-items: start; gap: var(--space-2)">
+    <h3>Rollback receipt</h3>
     <p role="status" style="margin: 0">Back on the earlier images. The application is healthy. The data in its volumes was not brought back.</p>
     <p style="margin: 0">Rollback ID <code>0192f6aa-0000-7000-8000-000000000021</code></p>
   </section>
-  <div class="foot"><button class="btn" type="button">Close</button></div>
+  <div class="foot"><button class="btn" type="button">Close</button><button class="btn" type="button">New apply</button></div>
 </div>
 </div>
-<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result keeps the device and the two IDs, and adds the section Earlier images: Go back to earlier images opens the review. The operator can cancel or queue the image rollback. The receipt supports a read retry using the same ID. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
+<figcaption>Frame 21, dark: the way back to the earlier images (HOST-032, HOST-033, task H19). When an apply in Deploy Compose is done, its result shows the device and apply ID, keeps application and device identifiers in a disclosure, and adds the section Earlier images: Go back to earlier images opens the review. The operator can cancel or queue the image rollback. The receipt supports a read retry using the same ID. The second section shows the same place after the way back: the button gives its place to the state, then to the health after the wait and the sentence that the data in the volumes was not brought back. A way back that the machine refuses because no version is kept says so in the same place. The way back is also <code>anima containers back</code> and the tool <code>anima_application_back</code>. The names and IDs are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; padding: var(--space-6); background: var(--surface-base)">
