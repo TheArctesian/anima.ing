@@ -1663,7 +1663,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="display: grid; place-items: center; width: 460px; height: auto; padding: var(--space-6); background: var(--surface-base)">
-  <section class="rm" aria-labelledby="model-removal" style="background: var(--surface-raised)">
+  <section class="rm" aria-labelledby="model-removal" style="width: 100%; min-width: 0; background: var(--surface-raised)">
     <h2 id="model-removal">Remove qwen3:8b-q4_k_m from nas?</h2>
     <p>The machine cancels any active download and removes the files of this copy. The library entry and copies on other machines stay available.</p>
     <div class="foot"><button class="btn" type="button">Cancel</button><button class="btn danger" type="button">Remove</button></div>
@@ -2361,7 +2361,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <p class="warn"><b>Unapproved source.</b> A model from Elsewhere may be unsafe to load. Continue only if you trust the publisher.</p>
     <p>The Hub reads repository metadata and may fetch small files to compute missing hashes. Existing variants with matching model names and tags are replaced. A machine download is a separate action.</p>
     <details><summary>Approved organisations</summary><p>Arbor</p></details>
-    <div class="foot"><button class="btn" type="button">Back</button><button class="btn go" type="button">Add unapproved repository</button></div>
+    <div class="foot"><button class="btn" type="button">Back</button><button class="btn danger" type="button">Add unapproved repository</button></div>
   </section>
 </div>
 <figcaption>Frame 16a, dark, 760 px. An opaque surface keeps search results out of the warning (H159). The repository review displays the exact source and optional library name (H95). An operator explicitly confirms an unapproved source. Add saves metadata, and a machine pull is a separate action.</figcaption>
