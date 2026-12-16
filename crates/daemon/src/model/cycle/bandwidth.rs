@@ -17,7 +17,7 @@ const FILE: &str = "bandwidth.json";
 const COPY: usize = 16 << 20;
 const LIMIT: Duration = Duration::from_millis(500);
 
-pub(super) fn cached(state: &Path) -> Option<Bandwidth> {
+pub(in crate::model) fn cached(state: &Path) -> Option<Bandwidth> {
     if !state.join(FILE).is_file() {
         return None;
     }
@@ -149,6 +149,12 @@ mod tests {
         let write = |s| {
             folders::write_private(root.path(), "", FILE, &serde_json::to_vec(&s).unwrap()).unwrap()
         };
+        write(sample);
+        assert_eq!(cached(root.path()), Some(sample));
+        sample.disk_bytes_per_second = Some(1 << 30);
+        write(sample);
+        assert_eq!(cached(root.path()), None);
+        sample.physical_read_bytes = Some(8 << 20);
         write(sample);
         assert_eq!(cached(root.path()), Some(sample));
         sample.measured_at -= 86_400;

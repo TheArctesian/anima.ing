@@ -1,5 +1,6 @@
 //! Comparable synthetic trials. A missing time never means a missing local option.
-use super::{GIB, planner::Plan};
+use super::{GIB, PING, PROBE, planner::Plan};
+use crate::model::load::Router;
 use std::{
     collections::VecDeque,
     time::{Duration, Instant},
@@ -46,9 +47,13 @@ impl Cost {
         self.startup.saturating_add(self.request)
     }
 
+    fn threshold(self) -> Duration {
+        let limit = self.total();
+        limit.saturating_sub(limit / 10)
+    }
+
     pub fn improves(self, local: Self) -> bool {
-        let limit = local.total();
-        self.total() < limit.saturating_sub(limit / 10)
+        self.total() < local.threshold()
             && self
                 .first
                 .zip(local.first)
@@ -112,15 +117,56 @@ impl Local {
     }
 }
 
-// Choose one whole-layer alternative before probing the model. Minimize
-// remaining paging and then competing peer memory. Never accept a change
-// on the basis of this estimate alone when a local load is possible.
-pub(super) fn challenger(plans: &[Plan]) -> Option<Plan> {
-    plans
-        .iter()
-        .filter(|p| p.peer_layers > 0)
-        .min_by_key(|p| (p.deficit, p.remote))
-        .copied()
+pub(super) struct Link {
+    pub rtt: Duration,
+    pub transfer: Duration,
+    // Fresh samples backed by physical reads only.
+    pub disk: Option<u64>,
+}
+
+impl Link {
+    // Subtract the short echo and count bytes in both directions. No
+    // positive slope means we cannot reject a trial on upload cost.
+    fn upload_ns(&self, weights: u64) -> u128 {
+        let elapsed = self.transfer.saturating_sub(self.rtt).as_nanos();
+        elapsed.saturating_mul(u128::from(weights)) / (2 * (PROBE - PING) as u128)
+    }
+
+    // Rank only the peer alternatives. Model a full reread of the deficit
+    // per token as a conservative proxy. Sparse access varies by prompt:
+    // actual measured service still determines any win over a local engine.
+    fn rank(&self, plan: &Plan, upload: u128) -> u128 {
+        let Some(rate) = self.disk.filter(|&rate| rate > 0 && upload > 0) else {
+            return 0;
+        };
+        let bytes = u128::from(plan.deficit) * u128::from(Router::TRIAL_TOKENS);
+        upload.saturating_add(bytes * 1_000_000_000 / u128::from(rate))
+    }
+
+    pub fn challenger(&self, plans: &[Plan], local: Option<Local>) -> Option<Plan> {
+        if local.is_some()
+            && (self.rtt > Duration::from_millis(50) || self.transfer > Duration::from_millis(250))
+        {
+            return None;
+        }
+        let limit = local
+            .and_then(|l| l.measured)
+            .map(|c| c.threshold().as_nanos());
+        plans
+            .iter()
+            .filter(|p| p.peer_layers > 0)
+            .filter_map(|p| {
+                // A split that enables a load has no local competitor. In
+                // this case prefer the least paging even on a slow link.
+                let upload = local.map_or(0, |_| self.upload_ns(p.upload));
+                if limit.is_some_and(|n| upload >= n) {
+                    return None;
+                }
+                Some(((self.rank(p, upload), p.deficit, p.remote), *p))
+            })
+            .min_by_key(|(score, _)| *score)
+            .map(|(_, plan)| plan)
+    }
 }
 
 pub(super) fn wins(local: Option<Local>, split: Cost) -> bool {

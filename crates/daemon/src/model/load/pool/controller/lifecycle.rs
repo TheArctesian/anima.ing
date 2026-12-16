@@ -49,6 +49,7 @@ fn stopping_or_replacing_a_router_releases_its_placement_and_capability() {
                 ram: 1,
                 gpu: 1,
                 remote: 0,
+                upload: 0,
                 local_layers: 1,
                 peer_layers: 0,
                 deficit: 0,

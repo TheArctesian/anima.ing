@@ -31,7 +31,7 @@ pub const TEMPORARY: &str = "tmp";
 pub const PRESET: &str = "preset.ini";
 
 mod automatic;
-mod bandwidth;
+pub(in crate::model) mod bandwidth;
 mod start;
 
 pub const BUILT: [WorkType; 12] = [

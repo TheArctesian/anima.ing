@@ -1,5 +1,5 @@
 //! A single control stream owns one loopback-only worker and every forwarding task.
-use super::{Binary, GIB, Lease, PROBE, Peer};
+use super::{Binary, GIB, Lease, PING, PROBE, Peer};
 use crate::model::{
     folders,
     server::{self, Launch, Running},
@@ -79,7 +79,7 @@ async fn negotiate(stream: &mut Stream, peer: &Peer, lease: &Lease) -> Option<u6
         .max_bytes
         .min(total / 100 * u64::from(lease.share))
         .min(free.saturating_sub(2 * GIB));
-    for n in [16_384, PROBE] {
+    for n in [PING, PROBE] {
         let mut bytes = vec![0; n];
         stream.read_exact(&mut bytes).await.ok()?;
         stream.write_all(&bytes).await.ok()?;

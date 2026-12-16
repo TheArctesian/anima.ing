@@ -51,16 +51,18 @@ impl Stream {
     }
 
     fn finish(self) -> Option<Duration> {
-        (self.done && self.tokens == Some(16))
+        (self.done && self.tokens == Some(u64::from(Router::TRIAL_TOKENS)))
             .then_some(self.first)
             .flatten()
     }
 }
 
 impl Router {
+    pub(in crate::model::load) const TRIAL_TOKENS: u32 = 16;
+
     async fn sample(&self, model: &str, prompt: &str) -> Option<(Duration, Duration)> {
         let body = json!({"model":model,"messages":[{"role":"user","content":prompt}],
-            "temperature":0,"max_tokens":16,"ignore_eos":true,"cache_prompt":false,
+            "temperature":0,"max_tokens":Self::TRIAL_TOKENS,"ignore_eos":true,"cache_prompt":false,
             "stream":true,"stream_options":{"include_usage":true}});
         let start = Instant::now();
         let mut response = self
@@ -108,7 +110,8 @@ impl Router {
         Some(Timing {
             elapsed: elapsed / 3,
             first,
-            decode: (!decode.is_zero()).then(|| 45.0 / decode.as_secs_f64()),
+            decode: (!decode.is_zero())
+                .then(|| f64::from(3 * (Self::TRIAL_TOKENS - 1)) / decode.as_secs_f64()),
         })
     }
 }

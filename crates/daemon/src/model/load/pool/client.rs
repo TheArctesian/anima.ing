@@ -1,5 +1,5 @@
 //! A dropped load closes the control stream and aborts all its RPC relays.
-use super::{Lease, NAME, PROBE, Peer};
+use super::{Lease, NAME, PING, PROBE, Peer};
 use std::{
     net::Ipv4Addr,
     sync::{
@@ -112,7 +112,7 @@ impl Probe {
         let tls = peer.id.client(&lease).ok()?;
         let target = Arc::new(Target { peer, lease, tls });
         let mut control = target.open(b'C').await?;
-        let rtt = echo(&mut control, 16_384).await?;
+        let rtt = echo(&mut control, PING).await?;
         let transfer = echo(&mut control, PROBE).await?;
         let capacity = control
             .read_u64()

@@ -1,7 +1,7 @@
 //! Admission is side-effect free. Elect one local baseline before a remote trial.
-use super::super::history::{Engine, Local, Snapshot, challenger};
+use super::super::history::{Engine, Link, Local, Snapshot};
 use super::{Ask, At, Loads, Memory, OnNode, Plan, Probe};
-use crate::model::magnitude;
+use crate::model::{cycle::bandwidth, magnitude};
 use std::time::{Duration, Instant};
 use tokio::time::timeout;
 
@@ -67,14 +67,14 @@ impl Loads {
             remote: None,
         };
         if let Some((link, pair_ram, pair_gpu)) = self.link(key, now).await {
-            if local.is_some()
-                && (link.rtt > Duration::from_millis(50)
-                    || link.transfer > Duration::from_millis(250))
-            {
-                return Some(choice);
-            }
+            let sample = bandwidth::cached(&self.folders.state);
+            let measured = Link {
+                rtt: link.rtt,
+                transfer: link.transfer,
+                disk: sample.and_then(|s| s.disk_bytes_per_second),
+            };
             let plans = layout.candidates(pair_ram, pair_gpu, link.capacity);
-            if let Some(plan) = challenger(&plans) {
+            if let Some(plan) = measured.challenger(&plans, local) {
                 choice.remote = Some((link, plan));
             }
         }
