@@ -1,7 +1,7 @@
 import type { IconName } from '$lib/icons/icons';
 
 /** The address of a section of Hosting: each section has its own, so a link and the back button open it (HSE-001). */
-export type HostingPath = '/hosting' | '/hosting/catalogue' | '/hosting/models' | '/hosting/library' | '/hosting/hugging-face' | '/hosting/storage' | '/hosting/routes' | '/hosting/machines';
+export type HostingPath = '/hosting' | '/hosting/catalogue' | '/hosting/models' | '/hosting/library' | '/hosting/hugging-face' | '/hosting/storage' | '/hosting/routes' | '/hosting/machines' | '/hosting/projects' | '/hosting/builds';
 
 export interface HostingSection {
   readonly path: HostingPath;
@@ -24,6 +24,8 @@ export const HOSTING_SECTIONS: readonly HostingSection[] = [
   { path: '/hosting/hugging-face', title: 'Hugging Face', icon: 'simple-icons:huggingface', description: 'Find a model on Hugging Face and add it to the library.', below: true },
   { path: '/hosting/storage', title: 'Storage', icon: 'carbon:data-base', description: 'Docker volumes and disk usage by machine.' },
   { path: '/hosting/routes', title: 'Routes', icon: 'carbon:branch', description: 'Names of yours that the hub sends to your applications.', bare: true },
+  { path: '/hosting/projects', title: 'Projects', icon: 'carbon:folder-shared', description: 'Repositories and services by project.' },
+  { path: '/hosting/builds', title: 'Builds', icon: 'carbon:code', description: 'Recent build jobs for one project.' },
 ];
 
 export function sectionOf(pathname: string): HostingSection {

@@ -12329,6 +12329,12 @@ native window, the desktop sidebar or platform rendering of the Hugging Face ico
    failed health checks and the 15-minute default separately. With no verified
    record, the view must clear the service policies. Keep all settings unchanged.
 
+5. On a build containing H161 through H168, repeat the keyboard and width checks
+   for all ten destinations. Resize the inspector with arrow keys, collapse the
+   internal sidebar and open full details. Check the drawer with synthetic job logs.
+   Switch projects and confirm the previous selection and logs clear. At phone
+   width, close the sheet by touch. Keep all infrastructure unchanged.
+
 ## HT-432 — First request, model switch and recovery (C3-SERVE)
 
 Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks](research/compute/magnitude-pilot.md).

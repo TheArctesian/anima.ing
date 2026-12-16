@@ -32,17 +32,17 @@ function links() {
   return Array.from(document.querySelectorAll('nav a'), (link) => [link.getAttribute('href'), link.getAttribute('aria-label')]);
 }
 
-it('H129: compact navigation keeps all eight named links and restores the Models disclosure', () => {
+it('H129: compact navigation keeps all ten named links and restores the Models disclosure', () => {
   open('/hosting/catalogue', 2);
   const expected = HOSTING_SECTIONS.map(({ path, title }) => [path, title]);
   expect(links()).toEqual(expected);
   toggle('Model sections');
-  expect(links()).toHaveLength(6);
+  expect(links()).toHaveLength(8);
   toggle('Collapse Hosting sidebar');
   expect(links()).toEqual(expected);
   expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/catalogue');
   toggle('Expand Hosting sidebar');
-  expect(links()).toHaveLength(6);
+  expect(links()).toHaveLength(8);
   toggle('Model sections');
   expect(links()).toEqual(expected);
 });
@@ -87,12 +87,12 @@ it('H129: a new page in the same window keeps compact mode and the Models prefer
   toggle('Collapse Hosting sidebar');
   if (app !== undefined) await unmount(app);
   open('/hosting/routes', 2);
-  expect(links()).toHaveLength(8);
+  expect(links()).toHaveLength(10);
   toggle('Expand Hosting sidebar');
-  expect(links()).toHaveLength(6);
+  expect(links()).toHaveLength(8);
   if (app !== undefined) await unmount(app);
   open('/hosting/library', 2);
-  expect(links()).toHaveLength(8);
+  expect(links()).toHaveLength(10);
   expect(document.querySelector('a[aria-current="page"]')?.getAttribute('href')).toBe('/hosting/library');
 });
 

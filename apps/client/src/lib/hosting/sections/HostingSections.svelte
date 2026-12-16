@@ -62,6 +62,9 @@
   <div class="links" id="{selected}-links">
     {#each HOSTING_SECTIONS as section (section.path)}
       {@const group = section.path === models}
+      {#if section.path === '/hosting/projects' && !compact && !phone}
+        <div class="group-heading">Development</div>
+      {/if}
       {#if !section.below || expanded || compact}
         <div class="row" class:child={section.below} class:separator={group || section.path === '/hosting/storage'}>
           <a href={resolve(section.path)} aria-current={section.path === current.path ? 'page' : undefined}
@@ -87,6 +90,13 @@
 </nav>
 
 <style>
+  .group-heading {
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    padding: var(--space-4) var(--space-3) var(--space-2);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    margin-block-start: var(--space-3);
+  }
   nav {
     position: sticky;
     inset-block-start: 0;
