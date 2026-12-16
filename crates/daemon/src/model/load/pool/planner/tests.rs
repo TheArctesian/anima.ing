@@ -28,7 +28,7 @@ fn v1_replay_layer_budgets_and_context_growth() {
         [(0, 4), (1, 2), (2, 0)]
     );
     assert_eq!(plans(15, 0), narrow[..1]);
-    assert!(plans(10, 0).is_empty());
+    assert_eq!(plans(10, 0), Vec::new());
     let remote = plans(10, 12);
     assert_eq!(remote.last().unwrap().peer_layers, 5);
     assert!(

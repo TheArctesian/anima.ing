@@ -147,7 +147,7 @@ mod tests {
             physical_read_bytes: None,
         };
         let write = |s| {
-            folders::write_private(root.path(), "", FILE, &serde_json::to_vec(&s).unwrap()).unwrap()
+            folders::write_private(root.path(), "", FILE, &serde_json::to_vec(&s).unwrap()).unwrap();
         };
         write(sample);
         assert_eq!(cached(root.path()), Some(sample));
