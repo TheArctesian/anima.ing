@@ -1,5 +1,5 @@
 {
-  "sequence": 2,
+  "sequence": 3,
   "runtimes": [
     {
       "runtime": "llama_server",
@@ -45,6 +45,24 @@
       "architecture": "x86_64",
       "program": "bin/magnitude-inference",
       "sha256": "1602f0e063e113b77f12d07128e3b8bdbf168f7962631b6b5090b2450ca4040b"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "cuda",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "llama-b13146/ggml-rpc-server",
+      "sha256": "7f8f4a788f8c2fee8d2ead139d1a0d97e2336051dff0115f2847229da1dbb156"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "metal",
+      "os": "macos",
+      "architecture": "aarch64",
+      "program": "llama-b13146/ggml-rpc-server",
+      "sha256": "49328546e556f1e8700ef3b3434524ac5d3ae05dbbfde288bd4616c1ddc79a3e"
     }
   ]
 }

@@ -144,9 +144,12 @@ async fn authorized_worker(
     }
     let binary = peer.config.worker.clone()?;
     let port = server::free_port(server::PORTS)?;
-    let (running, dir) = timeout(Duration::from_secs(20), start(binary, port, dirs))
-        .await
-        .ok()??;
+    let (running, dir) = timeout(
+        Duration::from_secs(20),
+        start(binary, peer.config.peer.is_nil(), port, dirs),
+    )
+    .await
+    .ok()??;
     if !peer.live(lease) {
         return None;
     }
@@ -214,44 +217,17 @@ async fn forward(socket: TcpStream, tls: TlsAcceptor, port: u16) -> Option<()> {
     Some(())
 }
 
-pub(super) const DIGEST: &str = if cfg!(target_os = "macos") {
-    "49328546e556f1e8700ef3b3434524ac5d3ae05dbbfde288bd4616c1ddc79a3e"
-} else {
-    "7f8f4a788f8c2fee8d2ead139d1a0d97e2336051dff0115f2847229da1dbb156"
-};
+mod binary;
+pub(super) use binary::{DIGEST, checked};
 
-pub(super) fn verified(bin: &Binary) -> Option<()> {
-    use sha2::{Digest, Sha256};
-    use std::io::Read as _;
-    if bin.sha256 != DIGEST
-        || !bin.path.is_absolute()
-        || !bin.path.symlink_metadata().ok()?.is_file()
-    {
-        return None;
-    }
-    let file = std::fs::File::open(&bin.path).ok()?;
-    let mut hash = Sha256::new();
-
-    let mut src = file.take(64 << 20);
-    let mut bytes = vec![0; 65536];
-    loop {
-        let n = src.read(&mut bytes).ok()?;
-        if n == 0 {
-            break;
-        }
-        hash.update(bytes.get(..n)?);
-    }
-    if src.limit() == 0 {
-        return None;
-    }
-    (crate::model::fetch::hex(&hash.finalize()) == bin.sha256).then_some(())
-}
-
-async fn start(bin: Binary, port: u16, dirs: &Dirs) -> Option<(Running, tempfile::TempDir)> {
-    let path = bin.path.clone();
-    tokio::task::spawn_blocking(move || verified(&bin))
-        .await
-        .ok()??;
+async fn start(
+    bin: Binary,
+    automatic: bool,
+    port: u16,
+    dirs: &Dirs,
+) -> Option<(Running, tempfile::TempDir)> {
+    checked(&bin, automatic).await?;
+    let path = bin.path;
     folders::private_below(&dirs.0.state, std::path::Path::new("servers")).ok()?;
     let dir = tempfile::Builder::new()
         .prefix("pool-")
