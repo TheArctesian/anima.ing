@@ -47,3 +47,7 @@ fragment RemoteLaunchReceipt on AgentThreadLaunchReceipt {
 fragment RemoteCommandReceipt on AgentThreadCommandReceipt {
   command state cause
 }
+
+mutation RemotePart($input: AgentThreadPartInput!) { uploadAgentThreadPart(input: $input) }
+
+query RemoteConnection($device:ID!){agentThreadConnection(device:$device){lastPollAt fresh files}}

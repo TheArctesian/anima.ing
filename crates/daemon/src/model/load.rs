@@ -17,6 +17,8 @@ pub mod probe;
 #[cfg(target_os = "linux")]
 mod ram;
 pub mod router;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(in crate::model) mod runners;
 mod steps;
 mod tick;
 
@@ -62,6 +64,8 @@ pub struct Loads {
     policy_share: u8,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     pool: pool::Placements,
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    trials: runners::Trials,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     cuda: BTreeMap<Uuid, PathBuf>,
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
@@ -185,6 +189,10 @@ impl Shared {
                     loads.policy_share = *share;
                 }
                 let memory = loads.budget(loads.policy_share).await;
+                #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+                if automatic_share.is_some() {
+                    return loads.managed(&at(routers, &memory), &ask).await;
+                }
                 loads.load(&at(routers, &memory), &ask).await
             }
             Parameters::Unload { server, copy } => {
@@ -276,6 +284,8 @@ impl Loads {
             policy_share: 100,
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
             pool: pool::Placements::default(),
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            trials: runners::Trials::default(),
             folders,
             publication: None,
         }
@@ -300,10 +310,10 @@ impl Loads {
                     "idleSeconds": held.keep.idle_seconds, "pinned": held.keep.pinned, "usedSecondsAgo": ago,
                 }));
                 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-                if self.resident.as_ref().is_some_and(|w| w.copy == held.copy)
+                if let Some(worker) = self.resident.as_ref().filter(|w| w.copy == held.copy)
                     && let Some(entry) = list.last_mut()
                 {
-                    entry["engine"] = json!("magnitude-0.3.29");
+                    entry["engine"] = json!(worker.engine());
                 }
             }
         }

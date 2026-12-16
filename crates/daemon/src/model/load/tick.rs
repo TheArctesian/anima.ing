@@ -44,6 +44,8 @@ impl Loads {
             }
         }
         for (copy, displaced) in lost {
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            self.runner_ended(copy, true);
             self.drop_copy(copy, displaced, at.now);
             if !displaced {
                 self.end_mark(copy);
@@ -55,6 +57,8 @@ impl Loads {
     /// since the last read makes it used now. The steps of a `model_load` call it too, so that a copy with a
     /// request in progress is not taken for room.
     pub(super) async fn observe(&mut self, at: &At<'_>) {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.inspect_resident(at).await;
         self.lost(at).await;
         for copy in self.copies.values_mut() {
             if !matches!(copy.held.state, OnServer::Ready | OnServer::Active) {
@@ -111,6 +115,10 @@ impl Loads {
             .map(|copy| copy.held.copy)
             .collect();
         for copy in pending {
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            if self.trials.draining(copy) {
+                continue;
+            }
             if stop.load(Ordering::SeqCst) {
                 return;
             }
@@ -237,10 +245,11 @@ impl super::Shared {
     pub(crate) fn needs_permit(&self) -> bool {
         self.loads.try_lock().is_ok_and(|loads| {
             #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-            if loads
-                .copies
-                .keys()
-                .any(|copy| loads.pool.layers(*copy).is_some_and(|(_, n, _)| n > 0))
+            if loads.trials.due(loads.can_sample())
+                || loads
+                    .copies
+                    .keys()
+                    .any(|copy| loads.pool.layers(*copy).is_some_and(|(_, n, _)| n > 0))
             {
                 return true;
             }
@@ -254,7 +263,10 @@ impl super::Shared {
         &self,
         servers: &super::supervise::Shared,
         share: Option<u8>,
+        revoked: impl Future<Output = ()>,
     ) {
+        #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+        drop(revoked);
         let start = std::time::Instant::now();
         let routers = super::routers(servers).await;
         let Ok(mut loads) = self.loads.try_lock() else {
@@ -266,5 +278,14 @@ impl super::Shared {
         loads
             .tick(&super::at(&routers, &memory), allowed, &self.waiting)
             .await;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if allowed
+            && start.elapsed() < std::time::Duration::from_secs(30)
+            && share == Some(loads.policy_share)
+        {
+            loads
+                .qualify_idle(&super::at(&routers, &memory), &self.waiting, revoked)
+                .await;
+        }
     }
 }

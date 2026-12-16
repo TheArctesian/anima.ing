@@ -18,8 +18,9 @@ pub(in crate::model) struct Resident {
     pub port: u16,
     pub model: String,
     pub running: Running,
-    parent: Zeroizing<String>,
-    _root: TempDir,
+    pub strata: bool,
+    pub(in crate::model) parent: Zeroizing<String>,
+    pub(in crate::model) root: TempDir,
 }
 
 fn path(p: &Path) -> Result<String> {
@@ -148,14 +149,27 @@ impl Resident {
             model,
             running,
             parent,
-            _root: root,
+            strata: false,
+            root,
         }))
     }
 
+    pub fn engine(&self) -> &'static str {
+        if self.strata {
+            "rustingstrata-1.8.5"
+        } else {
+            "magnitude-0.3.29"
+        }
+    }
     pub fn address(&self, id: Uuid) -> Option<address::Server> {
-        let mut entry = address::Server::verified(id, "magnitude", self.port, &self.running)?;
+        let (engine, release) = if self.strata {
+            ("rustingstrata", "1.8.5")
+        } else {
+            ("magnitude", "0.3.29")
+        };
+        let mut entry = address::Server::verified(id, engine, self.port, &self.running)?;
         entry.model_id = Some(self.model.clone());
-        "0.3.29".clone_into(&mut entry.release);
+        release.clone_into(&mut entry.release);
         "cuda".clone_into(&mut entry.backend);
         Some(entry)
     }

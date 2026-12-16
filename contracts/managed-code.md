@@ -909,3 +909,11 @@ this contract.
   header `anima-workspace-checkpoint` in place of the hash of the body, as K10 Section 15.5 does for
   `POST /work/v1/artifact`. The receipt in that header holds the length and the digest of the archive, and the hub
   checks the bytes against it as before.
+
+## Native and managed prompts (TH232)
+
+Managed workspace files continue to use the workspace and generation selected
+by the owner. Native threads use the account-scoped upload and command receipt
+in [K10](work-route.md#native-prompt-files-and-code-check-in-th232). A device
+may have capacity for managed work while its native command poll is overdue.
+The two targets have independent readiness checks and upload identifiers.

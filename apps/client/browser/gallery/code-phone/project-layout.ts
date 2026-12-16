@@ -119,16 +119,29 @@ export async function customLocation(page: Page): Promise<void> {
   await page.getByLabel('First prompt').fill('Build a timer');
   const start = page.getByRole('button', { name: 'Start thread' });
   await expect(start).toBeEnabled();
+  await page.getByLabel('Add attachment').click();
+  await page.locator('.files input[type=file]').first().setInputFiles({
+    name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello'),
+  });
+  await expect(page.getByLabel('Remove notes.txt')).toBeVisible();
   await checkWidth(page);
+  let batch = '';
   await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    if (route.request().postData()?.includes('MobileRemotePart')) {
+      const body = route.request().postDataJSON() as { variables: { input: { batch: string } } };
+      expect(body.variables.input).toMatchObject({ name: 'notes.txt', bytes: 'aGVsbG8=', total: 1 });
+      batch = body.variables.input.batch;
+      return route.fulfill({ json: { data: { uploadAgentThreadPart: true } } });
+    }
     if (!route.request().postData()?.includes('MobileRemoteStart')) return route.fallback();
     await route.fulfill({ json: { errors: [{ message: 'Test refusal', extensions: { code: 'VALIDATION' } }] } });
   });
   const launch = page.waitForRequest((request) => request.postData()?.includes('MobileRemoteStart') === true);
   await start.click();
-  expect((await launch).postDataJSON()).toMatchObject({ variables: { input: { folder: child.folder + '/Clock', access: 'ask' } } });
+  expect((await launch).postDataJSON()).toMatchObject({ variables: { input: { folder: child.folder + '/Clock', access: 'ask', files: batch } } });
   await page.getByRole('button', { name: 'Back to Code' }).click();
   await page.getByRole('button', { name: 'New project' }).click();
+  await expect(page.getByLabel('Remove notes.txt')).toBeVisible();
   await expect(select).toHaveValue(JSON.stringify([child.device, child.project, child.folder, child.program]));
   await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
 }

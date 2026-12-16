@@ -1,6 +1,7 @@
+import { withNativeFiles, type Transfer } from './files/native';
 import { graphql } from '$lib/hub/generated';
 import type {
-  AgentSessionStartInput, AgentThreadAnswerInput, AgentThreadPromptInput, AgentThreadStartInput, AgentThreadStopInput,
+  AgentSessionStartInput, AgentThreadPartInput, AgentThreadAnswerInput, AgentThreadPromptInput, AgentThreadStartInput, AgentThreadStopInput,
   MobileRemoteControlQuery, MobileRemoteTargetsQuery, MobileLaunchReceiptFragment, MobileCommandReceiptFragment,
   MobileThreadInboxQuery, MobileThreadSnapshotQuery,
 } from '$lib/hub/generated/graphql';
@@ -17,6 +18,23 @@ graphql(`
     activityAt
     repository
     question { request text choices }
+  }
+`);
+
+const Connection = graphql(`
+  query MobileCodeConnection($device: ID!) {
+    agentThreadConnection(device: $device) { lastPollAt fresh files }
+  }
+`);
+
+export async function codeConnection(hub: Hub, device: string) {
+  const status = await hub.request(Connection, { device });
+  return status.ok ? status.value.agentThreadConnection ?? null : null;
+}
+
+const Upload = graphql(`
+  mutation MobileRemotePart($input: AgentThreadPartInput!) {
+    uploadAgentThreadPart(input: $input)
   }
 `);
 
@@ -193,6 +211,7 @@ export type LaunchReceipt = MobileLaunchReceiptFragment;
 export type CommandReceipt = MobileCommandReceiptFragment;
 
 export function remoteCodeApi(hub: Hub) {
+  const upload = async (input: AgentThreadPartInput) => select(await hub.request(Upload, { input }), 'uploadAgentThreadPart');
   return {
     async operator() {
       return select(await hub.request(Operator, {}), 'me');
@@ -215,11 +234,11 @@ export function remoteCodeApi(hub: Hub) {
     async startHub(input: AgentSessionStartInput) {
       return select(await hub.request(HubStart, { input }), 'startAgentSession');
     },
-    async start(input: AgentThreadStartInput) {
-      return select(await hub.request(Start, { input }), 'startAgentThread');
+    async start(input: AgentThreadStartInput, transfer?: Transfer) {
+      return withNativeFiles(upload, transfer, async (extra) => select(await hub.request(Start, { input: { ...input, ...extra } }), 'startAgentThread'));
     },
-    async prompt(input: AgentThreadPromptInput) {
-      return select(await hub.request(Prompt, { input }), 'sendAgentThreadPrompt');
+    async prompt(input: AgentThreadPromptInput, transfer?: Transfer) {
+      return withNativeFiles(upload, transfer, async (extra) => select(await hub.request(Prompt, { input: { ...input, ...extra } }), 'sendAgentThreadPrompt'));
     },
     async answer(input: AgentThreadAnswerInput) {
       return select(await hub.request(Answer, { input }), 'answerAgentThreadRequest');
