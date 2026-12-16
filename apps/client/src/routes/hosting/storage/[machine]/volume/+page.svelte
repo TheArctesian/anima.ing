@@ -73,6 +73,12 @@
       <div><dt>Driver</dt><dd>{volume.driver || 'Not reported'}</dd></div>
       <div><dt>Reported references</dt><dd>{volume.containerCount ?? 'Unknown'}</dd></div>
     </dl>
+    <p class="identifier">Machine ID <code>{machine}</code></p>
+    <aside class="retention" aria-label="Retention">
+      <h3>Retention</h3>
+      <p>Machine cleanup keeps this volume. An unused report does not establish that deletion is safe.</p>
+      <p>Consumer names describe current use. This report does not identify the owner.</p>
+    </aside>
     <section aria-label="Observed consumers">
       <h3>Observed consumers</h3>
       {#if volume.observedConsumers.length === 0 && evidence.unidentified.length === 0}
@@ -89,22 +95,33 @@
       {/if}
       {#if evidence.note !== ''}<p>{evidence.note}</p>{/if}
     </section>
-    <p class="retention">Storage reports use during the read. An unused report does not establish that deletion is safe.</p>
   {/if}
 </section>
 
 <style>
-  .volume { display: grid; max-inline-size: 54rem; gap: var(--space-5); }
+  .volume { display: grid; grid-template-columns: minmax(0, 1fr); container-type: inline-size; gap: var(--space-5); }
   nav, header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
   nav a { color: var(--accent); text-underline-offset: 0.15em; }
   header { justify-content: space-between; }
-  h2 { overflow-wrap: anywhere; }
+  h2 { overflow-wrap: anywhere; font-size: var(--text-xl); }
+  h3 { font-size: var(--text-lg); }
   h2, h3, p, dl, dd, ul { margin: 0; }
   h3, dt { font-weight: var(--weight-medium); }
-  p, dd, span { color: var(--text-secondary); }
-  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-base); }
-  dd { margin-block-start: var(--space-1); overflow-wrap: anywhere; }
+  p, dt, span { color: var(--text-secondary); font-size: var(--text-sm); }
+  .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-5); background: var(--surface-raised); border-radius: var(--radius-lg); }
+  dd { font-size: var(--text-md); font-weight: var(--weight-medium); margin-block-start: var(--space-1); overflow-wrap: anywhere; }
   section[aria-label='Observed consumers'] { display: grid; gap: var(--space-3); }
-  ul { display: grid; gap: var(--space-2); padding-inline-start: var(--space-4); overflow-wrap: anywhere; }
-  .retention { border-block-start: var(--border-thin) solid var(--border-subtle); padding-block-start: var(--space-3); }
+  ul { padding: 0; list-style: none; overflow-wrap: anywhere; }
+  li { border-block-start: var(--border-thin) solid var(--border-subtle); padding-block: var(--space-3); }
+  .identifier { overflow-wrap: anywhere; }
+  .retention {
+    display: grid;
+    gap: var(--space-1);
+    border-inline-start: var(--border-focus) solid var(--accent);
+    padding-inline-start: var(--space-4);
+  }
+
+  @container (max-width: 44rem) {
+    .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-4); }
+  }
 </style>
