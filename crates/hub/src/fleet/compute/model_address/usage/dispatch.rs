@@ -1,4 +1,5 @@
 //! Only bounded machine fields are eligible. Never store raw JSON supplied by the client.
+use crate::fleet::compute::copies::runtimes;
 use async_graphql::{ID, InputObject};
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -22,8 +23,11 @@ impl ModelDispatchInput {
             "llama.cpp" => self.release.strip_prefix('b').is_some_and(|n| {
                 !n.is_empty() && n.len() <= 9 && n.bytes().all(|b| b.is_ascii_digit())
             }),
-            "magnitude" => self.release == "0.3.29" && self.backend == "cuda" && self.local(),
-            _ => false,
+            engine => {
+                runtimes::worker(engine, &self.release).is_some()
+                    && self.backend == "cuda"
+                    && self.local()
+            }
         };
         runtime
             && valid_id(&self.load)

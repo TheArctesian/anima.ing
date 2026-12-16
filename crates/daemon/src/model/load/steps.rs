@@ -107,9 +107,7 @@ impl Loads {
             publication.forget(on_node.server, copy);
         }
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        if self.resident.as_ref().is_some_and(|r| r.copy == copy) {
-            self.resident = None;
-        }
+        self.remove_resident(copy);
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         self.pool.forget(copy);
         let _ = self.write_preset(on_node.server);

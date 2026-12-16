@@ -47,9 +47,9 @@
         {#if selected && parents.length > 1}
           <label>Location
             <span class="computer">
-              <span aria-hidden="true">{selected.folder}</span>
+              <span aria-hidden="true" title={selected.folder}>{selected.folder === parents[0]?.folder ? 'Workspace' : selected.folder.slice((parents[0]?.folder.length ?? 0) + 1)}</span>
               <CodeIcon name="chevron-down" />
-              <select aria-label="Project location" value={targetKey(selected)} disabled={locked || fetching}
+              <select aria-label="Project location" value={targetKey(selected)} disabled={locked || fetching || scope.files.files.length > 0}
                 onchange={(event) => {
                   const folder = parents.find((item) => targetKey(item) === event.currentTarget.value);
                   if (folder) newProject(folder);

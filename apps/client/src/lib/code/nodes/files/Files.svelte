@@ -3,7 +3,7 @@
   import { sizeWords } from '../../composer/attachments/attach';
   import { shownName } from '../../composer/run/shown-name';
   import type { DraftFiles } from './selection.svelte';
-  const { draft, locked = false }: { draft: DraftFiles; locked?: boolean } = $props();
+  const { draft, locked = false, inline = false }: { inline?: boolean; draft: DraftFiles; locked?: boolean } = $props();
   let picker = $state<HTMLInputElement>();
   let photos = $state<HTMLInputElement>();
   let camera = $state<HTMLInputElement>();
@@ -15,10 +15,12 @@
   }
 </script>
 
-<div class="files">
+<div class="files" class:inline>
   <button type="button" aria-label="Add attachment" aria-expanded={expanded} disabled={locked} onclick={() => { expanded = !expanded; }}>
     <CodeIcon name="paperclip" size="lg" />
   </button>
+  {#if expanded || draft.files.length || draft.warning}
+  <div class="choices">
   {#if expanded}
     <input hidden type="file" multiple bind:this={picker} onchange={(event) => select(event.currentTarget)} />
     <input hidden type="file" multiple accept="image/*" bind:this={photos} onchange={(event) => select(event.currentTarget)} />
@@ -33,10 +35,15 @@
     </button>
   {/each}
   {#if draft.warning}<p role="alert">{draft.warning}</p>{/if}
+  </div>
+  {/if}
 </div>
 
 <style>
-  .files { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); min-inline-size: 0; }
+  .inline, .files:not(.inline) .choices { display: contents; }
+  .inline > button { grid-column: -4; grid-row: 1; }
+  .inline .choices { grid-column: 1 / -1; max-block-size: 25dvh; overflow-y: auto; }
+  .files:not(.inline), .inline .choices { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); min-inline-size: 0; }
   button { display: inline-flex; align-items: center; gap: var(--space-2); background: var(--surface-raised); color: var(--text); font: inherit; min-block-size: var(--target-min-touch); border-radius: var(--radius-pill); padding-inline: var(--space-3); border: var(--border-thin) solid var(--border-subtle); }
   button[aria-expanded] { min-inline-size: var(--target-min-touch); justify-content: center; padding-inline: var(--space-1); }
   .file, p { max-inline-size: 100%; overflow-wrap: anywhere; font-size: var(--text-sm); }

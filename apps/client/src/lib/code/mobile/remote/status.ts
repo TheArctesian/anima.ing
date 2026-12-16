@@ -19,6 +19,7 @@ export function commandWaiting({ state }: CommandReceipt): boolean {
 
 function reason(cause: string | null | undefined): string {
   switch (cause) {
+    case 'files_unavailable': return ' The computer could not accept the attachments. Update Anima on that computer and try again.';
     case 'device_unavailable':
     case 'device_offline': return ' The computer is offline.';
     case 'folder_not_permitted': return ' The computer does not permit this project folder.';
@@ -73,6 +74,8 @@ export function writeRefused(error: HubError): boolean {
 export function remoteError(error: HubError): string {
   if (error.code !== 'INTERNAL') return error.message;
   switch (error.reason) {
+    case 'FILES_UNSUPPORTED': return 'Update Anima on this computer to send attachments. Your draft is saved here.';
+    case 'FILES_UNAVAILABLE': return 'The upload expired or is unavailable. Send the message again to upload your files.';
     case 'LAUNCH_UNKNOWN':
     case 'COMMAND_UNKNOWN': return 'The hub has no receipt for this action yet.';
     case 'target_unavailable': return 'This target is no longer available. Refresh the targets and choose again.';

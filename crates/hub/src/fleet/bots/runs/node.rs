@@ -119,6 +119,7 @@ async fn launch(
         device: device.into(),
     };
     let request = remote::Start {
+        files: None,
         launch,
         pair: Pair {
             project: bot.definition.project.into(),

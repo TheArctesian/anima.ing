@@ -39,6 +39,8 @@ impl Loads {
         if there && !self.unload_one(at, copy, false).await {
             return Err(Cause::StartFailed);
         }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.trials.cancel(copy);
         self.end_mark(copy);
         Ok(())
     }
@@ -84,6 +86,8 @@ impl Loads {
         if !self.unload_one(at, copy, false).await {
             return Err(Cause::StartFailed);
         }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.trials.cancel(copy);
         self.kept.remove(&copy);
         kept::forget(&self.folders.state, copy)
     }
@@ -97,6 +101,7 @@ impl Loads {
     fn release_copies(&mut self, server: Uuid, now: u64, displaced: bool) {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         {
+            self.trials.stopped(server);
             self.cuda.remove(&server);
             self.vulkan.remove(&server);
             self.pool.releases.remove(&server);
