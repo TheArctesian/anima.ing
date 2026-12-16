@@ -262,6 +262,217 @@ a same-origin authenticated relay. The local cache keeps up to 512 tiles or 64 M
 where storage is available. Turning detail off removes the cache. Unvisited offline
 areas have bundled detail only. Building geometry depends on OpenStreetMap coverage.
 
+## Four client screens and Device Storage
+
+Version 1.0, 2026-12-16. The operator asked for an implementation plan. The rows below
+are proposed work. No implementation has started. The review used `dev` at `6599566ca`
+and the second interactive workspace study, including the corrected Projects entry.
+This section owns the layout and delivery order. The [design specification](../spec/design-spec.md),
+[Projects and Builds plan](projects-and-builds-plan.md) and
+[Hosting plan](hosted-applications-plan.md) own the behaviour and permissions of the functions.
+
+The four screens are device detail, Projects, Builds and Logs. Storage belongs to
+device detail. Leave the Devices globe, Hosting pages, global navigation and release
+automation unchanged. Use the current app shell, type, colours, icons and Logs drawer.
+The study's comparison switch, sample readings, simulated actions and preview navigation
+are for design review only.
+
+### Delivery order
+
+Each row is a separate unit of work. Start with WS-01. Then take the device and Logs
+path and the Projects and Builds path independently. A dependent row can use a fixture
+in a test. Release it only with its real data source and the stated fallback.
+
+| Task | Result | Depends on | State | Commit |
+| --- | --- | --- | --- | --- |
+| WS-01 | Record the four reference screens and navigation paths. Test the existing shell at desktop and narrow widths. | Layout review | Not started | — |
+| WS-02 | Device Overview with aligned charts, health, check history and interval selection. | WS-01 | Not started | — |
+| WS-03 | Storage by drive and mount, with a treemap, accessible table and Docker breakdown. | WS-02 | Not started | — |
+| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Not started | — |
+| WS-05 | Full Logs view with filters, timeline, event details, live follow and export of the selection. | WS-01 | Not started | — |
+| WS-06 | Complete interval counts, incident drill-down from device charts and return to the original selection. | WS-02, WS-05, interval reads | Not started | — |
+| WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Not started | — |
+| WS-08 | Open a project's full Git history from its card. Draw the parent graph and preserve the other project tabs. | WS-07 | Not started | — |
+| WS-09 | Inspect changed files and bounded diffs. Link commits to verified build records. | WS-08, commit detail and build identity reads | Not started | — |
+| WS-10 | Release list, platform stages and selected job output. Share applicable parts with project builds. | WS-01, check A4 before implementation | Not started | — |
+| WS-11 | Join both navigation paths and qualify the four screens together. | WS-02 through WS-10, or record each outstanding dependency explicitly | Not started | — |
+
+### First check the data
+
+Check [the hub schema](../../contracts/schema.graphql) again before starting each row.
+Start the missing reads during WS-01. For each new function, record the contract change
+with its owner and obtain the required ruling before changing a frozen contract. Follow
+CMD-030 in order through hub API, command, MCP where permitted, then client. Keep current
+permissions and redaction. Layout work that uses existing reads can proceed separately.
+
+| Use | Current evidence | Required work or fallback |
+| --- | --- | --- |
+| Resource history | `Device.metrics` supplies labelled series. This schema lists HOUR, DAY and WEEK. | Use recorded timestamps and units. Show longer ranges only when served. A missing sample remains missing. |
+| Disk space | `Storage.drives` and `Mount` report drives and mounted file systems. `containerStorage(deviceId:)` reports machine-wide Docker usage, with rounded strings. | A drive identity does not establish which drive contains Docker. Keep Docker separate until the device supplies the association. WS-04 needs bounded folder measurements and evidence that categories do not overlap. |
+| Card activity | `ProjectRepository.commitCount` and `lastCommitAt` do not give daily activity. | Supply a batched, cached read for visible repositories. Include the time window, coverage, freshness and counts. A partial read cannot establish zero activity. |
+| Git graph and files | `commits(repository:, ref:, first:, after:)` supplies parents and cursors. The current client fragment omits parents. No per-commit patch is present in this read. | Select parents in the list. Request files and patch excerpts on selection only. Until available, link to the forge commit. |
+| Build state | Release jobs and project work jobs have different identities. `BuildJob` exposes stage timestamps. `attempts` counts leases that ended without a report. | Read actual stage times and preserve unknowns. Verify repository, full commit and target before linking. Do not derive an attempt number from the lease count. |
+| Time intervals | `events` supports severity, source, device, text, since and cursor paging. `eventAdded` streams new events. The filter has no upper time bound or histogram. | Add a bounded end time and counts by interval and severity over the same authorized filter. Until then, label counts and exports as loaded events only. |
+
+### WS-01 and WS-11. Shell and navigation
+
+- Use the current routes and update their mockups and comparison records with the
+  layout changes (PLN-019). Start from [the mockup index](../mockup/README.md).
+  Keep the existing lists, commands, shortcuts, deep links and permission checks.
+- Give the main content the available width. Put the selected item's details alongside it
+  when both fit. Let long lists and long output scroll independently. On a narrow screen,
+  open details in a separate view with a Back action. Restore focus to the originating item.
+  Preserve the current phone navigation. Let actual content width determine the switch.
+- Save selection by stable ID. Restore filters, sort order, chart interval and scroll position
+  on Back. Keep private search text, event messages and file contents out of URLs. Ignore
+  late responses after switching selection or hub. Handle empty, loading, stale, disconnected,
+  unsupported, permission denied and removed items without clearing unrelated content.
+- Check the layout at 1512 × 900, 1280 × 800, 1024 × 800, 820 and 430 px wide.
+  Repeat with the navigation expanded, Logs open, long labels, both themes, larger text,
+  keyboard only and reduced motion. No selected row, critical action or chart label may
+  sit under the Logs drawer. Charts have text or table equivalents.
+
+### WS-02 to WS-04. Device Overview and Storage
+
+Start in `apps/client/src/lib/metrics`, its `storage` folder and the device detail route.
+Keep connection actions, checks, containers, sessions, Logs and settings available.
+
+1. Align CPU, memory, GPU and disk activity on one time axis. Keep GPU and drive
+   labels. Retain the other metric choices. Respect MET-003, MET-009, MET-025 and
+   MET-028. Hover or use the keyboard to compare readings. Pin a time, clear it or
+   change the range. Use the same instant across charts with different sample rates.
+   Show the gap when there is no valid reading. Use the existing colour tokens (D11).
+2. Show health, availability and recent check transitions with their own periods.
+   Select a failing check to open its history. Open Logs with the device ID and
+   selected time interval. Use an actual outage record for duration when available.
+   A nearby event alone does not establish a cause.
+3. Keep the Storage summary and per-drive rows after Metrics (MET-026 to MET-031).
+   Open the full Storage panel from there. Show drive and mount selection, capacity,
+   used and free space, and the last reading. For a mount without a known drive, use
+   the mount path. Distinguish unmounted, stale, unavailable and genuinely empty.
+   Never add usage across mounts that might share a file system.
+4. Reuse the Hosting Storage interaction. A treemap tile and its table row select
+   the same item. Show bytes, share, path when available and a breadcrumb back.
+   Use measured bytes for area. Keep small items reachable in the table. If only
+   used and free space are known, draw those two regions. For incomplete coverage,
+   mark the remaining used space as unclassified. Never invent a Models or Projects total.
+5. Drill into Docker images, containers, local volumes, consumers and build cache via
+   the existing read (HOST-020). Show Docker's reported totals separately from physical
+   file system use. Do not count shared layers twice or add children to their parent.
+   Show estimates separately from free space. An unused volume can contain data.
+   Exclude volumes from the cleanup estimate. Review remains read-only on this screen.
+6. For WS-04 use MET-037's device-configured folders, limits and sampling schedule.
+   Keep the measurements off the metrics sampling path. Do not accept an arbitrary path
+   from the hub. Keep incomplete, nested, cross-mount or ambiguous measurements outside
+   the area calculation. Only attach Docker to a mount when evidence supports it.
+
+Pass when switching drives during a refresh cannot mix their readings, the table
+reconciles to each measured capacity within rounding, and a machine without Docker
+still has a useful Storage view. Cover Linux drives, macOS mounts, Windows daemon
+readings, a monitor-only device, multiple GPUs and a disconnected device.
+
+### WS-05 and WS-06. Logs
+
+Use `apps/client/src/lib/events` and its existing panel feed for the page, drawer and
+device tab (LOG-009 to LOG-011). Keep one subscription per active feed.
+
+1. Show a severity histogram above the filtered event list and the selected event
+   beside it. Support the hour, day and week ranges, source, device, severity and text.
+   Give dragging a keyboard alternative. Clearing the interval keeps the other filters.
+2. Use half-open UTC intervals and local labels with a time zone. Use stable event
+   IDs to join pages and live entries. Preserve Live, Paused, the new-event count,
+   search shortcut and a reader's scroll position. Reconnect across a page boundary
+   without duplicates. Freeze a selected interval while new events arrive.
+3. Show nearby events for the same device. Use explicit check identity and recorded
+   transitions for an incident. Keep other events labelled as nearby. Arrow keys move
+   between events while the list has focus. Return to the pinned device interval.
+4. Export only the authorized, redacted selection. State its time range and coverage.
+   Quote CSV fields, neutralize spreadsheet formulas and handle multiline messages.
+   Keep job output separate from the system event log.
+
+Pass when bucket counts reconcile with the filtered pages for a fixed interval, including
+equal timestamps, a daylight saving change, delayed arrivals, reconnects and a device
+with no events. Check the exact scope of the export against those same event IDs.
+
+### WS-07 to WS-09. Projects
+
+Use `apps/client/src/lib/projects`, its `history` and `detail` folders, and
+`/projects/[slug]`. Preserve the extension switch, groups, selection, sorting, filters,
+left-out repositories and confirmation of discovered resources (PRO-004).
+
+1. Open Projects in **Grid** on first use. Keep List available. Each card has a
+   28-day Git activity graph, total, repository name, language and deployment state.
+   Use real daily counts for both the card and inspector. Count unique full SHAs per
+   repository on the default branch, by committed date, in 28 labelled UTC days
+   including today. Identify the included repositories on multi-repository projects.
+   Exclude left-out repositories. Mark today as partial. Distinguish zero, unavailable
+   and incomplete days. Cache by hub, access scope, repository, ref and window.
+2. Clicking the card or pressing Enter opens **that project's full Git log**. Use
+   the existing History tab route with an explicit tab selection. Keep Overview,
+   Work and Code links. Choose a repository within a multi-repository project.
+   Keep each repository's graph separate. Back restores the grid or list, its
+   filters, scroll and keyboard focus, including after a return from Builds.
+3. Page history by ref. Carry parent lanes across page boundaries, merge by full SHA
+   and show an unresolved edge until its parent loads. Support author, message and
+   SHA search with clear coverage. A default-branch read cannot be labelled all branches.
+   Use a verified union of refs for that option or show the selected ref only.
+   Avoid fetching checks per commit or walking each repository on grid load.
+4. Inspect changed files, additions, deletions and on-demand diff excerpts by
+   repository, SHA and parent. Specify the parent for merges. Respect access changes,
+   binary files, truncation and forge rate limits. Link to an associated build only
+   when its identity is verified. Return to the same commit.
+
+Pass with a 152-commit example across pages, two branches with a merge, a repository
+with no commits and two repositories with matching short SHAs. Verify the 28-day
+total against that window alone. Changing the search or branch cancels stale results.
+
+### WS-10. Builds
+
+Check A4 in the Projects and Builds plan before starting. It schedules removal of
+the desktop builder and standalone view after the replacement release path works.
+Build the target progress and output views as reusable components. Use them in the
+current desktop route while BLD-080 applies. When A4 takes effect, retain the
+project-level workflow and follow its routing. Do not create a second release system.
+
+1. In `apps/client/src/lib/builds/view`, keep the newest release first and its earlier
+   attempts accessible. Place the release list beside the selected targets. Show Claim,
+   Build, Upload and Publish only where those states exist. Read available stage times
+   from the job. Distinguish skipped, queued, no compatible builder, failed, cancelled,
+   in progress and published. Keep the failure visible when another target is building.
+2. Selecting a target opens its log. Preserve line sequence, redaction, live follow
+   and pause on scroll (BLD-081). Resume after reconnect. Allow search, an errors-only
+   filter and download of the redacted log with coverage indicated. Clear the previous
+   subscription before changing jobs. Provide a link to the related project when known.
+3. Keep New release and cancellation behind the existing capability checks, validation
+   and confirmation. Retain version and target rules, the full main commit and audit
+   trail (BLD-001 to BLD-003, BLD-082). The mockup's simulated completion and retry
+   do not authorize writes. Use only a supported retry for that job type. Otherwise
+   show the failure and the permitted recovery path. Never resubmit a released target.
+4. In `apps/client/src/lib/projects/builds`, use project job records and their own
+   placement, state and authorization. Map only fields that have the same meaning.
+   Never infer an Anima desktop release from a project name or short SHA.
+
+Pass with mixed Linux, macOS and Windows results, a missing builder, a cancelled
+target and log replay during selection changes. Verify that opening a commit, viewing
+a log and returning cannot start a build. Use synthetic builders for these checks.
+
+### Completion evidence
+
+- For each row, add unit tests for its data rules and run the affected client checks.
+  Test new reads with the hub and exercise the matching command and MCP surfaces where
+  applicable. Include old-hub responses and denied reads. Record query counts for
+  a large project grid, a long history and a busy log. Bound rendering and fetching
+  by the visible page. Do not load patches, checks or directory scans for every card.
+- Run Chromium and WebKit acceptance tests with the synthetic hub. Capture the grid,
+  selected commit, failed target, pinned charts, drive, Docker detail and incident.
+  Test both full paths from their starting screen and back with filters in place.
+  Require the repository gates and attach evidence to each task as it lands.
+- Roll out one screen at a time. Keep the existing read or table usable when a new
+  capability is absent. Back out a screen independently without changing data or
+  cancelling jobs. Record native checks in [human testing](../need-human-testing.md)
+  for the nightly build, including real drive identity, keyboard and trackpad input,
+  reconnects and long-running job output. Keep unfinished rows open until verified.
+
 ## 4. Risks
 
 - **OpenDyslexic.** It has two weights. The light display title and the medium labels must still
