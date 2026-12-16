@@ -176,7 +176,7 @@ async fn met_029_storage_lists_each_drive_with_its_mounts_and_activity_and_the_c
 )]
 async fn workspace_storage_from_accepted_push_only(pool: PgPool) {
     let now = pushing_now(&pool).await;
-    let daemons = Daemons::at(&pool, now).await;
+    let daemons = Daemons::served(&pool, now).await;
     let token = daemons.token_for(PVE_01).await;
     let query = "query($id:ID!){ device(id:$id){ storage{ report{ dockerMount folders{path mount bytes} } } } }";
     let mut pushed = storage_batch(now - TimeDelta::seconds(20), Some(pop_os_drives()));
