@@ -78,7 +78,7 @@
     <h2 tabindex="-1">{model.name}{#if model.aliases.length > 0}<span class="alias">Alias {model.aliases.join(', ')}</span>{/if}</h2>
     <div class="pull">
       <FormButton tone="primary" size="sm" icon="carbon:download" disabled={target === null} {busy} onclick={() => void pull()}>
-        {target === null ? (store.deviceId === undefined ? 'Fits no machine' : 'Pull unavailable') : `Pull to ${target.place.name}`}
+        {target === null ? 'Pull unavailable' : `Pull to ${target.place.name}`}
       </FormButton>
     </div>
     <p class="facts">{facts()}</p>
@@ -144,7 +144,9 @@
     grid-template-columns: var(--control-md) minmax(0, 1fr);
     gap: var(--space-1) var(--space-3);
     align-items: center;
-    padding: var(--space-4) var(--space-4) 0;
+    padding: var(--space-4);
+    background: var(--surface-raised);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
   }
 
   .mark {
@@ -173,7 +175,7 @@
     overflow-wrap: anywhere;
   }
 
-  @container (min-width: 32rem) {
+  @container (min-width: 27rem) {
     .head {
       grid-template-columns: var(--control-md) minmax(0, 1fr) auto;
     }

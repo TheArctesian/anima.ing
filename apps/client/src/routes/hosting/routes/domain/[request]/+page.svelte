@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DomainStages from '$lib/hosting/domains/DomainStages.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import MarkdownLink from '$lib/agent-threads/view/markdown/MarkdownLink.svelte';
@@ -60,6 +61,7 @@
 
 <section class="review" aria-label="Domain connection review">
   <a href={resolve('/hosting/routes/domain')}>Back to Connect a domain</a>
+  <DomainStages current="DNS zone" />
   <h2>Review manual domain</h2>
   {#if loading}
     <p role="status">Reading the connection request…</p>
@@ -92,7 +94,19 @@
     justify-items: start;
     gap: var(--space-3);
   }
+  .review { max-inline-size: 52rem; gap: var(--space-4); }
+  form {
+    inline-size: 100%;
+    background: var(--surface-raised);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-5);
+  }
+  form :global(.field) { min-inline-size: 0; inline-size: min(100%, 28rem); }
   h2, h3, p { margin: 0; }
+  h2 { font-size: var(--text-lg); }
+  h3 { font-size: var(--text-md); }
+  p { font-size: var(--text-sm); }
   p { color: var(--text-secondary); }
   a { color: var(--accent); text-underline-offset: 0.15em; }
   h3 { font-family: var(--font-mono); overflow-wrap: anywhere; }

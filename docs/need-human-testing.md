@@ -11904,6 +11904,11 @@ one dedicated volume and the managed bind folder. The shared volume held by a se
 and the unrelated volume survived. The worker reported two volumes. The Hub, CLI, MCP and
 installed Nightly receipt check remains open.
 
+For H153, check the existing test cases in light and dark at wide and narrow
+widths. Confirm both deletion options start clear. Compare the receipt machine
+and removal ID. Distinguish retention requested, reported zero and unavailable
+counts when the corresponding disposable evidence is available.
+
 Use Anima Nightly, a disposable Hub and a disposable Linux system Docker machine. Use
 test applications and data created for this check. Record the exact application,
 device and removal IDs on all surfaces.
@@ -12184,6 +12189,12 @@ machine, state and source filters. Follow the recovered operation and confirm
 that each read preserves the original job count. Use a sibling key to verify
 that it cannot recover the first key's request.
 
+On the H151 Nightly build, repeat in light and dark at desktop and narrow widths.
+Verify the request shows the exact recipe, machine and revision before approval.
+Check a completed operation with an unhealthy application, then a missing health
+reading. Interrupt a status read, verify the last confirmed state stays labelled,
+and use Retry status read without creating another operation.
+
 
 ## HT-416 — Review typed Catalogue settings in Anima Nightly
 
@@ -12202,6 +12213,12 @@ Relay recipe. The shipped recipe and real engine paths remain unavailable.
    disposable check and inspect its short validity window. Approve the fixture
    with a fresh test code and compare the scoped receipt ID, job state and
    observed health. Reopen the receipt and verify that the job count stays fixed.
+
+For H157, compare desktop and narrow views in both appearances. Let a check
+expire with a test code in the field. Verify the approval disappears and
+a subsequent successful check starts with an empty field. Recheck while still
+fresh and verify the same clearing. Confirm the receipt distinguishes apply state
+and observed health while retaining the same job ID.
 
 Result: Open.
 

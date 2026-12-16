@@ -126,3 +126,21 @@ it('FIT-005 labels per-machine decode rates and keeps a reference for a variant 
   expect(text('.variants button').join(' ')).toContain('Ref. GPU est. 4.0–9.0 tok/s');
   expect(text('.variants [aria-checked="true"]').join(' ')).toContain('Est. 21–52 tok/s');
 });
+
+it('H148 filters names and variant tags without replacing the model under review', async () => {
+  const store = new LibraryStore(fakeLibrary());
+  app = mount(LibraryView, { target: document.body, props: { store } });
+  await store.load();
+  store.select('llama3.3');
+  flushSync();
+  const search = document.querySelector<HTMLInputElement>('input[aria-label="Search library"]');
+  if (search === null) throw new Error('Missing library search');
+  for (const query of [' QWEN ', '8b-q4_k_m', 'unknown-model', '']) {
+    search.value = query;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    flushSync();
+    const names = text('[aria-label="The models of the library"] li .name');
+    expect(names).toEqual(query === '' ? ['llama3.3', 'qwen3'] : query === 'unknown-model' ? [] : ['qwen3']);
+    expect(store.selected).toBe('llama3.3');
+  }
+});

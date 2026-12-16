@@ -7,6 +7,7 @@ import { HUB_ORIGIN } from '../../synthetic/access';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
 import { HEIGHT, storedSettings, type Mode } from '../shots';
 import { installDesktopShell } from '../threads/desktop-shell';
+import { checkManagedLayout, checkStandaloneLayout } from './applications/row-layout';
 import { EVERY_STATE } from '../threads/scenario';
 
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h78/', import.meta.url));
@@ -163,6 +164,7 @@ for (const mode of [
     await expect(open).toBeFocused();
     await expect(open).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByText('1 of 2 running', { exact: true })).toBeVisible();
+    await checkManagedLayout(page);
     await expect(page.getByText(inventory.managed, { exact: true })).toBeVisible();
     const history = page.getByRole('listitem').filter({ hasText: 'Back to earlier images' });
     await expect(history).toContainText('by Sam');
@@ -179,33 +181,6 @@ for (const mode of [
       await page.screenshot({ path: `${FOLDER}phone-light-detail.png` });
     }
   });
-}
-
-async function checkStandaloneLayout(row: Locator): Promise<void> {
-  await expect(row.getByText(LONG_IMAGE, { exact: true })).toBeVisible();
-  const actions = ['Details of mosaic', 'Log of mosaic', 'Ports and networks for mosaic', 'Actions for mosaic'];
-  for (const action of actions) await row.getByRole('button', { name: action, exact: true }).click({ trial: true });
-  const image = row.getByText(LONG_IMAGE, { exact: true });
-  const layout = await image.evaluate((element) => {
-    const row = element.closest('tr');
-    if (row === null) throw new Error('The image must be in the container row.');
-    const range = document.createRange();
-    range.selectNodeContents(element);
-    const lines = Array.from(range.getClientRects());
-    const rowRect = row.getBoundingClientRect();
-    const controls = Array.from(row.querySelectorAll('.action button'), (action) => action.getBoundingClientRect());
-    return {
-      lines: lines.length,
-      fits: lines.every((line) => line.left >= rowRect.left && line.right <= rowRect.right),
-      overlapping: lines.some((line) => controls.some((action) =>
-        line.left < action.right && line.right > action.left && line.top < action.bottom && line.bottom > action.top,
-      )),
-    };
-  });
-  expect(layout.lines).toBeGreaterThan(1);
-  expect(layout.lines).toBeLessThanOrEqual(7);
-  expect(layout.fits).toBe(true);
-  expect(layout.overlapping).toBe(false);
 }
 
 for (const mode of [
@@ -228,7 +203,7 @@ for (const mode of [
     await summary.getByRole('button', { name: 'mosaic on atlas', exact: true }).click();
     const row = page.locator(`tr.container-row[data-selection-id="container:${standalone.id}"]`);
     await expect(page.locator('tr.summary[data-selection-id="project:mosaic"]')).toBeVisible();
-    await checkStandaloneLayout(row);
+    await checkStandaloneLayout(row, LONG_IMAGE);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const details = row.getByRole('button', { name: 'Details of mosaic', exact: true });
     await details.focus();
@@ -243,7 +218,11 @@ for (const mode of [
   });
 }
 
-for (const mode of cases) {
+for (const mode of [
+  ...cases,
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'narrow-dark' },
+  { width: 1440, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+] satisfies readonly Mode[]) {
   test(`H90 adopted Stop receipt at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
@@ -266,6 +245,10 @@ for (const mode of cases) {
     await detail.getByRole('button', { name: 'Read status', exact: true }).press('Enter');
     await expect(detail.getByRole('alert')).toHaveText('The result of the action is unavailable. Read the same receipt again.');
     await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
+    await expect(detail.getByRole('status')).toHaveCount(0);
+    await expect(detail.getByText('Last reported stage · finishing')).toBeVisible();
+    await expect(detail.getByText('Observed on atlas · Running')).toBeVisible();
+    expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await page.evaluate(() => document.fonts.ready);
     const standalone = inventory.containers.find((member) => member.composeProject === null);
     if (standalone === undefined) throw new Error('The synthetic inventory needs a standalone container.');

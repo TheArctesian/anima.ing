@@ -21,8 +21,8 @@
 </script>
 
 <div class="draft">
-  <strong>Compare a restart policy</strong>
-  <p>This draft stays in this view. Comparing reads the latest configuration and leaves the installation unchanged.</p>
+  <div class="actions"><strong>Compare a restart policy</strong><span>Local draft</span></div>
+  <p>Compare with the latest verified configuration. Closing this view discards the draft.</p>
   <div class="fields">
     <label>Service
       <select bind:value={service} onchange={() => { clear(); mode = ''; limit = ''; }}>
@@ -62,7 +62,7 @@
         <div><dt>Recorded</dt><dd>{restart(before)}</dd></div>
         <div><dt>Proposed</dt><dd>{restart(after)}</dd></div>
       </dl>
-      <p>Restart impact, engine support and rollback are unknown.</p>
+      <p>Installation unchanged. Restart impact, engine support and rollback are unknown.</p>
     </div>
   {/if}
 </div>
@@ -112,7 +112,17 @@
 
   p, dl, dd { margin: 0; }
 
-  dt, p {
+  dl > div {
+    padding: var(--space-3);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-sm);
+  }
+
+  dl > div:last-child {
+    border-inline-start: var(--border-focus) solid var(--accent);
+  }
+
+  .actions span, dt, p {
     font-size: var(--text-sm);
     color: var(--text-secondary);
   }
