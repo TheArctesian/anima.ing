@@ -1,0 +1,20 @@
+#!/bin/bash
+# On an x86-64 KVM host with a systemd user manager.
+set -eu
+umask 077
+test "$(uname -m)" = x86_64 && test -w /dev/kvm || exit 1
+for tool in qemu-system-x86_64 qemu-img curl python3; do command -v "$tool" >/dev/null; done
+dir="$HOME/.local/share/anima-build"
+unit="$HOME/.config/systemd/user/anima-build.service"
+test ! -e "$unit"
+mkdir -p "$dir" "$(dirname "$unit")"
+cd "$(dirname "$0")"
+install -m 600 host.py seed.iso "$dir/"
+cd "$dir"
+curl -fsSL --retry 3 https://cloud-images.ubuntu.com/jammy/20261216/jammy-server-cloudimg-amd64.img -o jammy.part
+echo '9d01286c70ac21a4ba3753e207d972644c4da213d1e71daa26e5544e94a25c91  jammy.part' | sha256sum -c -
+mv jammy.part jammy.img
+cd - >/dev/null
+install -m 600 anima-build.unit "$unit"
+systemctl --user daemon-reload
+systemctl --user enable --now anima-build.service
