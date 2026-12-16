@@ -9377,3 +9377,23 @@ effective device policy locally with a bounded grant. Keep automatic
 selection under the existing work switch. Qualify local and paired
 serving separately. OD-C34 keeps the third machine behind the C4 review
 and a separate decision. This does not authorize deployment or a release.
+
+## R-NEW-projectsreview — Review source evidence, automatic builds and staging
+
+Operator, 2026-12-16, Projects and Hosting. OD-W62, OD-W63 and OD-W64 authorize
+contract review for development builds and disposable validation. Keep the current
+contracts in force until the exact changes have independent review and approval.
+
+- OD-W62. Review a machine-owner identity separate from the daemon key. Bind the
+  measured checkout, inputs, attempt, owner generation and exact image to the
+  original intake receipt. Replacement makes earlier proof ineligible. Keep R-884.
+- OD-W63. Review a change to PRO-021 for an automatic decision per approved recipe
+  revision and target platform for a project, repository and verified commit. Push
+  and poll must converge. A private automation identity must have explicit authority.
+  Preserve manual submissions. Hold unknown outcomes for reconciliation.
+- OD-W64. Review service registration and a fresh, separate opt-in by the sole
+  self-hosted operator. Confirm the exact installation in a browser. A linked CLI
+  may only inspect. Fence known restores and retire prior approvals before reopening.
+
+No real enrollment, automatic job, provider write, staging grant, secret delivery,
+deployment or new agent permission follows from this review.
