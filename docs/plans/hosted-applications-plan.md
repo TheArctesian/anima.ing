@@ -901,6 +901,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H144 | Applications overview and details (H129, H140, CMD-030). Refine the inventory and decision hierarchy, surface current evidence and group existing actions. Preserve global navigation, all existing entry points, permissions and unavailable states. Check desktop and phone in both themes. | Existing Hosting reads and commands | Not started | — |
 | H148 | Models, Library and Hugging Face screens and details (H129, CMD-030). Preserve runtime and approval boundaries. Improve search, selection, machine readiness, actions and unavailable states. | Existing Models reads and commands | Not started | — |
 | H149 | Storage list, volume and cleanup details (H129, CMD-030). Keep ownership, usage and destructive impact visible with existing approvals. | Existing storage reads and commands | Not started | — |
+| H151 | Install recovery, request review and receipt details (H65, H76, H77, CMD-030). Distinguish job outcome from observed health. Keep review authority and recovery actions unchanged. Check both appearances and narrow screens. | Existing Hosting requests, status and recovery reads | Not started | — |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)
