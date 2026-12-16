@@ -43,7 +43,7 @@ const DESKTOP = graphql(`
 const LIST = graphql(`
   query ProjectBuildList($project: ID!, $first: Int!) {
     jobs(projectId: $project, first: $first) {
-      nodes { id type state attempt deviceId placement reason createdAt build { recipe commit target version } }
+      nodes { id projectId repository type state attempt deviceId placement reason createdAt build { recipe commit target version } }
     }
   }
 `);

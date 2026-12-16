@@ -20,7 +20,7 @@
   const failing = $derived(active.find((check) => check.status === 'DOWN') ?? active.find((check) => check.status === 'DEGRADED'));
 </script>
 
-<details class="health">
+<details class="health" {@attach (node) => { node.open = node.parentElement !== null && node.parentElement.clientWidth > 0 && node.parentElement.clientWidth < 420 && window.innerWidth >= 1024; }}>
   <summary>
     <span class="line">
       <span aria-live="polite"><StatusDot {status} /></span>

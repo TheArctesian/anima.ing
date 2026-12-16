@@ -5,13 +5,20 @@
   import { tileFigures, type Chart } from '$lib/metrics/overview-charts';
   import { rangeGap } from '$lib/metrics/ranges';
 
-  const { chart, span, range, phrase }: { chart: Chart; span: TimeWindow; range: MetricRange; phrase: string } = $props();
+  const { chart, span, range, phrase, instant = null, fraction = null, tolerance = 0 }: { instant?: number | null; fraction?: number | null; tolerance?: number;  chart: Chart; span: TimeWindow; range: MetricRange; phrase: string } = $props();
   const figures = $derived(tileFigures(chart));
 </script>
 
 <div class="cell" class:percent={chart.axis === 'percent'}>
   <h3>{chart.title}</h3>
-  <LineChart quiet title={`${chart.title}, ${phrase}`} gap={rangeGap(range)} series={chart.series} {span} axis={chart.axis} format={chart.format} threshold={chart.threshold} />
+  {#if instant !== null}
+    {@const at = instant}
+    {#each chart.series as series (series.label)}
+      {@const nearest = series.points.reduce<typeof series.points[number] | undefined>((best, point) => !best || Math.abs(point.at - at) < Math.abs(best.at - at) ? point : best, undefined)}
+      <span class="reading">{series.label} · {nearest && nearest.value !== null && Math.abs(nearest.at - at) <= tolerance ? chart.format(nearest.value) : '—'}</span>
+    {/each}
+  {/if}
+  <LineChart {fraction} quiet title={`${chart.title}, ${phrase}`} gap={rangeGap(range)} series={chart.series} {span} axis={chart.axis} format={chart.format} threshold={chart.threshold} />
   <div class="caption">
     {#if figures}<span>Range peak · {figures.peak}</span>{/if}
     {#if chart.threshold !== undefined}<span class="guide">Warning guide · {chart.format(chart.threshold)}</span>{/if}
@@ -20,6 +27,8 @@
 
 <style>
   .cell { min-inline-size: 0; }
+  h3 { display: inline-block; }
+  .reading { margin-inline-start: var(--space-3); color: var(--accent); font-variant-numeric: tabular-nums; }
 
   .percent { --chart-value-gutter: var(--space-12); }
 

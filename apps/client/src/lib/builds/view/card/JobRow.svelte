@@ -35,11 +35,18 @@
     <span class="facts">
       <span>{stateAge(job, now)}</span>
       {#if job.builderName}<span>on {job.builderName}</span>{/if}
-      {#if job.attempts > 1}<span>{job.attempts} attempts</span>{/if}
+      {#if job.attempts > 1}<span>{job.attempts} attempts without a report</span>{/if}
     </span>
     <span class="open" aria-hidden="true"><Icon name="carbon:terminal" size="sm" /></span>
   </button>
-  {#if tracked}<StageTrack stages={jobStages(job)} />{/if}
+  {#if tracked || selected}
+    <StageTrack stages={jobStages(job)} />
+    <div class="times">
+      {#each [job.claimedAt,job.buildingAt,job.uploadingAt,job.publishedAt] as at,i (i)}
+        <span>{at ? new Date(at).toLocaleTimeString() : '—'}</span>
+      {/each}
+    </div>
+  {/if}
   {#if waiting !== null}<p class="note">{waiting}</p>{/if}
   {#if job.state === 'FAILED' && job.failureReason}<p class="note failure">{job.failureReason}</p>{/if}
   {#if canCancel(job)}
@@ -51,6 +58,7 @@
 </li>
 
 <style>
+  .times { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); color: var(--text-secondary); font-size: var(--text-xs); }
   .job {
     display: flex;
     flex-direction: column;

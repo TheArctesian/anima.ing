@@ -1,3 +1,4 @@
+import { eventCsv, histogram, inRange } from './timeline';
 import { describe, expect, it } from 'vitest';
 import type { EventPage, LogEvent } from './api';
 import {
@@ -187,4 +188,19 @@ describe('event log cap', () => {
     expect(next.rows.slice(-2).map((row) => row.id)).toEqual(['o0', 'o1']);
     expect(next).toMatchObject({ hasNextPage: false, endCursor: 'c1' });
   });
+});
+
+it('LOG-009: adjacent UTC buckets and the redacted CSV selection include each boundary event once', () => {
+  const start = Date.parse('2026-11-01T08:59:59.999Z');
+  const rows = [
+    event('left', { at: new Date(start).toISOString() }),
+    event('right', { at: new Date(start + 1).toISOString(), severity: 'ERROR', message: '=x,"y"\nnext' }),
+  ];
+  const [first, second] = histogram(rows, 2);
+  expect(first?.INFO).toBe(1);
+  expect(second?.ERROR).toBe(1);
+  const selected = inRange(rows, { start: start + 1, end: start + 2 });
+  expect(selected.map(row => row.id)).toEqual(['right']);
+  expect(eventCsv(selected)).toContain(`"'=x,""y""\nnext"`);
+  expect(eventCsv(selected)).not.toContain('left');
 });

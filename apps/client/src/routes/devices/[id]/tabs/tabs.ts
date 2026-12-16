@@ -5,6 +5,7 @@ import { tabIds as sharedIds, type TabSpec } from '$lib/tabs/tabs';
 /** In order (Section 6.7). */
 export const TABS = [
   { name: 'overview', label: 'Overview' },
+  { name: 'storage', label: 'Storage' },
   { name: 'checks', label: 'Checks' },
   { name: 'containers', label: 'Containers' },
   { name: 'sessions', label: 'Sessions' },

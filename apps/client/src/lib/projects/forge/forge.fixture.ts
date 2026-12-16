@@ -73,9 +73,11 @@ export function run(id: string, more: Partial<WorkflowRun> = {}): WorkflowRun {
   };
 }
 
-export function commit(sha: string, minutes: number, more: Partial<Commit> = {}): Commit {
+type SampleCommit = Commit & { checks: import('./types').CommitChecks };
+export function commit(sha: string, minutes: number, more: Partial<SampleCommit> = {}): SampleCommit {
   return {
     sha: SHA(sha),
+    parents: [],
     title: `Commit ${sha}`,
     authorName: 'Octo Cat',
     authorLogin: 'octo',
@@ -94,7 +96,7 @@ export interface FakeRepository {
   issues: Issue[];
   comments: IssueComment[];
   runs: WorkflowRun[];
-  commits: Commit[];
+  commits: SampleCommit[];
   branches: Branch[];
 }
 
@@ -166,6 +168,8 @@ function answer(data: FakeRepository, name: string, variables: Record<string, un
       return { workflows: [{ id: 'w1', name: 'CI', path: '.github/workflows/ci.yml', active: true }, { id: 'w2', name: 'Deploy', path: '.github/workflows/deploy.yml', active: true }] };
     case 'ForgeWorkflowRuns':
       return { workflowRuns: connection(data.runs) };
+    case 'ForgeCommitDetail':
+      return { commits: connection(data.commits.filter(item => item.sha === variables['sha'])) };
     case 'ForgeCommits':
       return { commits: connection(data.commits) };
     case 'ForgeBranches':

@@ -104,7 +104,7 @@
       {:else if selected === 'code'}
         <CodeTab {project} api={forge} />
       {:else}
-        <HistoryTab {project} api={forge} />
+        <HistoryTab {builds} {project} api={forge} />
       {/if}
     </div>
   {/if}

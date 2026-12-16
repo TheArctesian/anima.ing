@@ -30,6 +30,7 @@ afterEach(async () => {
 describe('readPlace and placeSearch (D-9)', () => {
   it.each([
     ['', { tab: 'overview', section: null, range: 'HOUR' }],
+    ['?tab=storage', { tab: 'storage', section: null, range: 'HOUR' }],
     ['?tab=checks', { tab: 'checks', section: null, range: 'HOUR' }],
     ['?tab=settings&section=ssh', { tab: 'settings', section: 'ssh', range: 'HOUR' }],
     ['?tab=settings&section=web', { tab: 'settings', section: null, range: 'HOUR' }],
@@ -148,8 +149,8 @@ it('D-9: a given skeleton replaces the list rows while loading', () => {
 });
 const loaded = () => document.querySelector('.loaded');
 
-it('6.7, HOST-013: the device page has six tabs in order', () => {
-  expect(TAB_ITEMS.map((tab) => tab.label)).toEqual(['Overview', 'Checks', 'Containers', 'Sessions', 'Logs', 'Settings']);
+it('6.7, HOST-013: the device page has the storage tab after Overview and the remaining tabs in order', () => {
+  expect(TAB_ITEMS.map((tab) => tab.label)).toEqual(['Overview', 'Storage', 'Checks', 'Containers', 'Sessions', 'Logs', 'Settings']);
 });
 
 describe('TabPanel (D-9, Loading role)', () => {

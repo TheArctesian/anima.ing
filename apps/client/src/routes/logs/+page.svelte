@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { SvelteMap } from 'svelte/reactivity';
+  import { page } from '$app/state';
+  import { resolve } from '$app/paths';
+  import Timeline from '$lib/events/Timeline.svelte';
+  import { eventCsv, inRange, type Interval } from '$lib/events/timeline';
   import { untrack } from 'svelte';
   import { LogFeed } from '$lib/events/panel/feed.svelte';
   import LogFilters from '$lib/events/panel/LogFilters.svelte';
@@ -15,13 +20,43 @@
   const rows = $derived(feed.log?.rows ?? []);
   const phone = $derived(phoneLayout());
 
+  let live = $state(true);
+  let range = $state<Interval | null>(null);
+  let id = $state<string>();
+  let query = $state('');
+  const events = $derived(inRange(rows,range));
+  const current = $derived(events.find(row => row.id === id) ?? events[0]);
+  const devices = $derived.by(() => {
+    const names = new SvelteMap<string,string>();
+    if (feed.filter.deviceId) names.set(feed.filter.deviceId,feed.filter.deviceId);
+    for (const row of rows) if (row.deviceId) names.set(row.deviceId,row.deviceName ?? row.deviceId);
+    return [...names].map(([id,name]) => ({id,name}));
+  });
+  function download() {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([eventCsv(events)],{type:'text/csv;charset=utf-8'}));
+    link.download = 'loaded-events.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),1000);
+  }
   $effect(() => {
-    feed.follow(true);
+    const text = query;
+    const timer = setTimeout(() => { if (!phone && text !== feed.filter.text) feed.setFilter({...feed.filter,text}); },250);
+    return () => clearTimeout(timer);
+  });
+  $effect(() => {
+    feed.follow(phone || (live && !range));
   });
 
   /** Only the page coming and going starts and stops the feed; a filter change goes through `setFilter`. */
   $effect(() => {
     untrack(() => {
+      const deviceId = page.url.searchParams.get('device');
+      const at = Number(page.url.searchParams.get('at'));
+      if (deviceId && !phone) {
+        feed.filter = {...feed.filter,deviceId,since:'all'};
+        if (at > 0 && Number.isFinite(at)) range = {start:at - 300000,end:at + 300000};
+      }
       feed.start();
     });
     return () => {
@@ -41,20 +76,58 @@
       <LogsHead text={feed.filter.text} onTextChange={(text) => { feed.setFilter({ ...feed.filter, text }); }} />
     </div>
   {:else}
-    <div class="pagehead"><h1>Logs</h1></div>
+    <div class="pagehead">
+      <h1>Logs</h1>
+      <input type="search" placeholder="Find an event" aria-label="Find an event" bind:value={query} />
+      <button type="button" onclick={() => { live = !!range || !live; if (live) range = null; }}>{live && !range ? 'Live' : 'Paused'} {feed.waiting.length || ''}</button>
+      <button type="button" disabled={!events.length} onclick={download}>Export {events.length} loaded events · CSV</button>
+    </div>
     <LogFilters
       filter={feed.filter}
-      devices={[]}
+      {devices}
       shown={feed.log === null ? null : rows.length}
       onChange={(next) => {
-        feed.setFilter(next);
+        range = null; feed.setFilter(next);
       }}
     />
+    <Timeline {rows} {range} select={(next) => { range = next; if (next) live = false; }} />
+    {#if range && (!events.length || feed.log?.hasNextPage)}
+      <p role="status">Only loaded events are shown. {rows.length >= 500 ? 'The 500-event limit has been reached.' : feed.log?.hasNextPage ? 'Load older events for more coverage.' : ''}</p>
+    {/if}
+    <div class="work">
+      <div><LogList {feed} {now} selection={events} active={current?.id} inspect={(next) => { id = next; live = false; }} /></div>
+      {#if current}
+        <aside>
+          <h2>Event details</h2>
+          <strong>{current.message}</strong>
+          <p>{current.severity} · {current.source}</p>
+          <time>{new Date(current.at).toLocaleString()}</time>
+          {#if current.deviceId}
+            <p><a href={resolve('/devices/[id]',{id:current.deviceId})}>{current.deviceName ?? current.deviceId} →</a></p>
+            <h3>Nearby on this device</h3>
+            {#each events.filter(row => row.id !== current?.id && row.deviceId === current?.deviceId && Math.abs(Date.parse(row.at) - Date.parse(current.at)) <= 300000).slice(0,5) as row (row.id)}
+              <button type="button" onclick={() => { id = row.id; live = false; }}>{row.message}</button>
+            {:else}No nearby events loaded{/each}
+          {/if}
+        </aside>
+      {/if}
+    </div>
   {/if}
-  <LogList {feed} {now} />
+  {#if phone}<LogList {feed} {now} />{/if}
 </div>
 
 <style>
+  .pagehead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .pagehead > h1:first-child { margin-inline-end: auto; }
+  .pagehead button,input { background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font: inherit; color: var(--text); }
+  aside button { border: none; background: transparent; font: inherit; }
+  button,a { color: var(--accent); text-align: start; cursor: pointer; }
+  button,input { padding: var(--space-2); }
+  .work { display: grid; gap: var(--space-4); }
+  .work > div,aside { min-inline-size: 0; overflow: auto; max-block-size: 60vh; }
+  aside { padding-inline: var(--space-4); border-inline-start: var(--border-thin) solid var(--border-subtle); overflow-wrap: anywhere; }
+  aside button { display: block; }
+  @media (min-width: 960px) { .work:has(aside) { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); } }
   .unseen {
     position: absolute;
     inline-size: var(--border-thin);
@@ -65,7 +138,7 @@
   }
 
   /* The compact title of every page (PageHeader). */
-  h1 {
+  .pagehead > h1:first-child {
     margin: 0 0 var(--space-4);
     font-size: var(--text-xl);
     font-weight: var(--weight-medium);

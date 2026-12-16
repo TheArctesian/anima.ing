@@ -9,7 +9,7 @@ export class ProjectBuildList {
   logError = $state('');
   private reading = false;
 
-  constructor(private api: SourceBuildApi, private project: string) {}
+  constructor(private api: SourceBuildApi, private project: string, private commit?: {fullName: string; sha: string}) {}
 
   async refresh(): Promise<void> {
     if (this.reading) return;
@@ -17,7 +17,9 @@ export class ProjectBuildList {
     try {
       const result = await this.api.list(this.project);
       this.available = result.ok;
-      if (result.ok) this.builds = result.value.jobs.nodes.filter((job) => job.type === 'build');
+      if (result.ok) this.builds = result.value.jobs.nodes.filter((job) => job.type === 'build' &&
+        (!this.commit || (job.projectId === this.project && job.repository === this.commit.fullName &&
+          job.build?.commit === this.commit.sha && job.build.target !== '')));
     } finally { this.reading = false; }
   }
 

@@ -6,7 +6,10 @@
   import { KIND_ICONS, lookReason } from './tile';
   import { projectStatusWords, resourceKindWords } from './words';
 
+  import Activity from './activity/Activity.svelte';
   interface Props {
+    onVisit?: () => void;
+    activity?: import('./activity/api').ReadActivity | undefined;
     project: Project;
     onLeaveOut: (repositoryId: string) => void;
     onRestore: (repositoryId: string) => void;
@@ -17,7 +20,7 @@
     groupName?: string | undefined;
   }
 
-  const { project, onLeaveOut, onRestore, selected, onSelect, groupName }: Props = $props();
+  const { onVisit, activity, project, onLeaveOut, onRestore, selected, onSelect, groupName }: Props = $props();
   const reason = $derived(lookReason(project));
 </script>
 
@@ -25,14 +28,14 @@
      then its repositories with Leave out. A tile steps from the page by its surface, with no border (R-221, R-224); one
      that needs a look carries a 2 px warning edge (D18). -->
 <!-- The list item is the screen's, so the tile fades in and out where it stands (5.7.3, Reorder). -->
-<div class="tile" class:look={reason !== null} class:selected>
+<div class="tile" class:look={reason !== null} class:selected class:picking={selected !== undefined}>
   <div class="top">
     {#if selected !== undefined}
       <input type="checkbox" class="pick" checked={selected} aria-label={`Select ${project.name}`} onchange={(event) => onSelect?.(event.currentTarget.checked)} />
     {/if}
     <span class="name">
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); the slug is the hub's and is encoded -->
-      <a href={`${resolve('/projects')}/${encodeURIComponent(project.slug)}`}><Icon name="carbon:folder" size="sm" />{project.name}</a>
+      <a id={'project-' + project.id} onclick={onVisit} href={`${resolve('/projects')}/${encodeURIComponent(project.slug)}?tab=history`}><Icon name="carbon:folder" size="sm" />{project.name}</a>
       {#if project.repositories[0] !== undefined}<span class="repo">{project.repositories[0].fullName}</span>{/if}
     </span>
     <span class="side">
@@ -41,6 +44,7 @@
     </span>
   </div>
   {#if reason !== null}<p class="why">{reason}</p>{/if}
+  {#if activity}<Activity {project} read={activity} />{/if}
   <ul class="places" aria-label="Where it runs">
     {#each project.resources as resource (resource.id)}
       <li class:proposed={resource.state === 'FOUND_IN_REPOSITORY'}>
@@ -58,7 +62,10 @@
 </div>
 
 <style>
-  .tile {
+  .tile:not(.picking) .name a::after { content: ''; position: absolute; inset: 0; }
+  .repositories { position: relative; }
+  .tile:focus-within,.tile:hover { box-shadow: inset 0 0 0 var(--border-thin) var(--accent); }
+  .tile { position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;

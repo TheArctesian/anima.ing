@@ -5,13 +5,19 @@ import { asked, field, paged, type Asker, type PageAsk } from '../forge/request'
 void graphql(`
   fragment CommitFields on Commit {
     sha
+    parents
     title
     authorName
     authorLogin
     committedAt
     url
-    checks {
-      ...CommitChecksFields
+  }
+`);
+
+const DETAIL = graphql(`
+  query ForgeCommitDetail($repository: ID!, $sha: String!) {
+    commits(repository: $repository, ref: $sha, first: 1) {
+      edges { node { sha message checks { ...CommitChecksFields } } }
     }
   }
 `);
@@ -82,6 +88,7 @@ const RELEASES = graphql(`
 
 /** The hub's calls for the History tab, all open to a read key (PRJ-031, PRJ-032). */
 export const historyApi = (hub: Asker) => ({
+  commitDetail: (repository: string, sha: string) => field(hub, DETAIL, 'commits', {repository,sha}),
   commits: async (repository: string, ref: string | null, ask: PageAsk = {}) =>
     paged(await field(hub, COMMITS, 'commits', { ...asked(repository, ask), ref })),
   branches: async (repository: string, ask: PageAsk = {}) => paged(await field(hub, BRANCHES, 'branches', asked(repository, ask))),

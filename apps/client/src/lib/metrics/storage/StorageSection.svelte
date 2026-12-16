@@ -6,14 +6,19 @@
   import type { StorageDrive } from '../api';
   import { storageRows, summaryText } from './storage';
 
+  import Capacity from './Capacity.svelte';
+
   interface Props {
+    onStorage?: (() => void) | undefined;
+    deviceId?: string;
+    at?: string | number | Date | null | undefined;
     source: MetricsSource;
     /** `null` while the metrics query is on its way or failed; the Metrics section above shows the error. */
     drives: readonly StorageDrive[] | null;
     error: HubError | null;
   }
 
-  const { source, drives, error }: Props = $props();
+  const { source, drives, error, deviceId, at, onStorage }: Props = $props();
   const rows = $derived(drives === null ? [] : storageRows(drives));
   const summary = $derived(drives === null || drives.length === 0 ? null : summaryText(drives));
 </script>
@@ -29,7 +34,8 @@
     {:else if summary === null}
       <p class="quiet">No drives yet</p>
     {:else}
-      <p class="summary">{summary}</p>
+      <p class="summary">{summary}{#if onStorage}<button type="button" onclick={onStorage}>Explore storage →</button>{/if}</p>
+      {#if deviceId}{#key deviceId}<Capacity {drives} {deviceId} {at} />{/key}{/if}
       <!-- On a wide card the rows are a table: this line names its columns. The rows keep their own words for a
            screen reader, so the line is not read (R-224). -->
       <div class="columns" aria-hidden="true"><span>Drive</span><span>Kind</span><span>Size</span><span>Mounted at, used</span><span>Read, write, busy</span></div>
@@ -74,6 +80,7 @@
 {/if}
 
 <style>
+  button { margin-inline-start: var(--space-3); border: none; background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
   .storage {
     container-type: inline-size;
     margin-block-start: var(--space-3);

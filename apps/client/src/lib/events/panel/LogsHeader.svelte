@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import type { Severity } from '$lib/hub/generated/graphql';
   import Icon from '$lib/icons/Icon.svelte';
   import { press } from '$lib/motion/roles/press';
@@ -34,7 +35,7 @@
     <span class="hidden">{open ? 'Collapse' : 'Expand'}</span>
   </button>
   <span class="mark"><Icon name="carbon:catalog" size="sm" /></span>
-  <h2 id={titleId}>Logs</h2>
+  <h2 id={titleId}><a href={resolve('/logs')} title="Open full logs">Logs</a></h2>
   <button
     type="button"
     class="live"
