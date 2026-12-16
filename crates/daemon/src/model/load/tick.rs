@@ -230,3 +230,28 @@ impl Loads {
         waiting
     }
 }
+
+impl super::Shared {
+    // No periodic policy traffic on an idle computer.
+    pub(crate) fn needs_permit(&self) -> bool {
+        self.loads.try_lock().is_ok_and(|loads| {
+            #[cfg(all(target_os = "linux",target_arch = "x86_64"))]
+            if loads.copies.keys().any(|copy| loads.pool.layers(*copy).is_some_and(|(_,n,_)| n > 0)) {
+                return true;
+            }
+            loads.kept.values().any(|k| k.displaced && k.keep.pinned)
+        })
+    }
+
+    /// A permission is consumed by this tick only. A missing permission
+    /// permits cleanup but never automatic return or recovery.
+    pub(crate) async fn authorized_tick(&self, servers: &super::supervise::Shared, share: Option<u8>) {
+        let start = std::time::Instant::now();
+        let routers = super::routers(servers).await;
+        let Ok(mut loads) = self.loads.try_lock() else { return };
+        let budget = share.map_or(loads.policy_share, |s| s.min(loads.policy_share));
+        let memory = loads.budget(budget).await;
+        let allowed = share.is_some() && start.elapsed() < std::time::Duration::from_secs(30);
+        loads.tick(&super::at(&routers, &memory), allowed, &self.waiting).await;
+    }
+}

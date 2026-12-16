@@ -6,6 +6,16 @@ use super::{
 use crate::daemon::signer::Unsigned;
 use daemon_core::model_work::memory::pool::RELEASE;
 
+async fn permission(hub: &Daemons, token: &str, signed: bool) -> StatusCode {
+    let mut req = Request::post("/work/v1/model-permit")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .body(Body::from(json!({"version":1}).to_string()))
+        .unwrap();
+    if !signed { req.extensions_mut().insert(Unsigned); }
+    hub.send(req, PERMITTED).await.0
+}
+
 async fn exchange(hub: &Daemons, token: &str, worker: bool, signed: bool) -> (StatusCode, Value) {
     let endpoint = worker.then_some("192.168.4.2:43000");
     let body = json!({"worker": worker,"capacity": 4_000_000_000_u64, "release":RELEASE,
@@ -33,6 +43,8 @@ async fn rng_003_pair_signed_daemons_and_revoke_when_work_stops(pool: PgPool) {
     let worker = hub.token_for(PVE_01).await;
     claim(&hub, &host, DOCKER_HOST, "on").await;
     claim(&hub, &worker, PVE_01, "on").await;
+    assert_eq!(permission(&hub,&host,true).await, StatusCode::OK);
+    assert_ne!(permission(&hub,&host,false).await, StatusCode::OK);
     assert_eq!(
         exchange(&hub, &worker, true, true).await.0,
         StatusCode::NO_CONTENT
@@ -48,6 +60,7 @@ async fn rng_003_pair_signed_daemons_and_revoke_when_work_stops(pool: PgPool) {
         DOCKER_HOST
     );
     claim(&hub, &worker, PVE_01, "off").await;
+    assert_eq!(permission(&hub,&worker,true).await, StatusCode::NO_CONTENT);
     assert_eq!(
         exchange(&hub, &host, false, true).await.0,
         StatusCode::NO_CONTENT
