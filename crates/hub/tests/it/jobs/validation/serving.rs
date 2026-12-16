@@ -195,7 +195,7 @@ async fn rtc_007_worker_needs_its_own_probe_and_cannot_validate_a_router(pool: s
     report["result"]["model"]["servers"][0]["server"] = json!(PVE_01);
     let mut worker = report.clone();
     worker["result"]["model"]["servers"][0]["models"][0]["engine"] = json!("rustingstrata-1.8.5");
-    super::model_report(&work, &token, &worker).await;
+    report_server(&hub, &work, &token, &worker).await;
     let pending = poll(&hub, &key).await;
     assert_eq!(pending["step"], "validate", "{pending}");
     assert!(pending["engine"].is_null());
@@ -211,7 +211,7 @@ async fn rtc_007_worker_needs_its_own_probe_and_cannot_validate_a_router(pool: s
     assert_eq!(ready["server"], PVE_01);
     hub.clock.advance(TimeDelta::seconds(16));
     work.daemons.clock.advance(TimeDelta::seconds(16));
-    super::model_report(&work, &token, &report).await;
+    report_server(&hub, &work, &token, &report).await;
     let pending = poll(&hub, &key).await;
     assert_eq!(pending["step"], "validate", "{pending}");
     assert!(pending["server"].is_null());
@@ -227,8 +227,16 @@ async fn rtc_007_worker_needs_its_own_probe_and_cannot_validate_a_router(pool: s
     work.daemons.clock.advance(TimeDelta::seconds(16));
     // The active worker now holds the copy under a different router ID.
     worker["result"]["model"]["servers"][0]["server"] = json!(super::SERVER);
-    super::model_report(&work, &token, &worker).await;
+    report_server(&hub, &work, &token, &worker).await;
     let pending = poll(&hub, &key).await;
     assert_eq!(pending["step"], "validate", "{pending}");
     assert!(pending["server"].is_null());
+}
+
+// The served Hub holds the current operator session. The device reports
+// using its original token and signer from Work.
+async fn report_server(hub: &Daemons, work: &Work, token: &str, report: &Value) {
+    let job = hub.operate(super::FIND, json!({"deviceId":PVE_01})).await;
+    assert!(job["errors"].is_null(), "{job}");
+    finish(work, token, "model_report", report).await;
 }
