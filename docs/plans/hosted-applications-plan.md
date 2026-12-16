@@ -900,7 +900,7 @@ The order is hub API, `anima` command, MCP tool, client (CMD-030). A task is bui
 | H147 | **Routes and manual domains (HSE-001, UI-009, CMD-030).** Clarify the route target, access, evidence and next action in list and detail views. Group manual domain guidance and unavailable states. Preserve existing permissions, workflows, shell and APIs. Review light, dark and narrow layouts. | Existing route and manual domain reads | Not started | |
 | H144 | Applications overview and details (H129, H140, CMD-030). Refine the inventory and decision hierarchy, surface current evidence and group existing actions. Preserve global navigation, all existing entry points, permissions and unavailable states. Check desktop and phone in both themes. | Existing Hosting reads and commands | Not started | — |
 | H148 | Models, Library and Hugging Face screens and details (H129, CMD-030). Preserve runtime and approval boundaries. Improve search, selection, machine readiness, actions and unavailable states. | Existing Models reads and commands | Not started | — |
-| H149 | Storage list, volume and cleanup details (H129, CMD-030). Keep ownership, usage and destructive impact visible with existing approvals. | Existing storage reads and commands | Not started | — |
+| H149 | Storage list, volume and cleanup details (H129, CMD-030). Keep ownership, usage and destructive impact visible with existing approvals. | Existing storage reads and commands | Built (2026-12-15). Synthetic WebKit checked storage, consumers, retention, cleanup review and receipt recovery in both appearances. Native verification remains open. | `08516e355` |
 
 
 ## Draft of K1 for HOST-025: lists of recipes at an address (task H7)
