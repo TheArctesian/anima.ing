@@ -34,6 +34,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
+| HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) | A Mac, a build of `anima`, `hyperfine`, a signed-in hub (the disposable hub of the run is enough) | Open |
@@ -5263,6 +5264,25 @@ has seen a real apply fail on a machine or read the notice on a real channel.
    the reason code, the time and your name.
 3. Free the disk and remove the application with Remove. Expected: the newest line of History says Remove and Done.
 4. With an API key of read scope, ask the hub for `applicationWork` of the same application. Expected: FORBIDDEN.
+
+H128 (R-885) adds a separate check on a disposable Hub and client from
+`hosted/h128-rollback-history`. Use a fixture with an earlier rollback and a new stamped rollback for the same
+installation. In Applications, open its History. Verify that both entries say “Back to earlier images” and show
+the right result, time and actor. An older client must still read the other entries without seeing rollbacks.
+With an H82 grant for this installation, verify that the CLI and MCP list only the stamped rollback of the two
+and disclose neither the actor nor the log. The fixture needs no deployment or rollback on a live machine.
+
+Use an older disposable Hub that rejects the rollback argument. With a browser session, check that the
+client offers “Read history without rollbacks”. Only that button may start the separate older read.
+After it finishes, the notice must still say which actions are excluded. Check that a lost browser
+request offers “Read again” and sends no automatic retry. Change the application and reset the session
+while a response is pending. The previous actor and any delayed response must stay off the screen.
+With a desktop bearer, verify that negotiation keeps the original identity and application.
+
+On the disposable fixture only, confirm that a pending installation and an unverified older binding
+both return a conflict with no rollback receipt. After a verified matching apply, confirm that losing
+verification before dispatch prevents a claim. Check that CLI, MCP and the browser expose the conflict
+and do not queue a second request. The separate release safeguard is mandatory before any actual upgrade.
 
 Result: Open.
 
@@ -12380,6 +12400,30 @@ device row. CMD-030 does not apply: this is a measurement, not a function.
    `first_pixels_ms` and `settled_ms` for each of the 5 starts, and the folder of the frames.
 3. Open that folder and find the first frame that shows a device row. Expected: that frame is within about 150 ms
    of `settled_ms`.
+
+Result: Open.
+
+## HT-438 — Local Hub update across migration 1134
+
+Task H128 adds an owner check and a desktop update hold. The tests used disposable databases and
+simulated service manager actions. They did not exercise a real desktop service across this change.
+Use an isolated desktop on each supported system, a synthetic local Hub from before 1134, the
+reviewed desktop build and a compatible recovery build. Do not use customer data. Get approval
+for the test window before starting. Follow the [release check](procedures/releases.md#rollback-history-release-check).
+If any evidence is uncertain, stop the test and keep the unit closed.
+
+1. Record the running unit, binary digests and rollback receipts. Try a normal desktop update.
+   Expect a hold. The old unit must still run with the same programs and receipts.
+2. With the release reviewer, drain work and use the local stop action. Keep automatic starts
+   disabled. With the database offline, retry the update. Expect a hold with the same binaries
+   and the operator stop marker still present.
+3. Follow the release check through owner clearance on the isolated maintenance database. The
+   owner must verify the target and the unchanged receipts. Keep the maintenance database open.
+   Use the stopped update path. Expect the new binaries and the original stop marker. No Hub or
+   second PostgreSQL process may start.
+4. Shut down maintenance PostgreSQL. After the separate approval to reopen the test unit, use
+   the explicit local start action. Expect one local database, one Hub, the reviewed binaries,
+   the complete migration ledger and unchanged receipts. The stop marker must be gone.
 
 Result: Open.
 

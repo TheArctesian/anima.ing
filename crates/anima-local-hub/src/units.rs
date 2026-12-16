@@ -1,6 +1,7 @@
 //! The unit that keeps `anima-local-hub run` up for one user (the pattern of the agent, MET-019).
 
 mod change_lock;
+mod history;
 pub mod install;
 pub mod listen;
 mod request;

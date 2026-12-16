@@ -1,4 +1,5 @@
-//! THR-172: negotiate only the one additive mobile capability field, before reducing errors.
+//! Negotiate older GraphQL schemas before reducing errors (THR-172, H128).
+mod history;
 
 use crate::capabilities::documents::{
     LegacyCapabilityList, capability_list, legacy_capability_list,
@@ -14,7 +15,13 @@ impl Hub {
         body: &QueryBody<capability_list::Variables>,
     ) -> Result<capability_list::ResponseData, HubError> {
         let (status, bytes) = self.post(encode(body)).await?;
-        if legacy_required(status, &bytes) {
+        if legacy_required(status, &bytes, false, |message| {
+            matches!(
+                message,
+                "Unknown field \"mobileTools\" on type \"DeviceCapabilities\"."
+                    | "Cannot query field \"mobileTools\" on type \"DeviceCapabilities\"."
+            )
+        }) {
             let legacy = <LegacyCapabilityList as GraphQLQuery>::build_query(
                 legacy_capability_list::Variables {
                     tool: body.variables.tool.clone(),
@@ -27,7 +34,7 @@ impl Hub {
     }
 }
 
-fn legacy_required(status: u16, bytes: &[u8]) -> bool {
+fn legacy_required(status: u16, bytes: &[u8], single: bool, permitted: fn(&str) -> bool) -> bool {
     if !matches!(status, 200 | 400) {
         return false;
     }
@@ -52,10 +59,14 @@ fn legacy_required(status: u16, bytes: &[u8]) -> bool {
     let Some(Value::Array(errors)) = envelope.get("errors") else {
         return false;
     };
-    !errors.is_empty() && errors.iter().all(unknown_mobile_field)
+    (!single || errors.len() == 1)
+        && !errors.is_empty()
+        && errors
+            .iter()
+            .all(|error| validation_error(error, permitted))
 }
 
-fn unknown_mobile_field(error: &Value) -> bool {
+fn validation_error(error: &Value, permitted: fn(&str) -> bool) -> bool {
     let Some(error) = error.as_object() else {
         return false;
     };
@@ -70,13 +81,10 @@ fn unknown_mobile_field(error: &Value) -> bool {
         Some(Value::Object(extensions)) if !extensions.contains_key("code") => {}
         _ => return false,
     }
-    matches!(
-        error.get("message").and_then(Value::as_str),
-        Some(
-            "Unknown field \"mobileTools\" on type \"DeviceCapabilities\"."
-                | "Cannot query field \"mobileTools\" on type \"DeviceCapabilities\"."
-        )
-    )
+    error
+        .get("message")
+        .and_then(Value::as_str)
+        .is_some_and(permitted)
 }
 
 fn locations_fit(value: Option<&Value>) -> bool {

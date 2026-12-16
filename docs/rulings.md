@@ -9230,6 +9230,44 @@ daily backup, run at the press. They answered: "B, copy at the press". Thus the 
 key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
 press. A copy is deleted 7 days after it is made, and a new press makes a new one.
 
+## R-885 — Rollback in application history
+
+Operator, 2026-12-13, Hosting orchestration session. The answers were “Approve the scoped history API and disposable tests”,
+“Approve new rollback stamps and disposable K2 tests” and “Approve the opt-in compatibility amendment for disposable tests”.
+Under CON-001 the programme orchestrator approves the H128 amendments to K1 and K2 for disposable implementation and tests.
+This completes the choice left open by R-824. The Hub, CLI, MCP and client use the
+[scoped history amendment](../contracts/hosting-application-history.md#h128-rollback-history).
+
+Use `BACK` for `application_back` and show “Back to earlier images”. Only readers that ask for
+`includeBack: true` receive these entries. New jobs get an exact installation stamp at queue time. No earlier job gets
+a stamp. The operator can see earlier entries. R-864 still limits the agent summary to an active grant on the same
+installation. There is no new authority to roll back, read files, read actor names or operate a machine.
+
+The operator also chose “Require exact stamps and plan for queue drain”. Before an upgrade,
+stop new rollback submissions and let all queued and active rollbacks finish or expire. Do not
+dispatch an unstamped rollback after the upgrade. There is no deployment approval.
+
+## R-886 — Verified rollback installation and the H128 release safeguard
+
+Operator, 2026-12-15, Hosting orchestration session. The answers were “Approve dev integration with a mandatory release safeguard”
+and “Require a verified installation at both steps and test this on disposable data”.
+
+Under CON-001 this extends R-885 to ordinary development builds of the
+[H128 K1 and K2 changes](../contracts/hosting-application-history.md#h128-rollback-history) after independent review
+and the required gates. Require the same verified installation when the Hub queues a rollback and when it
+dispatches the job. Lock the binding at each step. An unverified legacy binding and a pending first apply
+are ineligible. Earlier rollbacks receive no new stamps. The existing credential and approval rules remain.
+
+The [release procedure](procedures/releases.md) must block an upgrade across migration 1134 until the old
+Hub generation is stopped, stale processes and reconnects are excluded, rollback work is drained, unknown
+outcomes are reconciled and the recovery build accepts the complete ledger. This decision authorizes
+disposable tests and development integration. It grants no live upgrade, rollback or deployment authority.
+
+On December 15 the operator approved one-use clearance in a restricted maintenance terminal.
+The owner attests to the independently reviewed release record, external fencing, machine reconciliation
+and compatible recovery. A challenge does not prove those facts. Hold unattended replacement of a
+working local Hub when the database cannot prove compatibility. Keep fresh installations automatic.
+
 ## R-882 — Recover one exact source submission (A2r, PRO-031, CMD-030)
 
 Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable

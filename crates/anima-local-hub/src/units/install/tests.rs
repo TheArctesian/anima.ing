@@ -8,6 +8,7 @@ use tempfile::TempDir;
 
 use super::{InstallError, Request, install, is_installed, remove};
 use crate::programs::tests::{carried, private_folder};
+use crate::units::history::fixture;
 use crate::{Carried, Folders, run};
 
 mod start_stop;
@@ -22,6 +23,7 @@ fn rig() -> Rig {
     let folder = private_folder();
     let folders = Folders::new(folder.path().join("home/hub"), folder.path().join("s")).unwrap();
     let source = carried(folder.path(), "one");
+    fixture::write(&source, "one");
     Rig {
         folder,
         folders,
@@ -123,11 +125,13 @@ fn a_second_install_is_an_update_and_leaves_no_file_of_the_work() {
     let rig = rig();
     rig.install(Platform::MacOs).0.unwrap();
     let newer = carried(rig.folder.path(), "two");
+    fixture::write(&newer, "two");
+    fixture::ready(&rig.folders);
 
     install(&rig.request(Platform::MacOs), &newer, |_| Ok(true)).unwrap();
 
     let hub = rig.folders.programs().join("bin/anima-hub");
-    assert_eq!(fs::read_to_string(hub).unwrap(), "two");
+    assert_eq!(fs::read_to_string(hub).unwrap(), fixture::program("two"));
     let agents: Vec<_> = fs::read_dir(rig.home("Library/LaunchAgents"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
@@ -141,6 +145,8 @@ fn dbl_013_the_programs_are_not_replaced_while_the_hub_still_runs() {
     rig.install(Platform::MacOs).0.unwrap();
     let _held = run::lock(&rig.folders).unwrap();
     let newer = carried(rig.folder.path(), "two");
+    fixture::write(&newer, "two");
+    fixture::ready(&rig.folders);
 
     let outcome = install(&rig.request(Platform::MacOs), &newer, |_| Ok(true));
 
@@ -149,7 +155,7 @@ fn dbl_013_the_programs_are_not_replaced_while_the_hub_still_runs() {
         "{outcome:?}"
     );
     let hub = rig.folders.programs().join("bin/anima-hub");
-    assert_eq!(fs::read_to_string(hub).unwrap(), "one");
+    assert_eq!(fs::read_to_string(hub).unwrap(), fixture::program("one"));
 }
 
 #[test]
