@@ -225,7 +225,7 @@ async fn ch22_first_use_requires_enrolment_and_never_replaces_or_restores_access
     };
     refused(&blocked, "CONFLICT");
     let issued = &accepted["data"]["issueModelAddressCredential"];
-    assert!(issued["device"] == PVE_01);
+    assert_eq!(issued["device"], PVE_01);
     let key = issued["value"].as_str().expect("first registration");
     refused(&hub.operate(FIRST, vars.clone()).await, "CONFLICT");
     let catalog = hub
