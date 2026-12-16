@@ -39,7 +39,7 @@ async fn check_with_beats(pool: &PgPool, now: DateTime<Utc>) -> Vec<(DateTime<Ut
         .await
         .unwrap();
     let top = now.duration_trunc(hours(1)).unwrap();
-    let mut times: Vec<_> = (0..)
+    let mut times: Vec<_> = (0..180_i64)
         .map(|n| top - hours(3) + minutes(7 * n))
         .take_while(|at| *at < now)
         .collect();
@@ -59,7 +59,7 @@ async fn check_with_beats(pool: &PgPool, now: DateTime<Utc>) -> Vec<(DateTime<Ut
             next_due_at: None,
         };
         let beat = Beat::of(probe, (state, status), at);
-        store::record_beat(&mut conn, id.into(), &beat)
+        let _ = store::record_beat(&mut conn, id.into(), &beat)
             .await
             .unwrap();
         written.push((at, status));
@@ -88,7 +88,7 @@ async fn read(pool: &PgPool, window: (DateTime<Utc>, DateTime<Utc>)) -> Tally {
     let rows = store::tallies(pool, &[device()], Resolution::Minute, window)
         .await
         .unwrap();
-    rows.first().map(|(_, tally)| *tally).unwrap_or_default()
+    rows.first().map_or_default(|(_, tally)| *tally)
 }
 
 async fn now_of(pool: &PgPool) -> DateTime<Utc> {
