@@ -28,12 +28,14 @@ export function accuracy(range: Range, rates: number[]) {
 
 function measurements(rows: Result[]) {
   const values = rows.map((row) => row.tokensPerSecond);
-  const late = rows.flatMap((r) => r.reads ? [r.reads.lateBytes] : []);
+  const reads = rows.flatMap((r) => r.reads ? [r.reads] : []);
   return {
     tokensPerSecond: summarise(values),
     firstMs: summarise(rows.map((r) => r.firstMs)),
     totalMs: summarise(rows.map((r) => r.totalMs)),
-    lateReadBytes: late.length ? summarise(late) : null,
+    decodeReadBytes: reads.length ? summarise(reads.map((r) => r.decodeBytes)) : null,
+    lateReadBytes: reads.length ? summarise(reads.map((r) => r.lateBytes)) : null,
+    peakSampledBytes: reads.length ? Math.max(...reads.map((r) => r.peakSampledBytes)) : null,
     sustainedReads: rows.filter((r) => r.reads?.sustained).length,
     nativeTimings: rows.filter((r) => r.timing === "native").length,
     cachedUnknown: rows.filter((r) => r.cached === null).length,
@@ -46,6 +48,17 @@ function totals(rows: Result[], clients: number) {
     sum += Math.max(...rows.slice(i, i + clients).map((row) => row.totalMs));
   }
   return sum;
+}
+
+function spill(batches: Batch[], warm: Result[]) {
+  return batches.every((batch) => batch.clients === 1 && batch.disk?.swapMaxBytes === 0
+    && Number.isSafeInteger(batch.disk.limitBytes) && (batch.disk.limitBytes ?? 0) > 0)
+    && warm.every((r) => r.reads?.sustained);
+}
+
+function byPrompt(warm: Result[], parity: number) {
+  const rows = warm.filter((r) => r.index % 2 === parity);
+  return rows.length ? measurements(rows) : null;
 }
 
 function arm(batches: Batch[]) {
@@ -70,6 +83,8 @@ function arm(batches: Batch[]) {
   const range = reference.range;
   return {
     arm: reference.arm, engine: first.engine, peerLayers: first.peerLayers, coldMs: cold,
+    short: byPrompt(warm, 1), long: byPrompt(warm, 0),
+    spillConfirmed: spill(batches, warm),
     warm: summary, warmMs, sessionMs: warmMs + cold.reduce((sum, n) => sum + n, 0),
     heldOut: range ? accuracy(range, warm.map((r) => r.tokensPerSecond)) : null,
   };
@@ -108,15 +123,17 @@ export function compare(left: Batch[], right: Batch[]) {
   const rowsB = b.flatMap((r) => r.rows.slice(r.clients));
   const delta = rowsA.map((r, i) => rowsB[i].totalMs - r.totalMs);
   const all = [...rowsA, ...rowsB];
+  const placementsKnown = all.every((r) => Number.isInteger(r.peerLayers) && (r.peerLayers ?? -1) >= 0);
   return {
     base, other, pairedDifferenceMs: summarise(delta),
     warmReductionPct: (1 - other.warmMs / base.warmMs) * 100,
     coldSessionReductionPct: a.every((batch) => batch.cold) ? (1 - other.sessionMs / base.sessionMs) * 100 : null,
     firstTokenWithinTenPct: other.warm.firstMs.p95 <= base.warm.firstMs.p95 * 1.1,
     sampleMinimum: rowsA.length >= 20 && base.coldMs.length >= 3,
-    placementsKnown: all.every((r) => r.peerLayers !== null),
+    placementsKnown,
+    distinctPlacement: base.engine !== other.engine || (placementsKnown && base.peerLayers !== other.peerLayers),
+    matchedInputTokens: rowsA.every((r, i) => r.input !== null && r.input === rowsB[i].input),
     zeroCached: all.every((r) => r.cached === 0),
-    spillConfirmed: a.every((batch) => batch.clients === 1 && batch.disk?.swapMaxBytes === 0
-      && batch.disk.limitBytes !== null) && all.every((r) => r.reads?.sustained),
+    spillConfirmed: base.spillConfirmed && other.spillConfirmed,
   };
 }

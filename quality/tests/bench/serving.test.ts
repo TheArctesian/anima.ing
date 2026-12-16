@@ -76,6 +76,28 @@ describe("Matched C3 trials (HT-430, HT-431, HT-432)", () => {
   });
 });
 
+test("a paging baseline can be compared with a split without confirmed spill", () => {
+  const local = batch(1, [900, 300, 700]);
+  local.disk = { drive: "nvme0n1", limitBytes: 1024, swapMaxBytes: 0 };
+  for (const r of local.rows) {
+    r.reads = { decodeBytes: 120, lateBytes: 60, driveLateBytes: 80, peakSampledBytes: 512, sustained: true };
+  }
+  const split = batch(1, [1200, 200, 400]);
+  split.disk = local.disk;
+  split.arm = "split";
+  expect(compare([local], [split]).distinctPlacement).toBe(false);
+  for (const r of split.rows) r.peerLayers = 6;
+  const report = compare([local], [split]);
+  expect(report.distinctPlacement).toBe(true);
+  expect(report.base.spillConfirmed).toBe(true);
+  expect(report.other.spillConfirmed).toBe(false);
+  expect(report.base.warm.peakSampledBytes).toBe(512);
+  expect(report.other.short?.totalMs.median).toBe(200);
+  expect(report.other.long?.totalMs.median).toBe(400);
+  split.rows[2].input = 42;
+  expect(compare([local], [split]).matchedInputTokens).toBe(false);
+});
+
 test("stock address stream, no forwarded prompt, answer or key in the saved report", async () => {
   const dir = mkdtempSync(join(tmpdir(), "anima-serving-"));
   const out = join(dir, "trial.json");

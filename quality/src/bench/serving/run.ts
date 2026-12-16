@@ -23,7 +23,9 @@ Warm requests alternate short and long synthetic prompts. Output includes reason
 Use a memory-limited server scope with zero swap for spilling. Select the device
 charged by io.stat with --accounted if it differs from the physical drive.
 A late read requires counters on both devices to advance after the decode midpoint.
-Do not infer spilling from incomplete evidence. Inspect engine, layers and failures.
+Inspect base.spillConfirmed and other.spillConfirmed separately. A resident split
+may avoid baseline paging. Verify distinctPlacement and inspect engine and layers.
+Do not infer residency or spilling from incomplete evidence.
 Use at least 20 warm pairs and three cold starts. Rotate which arm runs first.
 The tool closes its own connections. Stop the disposable daemons separately and
 remove only the temporary weights created for this test. No global settings change.`;
