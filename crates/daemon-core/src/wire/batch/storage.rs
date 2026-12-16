@@ -66,7 +66,7 @@ pub struct FolderMeasurement {
     pub bytes: Option<u64>,
 }
 
-fn clean(path: &str) -> bool {
+pub(super) fn clean(path: &str) -> bool {
     path == "/"
         || (path.len() <= 1024
             && path.starts_with('/')

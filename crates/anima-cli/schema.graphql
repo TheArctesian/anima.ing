@@ -813,6 +813,8 @@ type Device {
   batteries: [Battery!]!
   # metrics (MET-026, MET-029)
   storage: Storage!
+  "Personal, live directory listing. Omit parentId for the device root."
+  storageDirectory(parentId: String, offset: Int! = 0): StorageDirectory
   checks: [Check!]!
   "Uptime ratio 0..1 from aggregate tables (CHK-011)."
   uptime(window: UptimeWindow!): Float
@@ -1313,6 +1315,17 @@ type Drive {
 }
 
 "A device's storage, drive by drive, never one total (MET-026)."
+type StorageDirectory {
+  path: String!
+  children: [StorageChild!]!
+  more: Boolean!
+}
+
+type StorageChild {
+  id: String!
+  path: String!
+}
+
 type FolderMeasurement {
   id: String!
   path: String!

@@ -12,6 +12,9 @@ pub mod answer;
 #[cfg(target_os = "linux")]
 mod artifact;
 pub mod body;
+#[cfg(unix)]
+#[path = "hub/exchange/directory.rs"]
+mod directory;
 pub mod enrolment;
 mod exchange;
 #[cfg(target_os = "linux")]

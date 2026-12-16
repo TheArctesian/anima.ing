@@ -9403,3 +9403,14 @@ K1 allows the signed-in person to select measured folders, pause or restore auto
 selection. K2 stores that choice per device. K8 returns the selection on the device's
 authenticated push. Keep the scan limits and MET-013. Only device-discovered IDs
 can select a folder. The hub cannot supply paths or request file contents.
+
+## R-NEW-folder-browser — Browse custom storage folders (MET-037, WS-04)
+
+On 2026-12-16 the operator asked for custom folder selection from the hub.
+
+> why do I still need a json file for custom folders? I should be able to browse the folders on the device and add them from the hub as well
+
+Under CON-001, K1 and K8 support a live, personal directory picker. The daemon
+lists one directory at a time, returns directories only and resolves IDs locally.
+The saved selection reuses the per-device preference from R-NEW-folders. No file
+contents, command execution or hub-supplied filesystem paths are part of this read.

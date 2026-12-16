@@ -198,6 +198,12 @@ fn shared_tasks(
 ) -> tokio::task::JoinSet<()> {
     let env = |name: &str| std::env::var(name).ok();
     let mut tasks = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), env);
+    tasks.spawn(storage::browse::run(
+        home.dir().to_owned(),
+        pusher.runtime_target(),
+        pusher.browse.subscribe(),
+        pusher.folders.subscribe(),
+    ));
     tasks.spawn(storage::run(
         home.dir().join("storage-folders.json"),
         pusher.folders.subscribe(),

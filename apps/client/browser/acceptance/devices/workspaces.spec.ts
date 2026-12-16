@@ -150,3 +150,39 @@ test('MET-037: choose discovered folders, pause and restore automatic measuremen
   await expect(panel).toContainText('Automatic');
   expect(selection).toBeNull();
 });
+
+test('MET-037: browse nested device folders and save a custom ID without its ancestor', async ({ page }) => {
+  let saved: string[] | null = null;
+  await page.route('**/graphql', async route => {
+    const body = route.request().postDataJSON() as {query?:string; variables:{id:string; parent:string|null; folderIds:string[]}};
+    if (body.query?.includes('mutation SaveStorageFolders')) {
+      saved = body.variables.folderIds;
+      return route.fulfill({json:{data:{setStorageFolders:true}}});
+    }
+    if (body.query?.includes('query DeviceStorageReport')) {
+      return route.fulfill({json:{data:{device:{storage:{folderIds:saved,report:{
+        sampledAt:'2026-12-16T00:00:00Z',dockerMount:null,folders:[{id:'cache',path:'/cache',mount:'/',bytes:3000}],
+      }}}}}});
+    }
+    if (!body.query?.includes('query BrowseStorageFolders')) return route.fallback();
+    expect(body.variables.id).toBe(DEVICE_IDS.gpuBox);
+    const root = body.variables.parent === null;
+    if (!root) expect(body.variables.parent).toBe('cache');
+    const storageDirectory = root
+      ? {path:'/',more:false,children:[{id:'cache',path:'/cache'}]}
+      : {path:'/cache',more:false,children:[{id:'builds',path:'/cache/my builds'}]};
+    return route.fulfill({json:{data:{device:{storageDirectory}}}});
+  });
+  await page.goto(`${HUB_ORIGIN}/devices/${DEVICE_IDS.gpuBox}?tab=storage`);
+  const panel = page.getByRole('region',{name:'Storage folders'});
+  await panel.getByRole('button',{name:'Edit folders'}).click();
+  await panel.getByRole('button',{name:'Browse folders'}).click();
+  await panel.getByRole('button',{name:'Open /cache'}).click();
+  await panel.getByRole('button',{name:'Add /cache/my builds'}).click();
+  await expect(panel.getByText(/this replaces/)).toBeVisible();
+  await expect(panel.getByLabel('/cache',{exact:true})).not.toBeChecked();
+  await panel.getByRole('button',{name:'Root'}).click();
+  await panel.getByRole('button',{name:'Save selection'}).click();
+  await expect(panel).toContainText('1 selected');
+  expect(saved).toEqual(['builds']);
+});

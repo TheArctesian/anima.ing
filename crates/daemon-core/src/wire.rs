@@ -3,6 +3,8 @@
 mod agent_usage;
 mod android;
 mod batch;
+#[path = "wire/batch/directory.rs"]
+pub mod directory;
 #[path = "wire/batch/storage.rs"]
 mod storage;
 pub use storage::{FolderMeasurement, FolderPolicy, StorageReport, folder_id};

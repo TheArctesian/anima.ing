@@ -1,5 +1,6 @@
 //! The live feed of collections, for the `metricsAdded` subscription (D-9, D-15).
 
+pub(crate) mod browse;
 mod pool;
 use tokio::sync::broadcast;
 
@@ -10,6 +11,7 @@ const CAPACITY: usize = 256;
 /// A slow subscriber skips the oldest; the collector never waits for a subscriber.
 #[derive(Clone, Debug)]
 pub struct Feed {
+    pub(crate) browse: browse::Queue,
     pub(crate) pools: pool::Directory,
     reports: std::sync::Arc<
         std::sync::Mutex<
@@ -54,6 +56,7 @@ impl Feed {
     pub fn new() -> Self {
         let (sender, _) = broadcast::channel(CAPACITY);
         Self {
+            browse: browse::Queue::default(),
             reports: std::sync::Arc::default(),
             sender,
             pools: pool::Directory::default(),

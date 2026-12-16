@@ -1,5 +1,6 @@
 <script lang="ts">
   import { useHub } from '$lib/hub/context';
+  import FolderBrowser from './FolderBrowser.svelte';
   import { SAVE_FOLDERS } from './api';
 
   const { deviceId, folderIds, folders, saved }: {
@@ -9,6 +10,10 @@
     saved: (ids: string[] | null) => void;
   } = $props();
   const hub = useHub();
+  interface Folder { id: string; path: string }
+  let additions = $state<Folder[]>([]);
+  let browsing = $state(false);
+  const options = $derived([...folders, ...additions.filter(a => !folders.some(f => f.id === a.id))]);
   let editing = $state(false);
   let selected = $state<string[]>([]);
   let pending = $state(false);
@@ -17,8 +22,27 @@
 
   function begin() {
     selected = folderIds?.slice() ?? folders.map(folder => folder.id);
+    browsing = false;
     editing = true;
     message = '';
+  }
+
+  function choose(folder: Folder, on = true) {
+    message = '';
+    if (!on) {
+      selected = selected.filter(id => id !== folder.id);
+      return;
+    }
+    const conflicts = options.filter(f => selected.includes(f.id) &&
+      (f.path.startsWith(folder.path + '/') || folder.path.startsWith(f.path + '/')));
+    const keep = selected.filter(id => !conflicts.some(f => f.id === id));
+    if (keep.length >= 10) {
+      message = 'Choose up to ten folders. Uncheck one before adding another.';
+      return;
+    }
+    if (conflicts.length) message = 'To avoid counting twice, this replaces ' + conflicts.map(f => f.path).join(', ') + '.';
+    if (!options.some(f => f.id === folder.id)) additions.push(folder);
+    selected = [...keep, folder.id];
   }
 
   async function apply(ids: string[] | null) {
@@ -29,6 +53,7 @@
       message = 'Could not save the folder selection. Try again.';
       return;
     }
+    if (ids === null) additions = [];
     saved(ids);
     editing = false;
     message = 'Saved to the hub. Measurements update after the device checks in.';
@@ -48,15 +73,20 @@
       <legend>Measure folders on this device</legend>
       <p>Automatic includes all discovered folders. A custom selection stays fixed when new folders appear.</p>
       <div>
-        {#each folders as folder (folder.id)}
-          <label><input type="checkbox" bind:group={selected} value={folder.id} /> {folder.path}</label>
+        {#each options as folder (folder.id)}
+          <label><input type="checkbox" checked={selected.includes(folder.id)} onchange={(e) => choose(folder, e.currentTarget.checked)} /> {folder.path}</label>
         {:else}
-          <span>No folders reported yet. You can still pause or restore automatic measurement.</span>
+          <span>No folders reported yet. Browse the device to add one.</span>
         {/each}
       </div>
       <div>
-        {#if folders.length}
-          <button type="button" tabindex="0" onclick={() => apply(selected.filter(id => folders.some(f => f.id === id)))}>Save selection</button>
+        <button type="button" aria-expanded={browsing} onclick={() => browsing = !browsing}>{browsing ? 'Close browser' : 'Browse folders'}</button>
+        <span>{selected.length} of 10 selected</span>
+      </div>
+      {#if browsing}<FolderBrowser {deviceId} {selected} add={choose} />{/if}
+      <div>
+        {#if options.length}
+          <button type="button" tabindex="0" onclick={() => apply(selected)}>Save selection</button>
         {/if}
         <button type="button" tabindex="0" onclick={() => apply(null)}>Use automatic</button>
         <button type="button" tabindex="0" onclick={() => apply([])}>Pause measurements</button>

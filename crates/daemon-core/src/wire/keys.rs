@@ -57,6 +57,12 @@ pub struct KeysCurrent {
 pub struct PushAccepted {
     #[serde(
         default,
+        rename = "browseFolders",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub browse_folders: Option<super::directory::Request>,
+    #[serde(
+        default,
         rename = "storageFolders",
         skip_serializing_if = "Option::is_none"
     )]

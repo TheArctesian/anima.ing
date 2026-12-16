@@ -9,6 +9,16 @@ export const REPORT = graphql(`
   }
 `);
 
+export const BROWSE = graphql(`
+  query BrowseStorageFolders($id: ID!, $parent: String, $offset: Int!) {
+    device(id: $id) {
+      storageDirectory(parentId: $parent, offset: $offset) {
+        path more children { id path }
+      }
+    }
+  }
+`);
+
 export const SAVE_FOLDERS = graphql(`
   mutation SaveStorageFolders($deviceId: ID!, $folderIds: [String!]) {
     setStorageFolders(deviceId: $deviceId, folderIds: $folderIds)

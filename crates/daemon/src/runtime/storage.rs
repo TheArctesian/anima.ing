@@ -1,4 +1,5 @@
 //! MET-037. The device discovers folders. Only local paths reach `open()`.
+pub(super) mod browse;
 use crate::{config::private_file, push::Event};
 use chrono::Utc;
 use daemon_core::wire::{FolderMeasurement, FolderPolicy, StorageReport};
@@ -85,6 +86,7 @@ fn sample(config: &Path, policy: &FolderPolicy) -> Option<StorageReport> {
         None => discover(ROOTS),
         Some(data) => serde_json::from_slice(&data).ok()?,
     };
+    let paths = browse::include_selected(config.parent()?, policy, paths);
     let mut report = StorageReport {
         sampled_at: Utc::now(),
         docker_mount: docker_mount(),

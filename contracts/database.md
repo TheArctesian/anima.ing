@@ -252,7 +252,7 @@ Migration 2226 adds the report source and devices.map_placements. Each device ca
 one explicit category, one complete named pin, or both. Resetting both deletes the row.
 Removing a device removes its overrides. A daemon report can never edit either override.
 
-Migration 2230 adds `devices.storage_folders` (WS-04, R-NEW-folders). A row holds
+Migration 2231 adds `devices.storage_folders` (WS-04, R-NEW-folders). A row holds
 the selected folder IDs for one device, up to ten. An empty array pauses measurement.
 No row means automatic. Device removal cascades. This table holds no paths or usage.
 

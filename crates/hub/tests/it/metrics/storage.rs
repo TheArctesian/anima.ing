@@ -235,3 +235,47 @@ async fn workspace_storage_folders_follow_this_device(pool: PgPool) {
         assert_eq!(answer["storageFolders"], json!({"selected":selection}));
     }
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn workspace_browse_returns_one_device_page(pool: PgPool) {
+    use axum::{body::Body, http::Request};
+    let now = pushing_now(&pool).await;
+    let d = Daemons::served(&pool, now).await;
+    let token = d.token_for(PVE_01).await;
+    let query = "query($id:ID!){device(id:$id){storageDirectory{path more children{id path}}}}";
+    let read = d.operate(query, json!({"id":PVE_01}));
+    let reply = async {
+        let send = async |body: Value| {
+            let request = Request::post("/daemon/v1/push")
+                .header("content-type", "application/json")
+                .header("authorization", format!("Bearer {token}"))
+                .header("x-anima-storage", "1")
+                .body(Body::from(body.to_string()))
+                .unwrap();
+            let (status, text) = d.send(request, crate::daemon::harness::PERMITTED).await;
+            assert_eq!(status, StatusCode::OK, "{text}");
+            serde_json::from_str::<Value>(&text).unwrap()
+        };
+        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+        let first = send(storage_batch(now - TimeDelta::seconds(20), None)).await;
+        let mut ticket = first["browseFolders"]["ticket"].clone();
+        for _ in 0..20 {
+            if ticket.is_string() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            ticket=send(json!({"device":PVE_01,"storageDirectory":"poll"})).await["browseFolders"]["ticket"].clone();
+        }
+        assert!(ticket.is_string(), "{first}");
+        let page = json!({"parent":"/","children":["/builds"],"more":false});
+        send(json!({"device":PVE_01,"storageDirectory":{"reply":{"ticket":ticket,"page":page}}}))
+            .await;
+    };
+    let (result, ()) = tokio::join!(read, reply);
+    let child = &result["data"]["device"]["storageDirectory"]["children"][0];
+    assert_eq!(child["path"], "/builds", "{result}");
+    assert_eq!(child["id"], daemon_core::wire::folder_id("/builds"));
+}

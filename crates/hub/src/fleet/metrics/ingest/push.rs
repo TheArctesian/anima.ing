@@ -5,6 +5,7 @@
 //! unread; the token is matched by hash and never reaches an event, a log or an answer (LOG-007).
 
 mod batch;
+mod folders;
 mod samples;
 pub(super) mod session_reads;
 pub(super) mod sign_ins;
@@ -44,6 +45,7 @@ use crate::{
     ids::DeviceId,
 };
 use batch::{Push, Receipts, Written};
+use daemon_core::wire::directory::{Exchange, Message};
 use samples::Rows;
 use sign_ins::Copies;
 
@@ -114,7 +116,10 @@ async fn push(
         turn: _turn,
     } = admit(state, &token, address, now).await?;
     let refused = |code| Stop::Refused(code, Some(device));
-    let (accepted, verified_key) = signed_batch(state, (headers, body), device, now).await?;
+    let (accepted, verified_key) = match signed_batch(state, (headers, body), device, now).await? {
+        Ok(batch) => batch,
+        Err(message) => return Ok(Some(folders::reply(state, device, message))),
+    };
     let signed = verified_key
         .as_ref()
         .map_or(Signed::NoKey, |_| Signed::Confirmed);
@@ -172,7 +177,7 @@ async fn signed_batch(
     (headers, body): (&HeaderMap, Body),
     device: DeviceId,
     now: DateTime<Utc>,
-) -> Result<(Accepted, Option<KeyId>), Stop> {
+) -> Result<Result<(Accepted, Option<KeyId>), Message>, Stop> {
     let refused = |code| Stop::Refused(code, Some(device));
     let body = read_body(state, headers, body, BODY_LIMIT)
         .await
@@ -180,9 +185,18 @@ async fn signed_batch(
     let subject = daemon_core::device_key::Subject::Body(&body);
     let signed =
         device_key::verified(state, (headers, subject), (device, ("POST", PATH)), now).await?;
-    let batch =
-        serde_json::from_slice::<Batch>(&body).map_err(|_| refused(RefusalCode::Malformed))?;
-    Ok((batch.check(device.into(), now).map_err(refused)?, signed))
+    if let Ok(batch) = serde_json::from_slice::<Batch>(&body) {
+        return Ok(Ok((
+            batch.check(device.into(), now).map_err(refused)?,
+            signed,
+        )));
+    }
+    let exchange =
+        serde_json::from_slice::<Exchange>(&body).map_err(|_| refused(RefusalCode::Malformed))?;
+    if exchange.device != uuid::Uuid::from(device) {
+        return Err(refused(RefusalCode::WrongDevice));
+    }
+    Ok(Err(exchange.storage_directory))
 }
 
 /// The optional members of the answer to a stored batch.
@@ -224,14 +238,10 @@ async fn answer(
         ),
         Signed::Confirmed => None,
     };
+    let (browse_folders, storage_folders) = folders::settings(state, device, headers).await;
     let accepted = PushAccepted {
-        storage_folders: if headers.get("x-anima-storage").is_some_and(|v| v == "1") {
-            crate::fleet::devices::folders::read(&state.db, device)
-                .await
-                .ok()
-        } else {
-            None
-        },
+        browse_folders,
+        storage_folders,
         request_estimate: if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
             Some(
                 crate::fleet::devices::map::request_estimate(&state.db, device, now)

@@ -18,6 +18,12 @@ impl Pusher {
         now: DateTime<Utc>,
     ) {
         #[cfg(unix)]
+        if let Some(request) = &accepted.browse_folders
+            && request.valid()
+        {
+            self.browse.send_replace(Some(request.clone()));
+        }
+        #[cfg(unix)]
         if let Some(policy) = &accepted.storage_folders
             && policy.valid()
             && self.folders.borrow().as_ref() != Some(policy)

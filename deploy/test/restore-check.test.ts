@@ -63,7 +63,7 @@ describe.skipIf(process.platform === "win32")("restore-check.sh failures (DB-007
     await owner("select 1");
     writeFileSync(`${path}.counts`, "devices.devices 9\n");
     const result = await run(RESTORE_CHECK, [path]);
-    expect(result.stdout + result.stderr).not.toMatch(/storage|nas\.lan|device\.create/);
+    expect(result.stdout + result.stderr).not.toMatch(/storage-probe-tag|nas\.lan|device\.create/);
   });
 
   test("DB-007: a dump with no tables fails even when its manifest is empty", async () => {

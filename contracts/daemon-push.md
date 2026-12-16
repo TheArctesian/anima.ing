@@ -1563,6 +1563,26 @@ scan. Linux checks `/var/log`, `/var/cache`, `/srv`, `/opt`, `/usr/local`, `/dat
 `/private/var/db`, `/Library/Caches`, `/Library/Application Support`, `/Applications`,
 `/opt`, `/usr/local` and `/Users`.
 
+The signed-in person can also browse folders without a file (R-NEW-folder-browser).
+K1 `Device.storageDirectory(parentId, offset)` queues one request per device for
+up to 22 seconds. A null parent starts at the root. The next accepted push can
+carry `browseFolders` with a unique ticket, the parent ID or null, and the offset.
+The Unix daemon answers on the same authenticated push route with a separate
+body containing `device` and `storageDirectory`. Its value is either `"poll"`
+or `{"reply":{"ticket":"…","page":{"parent":"/","children":["/srv"],"more":false}}}`.
+A null page means unavailable. The hub checks the token, device, signature as
+for metrics, ticket and page shape. This exchange never stores metrics. Its
+200 response may carry the next request. During browsing the daemon polls once
+a second until 30 idle polls. No browser session requires an SSH connection.
+
+Pages list up to 48 sorted direct subdirectories. The daemon skips links, files,
+invalid names and the trees under `/proc`, `/sys` and `/dev`. A listing stops at
+100,000 entries or four seconds between reads. The daemon maintains a private,
+bounded index of up to 2,048 recently offered paths, retaining selected entries.
+Selected custom folders take precedence over overlapping automatic candidates.
+Every walk reopens components without following links. Neither root itself nor a
+path supplied by a client is accepted for measurement.
+
 An optional private `storage-folders.json` next to `daemon.json` replaces the candidates.
 The owner can create it with mode 0600 and a JSON array such as
 `["/data/builds", "/cache"]`. There is no remote path input. The file may contain

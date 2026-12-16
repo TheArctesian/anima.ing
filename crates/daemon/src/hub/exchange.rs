@@ -86,6 +86,10 @@ impl HubClient {
             // copy the request body into their own buffers, which are not wiped: a known
             // remainder, as for the answer in `body`.)
             .body(Bytes::from_owner(call.body));
+        #[cfg(unix)]
+        if call.route == "daemon/v1/push" {
+            request = request.header("x-anima-storage", "1");
+        }
         if let Some(token) = call.bearer {
             request = request.bearer_auth(token.expose());
         }

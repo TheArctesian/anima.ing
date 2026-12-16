@@ -304,6 +304,9 @@ resolves OD-W-NEW-workspaces. See HT-NEW-workspaces for native qualification.
 - WS-04 uses the [K8 storage observation](../../contracts/daemon-push.md#optional-storage-observation-met-037-ws-04).
   The default is automatic discovery. Use Edit folders in Storage to choose a subset,
   pause or restore automatic measurement on the hub (R-NEW-folders).
+  Browse folders lists directories from the online daemon. Adding a subfolder
+  replaces its selected ancestor and vice versa to avoid double counting.
+  Save selection applies the checked IDs. No local setup is needed (R-NEW-folder-browser).
   `anima device storage-folders DEVICE_ID` takes folder IDs from the metrics read,
   `--off` or `--automatic`. The Storage panel refreshes the report once per minute. Only measured folders on the
   selected mount count toward used space. Docker figures stay separate. Read it with

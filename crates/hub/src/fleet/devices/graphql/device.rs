@@ -174,6 +174,22 @@ impl Device {
         Ok(storage)
     }
 
+    async fn storage_directory(
+        &self,
+        ctx: &Context<'_>,
+        parent_id: Option<String>,
+        #[graphql(default = 0)] offset: i32,
+    ) -> Result<Option<metrics::StorageDirectory>> {
+        crate::fleet::access::person_only(ctx)?;
+        if self.metrics_source != MetricsSource::Daemon {
+            return Ok(None);
+        }
+        Ok(schema_dependency::<metrics::Feed>(ctx)?
+            .browse
+            .list(self.id, parent_id, offset)
+            .await)
+    }
+
     /// The device's GPUs by index (MET-006).
     async fn gpus(&self, ctx: &Context<'_>) -> Result<Vec<Gpu>> {
         let gpus = schema_dependency::<DataLoader<GpusOf>>(ctx)?

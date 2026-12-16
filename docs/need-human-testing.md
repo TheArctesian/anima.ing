@@ -12633,7 +12633,9 @@ Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-d
 2. Compare Storage against two known mounts and a device with no Docker. Verify the
    reported capacity and the last reading. No Docker row should add bytes to a drive.
    Verify automatic discovery on a disposable Unix device with no local file. Select one
-   folder, confirm from another client, pause, then restore automatic selection. Check
+   nested folder through Browse folders, save, confirm from another client and restart
+   the daemon. Verify the folder is measured. Check that symbolic links and files do
+   not appear in the picker. Pause, then restore automatic selection. Check
    the next push after each change and restart the hub to verify persistence. Compare allocated
    file blocks and the Docker mount against the daemon report. Check expiry after 30
    minutes offline. Verify that missing permissions leave the measurement unavailable.
