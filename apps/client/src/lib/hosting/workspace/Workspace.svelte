@@ -1,0 +1,176 @@
+<script lang="ts">
+  import { tick, type Snippet } from 'svelte';
+  import PanelEdge from '$lib/code/panel/PanelEdge.svelte';
+  import FormButton from '$lib/forms/FormButton.svelte';
+  import Modal from '$lib/forms/modal/Modal.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
+
+  interface Props {
+    title: string;
+    subtitle?: string;
+    open: boolean;
+    onclose: () => void;
+    onfull?: () => void;
+    children: Snippet;
+    inspector: Snippet<[boolean]>;
+    activity?: Snippet;
+    logs?: Snippet;
+    previous?: () => void;
+    next?: () => void;
+    identity?: string;
+  }
+
+  const { title, subtitle, open, onclose, onfull, children, inspector, activity, logs,
+    previous, next, identity = title }: Props = $props();
+  const key = 'anima.hosting.inspector.width';
+  const min = 288;
+  function preference(): number {
+    try { return Number(sessionStorage.getItem(key)) || 360; }
+    catch { return 360; }
+  }
+  let preferred = $state(preference());
+  let size = $state(0);
+  const narrow = $derived(size > 0 && size < 820);
+  const max = $derived(Math.max(min, Math.min(720, size * 0.49)));
+  const width = $derived(Math.min(max, Math.max(min, preferred)));
+  let full = $state(false);
+  let tab = $state('Overview');
+  let region = $state<HTMLElement>();
+  let detail = $state<HTMLElement>();
+  let link = $state<HTMLButtonElement>();
+  let opener = $state<HTMLElement>();
+  const tabs = $derived(['Overview', ...(activity ? ['Activity'] : []), ...(logs ? ['Logs'] : [])]);
+  function resize(value: number): void {
+    preferred = Math.round(Math.min(max, Math.max(min, value)));
+    try { sessionStorage.setItem(key, String(preferred)); }
+    catch { /* The current layout still works without storage. */ }
+  }
+
+  $effect(() => {
+    if (!open) {
+      full = false;
+      tab = 'Overview';
+      return;
+    }
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && region?.contains(active)) opener = active;
+  });
+  $effect(() => {
+    void identity;
+    tab = 'Overview';
+  });
+  function close(): void {
+    onclose();
+    void tick().then(() => opener?.focus());
+  }
+  function show(): void {
+    if (onfull) { onfull(); return; }
+    full = true;
+    void tick().then(() => detail?.focus());
+  }
+  function back(): void {
+    full = false;
+    void tick().then(() => link?.focus());
+  }
+</script>
+
+{#snippet heading()}
+  <div class="subject">
+    <h2>{title}</h2>
+    {#if subtitle}<p>{subtitle}</p>{/if}
+  </div>
+{/snippet}
+
+{#snippet preview()}
+  {@render inspector(false)}
+  <button class="full-link" type="button" bind:this={link} onclick={show}>
+    Full details <Icon name="carbon:arrow-right" size="sm" />
+  </button>
+{/snippet}
+
+<div class="workspace" bind:clientWidth={size}>
+  <div class="split" class:paired={open && !narrow && !full} style:--inspector-width={width + 'px'}>
+    <div class="inventory" bind:this={region} tabindex="-1" hidden={open && full}>
+      {@render children()}
+    </div>
+    {#if open && full}
+      <div class="detail" tabindex="-1" bind:this={detail}>
+        <div class="bar">
+          <button class="back" type="button" onclick={back}><Icon name="carbon:chevron-left" />Back to list</button>
+          {@render heading()}
+          {#if previous}<FormButton tone="ghost" size="sm" icon="carbon:chevron-left" label="Previous" onclick={previous} />{/if}
+          {#if next}<FormButton tone="ghost" size="sm" icon="carbon:chevron-right" label="Next" onclick={next} />{/if}
+        </div>
+        {#if tabs.length > 1}
+          <div class="tabs">
+            {#each tabs as name (name)}
+              <button type="button" aria-pressed={tab === name} onclick={() => { tab = name; }}>{name}</button>
+            {/each}
+          </div>
+        {/if}
+        {#if tab === 'Activity' && activity}{@render activity()}
+        {:else if tab === 'Logs' && logs}{@render logs()}
+        {:else}{@render inspector(true)}{/if}
+      </div>
+    {:else if open && narrow}
+      <Modal open {title} onClose={close} width={7} solid>
+        {#if subtitle}<p>{subtitle}</p>{/if}
+        {@render preview()}
+      </Modal>
+    {:else if open}
+      <aside aria-label={title}>
+        <PanelEdge {width} {min} {max} onresize={resize} label="Resize inspector" />
+        <div class="scroll">
+          <div class="bar">
+            {@render heading()}
+            <FormButton tone="ghost" size="sm" icon="carbon:close" label="Close inspector" onclick={close} />
+          </div>
+          {@render preview()}
+        </div>
+      </aside>
+    {/if}
+  </div>
+</div>
+
+<style>
+  .workspace, .inventory, .subject, .detail { min-inline-size: 0; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .paired { grid-template-columns: minmax(0, 1fr) var(--inspector-width); gap: var(--space-5); }
+  .inventory { container-type: inline-size; }
+  aside {
+    position: sticky;
+    inset-block-start: var(--space-4);
+    border-inline-start: var(--border-thin) solid var(--border-subtle);
+    min-inline-size: 0;
+  }
+  .scroll {
+    max-block-size: calc(100dvh - var(--space-16) * 2);
+    overflow: auto;
+    padding: var(--space-1) var(--space-1) var(--space-4) var(--space-5);
+    overflow-wrap: anywhere;
+  }
+  .bar { display: flex; align-items: start; gap: var(--space-2); margin-block-end: var(--space-4); }
+  .subject { flex: 1; overflow-wrap: anywhere; }
+  h2 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
+  p { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+  button {
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+    padding: var(--space-2) 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  button:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .full-link { margin-block-start: var(--space-4); }
+  .tabs { display: flex; gap: var(--space-5); border-block-end: var(--border-thin) solid var(--border-subtle); margin-block-end: var(--space-4); }
+  .tabs button { color: var(--text-secondary); }
+  .tabs button[aria-pressed='true'] { color: var(--accent); box-shadow: inset 0 calc(-1 * var(--border-focus)) var(--accent); }
+  @container (width < 36rem) {
+    .bar { flex-wrap: wrap; }
+    .back { flex-basis: 100%; }
+  }
+</style>
