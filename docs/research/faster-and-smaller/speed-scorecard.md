@@ -2,7 +2,7 @@
 
 Part of the [research folder](README.md). This document is a record. It adds no requirement (PLN-010). The bars are FAS-001 to FAS-009 of the [proposal](../../proposals/faster-and-smaller.md); they tighten DEV-001, MOT-001 and MAT-007 and do not replace them.
 
-Version: 1.1. Date: 2026-12-15. State: the metrics, the guards and the controls are defined. The baseline batches ran under the timed lock on `fleet_1000` at commit `3796d7149` (cli and hub in two batches, the client once). Section 5 gives the numbers; each is marked "baseline" or "not a baseline". G4 and G5 are not measured under the lock.
+Version: 1.2. Date: 2026-12-15 (state at 13:00 PST). State: the metrics, the guards and the controls are defined. The baseline batches ran under the timed lock on `fleet_1000` at commit `3796d7149` (cli and hub in two batches, the client once). Section 5 gives the numbers; each is marked "baseline" or "not a baseline". G4 and G5 are not measured under the lock.
 
 ## 1. Rules for a number in this document
 
@@ -133,6 +133,26 @@ The first readings show three things that the baseline must settle: the Devices 
 
 ## 7. Results after a bet
 
-| Id | Baseline | After | Ratio | Bar | Reached |
+State at Tue 2026-12-15 13:00 PST. No branch of the run that changes a speed metric is in `dev` yet: the landed branches are documents, tests and removals of dead code (see [bets.md](bets.md), section 8). Every "after" below is therefore "measured on branch X, not yet in `dev`" or a spike on a local branch. No gain here has been confirmed by a person, a real device or a Mac. Times were taken at a machine load of 6 to 25 and are indicative; counts are exact. "Control" is the control of section 4.
+
+| Id | Baseline | Bar | State now | Distance to the bar | Control |
 | --- | --- | --- | --- | --- | --- |
-| S1 to S12 | | | | | |
+| S1 launch | 3,795 ms Chromium, 3,607 ms WebKit (one batch) | 100 ms | Not reached. No branch changes it. `client-launch-one-wave` partly reproduced (the Devices request starts about 1.07 s earlier on the small fleet, CSS files 32 to 1, "31 fewer requests" not reproduced); not built. `client-launch-chunk` not built: the cost is 3 serial fetch waves, not parse. | About 3.7 s | `about:blank` 20 ms, `/health` 17 ms |
+| S2 open Devices | 2,369 ms Chromium, 2,580 ms WebKit (one batch) | 16.7 / 100 ms | Not reached. The hub half is a gain measured on branch `perf/hub-devices-page-primed` (63097b275), not yet in `dev` (see S7). The client half (standing list, kept list) is local only. | About 2.3 s | none |
+| S3 open a device | 388 ms Chromium, 558 ms WebKit (one batch) | 16.7 / 100 ms | Not reached. Spike only: detail from the row 3 requests to 1, 72 ms to 43 ms (pinned, 5 pairs, load 3.6 to 5.4). Not built. | 370 ms above 16.7 ms | none |
+| S4 Hosting | 1,378 ms, 2,133 ms (one batch) | 100 ms | Not reached. No bet built. | About 1.3 s | Extensions |
+| S5 frames | p95 256 ms Chromium, 123 ms WebKit with pushes | p95 16.7 ms, no long task | Not reached. No branch changes it. The spike `list-never-leaves` did not touch it. Cause named by the spike: the render of 200 rows. | p95 about 240 ms | idle p95 16.7 ms |
+| S6 hub start | 2,869 / 2,457 ms; 7,466 statements | 100 ms | Not reached, and not reachable by start work. The spike removed the stale watch: statements before the first answer 7,209 to 911 (reproduced as a count, 8,028 to 1,634 in the second reproduction), no time gain on `dev` (1,295 against 1,326 ms). Not built (+176 lines). The floor is the Devices page, 1.2 to 1.4 s. | About 2.4 s | `c-axum-row.start` 9.5 to 13.8 ms |
+| S7 `Devices` | 1,436 / 1,402 ms, 8.76 MB, 27 statements | 1 ms own time | Gain measured on branch `perf/hub-devices-page-primed`, not yet in `dev`: CPU 40 % less, statements 50 to 70 % less, every pair; wall time on STATUS equal (2,111 and 2,182 ms: one SQL statement for uptime, 1.6 to 2.3 s, is not touched), UPTIME 35 % less; cold NAME slower in 5 of 5 pairs (2,540 to 2,886 ms, cause not found). Cost: +346 product lines, +154 test lines. The spike (hub A, B and the `recentBeats` field together, not built as one branch) went 2.8 / 3.6 / 5.3 s to 0.31 / 0.36 / 1.5 s and 8.26 MB to 1.54 MB. `Device`, `DeviceChecks`, `DeviceMetrics`, `HostingMachines` (11 to 30 ms): no bet. The 7 small reads (0.16 to 0.88 ms) are at the bar at baseline. | `Devices` about 1.4 s; per-field resolution alone is 134 to 212 ms of CPU for 70 k values | `c-axum-row.row` 0.032 ms |
+| S8 push to socket | 3.6 / 4.3 ms | 100 ms | Met at baseline. On a screen: not a number. The hub loses no push (100 of 100 at every hop); the harness watched a DOWN device whose row never changes its text. | none | none |
+| S9 cli own time | 3.74 / 3.97 ms (stub hub, token in the environment) | 10 ms | Met at baseline. The key-store path is not in this number (5 to 16 ms for each command, ad hoc, not a baseline). `cli-one-noun-tree` reverted: the completion scripts could not stay byte-identical. | none on this path | `/usr/bin/true` 0.31 ms |
+| S10 MCP call | not a baseline (264 / 475 ms) | 10 ms own | Not a baseline; the own share is 36 ms above a direct hub read (batch B). 71 of 109 read tools already read through the operation of the command. | 26 ms above the bar (batch B) | the same document to the hub 443 ms |
+| S11 session | 130 / 129 ms | device + 100 ms | Met at baseline (about 12 ms above the device). | none | OpenSSH 118 ms |
+| S12 daemon at rest | 141 / 142 wakeups a second | 0 idle wakeups | Not reached. Spike `one-clock`: 140 to 23 wakeups a second (6.1 to 6.3 times, quiet; 5.6 times loaded), reproduced; local branch `perf/machine-reading-one-job`, not measured with the frozen harness, not reviewed. About 20 are left (named timers, children, hub requests); floor 5 to 8 a second (estimate). Pushed: `perf/machine-managed-transcripts-wake` (a 250 ms wake loop corrected; +23 product, +35 test lines), `perf/machine-threads-unix-only` (-140 lines); neither has a wakeup number of its own. `ps` for each `runner.sock` connection 12.5 a minute to 0 (reproduced; local branch `perf/machine-peer-lines`, needs the security review). | 141 wakeups a second at baseline; 23 on the spike | timers of the code 1 to 2 a second (estimate) |
+| G1 to G3 | see section 5 | guard | Not measured after any change. | | |
+| G4 sizes | hub 128.4 MB, `anima` 63.4, daemon 39.1 | none | Spike only (open decision FAS-D6): fat LTO, one codegen unit and strip give hub 60.9, `anima` 34.8, daemon 21.1 MB; strip alone 0.72 to 0.77 of the size, backtraces lose function names. Build 1.3 to 1.9 times longer (estimate). Not built. | | |
+| G5 build time | not measured under the lock | none | Not measured. | | |
+
+A metric that is "met at baseline" (S8 to the socket, S9, S11) had no distance to close; the run kept them as guards.
+
+A check that only a person can do stays open: the real Tauri window ([HT-434](../../need-human-testing.md)), the macOS keychain ([HT-433](../../need-human-testing.md)), and the time of the desktop shell for the copy without `stringify` (entry comes with the branch `perf/client-copy-no-stringify`).

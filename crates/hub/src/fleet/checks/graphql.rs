@@ -20,7 +20,7 @@ use async_graphql::{Context, ID, Object, Result, Subscription, futures_util::str
 pub use self::loaders::{
     CheckStatuses, CheckUptimes, HeartbeatPages, LastHeartbeats, NotificationChoices,
     check_notifications_loader, check_status_loader, check_uptime_loader, heartbeats_loader,
-    last_heartbeat_loader,
+    last_heartbeat_loader, warm_heartbeats,
 };
 
 use self::{

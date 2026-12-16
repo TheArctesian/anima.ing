@@ -5,6 +5,7 @@
 
   interface Props {
     open: boolean;
+    solid?: boolean;
     title: string;
     body: string;
     lines?: readonly string[];
@@ -14,7 +15,7 @@
     onCancel: () => void;
   }
 
-  const { open, title, body, lines = [], confirmLabel, onConfirm, onCancel }: Props = $props();
+  const { open, solid = false, title, body, lines = [], confirmLabel, onConfirm, onCancel }: Props = $props();
   let busy = $state(false);
   let done = $state(false);
   let failure = $state<HubError | null>(null);
@@ -30,7 +31,7 @@
   }
 </script>
 
-<Modal {open} {title} onClose={onCancel} preset="sm">
+<Modal {open} {solid} {title} onClose={onCancel} preset="sm">
   <p>{body}</p>
   {#if lines.length > 0}
     <ul>

@@ -21,7 +21,7 @@ use crate::daemon::{
 };
 
 const POLICIES: &str = "{ devicePolicies { device { id } memorySharePercent diskSharePercent
-    quietHours { start end timeZone } mainsOnly idleOnly isDefault takesModelWork stopReason } }";
+    quietHours { start end timeZone } mainsOnly idleOnly localOnly isDefault takesModelWork stopReason } }";
 
 const SET: &str = "mutation($deviceId: ID!, $input: DevicePolicyInput!) {
     setDevicePolicy(deviceId: $deviceId, input: $input) { takesModelWork stopReason isDefault } }";
@@ -84,7 +84,7 @@ async fn cmp_002_a_machine_whose_switch_is_off_gets_no_model_work(pool: PgPool) 
         switched_on,
         json!({ "device": { "id": DOCKER_HOST }, "memorySharePercent": 100,
                 "diskSharePercent": 75, "quietHours": null, "mainsOnly": true,
-                "idleOnly": false, "isDefault": true, "takesModelWork": true, "stopReason": null })
+                "idleOnly": false, "localOnly": false, "isDefault": true, "takesModelWork": true, "stopReason": null })
     );
 }
 
@@ -218,7 +218,43 @@ async fn r_335_a_write_key_with_the_device_policy_permission_sets_a_policy(pool:
     );
     assert_eq!(policy_of(&daemons, PVE_01).await["isDefault"], true);
 
+    let mut changed = variables.clone();
+    changed["input"]["localOnly"] = json!(false);
+    let denied = daemons.graphql(Some(&holder), SET, changed).await;
+    assert_eq!(
+        denied["errors"][0]["extensions"]["code"], "FORBIDDEN",
+        "{denied}"
+    );
     let set = daemons.graphql(Some(&holder), SET, variables).await;
     assert_eq!(set["data"]["setDevicePolicy"]["isDefault"], false, "{set}");
     assert_eq!(policy_of(&daemons, PVE_01).await["isDefault"], false);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../fixtures", scripts("devices"))
+)]
+async fn rng_001_local_only_excludes_a_peer_without_disabling_its_local_work(pool: PgPool) {
+    use anima_hub::fleet::compute::policy::{local_share, pool_share};
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, now).await;
+    let token = daemons.token_for(PVE_01).await;
+    claim(&daemons, &token, PVE_01, "on").await;
+    let device = PVE_01.parse().unwrap();
+    let mut wanted = input(false, false);
+    wanted["localOnly"] = json!(true);
+    assert_eq!(
+        set(&daemons, PVE_01, wanted.clone()).await["takesModelWork"],
+        true
+    );
+    assert!(pool_share(&pool, device, now).await.unwrap().is_none());
+    assert_eq!(
+        local_share(&pool, device, now).await.unwrap().unwrap().1,
+        60
+    );
+    set(&daemons, PVE_01, input(false, false)).await;
+    assert_eq!(policy_of(&daemons, PVE_01).await["localOnly"], true);
+    wanted["localOnly"] = json!(false);
+    set(&daemons, PVE_01, wanted).await;
+    assert_eq!(pool_share(&pool, device, now).await.unwrap().unwrap().1, 60);
 }

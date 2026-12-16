@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DomainStages from '$lib/hosting/domains/DomainStages.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import MarkdownLink from '$lib/agent-threads/view/markdown/MarkdownLink.svelte';
@@ -81,6 +82,7 @@
   <a href={request === null ? resolve('/hosting/routes/domain/[request]', { request: connection }) : resolve('/hosting/routes/domain/[request]/ingress', { request: connection })}>
     {request === null ? 'Back to domain' : 'Back to ingress'}
   </a>
+  <DomainStages current="Ingress" />
   <h2>{request === null ? 'Domain ingress' : 'Review manual ingress'}</h2>
   {#if loading}
     <p role="status">Reading ingress guidance…</p>
@@ -88,6 +90,7 @@
     {#if failure === ''}<p>No selected domain connection is available here.</p>{/if}
   {:else}
     <p class="zone">{found.zone}</p>
+    <p>Review where DNS should point. Confirming guidance does not publish records or start serving traffic.</p>
     {#if request === null}
       {#if found.current !== null}
         <dl class="facts">
@@ -133,6 +136,7 @@
         <FormButton tone="primary" {busy} onclick={() => void select()}>Confirm manual ingress</FormButton>
       {/if}
     {/if}
+    <h3>Verification</h3>
     <dl class="facts evidence">
       <div><dt>DNS proof</dt><dd>{found.dnsProof === 'PENDING' ? 'Pending' : 'Unknown'}</dd></div>
       <div><dt>Origin reachability</dt><dd>{found.originReachability === 'PENDING' ? 'Pending' : 'Unknown'}</dd></div>
@@ -144,14 +148,32 @@
 </section>
 
 <style>
-  .ingress { display: grid; justify-items: start; gap: var(--space-4); }
-  h2, p, dl, dd { margin: 0; }
+  .ingress { max-inline-size: 52rem; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); }
+  h2, h3, p, dl, dd { margin: 0; }
+  h2 { font-size: var(--text-lg); }
+  h3 { margin-block-start: var(--space-3); font-size: var(--text-md); }
+  p, dl { font-size: var(--text-sm); }
+  .zone { font-size: var(--text-md); }
   a { color: var(--accent); text-underline-offset: 0.15em; }
   p, dd { color: var(--text-secondary); }
   .zone { color: var(--text); font-family: var(--font-mono); overflow-wrap: anywhere; }
-  .facts { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); }
+  .facts {
+    display: grid;
+    inline-size: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+    gap: var(--space-4);
+    overflow-wrap: anywhere;
+  }
+  .facts:not(.modes) {
+    box-sizing: border-box;
+    background: var(--surface-raised);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+  }
+  .evidence { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
   .facts dt { font-weight: var(--weight-medium); }
   .facts dd { margin-block-start: var(--space-1); }
   .new-proposal { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
-  .modes, .evidence { padding-block-start: var(--space-3); border-block-start: var(--border-thin) solid var(--border-subtle); }
+  .modes { padding-block-start: var(--space-3); border-block-start: var(--border-thin) solid var(--border-subtle); }
 </style>

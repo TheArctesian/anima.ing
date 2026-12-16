@@ -14,7 +14,7 @@ pub use command::{ReleaseError, release_command};
 pub use publisher::BuiltPublisher;
 
 use super::transfer::Stop;
-use crate::fleet::builds::{model::Target, version::Version};
+use crate::fleet::builds::{Version, model::Target};
 
 pub struct BuiltFile {
     pub name: String,

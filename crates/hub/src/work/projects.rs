@@ -21,6 +21,8 @@ mod pull_requests;
 mod slug;
 mod store;
 #[cfg(test)]
+pub(crate) use store::staging::{Observed, lookup as staging_lookup};
+#[cfg(test)]
 mod tests;
 mod workflows;
 

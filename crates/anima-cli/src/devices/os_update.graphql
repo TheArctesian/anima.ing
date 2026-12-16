@@ -5,3 +5,7 @@ query DeviceOsUpdate($deviceId: ID!) {
 mutation RequestDeviceOsUpdate($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {
   requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })
 }
+
+mutation WindowDeviceOsUpdate($deviceId: ID!, $input: OsUpdateRequest!) {
+  requestDeviceOsUpdate(deviceId: $deviceId, input: $input)
+}

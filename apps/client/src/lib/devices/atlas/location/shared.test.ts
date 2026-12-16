@@ -103,3 +103,21 @@ it.each(['Android', 'iPhone'])('binds native background consent to the enrolled 
   stop();
   expect(mobileSharing).toHaveBeenCalledTimes(4);
 });
+
+it('switches off remote estimates without replacing the pin or category', async () => {
+  const entry = { deviceId: 'remote', automaticLocation: true, pinName: 'Lab', pinLatitude: 12,
+    pinLongitude: 24, category: 'server', latitude: 34, longitude: 56, accuracy: 100000,
+    source: 'network', observedAt: new Date().toISOString() };
+  const { hub, requests } = fakeHub({ ReadDeviceMap: { deviceMap: [entry] },
+    EditDevicePlacement: { setDevicePlacement: true } });
+  const map = new SharedMap(hub);
+  await map.refresh();
+  expect(map.reports(() => 'Host').remote?.approximate).toBe(true);
+  expect(await map.automatic('remote', false)).toBe(true);
+  expect(requests.at(-1)?.variables).toEqual({ deviceId: 'remote', input: { automaticLocation: false } });
+  expect(map.reports(() => 'Host').remote).toBeUndefined();
+  expect(map.overrides.remote?.name).toBe('Lab');
+  expect(map.entries[0]?.category).toBe('server');
+  expect(await map.automatic('remote', true)).toBe(true);
+  expect(map.entries[0]?.automaticLocation).toBe(true);
+});

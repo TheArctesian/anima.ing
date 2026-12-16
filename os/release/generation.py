@@ -75,7 +75,7 @@ def record_inputs(destination, os_directory=Path('os'), fixture_key=None):
     revision = command('git', 'rev-parse', 'HEAD').decode().strip()
     if (payload / 'SOURCE-REVISION').read_text().strip() != revision:
         raise ValueError('runtime payload source revision differs from the candidate')
-    names = ('anima-daemon', 'anima-link', 'SOURCE-REVISION', 'SOURCE-SHA256',
+    names = ('anima-daemon', 'anima-link', 'anima-exit-router', 'SOURCE-REVISION', 'SOURCE-SHA256',
              'CARGO-LOCK-SHA256', 'GO-SUM-SHA256', 'BINARY-SHA256', 'LINK-BINARY-SHA256')
     hashes = {}
     for name in names:

@@ -19,7 +19,7 @@ const ORIGIN = 'http://127.0.0.1:41001';
 const ok = <T>(value: T): HubResult<T> => ({ ok: true, value });
 const denied: HubResult<never> = { ok: false, error: { code: 'FORBIDDEN', message: 'x' } satisfies HubError };
 
-type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add' | 'precedence'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
+type Answers = { readonly [Part in Exclude<keyof DaemonHereParts, 'origin' | 'wait' | 'log' | 'keychainWaits' | 'add' | 'precedence' | 'recover'>]?: Awaited<ReturnType<DaemonHereParts[Part]>> };
 
 function parts(answers: Answers = {}) {
   return {
@@ -309,4 +309,13 @@ describe('installDaemonHere when the daemon waits for the person in the Keychain
     expect(await installDaemonHere(failed)).toEqual({ kind: 'failed', step: 'copy' });
     expect(failed.keychainWaits).not.toHaveBeenCalled();
   });
+});
+
+it('recovers an expired enrollment only for the same local device without creating a new one', async () => {
+  const hub = parts({ devices: ok(reportingHere) });
+  const recover = vi.fn(async () => ({ code: CODE }));
+  expect(await installDaemonHere({ ...hub, recover })).toEqual({ kind: 'installed' });
+  expect(recover).toHaveBeenCalledWith('mac');
+  expect(hub.enrol).not.toHaveBeenCalled();
+  expect(hub.install).toHaveBeenCalledWith(CODE, ORIGIN);
 });

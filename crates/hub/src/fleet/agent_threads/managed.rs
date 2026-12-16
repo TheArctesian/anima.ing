@@ -1,6 +1,8 @@
 //! Managed Code commands: person-authorized queue and device-authenticated delivery.
 pub(in crate::fleet) mod browser_sessions;
 mod delivery;
+mod files;
+pub(crate) use files::PartCipher;
 pub mod graphql;
 pub(in crate::fleet) mod previews;
 pub mod provider_login;

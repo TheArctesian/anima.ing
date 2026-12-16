@@ -13,7 +13,7 @@ interface Request {
 
 const calls = vi.hoisted(() => ({
   listChatModels: vi.fn<(origin: string) => Promise<unknown>>(),
-  sendChat: vi.fn<(input: Request, receive: (fragment: string) => void) => Promise<unknown>>(),
+  sendChat: vi.fn<(input: Request, receive: (fragment: string) => void, progress: (stage: string) => void) => Promise<unknown>>(),
   cancelChat: vi.fn<(id: string) => Promise<void>>(),
 }));
 vi.mock('$lib/desktop/model-chat', () => calls);
@@ -63,6 +63,32 @@ function sending(): { input: Request; receive: (fragment: string) => void } {
   return { input, receive };
 }
 
+it('shows preparation outside the response and only explains known refusals', async () => {
+  const reply = Promise.withResolvers<unknown>();
+  calls.listChatModels.mockResolvedValue({ data: [{ id: 'local' }] });
+  calls.sendChat.mockReturnValue(reply.promise);
+  mountAt(LOCAL);
+  await vi.waitFor(() => expect(document.querySelector('select')?.value).toBe('local'));
+  type('Try the local model');
+  button('Send').click();
+  await vi.waitFor(() => expect(calls.sendChat.mock.calls).toHaveLength(1));
+  const progress = calls.sendChat.mock.calls[0]?.[2] ?? expect.fail('No status channel');
+  progress('load');
+  flushSync();
+  expect(document.querySelector('[role="status"]')?.textContent).toContain('first start');
+  progress('validate');
+  flushSync();
+  expect(document.body.textContent).toContain('test request');
+  progress('unrecognized private error');
+  flushSync();
+  expect(document.body.textContent).not.toContain('private error');
+  progress('does_not_fit');
+  reply.reject(new Error('private transport text'));
+  await vi.waitFor(() => expect(alert()).toContain('memory budget'));
+  expect(alert()).not.toContain('private transport text');
+  expect(draft()).toBe('Try the local model');
+});
+
 it('keeps a cancelled or failed prompt and discards its fragments before the next reply', async () => {
   const first = Promise.withResolvers<unknown>();
   const second = Promise.withResolvers<unknown>();
@@ -89,6 +115,7 @@ it('keeps a cancelled or failed prompt and discards its fragments before the nex
   expect(calls.cancelChat.mock.calls).toEqual([[initial.input.requestId]]);
   expect(draft()).toBe('First line\nSecond line');
   initial.receive('Late output');
+  calls.sendChat.mock.calls[0]?.[2]('load');
   first.resolve(undefined);
   await vi.waitFor(() => expect(button('Send').getAttribute('aria-disabled')).toBe('false'));
   expect(document.body.textContent).not.toContain('Partial answer');

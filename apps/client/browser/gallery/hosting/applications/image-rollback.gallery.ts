@@ -16,6 +16,8 @@ const receipt = { ...apply, id: 'rollback-kept-images', state: 'queued', health:
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'small-dark' },
+  { width: 1440, theme: 'light', dyslexic: false, folder: 'desktop-light' },
 ];
 
 async function installRollback(page: Page): Promise<string[]> {
@@ -69,10 +71,18 @@ for (const mode of MODES) {
     await editor.getByRole('textbox', { name: 'Application ID' }).fill(APPLICATION);
     await editor.getByRole('button', { name: 'Review deployment' }).click();
     await editor.getByRole('button', { name: 'Queue apply' }).click();
+    const ids = editor.getByText('Application and device IDs', { exact: true });
+    await ids.focus();
+    await page.keyboard.press('Enter');
+    await expect(editor.getByText(DEVICE, { exact: true })).toBeVisible();
+    await ids.click();
     await editor.getByRole('button', { name: 'Go back to earlier images' }).click();
     const panel = editor.getByRole('region', { name: 'Earlier images' });
     await expect(panel.getByRole('heading', { name: 'Roll back images for this application?' })).toBeFocused();
     await expect(panel).toContainText('may be incompatible');
+    await expect(panel.getByText(APPLICATION, { exact: true })).toBeVisible();
+    await expect(panel.getByText(DEVICE, { exact: true })).toBeVisible();
+    expect(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     expect(requests).toEqual([]);
     await expect(editor).toHaveCSS('opacity', '1');
     await page.evaluate(() => document.fonts.ready);

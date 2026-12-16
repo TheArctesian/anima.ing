@@ -128,6 +128,10 @@ async fn node() -> Node {
     }
 }
 
+// Explicit reservations compete for a small policy share. Using the entire
+// machine would require 60% of physical RAM to be free during these tests.
+const RESERVATION_PERCENT: u8 = 5;
+
 impl Node {
     async fn load(
         &self,
@@ -140,7 +144,7 @@ impl Node {
             pinned,
         };
         let load = Parameters::Load {
-            automatic_share: None,
+            automatic_share: reserve_bytes.map(|_| RESERVATION_PERCENT),
             server: self.server,
             copy,
             settings: ServerSettings::default(),

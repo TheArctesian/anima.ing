@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import type { LiveThreads } from '$lib/agent-threads/live/live.svelte';
+import type { CallResult, LiveThreads } from '$lib/agent-threads/live/live.svelte';
 import { outcomeFrom, type Action } from '$lib/agent-threads/live/run';
 import { draftCatalogue, FIRST_CHOICE } from './choice';
 import DraftThread from './DraftThread.svelte';
@@ -15,6 +15,60 @@ let app: ReturnType<typeof mount> | undefined;
 beforeAll(() => {
   window.matchMedia = (query: string) => ({ matches: false, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList;
   Element.prototype.animate ??= () => ({ cancel: () => undefined, finished: Promise.resolve() }) as unknown as Animation;
+  Element.prototype.scrollTo ??= () => undefined;
+  URL.createObjectURL ??= () => 'blob:draft-image';
+  URL.revokeObjectURL ??= () => undefined;
+  globalThis.ResizeObserver ??= class {
+    observe = (): undefined => undefined;
+    unobserve = (): undefined => undefined;
+    disconnect = (): undefined => undefined;
+  };
+});
+
+it('pastes an image and a file before the thread exists and keeps them if the first send fails', async () => {
+  const calls: Action[] = [];
+  const onStarted = vi.fn<(thread: string) => void>();
+  let starts = 0;
+  const live = {
+    call: (action: Action): Promise<CallResult> => {
+      calls.push(action);
+      if (action.call === 'attach') return Promise.resolve({ ok: true, outcome: { outcome: 'attached', id: action.name, received: action.size } });
+      if (action.call === 'projects') return Promise.resolve({ ok: true, outcome: { outcome: 'projects', projects: [] } });
+      if (action.call === 'start') {
+        starts += 1;
+        if (starts === 1) return Promise.resolve({ ok: false, words: 'Code could not start the agent.' });
+        return Promise.resolve({ ok: true, outcome: { outcome: 'started', thread: 'new-thread' } });
+      }
+      return Promise.resolve({ ok: true, outcome: { outcome: 'ok' } });
+    },
+  } as unknown as LiveThreads;
+  app = mount(DraftThread, { target: document.body, props: { draft: new ThreadDraft(null), live, projects: [], onStarted } });
+  flushSync();
+
+  const event = new Event('paste', { bubbles: true, cancelable: true });
+  const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg=='), (byte) => byte.charCodeAt(0));
+  const image = new File([png], 'shot.png', { type: 'image/png' });
+  const file = new File(['abc'], 'notes.txt', { type: 'text/plain' });
+  Object.defineProperty(event, 'clipboardData', { value: { files: [image, file], getData: () => '' } });
+  document.querySelector('[role="textbox"][contenteditable="true"]')?.dispatchEvent(event);
+  await vi.waitFor(() => expect(document.querySelector('button[aria-label="Remove shot.png"]')).not.toBeNull());
+
+  const submit = document.querySelector<HTMLButtonElement>('button[aria-label="Submit message"]');
+  await vi.waitFor(() => expect(submit?.getAttribute('aria-disabled')).toBe('false'));
+  submit?.click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Code could not start the agent.'));
+  expect(document.querySelector('button[aria-label="Remove shot.png"]')).not.toBeNull();
+  expect(document.querySelector('button[aria-label="Remove notes.txt"]')).not.toBeNull();
+  [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Retry')?.click();
+  await vi.waitFor(() => expect(onStarted).toHaveBeenCalledWith('new-thread'));
+  const uploads = calls.filter((call) => call.call === 'attach');
+  expect(uploads).toMatchObject([
+    { draft: true, name: 'shot.png', mime: 'image/png' },
+    { draft: true, name: 'notes.txt', mime: 'text/plain', bytes: 'YWJj', thread: uploads[0]?.thread },
+  ]);
+  const startCalls = calls.filter((call) => call.call === 'start');
+  expect(startCalls).toHaveLength(2);
+  for (const call of startCalls) expect(call).toMatchObject({ draft: uploads[0]?.thread, attachments: ['shot.png', 'notes.txt'], prompt: '' });
 });
 
 afterEach(() => {

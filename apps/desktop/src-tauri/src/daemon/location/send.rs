@@ -16,7 +16,6 @@ struct Enrollment {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum Update {
     Report(LocationReport),
-    Background(bool),
 }
 
 #[tauri::command]
@@ -47,35 +46,16 @@ pub async fn daemon_location<R: Runtime>(
     if enrolled.device != device || enrolled.hub != expected.as_str() {
         return Err(DaemonError::Origin);
     }
-    let consent = home.join("map-consent");
-    if let Some(Update::Background(allowed)) = update {
-        if allowed {
-            write_private(&consent, device.as_bytes()).map_err(|_| DaemonError::Unavailable)?;
-        } else if let Err(e) = std::fs::remove_file(&consent)
-            && e.kind() != std::io::ErrorKind::NotFound
-        {
-            return Err(DaemonError::Unavailable);
-        }
-    }
     if let Some(Update::Report(report)) = update {
         send(&home, device, report)?;
     }
-    Ok(std::fs::read(consent).is_ok_and(|bytes| bytes == device.as_bytes()))
+    Ok(true)
 }
 
+#[cfg(windows)]
 fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write as _;
     let temporary = path.with_extension(Uuid::now_v7().to_string());
-    #[cfg(unix)]
-    let mut file = {
-        use std::os::unix::fs::OpenOptionsExt as _;
-        std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&temporary)?
-    };
-    #[cfg(windows)]
     let mut file = anima_windows::files::create_new(&temporary)?;
     let written = file.write_all(bytes);
     drop(file);

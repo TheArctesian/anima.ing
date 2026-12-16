@@ -408,6 +408,7 @@ that owns the area.
 | SF-456 | An entry that leaves the list by a different writer does not end its live streams. Medium | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 6 is the correction |
 | SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: decided by R-802 (A); waits for the build |
 | SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
+| SF-532 | A rollback can follow a replacement installation while admission waits for the device. Medium | Hosting (H19, H128) | Open (built in commit bc3fcfb1d) |
 | SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
 | SF-530 | A parent that is not in Full access gets commands run with no question: a child in its folder runs the hooks and the MCP servers of project files that the parent wrote. High | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
 | SF-528 | A link inside the folder of the parent gives the child a folder outside it. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
@@ -6952,6 +6953,25 @@ Correct the comment of 0998. Add a test of the hub that inserts one row of each 
 type, so that a constraint that loses a clause fails on the train.
 
 State: Open (corrected on the branch `hosted/h19-rollback`: the comment of 0998 is true; the hub test `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each work type and fails when a later migration loses the clause of `application_back` (measured with the 0997 of TH133 as a later migration); the rule of the order of H16, H19 and TH133 is in the row of task H19).
+
+### SF-532: An application can be replaced during rollback admission. Medium
+
+Requirements: HOST-032, HOST-036. Review of H128 on 2026-12-14.
+
+Where: `crates/hub/src/work/jobs/hosting/back.rs` and `crates/hub/src/work/jobs/store/history/binding.rs`.
+
+An authorized rollback request reads the device before it waits for the device lock. A concurrent
+removal and reinstall can reuse both the application ID and the device ID. A disposable PostgreSQL
+test reproduced a queued rollback for the replacement. The old request can then affect a different
+installation. No worker ran in the test.
+
+The Hub now reads the original installation generation with the device ID. After it locks the device,
+it locks the same application, device and generation before inserting a job. A change returns a conflict.
+The dispatch check still rejects a job if its installation is replaced after admission. These checks
+do not identify a retained image within one installation.
+
+State: Open. Built in `bc3fcfb1d`. Check `h128_back_never_follows_a_reinstall_during_admission`
+and [HT-391](need-human-testing.md#ht-391--bring-a-managed-compose-application-back-to-its-earlier-images).
 
 ### SF-502: After a way back, the hub still shows the newer version. Low
 

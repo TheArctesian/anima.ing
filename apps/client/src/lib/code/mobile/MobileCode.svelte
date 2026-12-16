@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { checkpoint } from './recovery/checkpoint';
+  import { capabilities } from '$lib/platform/platform';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -13,7 +15,8 @@
   import { onReturn } from './live.svelte';
   import { recoveryScope, type RecoveryScope } from './remote/recovery';
 
-  const { onnodes }: { onnodes?: () => void } = $props();
+  import type { OpenNode } from '../nodes/workspace/phone';
+  const { onnodes, openNode }: { onnodes?: () => void; openNode?: (node: OpenNode) => void } = $props();
   const hub = useHub();
   const api = mobileCodeApi(hub);
   const remote = remoteCodeApi(hub);
@@ -40,7 +43,14 @@
       && end.clientX - start.clientX > 72 && Math.abs(end.clientY - start.clientY) < 40) openHistory();
   }
 
-  function openHistory(): void { history = true; }
+  function openHistory(project = false): void {
+    if (composing && id === null && (project || page.url.searchParams.has("project"))) void goto(resolve('/code'));
+    else history = true;
+  }
+  function openProject(): void {
+    history = false;
+    void goto(resolve('/code?new&project'));
+  }
   function openStart(): void {
     history = false;
     if (!composing || id !== null) void goto(resolve('/code?new'));
@@ -54,43 +64,69 @@
     return () => { active = false; };
   });
 
+  let backup = $state.raw<ReturnType<typeof checkpoint>>();
+  let warning = $state('');
+  $effect(() => { backup?.changed(); });
+
   $effect(() => {
     let active = true;
     let checking = false;
+    async function loadDrafts(next: RecoveryScope) {
+      if (!capabilities().deviceLink || typeof indexedDB === 'undefined') return;
+      const store = checkpoint(next, (value) => { if (active && next.active) warning = value; });
+      await store.load();
+      if (active) backup = store;
+    }
     async function refreshOperator(): Promise<void> {
       if (checking) return;
       checking = true;
       const result = await remote.operator();
-      checking = false;
       if (!active) return;
+      checking = false;
       const account = result.ok ? result.value?.id : undefined;
       if (scope?.active === true && account === scope.account) return;
       if (!result.ok && result.error.code !== 'UNAUTHENTICATED' && result.error.code !== 'FORBIDDEN') return;
+      backup?.forget();
+      backup = undefined;
       scope?.close();
-      scope = account === undefined ? null : recoveryScope(hub.address.http, account, remote, () => {
+      scope = null;
+      warning = '';
+      if (!account) return;
+      const next = recoveryScope(hub.address.http, account, remote, () => {
+        backup?.forget();
+        backup = undefined;
         history = false;
         scope = null;
       });
+      checking = true;
+      await loadDrafts(next);
+      checking = false;
+      if (!active) { next.close(); return; }
+      scope = next;
     }
     untrack(() => { void refreshOperator(); });
     const stop = onReturn(() => { void refreshOperator(); });
     return () => {
       active = false;
       stop();
+      backup?.flush();
       scope?.close();
     };
   });
 </script>
 
+<svelte:window onpagehide={() => backup?.flush()} />
+<svelte:document onvisibilitychange={() => { if (document.hidden) backup?.flush(); }} />
+{#if warning}<p role="status">{warning}</p>{/if}
 <div class="mobile-code" role="group" aria-label="Code workspace" ontouchstart={begin} ontouchend={finish} ontouchcancel={() => { edge = undefined; }}>
   {#if id === null}
     {#if scope !== null && composing}
       {#key scope}
-        <LaunchThread {onnodes} api={remote} {scope} {machines} {connection} onhistory={openHistory} />
+        <LaunchThread {openNode} startProject={page.url.searchParams.has('project')} {onnodes} api={remote} {scope} {machines} {connection} onhistory={openHistory} />
       {/key}
     {:else}
       {#key scope}
-        <ThreadInbox {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
+        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
       {/key}
     {/if}
   {:else}
@@ -100,7 +136,7 @@
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>
     <div class="code-history">
-      <ThreadInbox {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
+      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} {startLabel} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
     </div>
   </Modal>
 </div>

@@ -5,6 +5,8 @@
 )]
 
 mod recovery;
+#[cfg(unix)]
+pub(crate) mod summary;
 
 use std::sync::Arc;
 

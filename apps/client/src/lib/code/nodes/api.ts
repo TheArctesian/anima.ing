@@ -105,7 +105,7 @@ const InboxNodes = graphql(`
   query CodeInboxNodes($after: String) {
     devices(first: 200, after: $after) {
       pageInfo { hasNextPage endCursor }
-      edges { node { id name os distribution status } }
+      edges { node { id name os distribution status macAddress metricsSource } }
     }
   }
 `);

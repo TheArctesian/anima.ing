@@ -16,6 +16,7 @@ use serde_json::Value;
 use uuid::Uuid;
 
 use super::command::llama_settings;
+use super::names::Backend;
 use super::settings::ServerSettings;
 
 /// One copy of a server's preset: its model file, its projector if it has one, and the settings of its load.
@@ -25,6 +26,39 @@ pub struct Entry<'a> {
     pub model: &'a Path,
     pub projector: Option<&'a Path>,
     pub settings: &'a ServerSettings,
+    pub fit: Option<&'a Fit>,
+}
+
+/// Per-device target free memory after loading this copy, in MiB. The
+/// margins must stay constant when a different copy reloads the preset.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Fit {
+    pub backend: Backend,
+    pub margins: Vec<(u8, u64)>,
+}
+
+impl Fit {
+    fn write(&self, text: &mut String) -> Option<()> {
+        let prefix = match self.backend {
+            Backend::Cuda => "CUDA",
+            Backend::Vulkan => "Vulkan",
+            _ => return None,
+        };
+        if self.margins.is_empty() {
+            text.push_str("device = none\nn-gpu-layers = 0\n");
+            return Some(());
+        }
+        let mut devices = Vec::new();
+        let mut margins = Vec::new();
+        for (index, margin) in &self.margins {
+            devices.push(format!("{prefix}{index}"));
+            margins.push(margin.to_string());
+        }
+        // b13146 refuses to fit whole layers when tensor-split is set.
+        let _ = writeln!(text, "device = {}", devices.join(","));
+        text.push_str("split-mode = layer\nfit = on\n");
+        writeln!(text, "fit-target = {}", margins.join(",")).ok()
+    }
 }
 
 /// A path that the INI text holds as it is: absolute, text, and with no character that ends a line or a value.
@@ -52,6 +86,9 @@ pub fn preset(entries: &[Entry<'_>]) -> Option<String> {
         );
         if let Some(projector) = entry.projector {
             let _ = writeln!(text, "mmproj = {}", plain(projector)?);
+        }
+        if let Some(fit) = entry.fit {
+            fit.write(&mut text)?;
         }
         for (name, value) in llama_settings(entry.settings) {
             let _ = writeln!(text, "{name} = {value}");

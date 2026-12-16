@@ -10,7 +10,9 @@ use daemon_core::model_work::memory::pool::{Offer, RELEASE};
 const PATH: &str = "/work/v1/model-pool";
 
 pub(super) fn routes() -> Router<DaemonState> {
-    Router::new().route(PATH, post(exchange))
+    Router::new()
+        .route(PATH, post(exchange))
+        .route(PERMIT, post(renew))
 }
 
 async fn exchange(State(state): State<DaemonState>, request: Request) -> Response {
@@ -67,4 +69,45 @@ async fn paired(
     Ok(book
         .lease([a.device, peer], site, share)
         .map_or(empty, |lease| axum::Json(lease).into_response()))
+}
+
+const PERMIT: &str = "/work/v1/model-permit";
+
+async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
+    let policy = request
+        .extensions()
+        .get::<crate::work::jobs::LocalPolicy>()
+        .map(|local| local.0);
+    within(state.deadlines.answer, async move {
+        served!(state, request, Route::WorkClaim, permission, policy)
+    })
+    .await
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Permission {
+    version: u8,
+}
+
+/// A local pin can return without another job. Apply the same work switch,
+/// maintenance and capacity rules as a pool lease, without creating a pair.
+async fn permission(
+    state: &DaemonState,
+    request: (&HeaderMap, Body),
+    (address, _, policy): (Turn<IpAddr>, ClientAddr, Option<PoolPolicy>),
+    now: DateTime<Utc>,
+) -> Result<Response, Stop> {
+    let a = asked::<Permission>(state, request, address, (PERMIT, 128, now)).await?;
+    let Some(check) = policy.filter(|_| a.signer.is_some() && a.body.version == 1) else {
+        return Ok(StatusCode::NO_CONTENT.into_response());
+    };
+    let _permit = state.turns.request().await.ok_or(Stop::Busy)?;
+    let share = check(&state.db, a.device, now)
+        .await
+        .map_err(|_| Stop::Busy)?;
+    Ok(match share {
+        Some((_, share @ 1..=100)) => axum::Json(share).into_response(),
+        _ => StatusCode::NO_CONTENT.into_response(),
+    })
 }

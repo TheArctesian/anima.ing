@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { dnsRecords, makePublicRefusal, removalBody, removalDetails, routeChecks } from '../checks';
+import { dnsRecords, makePublicRefusal, nextStep, removalBody, removalDetails, routeChecks } from '../checks';
 import { bytes, certificateStatus, count, filterCounts, filtered, isNotLinux, proofStatus, serving, summary, target, traffic } from '../route';
 import { DEVICE_NAMES, NOT_LINUX_ERROR, NOW, ROUTES, route } from './routes.fixture';
 
@@ -63,8 +63,8 @@ it('H21: the checks are in the order of the hub; the record of the application f
     ['Record of the application', 'Not checked yet'],
     ['Certificate', 'Valid'],
   ]);
-  expect(checks[1]?.detail).toContain('OD-HOST-43');
-  expect(routeChecks(route({ waitsFor: 'APPLICATION_RECORD', machineConsent: true }), 'atlas', NOW)[2]).toMatchObject({ label: 'Waits', detail: expect.stringContaining('task H6') as unknown });
+  expect(checks[1]?.detail).toContain('requires approval on atlas');
+  expect(routeChecks(route({ waitsFor: 'APPLICATION_RECORD', machineConsent: true }), 'atlas', NOW)[2]).toMatchObject({ label: 'Waits', detail: expect.stringContaining('has not verified the application') as unknown });
   expect(routeChecks(route({ waitsFor: null, machineConsent: true }), 'atlas', NOW)[2]?.label).toBe('Recorded');
   expect(routeChecks(route({ kind: 'TCP_STREAM' }), 'atlas', NOW).map((each) => each.title)).not.toContain('Certificate');
   expect(routeChecks(route({ proofRecordName: null }), 'atlas', NOW)[0]?.title).toBe('The name points at this hub');
@@ -84,8 +84,8 @@ it('H21: a hosted hub gives the TXT record; the address of the door and of a hub
 });
 
 it('OD-HOST-43: Make public is refused while the consent at the machine is not given', () => {
-  expect(makePublicRefusal(route({}), 'atlas')).toMatch(/^Consent at atlas is not given\. Port 80 is open to the hub/);
-  expect(makePublicRefusal(route({ machineConsent: true }), 'atlas')).toBe('The hub has no step that makes a route public yet.');
+  expect(makePublicRefusal(route({}), 'atlas')).toMatch(/^Consent at atlas is not given\. Public access to port 80 requires separate approval/);
+  expect(makePublicRefusal(route({ machineConsent: true }), 'atlas')).toBe('This Hub cannot change an existing route to public.');
 });
 
 it('R-366: only the refusal of a hub that is not on Linux is that refusal', () => {
@@ -112,4 +112,16 @@ it('H113: review names only the relevant known inbound redirects', () => {
   expect(lines).not.toContain('other.example.com');
   expect(lines).not.toContain('demo=private');
   expect(lines).toContain('certificate, key and traffic history');
+});
+
+it('H147 uses the Hub hold to explain the next step without inferring consent or serving', () => {
+  expect(nextStep(route({ proof: 'PROVEN', waitsFor: 'PROOF' }))).toContain('Refresh');
+  expect(nextStep(route({ proof: 'LOST', waitsFor: 'PROOF' }))).toContain('Compare the DNS guidance');
+  expect(nextStep(route({ proof: 'WAITING', waitsFor: 'PROOF' }))).toContain('propagated');
+  expect(nextStep(route({ waitsFor: 'APPLICATION_RECORD' }))).toContain('published port');
+  expect(nextStep(route({ waitsFor: 'CERTIFICATE' }))).toContain('HTTPS');
+  expect(nextStep(route({ access: 'PUBLIC' }))).toContain('separate approval');
+  expect(nextStep(route({ access: 'PRIVATE' }))).toContain('Refresh the route list');
+  expect(nextStep(route({ waitsFor: null }))).toContain('Traffic totals');
+  expect(makePublicRefusal(route({ port: null }), 'atlas')).not.toContain('port ');
 });

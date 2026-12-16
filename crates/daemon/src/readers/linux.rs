@@ -3,15 +3,16 @@
 use std::time::Duration;
 
 use daemon_core::readings::{
-    Battery, Drive, Reading,
-    batteries::{self, POWER_SUPPLY, SUPPLY_FILES},
-    df,
+    Drive, Reading, df,
     drives::{self, LSBLK_ARGS, LSBLK_OLD_ARGS},
     linux,
     mounts::ReadOnly,
 };
 
 use super::command::FixedCommand;
+
+mod files;
+use files::Files;
 
 /// A hung network mount must not stall the sampling.
 const QUICK: Duration = Duration::from_millis(1500);
@@ -39,36 +40,32 @@ const LSBLK_OLD: FixedCommand = FixedCommand {
 };
 
 pub async fn reading() -> Reading {
-    let (stat, meminfo, net, uptime, loadavg, diskstats, mount_table) = tokio::join!(
-        proc("/proc/stat"),
-        proc("/proc/meminfo"),
-        proc("/proc/net/dev"),
-        proc("/proc/uptime"),
-        proc("/proc/loadavg"),
-        proc("/proc/diskstats"),
-        proc("/proc/mounts"),
-    );
-    let read_only = mount_table.map_or_default(|bytes| ReadOnly::linux(&bytes));
+    let files = files::now().await;
     let disks = match DF.run().await {
-        Ok(output) => read_only.writable_disks(df::disks(&output, 1)),
+        Ok(output) => Some(output),
         Err(error) => {
             tracing::debug!(%error, "df gave no reading");
-            Vec::new()
+            None
         }
     };
+    assemble(files, disks.as_deref(), drive_list().await)
+}
+
+/// The pure part of a reading: the parsers on the bytes of the files and the output of `df`.
+fn assemble(files: Files, df_output: Option<&[u8]>, drives: Option<Vec<Drive>>) -> Reading {
+    let [stat, meminfo, net, uptime, loadavg, diskstats, mount_table] = files.proc;
+    let read_only = mount_table.map_or_default(|bytes| ReadOnly::linux(&bytes));
     Reading {
         cpu: stat.and_then(|bytes| linux::cpu(&bytes)),
         memory: meminfo.and_then(|bytes| linux::memory(&bytes)),
         load: loadavg.and_then(|bytes| linux::load_average(&bytes)),
         uptime_seconds: uptime.and_then(|bytes| linux::uptime_seconds(&bytes)),
-        disks,
+        disks: df_output.map_or_default(|output| read_only.writable_disks(df::disks(output, 1))),
         interfaces: net.map_or_default(|bytes| linux::interfaces(&bytes)),
-        drives: drive_list()
-            .await
-            .map(|drives| read_only.writable_drives(drives)),
+        drives: drives.map(|drives| read_only.writable_drives(drives)),
         drive_counters: diskstats.map_or_default(|bytes| linux::drive_counters(&bytes)),
         hub_storage: None,
-        batteries: battery_list().await,
+        batteries: files.batteries,
     }
 }
 
@@ -86,31 +83,5 @@ async fn drive_list() -> Option<Vec<Drive>> {
     }
 }
 
-async fn battery_list() -> Option<Vec<Battery>> {
-    let mut entries = match tokio::fs::read_dir(POWER_SUPPLY).await {
-        Ok(entries) => entries,
-        Err(error) => {
-            tracing::debug!(%error, "the power supplies gave no batteries");
-            return None;
-        }
-    };
-    let mut found = Vec::new();
-    while let Ok(Some(entry)) = entries.next_entry().await {
-        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
-            continue;
-        };
-        let mut texts = Vec::new();
-        for file in SUPPLY_FILES {
-            if let Ok(text) = tokio::fs::read_to_string(entry.path().join(file)).await {
-                texts.push((file, text));
-            }
-        }
-        let files: Vec<(&str, &str)> = texts.iter().map(|(f, t)| (*f, t.as_str())).collect();
-        found.extend(batteries::linux_battery(&name, &files));
-    }
-    Some(batteries::batteries(found))
-}
-
-async fn proc(path: &str) -> Option<Vec<u8>> {
-    tokio::fs::read(path).await.ok()
-}
+#[cfg(test)]
+mod tests;

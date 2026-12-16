@@ -1,3 +1,4 @@
+mod projects;
 use serde_json::{Value, json};
 
 use super::*;
@@ -226,6 +227,7 @@ fn a_fresh_workspace_is_supervised_and_shares_only_its_own_conversations() {
     assert_eq!(targets[0].project, targets[1].project);
     assert_eq!(targets[0].folder, m.user.join("Anima-Workspaces"));
     assert!(!policy.publishable(&m.folder("personal")));
+    projects::verify(&m);
     assert!(!crate::runtime::thread_sync::transcripts_enabled(&m.home));
     set_switch(m.home.dir(), false).unwrap();
     assert!(crate::runtime::thread_sync::workspace(&m.home).is_none());
