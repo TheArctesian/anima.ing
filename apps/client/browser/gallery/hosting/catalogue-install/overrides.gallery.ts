@@ -103,6 +103,30 @@ async function fixture(page: Page) {
   return operations;
 }
 
+async function verifyRecheck(page: Page, mode: Mode, operations: readonly string[]): Promise<void> {
+  if (mode.folder === 'desktop-light') {
+    await page.getByLabel('Authenticator code').fill('777777');
+    await page.clock.setFixedTime(ADMISSION_TIME + 5_000);
+    await page.getByRole('button', { name: 'Check machine' }).click();
+    await expect(page.getByLabel('Authenticator code')).toHaveValue('');
+    await page.getByLabel('Authenticator code').fill('666666');
+    await page.getByRole('button', { name: 'Refresh status' }).click();
+    await expect(page.getByLabel('Authenticator code')).toHaveValue('');
+  }
+  if (mode.folder === 'phone-dark') {
+    await page.getByLabel('Authenticator code').fill('888888');
+    await page.clock.setFixedTime(ADMISSION_TIME + 45_000);
+    await expect(page.getByText('Check expired', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Authenticator code')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Approve and queue apply' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Check machine' })).toBeVisible();
+    expect(operations).toEqual(['preview', 'prepare', 'check']);
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-expired.png` });
+    await page.getByRole('button', { name: 'Check machine' }).click();
+    await expect(page.getByLabel('Authenticator code')).toHaveValue('');
+  }
+}
+
 for (const mode of MODES) {
   test(`H75 reviews typed Catalogue settings at ${mode.width} px in ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
@@ -147,27 +171,7 @@ for (const mode of MODES) {
     }
     await page.screenshot({ path: `${FOLDER}${mode.folder}-review.png`, fullPage: mode.width >= 560 });
 
-    if (mode.folder === 'desktop-light') {
-      await page.getByLabel('Authenticator code').fill('777777');
-      await page.clock.setFixedTime(ADMISSION_TIME + 5_000);
-      await page.getByRole('button', { name: 'Check machine' }).click();
-      await expect(page.getByLabel('Authenticator code')).toHaveValue('');
-      await page.getByLabel('Authenticator code').fill('666666');
-      await page.getByRole('button', { name: 'Refresh status' }).click();
-      await expect(page.getByLabel('Authenticator code')).toHaveValue('');
-    }
-    if (mode.folder === 'phone-dark') {
-      await page.getByLabel('Authenticator code').fill('888888');
-      await page.clock.setFixedTime(ADMISSION_TIME + 45_000);
-      await expect(page.getByText('Check expired', { exact: true })).toBeVisible();
-      await expect(page.getByLabel('Authenticator code')).toBeHidden();
-      await expect(page.getByRole('button', { name: 'Approve and queue apply' })).toBeHidden();
-      await expect(page.getByRole('button', { name: 'Check machine' })).toBeVisible();
-      expect(operations).toEqual(['preview', 'prepare', 'check']);
-      await page.screenshot({ path: `${FOLDER}${mode.folder}-expired.png` });
-      await page.getByRole('button', { name: 'Check machine' }).click();
-      await expect(page.getByLabel('Authenticator code')).toHaveValue('');
-    }
+    await verifyRecheck(page, mode, operations);
     await page.getByLabel('Authenticator code').fill('123456');
     await page.getByRole('button', { name: 'Approve and queue apply' }).click();
     await expect(page.getByRole('alert')).toContainText('Approval could not be confirmed.');
