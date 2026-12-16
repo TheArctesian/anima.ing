@@ -1324,6 +1324,34 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </div>
 <figcaption>Frame 3, light: Hosting, section Routes (HSE-005, HSE-010). The section that Settings holds today, moved into Hosting; its filters, Check all and Add a route are unchanged. The target column now names the application and links to its page. The certificate stays in the row of its route: no separate tab of certificates (HSE-006). The selected domain links to <a href="../routes/index.html#manual-ingress-review">manual ingress review</a> (H116). Reviewed manual ingress links to the <a href="../routes/index.html#manual-wildcard-preview">wildcard DNS preview</a> (H117).</figcaption>
 </figure>
+<figure id="route-inspection">
+  <div class="v2" data-theme="light" style="display:grid;grid-template-columns:minmax(0,2fr) minmax(18rem,1fr);width:1050px;height:auto;padding:var(--space-5);gap:var(--space-6)">
+    <section>
+      <div class="toolbar"><h2 class="grow">Routes</h2><button class="btn" type="button">Connect a domain</button></div>
+      <p><b>2 / 3</b> DNS proven　 <b>2</b> private　 <b>1</b> public　 <b>1</b> needs DNS</p>
+      <div class="toolbar"><span class="grow">Routes　 Redirects　 Certificates</span><button type="button" class="btn">Check all</button><button class="btn" type="button">Add a route</button></div>
+      <p>All　 Needs you　 DNS proven　 Public　 Private</p><p>Find a route　 |　 All machines</p>
+      <p>1 serving, 2 waiting</p>
+      <table style="width:100%;text-align:left">
+        <tr><th>Name and access</th><th>Target</th><th>Proof and certificate</th><th>Traffic</th></tr>
+        <tr><td>go.example.test<br>Redirect · Private</td><td>Redirect to<br>docs.example.test</td><td>Proven<br>No certificate yet</td><td>Not serving</td></tr>
+        <tr style="background:var(--surface-selected)"><td>photos.example.test<br>Web · Public</td><td>On atlas<br>port 2283</td><td>Name lost<br>Certificate ended</td><td>Not serving<br>9 refused</td></tr>
+        <tr><td>stream.example.test<br>TCP stream · Private</td><td>On atlas<br>port 25465</td><td>Proven<br>No certificate</td><td>0 requests</td></tr>
+      </table>
+    </section>
+    <aside style="border-inline-start:1px solid var(--border-subtle);padding-inline-start:var(--space-5)">
+      <h2>photos.example.test　×</h2><p>Web · Public</p>
+      <p>Not serving · Name lost　 <button type="button" class="btn">Check now</button></p>
+      <p style="background:var(--status-warning-tint);padding:var(--space-3)">Compare DNS guidance with the provider. Checking DNS can start or stop serving if other requirements are met.</p>
+      <h3>Route readiness</h3>
+      <p>DNS proof　 Name lost</p><p>Consent at the machine　 Given</p><p>Record of the application　 Not checked yet</p><p>Certificate　 Certificate ended</p>
+      <h3>Destination</h3><p>On atlas, port 2283</p>
+      <details><summary>Target identifiers</summary>Route, application and device IDs</details>
+      <p>Full details →</p>
+    </aside>
+  </div>
+  <figcaption>Frame 3b, route inventory and inspection (H167). Use a narrow sheet on phones. Full details pair readiness with destination and measured traffic, then show available DNS instructions, access restrictions and removal review. Inspection does not initiate a DNS check.</figcaption>
+</figure>
 <figure>
 <div class="v2" data-theme="light" style="max-width: 1050px; padding: var(--space-5)">
   <section style="display: grid; gap: var(--space-4); width: 100%">

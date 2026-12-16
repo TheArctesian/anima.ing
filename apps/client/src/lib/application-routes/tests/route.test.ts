@@ -38,7 +38,7 @@ it('H21: the state of a route follows the step that it waits for', () => {
 });
 
 it('H21: the filter keeps the routes that need the operator, the public ones and the private ones, in the order of their names', () => {
-  expect(filterCounts(ROUTES, NOW)).toEqual({ ALL: 5, NEEDS_YOU: 3, PUBLIC: 2, PRIVATE: 3 });
+  expect(filterCounts(ROUTES, NOW)).toEqual({ ALL: 5, PROVEN: 3, NEEDS_YOU: 3, PUBLIC: 2, PRIVATE: 3 });
   expect(filtered(ROUTES, 'NEEDS_YOU', NOW).map((each) => each.name)).toEqual(['media.example.org', 'tracks.example.com', 'wiki.example.com']);
   expect(filtered(ROUTES, 'PUBLIC', NOW).map((each) => each.name)).toEqual(['code.example.com', 'media.example.org']);
 });

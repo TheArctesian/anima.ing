@@ -1,4 +1,4 @@
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
 import type { ApplicationRoute, RouteCalls } from './api';
 import type { Added } from './adding/api';
@@ -19,6 +19,14 @@ export class RoutesStore {
   view = $state<RouteView>('routes');
   /** A part of the name of a route (HSE-021). */
   search = $state('');
+  machine = $state('');
+
+  get machines() {
+    return [...new SvelteSet(this.routes.filter((route) => route.kind !== 'REDIRECT').map((route) => route.deviceId))]
+      .filter(Boolean)
+      .map((id) => ({ id, name: this.deviceNames.get(id) ?? id }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
   /** When the routes last loaded, in milliseconds since the epoch (HSE-021). */
   readAt = $state<number | null>(null);
   selected = $state<string | null>(null);
@@ -56,7 +64,8 @@ export class RoutesStore {
   }
 
   get visible(): ApplicationRoute[] {
-    return filtered(this.viewRoutes, this.filter, this.now()).filter((route) => matches(this.search, route.name));
+    return filtered(this.viewRoutes, this.filter, this.now()).filter((route) =>
+      (!this.machine || (route.kind !== 'REDIRECT' && route.deviceId === this.machine)) && matches(this.search, route.name));
   }
 
   get counts(): Record<RouteFilter, number> {
@@ -78,6 +87,7 @@ export class RoutesStore {
     this.routes = result.value.routes;
     this.#observeRemovals(result.value.routes);
     this.deviceNames = result.value.deviceNames;
+    if (!this.machines.some((machine) => machine.id === this.machine)) this.machine = '';
     this.problem = '';
     this.status = 'ready';
     this.readAt = Date.now();
