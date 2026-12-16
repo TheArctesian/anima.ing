@@ -1,3 +1,4 @@
+import type { BuildPlacement } from './api';
 import type { BuildNodePin } from './placement.svelte';
 import { targetWords } from './records';
 
@@ -16,6 +17,10 @@ export function targetHint(pin: BuildNodePin, target: keyof typeof targetWords, 
     return 'The saved pin determines this target.';
   }
   if (isPrivate) return 'The target follows the node you pin for private checkout.';
+  return reportedSupport(candidates, target);
+}
+
+function reportedSupport(candidates: BuildPlacement['candidates'], target: keyof typeof targetWords): string {
   const matches = candidates.filter((node) => node.target === target).length;
   if (matches === 1) return '1 node reported support for this target.';
   if (matches > 1) return `${matches} nodes reported support for this target.`;
