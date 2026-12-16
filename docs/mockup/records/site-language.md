@@ -19,3 +19,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `286b2505a` (2026-12-14, D18-ATLAS), by source. The specimen adds a site to the sample data. Its device table and grid show the same fields and controls.
 
 - Compared: `7e18723e1` (2026-12-15, TH232). Source comparison of device details and settings. The device view uses existing card typography and secondary actions for Code diagnostics. Other site frames are unchanged.
+
+- Compared: `3772d1412` (2026-12-15, TH232). The device detail card uses the site secondary and ghost actions. The enrollment action wraps under the status control at large sizes. No change to site navigation or the device list.

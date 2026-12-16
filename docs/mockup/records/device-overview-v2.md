@@ -13,3 +13,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `1a8b22d47` (2026-12-13, M6-6), by source. The merged resource readings label the Android process CPU separately and retain the device overview controls.
 
 - Compared: `7e18723e1` (2026-12-15, TH232). Compared the source against the overview. Remote Code shows readiness, session and project counts, storage and provider access when requested.
+
+- Compared: `3772d1412` (2026-12-15, TH232). WebKit confirmed the enrollment action opens the device settings panel at 320 and 390 CSS pixels. The Code status button fits at 150% text.

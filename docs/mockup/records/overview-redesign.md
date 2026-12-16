@@ -11,3 +11,5 @@
 - Compared: `1a8b22d47` (2026-12-13, M6-6), by source. The merged device charts distinguish Android app CPU and keep the overview layout.
 
 - Compared: `7e18723e1` (2026-12-15, TH232). Source comparison. The Remote Code section complements the resource trends and storage cards. It distinguishes provider sources from local availability.
+
+- Compared: `3772d1412` (2026-12-15, TH232). The enrollment action and report line sit in the Remote Code card. The narrow view wraps each action onto its own line at large text sizes.

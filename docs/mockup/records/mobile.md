@@ -24,3 +24,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `bf0dbaa8a` (2026-12-13, M6-6), by source. The phone retains enrollment, app CPU readings, Android workload controls and pipeline permissions alongside the TH231 workspace, 512 MiB save limit and sign-in confirmation.
 
 - Compared: `7e18723e1` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels in both themes showed the supervised project form, provider selection, sign-in notice, model and attachment controls. Enlarged text, a short viewport and the setup failure path are covered by the gallery. Hardware checks remain in HT-440.
+
+- Compared: `562cd8d0b` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels showed the Location control and retained the project and message after a refused native launch.

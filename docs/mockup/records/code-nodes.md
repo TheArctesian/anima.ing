@@ -12,3 +12,5 @@
 - TH228 (2026-12-12). If the node has no managed workspace service, the desktop offers New project on this computer when its local runner is available. The button opens the local Git form. It does not submit a node request.
 
 - Compared: `7e18723e1` (2026-12-15, TH232). The managed composer now includes the paperclip picker. The phone shows project progress and hides delivery and workspace controls behind settings. Compared the composer by source and the phone start flow in WebKit.
+
+- Compared: `3772d1412` (2026-12-15, TH232). Compared the managed composer with its mockup. It offers restoration of a refused message and attachments while the same session is selected. Uncertain receipts remain pending.
