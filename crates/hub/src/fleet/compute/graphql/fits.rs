@@ -187,7 +187,7 @@ fn of_model(
     model: &Model,
     asked: &Asked,
     machine: Machine<'_>,
-    (place, samples): (&HostPlace, &[speed::Sample]),
+    (place, samples): (&HostPlace, speed::Evidence<'_>),
 ) -> Vec<ModelFitView> {
     let tag = asked.tag();
     model
@@ -197,7 +197,11 @@ fn of_model(
         .map(|variant| {
             let found = estimate(&model.facts, variant, machine, asked.context);
             let speed = speed::project(
-                (variant.size_bytes(), &variant.repository),
+                (
+                    variant.size_bytes(),
+                    &variant.repository,
+                    Some((&variant.revision, &variant.quantisation)),
+                ),
                 samples,
                 machine,
                 found.as_ref().ok(),

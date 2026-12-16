@@ -12,6 +12,8 @@ import { EVERY_STATE } from '../threads/scenario';
 const FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h83/', import.meta.url));
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'small-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 const TARGET = inventory.machines[0]?.id;

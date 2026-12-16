@@ -70,6 +70,7 @@ for (const mode of modes) {
     await dialog.getByRole('button', { name: 'Review repository' }).press('Enter');
     await expect(dialog.getByRole('heading', { name: repository })).toBeFocused();
     expect(imports).toEqual([]);
+    await expect(dialog.locator('.material-overlay')).toHaveAttribute('data-solid', 'true');
     await expect(dialog.getByText('Existing variants', { exact: false })).toBeVisible();
     if (untrusted) {
       await expect(dialog.getByRole('alert')).toHaveText('Source policy unavailable.');

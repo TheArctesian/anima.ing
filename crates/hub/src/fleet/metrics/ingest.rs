@@ -36,7 +36,7 @@ pub use push::sign_ins::{AfterCommit, CopiesError, SignInCopies};
 pub use routes::daemon_router;
 pub use stale::spawn_stale_watch;
 pub(crate) use store::follow::FollowEnrollments;
-pub(super) use store::{daemon_needs, daemon_versions};
+pub(super) use store::{daemon_needs, daemon_versions, recoverable};
 
 use chrono::{DateTime, Utc};
 use sqlx::PgConnection;

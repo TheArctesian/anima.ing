@@ -1,6 +1,7 @@
 //! H127 exercises fresh CLI and stdio MCP clients against the same loopback Hub.
 //! Two disposable workers sign synthetic reports and never run the approved applications.
 mod approval;
+mod history;
 mod removal;
 mod worker;
 

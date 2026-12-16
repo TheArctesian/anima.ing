@@ -1,37 +1,24 @@
 <script lang="ts">
-  import { backgroundConsent } from '$lib/desktop/daemon/location/position';
+  import type { SharedMap } from '../shared.svelte';
 
-  let { origin, device }: { origin: string; device: string } = $props();
-  let allowed = $state(false);
+  let { shared, device }: { shared: SharedMap; device: string } = $props();
+  const enabled = $derived(shared.entries.find((row) => row.deviceId === device)?.automaticLocation ?? true);
+  let busy = $state(false);
   let failed = $state(false);
-  let busy = $state(true);
-
-  $effect(() => {
-    let active = true;
-    busy = true;
-    allowed = false;
-    void backgroundConsent(origin, device).then((value) => {
-      if (active) { allowed = value; failed = false; }
-    }, () => { if (active) failed = true; }).finally(() => { if (active) busy = false; });
-    return () => { active = false; };
-  });
 
   async function change(): Promise<void> {
     busy = true;
-    try {
-      allowed = await backgroundConsent(origin, device, !allowed);
-      failed = false;
-    } catch {
-      failed = true;
-    } finally {
-      busy = false;
-    }
+    failed = !await shared.automatic(device, !enabled);
+    busy = false;
   }
 </script>
 
-<label><input type="checkbox" checked={allowed} disabled={busy}
-  onchange={(event) => { event.currentTarget.checked = allowed; void change(); }} />
-  Allow approximate location even when Anima is closed
-</label>
-<span>The daemon uses the cloud region or checks the public IP with IP Guide every three minutes. A VPN can move the estimate.</span>
-{#if failed}<span role="alert">Could not confirm background sharing with the daemon.</span>{/if}
+<div class="atlas-form-actions">
+  <label><input type="checkbox" checked={enabled} disabled={busy || shared.unavailable}
+    onchange={(event) => { event.currentTarget.checked = enabled; void change(); }} />
+    Automatic approximate location
+  </label>
+  <span>Saved immediately on the hub for this device. Uses its cloud region or public IP via IP Guide.
+    A VPN can change the estimate. Precise sharing and saved pins are separate.</span>
+  {#if failed}<span role="alert">The hub could not save automatic location.</span>{/if}
+</div>

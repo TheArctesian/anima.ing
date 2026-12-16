@@ -1,10 +1,10 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import { resolve } from '$app/paths';
-  import { statusLabel } from '$lib/devices/card/card';
+  import MachineStatus from '../readiness/MachineStatus.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import Meters from '$lib/devices/list/Meters.svelte';
-  import { MACHINE_TONES } from '../list';
   import type { Machine } from '../api';
   import FormButton from '$lib/forms/FormButton.svelte';
   import CleanUpDialog from '../cleanup/CleanUpDialog.svelte';
@@ -47,9 +47,9 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
+  {#if store.machines.length > 0}<FleetReadiness {store} />{/if}
   <HostingToolbar find="Find by name or ID" bind:search={store.search} pills={machinePills(store.machines, needsAttention)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
     readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
-  {#if store.status === 'ready' || store.machines.length > 0}<FleetReadiness {store} />{/if}
   {#if store.status === 'ready' && store.machines.length === 0}
     <EmptyState title="No devices to show" line="Add a device to see its Hosting readiness." />
   {:else}
@@ -69,21 +69,25 @@
             {@const identified = repeated.has(machine.name.toLowerCase()) || machine.id.toLowerCase() === query}
             <tr>
               <th scope="row">
-                <a href={resolve('/hosting/machines/[machine]', { machine: machine.id })} aria-label={identified ? `${machine.name} ${machine.id}` : undefined}>{machine.name}</a>
+                <a href={resolve('/hosting/machines/[machine]', { machine: machine.id })} aria-label={identified ? `${machine.name} ${machine.id}` : undefined}>
+                  <Icon name={machine.androidNode ? 'carbon:mobile' : 'carbon:bare-metal-server'} />
+                  <span>{machine.name}</span>
+                </a>
                 {#if identified}
                   <code title={machine.id}>{machine.id}</code>
                 {/if}
               </th>
               <td class="connectivity">
-                <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
+                <MachineStatus state={machine.state} />
                 <span class="latest"><MachineReport {machine} readAt={store.readAt} labelled /></span>
               </td>
               <td class="readiness-column">
                 {#if machine.androidNode}
                   <span class="readiness">Android · On-device workloads</span>
                 {:else}
-                  <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
-                  <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
+                  {@const tally = store.tallies[machine.id]?.applications}
+                  <span class="readiness access" class:blocked={tally?.kind === 'unknown'}>{dockerState(machine, tally)}</span>
+                  <span class="readiness">Compose · {composeAdvertisement(store.targets, machine.id)}</span>
                 {/if}
               </td>
               <td class="load"><Meters appCpu={machine.androidNode} readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
@@ -101,11 +105,44 @@
         </tbody>
       </table>
     </div>
+    {#if store.status === 'ready' && shown.length === 0}
+      <div class="empty">
+        <span role="status">No machines match these filters.</span>
+        <FormButton size="sm" onclick={() => { store.search = ''; store.show = 'all'; }}>Clear filters</FormButton>
+      </div>
+    {/if}
   {/if}
 {/if}
 
 <style>
-  .readiness-column { min-inline-size: 7.75rem; }
+  .empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    justify-content: center;
+    padding: var(--space-5);
+    color: var(--text-secondary);
+  }
+
+  .readiness-column { min-inline-size: 10rem; }
+
+  tbody tr:focus-within, tbody tr:hover { background: var(--surface-hover); }
+  tbody th { min-inline-size: 8rem; max-inline-size: 18rem; }
+  tbody th a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+    color: var(--accent);
+    text-decoration: none;
+    font-size: var(--text-md);
+  }
+
+  tbody th a:hover { text-decoration: underline; }
+  .readiness.access { color: var(--text); font-weight: var(--weight-medium); }
+  .readiness.blocked { color: var(--status-warning-text); }
 
   .readiness {
     display: block;
@@ -140,7 +177,7 @@
   th,
   td {
     box-sizing: border-box;
-    padding: var(--space-2);
+    padding: var(--space-3) var(--space-2);
     border-block-end: var(--border-thin) solid var(--border-subtle);
     font-weight: var(--weight-regular);
     text-align: start;
@@ -175,10 +212,7 @@
     color: var(--text-secondary);
   }
 
-  a {
-    color: var(--text);
-    font-weight: var(--weight-medium);
-  }
+
 
   code {
     display: block;
@@ -193,34 +227,7 @@
     font-weight: var(--weight-regular);
   }
 
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    white-space: nowrap;
-  }
-
-  /* The dot repeats the word beside it; colour is never the only sign (MAT-005). */
-  .dot {
-    inline-size: var(--space-2);
-    block-size: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--status-unknown);
-  }
-
-  .up .dot {
-    background: var(--status-up);
-  }
-
-  .down .dot {
-    background: var(--status-down);
-  }
-
-  .warning .dot {
-    background: var(--status-warning);
-  }
-
-  @container (min-width: 48rem) and (max-width: 85rem) {
+  @container (min-width: 66rem) and (max-width: 75rem) {
     th,
     td {
       padding-inline: var(--space-1);
@@ -232,7 +239,7 @@
   }
 
   /* HSE-012: keep the reading, readiness and all three workload counts with their machine. */
-  @container (max-width: 767.98px) {
+  @container (width < 66rem) {
     thead {
       position: absolute;
       inline-size: 1px;
@@ -250,8 +257,11 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: var(--space-3) var(--space-2);
-      padding-block: var(--space-4);
-      border-block-start: var(--border-thin) solid var(--border-subtle);
+      padding: var(--space-4);
+      margin-block-end: var(--space-3);
+      background: var(--surface-raised);
+      border-radius: var(--radius-lg);
+      border: var(--border-thin) solid var(--border-subtle);
     }
 
     tbody tr > * {
@@ -269,6 +279,7 @@
       grid-column: 1 / -1;
     }
 
+    tbody th { max-inline-size: none; }
     tbody th a { font-size: var(--text-lg); }
     code { inline-size: auto; }
 
@@ -293,5 +304,20 @@
     }
 
     .cleanup:empty { display: none; }
+  }
+
+  @container (40rem <= width < 66rem) {
+    tbody tr {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 3fr) minmax(0, 3fr);
+      align-items: center;
+      gap: var(--space-3) var(--space-4);
+    }
+
+    tbody th { grid-column: 1 / 4; }
+    .connectivity { grid-column: 4; }
+    .readiness-column { grid-column: 5; }
+    .load { grid-column: 4; grid-row: 2; }
+    .cleanup { grid-column: 5; grid-row: 2; text-align: end; }
+    .count { font-size: var(--text-md); }
   }
 </style>

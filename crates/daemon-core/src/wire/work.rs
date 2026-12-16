@@ -20,7 +20,7 @@ use uuid::Uuid;
 use super::times;
 
 mod claim;
-mod model;
+pub(super) mod model;
 
 pub use claim::{Claim, Free, Held, PublicPort, Switch, WorkArchitecture, WorkOs};
 pub use model::{

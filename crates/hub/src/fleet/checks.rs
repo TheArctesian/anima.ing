@@ -1,6 +1,6 @@
 //! Checks of devices, their status and uptime (spec 6.4, HUB-003, INT-001).
 //!
-//! Other domains use only the contract functions: [`statuses`], [`uptimes`], [`for_device`],
+//! Other domains use only the contract functions: [`statuses`], [`shown`], [`uptimes`], [`for_device`],
 //! [`add_default_check`], [`device_status`], [`resolved_ips`], [`http_urls`] and [`evaluate`].
 //!
 //! HTTP and SNMP secrets are sealed, bound to their check, and never returned by a read; only
@@ -18,6 +18,7 @@ mod push;
 mod rules;
 mod scheduler;
 mod sealing;
+mod shown;
 mod status;
 mod store;
 #[cfg(test)]
@@ -37,7 +38,6 @@ use crate::{
         devices, maintenance,
     },
     ids::{CheckId, DeviceId},
-    status::Status,
 };
 
 use config::{CheckConfig, IpVersion};
@@ -52,6 +52,7 @@ pub use model::{
 };
 pub use push::{OwnCheck, OwnReport, own, push_router};
 pub use scheduler::{Probing, spawn_scheduler, thresholds};
+pub use shown::{Shown, device_status, shown, statuses};
 pub use uptime::UptimeWindow;
 
 /// DB-004.
@@ -106,42 +107,6 @@ fn from_devices(error: devices::Error) -> Error {
         }
         other => Error::Devices(other),
     }
-}
-
-/// The worst of each device's checks, with pause, groups and maintenance applied (CHK-004,
-/// CHK-006); batched across devices (API-005).
-///
-/// # Errors
-/// `Database`, `Devices` or `Maintenance` when a read fails.
-pub async fn statuses(
-    db: &PgPool,
-    devices: &[DeviceId],
-    now: DateTime<Utc>,
-) -> Result<HashMap<DeviceId, Status>, Error> {
-    let checks = store::standings(db, devices).await?;
-    let known = devices::list(db).await.map_err(from_devices)?;
-    let active = maintenance::active_targets(db, now)
-        .await
-        .map_err(Error::Maintenance)?;
-    status::with_reporters(db, (devices, &known), &checks, &active).await
-}
-
-/// CHK-004.
-///
-/// # Errors
-/// `NotFound` when there is no such device.
-pub async fn device_status(
-    db: &PgPool,
-    device: DeviceId,
-    now: DateTime<Utc>,
-) -> Result<Status, Error> {
-    let known = devices::get(db, device).await.map_err(from_devices)?;
-    let checks = store::standings(db, &[device]).await?;
-    let active = maintenance::active_targets(db, now)
-        .await
-        .map_err(Error::Maintenance)?;
-    let mut shown = status::with_reporters(db, (&[device], &[known]), &checks, &active).await?;
-    Ok(shown.remove(&device).unwrap_or(Status::Unknown))
 }
 
 /// A device with no counted beats is absent (CHK-011).

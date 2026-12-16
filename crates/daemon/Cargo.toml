@@ -33,6 +33,7 @@ test-person = []
 # The protocols of the agent programs and the frames of the local socket of the runner.
 agent-threads = { path = "../agent-threads" }
 daemon-core = { path = "../daemon-core" }
+anima-location = { path = "../anima-location" }
 model-launcher = { path = "../model-launcher" }
 remote-login = { path = "../remote-login" }
 # The account salt of the hub arrives in base64 (K8 Section 8.2).

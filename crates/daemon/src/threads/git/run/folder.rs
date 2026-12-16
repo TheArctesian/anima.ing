@@ -15,7 +15,6 @@ pub struct FolderId {
 
 impl FolderId {
     /// The ID of the folder at `path`; `None` for a link, a file or nothing.
-    #[cfg(unix)]
     #[must_use]
     pub fn of(path: &Path) -> Option<Self> {
         use std::os::unix::fs::MetadataExt as _;
@@ -41,15 +40,7 @@ impl FolderId {
         })
     }
 
-    #[cfg(unix)]
     pub(in crate::threads) const fn coordinates(self) -> (u64, u64) {
         (self.device, self.number)
-    }
-
-    /// Windows gives no such number to safe code; the check of each call stays.
-    #[cfg(not(unix))]
-    #[must_use]
-    pub const fn of(_path: &Path) -> Option<Self> {
-        None
     }
 }

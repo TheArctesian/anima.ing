@@ -17,6 +17,7 @@ export type { LiveStatus } from './status/connection';
 export type { Connection, HubStatus } from './status/status';
 export { dataAge } from './status/age';
 export type { Sink } from './socket/socket';
+export { draftStorage } from './recent/drafts';
 export { desktopRecentCopy, forgetRecentCopy } from './recent/desktop';
 export type { GatewayAnswer } from './gateway';
 export { readGateway } from './gateway';
@@ -35,6 +36,7 @@ export interface Hub {
   request<TResult, TVariables extends Variables>(
     document: TypedDocumentNode<TResult, TVariables>,
     variables: TVariables,
+    timeoutMs?: number,
   ): Promise<HubResult<TResult>>;
   /**
    * Returns the function that stops it (API-002). A refused (close 4403) or unreadable token gives the sink `error`
@@ -96,9 +98,11 @@ export function createHub(options: HubOptions): Hub {
   const recent = options.recent === undefined ? undefined : createRecentCopy({ ...options.recent, address, now, served: connection.copyShown });
   return {
     address,
-    request: (document, variables) => {
-      const send = () => sendRequest(http, document, variables);
-      return recent === undefined ? send() : recent.answer(document, variables, send);
+    request: (document, variables, limit = http.timeoutMs) => {
+      const request = limit === http.timeoutMs ? http : { ...http, timeoutMs: limit };
+      return recent === undefined
+        ? sendRequest(request, document, variables)
+        : recent.answer(document, variables, (answerLength) => sendRequest(request, document, variables, answerLength));
     },
     subscribe: (document, variables, sink, options) => socket.subscribe(document, variables, sink, options),
     status: connection.status,
@@ -118,5 +122,5 @@ export function createRequestHub(options: Omit<HubOptions, 'WebSocket' | 'now' |
     signal: () => undefined,
     timeoutMs: options.timeoutMs ?? HUB_TIMEOUT_MS,
   };
-  return { address, request: (document, variables) => sendRequest(http, document, variables) };
+  return { address, request: (document, variables, limit = http.timeoutMs) => sendRequest({ ...http, timeoutMs: limit }, document, variables) };
 }

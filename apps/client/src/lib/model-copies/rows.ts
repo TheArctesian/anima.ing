@@ -66,6 +66,15 @@ const REASONS: Readonly<Record<string, string>> = {
   found_unknown: 'The machine no longer finds the model.',
   probe_failed: 'The runtime did not pass the fixed request.',
   runtime_changed: 'The runtime changed after validation.',
+  runtime_not_configured: 'No approved runtime matches this machine. Check the runtime sources.',
+  runtime_not_installed: 'Install a compatible runtime on this machine.',
+  runtime_advisory: 'An advisory blocks this runtime. Update it before loading the model.',
+  runtime_not_signed: 'Select a runtime approved by the signed release list.',
+  runtime_too_old: 'Update the runtime to a supported release.',
+  memory_busy: 'Memory is in use. Wait for another model to finish.',
+  memory_share: 'The model exceeds the memory budget. Try a smaller variant or a shorter context.',
+  unsupported_model: 'This runtime cannot load the selected model. Choose a compatible variant.',
+  start_failed: 'The runtime could not start. Check the driver and runtime installation.',
   unknown: 'The work ended with no reason.',
 };
 

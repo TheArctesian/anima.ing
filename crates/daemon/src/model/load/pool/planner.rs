@@ -1,7 +1,7 @@
 //! Weight accounting from GGUF tensor offsets across every shard.
 //! Allocate the CUDA suffix and output first, then a contiguous peer block.
 use super::GIB;
-use crate::model::magnitude::gguf::{number, skip, string};
+use crate::model::magnitude::gguf::{cache, number, skip, string};
 use std::fmt::Write as _;
 use std::{io::Read, path::Path};
 
@@ -12,21 +12,21 @@ pub(super) struct Layout {
     output: u64,
     declared: Option<usize>,
     sparse: bool,
+    cache: u64,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Plan {
     pub ram: u64,
     pub gpu: u64,
     pub remote: u64,
+    pub upload: u64,
     pub local_layers: usize,
     pub peer_layers: usize,
     pub deficit: u64,
 }
 
 const RUNTIME: u64 = GIB;
-const CACHE: u64 = GIB; // 4096 tokens, one slot, 256 KiB per token per device.
-const WORK: u64 = RUNTIME + CACHE;
 
 fn word(data: &mut &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(number(data)?))
@@ -37,7 +37,10 @@ fn count(data: &mut &[u8]) -> Option<u64> {
 
 impl Layout {
     pub fn read(model: &Path) -> Option<Self> {
-        let mut layout = Self::default();
+        let mut layout = Self {
+            cache: cache::bytes(model, 4096),
+            ..Self::default()
+        };
         for entry in std::fs::read_dir(model.parent()?).ok()? {
             let path = entry.ok()?.path();
             if !path
@@ -72,7 +75,9 @@ impl Layout {
                 }
                 (k, 4) if k.ends_with(".block_count") => {
                     let n = usize::try_from(word(data)?).ok()?;
-                    if !(1..=1024).contains(&n) {
+                    if !(1..=1024).contains(&n)
+                        || self.declared.is_some_and(|previous| previous != n)
+                    {
                         return None;
                     }
                     self.declared = Some(n);
@@ -138,9 +143,20 @@ impl Layout {
         (end == 0).then_some(())
     }
 
-    pub fn plan(&self, ram: u64, gpu: u64, remote: u64) -> Option<Plan> {
+    // Keep the maximal CUDA suffix. Try each whole peer prefix up to the
+    // first resident fit. A larger split then has costs but no paging benefit.
+    pub fn candidates(&self, ram: u64, gpu: u64, remote: u64) -> Vec<Plan> {
+        self.enumerate(ram, gpu, remote).unwrap_or_default()
+    }
+
+    fn enumerate(&self, ram: u64, gpu: u64, remote: u64) -> Option<Vec<Plan>> {
+        let work = RUNTIME.checked_add(self.cache)?;
+        let fixed = self.host.checked_add(work)?;
+        if ram < fixed {
+            return None;
+        }
         let mut layers = self.layers.iter().rev().copied().peekable();
-        let mut local = WORK.checked_add(self.output)?;
+        let mut local = work.checked_add(self.output)?;
         let mut local_layers = 0;
         while let Some(weight) = layers.next_if(|n| *n <= gpu.saturating_sub(local)) {
             local += weight;
@@ -149,34 +165,36 @@ impl Layout {
         if local_layers == 0 {
             return None;
         }
-        let mut cpu = layers
-            .clone()
-            .try_fold(self.host.checked_add(WORK)?, u64::checked_add)?;
-        let mut peer = WORK;
-        let mut peer_layers = 0;
-        while cpu > ram {
+        let mut cpu = layers.clone().try_fold(fixed, u64::checked_add)?;
+        let mut peer = work;
+        let mut plans = Vec::new();
+        for peer_layers in 0..=layers.len() {
+            let deficit = cpu.saturating_sub(ram);
+            if deficit == 0 || (self.sparse && deficit <= cpu / 4) {
+                plans.push(Plan {
+                    ram: ram.min(cpu),
+                    gpu: local,
+                    remote: if peer_layers == 0 { 0 } else { peer },
+                    upload: peer - work,
+                    local_layers,
+                    peer_layers,
+                    deficit,
+                });
+            }
+            if deficit == 0 {
+                break;
+            }
             let Some(weight) = layers.next_if(|n| *n <= remote.saturating_sub(peer)) else {
                 break;
             };
             peer += weight;
-            peer_layers += 1;
             cpu -= weight;
         }
-        let deficit = cpu.saturating_sub(ram);
-        // Only sparse mmap can tolerate a bounded non-resident fraction.
-        if deficit > 0
-            && (!self.sparse || deficit > cpu / 4 || ram < self.host.checked_add(WORK)?)
-        {
-            return None;
-        }
-        Some(Plan {
-            ram: ram.min(cpu),
-            gpu: local,
-            remote: if peer_layers == 0 { 0 } else { peer },
-            local_layers,
-            peer_layers,
-            deficit,
-        })
+        Some(plans)
+    }
+
+    pub fn plan(&self, ram: u64, gpu: u64, remote: u64) -> Option<Plan> {
+        self.candidates(ram, gpu, remote).pop()
     }
 }
 
@@ -200,62 +218,4 @@ impl Plan {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    fn example() -> Layout {
-        Layout {
-            layers: vec![2 * GIB; 12],
-            host: GIB,
-            output: GIB,
-            declared: Some(12),
-            sparse: true,
-        }
-    }
-    #[test]
-    fn whole_layers_use_minimal_remote_bytes_and_leave_output_local() {
-        let layout = example();
-        let fit = layout.plan(23 * GIB, 7 * GIB, 18 * GIB).unwrap();
-        assert_eq!((fit.local_layers, fit.peer_layers, fit.remote), (2, 0, 0));
-        assert!(!fit.flags(None).contains("rpc"));
-        let split = layout.plan(18 * GIB, 7 * GIB, 18 * GIB).unwrap();
-        assert_eq!((split.local_layers, split.peer_layers), (2, 3));
-        assert_eq!(
-            (split.gpu, split.remote, split.ram),
-            (7 * GIB, 8 * GIB, 17 * GIB)
-        );
-        let flags = split.flags(Some(41234));
-        assert!(flags.contains("gpu-layers = 6"));
-        assert!(flags.contains("RPC0,CUDA0"));
-        assert!(flags.contains("tensor-split = 5,7"));
-        assert!(flags.contains("127.0.0.1:41234"));
-    }
-
-    #[test]
-    fn partial_layer_headroom_and_paging_limit() {
-        let mut layout = example();
-        let split = layout.plan(18 * GIB, 7 * GIB, 8 * GIB - 1).unwrap();
-        assert_eq!(split.peer_layers, 2);
-        assert_eq!(split.deficit, GIB);
-        assert!(layout.plan(16 * GIB, 7 * GIB, 0).is_none());
-        assert!(layout.plan(16 * GIB, 7 * GIB, 10 * GIB).is_some());
-        assert!(layout.plan(16 * GIB, 5 * GIB - 1, 30 * GIB).is_none());
-        layout.sparse = false;
-        assert!(layout.plan(18 * GIB, 7 * GIB, 8 * GIB - 1).is_none());
-    }
-
-    #[test]
-    fn tensor_offsets_across_shards_are_checked() {
-        let mut layout = Layout::default();
-        layout
-            .weights(vec![(0, "blk.0.a"), (23, "output.weight")], 40)
-            .unwrap();
-        layout
-            .weights(vec![(0, "blk.0.b"), (30, "blk.1.a")], 90)
-            .unwrap();
-        assert_eq!(layout.layers, vec![53, 60]);
-        assert_eq!(layout.output, 17);
-        assert!(layout.weights(vec![(1, "blk.0.c")], 0).is_none());
-        assert!(layout.weights(vec![(0, "blk.9999999.w")], 10).is_none());
-        assert!(layout.shard(b"GGUF", 100).is_none());
-    }
-}
+mod tests;

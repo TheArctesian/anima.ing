@@ -6,6 +6,15 @@ use uuid::Uuid;
 use super::WorkResult;
 
 impl WorkResult {
+    /// Optional, scoped to a model report on the machine that measured it.
+    #[must_use]
+    pub fn bandwidth(&self) -> Option<Bandwidth> {
+        match &self.model {
+            Some(ModelOutcome::State(state)) => state.bandwidth,
+            _ => None,
+        }
+    }
+
     /// The copy that the item changed; `None` for the state of `model_report`.
     #[must_use]
     pub fn copy(&self) -> Option<&CopyOutcome> {
@@ -52,6 +61,38 @@ pub struct ModelState {
     pub found: Vec<FoundEntry>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub servers: Vec<ServerLoads>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bandwidth: Option<Bandwidth>,
+}
+
+/// A bounded local measurement. A memory-only sample is valid. The disk
+/// measurement is meaningful only when accompanied by actual physical reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bandwidth {
+    /// Unix seconds on the measuring device.
+    pub measured_at: i64,
+    pub memory_bytes_per_second: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disk_bytes_per_second: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub physical_read_bytes: Option<u64>,
+}
+
+impl Bandwidth {
+    #[must_use]
+    pub fn fresh(&self, now: i64) -> bool {
+        self.measured_at > 0
+            && (0..86_400).contains(&now.saturating_sub(self.measured_at))
+            && (16 << 20..=1 << 40).contains(&self.memory_bytes_per_second)
+            && match (self.disk_bytes_per_second, self.physical_read_bytes) {
+                (Some(rate), Some(bytes)) => {
+                    (1 << 20..=64 << 30).contains(&rate) && (8 << 20..=16 << 20).contains(&bytes)
+                }
+                (None, None) => true,
+                _ => false,
+            }
+    }
 }
 
 /// The copies that one server holds in memory (K11 Section 11.1, `servers[].models`); the hub keeps
@@ -119,4 +160,37 @@ pub struct Progress {
     pub bytes: u64,
     pub total_bytes: u64,
     pub bytes_per_second: u64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn old_reports_omit_bandwidth_and_fresh_samples_need_physical_disk_proof() {
+        let old = json!({"at":"2026-12-15T00:00:00Z","found":[]});
+        let mut report: ModelState = serde_json::from_value(old.clone()).unwrap();
+        assert_eq!(report.bandwidth, None);
+        assert_eq!(serde_json::to_value(&report).unwrap(), old);
+        let mut sample = Bandwidth {
+            measured_at: 1_000,
+            memory_bytes_per_second: 12 << 30,
+            disk_bytes_per_second: None,
+            physical_read_bytes: None,
+        };
+        assert!(sample.fresh(1_000));
+        assert!(!sample.fresh(999));
+        assert!(!sample.fresh(87_400));
+        sample.disk_bytes_per_second = Some(2 << 30);
+        assert!(!sample.fresh(1_001));
+        sample.physical_read_bytes = Some(512);
+        assert!(!sample.fresh(1_001));
+        sample.physical_read_bytes = Some(8 << 20);
+        assert!(sample.fresh(1_001));
+        report.bandwidth = Some(sample);
+        let value = serde_json::to_value(&report).unwrap();
+        assert_eq!(value["bandwidth"]["measuredAt"], 1_000);
+        assert_eq!(serde_json::from_value::<ModelState>(value).unwrap(), report);
+    }
 }

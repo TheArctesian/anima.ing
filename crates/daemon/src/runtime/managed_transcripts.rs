@@ -22,7 +22,7 @@ pub(super) fn register(outbox: &Path, origin: &str, device: Uuid, report: &Repor
     let Some(registry) = outbox.parent().and_then(Registry::open) else {
         return false;
     };
-    registry.register(&Journal {
+    let registered = registry.register(&Journal {
         origin: origin.to_owned(),
         device,
         workspace: report.workspace,
@@ -37,7 +37,11 @@ pub(super) fn register(outbox: &Path, origin: &str, device: Uuid, report: &Repor
         revision: 0,
         summary: None,
         pending: Vec::new(),
-    })
+    });
+    if registered {
+        scheduling::registered();
+    }
+    registered
 }
 pub(super) async fn run(home: Home, target: HubTarget) {
     if std::env::var("ANIMA_MANAGED_CODE").as_deref() != Ok("1") {

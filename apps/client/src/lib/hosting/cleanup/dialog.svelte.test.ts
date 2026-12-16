@@ -30,6 +30,7 @@ it('queues only the chosen classes and retries the same receipt without another 
   const calls: CleanUpCalls = { queue, status, storage: async () => ({ ok: true, value: { images: [], volumes: [], usage: [] } }) };
   mounted = mount(CleanUpDialog, { target: document.body, props: { calls, machine: { id: 'd1', name: 'nas' }, onClose: vi.fn(), every: 1 } });
   flushSync();
+  expect(document.querySelector('.identifier code')?.textContent).toBe('d1');
   document.querySelector<HTMLInputElement>('input[value=IMAGES]')?.click();
   flushSync();
   button('Clean up')?.click();

@@ -1,12 +1,16 @@
 //! Read a bounded prefix of GGUF metadata. Only the worker decides actual model support.
-use std::{fs::File, io::Read as _, path::Path};
+pub(in crate::model) mod cache;
+use std::{io::Read as _, path::Path};
+
+fn prefix(path: &Path) -> Option<Vec<u8>> {
+    let (file, _) = crate::model::load::files::open(path).ok()?;
+    let mut bytes = Vec::new();
+    file.take(256 << 10).read_to_end(&mut bytes).ok()?;
+    Some(bytes)
+}
 
 pub(super) fn sparse(path: &Path) -> bool {
-    let Ok(file) = File::open(path) else {
-        return false;
-    };
-    let mut bytes = Vec::new();
-    file.take(256 << 10).read_to_end(&mut bytes).is_ok() && experts(&bytes) == Some(true)
+    prefix(path).is_some_and(|bytes| experts(&bytes) == Some(true))
 }
 
 pub(in crate::model) fn number<const N: usize>(data: &mut &[u8]) -> Option<[u8; N]> {

@@ -68,7 +68,7 @@
 
   .split {
     display: grid;
-    grid-template-columns: calc(var(--space-16) * 4 + var(--space-10)) minmax(0, 1fr);
+    grid-template-columns: minmax(18rem, 36%) minmax(0, 1fr);
     gap: var(--space-4);
     align-items: start;
   }

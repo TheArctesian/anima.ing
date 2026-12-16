@@ -14,6 +14,10 @@ pub struct Login {
     pub workspace: Uuid,
     pub generation: u64,
     pub provider: Provider,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reuse: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shared: bool,
     pub valid_until: DateTime<Utc>,
     pub expires_at: DateTime<Utc>,
 }
@@ -38,6 +42,9 @@ pub fn valid_code(code: &str) -> bool {
 impl Login {
     #[must_use]
     pub fn valid(&self, now: DateTime<Utc>) -> bool {
+        if self.shared && self.reuse {
+            return false;
+        }
         !self.session.is_nil()
             && !self.principal.is_nil()
             && !self.workspace.is_nil()
@@ -60,6 +67,8 @@ mod tests {
             workspace: Uuid::from_u128(3),
             generation: 1,
             provider: Provider::Codex,
+            reuse: false,
+            shared: false,
             valid_until: now + TimeDelta::seconds(15),
             expires_at: now + TimeDelta::minutes(10),
         }

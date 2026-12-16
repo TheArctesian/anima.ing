@@ -74,7 +74,17 @@ for (const mode of MODES) {
     await editor.getByRole('radio', { name: /Environment file/ }).click();
     await editor.getByRole('textbox', { name: 'Variables' }).fill(ENVIRONMENT);
     await editor.getByRole('radio', { name: 'Compose file' }).click();
-    await editor.getByRole('textbox', { name: 'Compose file' }).fill(FILE);
+    const compose = editor.getByRole('textbox', { name: 'Compose file' });
+    await compose.fill('  # line\n'.repeat(60));
+    await compose.evaluate((input) => { input.scrollTop = input.scrollHeight; });
+    const gutter = editor.locator('.gutter');
+    await expect(gutter.locator('span').last()).toHaveText('61');
+    const bottom = await compose.evaluate((input) => input.scrollTop);
+    expect(bottom).toBeGreaterThan(0);
+    await expect.poll(() => gutter.evaluate((node) => node.scrollTop)).toBe(bottom);
+    await compose.evaluate((input) => { input.scrollTop = 110; });
+    await expect.poll(() => gutter.evaluate((node) => node.scrollTop)).toBe(110);
+    await compose.fill(FILE);
     await editor.getByRole('button', { name: 'Check syntax' }).click();
     const diagnostic = editor.getByRole('button', { name: /Line 4, column 5.*Wrong type.*Service 1.*ports/ });
     await expect(diagnostic).toBeVisible();

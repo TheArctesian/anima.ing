@@ -55,3 +55,21 @@ func answer(value any, err error) *C.char {
 	}
 	return C.CString(string(text))
 }
+
+// AnimaExitOpen returns the loopback endpoint for an OS tunnel provider.
+//
+//export AnimaExitOpen
+func AnimaExitOpen(state, offer *C.char, lookup C.int) *C.char {
+	value, err := openExit(C.GoString(state), C.GoString(offer), lookup != 0)
+	return answer(value, err)
+}
+
+// AnimaExitStats returns the latest sample, or null when disconnected.
+//
+//export AnimaExitStats
+func AnimaExitStats() *C.char { return answer(exitStats(), nil) }
+
+// AnimaExitClose releases the active exit lease.
+//
+//export AnimaExitClose
+func AnimaExitClose() { stopExit() }

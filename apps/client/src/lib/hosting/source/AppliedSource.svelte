@@ -27,7 +27,7 @@
   });
 </script>
 
-<section aria-label="Applied repository evidence">
+<section class:verified={proof !== null} aria-label="Applied repository evidence">
   <dl>
     <div>
       <dt>Applied repository commit</dt>
@@ -47,13 +47,19 @@
 
 <style>
   section {
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-    padding-block-start: var(--space-2);
+    background: var(--surface-sunken);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .verified {
+    border-inline-start: var(--border-focus) solid var(--accent);
   }
 
   dl {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-16) * 3)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: var(--space-2) var(--space-4);
   }
 
@@ -65,6 +71,7 @@
   }
 
   code {
+    font-size: var(--text-sm);
     font-family: var(--font-mono);
     overflow-wrap: anywhere;
   }
