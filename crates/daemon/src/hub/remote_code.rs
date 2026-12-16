@@ -18,7 +18,7 @@ use crate::remote_code::{
 
 const REPORT_LIMIT: usize = 4 * 1024;
 const CONTROL_LIMIT: usize = 64 * 1024;
-const POLL_LIMIT: usize = 256 * 1024;
+const POLL_LIMIT: usize = 17 * 1024 * 1024;
 
 enum Route {
     Dispatch,

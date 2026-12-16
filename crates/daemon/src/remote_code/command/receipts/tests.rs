@@ -247,6 +247,7 @@ fn opaque_command_ids_replay_and_reject_substitution() {
         assert_eq!(serde_json::to_value(&command.id).unwrap(), id);
         command.payload = Payload::Prompt {
             prompt: "changed".to_owned(),
+            files: None,
         };
         assert!(matches!(
             Store::at(&running.home).consume(&command, &live, untouched),

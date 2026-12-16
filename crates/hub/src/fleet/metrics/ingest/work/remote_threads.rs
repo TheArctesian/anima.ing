@@ -236,6 +236,10 @@ struct Poll {
 
 async fn commands(State(state): State<DaemonState>, inbound: Request) -> Response {
     let answer = async {
+        let files = inbound
+            .headers()
+            .get("x-anima-native-files")
+            .is_some_and(|v| v == "1");
         let (holder, body, _client) = request::<Poll>(&state, inbound, (COMMANDS, 8192))
             .await
             .map_err(IntoResponse::into_response)?;
@@ -246,7 +250,7 @@ async fn commands(State(state): State<DaemonState>, inbound: Request) -> Respons
             return Err(busy());
         };
         let delivered =
-            tokio::time::timeout(Duration::from_secs(25), poll_until(&state, &holder)).await;
+            tokio::time::timeout(Duration::from_secs(25), poll_until(&state, &holder, files)).await;
         let Ok(delivered) = delivered else {
             return Ok(StatusCode::NO_CONTENT.into_response());
         };
@@ -262,11 +266,19 @@ async fn commands(State(state): State<DaemonState>, inbound: Request) -> Respons
 async fn poll_until(
     state: &DaemonState,
     holder: &Holder,
+    files: bool,
 ) -> Result<impl serde::Serialize + use<>, Error> {
+    let mut first = true;
     loop {
         let (mut tx, at) = holder.locked(state).await?;
         let owner = holder.owner(&mut tx).await?;
-        let delivered = remote::poll(&mut tx, owner, at).await?;
+        if first {
+            sqlx::query("UPDATE metrics.daemons SET code_poll_at=$2, code_files=$3 WHERE device_id=$1 AND
+            (code_poll_at IS NULL OR code_poll_at <= $2::timestamptz - interval '5 seconds' OR code_files <> $3)")
+                .bind(owner.device).bind(at).bind(files).execute(&mut *tx).await?;
+            first = false;
+        }
+        let delivered = remote::poll(&mut tx, owner, at, files.then_some(&state.vault)).await?;
         tx.commit().await?;
         if !delivered.is_empty() {
             return Ok(delivered);

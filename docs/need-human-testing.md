@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
 | HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
@@ -12591,8 +12592,43 @@ On a narrow phone, reopen a nested project from Projects and retry an unavailabl
 source. Kill and reopen the app with an unsent attachment. Check that sign-out
 clears the draft. On disposable images, review and cancel a scheduled window,
 then verify a changed selection cannot restart under the previous approval.
+On a signed-in mobile client, attach a synthetic photo and multi-part text file
+to a new native Codex project. Repeat with a Claude follow-up. Verify the
+response describes the supplied files. With an old daemon, verify a file
+prompt is refused intact. Reopen the thread and retry after upgrading. Confirm
+the picker and send action fit with a hardware and software keyboard at 320 px.
 For both managed providers, paste an image, take a photo and attach a multi-part
 file before starting and during a conversation. Check the provider can describe
 a unique detail. Disconnect during setup and confirm a single session on another
 phone. Test a revoked device, an expired enrollment and a pending renewal
 separately. Inspect large text, the safe area and Start with the keyboard open.
+
+## HT-441 — Additional local runners (C3-RUNNERS)
+
+Status: Open. The [runner pilot](research/compute/runner-pilot.md) has fixture tests for
+authentication, streamed generation, budgets and comparison. The tests cannot establish
+answer quality, actual CUDA placement, physical headroom or cancellation on a real card.
+
+The [first physical trials](research/compute/runner-pilot.md#measurements-on-2026-12-16)
+cover the two GGUF runners, NInfer host experts and the EXL3 text adapter.
+C3-AUTO adds [same-file measurements](research/compute/gguf-validation.md)
+and [separate artifact checks](research/compute/specialty-validation.md).
+Review those results and the reference cases. Confirm a normal chat on an
+enrolled machine, natural idle qualification, revalidation after a worker
+change, withdrawal under pressure and recovery on a later request. A trial
+must never publish an address. A working explicit choice must stay in place.
+
+1. Follow the linked instructions. Run llama.cpp and RustingStrata on the same GGUF.
+   Alternate the order and collect at least three reports per runner. Check that the
+   artifact, device and budgets agree. Compare with and without drafts. A requested
+   MTP mode without observed draft proposals must not qualify.
+2. Try NInfer on its own artifact in device and capped host modes. Try ExLlamaV3 on its
+   separate EXL3 checkpoint. A wrong artifact must be refused before start. A different
+   artifact must not win a GGUF comparison. The EXL3 text adapter must report no tools.
+3. Check the first text and total time, actual GPU placement, pressure and memory limits
+   against the system counters. Compare answers and tool arguments with reviewed
+   reference cases before considering any engine. A fast but incorrect result must
+   not enable a runtime.
+4. Interrupt a run during startup and again during generation. Confirm that the scope,
+   worker and listener disappear, the input files retain their digests, and normal
+   Anima chat still uses its original runtime. Remove the temporary files.
