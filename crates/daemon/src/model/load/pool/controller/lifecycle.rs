@@ -55,12 +55,14 @@ fn stopping_or_replacing_a_router_releases_its_placement_and_capability() {
             },
             session: None,
         });
+        assert_eq!(loads.pool.layers(copy), Some((1, 0, None)));
         if restart {
             loads.server_started(server, 0);
         } else {
             loads.server_stopped(server);
         }
         assert!(!loads.pool.tracks(copy));
+        assert_eq!(loads.pool.layers(copy), None);
         assert!(!loads.pool.releases.contains(&server));
         assert!(loads.copies.is_empty());
     }

@@ -31,6 +31,7 @@ pub(super) struct Probe {
     pub transfer: Duration,
 }
 pub(super) struct Session {
+    pub peer: uuid::Uuid,
     pub port: u16,
     relay: JoinHandle<()>,
     drain: Arc<AtomicBool>,
@@ -144,8 +145,14 @@ impl Probe {
             return None;
         }
         let drain = Arc::new(AtomicBool::new(false));
+        let peer = self.target.lease.peer;
         let relay = tokio::spawn(self.run(listener, drain.clone()));
-        Some(Session { port, relay, drain })
+        Some(Session {
+            peer,
+            port,
+            relay,
+            drain,
+        })
     }
 
     async fn ack(&mut self) -> Option<()> {
