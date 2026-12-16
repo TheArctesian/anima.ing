@@ -60,6 +60,9 @@ for (const theme of ['dark', 'light'] as const) {
         await aligned(page);
         await page.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
         await aligned(page);
+        await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+        await expect(page.getByRole('button', { name: 'Expand sidebar', exact: true })).toBeVisible();
+        await aligned(page);
         await page.getByRole('separator', { name: 'Resize inspector' }).press('ArrowLeft');
         await page.locator('.drawer button').first().click();
         await expect(page.getByText('Synthetic build output')).toBeVisible();
@@ -67,6 +70,7 @@ for (const theme of ['dark', 'light'] as const) {
       await page.screenshot({ path: path + '-attempt.png' });
       await page.getByRole('button', { name: 'Full details', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Back to list' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Back to list' })).toBeFocused();
       await page.screenshot({ path: path + '-full.png' });
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     });
