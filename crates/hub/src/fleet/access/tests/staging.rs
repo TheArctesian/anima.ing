@@ -35,6 +35,7 @@ impl Lab {
     async fn new(pool: &PgPool) -> Self {
         let mut db = pool.acquire().await.unwrap();
         for script in [
+            include_str!("../../../../tests/fixtures/staging_source.sql"),
             include_str!("../../../../tests/fixtures/staging_confirmation.sql"),
             include_str!("../../../../tests/fixtures/staging_recovery.sql"),
             include_str!("../../../../tests/fixtures/staging_setup.sql"),

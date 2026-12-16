@@ -1,6 +1,6 @@
 -- A2u. Only in an isolated sqlx test database. All owner records are synthetic.
-CREATE SCHEMA staging_lab;
-REVOKE ALL ON SCHEMA staging_lab FROM anima_runtime;
+CREATE TABLE staging_lab.identity (singleton boolean PRIMARY KEY CHECK(singleton), epoch uuid NOT NULL);
+INSERT INTO staging_lab.identity VALUES (true,gen_random_uuid());
 CREATE TABLE staging_lab.auth (
     session_id int PRIMARY KEY, actor int NOT NULL, kind text NOT NULL,
     same_origin boolean NOT NULL, agent boolean NOT NULL, until_tick int NOT NULL
@@ -13,31 +13,44 @@ INSERT INTO staging_lab.auth VALUES
     (9,11,'browser',true,false,20);
 
 CREATE TABLE staging_lab.service (
-    slot int PRIMARY KEY, project int NOT NULL, service int NOT NULL,
+    slot int PRIMARY KEY, project uuid NOT NULL REFERENCES projects.projects(id) ON DELETE CASCADE,
+    service uuid NOT NULL, registration uuid NOT NULL DEFAULT gen_random_uuid(),
+    repository uuid NOT NULL, account uuid NOT NULL,
     generation int NOT NULL, confirmed boolean NOT NULL, app int NOT NULL,
     UNIQUE(project,service)
 );
 CREATE TABLE staging_lab.entitlement (
-    project int NOT NULL, actor int NOT NULL, generation int NOT NULL,
-    service int NOT NULL, eligible boolean NOT NULL, PRIMARY KEY(project,actor,service)
+    project uuid NOT NULL REFERENCES projects.projects(id) ON DELETE CASCADE, actor int NOT NULL, generation int NOT NULL,
+    service uuid NOT NULL, eligible boolean NOT NULL, PRIMARY KEY(project,actor,service)
 );
 CREATE TABLE staging_lab.installation (
     app int PRIMARY KEY, device int NOT NULL, installation int NOT NULL,
     enrollment int NOT NULL, settled boolean NOT NULL, continuity int NOT NULL
 );
-INSERT INTO staging_lab.service VALUES (1,10,21,1,true,31), (2,10,22,1,true,32);
-INSERT INTO staging_lab.entitlement VALUES (10,11,1,21,true), (10,11,1,22,true);
+INSERT INTO staging_lab.service(slot,project,service,repository,account,generation,confirmed,app)
+SELECT candidate.slot,r.project_id,candidate.id,r.id,r.account_id,1,true,candidate.app
+FROM projects.repositories r
+CROSS JOIN (VALUES
+   (1,'00000000-0000-0000-0000-000000000007'::uuid,31),
+   (2,'00000000-0000-0000-0000-000000000017'::uuid,32)
+) candidate(slot,id,app);
+INSERT INTO staging_lab.entitlement SELECT project,11,1,service,true FROM staging_lab.service;
 INSERT INTO staging_lab.installation VALUES (31,41,51,61,true,1), (32,42,52,62,true,1);
 
 -- The independent operator entitlement and the confirmed service must both exist.
 CREATE VIEW staging_lab.available AS
 SELECT s.slot, a.session_id, a.until_tick,
        jsonb_build_array('staging',s.project,s.service,s.generation,
-           a.actor,e.generation,s.app,i.device,i.installation,i.enrollment,i.continuity) AS target
+           a.actor,e.generation,s.app,i.device,i.installation,i.enrollment,i.continuity,
+           s.registration,r.id,r.account_id,r.forge,r.external_id,r.association,src.eligibility,
+           (SELECT epoch FROM staging_lab.identity)) AS target
 FROM staging_lab.auth a
 JOIN staging_lab.entitlement e ON e.actor=a.actor AND e.eligible
 JOIN staging_lab.service s ON s.project=e.project AND s.service=e.service AND s.confirmed
 JOIN staging_lab.installation i ON i.app=s.app AND i.settled
+JOIN projects.repositories r ON (r.project_id,r.id,r.account_id)=(s.project,s.repository,s.account)
+    AND r.gone_at IS NULL AND r.left_out_at IS NULL AND NOT r.archived AND NOT r.private AND NOT r.fork
+JOIN sources.accounts src ON src.id=r.account_id AND src.source=r.forge AND src.paused_at IS NULL
 WHERE a.kind='browser' AND a.same_origin AND NOT a.agent;
 
 CREATE TABLE staging_lab.intents (

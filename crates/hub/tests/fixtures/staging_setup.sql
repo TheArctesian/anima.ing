@@ -5,7 +5,8 @@ UPDATE pg_temp.recovery SET stamp=(SELECT fingerprint FROM staging_lab.seal);
 
 CREATE VIEW staging_lab.setup_available AS
 SELECT s.slot, change.action,
-    jsonb_build_array(s.project,s.service,s.app,s.generation,e.actor,e.generation) AS target
+    jsonb_build_array(s.project,s.service,s.app,s.generation,e.actor,e.generation,
+                      s.registration,(SELECT epoch FROM staging_lab.identity)) AS target
 FROM staging_lab.service s JOIN staging_lab.entitlement e USING(project,service)
 CROSS JOIN (VALUES ('register'),('enable'),('disable'),('retire')) AS change(action)
 WHERE e.actor=11 AND CASE change.action
@@ -47,7 +48,8 @@ BEGIN
     IF change IS NULL THEN RETURN false; END IF;
     UPDATE staging_lab.setup SET used=true WHERE id=wanted AND NOT used RETURNING slot INTO STRICT which;
     IF change IN ('register','retire') THEN
-        UPDATE staging_lab.service SET generation=generation+1, confirmed=change='register' WHERE slot=which;
+        UPDATE staging_lab.service SET registration=gen_random_uuid(),
+            generation=generation+1, confirmed=change='register' WHERE slot=which;
     END IF;
     IF change IN ('enable','disable','retire') THEN
         UPDATE staging_lab.entitlement e SET generation=e.generation+1, eligible=change='enable'

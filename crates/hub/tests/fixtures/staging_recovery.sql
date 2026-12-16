@@ -4,8 +4,6 @@ CREATE TEMP TABLE recovery (
     tenant int PRIMARY KEY CHECK(tenant=1), epoch uuid NOT NULL,
     stamp bytea NOT NULL, state text NOT NULL CHECK(state IN ('ready','reserved','hold'))
 );
-CREATE TABLE staging_lab.identity (singleton boolean PRIMARY KEY CHECK(singleton), epoch uuid NOT NULL);
-INSERT INTO staging_lab.identity VALUES (true,gen_random_uuid());
 INSERT INTO recovery SELECT 1,epoch,fingerprint,'ready' FROM staging_lab.identity, staging_lab.seal;
 
 CREATE FUNCTION pg_temp.allowed() RETURNS boolean LANGUAGE plpgsql AS $$
@@ -34,6 +32,18 @@ RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE answer uuid;
 BEGIN
     IF NOT pg_temp.allowed() THEN RETURN NULL; END IF;
+    PERFORM 1 FROM staging_lab.intents i
+        JOIN staging_lab.service s USING(slot)
+        JOIN sources.accounts a ON a.id=s.account
+        WHERE i.intent=wanted AND i.session_id=who FOR SHARE OF a;
+    IF NOT FOUND THEN RETURN NULL; END IF;
+    -- Lock the repository before the final READ COMMITTED recheck. The next
+    -- statement must re-evaluate the full proposal after waiting for a sync.
+    PERFORM 1 FROM staging_lab.intents i
+        JOIN staging_lab.service s USING(slot)
+        JOIN projects.repositories r ON r.id=s.repository AND r.project_id=s.project
+        WHERE i.intent=wanted AND i.session_id=who FOR SHARE OF r;
+    IF NOT FOUND THEN RETURN NULL; END IF;
     UPDATE pg_temp.recovery SET state='reserved';
     SELECT staging_lab.confirm(who,wanted,operation,tick) INTO answer;
     -- Model a committed database result with an unknown witness update.
@@ -67,7 +77,7 @@ BEGIN
       WHEN 'unconfirm','confirm','service' THEN
         UPDATE staging_lab.service SET generation=generation+1, confirmed=event<>'unconfirm' WHERE slot=1;
       WHEN 'revoke','reinstate','entitlement' THEN
-        UPDATE staging_lab.entitlement SET generation=generation+1, eligible=event<>'revoke' WHERE service=21;
+        UPDATE staging_lab.entitlement SET generation=generation+1, eligible=event<>'revoke' WHERE service=(SELECT service FROM staging_lab.service WHERE slot=1);
       WHEN 'installation' THEN
         UPDATE staging_lab.installation SET installation=installation+1 WHERE app=31;
       WHEN 'enrollment' THEN UPDATE staging_lab.installation SET enrollment=enrollment+1 WHERE app=31;
