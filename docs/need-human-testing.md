@@ -7387,10 +7387,10 @@ Result: Open.
 ### HT-142: the files of the composer of Code (TC4, TH111)
 
 Built on the branch `code/composer-attach`. The composer sends each file to the thread runner in parts of 2 MiB
-(`attach`, `attach_more`), shows how far it is, and names the files in the `send`. Its tests run it over a made-up
-runner with the frames of the real one; nobody has tried it with a program that runs, with a real drop from the
-Finder, or with a real paste. The page passes the calls to the composer only when the UI change that follows this
-branch is in the build.
+(`attach`, `attach_more`) and shows how far it is. A running thread names the files in `send`. A new thread names
+the draft and its files in `start`. The client tests cover the first send and Retry with a simulated runner.
+On 2026-12-15, the local macOS 0.8.37 build with the fix took a PNG and a text file pasted together from Finder
+and enabled Send. Step 16 checks delivery to a real program.
 
 1. In the desktop application open a chat of Code and press the paperclip. Choose a PNG picture of less than 1 MB.
    Expected: a tile with the picture shows over the editor. The send button cannot be pressed for a moment, then can.
@@ -7435,6 +7435,10 @@ branch is in the build.
     Expected: the child displays the PNG thumbnail and the text file. The spare drop leaves the page in place.
     The parent keeps its existing draft and files. When the person sends the child prompt, both chosen files go
     with that child prompt under its read-only access.
+16. Open New thread in Code. Select a small PNG and a text file in Finder and copy them with ⌘C. Paste them
+    into the empty composer with ⌘V. Ask the program to describe the image and summarize the file, then send.
+    Expected: the image preview and the file name appear before Send is enabled. The thread opens and the
+    program receives both attachments with the first message.
 
 Result: Open.
 
