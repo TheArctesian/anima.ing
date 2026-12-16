@@ -1,28 +1,24 @@
 <script lang="ts">
   import FormButton from '$lib/forms/FormButton.svelte';
   import Select from '$lib/forms/input/Select.svelte';
-  import type { HubResult } from '$lib/hub/hub';
+  import type { RecipeReview } from './review.svelte';
   import { portName } from './requirements';
   import type { CatalogueCalls } from '../api';
-  import type { Plan } from './api';
   import type { CatalogueMachine } from '../runs';
 
-  let { entryId, machines, fixed = null, load, choice = $bindable('') }: {
-    entryId: string;
-    choice?: string;
+  const { review, machines, fixed = null, load }: {
+    review: RecipeReview;
     load: CatalogueCalls['plan'];
     machines: readonly CatalogueMachine[];
     fixed?: { readonly id: string; readonly name: string } | null;
   } = $props();
-  let read = $state<{ readonly id: string; readonly result: HubResult<Plan> | null } | null>(null);
-  const target = $derived(fixed?.id ?? (machines.some((machine) => machine.id === choice) ? choice : ''));
-  const current = $derived(read?.id === target ? read : null);
+  const target = $derived(fixed?.id ?? (machines.some((machine) => machine.id === review.choice) ? review.choice : ''));
+  const current = $derived(review.read?.id === target ? review.read : null);
   const result = $derived(current?.result ?? null);
   const composeStatus = $derived(result?.ok === true ? result.value.composeAdvertisement : null);
   const composeLabel = $derived(composeStatus?.state === 'observed'
     ? composeStatus.value ? 'Recently advertised' : 'No recent advertisement in the Hub'
     : composeStatus === null ? '' : explain(composeStatus.code));
-  let request = 0;
   const READ_PROBLEMS: Readonly<Record<string, string>> = {
     SSH_DISABLED: 'SSH is turned off.',
     SSH_CREDENTIAL_MISSING: 'The Hub has no SSH credential for this machine.',
@@ -34,15 +30,6 @@
     UNAVAILABLE: 'The Hub could not read this source.',
     CONFLICT: 'The Hub could not read this machine in its current state.',
   };
-
-  async function refresh(): Promise<void> {
-    if (target === '' || current?.result === null) return;
-    const serial = ++request;
-    const pending = { id: target, result: null };
-    read = pending;
-    const answer = await load(entryId, pending.id);
-    if (serial === request) read = { id: pending.id, result: answer };
-  }
 
   function timestamp(time: string): string {
     return new Date(time).toLocaleString();
@@ -62,7 +49,7 @@
     <div class="controls">
       {#if fixed === null}
         <label>Machine
-          <Select bind:value={choice}>
+          <Select bind:value={review.choice}>
             <option value="">Choose a machine</option>
             {#each machines as machine (machine.id)}<option value={machine.id}>{machine.name}</option>{/each}
           </Select>
@@ -70,7 +57,7 @@
       {:else}
         <span class="machine">{fixed.name}</span>
       {/if}
-      <FormButton size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void refresh()}>
+      <FormButton size="sm" tone="secondary" aria-disabled={target === ''} busy={current?.result === null} onclick={() => void review.refresh(target, load)}>
         {current?.result === null ? 'Reading…' : result === null ? 'Read plan' : 'Read again'}
       </FormButton>
     </div>
