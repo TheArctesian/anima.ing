@@ -2013,21 +2013,48 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
   <div class="v2" data-theme="dark" style="width: 920px; min-height: 390px; display: grid; place-items: center; padding: var(--space-5)">
     <section aria-label="Ports and networks" style="display: grid; width: min(100%, 540px); gap: var(--space-3); border-radius: var(--radius-lg); padding: var(--space-5); background: var(--surface-overlay)">
       <h2 style="margin: 0">Ports and networks</h2>
-      <div><b>paper-web on atlas</b><div class="sec">Container ID</div><div class="mono sec" style="overflow-wrap: anywhere">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></div>
+      <div style="display:flex;justify-content:space-between"><b>paper-web on atlas</b><span class="st up">Running</span></div>
       <div style="display: grid; gap: var(--space-1); border-block-start: 1px solid var(--border-subtle); padding-block-start: var(--space-3)">
         <b>Image</b><span class="mono">docker.io/library/nginx:1.27</span><span>Newer image</span>
       </div>
       <div style="display: grid; gap: var(--space-1); border-block-start: 1px solid var(--border-subtle); padding-block-start: var(--space-3)">
-        <b>Published and exposed ports</b><span class="mono">0.0.0.0:8080-&gt;80/tcp</span><span class="mono">443/tcp</span>
+        <b>Published and exposed ports</b><div style="display:flex;gap:var(--space-2)">
+          <code style="padding:var(--space-2);background:var(--surface-sunken)">0.0.0.0:8080-&gt;80/tcp</code>
+          <code style="padding:var(--space-2);background:var(--surface-sunken)">443/tcp</code>
+        </div>
       </div>
       <div style="display: grid; gap: var(--space-1); border-block-start: 1px solid var(--border-subtle); padding-block-start: var(--space-3)">
         <b>Networks</b><span class="sec">Docker reports this container name on these networks.</span>
         <div style="display: flex; justify-content: space-between; gap: var(--space-2)"><b>paper_front</b><span class="sec">bridge · local</span></div>
       </div>
+      <div><div class="sec">Container ID</div><div class="mono sec" style="overflow-wrap: anywhere">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></div>
       <div style="justify-self: end"><button class="btn" type="button">Close</button></div>
     </section>
   </div>
   <figcaption>Frame 1c, dark: the Ports and networks button on a container in Applications opens this read-only panel. The image comparison shows observed availability. Docker reports the ports and the names on each network of the selected machine.</figcaption>
+</figure>
+<figure>
+  <div class="v2" data-theme="light" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--space-5);padding:var(--space-5)">
+    <section style="background:var(--surface-overlay);padding:var(--space-5);border-radius:var(--radius-lg)">
+      <h2>paper-web on atlas</h2>
+      <label>Action <select><option>Restart</option></select></label>
+      <p style="background:var(--status-warning-tint);color:var(--status-warning-text);padding:var(--space-3)">This can interrupt requests to the container.</p>
+      <div><div class="sec">Container ID</div><div class="mono sec" style="overflow-wrap: anywhere">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></div>
+      <p style="text-align:end"><button class="btn">Cancel</button> <button class="btn primary">Queue restart</button></p>
+    </section>
+    <section style="background:var(--surface-overlay);padding:var(--space-5);border-radius:var(--radius-lg)">
+      <h2>paper-web on atlas</h2>
+      <div style="background:var(--surface-sunken);padding:var(--space-3);display:grid;grid-template-columns:1fr 1fr">
+        <span class="sec">Requested action</span><span class="sec">Action status</span><b>Restart</b><b>Completed.</b>
+      </div>
+      <p>Current container health</p>
+      <p><b style="color:var(--status-down-text)">Unhealthy</b> · Up 1 second (unhealthy)</p>
+      <div><div class="sec">Container ID</div><div class="mono sec" style="overflow-wrap: anywhere">aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa</div></div>
+      <p class="sec">Action ID</p><code>0190a000-0000-7000-8000-000000000022</code>
+      <p style="text-align:end"><button class="btn">Close</button></p>
+    </section>
+  </div>
+  <figcaption>Frame 1e, light. Review a restart and read the receipt for the same container. The device completed the action. The new health check reports a problem.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-5)">
