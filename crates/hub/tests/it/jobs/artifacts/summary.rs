@@ -3,9 +3,10 @@ mod cli;
 mod edge;
 mod interleave;
 mod manifests;
+mod owner;
 
 use super::{
-    Body, PERMITTED, PVE_01, PgPool, Request, StatusCode, Store, Value, Work, claim_of,
+    Body, PERMITTED, PVE_01, PgPool, Receipt, Request, StatusCode, Store, Value, Work, claim_of,
     downloads::{artifact_routes, send},
     header,
     images::{digest, image_archive},
@@ -30,6 +31,9 @@ struct Case {
     owner: String,
     input: Value,
     expected: Value,
+    claim: Value,
+    account: String,
+    intake: Receipt,
     directory: tempfile::TempDir,
     pool: PgPool,
 }
@@ -54,7 +58,7 @@ async fn claim(work: &Work, token: &str, store: Store) -> Value {
     job
 }
 
-async fn retain(work: &Work, app: &Router, token: &str, job: &Value) -> Value {
+async fn retain(work: &Work, app: &Router, token: &str, job: &Value) -> (Value, Receipt) {
     let (archive, manifest) = image_archive();
     let mut offer = offered(job);
     offer.bytes = archive.len() as u64;
@@ -65,15 +69,22 @@ async fn retain(work: &Work, app: &Router, token: &str, job: &Value) -> Value {
         .signers
         .sign(upload(token, &offer, Body::from(archive)), work.now())
         .await;
-    assert_eq!(send(app, sent, PERMITTED).await.status(), StatusCode::OK);
+    let uploaded = send(app, sent, PERMITTED).await;
+    assert_eq!(uploaded.status(), StatusCode::OK);
+    let receipt: Receipt =
+        serde_json::from_slice(&uploaded.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(receipt.artifact, offer);
     let done = Request::post("/work/v1/report")
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
         .body(Body::from(report_of(job, "done").to_string()))
         .unwrap();
     let done = work.daemons.signers.sign(done, work.now()).await;
     assert_eq!(send(app, done, PERMITTED).await.status(), StatusCode::OK);
-    json!({"status":"retained-bytes-verified","source":"unproven","target":"linux/amd64",
-        "archiveBytes":offer.bytes.to_string(),"selectedDigest":manifest})
+    (
+        json!({"status":"retained-bytes-verified","source":"unproven","target":"linux/amd64",
+        "archiveBytes":offer.bytes.to_string(),"selectedDigest":manifest}),
+        receipt,
+    )
 }
 
 async fn credentials(kit: &crate::projects::Kit) -> (String, String, String) {
@@ -121,7 +132,7 @@ impl Case {
         let job = claim(&work, &worker, store.clone()).await;
         assert_eq!(job["id"], queue["data"]["queueSourceBuild"]["id"]);
         let app = artifact_routes(&work, &pool, store);
-        let expected = retain(&work, &app, &worker, &job).await;
+        let (expected, intake) = retain(&work, &app, &worker, &job).await;
         let answer = kit.post(LOOKUP, input.clone()).await;
         let recovered = &answer["data"]["sourceBuildRecovery"];
         assert_eq!(recovered["state"], "done");
@@ -136,6 +147,9 @@ impl Case {
             owner,
             input,
             expected,
+            claim: job,
+            account: account.to_string(),
+            intake,
             directory,
             pool,
         }
