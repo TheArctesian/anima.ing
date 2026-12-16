@@ -16,6 +16,7 @@ impl Placements {
             return;
         };
         let Some(router) = Router::new(worker.port, worker.running.key.clone()) else {
+            self.retry.defer(worker.copy, Instant::now());
             return;
         };
         let Some(timing) = timeout(Duration::from_secs(30), router.calibrate(&worker.model))
@@ -23,6 +24,7 @@ impl Placements {
             .ok()
             .flatten()
         else {
+            self.retry.defer(worker.copy, Instant::now());
             return;
         };
         let cost = Cost {
@@ -81,6 +83,8 @@ impl Loads {
             self.pool
                 .history
                 .remember((key, Engine::Paged), timing, Instant::now());
+        } else {
+            self.pool.retry.defer(key.copy, Instant::now());
         }
         Ok(cost)
     }
@@ -100,10 +104,7 @@ impl Loads {
             return Ok(false);
         };
         let now = Instant::now();
-        if self
-            .pool
-            .retry
-            .is_some_and(|(copy, until)| copy == choice.key.copy && until > now)
+        if self.pool.retry.waiting(choice.key.copy, now)
             || self
                 .pool
                 .history
@@ -117,7 +118,7 @@ impl Loads {
         {
             return Ok(true);
         }
-        self.pool.retry = Some((choice.key.copy, Instant::now() + Duration::from_mins(10)));
+        self.pool.retry.defer(choice.key.copy, Instant::now());
         self.remove_trial(at, choice.key.copy).await?;
         Ok(false)
     }

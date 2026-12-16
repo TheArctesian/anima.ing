@@ -22,7 +22,8 @@ pub(in crate::model::load) struct Placements {
     history: History,
     pressure: Option<(Uuid, Instant)>,
     sample: Option<Snapshot>,
-    retry: Option<(Uuid, Instant)>,
+    retry: Retry,
+    offline: Retry,
     pub(in crate::model::load) trial: Option<Uuid>,
 }
 
@@ -36,6 +37,21 @@ mod recovery;
 mod samples;
 mod selection;
 use selection::Choice;
+
+// A dead peer must not delay every load. Keep this independent of the
+// cooldown on model comparisons so local alternatives can still compete.
+#[derive(Default)]
+struct Retry(Option<(Uuid, Instant)>);
+
+impl Retry {
+    fn defer(&mut self, id: Uuid, now: Instant) {
+        self.0 = Some((id, now + Duration::from_mins(10)));
+    }
+    fn waiting(&self, id: Uuid, now: Instant) -> bool {
+        self.0
+            .is_some_and(|(which, until)| which == id && until > now)
+    }
+}
 
 impl Placements {
     pub(in crate::model::load) fn preset(&self, text: String) -> String {
@@ -165,7 +181,7 @@ impl Loads {
         run: (&OnNode, &mut Choice),
     ) -> Result<bool, Cause> {
         let (node, choice) = run;
-        let measure = choice.remote.is_some() || (choice.magnitude && choice.paged.is_some());
+        let measure = choice.competes() && !self.pool.retry.waiting(ask.copy, Instant::now());
         if choice.remote.is_some() {
             if self.compare_split(at, node, choice).await? {
                 return Ok(true);
@@ -210,11 +226,7 @@ impl Loads {
         };
         // Never unload a newly selected local model to benchmark a peer.
         // A later cold load may compare a single trial with its cached baseline.
-        if choice.local.is_some_and(|base| {
-            base.measured.is_none()
-                || link.rtt > Duration::from_millis(50)
-                || link.transfer > Duration::from_millis(250)
-        }) {
+        if choice.local.is_some_and(|base| base.measured.is_none()) {
             return Ok(false);
         }
         let started = Instant::now();
@@ -231,7 +243,7 @@ impl Loads {
             }
             self.remove_trial(at, node.held.copy).await?;
         }
-        self.pool.retry = Some((node.held.copy, Instant::now() + Duration::from_mins(10)));
+        self.pool.retry.defer(node.held.copy, Instant::now());
         Ok(false)
     }
 

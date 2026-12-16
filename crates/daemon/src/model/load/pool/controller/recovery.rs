@@ -80,7 +80,7 @@ impl Loads {
         };
         let copy = node.held.copy;
         let pinned = node.held.keep.pinned;
-        self.pool.retry = Some((copy, Instant::now() + Duration::from_mins(10)));
+        self.pool.retry.defer(copy, Instant::now());
         if !self.unload_one(at, copy, pinned).await
             || !permitted
             || pinned

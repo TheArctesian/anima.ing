@@ -134,7 +134,7 @@ impl Probe {
         })
     }
     pub async fn reserve(mut self, bytes: u64) -> Option<Session> {
-        if bytes > self.capacity {
+        if bytes > self.capacity || !self.target.peer.live(&self.target.lease) {
             return None;
         }
         let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.ok()?;

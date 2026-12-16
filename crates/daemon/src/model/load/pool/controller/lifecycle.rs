@@ -67,3 +67,29 @@ fn stopping_or_replacing_a_router_releases_its_placement_and_capability() {
         assert!(loads.copies.is_empty());
     }
 }
+
+#[test]
+fn v1_replay_offline_peer_does_not_trigger_worker_benchmarks() {
+    let now = Instant::now();
+    let id = Uuid::from_u128(1);
+    let mut pool = Placements::default();
+    let choice = Choice {
+        key: Snapshot {
+            server: id,
+            copy: id,
+            share: 60,
+            ram: 1,
+            gpu: 1,
+        },
+        local: None,
+        magnitude: true,
+        paged: None,
+        remote: None,
+    };
+    assert!(!choice.competes());
+    pool.offline.defer(id, now);
+    assert!(pool.offline.waiting(id, now + Duration::from_secs(30)));
+    assert!(!pool.retry.waiting(id, now));
+    assert!(!pool.offline.waiting(Uuid::from_u128(2), now));
+    assert!(!pool.offline.waiting(id, now + Duration::from_mins(10)));
+}

@@ -13,6 +13,12 @@ pub(super) struct Choice {
     pub remote: Option<(Probe, Plan)>,
 }
 
+impl Choice {
+    pub fn competes(&self) -> bool {
+        self.remote.is_some() || (self.magnitude && self.paged.is_some())
+    }
+}
+
 impl Loads {
     pub(super) fn eligible(&self, at: &At<'_>, ask: &Ask<'_>, node: &OnNode) -> bool {
         ask.reserve_bytes.is_none()
@@ -26,7 +32,7 @@ impl Loads {
     }
 
     pub(super) async fn candidate(
-        &self,
+        &mut self,
         at: &At<'_>,
         ask: &Ask<'_>,
         node: &OnNode,
@@ -61,6 +67,12 @@ impl Loads {
             remote: None,
         };
         if let Some((link, pair_ram, pair_gpu)) = self.link(key, now).await {
+            if local.is_some()
+                && (link.rtt > Duration::from_millis(50)
+                    || link.transfer > Duration::from_millis(250))
+            {
+                return Some(choice);
+            }
             let plans = layout.candidates(pair_ram, pair_gpu, link.capacity);
             if let Some(plan) = challenger(&plans) {
                 choice.remote = Some((link, plan));
@@ -69,20 +81,17 @@ impl Loads {
         Some(choice)
     }
 
-    async fn link(&self, key: Snapshot, now: Instant) -> Option<(Probe, u64, u64)> {
-        if self
-            .pool
-            .retry
-            .is_some_and(|(copy, until)| copy == key.copy && until > now)
-        {
-            return None;
-        }
+    async fn link(&mut self, key: Snapshot, now: Instant) -> Option<(Probe, u64, u64)> {
         let peer = self.pool.peer.clone()?;
         let lease = peer.lease()?;
+        if self.pool.retry.waiting(key.copy, now) || self.pool.offline.waiting(lease.peer, now) {
+            return None;
+        }
         let budget = self.budget(lease.share.min(self.policy_share)).await;
-        let link = timeout(Duration::from_secs(12), Probe::connect(peer))
-            .await
-            .ok()??;
+        let Ok(Some(link)) = timeout(Duration::from_secs(12), Probe::connect(peer)).await else {
+            self.pool.offline.defer(lease.peer, Instant::now());
+            return None;
+        };
         Some((
             link,
             key.ram.min(*budget.get(&Memory::Main)?),
