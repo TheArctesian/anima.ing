@@ -17,10 +17,8 @@ pub(in crate::threads::git) mod sync_probe;
 #[cfg(all(test, unix))]
 mod tests;
 
-#[cfg(unix)]
 mod publication;
 
-#[cfg(unix)]
 mod links;
 
 #[cfg(all(test, unix))]
@@ -45,17 +43,14 @@ pub fn name(text: &str) -> &OsStr {
     OsStr::new(text)
 }
 
-#[cfg(unix)]
 pub use held::Dir;
 
-#[cfg(unix)]
 pub(super) fn sync_directory(fd: &std::os::fd::OwnedFd) -> std::io::Result<()> {
     #[cfg(test)]
     sync_probe::before(fd)?;
     Ok(rustix::fs::fsync(fd)?)
 }
 
-#[cfg(unix)]
 mod held {
     use std::ffi::{OsStr, OsString};
     use std::fs::File;
@@ -313,108 +308,6 @@ mod held {
                 gone.or_else(|_| inside.remove_tree(&entry, left))?;
             }
             self.remove(name, true)
-        }
-    }
-}
-
-/// A system where a path cannot be walked without following a link has no safe access yet:
-/// each use answers with an error.
-#[cfg(not(unix))]
-#[derive(Debug)]
-pub struct Dir;
-
-#[cfg(not(unix))]
-mod none {
-    use std::ffi::{OsStr, OsString};
-    use std::fs::File;
-    use std::io;
-    use std::path::Path;
-
-    use super::{Dir, Make};
-
-    fn none<T>() -> io::Result<T> {
-        Err(io::Error::other(
-            "files cannot be read or written safely on this system yet",
-        ))
-    }
-
-    impl Dir {
-        pub(in crate::threads::git) fn link_file(&self, _: &OsStr, _: &Self) -> io::Result<()> {
-            none()
-        }
-
-        pub(in crate::threads::git) fn publish(&self, _: &OsStr, _: File) -> io::Result<()> {
-            none()
-        }
-
-        pub(in crate::threads::git) fn publish_checked(
-            &self,
-            _: &OsStr,
-            _: File,
-            _: impl FnOnce(&File) -> io::Result<()>,
-        ) -> io::Result<()> {
-            none()
-        }
-
-        pub fn sync(&self) -> io::Result<()> {
-            none()
-        }
-
-        pub fn open(_folder: &Path) -> io::Result<Self> {
-            none()
-        }
-
-        pub fn below(&self, _path: &Path, _make: Make) -> io::Result<Option<Self>> {
-            none()
-        }
-
-        pub fn above<'a>(
-            &self,
-            _path: &'a Path,
-            _make: Make,
-        ) -> io::Result<Option<(Self, &'a OsStr)>> {
-            none()
-        }
-
-        pub fn file(&self, _name: &OsStr) -> io::Result<Option<File>> {
-            none()
-        }
-
-        pub fn read(&self, _name: &OsStr, _most: u64) -> io::Result<Option<Vec<u8>>> {
-            none()
-        }
-
-        #[must_use]
-        pub fn link(&self, _name: &OsStr) -> Option<OsString> {
-            None
-        }
-
-        pub fn new_file(&self, _name: &OsStr, _runs: bool) -> io::Result<File> {
-            none()
-        }
-
-        pub fn new_link(&self, _name: &OsStr, _to: &OsStr) -> io::Result<()> {
-            none()
-        }
-
-        pub fn new_folder(&self, _name: &OsStr) -> io::Result<()> {
-            none()
-        }
-
-        pub fn rename(&self, _from: &OsStr, _to: &OsStr) -> io::Result<()> {
-            none()
-        }
-
-        pub fn remove(&self, _name: &OsStr, _folder: bool) -> io::Result<()> {
-            none()
-        }
-
-        pub fn names(&self) -> io::Result<Vec<OsString>> {
-            none()
-        }
-
-        pub fn remove_all(&self, _name: &OsStr) -> io::Result<()> {
-            none()
         }
     }
 }
