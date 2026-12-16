@@ -15,7 +15,7 @@
     [project.name, ...project.repositories.map((repo) => repo.fullName)].some((name) =>
       name.toLowerCase().includes(search.trim().toLowerCase()))));
   function category(project: Project): string {
-    return project.repositories.some((repo) => !repo.gone && !repo.leftOut && !repo.archived) ? 'Active source' : 'Needs review';
+    return project.repositories.some((repo) => !repo.gone && !repo.leftOut && !repo.archived) ? 'Listed source' : 'Needs review';
   }
   const rows = $derived(matches.filter((project) => filter === 'All' || category(project) === filter));
   const index = $derived(rows.findIndex((project) => project.id === selected));
@@ -30,7 +30,7 @@
   <div class="development">
     <div class="tools">
       <div class="segments">
-        {#each ['All', 'Active source', 'Needs review'] as name (name)}
+        {#each ['All', 'Listed source', 'Needs review'] as name (name)}
           <button type="button" aria-pressed={filter === name} onclick={() => { filter = name; }}>
             {name} {name === 'All' ? matches.length : matches.filter((item) => category(item) === name).length}
           </button>

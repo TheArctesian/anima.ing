@@ -72,6 +72,9 @@
   {/if}
 {/snippet}
 
+{#if store.status === 'loading' && rows.length}
+  <p role="status">Refreshing machines… Showing the previous inventory.</p>
+{/if}
 <Workspace open={!!selection} title={selection?.row.name ?? ''} identity={selection?.row.key}
   subtitle={selection ? `${selection.group.name} / ${selection.row.what}` : undefined}
   onclose={() => select()} previous={index > 0 ? () => move(-1) : undefined}
