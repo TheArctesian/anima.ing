@@ -3,6 +3,7 @@
 //! first, so that the person hears of a limit before the bytes go.
 
 use uuid::Uuid;
+pub mod remote;
 
 /// The most bytes of one image.
 pub const MOST_IMAGE_BYTES: u64 = 10 * 1024 * 1024;

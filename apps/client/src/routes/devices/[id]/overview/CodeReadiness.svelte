@@ -11,6 +11,16 @@
     manage: () => void;
   } = $props();
   let result = $state.raw<ReturnType<typeof readiness>>();
+  $effect(() => {
+    if (!result) return;
+    const refresh = () => { if (!document.hidden) result = read(); };
+    const timer = setInterval(refresh, 60000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  });
 </script>
 
 <section class="overview-card" aria-label="Remote Code">
@@ -30,6 +40,20 @@
       <p role="status">Checking projects and sign-ins…</p>
     {:then state}
       <p role="status">{state.ready ? 'Runner available' : state.managed ? 'Connected. Check workspace capacity and permissions.' : state.unknown ? 'Could not verify access. Check your Anima sign-in.' : 'No runner available. Check remote Code access and the installed app version.'}</p>
+      {#if state.channel}
+        <p>{state.channel.fresh ? 'Code connected' : 'Code check-in overdue'} ·
+          <time datetime={state.channel.lastPollAt}>{new Date(state.channel.lastPollAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>
+        </p>
+        {#if !state.channel.fresh}
+          <p>Check that Anima is running and remote Code is enabled, then refresh.</p>
+        {:else if !state.channel.files}
+          <p>Update Anima on this computer to accept native file attachments.</p>
+        {:else}
+          <p>Native file attachments supported</p>
+        {/if}
+      {:else if state.folders}
+        <p>The hub has no recent Code connection details for this computer.</p>
+      {/if}
       <p>{state.folders} shared folders{#if state.running !== undefined} · {state.running} running workspaces{/if}</p>
       {#if state.managed && state.sessions !== undefined}<p>Active sessions · {state.sessions}</p>{/if}
       {#if state.projects.length}<details><summary>Projects ({state.projects.length})</summary>

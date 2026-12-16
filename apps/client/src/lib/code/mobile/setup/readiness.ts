@@ -3,15 +3,16 @@ import { botsApi } from '../../bots/api';
 import { nodeCodeApi } from '../../nodes/api';
 import { workspaces, type Workspace } from '../../nodes/receipts';
 import { fitsCapacity, inventory, type Inventory } from '../../nodes/workspace/records';
-import { remoteCodeApi } from '../api';
+import { codeConnection, remoteCodeApi } from '../api';
 
 export async function readiness(hub: Hub, device: string, linux: boolean) {
   const providers = botsApi(hub);
-  const [offers, managed, codex, claude, sessions] = await Promise.all([
+  const [offers, managed, codex, claude, sessions, channel] = await Promise.all([
     remoteCodeApi(hub).targets(),
     linux ? nodeCodeApi(hub).workspaceInventory(device) : null,
     providers.sources('codex'), providers.sources('claude_code'),
     linux ? nodeCodeApi(hub).workspaces(device) : null,
+    codeConnection(hub, device),
   ]);
   const targets = offers.ok ? offers.value.filter((target) => target.device === device && Date.parse(target.expiresAt) > Date.now()) : [];
   const node = managed?.ok ? inventory(managed.value.managedNodeWorkspaces, device) : null;
@@ -24,13 +25,13 @@ export async function readiness(hub: Hub, device: string, linux: boolean) {
       name: index === 0 ? 'Codex' : 'Claude',
       sources: reply.ok ? reply.value.filter((item) => item.deviceId !== device && item.program === program
         && item.state === 'SIGNED_IN' && item.copy === 'PERMITTED').length : null,
-      offered: targets.some((item) => item.program === program),
+      offered: channel?.fresh !== false && targets.some((item) => item.program === program),
       signIn: signed ? (source.copy === 'PERMITTED' ? 'Signed in · sharing allowed' : 'Signed in') : 'No confirmed sign-in',
     };
   });
   return {
-    programs,
-    ...runner(node, active, targets.length > 0),
+    programs, channel,
+    ...runner(node, active, targets.length > 0 && channel?.fresh !== false),
     unknown: !offers.ok || (managed !== null && !managed.ok),
     folders: new Set(targets.map((item) => item.folder)).size,
   };
