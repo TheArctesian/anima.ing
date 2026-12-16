@@ -100,7 +100,7 @@ fn ch22_chat_only_uses_this_users_enrolment_for_the_selected_hub() {
     let origin = "https://hub.example.test";
     let home = daemon_folder_naming(origin);
     let mode = |bits| {
-        std::fs::set_permissions(home.path(), std::fs::Permissions::from_mode(bits)).unwrap()
+        std::fs::set_permissions(home.path(), std::fs::Permissions::from_mode(bits)).unwrap();
     };
     mode(0o700);
     assert_eq!(
