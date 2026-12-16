@@ -28,7 +28,7 @@ pub struct Publication {
 /// # Errors
 /// Archive integrity failure, an invalid publication graph, or a read failure.
 pub fn publication(archive: &mut (impl Read + Seek), claim: Claim<'_>) -> Result<Publication> {
-    let (verified, contents) = checked(archive, claim)?;
+    let (verified, contents) = checked(archive, claim, None)?;
     let image = verified.image;
     let parts = Builder {
         blobs: &contents.blobs,

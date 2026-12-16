@@ -263,3 +263,5 @@ fn verified_archives_refuse_invalid_graphs_even_when_the_outer_digest_matches() 
     declared["manifestDigest"] = json!(format!("sha256:{}", "0".repeat(64)));
     assert!(verify(&mut Cursor::new(bytes), claim(&declared)).is_err());
 }
+
+mod selection;
