@@ -74,7 +74,10 @@ async fn paired(
 const PERMIT: &str = "/work/v1/model-permit";
 
 async fn renew(State(state): State<DaemonState>, request: Request) -> Response {
-    let policy = request.extensions().get::<PoolPolicy>().copied();
+    let policy = request
+        .extensions()
+        .get::<crate::work::jobs::LocalPolicy>()
+        .map(|local| local.0);
     within(state.deadlines.answer, async move {
         served!(state, request, Route::WorkClaim, permission, policy)
     })

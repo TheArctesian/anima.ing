@@ -17,6 +17,10 @@ mod hosting;
 mod lifecycle;
 mod model;
 mod model_work;
+/// Local-only machines may still return a displaced pin.
+#[derive(Clone, Copy)]
+pub struct LocalPolicy(pub PoolPolicy);
+
 pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote};
 mod pinning;
 mod placement;

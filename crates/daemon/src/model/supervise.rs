@@ -267,6 +267,10 @@ fn address_server(id: Uuid, server: &Server) -> Option<address::Server> {
     let (running, port) = server.running.as_ref()?;
     let mut entry = address::Server::verified(id, server.runtime, *port, running)?;
     entry.release.clone_from(&server.release.version);
-    server.release.backend.as_str().clone_into(&mut entry.backend);
+    server
+        .release
+        .backend
+        .as_str()
+        .clone_into(&mut entry.backend);
     Some(entry)
 }

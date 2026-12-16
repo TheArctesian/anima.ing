@@ -19,7 +19,7 @@ pub(super) struct Source<'a> {
     pub usage: usage::Sink,
 }
 
-fn requested_model(body:&serde_json::Map<String,Value>) -> Result<String,Refusal> {
+fn requested_model(body: &serde_json::Map<String, Value>) -> Result<String, Refusal> {
     body.get("model")
         .and_then(Value::as_str)
         .filter(|name| !name.is_empty() && name.len() <= 255)

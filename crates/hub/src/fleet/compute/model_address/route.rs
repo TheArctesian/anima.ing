@@ -121,7 +121,7 @@ pub(super) async fn route(
         return Ok(Route::refused("policy_stops"));
     };
     let loads = loads::by_copy(db).await?;
-    let best = preferred(&copies,&loads,device,now);
+    let best = preferred(&copies, &loads, device, now);
     if !refresh && let Some((copy, load)) = best {
         let mut ready = Route::found(local, &copy.copy, load, requested.is_some());
         ready.engine = Some(demand::engine(db, device, load.server).await?);
@@ -158,7 +158,12 @@ pub(super) fn is_fresh(now: DateTime<Utc>, read_at: DateTime<Utc>) -> bool {
     now.signed_duration_since(read_at) <= MAX_REPORT_AGE
 }
 
-fn preferred<'a>(copies:&'a [Listed],loads:&'a std::collections::HashMap<(DeviceId,CopyId),Load>,device:DeviceId,now:DateTime<Utc>)->Option<(&'a Listed,&'a Load)>{
+fn preferred<'a>(
+    copies: &'a [Listed],
+    loads: &'a std::collections::HashMap<(DeviceId, CopyId), Load>,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Option<(&'a Listed, &'a Load)> {
     copies
         .iter()
         .filter_map(|one| {

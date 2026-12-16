@@ -75,7 +75,7 @@ fn blocked(job: &Job, now: DateTime<Utc>) -> Option<&'static str> {
 }
 
 impl Demand<'_> {
-    fn pending(&self,id:CopyId,recent:&[Job])->Route {
+    fn pending(&self, id: CopyId, recent: &[Job]) -> Route {
         let mut pending = Route::pending("loading", id);
         if let Some(load) = recent
             .iter()
