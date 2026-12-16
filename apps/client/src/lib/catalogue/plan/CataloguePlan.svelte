@@ -151,8 +151,8 @@
     display: grid;
     gap: var(--space-3);
     padding: var(--space-3);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-block: var(--border-thin) solid var(--border-subtle);
+    padding-inline: 0;
   }
 
   .heading,
@@ -168,6 +168,7 @@
   }
 
   .controls {
+    min-inline-size: 0;
     flex-shrink: 0;
     max-inline-size: 100%;
   }
@@ -184,6 +185,7 @@
 
   .report {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     min-inline-size: 0;
   }
@@ -196,8 +198,12 @@
   h4,
   h5 {
     margin: 0;
-    color: var(--text-primary);
+    color: var(--text);
     font-size: var(--text-sm);
+  }
+
+  h4 {
+    font-size: var(--text-md);
   }
 
   p,
@@ -223,7 +229,7 @@
   }
 
   dt {
-    color: var(--text-primary);
+    color: var(--text);
     font-weight: var(--weight-medium);
   }
 
@@ -239,5 +245,15 @@
   .time {
     margin-block-start: var(--space-1);
     font-size: var(--text-xs);
+  }
+  @container (max-width: 24rem) {
+    dl {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+    }
+
+    dt {
+      margin-block-start: var(--space-2);
+    }
   }
 </style>
