@@ -2,8 +2,12 @@
 //! 0722); lookups are by hash only.
 
 mod enrolment;
+#[cfg(test)]
+mod staging;
 pub(in crate::fleet::metrics) use enrolment::recoverable;
 pub(super) use enrolment::{replace_token, revoke};
+#[cfg(test)]
+pub(crate) use staging::staging_enrollment;
 
 use daemon_core::wire::{CodeHash, TokenHash};
 use std::collections::HashMap;
