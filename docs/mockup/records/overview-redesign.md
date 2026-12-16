@@ -15,3 +15,5 @@
 - Compared: `3772d1412` (2026-12-15, TH232). The enrollment action and report line sit in the Remote Code card. The narrow view wraps each action onto its own line at large text sizes.
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Window review includes the staged version, local dates and zone. Cancellation requires confirmation for that window.
+
+- Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The December study replaces the single wide chart with linked charts. The drive table and mobile trend remain available.

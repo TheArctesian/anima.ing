@@ -33,6 +33,7 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-NEW-workspaces | Device Storage, chart pinning, Projects, Builds and Logs | Desktop nightly with a reporting device and a connected project | Open |
 | HT-441 | Additional local runners (C3-RUNNERS) | Linux CUDA device, verified local artifacts and a user systemd session | Open |
 | HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
 | HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
@@ -12622,3 +12623,16 @@ The next pass needs independent quality review and device-side cancellation chec
 4. Interrupt a run during startup and again during generation. Confirm that the scope,
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
+
+## HT-NEW-workspaces — Four client screens and Storage
+
+Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-11.
+
+1. On the desktop nightly, pin a point with the trackpad and keyboard. Open Logs and
+   verify the device and time. Pause and reconnect. Check the event selection and export.
+2. Compare Storage against two known mounts and a device with no Docker. Verify the
+   reported capacity and the last reading. No Docker row should add bytes to a drive.
+3. Open a busy project, change the branch, inspect a merge and return to the grid.
+   Verify full identities against the forge and check the activity coverage label.
+4. Read an existing failed release and a long live job on another target. Search the
+   output. Changing selection must not start, cancel or publish a job.

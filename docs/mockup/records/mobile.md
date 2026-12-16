@@ -28,3 +28,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `562cd8d0b` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels showed the Location control and retained the project and message after a refused native launch.
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels. Projects sits in the header to keep Open visible. Reload restores the prompt and file selection. A missing source requires a retry or explicit choice.
+
+- Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). Storage is under More. A synthetic drive and its table fit at 430 px in Chromium and WebKit. The Logs chips remain on the phone.

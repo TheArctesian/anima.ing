@@ -1,0 +1,8 @@
+# Four client screens and Storage
+
+- Mockup: [client-workspaces/index.html](../client-workspaces/index.html)
+- Owner: [UI plan](../../plans/ui-site-language-plan.md#four-client-screens-and-device-storage), WS-01 to WS-11
+- Screens: [Device detail](../../../apps/client/src/routes/devices), [Storage](../../../apps/client/src/lib/metrics/storage), [Projects](../../../apps/client/src/lib/projects), [Builds](../../../apps/client/src/lib/builds/view), [Logs](../../../apps/client/src/routes/logs)
+- State: Approved for implementation on 2026-12-16. Native checks remain open.
+- Compared: `c456cdc20` (2026-12-16). Chromium and WebKit covered the device to Logs path, Storage, project history navigation and event selection. Component tests covered desktop Builds.
+- Differences: Storage shows used and free space and a separate Docker read. The cards label partial activity. The forge opens file patches. Timeline and export cover loaded events. Release controls retain the current permissions.

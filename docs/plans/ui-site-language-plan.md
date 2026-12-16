@@ -284,17 +284,35 @@ in a test. Release it only with its real data source and the stated fallback.
 
 | Task | Result | Depends on | State | Commit |
 | --- | --- | --- | --- | --- |
-| WS-01 | Record the four reference screens and navigation paths. Test the existing shell at desktop and narrow widths. | Layout review | Not started | — |
-| WS-02 | Device Overview with aligned charts, health, check history and interval selection. | WS-01 | Not started | — |
-| WS-03 | Storage by drive and mount, with a treemap, accessible table and Docker breakdown. | WS-02 | Not started | — |
-| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Not started | — |
-| WS-05 | Full Logs view with filters, timeline, event details, live follow and export of the selection. | WS-01 | Not started | — |
-| WS-06 | Complete interval counts, incident drill-down from device charts and return to the original selection. | WS-02, WS-05, interval reads | Not started | — |
-| WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Not started | — |
-| WS-08 | Open a project's full Git history from its card. Draw the parent graph and preserve the other project tabs. | WS-07 | Not started | — |
-| WS-09 | Inspect changed files and bounded diffs. Link commits to verified build records. | WS-08, commit detail and build identity reads | Not started | — |
-| WS-10 | Release list, platform stages and selected job output. Share applicable parts with project builds. | WS-01, check A4 before implementation | Not started | — |
-| WS-11 | Join both navigation paths and qualify the four screens together. | WS-02 through WS-10, or record each outstanding dependency explicitly | Not started | — |
+| WS-01 | Record the four reference screens and navigation paths. Test the existing shell at desktop and narrow widths. | Layout review | Client built | `c456cdc20` |
+| WS-02 | Device Overview with aligned charts, health, check history and interval selection. | WS-01 | Client built | `c456cdc20` |
+| WS-03 | Storage by drive and mount, with a treemap, accessible table and Docker breakdown. | WS-02 | Client built | `c456cdc20` |
+| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Waiting for contract | — |
+| WS-05 | Full Logs view with filters, timeline, event details, live follow and export of the selection. | WS-01 | Loaded rows only | `c456cdc20` |
+| WS-06 | Complete interval counts, incident drill-down from device charts and return to the original selection. | WS-02, WS-05, interval reads | Partial | `c456cdc20` |
+| WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Partial | `c456cdc20` |
+| WS-08 | Open a project's full Git history from its card. Draw the parent graph and preserve the other project tabs. | WS-07 | Client built | `c456cdc20` |
+| WS-09 | Inspect changed files and bounded diffs. Link commits to verified build records. | WS-08, commit detail and build identity reads | Partial | `c456cdc20` |
+| WS-10 | Release list, platform stages and selected job output. Share applicable parts with project builds. | WS-01, check A4 before implementation | Client built | `c456cdc20` |
+| WS-11 | Join both navigation paths and qualify the four screens together. | WS-02 through WS-10, or record each outstanding dependency explicitly | Nightly pending | `c456cdc20` |
+
+### Implementation evidence, 2026-12-16
+
+[Reference screens](../mockup/client-workspaces/index.html). The client uses the existing
+contracts. The test hub covers the chart link, the Storage panel at desktop and phone
+widths, the project card and Back, and the event inspector. Desktop component tests
+cover the release selector, job output and search after redaction. See HT-NEW-workspaces
+for the remaining native checks.
+
+- The chart link selects five minutes on each side of the pin. The timeline counts
+  and CSV cover loaded events only. An old interval can fall outside the 500-row limit.
+- Activity requests up to four visible repositories per query and 100 commits each.
+  A continuation, stale read or missing repository makes the result partial. History
+  pages separately. The SHA inspector reads the message and checks on demand. It
+  matches the project ID, full repository name and full SHA against the latest 20
+  project jobs, and shows each matching target. File diffs open at the forge.
+- OD-W-NEW-workspaces tracks the remaining K1 and K8 reads. R-602 covers K8 changes
+  for MET-033 through MET-036. It does not set the wire format for MET-037.
 
 ### First check the data
 
