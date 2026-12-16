@@ -6,7 +6,7 @@ use std::path::Path;
 const FLOOR: u64 = 256 << 10;
 
 #[derive(Default)]
-struct Heads {
+struct Attention {
     layers: u64,
     embedding: u64,
     heads: u64,
@@ -15,7 +15,7 @@ struct Heads {
     value: Option<u64>,
 }
 
-impl Heads {
+impl Attention {
     fn read(mut bytes: &[u8]) -> Self {
         let mut h = Self::default();
         let _fields = h.scan(&mut bytes);
@@ -67,7 +67,7 @@ impl Heads {
 
 pub(in crate::model) fn bytes(path: &Path, context: u32) -> u64 {
     let prefix = super::prefix(path).unwrap_or_default();
-    Heads::read(&prefix).bytes(context, PARALLEL_SLOTS)
+    Attention::read(&prefix).bytes(context, PARALLEL_SLOTS)
 }
 
 #[cfg(test)]
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn partial_metadata_grows_the_floor_per_slot_and_context() {
-        let mut h = Heads::default();
+        let mut h = Attention::default();
         assert_eq!(h.bytes(4096, 1), 1 << 30);
         h.layers = 64;
         h.embedding = 8192;
@@ -107,7 +107,7 @@ mod tests {
             bytes.extend(4u32.to_le_bytes());
             bytes.extend(n.to_le_bytes());
         }
-        assert_eq!(Heads::read(&bytes).bytes(4096, 1), 3 << 30);
-        assert_eq!(Heads::read(&bytes[..30]).bytes(4096, 1), 1 << 30);
+        assert_eq!(Attention::read(&bytes).bytes(4096, 1), 3 << 30);
+        assert_eq!(Attention::read(&bytes[..30]).bytes(4096, 1), 1 << 30);
     }
 }

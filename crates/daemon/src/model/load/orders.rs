@@ -148,8 +148,7 @@ impl Loads {
             publication.placed(
                 (on_node.server, &router.key),
                 copy,
-                on_node.held.state,
-                Some(layout),
+                (on_node.held.state, Some(layout)),
             );
         }
     }

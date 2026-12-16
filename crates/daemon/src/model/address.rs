@@ -76,7 +76,7 @@ pub(super) struct Server {
     #[serde(serialize_with = "key")]
     key: Zeroizing<String>,
     tree: Tree,
-    copies: Vec<Copy>,
+    copies: Vec<PublishedCopy>,
 }
 
 fn key<S: serde::Serializer>(text: &str, into: S) -> Result<S::Ok, S::Error> {
@@ -109,7 +109,7 @@ impl Server {
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize)]
-struct Copy {
+struct PublishedCopy {
     copy: Uuid,
     load: &'static str,
     #[serde(skip)]
@@ -192,7 +192,7 @@ impl Publication {
             else {
                 return false;
             };
-            entry.copies.push(Copy {
+            entry.copies.push(PublishedCopy {
                 copy,
                 load: "ready",
                 generation: Uuid::now_v7(),
@@ -210,14 +210,13 @@ impl Publication {
 
     /// Identify the router generation by the key used for the observed copy state.
     pub(super) fn load(&self, (server, key): (Uuid, &str), copy: Uuid, load: OnServer) {
-        self.placed((server, key), copy, load, None);
+        self.placed((server, key), copy, (load, None));
     }
     pub(super) fn placed(
         &self,
         (server, key): (Uuid, &str),
         copy: Uuid,
-        load: OnServer,
-        layout: Option<Layout>,
+        (load, layout): (OnServer, Option<Layout>),
     ) {
         self.change(|servers| {
             let Some(server) = servers
@@ -245,7 +244,7 @@ impl Publication {
                 }
                 Err(index) => server.copies.insert(
                     index,
-                    Copy {
+                    PublishedCopy {
                         copy,
                         load,
                         generation: Uuid::now_v7(),
