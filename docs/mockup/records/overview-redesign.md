@@ -16,3 +16,5 @@
 - Compared: `3772d1412` (2026-12-15, TH232). The enrollment action and report line sit in the Remote Code card. The narrow view wraps each action onto its own line at large text sizes.
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Window review includes the staged version, local dates and zone. Cancellation requires confirmation for that window.
+
+- Compared: `86dfbede4` (2026-12-16, FAS W3, perf/client-device-open), by source, after the merge with the standing-list branch and `dev`. The layout files of the screen differ from the comparison at `4cdb33bcc` only in the script of `DetailBody.svelte` (the VPN card reads the picture of the one opening request; the bar takes the listed row until the hub answers). The markup and the styles are the same, so the layout equals the mockup as before.

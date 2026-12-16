@@ -24,3 +24,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `3772d1412` (2026-12-15, TH232). The device detail card uses the site secondary and ghost actions. The enrollment action wraps under the status control at large sizes. No change to site navigation or the device list.
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Compared the phone form with the shared control language. The header picker uses native selection and the update review keeps explicit action labels.
+
+- Compared: `86dfbede4` (2026-12-16, FAS W3, perf/client-device-open), by source, after the merge with the standing-list branch and `dev`. The layout files of the screen differ from the comparison at `4cdb33bcc` only in the script of `DetailBody.svelte` (the VPN card reads the picture of the one opening request; the bar takes the listed row until the hub answers). The markup and the styles are the same, so the layout equals the mockup as before.

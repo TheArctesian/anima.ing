@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `562cd8d0b` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels showed the Location control and retained the project and message after a refused native launch.
 
 - Compared: `4cdb33bcc` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels. Projects sits in the header to keep Open visible. Reload restores the prompt and file selection. A missing source requires a retry or explicit choice.
+
+- Compared: `86dfbede4` (2026-12-16, FAS W3, perf/client-device-open), by source, after the merge with the standing-list branch and `dev`. The layout files of the screen differ from the comparison at `4cdb33bcc` only in the script of `DetailBody.svelte` (the VPN card reads the picture of the one opening request; the bar takes the listed row until the hub answers). The markup and the styles are the same, so the layout equals the mockup as before.
