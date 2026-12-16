@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
-import { chmodSync, lstatSync, mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { specialty } from "../../src/bench/runners/artifacts.ts";
 import { exlDigest, exlFiles, exlRevision, ninferDigest, ninferRevision } from "../../src/bench/runners/artifacts/checkpoints.ts";
-import { sitePackages } from "../../src/bench/runners/artifacts/exl3.ts";
+import { headers, sitePackages } from "../../src/bench/runners/artifacts/exl3.ts";
 import { checkpoint, localFolder, packageTree, type Pin } from "../../src/bench/runners/artifacts/files.ts";
 import { type Pilot } from "../../src/bench/runners/artifacts/input.ts";
 import { argumentsFor, authentication } from "../../src/bench/runners/artifacts/ninfer.ts";
@@ -102,6 +102,19 @@ test("only a trusted interpreter and private scratch are accepted", () => tempor
     await expect(specialty(input)).rejects.toThrow("private scratch");
   }
 }));
+
+test.skipIf(process.platform !== "linux" || !existsSync("/usr/bin/cc"))(
+  "EXL3 preflights the venv Python headers before model reads", () => temporary(async (dir) => {
+    const executable = join(dir, "bin", "python");
+    const include = join(dir, "include", "python3.12");
+    mkdirSync(include, { recursive: true });
+    const file = join(include, "Python.h");
+    writeFileSync(file, "#define PY_VERSION_HEX 0x030b0000\n");
+    expect(() => headers(executable)).toThrow("headers");
+    writeFileSync(file, "#define PY_VERSION_HEX 0x030c0000\n");
+    expect(headers(executable).C_INCLUDE_PATH.split(":")[0]).toBe(include);
+  }),
+);
 
 test("NInfer config is private and refuses replacement", () => temporary(async (directory) => {
   const input = { ...example, directory };
