@@ -11,21 +11,6 @@ use std::time::Duration;
 use uuid::Uuid;
 
 impl Loads {
-    pub(super) async fn try_automatic(
-        &mut self,
-        at: &At<'_>,
-        ask: &Ask<'_>,
-        node: &OnNode,
-    ) -> Result<bool, Cause> {
-        if self.try_pool(at, ask, node).await? {
-            return Ok(true);
-        }
-        if self.try_offload(at, ask, node).await? {
-            return Ok(true);
-        }
-        self.paged_local(at, ask, node).await
-    }
-
     pub(in crate::model) fn pool_release(&mut self, server: Uuid, version: &str) {
         self.pool.releases.remove(&server);
         if version == daemon_core::model_work::memory::pool::RELEASE {
@@ -55,18 +40,21 @@ impl Loads {
         Ok(())
     }
 
+    pub(super) fn offload_candidate(&self, at: &At<'_>, ask: &Ask<'_>, node: &OnNode) -> bool {
+        ask.reserve_bytes.is_none()
+            && !node.held.keep.pinned
+            && self.cuda.contains_key(&ask.server)
+            && self.publication.is_some()
+            && magnitude::spills(at, node, pull::bytes_of(&self.folders.models, ask.copy))
+    }
+
     pub(super) async fn try_offload(
         &mut self,
         at: &At<'_>,
         ask: &Ask<'_>,
         node: &OnNode,
     ) -> Result<bool, Cause> {
-        if ask.reserve_bytes.is_some()
-            || node.held.keep.pinned
-            || !self.cuda.contains_key(&ask.server)
-            || self.publication.is_none()
-            || !magnitude::spills(at, node, pull::bytes_of(&self.folders.models, ask.copy))
-        {
+        if !self.offload_candidate(at, ask, node) {
             return Ok(false);
         }
         if self.copies.values().any(|n| !can_switch(&n.held, at.now)) {
@@ -95,6 +83,7 @@ impl Loads {
         let Some(worker) = self.launch_worker(at, &mut candidate, launcher).await else {
             return Ok(false);
         };
+        self.pool.sample_worker(&worker, started.elapsed()).await;
         let router = at.routers.get(&ask.server).ok_or(Cause::CopyUnknown)?;
         let entry = worker.address(ask.server).ok_or(Cause::Listener)?;
         if !publication.worker((ask.server, &router.key), ask.copy, entry) {

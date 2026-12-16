@@ -3,7 +3,7 @@ use super::super::{Ask, At, Loads, Memory, OnNode, steps::By};
 use super::{
     Peer,
     client::{Probe, Session},
-    history::{Baseline, wins},
+    history::{Cost, Engine, History, Snapshot, wins},
     planner::{Layout, Plan},
 };
 use daemon_core::model_work::{cause::Cause, memory::OnServer};
@@ -19,7 +19,8 @@ pub(in crate::model::load) struct Placements {
     pub(in crate::model::load) releases: BTreeSet<Uuid>,
     pub(in crate::model::load) peer: Option<Peer>,
     current: Option<Placement>,
-    baseline: Option<Baseline>,
+    history: History,
+    sample: Option<Snapshot>,
     retry: Option<(Uuid, Instant)>,
     pub(in crate::model::load) trial: Option<Uuid>,
 }
@@ -30,11 +31,9 @@ struct Placement {
     plan: Plan,
     session: Option<Session>,
 }
-struct Choice {
-    peer: Peer,
-    local: Option<Plan>,
-    split: Plan,
-}
+mod samples;
+mod selection;
+use selection::Choice;
 
 impl Placements {
     pub(in crate::model::load) fn preset(&self, text: String) -> String {
@@ -63,39 +62,7 @@ impl Placements {
     }
 }
 
-async fn probe(peer: Peer) -> Option<Probe> {
-    timeout(Duration::from_secs(12), Probe::connect(peer))
-        .await
-        .ok()?
-}
-
-async fn choose(peer: Peer, layout: Layout, ram: u64, gpu: u64) -> Option<Choice> {
-    let local = layout.plan(ram, gpu, 0);
-    if local.is_some_and(|p| p.deficit == 0) {
-        return None;
-    }
-    let link = probe(peer.clone()).await?;
-    let split = layout.plan(ram, gpu, link.capacity)?;
-    if split.peer_layers == 0
-        || (local.is_some()
-            && (link.rtt > Duration::from_millis(50) || link.transfer > Duration::from_millis(250)))
-    {
-        return None;
-    }
-    Some(Choice { peer, local, split })
-}
-
 impl Loads {
-    fn eligible(&self, at: &At<'_>, node: &OnNode) -> bool {
-        self.pool.peer.is_some()
-            && self.pool.releases.contains(&node.server)
-            && self.copies.is_empty()
-            && !node.held.keep.pinned
-            && node.projector.is_none()
-            && at.usable.len() == 2
-            && crate::model::magnitude::compatible(&node.settings)
-    }
-
     async fn dimensions(&self, node: &OnNode, share: u8) -> Option<(Layout, u64, u64)> {
         let path = node.model.clone();
         let layout = tokio::task::spawn_blocking(move || Layout::read(&path))
@@ -109,63 +76,37 @@ impl Loads {
         ))
     }
 
-    async fn candidate(&self, at: &At<'_>, node: &OnNode) -> Option<Choice> {
-        let peer = self.pool.peer.clone()?;
-        let lease = peer.lease()?;
-        if !self.eligible(at, node)
-            || self
-                .pool
-                .retry
-                .is_some_and(|(copy, when)| copy == node.held.copy && when > Instant::now())
+    pub(in crate::model::load) async fn try_automatic(
+        &mut self,
+        at: &At<'_>,
+        ask: &Ask<'_>,
+        node: &OnNode,
+    ) -> Result<bool, Cause> {
+        // Never benchmark when the existing reservation fits. Let room()
+        // enforce the usual multi-copy placement, pins and explicit settings.
+        if node
+            .held
+            .parts
+            .iter()
+            .all(|(m, b)| at.usable.get(m).is_some_and(|n| n >= b))
         {
-            return None;
-        }
-        let (layout, ram, gpu) = self.dimensions(node, lease.share).await?;
-        choose(peer, layout, ram, gpu).await
-    }
-
-    pub(in crate::model::load) async fn paged_local(
-        &mut self,
-        at: &At<'_>,
-        ask: &Ask<'_>,
-        node: &OnNode,
-    ) -> Result<bool, Cause> {
-        if ask.reserve_bytes.is_some() || !self.eligible(at, node) {
             return Ok(false);
         }
-        let Some((layout, ram, gpu)) = self.dimensions(node, self.policy_share).await else {
-            return Ok(false);
-        };
-        let Some(plan) = layout.plan(ram, gpu, 0).filter(|p| p.deficit > 0) else {
-            return Ok(false);
-        };
-        self.apply(at, node, (plan, None)).await?;
-        Ok(true)
-    }
-
-    pub(in crate::model::load) async fn try_pool(
-        &mut self,
-        at: &At<'_>,
-        ask: &Ask<'_>,
-        node: &OnNode,
-    ) -> Result<bool, Cause> {
-        if ask.reserve_bytes.is_some() {
-            return Ok(false);
+        if !self.eligible(at, ask, node) {
+            return self.try_offload(at, ask, node).await;
         }
-        let Some(choice) = self.candidate(at, node).await else {
-            return Ok(false);
+        let Some(mut choice) = self.candidate(at, ask, node).await else {
+            return self.try_offload(at, ask, node).await;
         };
+        tracing::info!(copy=%ask.copy,local=?choice.local,split=?choice.remote.as_ref().map(|(_,p)| p),magnitude=choice.magnitude,"Compared eligible model placements");
         self.pool.trial = Some(ask.copy);
-        let selected = self.compare(at, node, choice).await;
+        let result = self.compare(at, ask, (node, &mut choice)).await;
         self.pool.trial = None;
-        if selected.is_ok() {
+        self.pool.sample = None;
+        if result == Ok(true) {
             self.publish_load(at, ask.copy);
-            return Ok(true);
         }
-        if self.copies.contains_key(&ask.copy) {
-            return Err(Cause::MemoryBusy);
-        }
-        Ok(false)
+        result
     }
 
     async fn apply(
@@ -174,6 +115,26 @@ impl Loads {
         node: &OnNode,
         (plan, session): (Plan, Option<Session>),
     ) -> Result<(), Cause> {
+        let share = if session.is_some() {
+            let lease = self
+                .pool
+                .peer
+                .as_ref()
+                .and_then(super::Peer::lease)
+                .ok_or(Cause::MemoryBusy)?;
+            lease.share.min(self.policy_share)
+        } else {
+            self.policy_share
+        };
+        let budget = self.budget(share).await;
+        if plan.ram > *budget.get(&Memory::Main).unwrap_or(&0)
+            || plan.gpu > *budget.get(&Memory::Gpu(0)).unwrap_or(&0)
+            || session.as_ref().is_some_and(|s| s.lost() || s.draining())
+            || !self.copies.is_empty()
+            || self.lending.load(std::sync::atomic::Ordering::Acquire)
+        {
+            return Err(Cause::MemoryBusy);
+        }
         let mut copy = node.clone();
         let id = copy.held.copy;
         copy.held.parts = vec![(Memory::Main, plan.ram), (Memory::Gpu(0), plan.gpu)];
@@ -189,69 +150,81 @@ impl Loads {
         self.load_one(at, copy, &By::Order).await
     }
 
-    async fn timed(
+    async fn compare(
         &mut self,
         at: &At<'_>,
-        node: &OnNode,
-        placement: (Plan, Option<Session>),
-    ) -> Result<Duration, Cause> {
-        self.apply(at, node, placement).await?;
-        let router = at.routers.get(&node.server).ok_or(Cause::CopyUnknown)?;
-        let (elapsed, rate) = router
-            .calibrate(node.held.copy)
-            .await
-            .ok_or(Cause::StartFailed)?;
-        self.pool
-            .current
-            .as_mut()
-            .ok_or(Cause::StartFailed)?
-            .measured_tps = rate;
-        tracing::info!(copy=%node.held.copy,elapsed_ms=elapsed.as_millis(),"Model placement benchmark");
-        Ok(elapsed)
-    }
-
-    async fn baseline(
-        &mut self,
-        at: &At<'_>,
-        node: &OnNode,
-        plan: Plan,
-    ) -> Result<Option<Duration>, Cause> {
-        let copy = node.held.copy;
-        if let Some(elapsed) = self.pool.baseline.as_ref().and_then(|b| b.get(copy, plan)) {
-            return Ok(Some(elapsed));
+        ask: &Ask<'_>,
+        run: (&OnNode, &mut Choice),
+    ) -> Result<bool, Cause> {
+        let (node, choice) = run;
+        let measure = choice.remote.is_some() || (choice.magnitude && choice.paged.is_some());
+        if choice.remote.is_some() {
+            if self.compare_split(at, node, choice).await? {
+                return Ok(true);
+            }
+        } else if self.compare_paging(at, node, choice).await? {
+            return Ok(true);
         }
-        let result = self.timed(at, node, (plan, None)).await;
-        self.remove_trial(at, copy).await?;
-        if let Ok(elapsed) = result {
-            self.pool.baseline = Some(Baseline::new(copy, plan, elapsed));
+        if self.copies.contains_key(&ask.copy) {
+            return Err(Cause::MemoryBusy);
         }
-        Ok(result.ok())
-    }
-
-    async fn compare(&mut self, at: &At<'_>, node: &OnNode, choice: Choice) -> Result<(), Cause> {
-        let local = match choice.local {
-            Some(plan) => self.baseline(at, node, plan).await?,
-            None => None,
+        let Some(local) = choice.local else {
+            return Ok(false);
         };
-        let session = timeout(Duration::from_secs(35), async {
-            probe(choice.peer).await?.reserve(choice.split.remote).await
-        })
-        .await
-        .ok()
-        .flatten();
-        if let Some(session) = session {
-            let result = self.timed(at, node, (choice.split, Some(session))).await;
-            if let Ok(time) = result
-                && wins(local, time)
+        if measure && local.measured.is_none() {
+            self.pool.sample = Some(choice.key);
+        }
+        if local.engine == Engine::Magnitude && self.try_offload(at, ask, node).await? {
+            return Ok(true);
+        }
+        if let Some(plan) = choice.paged {
+            let time = measure && (local.measured.is_none() || local.engine != Engine::Paged);
+            let loaded = self.start_paged(at, node, (choice.key, plan, time)).await;
+            if loaded.is_ok() {
+                return Ok(true);
+            }
+            if !choice.magnitude || local.engine == Engine::Magnitude || !self.copies.is_empty() {
+                return loaded.map(|_| true);
+            }
+            return self.try_offload(at, ask, node).await;
+        }
+        Ok(false)
+    }
+
+    async fn compare_split(
+        &mut self,
+        at: &At<'_>,
+        node: &OnNode,
+        choice: &mut Choice,
+    ) -> Result<bool, Cause> {
+        let Some((link, plan)) = choice.remote.take() else {
+            return Ok(false);
+        };
+        // Never unload a newly selected local model to benchmark a peer.
+        // A later cold load may compare a single trial with its cached baseline.
+        if choice.local.is_some_and(|base| {
+            base.measured.is_none()
+                || link.rtt > Duration::from_millis(50)
+                || link.transfer > Duration::from_millis(250)
+        }) {
+            return Ok(false);
+        }
+        let started = Instant::now();
+        if let Ok(Some(session)) = timeout(Duration::from_secs(23), link.reserve(plan.remote)).await
+        {
+            let loaded = self.apply(at, node, (plan, Some(session))).await;
+            if loaded.is_ok()
+                && let Some(cost) = self.measure(at, choice.key.copy, started.elapsed()).await
+                && wins(choice.local, cost)
                 && !self.failed_peer()
             {
-                return Ok(());
+                tracing::info!(copy=%choice.key.copy,?cost,?plan,"Selected measured model split");
+                return Ok(true);
             }
             self.remove_trial(at, node.held.copy).await?;
         }
         self.pool.retry = Some((node.held.copy, Instant::now() + Duration::from_mins(10)));
-        self.apply(at, node, (choice.local.ok_or(Cause::MemoryBusy)?, None))
-            .await
+        Ok(false)
     }
 
     fn failed_peer(&self) -> bool {
