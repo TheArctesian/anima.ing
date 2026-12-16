@@ -26,12 +26,14 @@ const REQUEST = {
 };
 const ROUTE = '0190a000-0000-7000-8030-000000000020';
 const MODES: readonly Mode[] = [
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
 for (const mode of MODES) {
-  test(`H109 reviews the exact target and shows the pending route at ${mode.width}px`, async ({ page }) => {
+  test(`H109 reviews the exact target and shows the pending route at ${mode.width}px ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
@@ -62,12 +64,18 @@ for (const mode of MODES) {
     await expect(page.getByText(REQUEST.name, { exact: true })).toBeVisible();
     await expect(page.getByText(REQUEST.applicationId, { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: REQUEST.deviceName })).toBeVisible();
+    await expect(page.getByText(REQUEST.deviceId, { exact: true })).toBeVisible();
     await expect(page.getByText('3000', { exact: true })).toBeVisible();
     await expect(page.getByText('Private HTTPS', { exact: true })).toBeVisible();
     await expect(page.getByText(/This name shares the Hub/)).toBeVisible();
     expect(calls).toHaveLength(0);
 
     mkdirSync(FOLDER, { recursive: true });
+    const approval = page.getByRole('button', { name: 'Approve pending route' });
+    await page.getByLabel('Authenticator code').press('Tab');
+    await expect(approval).toBeFocused();
+    await expect(approval).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: `${FOLDER}${mode.folder}-review.png` });
     const code = page.getByLabel('Authenticator code');
     await code.fill('104762');

@@ -16,6 +16,8 @@ const REVIEW = `/hosting/route-removals/${REQUEST}`;
 const DIGEST = 'synthetic-review-digest';
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h113/hand-off/', import.meta.url));
 const CASES: readonly Mode[] = [
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
@@ -68,7 +70,7 @@ async function installReview(page: Page, phone: boolean): Promise<{ approvals: u
 }
 
 for (const mode of CASES) {
-  test(`H113 route removal review and verified receipt at ${mode.width}px`, async ({ page }) => {
+  test(`H113 route removal review and verified receipt at ${mode.width}px ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
@@ -87,6 +89,11 @@ for (const mode of CASES) {
     expect(approvals).toEqual([]);
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
+    const approval = page.getByRole('button', { name: 'Approve route removal' });
+    await page.getByLabel('Authenticator code').press('Tab');
+    await expect(approval).toBeFocused();
+    await expect(approval).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-review.png` });
 
     const code = review.getByRole('textbox', { name: 'Authenticator code' });
