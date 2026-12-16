@@ -275,3 +275,46 @@ async fn thr_049_a_row_from_proc_is_the_row_of_ps() {
     );
     assert_eq!(crate::threads::tree::parent_and_command(u32::MAX), None);
 }
+
+/// The name of a process is bytes, not text: a parent that renamed itself to bytes that are not
+/// UTF-8 still has its row, so the holder above it stays in the line of the client (R-315).
+#[cfg(target_os = "linux")]
+#[test]
+fn thr_049_a_parent_with_a_name_that_is_not_utf8_keeps_the_holder_in_the_line() {
+    use std::os::unix::ffi::OsStrExt;
+    let dir = tempfile::tempdir().expect("a folder");
+    let renamed = dir.path().join(std::ffi::OsStr::from_bytes(b"\xff\xfe"));
+    std::os::unix::fs::symlink("/bin/sh", &renamed).expect("a link to sh");
+    let mut holder = std::process::Command::new("sh")
+        .arg("-c")
+        .arg(r#""$1" -c 'sleep 30 & echo $!; wait'; :"#)
+        .arg("sh")
+        .arg(&renamed)
+        .arg("holder")
+        .arg(dir.path())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("sh");
+    let mut out = String::new();
+    std::io::BufRead::read_line(
+        &mut std::io::BufReader::new(holder.stdout.take().expect("stdout")),
+        &mut out,
+    )
+    .expect("the pid of the client");
+    let client: u32 = out.trim().parse().expect("a pid");
+    let rows = crate::threads::tree::lines(&[client], crate::threads::tree::parent_and_command);
+    let renamed_pid = rows.get(&client).map(|row| row.0);
+    let below = below_the_holder(&rows, client, &holder_mark(dir.path()));
+    for pid in [Some(client), renamed_pid].into_iter().flatten() {
+        let _ = std::process::Command::new("kill")
+            .arg(pid.to_string())
+            .status();
+    }
+    let _ = holder.kill();
+    let _ = holder.wait();
+    assert!(
+        renamed_pid.is_some_and(|pid| rows.contains_key(&pid)),
+        "the renamed parent has its row: {rows:?}"
+    );
+    assert!(below, "the client is below the holder: {rows:?}");
+}

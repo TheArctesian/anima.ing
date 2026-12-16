@@ -4,9 +4,12 @@
 use std::collections::BTreeMap;
 
 /// The line of `/proc/<pid>/stat`; `None` when the process is gone or the system has no `/proc`.
+/// The name of the process is bytes that the process chose, so they are read lossily: the `)`
+/// and the number fields after it stay as they are.
 #[must_use]
 pub fn stat(pid: u32) -> Option<String> {
-    std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()
+    let line = std::fs::read(format!("/proc/{pid}/stat")).ok()?;
+    Some(String::from_utf8_lossy(&line).into_owned())
 }
 
 /// Field `number` of a line of `/proc/<pid>/stat`, counted from 1 as proc(5) counts them: 1 the
