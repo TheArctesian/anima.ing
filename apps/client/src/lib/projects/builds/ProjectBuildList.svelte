@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import type { ProjectBuildList } from './list.svelte';
   import { jobStateWords, jobTone, recipeOf, targetOf } from './records';
@@ -9,20 +10,28 @@
   const id = $props.id();
 </script>
 
-<ul aria-label="Builds of this project">
-  <li class="row head" aria-hidden="true">
-    <span>State</span><span>Recipe and target</span><span>Commit</span><span>Version</span><span>Where</span>
-  </li>
+<div class="history">
+  <h3>Build history</h3>
+  <ul aria-label="Builds of this project">
   {#each list.builds as build (build.id)}
     {@const open = list.open === build.id}
     <li>
       <button type="button" class="row" aria-expanded={open} aria-controls={open ? `${id}-${build.id}` : undefined}
         onclick={() => void list.toggle(build.id)}>
         <span class="state" data-tone={jobTone(build.state)}>{jobStateWords(build.state)}</span>
-        <span class="pair"><strong>{recipeOf(build.build?.recipe)}</strong><span>{targetOf(build.build?.target)}</span></span>
-        <code title={build.build?.commit}>{build.build?.commit.slice(0, 12) ?? '—'}</code>
-        <code>{build.build?.version ?? '—'}</code>
-        <span class="where">{build.reason ? build.reason.replaceAll('_', ' ') : build.placement ?? ''}</span>
+        <span class="output">
+          <strong>{recipeOf(build.build?.recipe)}</strong>
+          {#if build.build?.version}<code>{build.build.version}</code>{/if}
+          <span>{targetOf(build.build?.target)}</span>
+        </span>
+        <span class="revision">
+          <code title={build.build?.commit}>{build.build?.commit.slice(0, 12) ?? '—'}</code>
+          <time datetime={build.createdAt}>{new Date(build.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</time>
+        </span>
+        <span class="disclosure"><Icon name={open ? 'carbon:chevron-down' : 'carbon:chevron-right'} /></span>
+        {#if build.reason || build.placement}
+          <span class="where">{build.reason ? build.reason.replaceAll('_', ' ') : build.placement}</span>
+        {/if}
       </button>
       {#if open}
         <div id={`${id}-${build.id}`} class="log">
@@ -39,31 +48,46 @@
       {/if}
     </li>
   {:else}
-    <li class="empty">This project has no build yet.</li>
+    <li class="empty">Queued builds and their logs will appear here.</li>
   {/each}
-</ul>
+  </ul>
+</div>
 
 <style>
-  ul { margin: 0; padding: 0; list-style: none; border-block-end: var(--border-thin) solid var(--border-subtle); }
+  .history { container-type: inline-size; }
+  h3 { margin: var(--space-2) 0 var(--space-3); font-size: var(--text-md); font-weight: var(--weight-medium); }
+  ul { margin: 0; padding: 0; list-style: none; }
   li { border-block-start: var(--border-thin) solid var(--border-subtle); font-size: var(--text-sm); }
   .row {
     display: grid;
-    grid-template-columns: minmax(6rem, 9rem) minmax(8rem, 12rem) minmax(7rem, 9rem) minmax(4rem, 6rem) minmax(0, 1fr);
-    gap: var(--space-3);
+    grid-template-columns: 7rem minmax(0, 1fr) minmax(8rem, auto) auto;
+    gap: var(--space-1) var(--space-3);
     align-items: center;
     inline-size: 100%;
-    padding-block: var(--space-3);
+    padding: var(--space-3) var(--space-2);
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
     text-align: start;
+    cursor: pointer;
   }
-  button.row { cursor: pointer; }
-  button.row:focus-visible { outline: var(--border-focus) solid var(--focus-ring); outline-offset: var(--border-focus); }
-  .head { color: var(--text-tertiary); font-size: var(--text-xs); }
-  .pair { display: grid; min-inline-size: 0; }
-  .pair span, .where { color: var(--text-secondary); overflow-wrap: anywhere; }
+  .row:hover, .row[aria-expanded='true'] { background: var(--surface-hover); }
+  .row:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .state { display: flex; gap: var(--space-2); align-items: center; }
+  .state::before {
+    content: '';
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: var(--radius-pill);
+    background: currentColor;
+  }
+  .output, .revision { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); min-inline-size: 0; overflow-wrap: anywhere; }
+  .output span, time { flex-basis: 100%; color: var(--text-secondary); }
+  .output strong { font-weight: var(--weight-medium); font-size: var(--text-md); }
+  .revision { text-align: end; justify-content: end; }
+  .disclosure { display: flex; color: var(--text-secondary); }
+  .where { grid-column: 2 / -1; color: var(--text-secondary); overflow-wrap: anywhere; }
   code { font-family: var(--font-mono); }
   .state[data-tone='up'] { color: var(--status-up-text); }
   .state[data-tone='down'] { color: var(--status-down-text); }
@@ -85,8 +109,12 @@
     overflow-wrap: anywhere;
   }
 
-  @media (width < 48rem) {
-    .row { grid-template-columns: 1fr 1fr; }
-    .head { display: none; }
+  @container (width < 32rem) {
+    .row { grid-template-columns: minmax(0, 1fr) auto auto; padding-inline: 0; }
+    .output { grid-area: 1 / 1; }
+    .state { grid-area: 1 / 2; }
+    .disclosure { grid-area: 1 / 3; }
+    .revision, .where { grid-column: 1 / -1; justify-content: start; }
+    time { flex-basis: auto; }
   }
 </style>
