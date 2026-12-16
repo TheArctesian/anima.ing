@@ -111,7 +111,10 @@ async function inspectWorkloadIds(page: Page): Promise<void> {
   await expect(page.getByText('target-copy', { exact: true })).toBeVisible();
   await expect(page.getByText('peer-copy', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: /target.example.test/ }).click();
-  await expect(page.getByText('target-route', { exact: true })).toBeVisible();
+  const routeId = page.getByText('target-route', { exact: true });
+  await expect(routeId).toBeHidden();
+  await page.locator('summary').filter({ hasText: 'Target identifiers' }).press('Enter');
+  await expect(routeId).toBeVisible();
   await expect(page.getByText('peer-route', { exact: true })).toHaveCount(0);
 }
 
