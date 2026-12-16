@@ -75,3 +75,42 @@ test('LOG-009: complete totals drive interval selection independently of the row
   await page.getByRole('button',{name:/510 errors/}).click();
   expect((await interval).postDataJSON()).toMatchObject({variables:{filter:{since:start,until:end}}});
 });
+
+test('PRJ-031: daily totals and a selected commit patch are independent of list paging', async ({page}) => {
+  const sha = 'abc12345'.repeat(5);
+  const now = Date.now();
+  const read = {at:new Date(now).toISOString(),stale:false,problem:null};
+  const days = Array.from({length:28},(_,i) => ({date:new Date(now-(27-i)*86400000).toISOString().slice(0,10),count:i===27?152:0}));
+  const pageInfo = {hasNextPage:false,endCursor:null};
+  const repository = {id:'repo',access:'READY',fullName:'example/anima',url:'https://github.com/example/anima',defaultBranch:'main',leftOut:false,gone:false,preview:null};
+  const project = {id:'project',slug:'anima',name:'anima',repositories:[repository],resources:[],syncedAt:read.at};
+  const node = {sha,parents:[],authorName:'Ada',authorLogin:'ada',title:'Update chart',committedAt:read.at,url:repository.url,message:null,checks:null};
+  let reads = 0;
+  await page.route('**/graphql',async route => {
+    const {query} = route.request().postDataJSON() as {query:string};
+    const reply = (data:unknown) => route.fulfill({json:{data}});
+    if (query.includes('query ProjectActivity')) {
+      const row = {activity:{days,partial:false},read,pageInfo:{hasNextPage:true},edges:[]};
+      return reply({a:row,b:row,c:row,d:row});
+    }
+    if (/query Project(Plain|Access|Preview)?\(/.test(query)) return reply({project});
+    if (query.includes('query ForgeDiff')) {
+      reads++;
+      const diff = {read,truncated:false,files:[{path:'chart.ts',status:'modified',additions:1,deletions:0,patch:'+const value = 1;',truncated:true}]};
+      return reply({commits:{edges:[{node:{sha,diff}}]}});
+    }
+    if (/query ForgeCommits?/.test(query)) return reply({commits:{edges:[{node}],pageInfo,read}});
+    return route.fallback();
+  });
+  await page.goto(HUB_ORIGIN+'/projects');
+  await expect(page.getByText(/152 commits/).first()).toBeVisible();
+  await page.getByRole('link',{name:'anima',exact:true}).first().click();
+  const pick = page.getByRole('button',{name:/abc1234/}).first();
+  await expect(pick).toBeVisible();
+  expect(reads).toBe(0);
+  await pick.click();
+  await page.getByText(/chart.ts · modified/).click();
+  await expect(page.getByText('+const value = 1;')).toBeVisible();
+  await expect(page.getByText(/Excerpt only/)).toBeVisible();
+  expect(reads).toBe(1);
+});
