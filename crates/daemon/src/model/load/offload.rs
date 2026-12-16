@@ -11,6 +11,30 @@ use std::time::{Duration, Instant};
 use tempfile::TempDir;
 use uuid::Uuid;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Attempt {
+    Ready,
+    Excluded,
+    Unknown,
+}
+
+impl Attempt {
+    pub fn ready(self) -> bool {
+        self == Self::Ready
+    }
+
+    // The local engine is still a candidate on a transport failure, a
+    // transient setup error, missing hardware readings or a failed timing.
+    fn failed(error: &magnitude::Error) -> Self {
+        match error {
+            magnitude::Error::Unsupported | magnitude::Error::Probe | magnitude::Error::Budget => {
+                Self::Excluded
+            }
+            _ => Self::Unknown,
+        }
+    }
+}
+
 impl Loads {
     pub(in crate::model) fn pool_release(&mut self, server: Uuid, version: &str) {
         self.pool.releases.remove(&server);
@@ -54,15 +78,15 @@ impl Loads {
         at: &At<'_>,
         ask: &Ask<'_>,
         node: &OnNode,
-    ) -> Result<bool, Cause> {
+    ) -> Result<Attempt, Cause> {
         if !self.offload_candidate(at, ask, node) {
-            return Ok(false);
+            return Ok(Attempt::Unknown);
         }
         if self.copies.values().any(|n| !can_switch(&n.held, at.now)) {
             return Err(Cause::MemoryBusy);
         }
         let Some(launcher) = self.cuda.get(&ask.server) else {
-            return Ok(false);
+            return Ok(Attempt::Unknown);
         };
         let started = Instant::now();
         // Downloads and integrity checks can fail or take minutes. Keep current
@@ -75,7 +99,7 @@ impl Loads {
                 |cause| tracing::warn!(%cause,"Worker preparation failed, retaining loaded copies"),
             )
         else {
-            return Ok(false);
+            return Ok(Attempt::Unknown);
         };
         self.check_idle(at).await?;
         for copy in self.copies.keys().copied().collect::<Vec<_>>() {
@@ -110,20 +134,24 @@ impl Loads {
         at: &At<'_>,
         node: &OnNode,
         (started, root): (Instant, TempDir),
-    ) -> Result<bool, Cause> {
+    ) -> Result<Attempt, Cause> {
         let copy = node.held.copy;
         let (Some(publication), Some(launcher)) = (&self.publication, self.cuda.get(&node.server))
         else {
-            return Ok(false);
+            return Ok(Attempt::Unknown);
         };
         let mut candidate = node.clone();
-        let Some(worker) = self
+        let worker = match self
             .launch_worker(at, &mut candidate, (launcher, root, started.elapsed()))
             .await
-        else {
-            return Ok(false);
+        {
+            Ok(Some(worker)) => worker,
+            Ok(None) => return Ok(Attempt::Unknown),
+            Err(error) => return Ok(Attempt::failed(&error)),
         };
-        self.pool.sample_worker(&worker, started.elapsed()).await;
+        if !self.pool.sample_worker(&worker, started.elapsed()).await {
+            return Ok(Attempt::Unknown);
+        }
         let router = at.routers.get(&node.server).ok_or(Cause::CopyUnknown)?;
         let entry = worker.address(node.server).ok_or(Cause::Listener)?;
         if !publication.worker((node.server, &router.key), copy, entry) {
@@ -134,19 +162,18 @@ impl Loads {
         tracing::info!(copy=%copy,engine="magnitude", reason="sparse weights exceed memory",startup_ms=started.elapsed().as_millis(),parts=?candidate.held.parts,"Local model ready");
         self.resident = Some(worker);
         self.copies.insert(copy, candidate);
-        Ok(true)
+        Ok(Attempt::Ready)
     }
     async fn launch_worker(
         &self,
         at: &At<'_>,
         candidate: &mut OnNode,
         (launcher, root, elapsed): (&std::path::Path, TempDir, Duration),
-    ) -> Option<Resident> {
+    ) -> Result<Option<Resident>, magnitude::Error> {
         let start = Resident::start(&self.folders, at, candidate, (launcher, root));
         tokio::time::timeout(Duration::from_mins(20).saturating_sub(elapsed),start).await
             .unwrap_or(Err(magnitude::Error::Deadline))
             .inspect_err(|error|tracing::warn!(reason=%error,"Magnitude unavailable, checking llama.cpp admission"))
-            .ok().flatten()
     }
 }
 
@@ -160,6 +187,27 @@ fn can_switch(held: &Held, now: u64) -> bool {
 mod tests {
     use super::*;
     use daemon_core::model_work::memory::keep::Keep;
+    #[test]
+    fn v1_replay_worker_rejection_requires_capability_budget_or_validation_evidence() {
+        use magnitude::Error;
+        for e in [Error::Unsupported, Error::Probe, Error::Budget] {
+            assert_eq!(Attempt::failed(&e), Attempt::Excluded);
+        }
+        for e in [
+            Error::Deadline,
+            Error::Listener,
+            Error::Transport,
+            Error::Pending,
+            Error::Protocol,
+            Error::Status(400),
+            Error::Load,
+            Error::Inventory,
+            Error::Release,
+        ] {
+            assert_eq!(Attempt::failed(&e), Attempt::Unknown);
+        }
+    }
+
     #[test]
     fn switching_protects_the_stream_settle_time_and_pin() {
         let mut held = Held {

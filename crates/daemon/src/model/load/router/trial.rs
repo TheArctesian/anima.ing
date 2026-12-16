@@ -60,6 +60,38 @@ impl Stream {
 impl Router {
     pub(in crate::model::load) const TRIAL_TOKENS: u32 = 16;
 
+    pub(in crate::model::load) async fn validate_split(&self, copy: uuid::Uuid) -> bool {
+        use daemon_core::model_work::{names::Probe, router::probe};
+        let Some(body) = probe::request(Probe::TextShort, copy) else {
+            return false;
+        };
+        let Ok(mut response) = self
+            .client
+            .post(self.address("/v1/chat/completions"))
+            .bearer_auth(self.key.as_str())
+            .timeout(Duration::from_secs(30))
+            .header(reqwest::header::CONTENT_TYPE, "application/json")
+            .body(body.to_string())
+            .send()
+            .await
+        else {
+            return false;
+        };
+        if response.status() != reqwest::StatusCode::OK {
+            return false;
+        }
+        let mut bytes = Vec::new();
+        loop {
+            match response.chunk().await {
+                Ok(Some(chunk)) if (bytes.len() + chunk.len()) as u64 <= MAX_ANSWER_BYTES => {
+                    bytes.extend_from_slice(&chunk)
+                }
+                Ok(None) => return probe::answer_correct(&bytes),
+                _ => return false,
+            }
+        }
+    }
+
     async fn sample(&self, model: &str, prompt: &str) -> Option<(Duration, Duration)> {
         let body = json!({"model":model,"messages":[{"role":"user","content":prompt}],
             "temperature":0,"max_tokens":Self::TRIAL_TOKENS,"ignore_eos":true,"cache_prompt":false,
@@ -119,6 +151,36 @@ impl Router {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn v1_replay_a_split_must_pass_the_fixed_probe_before_publication() {
+        use axum::{Json, Router as App, routing::post};
+        use uuid::Uuid;
+        let copy = Uuid::from_u128(5);
+        let app = App::new().route(
+            "/v1/chat/completions",
+            post(move |Json(body): Json<Value>| async move {
+                let answer = if body["model"] == copy.to_string() {
+                    "5"
+                } else {
+                    "6"
+                };
+                Json(json!({"choices":[{"message":{"content":answer}}]}))
+            }),
+        );
+        let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let router = Router::new(
+            socket.local_addr().unwrap().port(),
+            zeroize::Zeroizing::new("fixture".to_owned()),
+        )
+        .unwrap();
+        let server = tokio::spawn(async move {
+            axum::serve(socket, app).await.unwrap();
+        });
+        assert!(!router.validate_split(Uuid::nil()).await);
+        assert!(router.validate_split(copy).await);
+        server.abort();
+    }
+
     #[test]
     fn v1_replay_timing_requires_a_complete_stream_and_excludes_a_role_marker() {
         let mut s = Stream::default();

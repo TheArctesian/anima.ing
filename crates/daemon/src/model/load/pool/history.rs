@@ -65,7 +65,7 @@ struct Reading {
     when: Instant,
     snapshot: Snapshot,
     engine: Engine,
-    cost: Cost,
+    cost: Option<Cost>,
 }
 
 #[derive(Default)]
@@ -73,6 +73,14 @@ pub(super) struct History(VecDeque<Reading>);
 
 impl History {
     pub fn remember(&mut self, key: (Snapshot, Engine), cost: Cost, now: Instant) {
+        self.record(key, Some(cost), now);
+    }
+
+    pub fn exclude_worker(&mut self, key: Snapshot, now: Instant) {
+        self.record((key, Engine::Magnitude), None, now);
+    }
+
+    fn record(&mut self, key: (Snapshot, Engine), cost: Option<Cost>, now: Instant) {
         self.0.truncate(31);
         self.0.push_front(Reading {
             when: now,
@@ -83,16 +91,22 @@ impl History {
     }
 
     pub fn get(&self, key: Snapshot, engine: Engine, now: Instant) -> Option<Cost> {
-        self.0
-            .iter()
-            .find(|r| {
-                r.engine == engine
-                    && key.matches(r.snapshot)
-                    && now
-                        .checked_duration_since(r.when)
-                        .is_some_and(|age| age < TTL)
-            })
-            .map(|r| r.cost)
+        self.latest(key, engine, now).and_then(|r| r.cost)
+    }
+
+    pub fn worker_excluded(&self, key: Snapshot, now: Instant) -> bool {
+        self.latest(key, Engine::Magnitude, now)
+            .is_some_and(|r| r.cost.is_none())
+    }
+
+    fn latest(&self, key: Snapshot, engine: Engine, now: Instant) -> Option<&Reading> {
+        self.0.iter().find(|r| {
+            r.engine == engine
+                && key.matches(r.snapshot)
+                && now
+                    .checked_duration_since(r.when)
+                    .is_some_and(|age| age < TTL)
+        })
     }
 }
 

@@ -11,13 +11,14 @@ impl Placements {
         &mut self,
         worker: &Resident,
         startup: Duration,
-    ) {
-        let Some(key) = self.sample.filter(|k| k.copy == worker.copy) else {
-            return;
+    ) -> bool {
+        let Some((key, incumbent)) = self.sample.take().filter(|(k, _)| k.copy == worker.copy)
+        else {
+            return true;
         };
         let Some(router) = Router::new(worker.port, worker.running.key.clone()) else {
             self.retry.defer(worker.copy, Instant::now());
-            return;
+            return incumbent.is_none();
         };
         let Some(timing) = timeout(Duration::from_secs(30), router.calibrate(&worker.model))
             .await
@@ -25,7 +26,7 @@ impl Placements {
             .flatten()
         else {
             self.retry.defer(worker.copy, Instant::now());
-            return;
+            return incumbent.is_none();
         };
         let cost = Cost {
             startup,
@@ -35,6 +36,9 @@ impl Placements {
         tracing::info!(copy=%key.copy,?cost,decode_tps=timing.decode,"Measured local Magnitude placement");
         self.history
             .remember((key, Engine::Magnitude), cost, Instant::now());
+        // Keep the same tie break as Local::best. The trial cannot be
+        // published until the comparison has succeeded.
+        incumbent.is_none_or(|paged| !paged.improves(cost))
     }
 }
 
@@ -103,22 +107,13 @@ impl Loads {
         let Some(worker) = local.measured.filter(|_| local.engine == Engine::Magnitude) else {
             return Ok(false);
         };
-        let now = Instant::now();
-        if self.pool.retry.waiting(choice.key.copy, now)
-            || self
-                .pool
-                .history
-                .get(choice.key, Engine::Paged, now)
-                .is_some()
-        {
-            return Ok(false);
+        match self.start_paged(at, node, (choice.key, plan, true)).await {
+            Ok(Some(cost)) if cost.improves(worker) => return Ok(true),
+            // A valid losing measurement is still useful. Do not defer the
+            // next peer comparison until both local observations expire.
+            Ok(Some(_)) => {}
+            _ => self.pool.retry.defer(choice.key.copy, Instant::now()),
         }
-        if let Ok(Some(cost)) = self.start_paged(at, node, (choice.key, plan, true)).await
-            && cost.improves(worker)
-        {
-            return Ok(true);
-        }
-        self.pool.retry.defer(choice.key.copy, Instant::now());
         self.remove_trial(at, choice.key.copy).await?;
         Ok(false)
     }

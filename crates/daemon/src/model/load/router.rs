@@ -39,6 +39,7 @@ impl Router {
     pub fn new(port: u16, key: Zeroizing<String>) -> Option<Self> {
         let client = Client::builder()
             .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
             .connect_timeout(Duration::from_secs(2))
             .timeout(Duration::from_secs(10))
             .build()

@@ -87,6 +87,7 @@ fn v1_replay_offline_peer_does_not_trigger_worker_benchmarks() {
         magnitude: true,
         paged: None,
         remote: None,
+        challenge: None,
     };
     assert!(!choice.competes());
     pool.offline.defer(id, now);
@@ -94,4 +95,79 @@ fn v1_replay_offline_peer_does_not_trigger_worker_benchmarks() {
     assert!(!pool.retry.waiting(id, now));
     assert!(!pool.offline.waiting(Uuid::from_u128(2), now));
     assert!(!pool.offline.waiting(id, now + Duration::from_mins(10)));
+}
+
+fn fixture() -> (Snapshot, Plan, Cost) {
+    let key = Snapshot {
+        server: Uuid::nil(),
+        copy: Uuid::from_u128(1),
+        share: 60,
+        ram: 1,
+        gpu: 1,
+    };
+    let plan = Plan {
+        ram: 1,
+        gpu: 1,
+        remote: 0,
+        upload: 0,
+        local_layers: 1,
+        peer_layers: 0,
+        deficit: 1,
+    };
+    let cost = Cost {
+        startup: Duration::from_secs(1),
+        request: Duration::from_secs(1),
+        first: Some(Duration::from_millis(250)),
+    };
+    (key, plan, cost)
+}
+
+#[test]
+fn v1_replay_only_a_confirmed_exclusion_makes_the_peer_sole_candidate() {
+    let (key, plan, cost) = fixture();
+    let now = Instant::now();
+    let mut pool = Placements::default();
+    let before = pool.choose(key, (None, true), now);
+    assert!(!wins(before.local, cost));
+    pool.history.remember((key, Engine::Magnitude), cost, now);
+    pool.history.exclude_worker(key, now);
+    let after = pool.choose(key, (None, true), now);
+    assert!(after.local.is_none() && after.consider_peer());
+    assert!(wins(after.local, cost));
+    let fallback = pool.choose(key, (Some(plan), true), now);
+    assert_eq!(fallback.local.unwrap().engine, Engine::Paged);
+    assert!(!wins(fallback.local, cost));
+    let later = pool.choose(key, (None, true), now + Duration::from_mins(10));
+    assert!(!wins(later.local, cost));
+    let changed = Snapshot {
+        copy: Uuid::from_u128(2),
+        ..key
+    };
+    assert!(pool.choose(changed, (None, true), now).magnitude);
+}
+
+#[test]
+fn v1_replay_an_available_peer_never_starves_the_unmeasured_local_engine() {
+    let (key, plan, cost) = fixture();
+    let now = Instant::now();
+    let both = (Some(plan), true);
+    for (first, second) in [
+        (Engine::Magnitude, Engine::Paged),
+        (Engine::Paged, Engine::Magnitude),
+    ] {
+        let mut pool = Placements::default();
+        let initial = pool.choose(key, both, now);
+        assert!(initial.competes() && !initial.consider_peer());
+        assert_eq!(initial.local.unwrap().engine, Engine::Magnitude);
+        pool.history.remember((key, first), cost, now);
+        let next = pool.choose(key, both, now);
+        assert_eq!(next.challenge, Some(second));
+        assert_eq!(next.local.unwrap().engine, first);
+        assert!(!next.consider_peer());
+        pool.history.remember((key, second), cost, now);
+        let peer = pool.choose(key, both, now);
+        assert!(peer.consider_peer() && peer.challenge.is_none());
+        assert_eq!(peer.local.unwrap().engine, Engine::Magnitude);
+        assert!(!wins(peer.local, cost));
+    }
 }

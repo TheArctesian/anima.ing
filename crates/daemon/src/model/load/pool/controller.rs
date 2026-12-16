@@ -1,5 +1,5 @@
 //! At most one candidate is loaded. Never publish a benchmark as a ready copy.
-use super::super::{Ask, At, Loads, Memory, OnNode, steps::By};
+use super::super::{Ask, At, Loads, Memory, OnNode, offload::Attempt, steps::By};
 use super::{
     Peer,
     client::{Probe, Session},
@@ -11,7 +11,7 @@ use std::{
     collections::BTreeSet,
     time::{Duration, Instant},
 };
-use tokio::time::timeout;
+
 use uuid::Uuid;
 
 #[derive(Default)]
@@ -21,9 +21,10 @@ pub(in crate::model::load) struct Placements {
     current: Option<Placement>,
     history: History,
     pressure: Option<(Uuid, Instant)>,
-    sample: Option<Snapshot>,
+    sample: Option<(Snapshot, Option<Cost>)>,
     retry: Retry,
     offline: Retry,
+    failed_split: Retry,
     pub(in crate::model::load) trial: Option<Uuid>,
 }
 
@@ -33,6 +34,7 @@ struct Placement {
     plan: Plan,
     session: Option<Session>,
 }
+mod compare;
 mod recovery;
 mod samples;
 mod selection;
@@ -112,10 +114,10 @@ impl Loads {
             return Ok(false);
         }
         if !self.eligible(at, ask, node) {
-            return self.try_offload(at, ask, node).await;
+            return self.try_offload(at, ask, node).await.map(Attempt::ready);
         }
-        let Some(mut choice) = self.candidate(at, ask, node).await else {
-            return self.try_offload(at, ask, node).await;
+        let Some(mut choice) = self.candidate(at, (ask, node), true).await else {
+            return self.try_offload(at, ask, node).await.map(Attempt::ready);
         };
         tracing::info!(copy=%ask.copy,local=?choice.local,split=?choice.remote.as_ref().map(|(_,p)| p),magnitude=choice.magnitude,"Compared eligible model placements");
         self.pool.trial = Some(ask.copy);
@@ -172,79 +174,6 @@ impl Loads {
         });
         tracing::info!(copy=%id,?plan,"Loading llama.cpp placement");
         self.load_one(at, copy, &by).await
-    }
-
-    async fn compare(
-        &mut self,
-        at: &At<'_>,
-        ask: &Ask<'_>,
-        run: (&OnNode, &mut Choice),
-    ) -> Result<bool, Cause> {
-        let (node, choice) = run;
-        let measure = choice.competes() && !self.pool.retry.waiting(ask.copy, Instant::now());
-        if choice.remote.is_some() {
-            if self.compare_split(at, node, choice).await? {
-                return Ok(true);
-            }
-        } else if self.compare_paging(at, node, choice).await? {
-            return Ok(true);
-        }
-        if self.copies.contains_key(&ask.copy) {
-            return Err(Cause::MemoryBusy);
-        }
-        let Some(local) = choice.local else {
-            return Ok(false);
-        };
-        if measure && local.measured.is_none() {
-            self.pool.sample = Some(choice.key);
-        }
-        if local.engine == Engine::Magnitude && self.try_offload(at, ask, node).await? {
-            return Ok(true);
-        }
-        if let Some(plan) = choice.paged {
-            let time = measure && (local.measured.is_none() || local.engine != Engine::Paged);
-            let loaded = self.start_paged(at, node, (choice.key, plan, time)).await;
-            if loaded.is_ok() {
-                return Ok(true);
-            }
-            if !choice.magnitude || local.engine == Engine::Magnitude || !self.copies.is_empty() {
-                return loaded.map(|_| true);
-            }
-            return self.try_offload(at, ask, node).await;
-        }
-        Ok(false)
-    }
-
-    async fn compare_split(
-        &mut self,
-        at: &At<'_>,
-        node: &OnNode,
-        choice: &mut Choice,
-    ) -> Result<bool, Cause> {
-        let Some((link, plan)) = choice.remote.take() else {
-            return Ok(false);
-        };
-        // Never unload a newly selected local model to benchmark a peer.
-        // A later cold load may compare a single trial with its cached baseline.
-        if choice.local.is_some_and(|base| base.measured.is_none()) {
-            return Ok(false);
-        }
-        let started = Instant::now();
-        if let Ok(Some(session)) = timeout(Duration::from_secs(23), link.reserve(plan.remote)).await
-        {
-            let loaded = self.apply(at, (node, None), (plan, Some(session))).await;
-            if loaded.is_ok()
-                && let Some(cost) = self.measure(at, choice.key.copy, started.elapsed()).await
-                && wins(choice.local, cost)
-                && !self.failed_peer()
-            {
-                tracing::info!(copy=%choice.key.copy,?cost,?plan,"Selected measured model split");
-                return Ok(true);
-            }
-            self.remove_trial(at, node.held.copy).await?;
-        }
-        self.pool.retry.defer(node.held.copy, Instant::now());
-        Ok(false)
     }
 
     fn failed_peer(&self) -> bool {
