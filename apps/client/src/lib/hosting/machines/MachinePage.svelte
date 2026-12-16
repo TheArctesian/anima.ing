@@ -3,14 +3,13 @@
   import type { AddCalls } from '$lib/application-routes/adding/api';
   import RoutesSection from '$lib/application-routes/RoutesSection.svelte';
   import CataloguePicker from '$lib/catalogue/CataloguePicker.svelte';
-  import { statusLabel } from '$lib/devices/card/card';
+  import MachineStatus from '../readiness/MachineStatus.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import CopyList from '$lib/model-copies/CopyList.svelte';
   import PullCopy from '$lib/model-copies/PullCopy.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import LoadingState from '$lib/states/LoadingState.svelte';
   import HostingList from '../HostingList.svelte';
-  import { MACHINE_TONES } from '../list';
   import type { ComputePolicyCalls } from '../policy/api';
   import ComputePolicyPanel from '../policy/ComputePolicyPanel.svelte';
   import MachineWorkloads from './MachineWorkloads.svelte';
@@ -50,12 +49,16 @@
   {@const machine = store.machine}
   <header class="head">
     <div class="identity">
-      <h2>{machine.name}</h2>
+      <div class="line">
+        <h2>{machine.name}</h2>
+        <MachineStatus state={machine.state} />
+      </div>
+      <div class="line">
+        <MachineReport {machine} readAt={store.readAt} labelled />
+        <a href={resolve('/devices/[id]', { id: machine.id })}>Device page</a>
+      </div>
       <span>Device ID <code>{machine.id}</code></span>
     </div>
-    <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
-    <MachineReport {machine} readAt={store.readAt} labelled />
-    <a href={resolve('/devices/[id]', { id: machine.id })}>Device page</a>
     {#if !machine.androidNode}
       <div class="actions">
         <PullCopy store={store.models} chosen={machine.id} label="Pull a model here" />
@@ -102,16 +105,26 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: space-between;
     gap: var(--space-3);
-    margin-block-end: var(--space-4);
+    margin-block-end: var(--space-5);
+  }
+
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
   }
 
   .identity {
+    display: grid;
+    gap: var(--space-1);
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
 
-  .identity span {
+  .identity > span {
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
@@ -123,13 +136,12 @@
 
   h2 {
     margin: 0;
-    font-family: var(--font-mono);
-    font-size: var(--text-xl);
+    font-size: var(--text-2xl);
     font-weight: var(--weight-medium);
   }
 
   h3 {
-    margin: var(--space-8) 0 var(--space-3);
+    margin: 0 0 var(--space-3);
     font-size: var(--text-lg);
     font-weight: var(--weight-medium);
   }
@@ -147,43 +159,16 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-    margin-inline-start: auto;
+    min-inline-size: 0;
   }
 
-  @media (max-width: 767.98px) {
-    .actions {
-      margin-inline-start: 0;
-    }
+  section[aria-labelledby] {
+    margin-block: var(--space-6);
+    padding-block-start: var(--space-5);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   a {
     color: var(--accent);
-  }
-
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    white-space: nowrap;
-  }
-
-  /* The dot repeats the word beside it; colour is never the only sign (MAT-005). */
-  .dot {
-    inline-size: var(--space-2);
-    block-size: var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--status-unknown);
-  }
-
-  .up .dot {
-    background: var(--status-up);
-  }
-
-  .down .dot {
-    background: var(--status-down);
-  }
-
-  .warning .dot {
-    background: var(--status-warning);
   }
 </style>

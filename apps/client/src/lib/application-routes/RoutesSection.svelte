@@ -45,13 +45,13 @@
   {:else if store.routes.length === 0}
     <EmptyState
       title="No routes yet"
-      line="A route sends a name of yours, for example photos.example.com, to one application on one of your machines. The hub is the proxy and gets the certificate. A new route is private: only your devices on the network of Anima reach it, until you make it public."
+      line="A new route is private by default. Choose a name, application and machine, then review what the Hub needs before it can serve traffic."
     >
       {#snippet action()}<AddRoute onadd={() => { store.adding = true; }} />{/snippet}
     </EmptyState>
-    <p class="note">Adding the first route turns on the proxy of the hub. Until then nothing listens for the internet.</p>
+    <p class="note">Adding a route does not verify domain ownership or approve public access.</p>
   {:else}
-    <p class="note">The hub is the proxy: each route sends a name of yours to one application on one machine.</p>
+    <p class="note">Review where each name points and what the Hub still needs to serve traffic.</p>
     <RouteList {store} {now} />
     {#if store.hosted}
       <p class="note">Streams of TCP and UDP need a hub that you host: this hub is hosted by Anima.ing, and its front door has no address of its own for this hub yet.</p>
@@ -64,7 +64,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    padding-block: var(--space-3);
+    container-type: inline-size;
     min-inline-size: 0;
   }
 

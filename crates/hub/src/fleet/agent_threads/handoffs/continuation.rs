@@ -166,7 +166,7 @@ pub(in crate::fleet::agent_threads) async fn queue_agent(
         generation: u64::try_from(launch.generation)?,
         action,
     };
-    match super::super::managed::enqueue_continuation(tx, device, &command, now).await {
+    match super::super::managed::enqueue_continuation(tx, device, &command, (now, None)).await {
         Ok(_) | Err(super::super::managed::Error::Refused(_)) => Ok(()),
         Err(error) => Err(error),
     }

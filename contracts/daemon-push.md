@@ -1516,3 +1516,15 @@ A lookup runs off the metrics path. Retry failures at most once a minute after
 another grant. Attach the result to a subsequent push. The hub drops late estimates
 for opted-out devices and protects fresh measured observations. System location and
 GPS remain opt-in. An old reporter cannot start automatic lookups by itself.
+
+### Expired desktop enrollment (TH232)
+
+The signed-in desktop checks its own unique local device after the normal
+channel and opt-out checks. The `recoverExpiredDaemon(deviceId: ID!)` mutation
+requires a login or browser session of a human operator. Under the device
+lock it returns null if there is no daemon row, a current or next token still
+works, or a previous code is still usable. For an expired row only, the hub
+issues the ordinary one-use enrollment code with the same audit entry.
+The shell installs with that code for the same device. An expired token
+never authenticates a request. The ordinary pre-expiry renewal is unchanged.
+An older hub can refuse recovery without triggering unconditional enrollment.

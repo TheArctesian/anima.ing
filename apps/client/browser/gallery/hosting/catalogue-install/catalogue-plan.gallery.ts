@@ -97,7 +97,11 @@ for (const mode of modes) {
     await select.focus();
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Close the description' })).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(select).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(plan.getByRole('button', { name: 'Read again' })).toBeFocused();
+    await page.keyboard.press('Tab');
     const install = page.getByRole('button', { name: 'Install on Atlas' });
     await expect(install).toBeFocused();
     await expect(install).toBeInViewport();

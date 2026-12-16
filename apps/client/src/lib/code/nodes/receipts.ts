@@ -8,7 +8,16 @@ interface Continuation {
   delivery: string | null;
   signedIn: boolean;
 }
-export interface Workspace { workspace: string; generation: number; enabled: boolean; ready: boolean; listeningPorts?: number[]; continuation?: Continuation }
+interface Session { request: string; program: 'codex' | 'claude_code'; pending: boolean }
+
+function session(value: unknown): Session | null {
+  const row = object(value);
+  if (!row || typeof row.request !== 'string' || typeof row.pending !== 'boolean') return null;
+  if (row.program !== 'codex' && row.program !== 'claude_code') return null;
+  return { request: row.request, program: row.program, pending: row.pending };
+}
+
+export interface Workspace { session?: Session | null; workspace: string; generation: number; enabled: boolean; ready: boolean; listeningPorts?: number[]; continuation?: Continuation }
 export interface Intent { request: string; device: string; workspace: string; generation: number; kind: string; thread?: string }
 export interface Receipt { state: string; result: Outcome | null; hubThread?: string }
 export function object(value: unknown): Record<string, unknown> | null {
@@ -34,6 +43,9 @@ function continuation(value: unknown): Continuation | undefined {
 }
 
 export function continuationIntent(device: string, workspace: Workspace | undefined): Intent | undefined {
+  if (workspace?.session) {
+    return { request: workspace.session.request, device, workspace: workspace.workspace, generation: workspace.generation, kind: 'start' };
+  }
   if (!workspace?.continuation?.delivery) return undefined;
   return { request: workspace.continuation.request, device, workspace: workspace.workspace, generation: workspace.generation, kind: 'continue' };
 }
@@ -44,7 +56,7 @@ export function workspaces(value: unknown): Workspace[] | null {
   for (const valueRow of value) {
     const row = object(valueRow);
     if (!row || typeof row.workspace !== 'string' || !Number.isSafeInteger(row.generation) || Number(row.generation) < 1 || typeof row.enabled !== 'boolean' || typeof row.ready !== 'boolean') return null;
-    rows.push({ workspace: row.workspace, generation: Number(row.generation), enabled: row.enabled, ready: row.ready, listeningPorts: listeningPorts(row.listeningPorts), continuation: continuation(row.continuation) });
+    rows.push({ ...('session' in row ? { session: session(row.session) } : {}), workspace: row.workspace, generation: Number(row.generation), enabled: row.enabled, ready: row.ready, listeningPorts: listeningPorts(row.listeningPorts), continuation: continuation(row.continuation) });
   }
   return rows;
 }

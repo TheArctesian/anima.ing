@@ -53,8 +53,8 @@
   const lines = $derived(items.map((item) => workLine(item, shortTime)));
 </script>
 
-<div class="history">
-  <span class="title">History</span>
+<section class="history" aria-label="Application history">
+  <h3>History</h3>
   {#if limited}<span class="sub">History excludes rollbacks on this Hub.</span>{/if}
   {#if status === 'loading'}
     <span class="sub">Reading…</span>
@@ -70,48 +70,71 @@
       {#each lines as line (line.id)}
         <li>
           <span class="what">{line.what}</span>
-          <span class="state {line.tone}"><span class="dot" aria-hidden="true"></span>{line.result}</span>
-          {#if line.reason !== null}<code class="reason">{line.reason}</code>{/if}
-          <span class="sub">{line.at} · by {line.by}</span>
+          <span class="outcome">
+            <span class="state {line.tone}"><span class="dot" aria-hidden="true"></span>{line.result}</span>
+            {#if line.reason !== null}<code class="reason">{line.reason}</code>{/if}
+          </span>
+          <span class="sub record">{line.at} · by {line.by}</span>
         </li>
       {/each}
     </ol>
   {/if}
-</div>
+</section>
 
 <style>
   .history {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--space-2) var(--space-3);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    container-type: inline-size;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    text-align: start;
   }
 
-  .title {
-    color: var(--text-secondary);
+  h3 {
+    margin: 0;
+    font-size: var(--text-md);
     font-weight: var(--weight-medium);
   }
 
   ol {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
     margin: 0;
     padding: 0;
     list-style: none;
-    inline-size: 100%;
   }
 
   li {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
     align-items: baseline;
-    gap: var(--space-2);
+    padding-block: var(--space-2);
+    font-size: var(--text-sm);
   }
 
+  li + li { border-block-start: var(--border-thin) solid var(--border-subtle); }
+  li:last-child { padding-block-end: 0; }
+
   .what {
-    min-inline-size: 4.5em;
     font-weight: var(--weight-medium);
+  }
+
+  .record {
+    grid-column: 1 / -1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .outcome {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    align-items: baseline;
+  }
+
+  @container (min-width: 34rem) {
+    li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.45fr); }
+    .record { grid-column: auto; }
   }
 
   .state {
@@ -136,7 +159,9 @@
   }
 
   .reason {
+    font-family: var(--font-mono);
     font-size: var(--text-xs);
+    color: var(--text-secondary);
   }
 
   .sub {
@@ -144,10 +169,12 @@
   }
 
   .problem {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
 
   .again {
+    justify-self: start;
+    text-align: start;
     padding: 0;
     background: none;
     border: 0;

@@ -6762,6 +6762,8 @@ type Mutation {
   revokeApiKey(id: ID!): ID!
   "Login or browser token only (INT-003, D-23, R-100). A new code makes the device's earlier unused codes useless."
   enrolDaemon(deviceId: ID!): DaemonEnrolment!
+  "Login or browser token only (MET-013, D-23). A signed-in person can recover an expired daemon. Returns null for an active, revoked or pending enrollment."
+  recoverExpiredDaemon(deviceId: ID!): DaemonEnrolment
   "Login or browser token only (D-23, R-100). The source stays DAEMON, shown as stale, until the operator changes it (R-092 D-7)."
   revokeDaemonToken(deviceId: ID!): Device!
   "Login or browser token only (D-23, R-364). Sets what the device's daemon waits for, or clears it with a null need. NOT_FOUND for a device with no daemon token; changes nothing when the need is already that, or when the need is not null and the last batch of that daemon came less than 5 s before the call (the answer then shows the need the hub keeps)."

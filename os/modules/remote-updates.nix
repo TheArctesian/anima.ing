@@ -9,7 +9,34 @@
       options = [ "NOPASSWD" ];
     }) [ "activate" "rollback" ]);
   }];
-  systemd.services = lib.genAttrs
+  # Only the appliance link service receives this supplemental group.
+  users.groups.anima-update-link = {};
+  systemd.sockets.anima-update-link = {
+    wantedBy = [ "sockets.target" ];
+    socketConfig = {
+      ListenStream = "/run/anima-update-link.sock";
+      SocketMode = "0660";
+      SocketGroup = "anima-update-link";
+      Accept = true;
+      MaxConnections = 4;
+    };
+  };
+  systemd.services = {
+    "anima-update-link@" = {
+      description = "One private Anima OS update request";
+      serviceConfig = {
+        ExecStart = "${updater}/bin/anima-os-update remote-link";
+        StandardInput = "socket";
+        StandardOutput = "socket";
+        StandardError = "journal";
+        RuntimeMaxSec = "30s";
+        UMask = "0077";
+        NoNewPrivileges = true;
+        ProtectHome = true;
+        RestrictAddressFamilies = [ "AF_UNIX" ];
+      };
+    };
+  } // lib.genAttrs
     (map (action: "anima-update-remote-${action}") [ "check" "download" "activate@" "rollback@" ])
     (name: let
       reviewed = lib.hasSuffix "@" name;

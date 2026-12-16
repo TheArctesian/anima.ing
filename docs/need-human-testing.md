@@ -8591,6 +8591,15 @@ the keyboard.
    Expected: the title and the button name the new machine; Escape closes the dialog and the focus goes back to the
    button that opened it.
 
+5. On the H146 Nightly build, use a disposable Hub with featured recipes. Repeat in light and dark
+   appearances with the Hosting sidebar both expanded and collapsed. At a wide window select a featured recipe
+   with Enter. Repeat after narrowing the window. Expect the recipe beside or below the list, with focus in the
+   recipe and no horizontal scrolling. Expand recipe details and the Compose file, then close the description.
+   Focus returns to the same featured button.
+6. Filter to a matching tag. Clear filters, open a recipe and choose a machine. Read its plan without installing.
+   Check that the chosen target matches the Install label, refused observations keep their reason and switching
+   machines hides the previous report. Test separate browser configuration review under HT-416.
+
 Result: Open.
 
 ## HT-199: The overview at the top of Hosting (task H52; HSE-019)
@@ -11895,6 +11904,11 @@ one dedicated volume and the managed bind folder. The shared volume held by a se
 and the unrelated volume survived. The worker reported two volumes. The Hub, CLI, MCP and
 installed Nightly receipt check remains open.
 
+For H153, check the existing test cases in light and dark at wide and narrow
+widths. Confirm both deletion options start clear. Compare the receipt machine
+and removal ID. Distinguish retention requested, reported zero and unavailable
+counts when the corresponding disposable evidence is available.
+
 Use Anima Nightly, a disposable Hub and a disposable Linux system Docker machine. Use
 test applications and data created for this check. Record the exact application,
 device and removal IDs on all surfaces.
@@ -12175,6 +12189,12 @@ machine, state and source filters. Follow the recovered operation and confirm
 that each read preserves the original job count. Use a sibling key to verify
 that it cannot recover the first key's request.
 
+On the H151 Nightly build, repeat in light and dark at desktop and narrow widths.
+Verify the request shows the exact recipe, machine and revision before approval.
+Check a completed operation with an unhealthy application, then a missing health
+reading. Interrupt a status read, verify the last confirmed state stays labelled,
+and use Retry status read without creating another operation.
+
 
 ## HT-416 — Review typed Catalogue settings in Anima Nightly
 
@@ -12193,6 +12213,12 @@ Relay recipe. The shipped recipe and real engine paths remain unavailable.
    disposable check and inspect its short validity window. Approve the fixture
    with a fresh test code and compare the scoped receipt ID, job state and
    observed health. Reopen the receipt and verify that the job count stays fixed.
+
+For H157, compare desktop and narrow views in both appearances. Let a check
+expire with a test code in the field. Verify the approval disappears and
+a subsequent successful check starts with an empty field. Recheck while still
+fresh and verify the same clearing. Confirm the receipt distinguishes apply state
+and observed health while retaining the same job ID.
 
 Result: Open.
 
@@ -12551,3 +12577,18 @@ Not covered by the tests: a count of wakeups (it depends on the computer and on 
    Expected: under 30 wakeups a second in step 3, and the battery values in step 4 are the same as `cat /sys/class/power_supply/BAT0/capacity`.
 
 Result: Open.
+
+## HT-440 — Start Code from a phone on an enrolled computer (TH232)
+
+Use a disposable owner and signed compatible hub, Link, daemon and AnimaOS images.
+Confirm enrollment on sign-in and that an explicit opt-out survives restart and sign-in.
+Verify project creation and reopening on a second phone. Check the keyboard and
+safe areas in both orientations. Use a temporary authorized source for each
+provider and require a correct first reply. Revoke only the test grant and
+verify that the next transfer fails. Confirm update status, staging, workload
+protection, restart review, boot health and rollback on disposable appliances.
+For both managed providers, paste an image, take a photo and attach a multi-part
+file before starting and during a conversation. Check the provider can describe
+a unique detail. Disconnect during setup and confirm a single session on another
+phone. Test a revoked device, an expired enrollment and a pending renewal
+separately. Inspect large text, the safe area and Start with the keyboard open.

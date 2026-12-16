@@ -18,6 +18,10 @@ const ISOLATION: &[&str] = &[
     "/run:rw,nosuid,nodev,size=67108864",
     "--tmpfs",
     "/run/anima:rw,nosuid,nodev,noexec,size=1048576,uid=1000,gid=1000,mode=0755",
+    "--tmpfs",
+    "/run/anima-codex:rw,nosuid,nodev,noexec,size=67108864,uid=1000,gid=1000,mode=0700",
+    "--tmpfs",
+    "/run/anima-claude:rw,nosuid,nodev,noexec,size=67108864,uid=1000,gid=1000,mode=0700",
 ];
 
 /// The socat address of the runner's owner ingress: an abstract name in the workspace network

@@ -9,3 +9,7 @@
 - Compared: `9995d6ede` M2-16 (2026-12-12). The enrollment choice is in the daemon installer under device settings. The Overview metrics and work controls on this board are unchanged.
 - Differences: Readings show the reported sample time. The application lays out real drives and volumes using the storage table and preserves drive activity and unmounted drives. The Settings tab takes a place in the phone tab row when selected, with Sessions then reachable through More. The prototype uses synthetic Pop!_OS readings. The application also retains Hub plan usage, connection setup, and the independent load and error states of Checks and Metrics.
 - Compared: `1a8b22d47` (2026-12-13, M6-6), by source. The merged device charts distinguish Android app CPU and keep the overview layout.
+
+- Compared: `7e18723e1` (2026-12-15, TH232). Source comparison. The Remote Code section complements the resource trends and storage cards. It distinguishes provider sources from local availability.
+
+- Compared: `3772d1412` (2026-12-15, TH232). The enrollment action and report line sit in the Remote Code card. The narrow view wraps each action onto its own line at large text sizes.

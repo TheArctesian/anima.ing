@@ -20,6 +20,7 @@ mod origin;
 mod password;
 mod rebinding;
 mod recheck;
+pub(crate) mod retained;
 mod store;
 #[cfg(test)]
 mod tests;

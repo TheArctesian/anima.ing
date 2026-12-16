@@ -51,6 +51,7 @@ for (const mode of MODES.filter((entry) => !entry.dyslexic && [430, 1280].includ
       await page.getByRole('button', { name: `Remove ${ADDRESS} from nas` }).press('Enter');
       const dialog = page.locator('[role="dialog"], [role="alertdialog"]');
       await expect(dialog).toBeVisible();
+      await expect(dialog.locator('.material-overlay')).toHaveAttribute('data-solid', 'true');
       await expect(dialog).toContainText(`Remove ${ADDRESS} from nas?`);
       await expect.poll(() => dialog.evaluate((panel) => getComputedStyle(panel).opacity)).toBe('1');
       expect(removals).toEqual([]);

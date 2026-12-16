@@ -44,7 +44,7 @@ pub struct OsUpdateArgs {
 
 impl OsUpdateArgs {
     /// # Errors
-    /// The hub refuses missing trust, unavailable SSH or an unconfirmed restart.
+    /// The hub refuses an unavailable update channel or an unconfirmed restart.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         if matches!(self.action, Action::Activate | Action::Rollback)
             && (!self.confirm_restart || self.review_revision.is_none())

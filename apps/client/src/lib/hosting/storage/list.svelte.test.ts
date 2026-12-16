@@ -122,3 +122,39 @@ it('HSE-021: the pill Not used, Machine and the sort by size narrow and order th
   expect(text('tbody tr:not(.group) th')).toEqual(['old-photos', 'immich_pgdata', 'watchtower-cache Driver nfs']);
   expect(new VolumeStore(calls).sort.value).toBe('size');
 });
+
+it('H149: a filter miss keeps failed reports visible and offers a reset', async () => {
+  calls.failing['m-nas'] = 'No report.';
+  const store = await open();
+  store.search = 'name-not-present';
+  flushSync();
+  expect(document.body.textContent).toContain('No volumes match in the available reports.');
+  expect(document.body.textContent).toContain('Machine reports unavailable across the fleet');
+  const clear = [...document.querySelectorAll('button')].find((button) => button.textContent.includes('Clear filters'));
+  clear?.click();
+  flushSync();
+  expect(store.search).toBe('');
+  expect(cells().length).toBeGreaterThan(0);
+});
+
+it('H149: review needs a fresh storage report and excludes Android and known setup failures', async () => {
+  calls.failing['m-nas'] = 'No report.';
+  const store = new VolumeStore(calls);
+  const unexpected = async (): Promise<never> => { throw new Error('No cleanup calls expected'); };
+  const cleanUp = { queue: unexpected, storage: unexpected, status: unexpected };
+  app = mount(VolumeList, { target: document.body, props: { store, cleanUp } });
+  await store.load();
+  const shown = () => {
+    flushSync();
+    return [...document.querySelectorAll('.review button')].map((node) => node.getAttribute('aria-label'));
+  };
+  // Storage normally omits setup fields. Only the operator review opens after a successful read.
+  expect(shown()).toContain('Review cleanup on pop-os');
+  expect(shown()).not.toContain('Review cleanup on nas');
+  const reload = store.load();
+  expect(shown()).toEqual([]);
+  await reload;
+  store.places = store.places.map((place) => place.id === 'm-pop' ? { ...place, androidNode: true }
+    : { ...place, setup: { enabled: false, credentialStored: false, acceptedHostKey: false } });
+  expect(shown()).toEqual([]);
+});
