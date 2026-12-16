@@ -2,7 +2,7 @@
 
 Part of the [research folder](README.md). This document is a record. It adds no requirement (PLN-010). The rules for a bet are in section 3 of the [proposal](../../proposals/faster-and-smaller.md) and in the charter of the run.
 
-Version: 1.1. Date: 2026-12-15. Sections 1 to 7 are the state of 2026-12-14 22:10 PST; sections 8 and 9 give the state at Tue 2026-12-15 13:00 PST and replace them where they differ. State of the run when this was written: about 22:10 PST on the first day. The state of each bet is the state in the working file of the run (`~/anima-perf-run/state.json`) and in the reports named in each row. A bet that needs a change of a requirement is an open decision of the proposal (FAS-D1 to FAS-D7) and is not built.
+Version: 1.2. Date: 2026-12-16. Sections 1 to 7 are the state of 2026-12-14 22:10 PST; section 8 is the state of Tue 2026-12-15 13:00 PST; sections 9 to 13 give the end state at Wed 2026-12-16 07:11 PST and replace the earlier sections where they differ. State of the run when this was written: about 22:10 PST on the first day. The state of each bet is the state in the working file of the run (`~/anima-perf-run/state.json`) and in the reports named in each row. A bet that needs a change of a requirement is an open decision of the proposal (FAS-D1 to FAS-D7) and is not built.
 
 How to read a row. "Counts" are exact (statements, rows, bytes, requests, frames, wakeups, instructions). "Times" are from a loaded machine and are not baseline numbers unless the row says that they were taken under the timed lock. "Estimate" means that the number comes from the code, or from a different load. A spike is a local branch that is never pushed.
 
@@ -87,7 +87,7 @@ The notes are in `~/anima-perf-run/handoffs/` (the working folder of the run, no
 | `workspace-to-cli-clone-pairs` | workspace to cli | 346 large clone pairs inside `anima-cli` |
 | `client-to-hub-heartbeat-added-message` | client to hub | `HeartbeatAdded` has no `message` and no `since` |
 
-## 8. Every bet at Tue 2026-12-15 13:00 PST
+## 8. Every bet at Tue 2026-12-15 13:00 PST (history; section 9 gives the end state)
 
 "Reproduced" means that a second agent measured the same direction. "Built" means a branch with commits. Times are indicative (load 6 to 25); counts are exact. No gain is confirmed by a person, a real device or a Mac.
 
@@ -134,44 +134,103 @@ The notes are in `~/anima-perf-run/handoffs/` (the working folder of the run, no
 | workspace one `nix` / multi-role binary | Killed by the measurement of the lead | | No | Saving 20 MB or less of 255 (estimate). |
 | workspace remove `crates/theme`; harness | | | Landed | |
 
-## 9. Branch states at Tue 2026-12-15 13:00 PST
+## 9. Branch states at Wed 2026-12-16 07:11 PST (end state)
 
-Landed in `dev` (10): `documents-faster-and-smaller`, `workspace-remove-theme-crate`, `documents-records-1`, `client-tests-tables-1`, `deploy-tests-tables-1`, `client-remove-threads-screen`, `link-tests-tables-1`, `client-remove-unused-files`, `documents-records-2`, `workspace-harness`.
+`origin/dev` is `998e84627`. The state of each branch was read from `git merge-base --is-ancestor origin/perf/<branch> origin/dev` and from the train plan (`bun quality/bin/train.ts --plan`). The branch `perf/rsa-test-key` is in `dev` and is not the run's.
 
-Pushed to `origin`, gates running or waiting for the train (5): `perf/hub-devices-page-primed` (63097b275, measured KEEP), `perf/machine-managed-transcripts-wake` (e9b8f11c5), `perf/client-copy-no-stringify` (152f5264c), `perf/machine-threads-unix-only` (840b9f08c), `perf/workspace-clone-gate` (b4e0c9f2d; all Linux jobs passed, the macOS runner was cancelled twice for capacity; a rerun of the failed jobs was started). Also: `perf/documents-records-3`, this record.
+### Landed in `dev` (17)
 
-Local only, with commits, on the operator's laptop and nowhere else (8). A local branch is not in `origin`: if the laptop is lost, the work is lost.
+| Branch | Tip | Merge in `dev` |
+| --- | --- | --- |
+| `documents-faster-and-smaller` | 55fa21b77 | ee18de067 |
+| `documents-records-1` | 1a6b17e1e | c799f9ace |
+| `workspace-remove-theme-crate` | 654dd180b | 9756ef856 |
+| `client-tests-tables-1` | 89eb9aa49 | 3b6fedcb5 |
+| `deploy-tests-tables-1` | bab68986f | 3f49ebee2 |
+| `client-remove-threads-screen` | dd337d99a | 3a502bbe5 |
+| `link-tests-tables-1` | 2e5442ded | 76a530e84 |
+| `client-remove-unused-files` | 2b2bebf16 | abd576fe8 |
+| `documents-records-2` | b1cb5b299 | 2f67df224 |
+| `workspace-harness` | 976a17c6f | 1b01286b4 |
+| `client-copy-no-stringify` | 152f5264c | ef90c1231 |
+| `documents-records-3` | 6a34b4f3f | d1c280d1f |
+| `machine-threads-unix-only` | 840b9f08c | 10387e292 |
+| `machine-managed-transcripts-wake` | e9b8f11c5 | 46e70f8b3 |
+| `hub-devices-page-primed` | 63097b275 | 3d077b0e4 |
+| `hub-version-one-owner` | eeb7525c6 | 30bc5ef68 |
+| `machine-reading-one-job` | d2f9f3525 | bf72f7136 |
 
-| Branch | Tip | Measured | Reviewed |
-| --- | --- | --- | --- |
-| `perf/hub-device-recent-beats` | ef8ecb4a4 | No | No |
-| `perf/hub-version-one-owner` | a35b6a806 | n/a (a refactor) | No: two reviews refused the push for lock starvation; the finisher did not end |
-| `perf/machine-runner-watch` | 1705b0d61 | No | No |
-| `perf/machine-reading-one-job` | 0c450020b | Spike reproduced; the branch is not measured | No |
-| `perf/machine-peer-lines` | 180a565ae | Spike reproduced; the branch is not measured | No (needs the security review) |
-| `perf/machine-disk-statvfs` | a6ae9bbe7 | No | No |
-| `perf/client-standing-devices-list` | ffca1689d | Measured KEEP, then the bet changed ("paint held rows, re-read behind"); measure repeated in round 3 | Refused twice; round 3 unfinished |
-| `perf/cli-tests-tables-1` | f855bb529 | n/a | No (campaign running) |
+### Pushed, waits for the train (8)
 
-The hub ready-rows bet, the client `list-kept` and `launch-one-wave`, and the machine, hub and cli test campaigns were not started. Claims `docs/claims/fas-w1.md` to `fas-w5.md` are still on `dev`; the next session deletes them (AGENTS.md, step 8).
+| Branch | Tip | State at 07:11 | Measured | Reviewed |
+| --- | --- | --- | --- | --- |
+| `client-standing-devices-list` | 62756ab3c | Ready for the next train | KEEP (paint 1,114 to 214 ms; bytes and hub work unchanged) | Three rounds; the third (Opus) passed |
+| `cli-tests-tables-1` | bf9ce5a36 | Ready for the next train | n/a (campaign): cli test code 33,586 to 31,839 | Compression review of the diff |
+| `machine-kept-hub-connection` | e991b3ed3 | Ready for the next train | KEEP (link switches -38 %, -39 %) | Opus review passed |
+| `hub-device-recent-beats` | 6df7f075a | Gates run | KEEP (beats-only wall 3x, 5 of 5) | Security review approves |
+| `hub-uptime-hour-edges` | d90e508c3 | Gates run | KEEP (page 2,658 to 2,963 ms to 735 to 795 ms) | Opus review passed; risk in section 12 |
+| `machine-peer-lines` | 566a2a754 | Gates run | KEEP (17.6 to 1.03 ms a call, `ps` 0) | Opus security review passed after the fix |
+| `machine-runner-watch` | bb781d6bb | Gates run | KEEP as a count (12 to 1 accepts a minute; wakeups -7 %) | Opus security review passed after the fix |
+| `workspace-clone-gate` | 3deb836d8 | Gates run; fresh run failed in a runner apt step (403 from a package repository), merged with `dev` and pushed again | Replayed; a report command, not a gate | Reviewed |
+
+### Local only, on the operator's laptop and nowhere else (4 kinds)
+
+A local branch is not in `origin`: if the laptop is lost, the work is lost.
+
+| Branch | Tip | State |
+| --- | --- | --- |
+| `perf/client-device-open` | 2f66a7a0c | Built, measured KEEP (header 70.7 to 36.5 ms, 3 requests to 1), reviewed and approved. Not pushed only because it sits on `client-standing-devices-list`, which is not in `dev`. Push after that branch lands: merge `origin/dev`, `bun run gates:changed`, push. |
+| `perf/machine-disk-statvfs` | a6ae9bbe7 | Measure result REVERT: the `efivarfs` row is dropped and the bind-mount rows are duplicated; the fork saving holds only without FUSE or network mounts. Not built further. |
+| `perf/cli-tests-tables-1` (local tip) | ef399d770 | Holds the commit 17eae89e5 for the family `fleet-devices` (not decided: needs a CHECK of the test cases). Not pushed. |
+| Patch `~/anima-perf-run/lanes/cli/cli-tests-hub-records-sources-undecided.patch` | none | Edits of the family `hub-records-sources-vpn-notifications`, not verified; the worktree was restored clean. |
+
+### Reverted or built and not pushed
+
+`cli-one-noun-tree`: reverted, the branch holds no commit (the completion scripts for bash, zsh and fish could not stay byte-identical; the patch is `~/anima-perf-run/lanes/cli/own-time/one-noun-tree-attempt.patch`). `hub-loaders-one-shape`: not built (the branch points at the merge `3a502bbe5`). Three link test families and three cli test families were reverted for a gain under 15 %. `cli read tool is its document`: dead by measurement (-1.5 %).
+
+### Not started
+
+Hub "ready rows" (FAS-D10), client `list-kept` (and `launch-one-wave`, whose spike was reproduced only partly), the machine test campaign, and the hub test campaign (one test hub). The build of `launch-one-wave` is the first client bet of the next run. The stop of the run was set by the usage limit and not by the stop times.
+
+Claims `docs/claims/fas-w1.md` to `fas-w5.md` are still on `dev`; the orchestrator deletes them (AGENTS.md, step 8).
 
 ## 10. Human checks of the run
 
-In `docs/need-human-testing.md` on `dev`: HT-434 (the real Tauri window) and HT-433 (the macOS keychain). Carried by its own pushed branch: the entry for the copy without `stringify` (`perf/client-copy-no-stringify`). The checks below have no entry, because their code is neither in `dev` nor pushed. The entry comes with the branch.
+In `docs/need-human-testing.md` on `dev`: HT-434 (the real Tauri window), HT-433 (the macOS keychain), HT-436 (the Devices load in the desktop shell and the copy of recent answers; carries `perf/client-copy-no-stringify`) and HT-439 (the daemon at rest on a laptop with batteries; carries `perf/machine-reading-one-job`). The checks below have no entry, because their code is not in `dev`. The entry comes with the branch.
 
 | Check | What it needs | Branch |
 | --- | --- | --- |
-| Wakeups at rest on a real device | A real machine and a counter | `perf/machine-reading-one-job` |
 | The runner watch on the desktop | A desktop with a running runner | `perf/machine-runner-watch` |
 | Peer lines on Linux and on a Mac | A real daemon, a Mac | `perf/machine-peer-lines` |
+| The kept hub connection on a real hub and on a Mac | A real hub; the change is off on a Mac | `perf/machine-kept-hub-connection` |
 | The list that stays alive, in WebKit and in the Tauri window | A window and a flight that runs | `perf/client-standing-devices-list` |
+| The open of a device from the held row, in WebKit and on the phone layout | A window and a phone | `perf/client-device-open` |
 | The installed link under a screen stream (the 85 switches a second) and on Android | The installed binary, a device | none (spike only; FAS-D13) |
 | The Tauri launch (control) | The real window | HT-434 covers it |
 | The cost of the keychain | A Mac | HT-433 covers it |
 
 ## 11. Not placed
 
-- A security note from the cli critic (not acted on): the private key of the Secret Service key exchange in the dependency `dbus-secret-service` comes from `fastrand`, not from a cryptographic generator (`session.rs:318-319`). The operator should know it.
-- Fleet defects (not fixed): the minute and hour uptime rows disagree (a defect of `fleet.sql`, handoff `hub-to-workspace-fleet-uptime-rows` not written); check configuration has a `type` key; the double and skew fleets and G5 and the Tauri control were not made.
+- A security note from the cli critic (not acted on): the private key of the Secret Service key exchange in the dependency `dbus-secret-service` comes from `fastrand`, not from a cryptographic generator (`session.rs:318-319`). The operator should know it (FAS-D8).
+- Fleet defects (not fixed): the minute and hour uptime rows disagree (a defect of `fleet.sql`; handoff `hub-to-workspace-fleet-uptime-rows`); check configuration has a `type` key; the double and skew fleets and G5 and the Tauri control were not made.
 - The raw rule on pushes: spikes were not pushed as visible branches (a relayed request, not from the operator in this chat, was not acted on).
-- Handoff `client-to-hub-device-change-event`: the hub adds a device-change event, or "0 requests on back" is lost to live state.
+- Handoff `client-to-hub-device-change-event`: the hub adds a device-change event, or "0 requests on back" is lost to live state (FAS-D16).
+
+## 12. Risks and notes for the operator
+
+- **Uptime from hour rows.** `perf/hub-uptime-hour-edges` reads the hour rows for whole hours. On a store whose hour rows lag, or were edited apart from the minute rows (manual SQL, a partial restore), the DAY uptime shows a different number than before. On data that the hub wrote, the minute and the hour rows are written in one transaction (`checks/store/beats.rs`), so no operator sees a difference. The uptime of one check on DAY still reads the minute rows. Source: `~/anima-perf-run/reports/review2-hub-uptime-hour-edges.md`. Open decision FAS-D18.
+- **The fleet template.** The bench fleet has hour rows that disagree with its minute rows (124,904 of 207,000 hours). It needs the human review step of ROL-036 before a hub at `377c48a53` or newer serves it, and `anima-hub migrate` (as the owner role) for a database made from an older template. Open decision FAS-D19.
+- **The macOS runner.** GitHub gave the train runs no macOS arm64 runner several times (capacity); jobs were cancelled and the gates were run again, one branch (`workspace-clone-gate`) four times. Nothing to correct on our side; the train says "run its gates again".
+- **A gain that no user sees yet.** `Device.recentBeats` is in a pushed branch and the client does not use it. The standing list is paint only: the 9.6 MB page is still read on each return.
+- **Unpushed work.** `perf/client-device-open` and the two undecided cli families exist only on this laptop.
+
+## 13. What the next run starts with
+
+1. Land what waits. Run `bun quality/bin/train.ts --plan`; the ready branches are `client-standing-devices-list`, `cli-tests-tables-1` and `machine-kept-hub-connection`; the other five wait for their gates. If a train fails for macOS capacity, run its gates again.
+2. Push `perf/client-device-open` once the standing list is in `dev` (merge `origin/dev`, `bun run gates:changed`, push). Expected: the header of a device in 36 ms instead of 71 ms, 1 request instead of 3.
+3. Client: make the Devices screen use `Device.recentBeats` (expected: the Devices answer from 8.75 MB to about 1.64 MB and 560,076 to 76,276 values on 1,000 devices, count; no time yet). Then `list-kept` with the hub device-change event (FAS-D16): back to the list 148 to 30 ms and 0 requests (spike, reproduced). Then `launch-one-wave` (the Devices request about 1.07 s earlier on the small fleet; +150 lines).
+4. Hub "ready rows" (FAS-D10): the floor after the primed page is 134 to 212 ms of CPU for 70 k values and the uptime sort; the target is the Devices page as one indexed select, the uptime sort 476 ms to under 5 ms (estimate).
+5. Hub start to first read: report "new database" and "hub restart" apart in the harness (S6 must warm the page cache); do not build the start work for time.
+6. Machine: measure the real daemon at rest on a laptop with batteries (HT-439); then `/sys/block` for `lsblk` if FAS-D11 is decided (23 to 5 to 8 wakeups a second, estimate).
+7. Size: the two undecided cli test families, the hub, machine and link test campaigns (the best rate was 85 lines for each family-hour), and the operator decisions that hold the large removals (FAS-D3, FAS-D5, FAS-D7, FAS-D12).
+8. Fix the bench fleet (hour rows) and the S8 scenario (a DOWN device) before the next baseline; run a second client batch so that S1 to S5 become baselines.
