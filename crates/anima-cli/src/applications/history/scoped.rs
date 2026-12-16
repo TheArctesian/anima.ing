@@ -12,7 +12,7 @@ use crate::{
     },
 };
 
-use super::super::documents::{ApplicationHistorySummary, application_history_summary as k1};
+use super::super::documents::application_history_summary as k1;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,7 +34,7 @@ pub(crate) async fn read(
         });
     }
     let history = hub
-        .run::<ApplicationHistorySummary>(k1::Variables {
+        .read_history_summary(k1::Variables {
             application_id: application_id.to_string(),
             device_id: device_id.to_string(),
             first: i64::from(limit),

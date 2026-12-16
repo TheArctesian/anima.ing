@@ -12,6 +12,10 @@ pub(super) const MAX_LINE: usize = 1 << 20;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Request<'a> {
     DevicesList,
+    ExitOpen {
+        target: &'a str,
+        caller: &'a str,
+    },
     AndroidApps {
         key: &'a str,
         action: &'a str,
@@ -35,6 +39,9 @@ impl Request<'_> {
     /// A verb with no arguments sends none: the link refuses an argument field it does not know.
     pub fn line(self) -> Vec<u8> {
         let request: Value = match self {
+            Self::ExitOpen { target, caller } => {
+                json!({"verb":"exit.open","args":{"target":target,"caller":caller}})
+            }
             Self::AndroidApps { key, action, job } => {
                 let mut args = json!({"key":key,"action":action});
                 if let Some(job) = job {

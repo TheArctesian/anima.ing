@@ -393,6 +393,12 @@ the one-operator rule of spec 1.4.
 S8 has no dependency on the link. It is useful today for a computer that runs the metrics daemon
 or a builder.
 
+### Optional internet exits (operator, 2026-12-14)
+
+| Task | Work | State |
+| --- | --- | --- |
+| LINK-EXIT | Choose an online Link device for system routing. The hub authorizes the caller key and the desktop manages the routing adapter. Support existing nodes and Linux nodes on the operator's Vultr account. Test loss of a peer, name resolution, IPv4 and IPv6. Check OS routing separately from proxy traffic. | Done (736430f1e). Live route and Vultr verification remain open under Internet exits in [human testing](../../need-human-testing.md). |
+
 ## 7. Risks
 
 | Risk | Effect | Answer |

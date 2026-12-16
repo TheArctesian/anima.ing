@@ -5,8 +5,8 @@ use sha2::{Digest as _, Sha256};
 
 use super::{feed::SUMS, sigv4::hex};
 use crate::fleet::builds::{
+    Version,
     model::{Target, UploadedFile},
-    version::Version,
 };
 
 /// The upload URL signs this type, so a builder cannot publish a page or a script (BLD-061, BLD-063).

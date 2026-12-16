@@ -9230,6 +9230,44 @@ daily backup, run at the press. They answered: "B, copy at the press". Thus the 
 key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
 press. A copy is deleted 7 days after it is made, and a new press makes a new one.
 
+## R-885 — Rollback in application history
+
+Operator, 2026-12-13, Hosting orchestration session. The answers were “Approve the scoped history API and disposable tests”,
+“Approve new rollback stamps and disposable K2 tests” and “Approve the opt-in compatibility amendment for disposable tests”.
+Under CON-001 the programme orchestrator approves the H128 amendments to K1 and K2 for disposable implementation and tests.
+This completes the choice left open by R-824. The Hub, CLI, MCP and client use the
+[scoped history amendment](../contracts/hosting-application-history.md#h128-rollback-history).
+
+Use `BACK` for `application_back` and show “Back to earlier images”. Only readers that ask for
+`includeBack: true` receive these entries. New jobs get an exact installation stamp at queue time. No earlier job gets
+a stamp. The operator can see earlier entries. R-864 still limits the agent summary to an active grant on the same
+installation. There is no new authority to roll back, read files, read actor names or operate a machine.
+
+The operator also chose “Require exact stamps and plan for queue drain”. Before an upgrade,
+stop new rollback submissions and let all queued and active rollbacks finish or expire. Do not
+dispatch an unstamped rollback after the upgrade. There is no deployment approval.
+
+## R-886 — Verified rollback installation and the H128 release safeguard
+
+Operator, 2026-12-15, Hosting orchestration session. The answers were “Approve dev integration with a mandatory release safeguard”
+and “Require a verified installation at both steps and test this on disposable data”.
+
+Under CON-001 this extends R-885 to ordinary development builds of the
+[H128 K1 and K2 changes](../contracts/hosting-application-history.md#h128-rollback-history) after independent review
+and the required gates. Require the same verified installation when the Hub queues a rollback and when it
+dispatches the job. Lock the binding at each step. An unverified legacy binding and a pending first apply
+are ineligible. Earlier rollbacks receive no new stamps. The existing credential and approval rules remain.
+
+The [release procedure](procedures/releases.md) must block an upgrade across migration 1134 until the old
+Hub generation is stopped, stale processes and reconnects are excluded, rollback work is drained, unknown
+outcomes are reconciled and the recovery build accepts the complete ledger. This decision authorizes
+disposable tests and development integration. It grants no live upgrade, rollback or deployment authority.
+
+On December 15 the operator approved one-use clearance in a restricted maintenance terminal.
+The owner attests to the independently reviewed release record, external fencing, machine reconciliation
+and compatible recovery. A challenge does not prove those facts. Hold unattended replacement of a
+working local Hub when the database cannot prove compatibility. Keep fresh installations automatic.
+
 ## R-882 — Recover one exact source submission (A2r, PRO-031, CMD-030)
 
 Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable
@@ -9306,3 +9344,25 @@ boundary to manual pins and machine classification (K1, K2) and distinguish
 approximate cloud and network sources on K8. Keep coordinates out of MCP.
 Background and third-party network lookups need consent on the reporting machine.
 Browser street detail must stay within K7's same-origin boundary.
+
+## R-884 — Storage check of one recovered source build (A2s)
+
+Operator, 2026-12-15, Hosting. After the disposable Hub and CLI check, the operator approved
+K3, K7 and K10 and the CLI amendment for ordinary development builds after final review and
+gates (CON-001, PRO-031, CMD-030). Keep K1 and K2 unchanged. Only the original operator,
+using Login or a linked CLI with the same current sign-in parent, may check one exact completed
+attempt. The Hub verifies stored bytes and one selected Linux OCI manifest. Return the target,
+archive length, selected digest, storage result and explicit unproven source only.
+
+No direct browser read, API key, MCP tool, grant or new installation authority. Do not change
+download, image inspection, publication or deployment permissions. This ruling authorizes
+no release or production operation.
+## R-887 — Automatic approximate placement
+
+On 2026-12-15 the operator requested automatic approximate location for every enrolled
+machine by default, with precise location optional and opt-out from the hub. This
+replaces R-883's local consent requirement for cloud and network estimates only.
+D18-ATLAS-AUTO adds a signed-in person's per-device policy to K1 and K2, the
+placement switch to the CLI and the estimate request to K8. Enrolled reporters
+may use IP Guide for their own public egress address when no region is available.
+Precise measurements still need local permission. MCP receives no position data.

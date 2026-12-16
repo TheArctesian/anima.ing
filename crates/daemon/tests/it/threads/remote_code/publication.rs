@@ -101,6 +101,7 @@ async fn push(
     }
     k8::mark(&hub, k8::Phase::K8ReceiptReply);
     Json(PushAccepted {
+        request_estimate: None,
         agent_threads: Some(receipt),
         session_references: None,
         sign_ins: None,

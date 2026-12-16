@@ -50,7 +50,31 @@ it('HOST-036: an application with no work says so, and a read that failed can be
   const again = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Read again');
   again?.click();
   await settle();
-  expect(document.body.textContent).toContain('No install, update or removal yet.');
+  expect(document.body.textContent).toContain('No history returned.');
+});
+
+it('H128: identifies a rollback separately from its outcome', async () => {
+  const [update] = WORK;
+  if (update === undefined) throw new Error('Missing update fixture');
+  show([{ ok: true, value: [{ ...update, kind: 'BACK' }] }]);
+  await settle();
+  expect(document.querySelector('li')?.textContent.replace(/\s+/g, ' ').trim()).toMatch(/^Back to earlier images Failed limit_disk .+ · by Sam$/);
+});
+
+it('H128: browser readers opt into a fresh older-Hub read and retain the coverage notice', async () => {
+  const asked = show([
+    { ok: false, error: { code: 'unserved', legacyHistory: true, message: 'Rollbacks unavailable.' } },
+    { ok: true, value: [] },
+  ]);
+  await settle();
+  expect(asked).toEqual(['app-1']);
+  const button = document.querySelector('button');
+  expect(button?.textContent).toBe('Read history without rollbacks');
+  button?.click();
+  await settle();
+  expect(asked).toEqual(['app-1', 'app-1']);
+  expect(document.body.textContent).toContain('History excludes rollbacks');
+  expect(document.body.textContent).toContain('No history returned.');
 });
 
 it('H142: a session reset clears actors and discards any outstanding response', async () => {
@@ -84,6 +108,6 @@ it('H142: an older response cannot replace another application’s history', asy
   await settle();
   finish({ ok: true, value: WORK });
   await settle();
-  expect(document.body.textContent).toContain('No install, update or removal yet.');
+  expect(document.body.textContent).toContain('No history returned.');
   expect(document.body.textContent).not.toContain('by Sam');
 });

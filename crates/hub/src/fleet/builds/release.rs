@@ -2,8 +2,8 @@
 //! a parameter.
 
 use super::{
+    Version,
     model::{Commit, FieldError, JobState, Target},
-    version::Version,
 };
 
 #[derive(Clone, Debug)]
