@@ -32,7 +32,8 @@ it('H168 filters the loaded projects and reads history only for the inspected pr
   const fake = fakeHub();
   app = mount(Projects, { target: document.body, props: { projects: FIXTURE_PROJECTS, api: sourceBuildApi(fake.hub) } });
   await settle();
-  const input = document.querySelector('input')!;
+  const input = document.querySelector('input');
+  if (!input) throw new Error('Missing project filter');
   input.value = 'acme-site';
   input.dispatchEvent(new Event('input'));
   await settle();
