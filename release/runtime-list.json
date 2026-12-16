@@ -1,5 +1,5 @@
 {
-  "sequence": 1,
+  "sequence": 2,
   "runtimes": [
     {
       "runtime": "llama_server",
@@ -18,6 +18,24 @@
       "architecture": "x86_64",
       "program": "llama-b13146/llama-server",
       "sha256": "c038cff5c267047cbebaffae6f135f8d266396855ced0d38ffe4590eb2491522"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "vulkan",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "llama-b13146/llama-server",
+      "sha256": "b2a258d5aa30eb78174382fce65f3b7eb7248b3f5e5a68458a96b948818978e8"
+    },
+    {
+      "runtime": "llama_server",
+      "version": "b13146",
+      "backend": "metal",
+      "os": "macos",
+      "architecture": "aarch64",
+      "program": "llama-b13146/llama-server",
+      "sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6"
     },
     {
       "runtime": "magnitude",

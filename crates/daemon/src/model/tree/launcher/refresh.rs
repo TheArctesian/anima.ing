@@ -152,7 +152,7 @@ mod tests {
         let parsed: list::RuntimeList = serde_json::from_slice(bytes).unwrap();
         assert!(parsed.sequence > 0);
         let catalog = daemon_core::model_work::releases::catalog::defaults();
-        for source in catalog.sources.iter().filter(|entry| entry.os == "linux") {
+        for source in &catalog.sources {
             assert!(parsed.runtimes.iter().any(|entry| entry.os == source.os
                 && entry.architecture == source.architecture
                 && entry.version == source.version

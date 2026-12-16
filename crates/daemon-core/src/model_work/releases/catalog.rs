@@ -41,6 +41,7 @@ fn entry(backend: Backend, bytes: u64, sha: &str, bundle: Bundle) -> SourceEntry
     let (os, architecture, archive) = match backend {
         Backend::Metal => ("macos", "aarch64", "macos-arm64"),
         Backend::Cuda => ("linux", "x86_64", "ubuntu-cuda-12.8-x64"),
+        Backend::Vulkan => ("linux", "x86_64", "ubuntu-vulkan-x64"),
         _ => ("linux", "x86_64", "ubuntu-x64"),
     };
     SourceEntry {
@@ -81,6 +82,17 @@ pub fn defaults() -> Sources {
                     directory: DIRECTORY,
                     bytes: 96_404_566,
                     digest: "4d82880080117bcc10fb04d0abf48f9940f0ce6331651347e830e843d33b49a1",
+                    dependency: None,
+                },
+            ),
+            entry(
+                Backend::Vulkan,
+                36_732_957,
+                "fddf8052d740f6c072e2deff3a9e8d8194a7f6a51ef57330d97eb7f51c3db331",
+                Bundle {
+                    directory: DIRECTORY,
+                    bytes: 138_996_006,
+                    digest: "e652ee14f0169e9797f0ab509a51d8eed57221eeac8e981d254faecc8a435219",
                     dependency: None,
                 },
             ),

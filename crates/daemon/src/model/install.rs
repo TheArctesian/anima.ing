@@ -1,6 +1,10 @@
 //! `runtime_install` (Section 6, CAG-008): no shell, no install script, no package manager.
 
 mod bundle;
+mod hardware;
+pub(in crate::model) use hardware::check;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+pub(in crate::model) mod vulkan;
 
 use std::path::{Path, PathBuf};
 
@@ -68,6 +72,7 @@ pub async fn install(release: &Release, place: &Place<'_>) -> Result<(), Cause> 
     let _guard = INSTALL.lock().await;
     releases::accepted(release)?;
     let entry = place.sources.find(release, place.os, place.architecture)?;
+    check(release.backend, entry.bundle).await?;
     if installed(place.folders, release, entry) {
         let program = place.folders.release(release).join(&entry.program);
         return verify(&program, entry.bundle).await;

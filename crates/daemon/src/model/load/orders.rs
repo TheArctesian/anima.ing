@@ -98,6 +98,7 @@ impl Loads {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         {
             self.cuda.remove(&server);
+            self.vulkan.remove(&server);
             self.pool.releases.remove(&server);
         }
         let lost: Vec<Uuid> = self

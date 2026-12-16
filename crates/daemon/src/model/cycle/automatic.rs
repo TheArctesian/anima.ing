@@ -8,7 +8,7 @@ use daemon_core::model_work::{
 };
 
 impl Node {
-    fn candidates(&self, cuda: bool) -> Vec<Release> {
+    fn candidates(&self) -> Vec<Release> {
         let backends = [
             Backend::Cuda,
             Backend::Metal,
@@ -30,7 +30,8 @@ impl Node {
                 || entry.os != self.os.as_str()
                 || entry.architecture != self.architecture.as_str()
                 || releases::accepted(&release).is_err()
-                || (entry.bundle.is_some() && release.backend == Backend::Cuda && !cuda)
+                // The signed candidate requires explicit qualification on real AMD hardware.
+                || (entry.bundle.is_some() && release.backend == Backend::Vulkan)
             {
                 continue;
             }
@@ -134,13 +135,7 @@ impl Node {
         mut tried: Vec<Release>,
     ) -> Result<(), Cause> {
         let mut failed = Cause::RuntimeNotInstalled;
-        let cuda = self.sources.sources.iter().any(|s| {
-            s.os == self.os.as_str()
-                && s.architecture == self.architecture.as_str()
-                && s.bundle.is_some()
-                && s.backend == Backend::Cuda.as_str()
-        }) && compatible_driver().await;
-        let mut choices = self.candidates(cuda);
+        let mut choices = self.candidates();
         if !choices.is_empty() {
             self.sample_if_idle().await;
         }
@@ -184,51 +179,5 @@ impl Node {
         let result = self.run_load(order).await;
         tracing::info!(backend=?release.backend, elapsed_ms=start.elapsed().as_millis(),success=result.is_ok(),"Managed router load");
         result
-    }
-}
-
-// CUDA 12.x minor compatibility on Linux x86_64 starts with 525.60.13.
-// Probe the driver before fetching the default archive and CUDA libraries.
-// Locally configured releases can target different drivers.
-async fn compatible_driver() -> bool {
-    use std::time::Duration;
-    let mut command = tokio::process::Command::new("/usr/bin/nvidia-smi");
-    command.env_clear().kill_on_drop(true).args([
-        "--query-gpu=driver_version",
-        "--format=csv,noheader,nounits",
-    ]);
-    let Ok(Ok(out)) = tokio::time::timeout(Duration::from_secs(4), command.output()).await else {
-        return false;
-    };
-    out.status.success() && std::str::from_utf8(&out.stdout).is_ok_and(supports_cuda)
-}
-
-fn supports_cuda(versions: &str) -> bool {
-    !versions.is_empty()
-        && versions.lines().all(|line| {
-            let mut parts = line.trim().split('.');
-            let mut component = || parts.next()?.parse::<u32>().ok();
-            let (Some(major), Some(minor)) = (component(), component()) else {
-                return false;
-            };
-            let patch = match parts.next() {
-                Some(n) => n.parse::<u32>().ok(),
-                None => Some(0),
-            };
-            parts.next().is_none() && patch.is_some_and(|n| (major, minor, n) >= (525, 60, 13))
-        })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::supports_cuda;
-
-    #[test]
-    fn check_cuda_compatibility_before_the_first_download() {
-        assert!(supports_cuda("525.60.13\n"));
-        assert!(supports_cuda("595.45\n595.45\n"));
-        assert!(!supports_cuda("525.60.12"));
-        assert!(!supports_cuda("535.10.1\nN/A\n"));
-        assert!(!supports_cuda(""));
     }
 }

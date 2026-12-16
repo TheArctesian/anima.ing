@@ -37,7 +37,7 @@ fn plan(bytes: u64, ram: u64, (total, free): (u64, u64), growth: u64) -> Option<
 pub(in crate::model) async fn cards() -> Option<Vec<(u64, u64)>> {
     let mut command = tokio::process::Command::new("/usr/bin/nvidia-smi");
     command.env_clear().kill_on_drop(true).args([
-        "--query-gpu=memory.total,memory.free",
+        "--query-gpu=pci.bus_id,mig.mode.current,mig.mode.pending,compute_mode,compute_cap,memory.total,memory.free",
         "--format=csv,noheader,nounits",
     ]);
     let out = tokio::time::timeout(Duration::from_secs(4), command.output())
@@ -47,11 +47,41 @@ pub(in crate::model) async fn cards() -> Option<Vec<(u64, u64)>> {
     if !out.status.success() {
         return None;
     }
-    std::str::from_utf8(&out.stdout)
-        .ok()?
-        .lines()
-        .map(parse_gpu)
-        .collect()
+    inventory(std::str::from_utf8(&out.stdout).ok()?)
+}
+
+// The local CUDA router uses PCI_BUS_ID. Do not guess an ordinal when
+// NVIDIA partitions a card, a board cannot run compute, or a row is unreadable.
+fn inventory(text: &str) -> Option<Vec<(u64, u64)>> {
+    let mut cards = std::collections::BTreeMap::new();
+    for row in text.lines() {
+        let mut fields = row.splitn(6, ',').map(str::trim);
+        let bus = pci(fields.next()?)?;
+        let inactive = |s: &str| matches!(s, "Disabled" | "[N/A]" | "N/A");
+        if !inactive(fields.next()?) || !inactive(fields.next()?) || fields.next()? != "Default" {
+            return None;
+        }
+        // The pinned archive includes PTX from compute capability 5.0 up.
+        let (major, minor) = fields.next()?.split_once('.')?;
+        if major.parse::<u8>().ok()? < 5 || minor.parse::<u8>().ok()? > 9 {
+            return None;
+        }
+        let memory = parse_gpu(fields.next()?)?;
+        if memory.0 == 0 || cards.insert(bus, memory).is_some() || cards.len() > 16 {
+            return None;
+        }
+    }
+    (!cards.is_empty()).then(|| cards.into_values().collect())
+}
+
+fn pci(bus: &str) -> Option<(u32, u8, u8, u8)> {
+    let (domain, rest) = bus.split_once(':')?;
+    let (number, rest) = rest.split_once(':')?;
+    let (device, function) = rest.split_once('.')?;
+    let domain = u32::from_str_radix(domain, 16).ok()?;
+    let byte = |s: &str| u8::from_str_radix(s, 16).ok();
+    let (device, function) = (byte(device)?, byte(function)?);
+    (device <= 31 && function <= 7).then_some((domain, byte(number)?, device, function))
 }
 
 fn parse_gpu(text: &str) -> Option<(u64, u64)> {
@@ -105,6 +135,24 @@ pub(super) async fn choose(at: &At<'_>, node: &OnNode, bytes: u64) -> Option<All
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ordinals_follow_pci_and_reject_ambiguous_topologies() {
+        let large = "00000000:65:00.0, [N/A], [N/A], Default, 8.6, 24564, 22811";
+        let small = "00000000:02:00.0, Disabled, Disabled, Default, 7.5, 8192, 6800";
+        let ordered = inventory(&format!("{large}\n{small}\n")).unwrap();
+        assert_eq!(
+            ordered,
+            [(8192 << 20, 6800 << 20), (24564 << 20, 22811 << 20)]
+        );
+        assert!(inventory(&format!("{large}\n{large}")).is_none());
+        assert!(inventory(&small.replacen("Disabled", "Enabled", 1)).is_none());
+        assert!(inventory(&small.replace("Disabled, Default", "Enabled, Default")).is_none());
+        assert!(inventory(&large.replace("Default", "Prohibited")).is_none());
+        assert!(inventory(&large.replace("65", "invalid")).is_none());
+        assert!(inventory(&large.replace("8.6", "3.5")).is_none());
+        assert!(inventory("").is_none());
+    }
+
     #[test]
     fn desktop_allocations_count_toward_headroom() {
         let (total, free) = parse_gpu("24564, 22811\n").unwrap();

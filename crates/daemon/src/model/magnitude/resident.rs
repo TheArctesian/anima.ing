@@ -218,6 +218,7 @@ mod tests {
             runtimes: folder.join("bin"),
         };
         let node = OnNode {
+            fit: None,
             server: Uuid::nil(),
             model: folder.join("copy.gguf"),
             projector: None,
