@@ -31,6 +31,17 @@
   }
   let preferred = $state(preference());
   let size = $state(0);
+  function measure(element: HTMLElement): () => void {
+    const update = () => { size = element.clientWidth; };
+    update();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', update);
+      return () => window.removeEventListener('resize', update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }
   const narrow = $derived(size > 0 && size < 820);
   const max = $derived(Math.max(min, Math.min(720, size * 0.49)));
   const width = $derived(Math.min(max, Math.max(min, preferred)));
@@ -89,7 +100,7 @@
   </button>
 {/snippet}
 
-<div class="workspace" class:withLogs={open && Boolean(logs)} bind:clientWidth={size}>
+<div class="workspace" class:withLogs={open && Boolean(logs)} {@attach measure}>
   <div class="split" class:paired={open && !narrow && !full} style:--inspector-width={width + 'px'}>
     <div class="inventory" bind:this={region} tabindex="-1" hidden={open && full}>
       {@render children()}
