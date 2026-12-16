@@ -5,7 +5,7 @@
 //! something writes its change, one audit entry and one event in one transaction.
 
 mod builds;
-#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#[cfg(unix)]
 pub(crate) use builds::summary;
 mod placement;
 mod preview;

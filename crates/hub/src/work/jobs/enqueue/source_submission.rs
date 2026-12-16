@@ -128,7 +128,7 @@ pub(crate) async fn recover_source(
 }
 
 /// Only the exact successful holder may cross the A2s boundary.
-#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#[cfg(unix)]
 pub(crate) async fn retained_holder(
     conn: &mut PgConnection,
     operator: crate::ids::OperatorId,

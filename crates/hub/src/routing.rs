@@ -2,7 +2,7 @@
 mod atlas;
 mod graphql;
 pub(crate) use graphql::follow::{HttpPost, RawPage};
-#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#[cfg(unix)]
 mod retained;
 mod sign_in_copies;
 pub mod web_client;
@@ -89,7 +89,6 @@ pub fn all_routes_with_artifacts(
                 dependencies.clock.clone(),
                 store.clone(),
             );
-            #[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
             let downloads = downloads.merge(retained::router(&dependencies, store.clone()));
             devices
                 .layer(axum::Extension(store))
@@ -101,10 +100,8 @@ pub fn all_routes_with_artifacts(
         }
         None => devices,
     };
-    let routes = all_routes_with_devices(dependencies, edge, devices);
-    #[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
-    let routes = routes.layer(axum::middleware::from_fn(retained::private));
-    routes
+    all_routes_with_devices(dependencies, edge, devices)
+        .layer(axum::middleware::from_fn(retained::private))
 }
 
 /// M6-6: only the web UI served by this exact self-hosted loopback listener.

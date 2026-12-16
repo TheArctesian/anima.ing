@@ -1,4 +1,4 @@
-//! Disposable A2s read. Validate the narrow response before handing it to any formatter.
+//! Operator-only A2s read. Validate the narrow response before handing it to any formatter.
 use super::{Hub, MAX_ARCHIVE_BYTES, valid_digest};
 use serde::{Deserialize, Serialize};
 use std::time::Duration;

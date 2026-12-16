@@ -111,8 +111,6 @@ sqlx = { workspace = true, features = ["tls-rustls-ring-webpki"] }
 # only by the dev-dependency below, so it is in `cargo test` builds and never in
 # `cargo build --release --bin anima-hub`.
 test-support = []
-# A2s isolated fixture only, never enabled by default.
-disposable-a2s = []
 
 # `process`: prctl(PR_SET_DUMPABLE, 0) keeps the hub's keys out of core dumps (WP-36 D-45).
 # `time`: K10 dispatch grants use a clock that includes suspend.

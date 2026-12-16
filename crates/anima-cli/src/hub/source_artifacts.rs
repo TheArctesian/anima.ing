@@ -11,7 +11,6 @@ use uuid::Uuid;
 use super::{Code, Hub, HubError, answer};
 
 mod publish;
-#[cfg(all(debug_assertions, feature = "disposable-a2s"))]
 mod summary;
 pub use publish::PublishedImage;
 

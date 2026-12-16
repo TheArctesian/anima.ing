@@ -5,7 +5,7 @@
 )]
 
 mod recovery;
-#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#[cfg(unix)]
 pub(crate) mod summary;
 
 use std::sync::Arc;

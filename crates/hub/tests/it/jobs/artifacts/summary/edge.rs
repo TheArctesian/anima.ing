@@ -27,11 +27,36 @@ async fn a2s_never_caches_early_denials_and_caps_input(pool: PgPool) {
     .await;
     let mut anonymous = make();
     anonymous.headers_mut().remove(header::AUTHORIZATION);
+    anonymous.headers_mut().insert(
+        header::COOKIE,
+        header::HeaderValue::from_str(&format!("__Host-anima={}", case.token)).unwrap(),
+    );
     refused(
         send(&case.app, anonymous, PERMITTED).await,
         StatusCode::UNAUTHORIZED,
     )
     .await;
+
+    // Keep duplicate fields intact on the wire, even when both values agree.
+    for field in ["attempt", "commit"] {
+        let mut duplicate = make();
+        let key = format!(r#""{field}":"#);
+        let value = if field == "attempt" {
+            &case.input[field]
+        } else {
+            &case.input["input"][field]
+        };
+        let body = case
+            .input
+            .to_string()
+            .replacen(&key, &format!("{key}{value},{key}"), 1);
+        *duplicate.body_mut() = Body::from(body);
+        refused(
+            send(&case.app, duplicate, PERMITTED).await,
+            StatusCode::BAD_REQUEST,
+        )
+        .await;
+    }
 
     let padded = |length| {
         let mut req = make();

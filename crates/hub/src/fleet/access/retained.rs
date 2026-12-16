@@ -1,4 +1,4 @@
-#![cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#![cfg(unix)]
 //! A2s. Observe the exact sign-in and its parent in the Projects read snapshot.
 use super::{Identity, TokenKind, source_recovery_session};
 use crate::{
@@ -35,7 +35,7 @@ pub(crate) async fn session(
         return Ok(None);
     }
     // The ordinary edge check is cached. Also require a fresh network match at both reads.
-    let binding: Option<(Option<Uuid>,Option<DateTime<Utc>>)> = sqlx::query_as(
+    let binding: Option<(Option<Uuid>, Option<DateTime<Utc>>)> = sqlx::query_as(
         "SELECT child.parent_id, LEAST(child.expires_at, parent.expires_at,
             child.last_used_at + child.idle_seconds * interval '1 second',
             parent.last_used_at + parent.idle_seconds * interval '1 second', $3::timestamptz)

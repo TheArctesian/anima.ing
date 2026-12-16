@@ -35,9 +35,11 @@ pub enum BuildCommand {
     Queue(QueueArgs),
     /// Look up a saved source request on the original Hub. Never submit work.
     Recover { file: std::path::PathBuf },
-    /// Check storage for one recovered source request. Does not establish source provenance.
-    #[cfg(all(debug_assertions, feature = "disposable-a2s"))]
-    RetainedSummary { file: std::path::PathBuf },
+    /// Verify a retained Linux image as the original operator. Source remains unproven.
+    RetainedSummary {
+        /// Private request file from `anima project build queue --save-request`.
+        file: std::path::PathBuf,
+    },
     /// List the work of one project, newest first, with the parameters of each build.
     List {
         /// A project ID from `anima project list --json`.
@@ -132,7 +134,6 @@ impl BuildCommand {
             Self::Queue(args) if args.recipe == Recipe::DesktopRelease => {
                 desktop::queue(invocation, args.into_desktop()?).await
             }
-            #[cfg(all(debug_assertions, feature = "disposable-a2s"))]
             Self::RetainedSummary { file } => recovery::retained(invocation, &file).await,
             Self::Recover { file } => recovery::lookup(invocation, &file).await,
             Self::Queue(args) => args.run(invocation).await,

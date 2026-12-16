@@ -202,7 +202,7 @@ async fn a2r_relative_request_survives_a_change_of_process() {
     assert_eq!(seen[1].variables, seen[3].variables);
 }
 
-#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#[cfg(unix)]
 #[tokio::test]
 async fn a2s_older_hub_never_falls_back_to_archive_or_submission() {
     use std::os::unix::fs::PermissionsExt as _;

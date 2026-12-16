@@ -202,7 +202,6 @@ fn a2r_rejects_ambiguous_windows_request_paths() {
     }
 }
 
-#[cfg(all(debug_assertions, feature = "disposable-a2s"))]
 pub(super) async fn retained(invocation: &Invocation, path: &Path) -> Result<(), Failure> {
     use crate::output::Table;
     let unavailable = || Failure::Conflict {

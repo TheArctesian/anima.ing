@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::{Error, Receipt, Store, disk, model, registry::Publisher};
 use crate::ids::{DeviceId, JobId};
 
-#[cfg(all(unix, debug_assertions, feature = "disposable-a2s"))]
+#[cfg(unix)]
 mod observation;
 
 type ReadLease = (OwnedSemaphorePermit, Store);

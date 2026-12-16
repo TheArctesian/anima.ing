@@ -1,4 +1,4 @@
-//! A2s disposable read. Never returns the archive or an installation capability.
+//! A2s operator-only read. Never returns the archive or an installation capability.
 use crate::work::projects::graphql::summary::Query;
 use crate::{
     clock::Clock,
@@ -8,36 +8,34 @@ use crate::{
 };
 use axum::{
     Json, Router,
-    extract::State,
+    extract::{Request, State},
     http::{StatusCode, header},
-    response::Response,
+    response::{IntoResponse as _, Response},
+    routing::post,
 };
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 #[derive(Clone)]
-struct Downloads {
+struct StorageCheck {
     db: sqlx::PgPool,
     clock: Arc<dyn Clock>,
     store: Store,
 }
-
-use axum::{extract::Request, response::IntoResponse as _, routing::post};
-use std::time::Duration;
 
 const PATH: &str = "/builds/v1/retained-summary";
 
 pub(super) fn router(deps: &schema::Dependencies, store: Store) -> Router {
     Router::new()
         .route(PATH, post(handle))
-        .with_state(Downloads {
+        .with_state(StorageCheck {
             db: deps.pool.clone(),
             clock: deps.clock.clone(),
             store,
         })
 }
 
-async fn handle(State(downloads): State<Downloads>, request: Request) -> Response {
-    match tokio::time::timeout(Duration::from_secs(30), inspect(&downloads, request)).await {
+async fn handle(State(check): State<StorageCheck>, request: Request) -> Response {
+    match tokio::time::timeout(Duration::from_secs(30), inspect(&check, request)).await {
         Ok(Ok(response)) => response,
         Ok(Err(status)) => status.into_response(),
         Err(_) => StatusCode::SERVICE_UNAVAILABLE.into_response(),
@@ -57,19 +55,14 @@ pub(super) async fn private(request: Request, next: axum::middleware::Next) -> R
     response
 }
 
-async fn inspect(downloads: &Downloads, request: Request) -> Result<Response, StatusCode> {
+async fn inspect(check: &StorageCheck, request: Request) -> Result<Response, StatusCode> {
     const BUSY: StatusCode = StatusCode::SERVICE_UNAVAILABLE;
     const ABSENT: StatusCode = StatusCode::NOT_FOUND;
     let client = access::client_addr(request.extensions()).ok_or(StatusCode::FORBIDDEN)?;
-    let identity = access::identify(
-        &downloads.db,
-        request.headers(),
-        None,
-        downloads.clock.now(),
-    )
-    .await
-    .map_err(|_| BUSY)?
-    .ok_or(StatusCode::UNAUTHORIZED)?;
+    let identity = access::identify(&check.db, request.headers(), None, check.clock.now())
+        .await
+        .map_err(|_| BUSY)?
+        .ok_or(StatusCode::UNAUTHORIZED)?;
     if request
         .headers()
         .get(header::CONTENT_TYPE)
@@ -89,10 +82,10 @@ async fn inspect(downloads: &Downloads, request: Request) -> Result<Response, St
         .map_err(|_| StatusCode::BAD_REQUEST)?;
     let query: Query = serde_json::from_slice(&bytes).map_err(|_| StatusCode::BAD_REQUEST)?;
     let before = query
-        .observe(&downloads.db, (&identity, client), downloads.clock.as_ref())
+        .observe(&check.db, (&identity, client), check.clock.as_ref())
         .await?;
     let id = (before.device, query.job, query.attempt);
-    let held = downloads
+    let held = check
         .store
         .observation(id, before.architecture)
         .await
@@ -108,7 +101,7 @@ async fn inspect(downloads: &Downloads, request: Request) -> Result<Response, St
         .await
         .map_err(|error| storage_status(&error))?;
     let after = query
-        .observe(&downloads.db, (&identity, client), downloads.clock.as_ref())
+        .observe(&check.db, (&identity, client), check.clock.as_ref())
         .await?;
     if before != after {
         return Err(ABSENT);
