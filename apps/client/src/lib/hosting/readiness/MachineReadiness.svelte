@@ -98,35 +98,25 @@
 </section>
 
 <style>
-  .panel {
-    container-type: inline-size;
-    margin-block: var(--space-6);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-  }
-
+  .panel { container-type: inline-size; min-inline-size: 0; }
   header {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-block-end: var(--border-thin) solid var(--border-subtle);
   }
-
-  h3, dl, dd { margin: 0; }
   h3 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
-  dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
-  dt { margin-block-end: var(--space-1); font-weight: var(--weight-medium); }
-  dd { margin: 0; overflow-wrap: anywhere; color: var(--text-secondary); }
+  dl { margin: var(--space-2) 0 0; }
+  dl div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-1) var(--space-3); padding-block: var(--space-2); }
+  dt { color: var(--text-secondary); }
+  dd { grid-column: 2; margin: 0; overflow-wrap: anywhere; text-align: end; font-weight: var(--weight-medium); }
   .failed dt { color: var(--status-warning-text); }
   .secondary code { font-size: var(--text-xs); }
-  .next { margin-block-start: var(--space-2); color: var(--text); }
+  .next, .secondary { font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--text-secondary); }
   .next a { color: var(--accent); }
-  .secondary { color: var(--text-secondary); font-size: var(--text-sm); }
-
-  @container (max-width: 36rem) {
-    dl { grid-template-columns: 1fr; }
+  @container (width < 24rem) {
+    dl div { display: block; }
+    dd { text-align: start; }
   }
 </style>
