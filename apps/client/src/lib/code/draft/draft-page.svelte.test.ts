@@ -46,7 +46,7 @@ it('pastes an image and a file before the thread exists and keeps them if the fi
   flushSync();
 
   const event = new Event('paste', { bubbles: true, cancelable: true });
-  const png = Uint8Array.fromBase64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==');
+  const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg=='), (byte) => byte.charCodeAt(0));
   const image = new File([png], 'shot.png', { type: 'image/png' });
   const file = new File(['abc'], 'notes.txt', { type: 'text/plain' });
   Object.defineProperty(event, 'clipboardData', { value: { files: [image, file], getData: () => '' } });
