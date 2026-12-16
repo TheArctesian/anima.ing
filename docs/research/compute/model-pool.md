@@ -143,6 +143,70 @@ after shutdown. Temporary runtimes and weights were removed. Sharing one physica
 GPU tests the protocol, launch and cleanup. These rates cannot predict a LAN split
 across independent devices or establish a win over local service.
 
+### Default installation and held-out projections on 2026-12-15
+
+The Linux daemon at 821d7d772 ran in a temporary delegated scope on Pop!_OS with
+an RTX A5000 (24,564 MiB), 93 GiB of host memory, an isolated keyring and
+a disposable Hub. The Mac used a separate home and a mutually authenticated
+relay to the disposable Hub. Its SSH session refused a native Keychain write.
+Only the Mac test build substituted private disposable credential files.
+This does not qualify native enrolment. The production Keychain path is unchanged.
+
+Both daemons installed b13146 through the model queue without a sources file.
+CUDA included the pinned runtime libraries and Metal included the worker.
+The Linux CPU bundle also installed on this GPU host. This leaves a clean
+CPU-only machine to check.
+The Hub matched both devices. For local service the default path kept CUDA
+on the desktop. The test copied both cached shards of
+`unsloth/Qwen4-35B-A3B-GGUF` UD-Q3_K_XL at
+`85a51187d937d87d799be9a10fa30732ee31432c`, checked the two SHA-256 hashes
+and seeded a completed pull in the test database. This skips network pull
+qualification. It exercised the actual report, automatic load, fixed validation,
+model address, dispatch and usage routes. No real prompt or answer was recorded.
+
+Two subsequent cancellation requests exercised the same model address. An
+unauthenticated status read returned 401. Authenticated status showed loading,
+DELETE returned 200, the waiting chat returned 409 and status changed to
+cancelled. In the second run cancellation followed queueing of the automatic
+load. The Hub recorded it as stopped. No generation was replayed.
+
+Use `anima model fit qwen4 --context-tokens 4096` on the serving machine to
+record the initial forecast. With an isolated model address and a private
+`ANIMA_MODEL_KEY`, run the following from the checkout. Change the model,
+range, session and port to match the test. Freeze the second forecast before
+running the second session.
+
+```sh
+bun quality/src/bench/serving/run.ts record --model qwen4:q3 --port 46989 --arm desktop --session 1 --tokens 64 --warm 4 --cold --range 18.484,48.732 --out base.json
+bun quality/src/bench/serving/run.ts record --model qwen4:q3 --port 46989 --arm desktop --session 2 --tokens 64 --warm 20 --range 47.855,126.163 --out held.json
+```
+
+The [26 measurements](serving-2026-12-15.csv) use native timing, one sequential
+client, zero cached prompt tokens and short and long synthetic prompts.
+The cold request took 35.19 s to first token and 35.85 s total with the
+router already running. The estimator had received three receipts when the
+second forecast was read. All 26 arrived with placement and local decode data.
+Exclude the initial five requests and the second session's warmup.
+
+| 20 later requests | Original estimate | Calibrated estimate |
+| --- | ---: | ---: |
+| Predicted tokens/s | 18.48–48.73 | 47.85–126.16 |
+| Range width in tokens/s | 30.25 | 78.31 |
+| Median absolute percentage error of midpoint | 59.99% | 4.11% |
+| Within the range | 0/20 | 20/20 |
+
+Median decode was 84.00 tokens/s. Median and p95 times to first token were
+456 and 663 ms. Total times were 1.248 and 1.453 s. The wider range and single
+hardware tier limit the conclusion. Compilation was active in the background.
+This sample measures prediction quality. It cannot establish a win over another
+engine or a split.
+
+A separate 35% memory-share load on the same build peaked at 8,582 MiB of
+sampled GPU process memory against 8,597 MiB allowed. Twenty warm, 64-token
+requests to the private router had median decode of 30.23 tokens/s. An earlier
+build without device fit targets exceeded that share. Exclude that run from
+comparisons. Neither share is a process-level RAM limit or evidence of SSD spill.
+
 ## Decision and limitations
 
 The planner reads the GGUF tensor directory, applies per-device budgets and accounts for
