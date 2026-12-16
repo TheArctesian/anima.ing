@@ -200,7 +200,7 @@
     border-radius: var(--radius-lg);
   }
 
-  @container (max-width: 50rem) {
+  @container (max-width: 46rem) {
     .with-detail {
       grid-template-columns: minmax(0, 1fr);
     }
