@@ -46,7 +46,7 @@ impl Node {
     pub(super) async fn automatic_load(&self, order: &Order) -> Result<(), Cause> {
         let Parameters::Load {
             server,
-            automatic_share: Some(_),
+            automatic_share: Some(share),
             copy,
             settings,
             keep,
@@ -74,8 +74,15 @@ impl Node {
         if self.settings.sandbox {
             return Err(Cause::IsolationFailed);
         }
+        let workload = (*copy, *share);
         let (existing, mut tried) = self.current_router(server).await?;
         if let Some(last) = existing {
+            if self.better_installed(workload, &last).await
+                && self.loads.for_order().await.can_sample()
+            {
+                self.stop_server(*server).await?;
+                return self.try_backends(order, workload, tried).await;
+            }
             let result = self.run_load(order).await;
             if !self.can_retry(result).await {
                 return result;
@@ -83,7 +90,21 @@ impl Node {
             tried.push(last);
             self.stop_server(*server).await?;
         }
-        self.try_backends(order, *copy, tried).await
+        self.try_backends(order, workload, tried).await
+    }
+
+    async fn better_installed(&self, workload: (uuid::Uuid, u8), current: &Release) -> bool {
+        let mut choices = self.candidates();
+        let servers = self.servers.lock().await;
+        servers.history.rank(workload, &mut choices);
+        choices.first().is_some_and(|next| {
+            next != current
+                && servers.history.replace(workload, current, next)
+                && self
+                    .sources
+                    .find(next, self.os.as_str(), self.architecture.as_str())
+                    .is_ok_and(|entry| install::installed(&self.folders, next, entry))
+        })
     }
 
     async fn current_router(
@@ -131,7 +152,7 @@ impl Node {
     async fn try_backends(
         &self,
         order: &Order,
-        copy: uuid::Uuid,
+        workload: (uuid::Uuid, u8),
         mut tried: Vec<Release>,
     ) -> Result<(), Cause> {
         let mut failed = Cause::RuntimeNotInstalled;
@@ -139,7 +160,11 @@ impl Node {
         if !choices.is_empty() {
             self.sample_if_idle().await;
         }
-        self.servers.lock().await.history.rank(copy, &mut choices);
+        self.servers
+            .lock()
+            .await
+            .history
+            .rank(workload, &mut choices);
         // Retry an old failure only when no other release can serve the copy.
         if choices.iter().all(|r| tried.contains(r)) {
             tried.clear();
@@ -155,11 +180,11 @@ impl Node {
             }
             let started = std::time::Instant::now();
             let result = self.first_load(order, &release).await;
-            self.servers
-                .lock()
-                .await
-                .history
-                .record((copy, &release), result, started.elapsed());
+            self.servers.lock().await.history.record(
+                (workload, &release),
+                result,
+                started.elapsed(),
+            );
             if !self.can_retry(result).await {
                 return result;
             }

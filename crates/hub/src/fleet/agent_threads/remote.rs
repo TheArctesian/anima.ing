@@ -5,6 +5,7 @@ mod attempt;
 mod audit;
 mod commands;
 mod control;
+pub(in crate::fleet) mod files;
 mod grant;
 pub(in crate::fleet) mod hub;
 mod model;
