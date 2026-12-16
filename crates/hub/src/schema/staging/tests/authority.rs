@@ -1,7 +1,6 @@
 //! Exercise synthetic owner records independently of authentication and application state.
 use super::{
-    Change, Identity, KEY, PgPool, TokenKind, Uuid, access, ask, change, input, issue, json,
-    lookup, now, operator, session,
+    Change, KEY, PgPool, TokenKind, Uuid, ask, change, input, issue, json, lookup, session,
 };
 
 #[sqlx::test(
@@ -27,40 +26,30 @@ async fn a2t_review_is_immutable_and_owner_specific(pool: PgPool) {
             "{sql}"
         );
     }
-    change(
-        &pool,
-        "INSERT INTO access.operators (id,username,password_hash,created_at)
-         VALUES ('00000000-0000-0000-0000-000000000063','second','not-a-password','2029-01-01')",
-    )
-    .await;
-    change(
-        &pool,
-        "INSERT INTO access.api_tokens (id,operator_id,token_hash,scope,kind,created_at,expires_at)
-         SELECT '00000000-0000-0000-0000-000000000064',id,decode(repeat('64',32),'hex'),
-                'write','browser','2029-01-01','2031-01-01'
-         FROM access.operators WHERE username='second'",
-    )
-    .await;
-    let mut other = operator();
-    other.id = Uuid::from_u128(99).into();
-    other.name = "second".into();
-    let second = || {
-        Identity::for_staging(
-            other.clone(),
-            TokenKind::Browser,
-            (Uuid::from_u128(100), access::Declaration::default()),
-            now() + chrono::TimeDelta::hours(1),
-        )
-    };
-    let hidden = json!({"data":{(KEY):null}});
-    assert_eq!(ask(&pool, second(), input()).await, hidden);
     assert!(lookup(&pool).await["data"][KEY].is_object());
+    // The Hub has a single operator. Simulate an orphaned historical review with
+    // an otherwise identical binding. A valid replacement operator cannot inherit it.
     change(
         &pool,
-        "UPDATE projects.staging_scope SET owner='00000000-0000-0000-0000-000000000063'",
+        "INSERT INTO projects.staging_reviews
+         SELECT '00000000-0000-0000-0000-00000000000f',binding,2,project,service,
+                '00000000-0000-0000-0000-000000000063',environment,application,
+                device,installation,enrollment,registration,association,epoch,entitlement
+         FROM projects.staging_reviews",
     )
     .await;
-    assert_eq!(ask(&pool, second(), input()).await, hidden);
+    change(
+        &pool,
+        "UPDATE projects.staging_scope SET current_review=(SELECT review FROM projects.staging_reviews WHERE revision=2)",
+    )
+    .await;
+    let orphan =
+        json!({"bindingId":Uuid::from_u128(12),"revision":2,"reviewId":Uuid::from_u128(15)});
+    let hidden = json!({"data":{(KEY):null}});
+    assert_eq!(
+        ask(&pool, session(2, TokenKind::Browser), orphan).await,
+        hidden
+    );
     assert_eq!(lookup(&pool).await, hidden);
 }
 

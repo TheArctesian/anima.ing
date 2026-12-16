@@ -23,7 +23,8 @@ CREATE TABLE projects.staging_reviews (
     revision integer NOT NULL CHECK (revision > 0),
     project uuid NOT NULL REFERENCES projects.projects(id) ON DELETE CASCADE,
     service uuid NOT NULL,
-    owner uuid NOT NULL REFERENCES access.operators(id) ON DELETE CASCADE,
+    -- Historical reviewer identity must outlive its current sign-in.
+    owner uuid NOT NULL,
     environment text NOT NULL CHECK (environment='staging'),
     application uuid NOT NULL,
     device uuid NOT NULL,
