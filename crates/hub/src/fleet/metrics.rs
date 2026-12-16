@@ -16,6 +16,8 @@ mod retention;
 mod storage;
 mod store;
 #[cfg(test)]
+pub(crate) use ingest::staging_enrollment;
+#[cfg(test)]
 mod tests;
 #[cfg(feature = "test-support")]
 pub mod worker_fixture;

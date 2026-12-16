@@ -6,6 +6,8 @@ mod loaders;
 pub(crate) mod managed_files;
 pub mod primed;
 mod roots;
+#[cfg(test)]
+mod staging;
 mod threshold_fixture;
 mod token_revocation;
 
