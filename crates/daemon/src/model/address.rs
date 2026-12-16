@@ -97,7 +97,9 @@ impl Server {
             id,
             runtime,
             model_id: None,
-            worker: None, release: String::new(), backend: String::new(),
+            worker: None,
+            release: String::new(),
+            backend: String::new(),
             port,
             key: running.key.clone(),
             tree: Tree::of(running)?,
@@ -194,7 +196,10 @@ impl Publication {
                 copy,
                 load: "ready",
                 generation: Uuid::now_v7(),
-                layout: Some(Layout {context:Some(4096), layers:None}),
+                layout: Some(Layout {
+                    context: Some(4096),
+                    layers: None,
+                }),
             });
             parent.worker = Some(Box::new(entry));
             accepted = true;
@@ -205,9 +210,15 @@ impl Publication {
 
     /// Identify the router generation by the key used for the observed copy state.
     pub(super) fn load(&self, (server, key): (Uuid, &str), copy: Uuid, load: OnServer) {
-        self.placed((server,key), copy, load, None);
+        self.placed((server, key), copy, load, None);
     }
-    pub(super) fn placed(&self, (server, key): (Uuid, &str), copy: Uuid, load: OnServer, layout: Option<Layout>) {
+    pub(super) fn placed(
+        &self,
+        (server, key): (Uuid, &str),
+        copy: Uuid,
+        load: OnServer,
+        layout: Option<Layout>,
+    ) {
         self.change(|servers| {
             let Some(server) = servers
                 .get_mut(&server)
@@ -224,13 +235,23 @@ impl Publication {
             match server.copies.binary_search_by_key(&copy, |held| held.copy) {
                 Ok(index) => {
                     let c = &mut server.copies[index];
-                    if c.load==load && layout.is_none_or(|l| c.layout==Some(l)) {
+                    if c.load == load && layout.is_none_or(|l| c.layout == Some(l)) {
                         return false;
                     }
-                    if layout.is_some() && server.model_id.is_none(){ c.layout=layout; }
-                    c.load=load;
+                    if layout.is_some() && server.model_id.is_none() {
+                        c.layout = layout;
+                    }
+                    c.load = load;
                 }
-                Err(index) => server.copies.insert(index, Copy { copy, load, generation:Uuid::now_v7(), layout }),
+                Err(index) => server.copies.insert(
+                    index,
+                    Copy {
+                        copy,
+                        load,
+                        generation: Uuid::now_v7(),
+                        layout,
+                    },
+                ),
             }
             true
         });

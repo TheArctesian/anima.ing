@@ -222,7 +222,7 @@ async fn claims(mut node: Node, hub: Hub, home: Home, mut halted: watch::Receive
     let loads = tokio::spawn(keep_loads(
         Arc::clone(&node.servers),
         Arc::clone(&node.loads),
-        (hub.clone(),home.clone()),
+        (hub.clone(), home.clone()),
         halted.clone(),
     ));
     let mut ticks = interval(CLAIM_ON);
@@ -262,8 +262,13 @@ pub(crate) fn switch_on(home: &Home) -> bool {
 
 async fn permission(hub: &Hub) -> Option<u8> {
     let tokens = hub.tokens.clone();
-    let credential = tokio::task::spawn_blocking(move || tokens.load()).await.ok()?.ok()??;
-    if credential.hub != hub.origin { return None; }
+    let credential = tokio::task::spawn_blocking(move || tokens.load())
+        .await
+        .ok()?
+        .ok()??;
+    if credential.hub != hub.origin {
+        return None;
+    }
     hub.client.model_permit(&credential.token).await
 }
 
@@ -302,7 +307,12 @@ async fn check(
 
 /// The 15-second work of the loads (K11 Section 11.1), in its own task: a return can take up to two minutes, and
 /// the check of the servers must not wait for it (Section 6).
-async fn keep_loads(servers: Shared, loads: Arc<load::Shared>, (hub, home): (Hub, Home), mut halted: watch::Receiver<bool>) {
+async fn keep_loads(
+    servers: Shared,
+    loads: Arc<load::Shared>,
+    (hub, home): (Hub, Home),
+    mut halted: watch::Receiver<bool>,
+) {
     let mut ticks = interval(SERVERS_EVERY);
     ticks.set_missed_tick_behavior(MissedTickBehavior::Skip);
     loop {

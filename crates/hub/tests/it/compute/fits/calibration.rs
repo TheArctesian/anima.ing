@@ -50,13 +50,13 @@ async fn fit_005_learns_from_valid_usage_only_on_the_serving_machine(pool: PgPoo
         }));
     }
     // A receipt from a split is still remote after the lease is gone.
-    let placement=json!({"engine":"llama.cpp","backend":"cuda","release":"b13146",
+    let placement = json!({"engine":"llama.cpp","backend":"cuda","release":"b13146",
         "load":Uuid::now_v7(),"context":4096,"localLayers":5,"peerLayers":22,"peer":Uuid::now_v7()});
-    for (version,dispatch) in [(1,placement.clone()),(1,Value::Null),(2,placement)] {
-        let mut record=records[0].clone();
-        record["id"]=json!(Uuid::now_v7());
-        record["placementVersion"]=json!(version);
-        record["dispatch"]=dispatch;
+    for (version, dispatch) in [(1, placement.clone()), (1, Value::Null), (2, placement)] {
+        let mut record = records[0].clone();
+        record["id"] = json!(Uuid::now_v7());
+        record["placementVersion"] = json!(version);
+        record["dispatch"] = dispatch;
         records.push(record);
     }
     let mut delayed = records[0].clone();
@@ -72,7 +72,7 @@ async fn fit_005_learns_from_valid_usage_only_on_the_serving_machine(pool: PgPoo
     }
     let counts:(i64,i64)=sqlx::query_as("SELECT COUNT(dispatch), COUNT(local_decode_ms) FROM compute.model_address_uses WHERE copy_id=$1")
         .bind(id).fetch_one(&pool).await.unwrap();
-    assert_eq!(counts,(1,3));
+    assert_eq!(counts, (1, 3));
     let after = fits(&hub, "qwen3", &Value::Null).await;
     let speed = |answer: &Value| row(answer, "pve-01", "small")["speed"].clone();
     assert!(

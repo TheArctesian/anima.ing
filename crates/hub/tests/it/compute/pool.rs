@@ -12,7 +12,9 @@ async fn permission(hub: &Daemons, token: &str, signed: bool) -> StatusCode {
         .header(header::AUTHORIZATION, format!("Bearer {token}"))
         .body(Body::from(json!({"version":1}).to_string()))
         .unwrap();
-    if !signed { req.extensions_mut().insert(Unsigned); }
+    if !signed {
+        req.extensions_mut().insert(Unsigned);
+    }
     hub.send(req, PERMITTED).await.0
 }
 
@@ -43,8 +45,8 @@ async fn rng_003_pair_signed_daemons_and_revoke_when_work_stops(pool: PgPool) {
     let worker = hub.token_for(PVE_01).await;
     claim(&hub, &host, DOCKER_HOST, "on").await;
     claim(&hub, &worker, PVE_01, "on").await;
-    assert_eq!(permission(&hub,&host,true).await, StatusCode::OK);
-    assert_ne!(permission(&hub,&host,false).await, StatusCode::OK);
+    assert_eq!(permission(&hub, &host, true).await, StatusCode::OK);
+    assert_ne!(permission(&hub, &host, false).await, StatusCode::OK);
     assert_eq!(
         exchange(&hub, &worker, true, true).await.0,
         StatusCode::NO_CONTENT
@@ -60,7 +62,10 @@ async fn rng_003_pair_signed_daemons_and_revoke_when_work_stops(pool: PgPool) {
         DOCKER_HOST
     );
     claim(&hub, &worker, PVE_01, "off").await;
-    assert_eq!(permission(&hub,&worker,true).await, StatusCode::NO_CONTENT);
+    assert_eq!(
+        permission(&hub, &worker, true).await,
+        StatusCode::NO_CONTENT
+    );
     assert_eq!(
         exchange(&hub, &host, false, true).await.0,
         StatusCode::NO_CONTENT

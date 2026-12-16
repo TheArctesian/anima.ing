@@ -158,14 +158,13 @@ fn private(file: &File, mode: u32, directory: bool) -> Result<(), Refusal> {
 
 pub(super) mod placement;
 
-fn private_bytes(folder:&Path, name:&str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
+fn private_bytes(folder: &Path, name: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
     let flags = OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::RDONLY | OFlags::NONBLOCK;
     let dir = File::from(
         open(folder, flags | OFlags::DIRECTORY, Mode::empty()).map_err(|_| Refusal::NODE)?,
     );
     private(&dir, 0o700, true)?;
-    let file =
-        File::from(openat(&dir, name, flags, Mode::empty()).map_err(|_| Refusal::NODE)?);
+    let file = File::from(openat(&dir, name, flags, Mode::empty()).map_err(|_| Refusal::NODE)?);
     private(&file, 0o600, false)?;
     let mut bytes = Zeroizing::new(Vec::new());
     file.take(MAX_FILE + 1)
@@ -178,7 +177,7 @@ fn private_bytes(folder:&Path, name:&str) -> Result<Zeroizing<Vec<u8>>, Refusal>
 }
 
 fn read(folder: &Path, port: u16) -> Result<Inventory, Refusal> {
-    let bytes=private_bytes(folder,"servers.json")?;
+    let bytes = private_bytes(folder, "servers.json")?;
     let list: Inventory = serde_json::from_slice(&bytes).map_err(|_| Refusal::NODE)?;
     let valid = list.version == 1
         && list.servers.len() <= 16

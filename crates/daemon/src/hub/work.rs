@@ -34,9 +34,16 @@ impl HubClient {
             response_limit: 128,
             ok: &[200, 204],
         };
-        match self.post(call, |status, body| {
-            if status == 204 { Some(0) } else { read_json::<u8>(body) }
-        }).await {
+        match self
+            .post(call, |status, body| {
+                if status == 204 {
+                    Some(0)
+                } else {
+                    read_json::<u8>(body)
+                }
+            })
+            .await
+        {
             Answer::Accepted(share @ 1..=100) => Some(share),
             _ => None,
         }

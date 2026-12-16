@@ -174,8 +174,10 @@ pub(super) async fn append(
             .and_then(|r| r.copy.parse().ok())
             .is_some_and(|copy| feed.pools.placement(device, copy, now).is_none());
         let legacy = record.placement_version.is_none() && record.dispatch.is_none();
-        let stamped = record.dispatch.as_ref()
-            .filter(|d| record.placement_version==Some(1) && d.valid());
+        let stamped = record
+            .dispatch
+            .as_ref()
+            .filter(|d| record.placement_version == Some(1) && d.valid());
         let local = local && (legacy || stamped.is_some_and(|d| d.local()));
         let timing = local.then(|| record.elapsed(now)).flatten();
         insert(conn, (Uuid::from(device), id, node), record, timing).await?;
@@ -211,9 +213,18 @@ async fn insert(
     if existing {
         return Ok(());
     }
-    let dispatch=record.dispatch.as_ref()
-        .filter(|d| record.placement_version==Some(1) && d.valid())
-        .map(|d| d.value(record.decode_ms.is_some(),record.decode_ms.filter(|ms| (100..=record.duration_ms.saturating_sub(record.waited_ms)).contains(ms))));
+    let dispatch = record
+        .dispatch
+        .as_ref()
+        .filter(|d| record.placement_version == Some(1) && d.valid())
+        .map(|d| {
+            d.value(
+                record.decode_ms.is_some(),
+                record.decode_ms.filter(|ms| {
+                    (100..=record.duration_ms.saturating_sub(record.waited_ms)).contains(ms)
+                }),
+            )
+        });
     let (model, tag, copy) = if let Some(resolved) = record.resolved {
         match checked_copy(conn, node, &resolved).await? {
             Some(copy) => (Some(resolved.model), Some(resolved.tag), Some(copy)),
