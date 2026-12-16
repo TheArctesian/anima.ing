@@ -52,6 +52,7 @@ impl Control {
     /// An exposed or absent socket, a failed or slow exchange, an unreadable reply, or a refusal.
     pub async fn call<T: DeserializeOwned>(&self, request: Request<'_>) -> Result<T, Error> {
         let limit = match request {
+            Request::ExitOpen { .. } => Duration::from_secs(44),
             Request::InvitesMake { .. } => INVITE_LIMIT,
             Request::AndroidApps { .. } => Duration::from_secs(22),
             _ => CALL_LIMIT,

@@ -19,10 +19,6 @@ use std::path::{Path, PathBuf};
 
 use agent_threads::git::GitRefusal;
 
-#[cfg(unix)]
-mod store;
-#[cfg(not(unix))]
-#[path = "records/unsupported.rs"]
 mod store;
 pub(crate) use store::Directory;
 
@@ -64,7 +60,6 @@ pub fn standard(user: u32) -> Option<PathBuf> {
 }
 
 /// The number of the user that this program runs as.
-#[cfg(unix)]
 #[must_use]
 pub fn this_user() -> u32 {
     rustix::process::getuid().as_raw()
@@ -87,29 +82,17 @@ impl From<BadRecords> for std::io::Error {
 ///
 /// # Errors
 /// [`BadRecords`] if the directory cannot be safely made or opened.
-#[cfg(unix)]
 pub fn opened(place: &Path) -> Result<PathBuf, BadRecords> {
     store::root_folder(place, true)?;
     Ok(place.to_owned())
-}
-
-#[cfg(not(unix))]
-pub fn opened(_place: &Path) -> Result<PathBuf, BadRecords> {
-    Err(BadRecords::NoPlace)
 }
 
 /// Checks the current records folder and all its ancestors without following links.
 ///
 /// # Errors
 /// [`BadRecords`] if the folder is absent or a permission or identity check fails.
-#[cfg(unix)]
 pub fn checked(place: &Path) -> Result<(), BadRecords> {
     store::root_folder(place, false).map(drop)
-}
-
-#[cfg(not(unix))]
-pub const fn checked(_place: &Path) -> Result<(), BadRecords> {
-    Err(BadRecords::NoPlace)
 }
 
 /// Marks the records as used so that the system does not expire them.

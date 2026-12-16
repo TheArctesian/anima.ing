@@ -4,10 +4,10 @@ This folder holds the Docker Compose deployment of the hub (WP-04 stage A). It s
 PostgreSQL 17, the migration job, the certificate service, `guacd` and the hub.
 Backups are described in [backup/README.md](backup/README.md).
 
-**Status.** `anima-hub migrate` does not exist yet (WP-05 adds it, handoff H-1). Today the
-`migrate` service starts the hub program as a server. It never completes, so `hub` waits
-for it and does not start. The hub reads one PEM file for both its certificate and its key,
-and reloads it when the file changes; WP-05 adds this too.
+**Existing Hub database.** Before you start Compose, restore an older backup or run
+`anima-hub migrate`, complete the [rollback history release check](../docs/procedures/releases.md#rollback-history-release-check).
+An old server can pass its health check after migration 1134 even when its migration command refuses the database.
+Keep old services stopped and prevent their restart and reconnection.
 
 ## What runs
 

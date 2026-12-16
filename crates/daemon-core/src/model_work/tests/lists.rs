@@ -44,7 +44,9 @@ fn the_lists_of_the_program_refuse_old_releases() {
         version: version.to_owned(),
         backend: Backend::Metal,
     };
-    assert_eq!(accepted(&release("b8100")), Ok(()));
+    assert_eq!(accepted(&release("b8145")), Err(Cause::RuntimeTooOld));
+    assert_eq!(accepted(&release("b7991")), Err(Cause::RuntimeTooOld));
+    assert_eq!(accepted(&release("b8146")), Ok(()));
     assert_eq!(accepted(&release("b100")), Err(Cause::RuntimeTooOld));
     assert_eq!(Release::number(Runtime::LlamaServer, "8100"), None);
     assert_eq!(Release::number(Runtime::LlamaServer, "b81a"), None);
@@ -129,6 +131,7 @@ fn the_form_of_an_archive_comes_from_the_end_of_its_address() {
             sha256: String::new(),
             size_bytes: 1,
             program: "llama-server".into(),
+            bundle: None,
         }
         .format()
     };

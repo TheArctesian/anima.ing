@@ -64,6 +64,25 @@ pub struct Identity {
 }
 
 impl Identity {
+    /// In-memory identity for the disposable A2t schema. Creates no sign-in or key.
+    #[cfg(test)]
+    pub(crate) fn for_staging(
+        operator: Operator,
+        kind: TokenKind,
+        (token, declaration): (uuid::Uuid, Declaration),
+        expires_at: DateTime<Utc>,
+    ) -> Identity {
+        Identity::new(
+            operator,
+            Grant {
+                token,
+                linked_command_line: kind == TokenKind::CommandLine,
+                ..Grant::plain(kind, Scope::Write, expires_at)
+            },
+        )
+        .declared(declaration)
+    }
+
     /// The identity of `operator` with `grant`, with no declaration; the operator's actor is
     /// decided from the grant, whatever it held before.
     pub(super) fn new(operator: Operator, grant: Grant) -> Self {

@@ -11,7 +11,8 @@
   import DeviceScreen from '$lib/devices/screen/DeviceScreen.svelte';
   import { readCloudDevice } from '$lib/desktop/cloud/device';
   import { hubIsHosted } from '$lib/hosted/mark';
-  import { enrolAtAddress, enrolThisComputer, type DeviceEnrolment } from '$lib/hosted/this-computer';
+  import { automatic, setAutomatic } from '$lib/devices/enrollment/automatic';
+  import { enrolAtAddress, type DeviceEnrolment } from '$lib/hosted/this-computer';
   import { enrolLinkedDevice } from '$lib/devices/enrollment/enrol-linked-device';
   import { enableMobileMetrics } from '$lib/metrics/mobile/report';
   import { clearPendingEnrolment, pendingEnrolment } from '$lib/devices/enrollment/pending-enrolment';
@@ -48,7 +49,13 @@
   const canScan = platform.deviceLink && isMobile(navigator);
   const canEnrolHere = platform.thisMachine || platform.deviceLink;
   const inventory = { hosts: devices.hosts, sites: devices.sites, createSite: devices.createSite, createDevice: devices.create };
-  const hostedComputer = { ...inventory, device: readCloudDevice, linkDevices: link.devices };
+  let enabled = $state(automatic(hub.address.origin));
+  function toggleEnrollment(): void {
+    try {
+      setAutomatic(hub.address.origin, !enabled);
+      enabled = !enabled;
+    } catch { result = 'failed'; }
+  }
   const android = platform.deviceLink && isAndroid(navigator);
   const currentLink = {
     ...inventory,
@@ -84,7 +91,13 @@
     if (!platform.thisMachine) {
       return enrolLinkedDevice(hub.address.origin, currentLink, mobileDevice);
     }
-    if (hubIsHosted(hub.address.origin)) return enrolThisComputer(hostedComputer);
+    if (hubIsHosted(hub.address.origin)) {
+      const device = await readCloudDevice();
+      if (!device) return 'not-linked';
+      return enrolLinkedDevice(hub.address.origin, currentLink, {
+        name: device.computer.trim() || device.name, kind: 'workstation', os: device.os,
+      });
+    }
     const machine = await readThisMachine(hub);
     if (machine === null) return enrolLinkedDevice(hub.address.origin, currentLink, { name: 'Computer', kind: 'workstation' });
     return enrolAtAddress(inventory, VPN_SITE, {
@@ -98,6 +111,10 @@
     result = null;
     try {
       result = await enrollHere();
+      if (platform.thisMachine && (result === 'added' || result === 'already-added')) {
+        setAutomatic(hub.address.origin, true);
+        enabled = true;
+      }
       if (result === 'added' || result === 'metrics-failed') listVersion += 1;
     } catch {
       result = 'failed';
@@ -131,11 +148,11 @@
   }
 
   async function enrollAfterSignIn(): Promise<void> {
-    if (!platform.deviceLink) return;
+    if (!platform.deviceLink || (platform.thisMachine && !enabled)) return;
     const invitedKey = pendingEnrolment(sessionStorage, hub.address.origin);
     if (invitedKey !== undefined) {
       await enrollInvitedDevice(invitedKey);
-    } else if (platform.thisMachine && hubIsHosted(hub.address.origin) && await enrolThisComputer(hostedComputer) === 'added') {
+    } else if (platform.thisMachine && hubIsHosted(hub.address.origin) && await enrollHere() === 'added') {
       listVersion += 1;
     }
   }
@@ -179,6 +196,10 @@
   {:else if panel === 'choose'}
     <div class="choices" class:mobile={canScan}>
       {#if canScan}<QrReader embedded disabled={busy} label="Scan enrollment QR" onread={scannedInvite} />{/if}
+      {#if platform.thisMachine}
+        <FormButton tone="secondary" onclick={toggleEnrollment}>{enabled ? 'Turn off automatic enrollment' : 'Turn on automatic enrollment'}</FormButton>
+        {#if !enabled}<p role="status">Automatic enrollment is off. To end existing access, revoke this computer in Devices.</p>{/if}
+      {/if}
       {#if canEnrolHere}
         <FormButton tone={canScan ? 'secondary' : 'primary'} fill={canScan} size={canScan ? 'lg' : 'md'} {busy} onclick={() => void enroll()}>{selfLabel}</FormButton>
       {:else}

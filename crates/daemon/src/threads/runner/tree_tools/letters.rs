@@ -133,8 +133,7 @@ impl Runner {
             let Some(thread) = self.threads.get(&to) else {
                 continue;
             };
-            // A thread whose last prompt did not end its turn yet gets no letter (THR-201).
-            if self.tree_hold(root).is_some() || thread.turns_waiting() > 0 {
+            if self.tree_hold(root).is_some() {
                 continue;
             }
             let target = Target {
@@ -145,12 +144,19 @@ impl Runner {
                 steers: false,
             };
             match route(target) {
-                Route::Hold => self.tree.mail.hold(
-                    letter,
-                    "the thread is stopped; it gets the letter when it runs again",
-                ),
-                Route::Wait | Route::Steer => {}
-                Route::NextTurn => self.deliver_letter(letter, (to, root)).await,
+                Route::Hold => {
+                    if self.tree.mail.hold_for(
+                        to,
+                        "the thread is stopped; it gets the letter when it runs again",
+                    ) {
+                        self.save();
+                    }
+                }
+                // An interrupted turn can still be pending after stop. Only a send needs to wait.
+                Route::NextTurn if thread.turns_waiting() == 0 => {
+                    self.deliver_letter(letter, (to, root)).await;
+                }
+                Route::Wait | Route::Steer | Route::NextTurn => {}
             }
         }
     }

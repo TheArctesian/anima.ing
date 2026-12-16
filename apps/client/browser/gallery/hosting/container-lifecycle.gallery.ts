@@ -16,6 +16,8 @@ const DEVICE = inventory.readable.id;
 const NAME = 'paper-web';
 const modes: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'small-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 

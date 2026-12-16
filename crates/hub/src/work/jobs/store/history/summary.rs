@@ -77,6 +77,7 @@ pub(in crate::work::jobs) async fn grant(
 pub(in crate::work::jobs) async fn rows(
     conn: &mut PgConnection,
     (subject, generation): (Subject, Uuid),
+    include_back: bool,
     (limit, high_water, after): (i64, i64, Option<(DateTime<Utc>, JobId)>),
 ) -> Result<Vec<SummaryRow>, sqlx::Error> {
     let (at, id) = after.unzip();
@@ -85,6 +86,7 @@ pub(in crate::work::jobs) async fn rows(
          FROM jobs.application_history_work AS work JOIN jobs.jobs AS job ON job.id = work.job_id
          WHERE work.application_id = $1 AND work.device_id = $2 AND work.generation = $3
            AND work.ordinal <= $4 AND work.kind IS NOT NULL
+           AND ($8 OR work.kind <> 'back')
            AND ($5::timestamptz IS NULL OR (job.created_at, job.id) < ($5, $6))
          ORDER BY job.created_at DESC, job.id DESC LIMIT $7",
     )
@@ -95,6 +97,7 @@ pub(in crate::work::jobs) async fn rows(
     .bind(at)
     .bind(id)
     .bind(limit)
+    .bind(include_back)
     .fetch_all(conn)
     .await
 }

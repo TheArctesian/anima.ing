@@ -6,6 +6,8 @@ use std::time::Duration;
 
 use daemon_core::model_work::cause::Cause;
 use daemon_core::model_work::loopback::{self, Verdict};
+use daemon_core::model_work::names::Word as _;
+use daemon_core::model_work::releases::{Release, catalog::Bundle};
 use daemon_core::model_work::supervision::{Next, Supervision};
 use uuid::Uuid;
 
@@ -39,6 +41,8 @@ impl ServerState {
 }
 
 pub struct Server {
+    pub release: Release,
+    pub(super) bundle: Option<Bundle>,
     pub runtime: &'static str,
     /// Each start gets a new port; `None` when no port is free.
     pub launch: Box<dyn Fn() -> Option<(Launch, u16)> + Send>,
@@ -53,23 +57,43 @@ pub struct Server {
 pub struct Servers {
     pub(super) history: history::History,
     /// Only a router created for an automatic request may be replaced on load failure.
-    pub(super) automatic: Option<(Uuid, daemon_core::model_work::names::Backend)>,
+    pub(super) automatic: Option<Uuid>,
     pub map: BTreeMap<Uuid, Server>,
     publication: Option<Publication>,
 }
 
 /// A tree or a table that does not read counts as exposed.
 pub(super) async fn verdict_of(running: &mut Running, port: u16) -> (Verdict, bool) {
-    let table = match running.poll().await {
-        Ok(members) => sockets::table(&members).await,
-        Err(error) => Err(error),
+    inspect(running, port)
+        .await
+        .unwrap_or_else(|_| (Verdict::Exposed(unreadable()), false))
+}
+
+/// The leader can exit between `try_wait` and the socket read. Only a confirmed
+/// exit with an empty tree is a crash. Never retry a detected exposure or
+/// treat an unreadable live tree as a start failure.
+async fn inspect(
+    running: &mut Running,
+    port: u16,
+) -> Result<(Verdict, bool), std::process::ExitStatus> {
+    running.listener_verified = false;
+    if let Ok(Some(status)) = running.child.try_wait() {
+        return Err(status);
+    }
+    let Ok(members) = running.poll().await else {
+        return Ok((Verdict::Exposed(unreadable()), false));
     };
-    let answer = match table {
-        Ok(table) => (loopback::verdict(&table), loopback::listens(&table, port)),
-        Err(_) => (Verdict::Exposed(unreadable()), false),
+    let Ok(table) = sockets::table(&members).await else {
+        if let Ok(Some(status)) = running.child.try_wait()
+            && running.poll().await.is_ok_and(|tree| tree.is_empty())
+        {
+            return Err(status);
+        }
+        return Ok((Verdict::Exposed(unreadable()), false));
     };
+    let answer = (loopback::verdict(&table), loopback::listens(&table, port));
     running.listener_verified = answer == (Verdict::Loopback, true);
-    answer
+    Ok(answer)
 }
 
 fn unreadable() -> loopback::Socket {
@@ -83,6 +107,7 @@ fn unreadable() -> loopback::Socket {
 impl Server {
     async fn launch_now(&mut self, now: u64) -> Result<(), Cause> {
         let (launch, port) = (self.launch)().ok_or(Cause::StartFailed)?;
+        super::install::verify(&launch.program, self.bundle).await?;
         let running = server::spawn(&launch).await?;
         self.running = Some((running, port));
         self.state = ServerState::Starting;
@@ -101,19 +126,21 @@ impl Server {
     /// `Some` when the server ended.
     async fn look(&mut self, now: u64, temporary_bytes: u64) -> Option<()> {
         let (running, port) = self.running.as_mut()?;
-        if let Ok(Some(status)) = running.child.try_wait() {
-            let failure = running.launch_failure(status);
-            // The whole tree ends, so no child keeps a listener that the loopback check no longer reads.
-            if let Some((mut running, _)) = self.running.take() {
-                server::kill(&mut running).await;
+        let (verdict, listens) = match inspect(running, *port).await {
+            Ok(answer) => answer,
+            Err(status) => {
+                let failure = running.launch_failure(status);
+                // The whole tree ends, so no child keeps a listener that the loopback check no longer reads.
+                if let Some((mut running, _)) = self.running.take() {
+                    server::kill(&mut running).await;
+                }
+                if let Some(cause) = failure {
+                    self.state = ServerState::Failed(cause);
+                    return None;
+                }
+                return Some(());
             }
-            if let Some(cause) = failure {
-                self.state = ServerState::Failed(cause);
-                return None;
-            }
-            return Some(());
-        }
-        let (verdict, listens) = verdict_of(running, *port).await;
+        };
         if let Verdict::Exposed(_) = verdict {
             self.end(ServerState::Failed(Cause::Listener)).await;
             return None;
@@ -203,7 +230,7 @@ impl Servers {
 
     /// `false` when no such server is on this node.
     pub async fn stop(&mut self, id: Uuid) -> bool {
-        if self.automatic.is_some_and(|(router, _)| router == id) {
+        if self.automatic == Some(id) {
             self.automatic = None;
         }
         let Some(mut server) = self.map.remove(&id) else {
@@ -260,5 +287,12 @@ fn address_server(id: Uuid, server: &Server) -> Option<address::Server> {
         return None;
     }
     let (running, port) = server.running.as_ref()?;
-    address::Server::verified(id, server.runtime, *port, running)
+    let mut entry = address::Server::verified(id, server.runtime, *port, running)?;
+    entry.release.clone_from(&server.release.version);
+    server
+        .release
+        .backend
+        .as_str()
+        .clone_into(&mut entry.backend);
+    Some(entry)
 }

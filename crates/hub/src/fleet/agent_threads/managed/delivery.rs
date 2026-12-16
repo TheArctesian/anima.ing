@@ -16,7 +16,7 @@ pub(in crate::fleet) async fn poll(
     tx: &mut PgConnection,
     device: DeviceId,
     request: ServerPoll,
-    now: DateTime<Utc>,
+    (now, vault): (DateTime<Utc>, &dyn super::PartCipher),
 ) -> Result<Delivery> {
     if !request.fits() || request.poll.device != Uuid::from(device) {
         return Err(Error::Refused("Invalid managed Code poll."));
@@ -29,9 +29,9 @@ pub(in crate::fleet) async fn poll(
     offers(tx, device, inventory, now).await?;
     let mut acknowledged = Vec::new();
     for report in poll.reports {
-        acknowledged.push(acknowledge(tx, device, report).await?);
+        acknowledged.push(acknowledge(tx, device, report, vault).await?);
     }
-    sqlx::query("UPDATE agent_threads.commands SET state=CASE WHEN state='queued' THEN 'expired' ELSE 'unresolved' END
+    sqlx::query("UPDATE agent_threads.commands SET payload=CASE WHEN state='queued' THEN payload - 'part' ELSE payload END,state=CASE WHEN state='queued' THEN 'expired' ELSE 'unresolved' END
         WHERE device_id=$1 AND expires_at <= $2 AND state IN ('queued','offered')")
         .bind(device).bind(now).execute(&mut *tx).await?;
     #[cfg(unix)]
@@ -40,6 +40,8 @@ pub(in crate::fleet) async fn poll(
         "SELECT c.request,c.payload,c.expires_at FROM agent_threads.commands c
          JOIN agent_threads.workspaces w USING(device_id,workspace)
          WHERE c.device_id=$1 AND c.state IN ('queued','offered') AND c.expires_at>$2
+           AND (NOT (c.payload ? 'part') OR EXISTS (SELECT 1 FROM agent_threads.workspace_owners o
+             WHERE o.device_id=c.device_id AND o.workspace=c.workspace AND o.principal=c.principal AND NOT o.deleted))
            AND w.enabled AND w.ready AND w.generation=c.generation AND w.seen_at >= $3
          ORDER BY c.created_at,c.request LIMIT 1 FOR UPDATE OF c",
     )
@@ -54,7 +56,7 @@ pub(in crate::fleet) async fn poll(
             .execute(tx)
             .await?;
         (
-            Some(serde_json::from_value(payload)?),
+            Some(super::files::open(vault, device, request, payload)?),
             Some(expires.min(now + WORKSPACE_DELIVERY_WINDOW)),
         )
     } else {
@@ -108,7 +110,12 @@ async fn offers(
     Ok(())
 }
 
-async fn acknowledge(tx: &mut PgConnection, device: DeviceId, report: Report) -> Result<Uuid> {
+async fn acknowledge(
+    tx: &mut PgConnection,
+    device: DeviceId,
+    report: Report,
+    vault: &dyn super::PartCipher,
+) -> Result<Uuid> {
     let held: Option<(Uuid, i64, Uuid, Value, String, Option<Value>)> = sqlx::query_as(
         "SELECT workspace,generation,principal,payload,state,result FROM agent_threads.commands WHERE request=$1 AND device_id=$2 FOR UPDATE")
         .bind(report.request).bind(device).fetch_optional(&mut *tx).await?;
@@ -121,16 +128,6 @@ async fn acknowledge(tx: &mut PgConnection, device: DeviceId, report: Report) ->
     {
         return Err(Error::Refused("Managed Code report identity mismatch."));
     }
-    let command: Command = serde_json::from_value(payload)?;
-    if report
-        .result
-        .as_ref()
-        .is_some_and(|result| !command.accepts(result))
-    {
-        return Err(Error::Refused(
-            "Managed Code result does not match the command.",
-        ));
-    }
     let result = serde_json::to_value(&report.result)?;
     if held_state == "completed" {
         if held_result != Some(result) {
@@ -139,6 +136,16 @@ async fn acknowledge(tx: &mut PgConnection, device: DeviceId, report: Report) ->
             ));
         }
         return Ok(report.request);
+    }
+    let command: Command = super::files::open(vault, device, report.request, payload)?;
+    if report
+        .result
+        .as_ref()
+        .is_some_and(|result| !command.accepts(result))
+    {
+        return Err(Error::Refused(
+            "Managed Code result does not match the command.",
+        ));
     }
     if !matches!(held_state.as_str(), "offered" | "unresolved") {
         return Err(Error::Refused(
@@ -152,7 +159,7 @@ async fn acknowledge(tx: &mut PgConnection, device: DeviceId, report: Report) ->
     };
     // A completed receipt is immutable. Repeated polls only acknowledge it.
     sqlx::query(
-        "UPDATE agent_threads.commands SET state=$3,result=$4
+        "UPDATE agent_threads.commands SET state=$3,result=$4,payload=CASE WHEN $3='completed' THEN payload - 'part' ELSE payload END
         WHERE request=$1 AND device_id=$2 AND state IN ('offered','unresolved')",
     )
     .bind(report.request)

@@ -1,0 +1,10 @@
+{
+  "color": {
+    "$type": "color",
+    "vpn": {
+      "light-sky": { "$value": "{color.nord.4}", "$description": "Snow Storm backdrop for the light VPN globe." },
+      "light-ocean": { "$value": "#ABC5D9", "$description": "Pale Frost blue for the light VPN globe, stored as a solid colour for MapLibre." },
+      "light-land": { "$value": "{color.nord.6}", "$description": "Snow Storm land on the light VPN globe." }
+    }
+  }
+}

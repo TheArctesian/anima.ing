@@ -1,4 +1,4 @@
-//! The work of one application, newest first (HOST-036; R-691): its applies and its
+//! The work of one application, newest first (HOST-036; R-691): its applies, optional rollbacks and
 //! removals, each with the person who queued it, from the audit entry of the queue (LOG-006).
 
 pub(in crate::work::jobs) mod binding;
@@ -44,6 +44,7 @@ pub(in crate::work::jobs) struct WorkRow {
 pub(in crate::work::jobs) async fn work(
     conn: &mut PgConnection,
     application: Uuid,
+    include_back: bool,
     (limit, after): (i64, Option<(DateTime<Utc>, JobId)>),
 ) -> Result<Vec<WorkRow>, Error> {
     let sql = format!(
@@ -59,7 +60,8 @@ pub(in crate::work::jobs) async fn work(
              ORDER BY entry.at LIMIT 1
          ) queued ON true
          WHERE job.kind = 'host'
-           AND job.work_type IN ('application_apply', 'application_remove')
+           AND (job.work_type IN ('application_apply', 'application_remove')
+                OR ($5 AND job.work_type = 'application_back'))
            AND job.parameters->>'application' = $1::text
            AND ($2::timestamptz IS NULL OR (job.created_at, job.id) < ($2, $3))
          ORDER BY job.created_at DESC, job.id DESC
@@ -71,6 +73,7 @@ pub(in crate::work::jobs) async fn work(
         .bind(at)
         .bind(id)
         .bind(limit)
+        .bind(include_back)
         .fetch_all(conn)
         .await?)
 }
@@ -104,4 +107,30 @@ pub(in crate::work::jobs) async fn machine_name(
         .fetch_optional(conn)
         .await?;
     Ok(name.unwrap_or_else(|| device.to_string()))
+}
+
+/// A2t disposable read. A name, job receipt or past grant cannot identify an installation.
+#[cfg(test)]
+pub(crate) async fn staging_installation(
+    conn: &mut PgConnection,
+    application: Uuid,
+    device: DeviceId,
+    generation: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS(SELECT FROM jobs.application_machines
+         WHERE application_id=$1 AND device_id=$2 AND history_generation=$3
+           AND history_known AND history_installed AND NOT history_legacy
+           AND NOT EXISTS (
+             SELECT FROM jobs.jobs j WHERE j.machine_id=$2
+               AND j.parameters->>'application'=$1::uuid::text
+               AND j.work_type IN ('application_apply','application_back',
+                                   'application_remove','catalogue_override_apply')
+               AND j.state IN ('queued','claimed','preparing','running','finishing')) )",
+    )
+    .bind(application)
+    .bind(device)
+    .bind(generation)
+    .fetch_one(conn)
+    .await
 }

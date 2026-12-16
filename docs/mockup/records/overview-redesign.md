@@ -10,3 +10,9 @@
 - Differences: Readings show the reported sample time. The application lays out real drives and volumes using the storage table and preserves drive activity and unmounted drives. The Settings tab takes a place in the phone tab row when selected, with Sessions then reachable through More. The prototype uses synthetic Pop!_OS readings. The application also retains Hub plan usage, connection setup, and the independent load and error states of Checks and Metrics.
 - Compared: `1a8b22d47` (2026-12-13, M6-6), by source. The merged device charts distinguish Android app CPU and keep the overview layout.
 - Compared: `b3fbc6967` (2026-12-15, FAS W3, perf/client-device-open), by source. Only the script of `DetailBody.svelte` changed: the VPN card reads the picture that the one opening request brings, and the bar takes the listed row of the device until the hub answers. The markup and the styles are the same, so the layout equals the mockup as at the comparison before.
+
+- Compared: `7e18723e1` (2026-12-15, TH232). Source comparison. The Remote Code section complements the resource trends and storage cards. It distinguishes provider sources from local availability.
+
+- Compared: `3772d1412` (2026-12-15, TH232). The enrollment action and report line sit in the Remote Code card. The narrow view wraps each action onto its own line at large text sizes.
+
+- Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Window review includes the staged version, local dates and zone. Cancellation requires confirmation for that window.

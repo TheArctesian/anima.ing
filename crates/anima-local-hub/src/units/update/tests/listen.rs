@@ -17,6 +17,7 @@ fn an_update_keeps_the_address_that_install_was_given() {
         ..rig.request()
     };
     install::install(&request, &rig.source, |_| Ok(true)).unwrap();
+    super::fixture::ready(&rig.folders);
     rig.new_programs();
 
     assert!(rig.update().0);
@@ -44,6 +45,7 @@ fn an_install_without_an_address_and_a_remove_forget_the_recorded_one() {
         ..rig.request()
     };
     install::install(&request, &rig.source, |_| Ok(true)).unwrap();
+    super::fixture::ready(&rig.folders);
 
     rig.install();
     assert!(!rig.folders.listen_file().exists());

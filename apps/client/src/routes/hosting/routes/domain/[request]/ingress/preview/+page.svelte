@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DomainStages from '$lib/hosting/domains/DomainStages.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { ingressApi } from '$lib/hosting/domain-ingress/api';
@@ -55,6 +56,7 @@
 
 <section class="wildcard" aria-label="Wildcard DNS preview">
   <a href={resolve('/hosting/routes/domain/[request]/ingress', { request })}>Back to ingress</a>
+  <DomainStages current="Wildcard preview" />
   <header>
     <h2>Wildcard DNS preview</h2>
     {#if preview !== null}<p class="zone">{preview.zone}</p>{/if}
@@ -104,10 +106,14 @@
   .wildcard { display: grid; gap: var(--space-5); max-inline-size: 52rem; }
   .wildcard > a { justify-self: start; color: var(--accent); text-underline-offset: 0.15em; }
   h2, h3, p, dl, dd { margin: 0; }
-  h3 { font-size: var(--text-sm); }
+  h2 { font-size: var(--text-lg); }
+  h3 { font-size: var(--text-md); }
+  p, dl { font-size: var(--text-sm); }
+  .desired p { color: var(--accent); }
+  .observations dl > div { border-block-start: var(--border-thin) solid var(--border-subtle); padding-block-start: var(--space-3); }
   .zone { margin-block-start: var(--space-2); }
   code, .zone { font-family: var(--font-mono); overflow-wrap: anywhere; }
-  .desired { display: grid; gap: var(--space-4); padding: var(--space-4); background: var(--surface-base); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); }
+  .desired { display: grid; gap: var(--space-4); padding: var(--space-4); background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-lg); }
   .desired > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
   p, dd { color: var(--text-secondary); }
   .observations { display: grid; gap: var(--space-3); }

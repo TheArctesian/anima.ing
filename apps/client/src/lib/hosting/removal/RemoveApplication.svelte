@@ -131,7 +131,7 @@
 <FormButton size="sm" tone="ghost" aria-label="Remove {row.name}" onclick={(event) => void show(event.currentTarget)}>Remove</FormButton>
 
 {#if opener !== null}
-  <Modal open solid title="Remove {row.name}" preset="sm" onClose={close} returnTo={() => back}>
+  <Modal open solid title="Remove {row.name}" preset={applicationId !== null && attempt?.kind !== 'unverified' && status === null ? 'lg' : 'md'} onClose={close} returnTo={() => back}>
     {#if applicationId === null}
       <p>Anima did not install {row.name}, so Anima cannot remove it. Nothing is removed from here.</p>
       <dl>
@@ -141,25 +141,35 @@
     {:else if attempt?.kind === 'unverified'}
       <p role="alert">{attempt.notice}</p>
     {:else if status === null}
-      <p>Observed on <strong>{machineName}</strong>.</p>
+      <p>Observed on <strong>{machineName}</strong>. <span class="note">The Hub resolves the current machine when submission starts.</span></p>
       <RemovalImpact {plan} loading={planning} />
       {#if planProblem !== ''}<p class="error" role="alert">{planProblem}</p>{/if}
       {#if !planning && (planProblem !== '' || plan?.routeRead !== 'observed')}
         <FormButton size="sm" tone="ghost" onclick={() => void readPlan()}>Read impact again</FormButton>
       {/if}
-      <h3>Operator submission</h3>
-      <p>The Hub resolves the current machine when submission starts.</p>
-      <label class="option"><input type="checkbox" bind:checked={volumes} disabled={sending} /> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
-      <label class="option"><input type="checkbox" bind:checked={images} disabled={sending} /> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
+      <fieldset>
+        <legend>Additional deletion</legend>
+        <label class="option"><input type="checkbox" bind:checked={volumes} disabled={sending} /> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
+        <label class="option"><input type="checkbox" bind:checked={images} disabled={sending} /> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
+      </fieldset>
       <label class="name">Type {row.name} to remove it
         <Input bind:value={typed} autocomplete="off" spellcheck={false} disabled={sending} />
       </label>
     {:else}
       {@const storage = storageMessage(status)}
-      <p role="status">{removalMessage(status)}</p>
-      {#if storage !== null}<p class="note">{storage}</p>{/if}
-      <p class="note">Removal ID <code>{status.id}</code></p>
-      {#if status.deviceId !== machineId}<p class="note">Receipt machine <code>{status.deviceId}</code></p>{/if}
+      <p class="outcome" role="status">{removalMessage(status)}</p>
+      {#if storage !== null}
+        {@const unavailable = status.volumes && status.removed?.volumes == null}
+        <div class="storage" class:unavailable>
+          <h3>{!status.volumes ? 'Retention requested' : unavailable ? 'Volume count unavailable' : 'Reported volume count'}</h3>
+          <p class="note">{storage}</p>
+        </div>
+      {/if}
+      <dl>
+        <dt>Receipt machine</dt>
+        <dd>{#if status.deviceId === machineId}<span class="machine">{machineName}</span>{/if}<code>{status.deviceId}</code></dd>
+        <dt>Removal ID</dt><dd><code>{status.id}</code></dd>
+      </dl>
     {/if}
     {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
     {#snippet footer()}
@@ -179,7 +189,32 @@
     line-height: var(--leading-normal);
   }
 
-  h3 { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+  h3, legend {
+    font-weight: var(--weight-medium);
+    margin: 0 0 var(--space-1);
+    padding: 0;
+    font-size: var(--text-sm);
+  }
+
+  fieldset {
+    padding: 0;
+    margin: var(--space-4) 0 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .option, .storage {
+    border: var(--border-thin) solid var(--border-subtle);
+    background: var(--surface-base);
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+  }
+
+  .option:has(input:checked), .storage.unavailable { border-color: var(--status-down-text); }
+  .storage { margin-block-end: var(--space-4); }
+  .storage p { margin: 0; }
+  .outcome { font-weight: var(--weight-medium); }
+  p, dd, label { overflow-wrap: anywhere; }
 
   dl {
     display: grid;
@@ -218,8 +253,10 @@
   }
 
   .error {
-    color: var(--status-down);
+    color: var(--status-down-text);
   }
+
+  .machine { display: block; color: var(--text); }
 
   code {
     font-family: var(--font-mono);

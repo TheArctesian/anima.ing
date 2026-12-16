@@ -73,6 +73,10 @@ export class NodeSession {
     return automatic?.outcome === 'started' ? automatic.thread : null;
   }
   thread(device: string, workspace: Workspace): string | null {
+    if (workspace.session !== undefined) {
+      if (!workspace.session || workspace.session.pending) return null;
+      return workspace.session.request;
+    }
     let thread = this.continuedThread(device, workspace);
     for (const intent of this.intents) {
       if (intent.device !== device || intent.workspace !== workspace.workspace || intent.generation !== workspace.generation) continue;

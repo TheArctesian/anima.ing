@@ -105,13 +105,7 @@ impl<'a> Worker<'a> {
     }
 
     pub(super) async fn settle(&self, other: &Self, receipt: &Value, health: &str) {
-        let claim = json!({
-            "device":self.signer.device.to_string(), "switch":"off", "applications":"on",
-            "types":["application_apply"], "kinds":["host"], "os":"linux",
-            "architecture":"x86_64", "free":{"slots":0,"memoryBytes":0,"diskBytes":0},
-            "holds":[], "unclean":false,
-        });
-        let job = self.post("claim", &claim, StatusCode::OK).await;
+        let job = self.claim("application_apply").await;
         assert_eq!(receipt["deviceId"], self.signer.device.to_string());
         assert_eq!(job["id"], receipt["jobId"]);
         assert_eq!(job["parameters"]["application"], receipt["applicationId"]);
@@ -132,5 +126,30 @@ impl<'a> Worker<'a> {
         let accepted = self.post("report", &done, StatusCode::OK).await;
         // Fresh transport signature, identical terminal report.
         assert_eq!(self.post("report", &done, StatusCode::OK).await, accepted);
+    }
+
+    async fn claim(&self, kind: &str) -> Value {
+        let claim = json!({
+            "device":self.signer.device.to_string(), "switch":"off", "applications":"on",
+            "types":[kind], "kinds":["host"], "os":"linux",
+            "architecture":"x86_64", "free":{"slots":0,"memoryBytes":0,"diskBytes":0},
+            "holds":[], "unclean":false,
+        });
+        self.post("claim", &claim, StatusCode::OK).await
+    }
+
+    // The fixture reports failure before execution. No workload or image is touched.
+    pub(super) async fn refuse_back(&self, expected: &Value, application: &Value) {
+        let job = self.claim("application_back").await;
+        assert_eq!(&job["id"], expected);
+        assert_eq!(&job["parameters"]["application"], application);
+        assert_eq!(job["type"], "application_back");
+        let report = |state, result| json!({"id":job["id"],"attempt":job["attempt"],"state":state,"result":result});
+        self.post("report", &report("preparing", Value::Null), StatusCode::OK)
+            .await;
+        let result = json!({"outcome":"failed","cause":"limit_disk","seconds":1,
+            "cleanup":{"isolation":"none","checkout":"none","secrets":"none","keychain":"none"}});
+        self.post("report", &report("failed", result), StatusCode::OK)
+            .await;
     }
 }

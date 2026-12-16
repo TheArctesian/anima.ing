@@ -1,6 +1,7 @@
 mod downloads;
 mod images;
 mod publication;
+mod summary;
 
 use super::{Work, build, claim_of, report_of};
 use crate::daemon::harness::{Daemons, PERMITTED, PVE_01};

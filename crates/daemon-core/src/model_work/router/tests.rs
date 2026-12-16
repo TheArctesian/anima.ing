@@ -34,12 +34,14 @@ fn the_preset_names_each_copy_once_in_a_fixed_order_with_the_settings_of_its_loa
         model: Path::new(&model_b),
         projector: Some(Path::new(&projector_b)),
         settings: &plain,
+        fit: None,
     };
     let first = Entry {
         copy: copy(1),
         model: Path::new(&model_a),
         projector: None,
         settings: &settings,
+        fit: None,
     };
     let text = preset(&[second.clone(), first.clone()]).unwrap_or_default();
     assert_eq!(
@@ -67,6 +69,7 @@ fn a_path_that_could_end_a_line_or_start_a_section_is_refused() {
             model: Path::new(path),
             projector: None,
             settings: &plain,
+            fit: None,
         };
         assert_eq!(preset(&[entry]), None, "{path:?}");
     }
@@ -132,4 +135,34 @@ fn the_use_of_a_copy_reads_from_its_counters() {
         usage("llamacpp:requests_processing -1\nllamacpp:n_decode_total 7\n"),
         None
     );
+}
+
+#[test]
+fn only_the_reserved_devices_are_fitted_without_overriding_whole_layer_selection() {
+    use super::{Backend, Fit};
+
+    let settings = ServerSettings::default();
+    let model = format!("{ROOT}/m/copies/a/q.gguf");
+    let render = |backend, margins| {
+        let fit = Fit { backend, margins };
+        preset(&[Entry {
+            copy: copy(1),
+            model: Path::new(&model),
+            projector: None,
+            settings: &settings,
+            fit: Some(&fit),
+        }])
+        .unwrap()
+    };
+    let mixed = render(Backend::Cuda, vec![(0, 1024), (2, 4096)]);
+    assert!(
+        mixed.ends_with(
+            "device = CUDA0,CUDA2\nsplit-mode = layer\nfit = on\nfit-target = 1024,4096\n"
+        )
+    );
+    assert!(!mixed.contains("tensor-split"));
+    let one = render(Backend::Vulkan, vec![(0, 1536)]);
+    assert!(one.contains("device = Vulkan0\n"));
+    assert!(one.contains("fit-target = 1536\n"));
+    assert!(render(Backend::Cuda, vec![]).ends_with("device = none\nn-gpu-layers = 0\n"));
 }

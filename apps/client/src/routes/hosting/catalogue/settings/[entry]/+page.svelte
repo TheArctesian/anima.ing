@@ -124,6 +124,7 @@
     <form onsubmit={(event) => void preview(event)}>
       <fieldset disabled={busy || prepared !== null}>
         <legend>Machine and settings</legend>
+        <p class="guidance">Preview changes against the recipe defaults. Preparing a request leaves the machine unchanged.</p>
         <div class="fields">
           <label>Machine
             <select required bind:value={device} onchange={reset}>
@@ -171,6 +172,10 @@
 
 <style>
   .card {
+    container-type: inline-size;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--space-4);
     margin-block-start: var(--space-3);
@@ -195,6 +200,7 @@
 
   legend { font-weight: var(--weight-medium); }
 
+  .guidance { margin-block: var(--space-1) var(--space-3); font-size: var(--text-sm); }
   .fields {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
@@ -213,8 +219,12 @@
     background: var(--surface-base);
   }
 
-  @media (max-width: 560px) {
-    .card { padding: var(--space-4); }
+  h2 { font-size: var(--text-lg); font-weight: var(--weight-medium); }
+  h3 { font-size: var(--text-md); font-weight: var(--weight-medium); }
+  header { display: grid; gap: var(--space-1); }
+  header p { font-size: var(--text-sm); }
+
+  @container (max-width: 32rem) {
     .fields { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

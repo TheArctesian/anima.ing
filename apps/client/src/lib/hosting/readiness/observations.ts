@@ -26,7 +26,7 @@ export function savedSetupText(setup: SavedSetup | undefined): string {
 }
 
 export function dockerState(machine: Machine, tally: Tally | undefined): string {
-  if (setupProblem(machine.setup) !== null || machine.state === 'DOWN') return 'Not checked';
+  if (setupProblem(machine.setup) !== null || machine.state === 'DOWN') return 'Docker not checked';
   if (tally === undefined || tally.kind === 'reading') return 'Reading Docker';
   return tally.kind === 'counted' ? 'Docker readable' : 'Docker unavailable';
 }

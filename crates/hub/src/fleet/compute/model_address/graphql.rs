@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use serde_json::json;
 use sqlx::PgPool;
 
-use super::{Bound, catalog, route, usage};
+use super::{Bound, catalog, route, stop, usage};
 use crate::{
     api_errors::{ErrorCode, begin, coded, commit, internal, pool, schema_dependency},
     clock::Clock,
@@ -46,6 +46,7 @@ pub(crate) fn runtime_schema(
         .data(vault)
         .data(bus)
         .data(feed)
+        .data(stop::Waiters::default())
         .disable_introspection()
         .limit_depth(12)
         .limit_complexity(80)
@@ -167,6 +168,41 @@ impl RuntimeQuery {
 
 #[Object]
 impl RuntimeMutation {
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "the private wire separates the optional job and waiter for legacy callers"
+    )]
+    async fn stop_model_load(
+        &self,
+        ctx: &Context<'_>,
+        copy: async_graphql::ID,
+        load_job: Option<async_graphql::ID>,
+        waiter: Option<async_graphql::ID>,
+    ) -> Result<bool> {
+        let bound = schema_dependency::<Bound>(ctx)?;
+        let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
+        let mut tx = begin(ctx).await?;
+        if !bound.lock(&mut tx).await.map_err(internal)? {
+            return Err(invalid_credential());
+        }
+        if let (Ok(copy), Some(job), Some(caller)) = (
+            copy.parse(),
+            load_job.and_then(|v| v.parse().ok()),
+            waiter.and_then(|v| v.parse().ok()),
+        ) {
+            stop::request(
+                &mut tx,
+                (bound, client(ctx), now),
+                (copy, job),
+                (schema_dependency::<stop::Waiters>(ctx)?, caller),
+            )
+            .await
+            .map_err(internal)?;
+        }
+        commit(tx).await?;
+        Ok(true)
+    }
+
     async fn report_model_use(
         &self,
         ctx: &Context<'_>,
@@ -202,12 +238,18 @@ impl RuntimeMutation {
         node: Option<String>,
         wait: i32,
         refresh: Option<bool>,
+        waiter: Option<async_graphql::ID>,
     ) -> Result<route::ModelAddressRoute> {
         let bound = schema_dependency::<Bound>(ctx)?;
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
         route::route(
             pool(ctx)?,
-            (bound, client(ctx)),
+            (
+                bound,
+                client(ctx),
+                schema_dependency::<stop::Waiters>(ctx)?,
+                waiter.and_then(|id| id.parse().ok()),
+            ),
             (&model, node.as_deref(), wait, refresh.unwrap_or(false)),
             now,
         )

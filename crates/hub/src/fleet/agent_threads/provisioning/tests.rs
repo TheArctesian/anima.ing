@@ -234,3 +234,45 @@ async fn workspace_delivery_keeps_cleanup_and_receipt_replay_available_under_pre
     assert_eq!(stale["available"], false);
     assert!(stale["capacity"].is_null());
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn phone_project_binding_survives_replay_and_is_private(pool: PgPool) {
+    let (device, command, now) = full_node(&pool).await;
+    let label = serde_json::json!({"name":"Clock", "program":"codex"});
+    let mut tx = pool.begin().await.unwrap();
+    for expected in [true, false] {
+        let inserted = store::enqueue(&mut tx, device, &command, now)
+            .await
+            .unwrap();
+        assert_eq!(inserted, expected);
+        store::bind_project(&mut tx, (device, &command), &label, inserted)
+            .await
+            .unwrap();
+    }
+    let changed = serde_json::json!({"name":"Other", "program":"codex"});
+    assert!(
+        store::bind_project(&mut tx, (device, &command), &changed, false)
+            .await
+            .is_err()
+    );
+    tx.commit().await.unwrap();
+    let inventory = store::inventory(&pool, device, command.principal, now)
+        .await
+        .unwrap();
+    assert_eq!(
+        inventory["workspaces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|row| row["phoneProject"] == label)
+            .count(),
+        1
+    );
+    let other = store::inventory(&pool, device, Uuid::now_v7(), now)
+        .await
+        .unwrap();
+    assert_eq!(other["workspaces"], serde_json::json!([]));
+}

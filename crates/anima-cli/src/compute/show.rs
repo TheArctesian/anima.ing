@@ -73,6 +73,7 @@ fn table(rows: &Vec<Row>) -> Table {
         "QUIET HOURS",
         "MAINS ONLY",
         "IDLE ONLY",
+        "LOCAL ONLY",
         "MODEL WORK",
     ]);
     for row in rows {
@@ -83,6 +84,7 @@ fn table(rows: &Vec<Row>) -> Table {
             quiet(row).into(),
             yes_no(row.mains_only).into(),
             yes_no(row.idle_only).into(),
+            yes_no(row.local_only).into(),
             verdict(row).into(),
         ]);
     }

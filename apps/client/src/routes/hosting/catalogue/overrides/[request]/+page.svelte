@@ -35,6 +35,7 @@
     untrack(() => { void read(id, active); });
     const timer = setInterval(() => {
       clock = Date.now();
+      if (!fresh) code = '';
       if (!busy && request?.admission.state === 'CHECKING') void read(id, active);
     }, 2000);
     return () => { generation += 1; clearInterval(timer); };
@@ -42,6 +43,7 @@
 
   async function read(id: string, active: number): Promise<void> {
     if (busy) return;
+    code = '';
     busy = true;
     try {
       const result = await api.review(id);
@@ -65,6 +67,7 @@
     busy = true;
     failure = '';
     try {
+      code = '';
       const answer = await api.check(current.id, current.revision);
       if (active !== generation) return;
       const next = answer.ok ? answer.value.checkCatalogueOverrideAdmission : null;
@@ -77,7 +80,9 @@
 
   async function approve(event: SubmitEvent, current: Review): Promise<void> {
     event.preventDefault();
-    if (!fresh || readbackRequired || busy || typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) return;
+    clock = Date.now();
+    if (!fresh) { code = ''; return; }
+    if (readbackRequired || busy || typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) return;
     const active = generation;
     const totpCode = code;
     code = '';
@@ -114,23 +119,28 @@
       <h2 id="catalogue-override-heading">Review {exact.plan.entryName} configuration</h2>
       <p>{exact.plan.entryVersion} · {enumWords(exact.state)}</p>
     </header>
+    {#if exact.jobId !== null}
+      <dl class="job" aria-label="Apply receipt">
+        <div><dt>Apply state</dt><dd>{exact.jobState === null ? 'Waiting for status' : enumWords(exact.jobState)}</dd></div>
+        <div><dt>Observed health</dt><dd>{exact.health === null ? 'Waiting for observation' : enumWords(exact.health)}</dd></div>
+        {#if exact.outcome !== null}<div><dt>Outcome</dt><dd>{enumWords(exact.outcome)}</dd></div>{/if}
+        <div class="job-id"><dt>Apply job</dt><dd><code>{exact.jobId}</code></dd></div>
+      </dl>
+    {/if}
     <PlanDetails plan={exact.plan} />
     <dl class="receipt" aria-label="Request receipt">
       <dt>Application ID</dt><dd><code>{exact.applicationId}</code></dd>
       <dt>Request ID</dt><dd><code>{exact.id}</code></dd>
       <dt>Request expires</dt><dd><time datetime={exact.expiresAt}>{timestamp(exact.expiresAt)}</time></dd>
-      {#if exact.jobId !== null}
-        <dt>Apply job</dt><dd><code>{exact.jobId}</code></dd>
-        <dt>Apply state</dt><dd>{exact.jobState === null ? 'Waiting for status' : enumWords(exact.jobState)}</dd>
-        <dt>Observed health</dt><dd>{exact.health === null ? 'Waiting for observation' : enumWords(exact.health)}</dd>
-        {#if exact.outcome !== null}<dt>Outcome</dt><dd>{enumWords(exact.outcome)}</dd>{/if}
-      {/if}
     </dl>
     <section class="admission" aria-labelledby="override-admission-title">
       <h3 id="override-admission-title">Machine admission</h3>
-      <p role="status">{exact.admission.state === 'CHECKED' && !fresh ? 'Check expired' : enumWords(exact.admission.state)}
+      <p class="check-state" role="status">{exact.admission.state === 'CHECKED' && !fresh ? 'Check expired' : enumWords(exact.admission.state)}
         {#if exact.admission.reason !== null} · {enumWords(exact.admission.reason)}{/if}
       </p>
+      {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED'}
+        <p>{exact.admission.state === 'CHECKED' && !fresh ? 'Check the machine again before approval.' : 'The check reserves no resources and starts no install.'}</p>
+      {/if}
       {#if exact.admission.readAt !== null}<p>Observed <time datetime={exact.admission.readAt}>{timestamp(exact.admission.readAt, 'medium')}</time></p>{/if}
       {#if exact.admission.expiresAt !== null}<p>Valid until <time datetime={exact.admission.expiresAt}>{timestamp(exact.admission.expiresAt, 'medium')}</time></p>{/if}
       {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED' && exact.admission.state !== 'CHECKING'}
@@ -140,7 +150,7 @@
     {#if exact.state === 'PENDING_REVIEW' && exact.blocker === 'OPERATOR_APPROVAL_REQUIRED' && fresh && !readbackRequired}
       <form onsubmit={(event) => void approve(event, exact)}>
         <label for="override-totp">Authenticator code</label>
-        <Input id="override-totp" type="text" autocomplete="one-time-code" inputmode="numeric" pattern={'[0-9]{6}'} maxlength={6} bind:value={code} required mono />
+        <Input id="override-totp" disabled={busy} type="text" autocomplete="one-time-code" inputmode="numeric" pattern={'[0-9]{6}'} maxlength={6} bind:value={code} required mono />
         <FormButton tone="primary" type="submit" {busy}>Approve and queue apply</FormButton>
       </form>
     {:else if exact.blocker === 'HOSTED_APPROVAL_UNAVAILABLE'}
@@ -153,6 +163,10 @@
 
 <style>
   .card {
+    container-type: inline-size;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--space-4);
     margin-block-start: var(--space-3);
@@ -169,6 +183,19 @@
   form, .admission { display: grid; justify-items: start; gap: var(--space-2); }
   .card :global(button) { justify-self: start; }
 
+  .job {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-3);
+    padding: var(--space-3);
+    background: var(--surface-base);
+    border-radius: var(--radius-md);
+  }
+
+  .job dt, .job code, .receipt { font-size: var(--text-sm); }
+  .job-id { grid-column: 1 / -1; }
+  .check-state { font-weight: var(--weight-medium); color: var(--text); }
+
   .receipt {
     display: grid;
     grid-template-columns: minmax(7rem, 1fr) minmax(0, 3fr);
@@ -180,7 +207,13 @@
     border-block: var(--border-thin) solid var(--border-subtle);
   }
 
-  @media (max-width: 560px) {
-    .card { padding: var(--space-4); }
+  h2 { font-size: var(--text-lg); font-weight: var(--weight-medium); }
+  h3 { font-size: var(--text-md); font-weight: var(--weight-medium); }
+  header { display: grid; gap: var(--space-1); }
+  header p { font-size: var(--text-sm); }
+
+  @container (max-width: 32rem) {
+    .receipt { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    dt { font-size: var(--text-sm); }
   }
 </style>

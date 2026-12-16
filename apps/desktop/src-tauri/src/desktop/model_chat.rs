@@ -24,8 +24,10 @@ pub struct ChatInput {
 }
 
 #[derive(Clone, Serialize)]
-pub struct ChatChunk {
-    text: String,
+#[serde(rename_all = "lowercase")]
+pub enum ChatChunk {
+    Text(String),
+    Progress(&'static str),
 }
 
 struct OwnedRequest(Uuid);
@@ -78,9 +80,14 @@ pub async fn model_chat_send<R: Runtime>(
     main_view(&webview)?;
     let origin = selected_origin(&input.origin)?;
     let (_request, stopped) = start(input.request_id)?;
-    let answer = chat::send(origin, input.model, input.messages, |text| {
-        on_event.send(ChatChunk { text }).is_ok()
-    });
+    let answer = chat::send_with_progress(
+        (origin, input.model, input.messages),
+        |text| on_event.send(ChatChunk::Text(text)).is_ok(),
+        |stage| {
+            // A closed channel is also observed by the text callback.
+            let _sent = on_event.send(ChatChunk::Progress(stage));
+        },
+    );
     tokio::select! {
         result = answer => result.map_err(|error| error.to_string()),
         _ = stopped => Ok(()),

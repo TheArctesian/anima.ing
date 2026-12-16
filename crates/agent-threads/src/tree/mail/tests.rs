@@ -64,7 +64,8 @@ fn thr_201_a_reply_answers_the_question_and_a_held_letter_waits_again() {
         mail.of(&[Uuid::from_u128(10)]).next().map(|l| l.state),
         Some(Delivery::Answered)
     );
-    mail.hold(Uuid::from_u128(2), "stopped");
+    assert!(mail.hold_for(Uuid::from_u128(10), "stopped"));
+    assert!(!mail.hold_for(Uuid::from_u128(10), "still stopped"));
     assert_eq!(
         mail.next_for(Uuid::from_u128(10)).map(|l| l.state),
         Some(Delivery::Held)

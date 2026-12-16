@@ -24,6 +24,7 @@ struct RouteFixture {
     runtime: Uuid,
     copy: Uuid,
     routes: Arc<AtomicUsize>,
+    held: Arc<status::Held>,
 }
 
 async fn fake_hub(
@@ -49,19 +50,8 @@ async fn fake_hub(
                 }]
             }
         }] }),
-        "RouteModelRequest" => {
-            assert_eq!(
-                body["variables"],
-                json!({ "model": MODEL, "node": null, "wait": 120,"refresh":false })
-            );
-            if fixture.routes.fetch_add(1, Ordering::SeqCst) == 0 {
-                return Json(json!({"data":{"routeModelRequest":{"load":"loading"}}}));
-            }
-            json!({ "routeModelRequest": {
-                "node": { "id": fixture.device, "name": "fixture-device" },
-                "copy": fixture.copy, "server": fixture.runtime, "choice": "loaded","engine":if cfg!(target_os="linux"){"magnitude"}else{"llama.cpp"}, "load":"ready",
-            } })
-        }
+        "RouteModelRequest" => status::route(&fixture, &body["variables"]),
+        "StopModelLoad" => status::stop(&fixture, &body["variables"]),
         _ => panic!("unexpected model address operation"),
     };
     Json(json!({ "data": data }))
@@ -160,6 +150,7 @@ async fn local_chat() -> LocalChat {
         runtime: Uuid::now_v7(),
         copy: Uuid::now_v7(),
         routes: Arc::default(),
+        held: Arc::default(),
     };
     let registry = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).await.unwrap();
     let origin = Origin::parse(&format!("http://{}", registry.local_addr().unwrap())).unwrap();
@@ -296,3 +287,6 @@ async fn first_event(reply: &mut reqwest::Response) -> String {
     }
     String::from_utf8(bytes).unwrap()
 }
+
+#[path = "tests/status.rs"]
+mod status;

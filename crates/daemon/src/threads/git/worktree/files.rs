@@ -17,17 +17,10 @@ use std::path::{Component, Path, PathBuf};
 use super::super::place::walk::{Dir, Make};
 
 /// The path of a file inside a worktree as `git` printed it.
-#[cfg(unix)]
 #[must_use]
 pub fn path(bytes: &[u8]) -> PathBuf {
     use std::os::unix::ffi::OsStrExt as _;
     PathBuf::from(std::ffi::OsStr::from_bytes(bytes))
-}
-
-#[cfg(not(unix))]
-#[must_use]
-pub fn path(bytes: &[u8]) -> PathBuf {
-    PathBuf::from(String::from_utf8_lossy(bytes).into_owned())
 }
 
 /// `path` names a file below the worktree and nothing of a Git folder: relative, only normal
@@ -42,14 +35,8 @@ pub fn inside(path: &Path) -> bool {
 }
 
 /// Whether a file with these properties can run.
-#[cfg(unix)]
 fn runs(about: &std::fs::Metadata) -> bool {
     std::os::unix::fs::PermissionsExt::mode(&about.permissions()) & 0o111 != 0
-}
-
-#[cfg(not(unix))]
-const fn runs(_about: &std::fs::Metadata) -> bool {
-    false
 }
 
 /// A path of the worktree for a text that a person reads: no control character of the name
