@@ -3,7 +3,7 @@
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import Notice from '$lib/states/Notice.svelte';
   import type { ApplicationRoute } from './api';
-  import { makePublicRefusal, removalBody, removalDetails, routeChecks } from './checks';
+  import { makePublicRefusal, nextStep, removalBody, removalDetails, routeChecks } from './checks';
   import DnsRecords from './DnsRecords.svelte';
   import { bytes, count, deviceName, kindAndAccess, serving, shownTime, target } from './route';
   import StatusWord from './StatusWord.svelte';
@@ -25,28 +25,44 @@
     <span aria-hidden="true">/</span>
     <h3 class="mono">{route.name}</h3>
   </nav>
-  <StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} />
   <span class="grow"></span>
-  <FormButton busy={store.checking.has(route.id)} onclick={() => void store.check(route.id)}>Check now</FormButton>
+  <FormButton tone="primary" busy={store.checking.has(route.id)} onclick={() => void store.check(route.id)}>Check now</FormButton>
 </div>
 {#if problem !== undefined}<Notice tone="error" title="The hub did not check the route" line={problem} />{/if}
 
 {#if store.sameSiteAsHub.has(route.id)}<Notice tone="warning" title="This name shares a domain with the hub" line="The cookie attribute SameSite does not stop a request from a page of this application to the hub. Prefer a domain of its own." />{/if}
-{#if route.proof !== 'PROVEN'}<DnsRecords {route} />{/if}
+<section class="decision" aria-label="Serving status">
+  <StatusWord tone={servingNow.tone} label={route.waitsFor === null ? servingNow.label : `Not serving · ${servingNow.label}`} />
+  <p>{nextStep(route)}</p>
+</section>
 
 <div class="evidence">
-  <section class="card rows" aria-label="Route">
-    <div class="row"><span>Kind and access</span><span>{kindAndAccess(route)}</span></div>
-    <div class="row"><span>Target</span><span>{to.head}, <span class="mono">{to.detail}</span></span></div>
-    {#if route.protocol !== null}<div class="row"><span>Protocol</span><span class="mono">{route.protocol}</span></div>{/if}
-    <dl class="identity" aria-label="Target identifiers">
-      <div><dt>Route ID</dt><dd class="mono">{route.id}</dd></div>
-      <div><dt>Application ID</dt><dd class="mono">{route.applicationId}</dd></div>
-      <div><dt>Device ID</dt><dd class="mono">{route.deviceId}</dd></div>
-    </dl>
-  </section>
+  <div class="destination">
+    <section class="card rows" aria-label="Route">
+      <h4>Destination</h4>
+      <div class="row"><span>Kind and access</span><span>{kindAndAccess(route)}</span></div>
+      <div class="row"><span>Target</span><span>{to.head}, <span class="mono">{to.detail}</span></span></div>
+      {#if route.protocol !== null}<div class="row"><span>Protocol</span><span class="mono">{route.protocol}</span></div>{/if}
+      <details>
+        <summary>Target identifiers</summary>
+        <dl class="identity" aria-label="Target identifiers">
+        <div><dt>Route ID</dt><dd class="mono">{route.id}</dd></div>
+        <div><dt>Application ID</dt><dd class="mono">{route.applicationId}</dd></div>
+        <div><dt>Device ID</dt><dd class="mono">{route.deviceId}</dd></div>
+        </dl>
+      </details>
+    </section>
+    <section class="card stats" aria-label="Traffic">
+      <div><span class="label">Requests</span><b title={String(route.requests)}>{count(route.requests)}</b></div>
+      <div><span class="label">Bytes received</span><b title="{String(route.bytesIn)} bytes">{bytes(route.bytesIn)}</b></div>
+      <div><span class="label">Bytes sent</span><b title="{String(route.bytesOut)} bytes">{bytes(route.bytesOut)}</b></div>
+      <div><span class="label">Refused</span><b title={String(route.refused)}>{count(route.refused)}</b></div>
+    </section>
+  </div>
 
-  <ul class="card checks" aria-label="Checks">
+  <section class="card readiness" aria-label="Route requirements">
+    <h4>Readiness</h4>
+    <ul class="checks" aria-label="Checks">
     {#each routeChecks(route, device, now()) as check (check.title)}
       <li><div>{check.title}<p>{check.detail}</p></div><StatusWord tone={check.tone} label={check.label} /></li>
     {/each}
@@ -54,25 +70,21 @@
       {#if route.checkedAt === null}<span>Not checked</span>
       {:else}<time datetime={route.checkedAt} title={route.checkedAt}>{shownTime(route.checkedAt)}</time>{/if}
     </li>
-  </ul>
+    </ul>
+  </section>
 </div>
+
+{#if route.proof !== 'PROVEN'}<DnsRecords {route} />{/if}
 
 {#if route.access === 'PRIVATE'}
   <section class="card" aria-label="Make public">
     <div class="toolbar">
-      <div class="grow"><b>Make public</b><p class="note">Anyone on the internet reaches the application at {route.name}.</p></div>
+      <div class="grow"><b>Make public</b><p class="note">A public route would let anyone on the internet reach {route.name} once it starts serving.</p></div>
       <FormButton aria-disabled="true" aria-describedby="{id}-consent">Make public</FormButton>
     </div>
     <p class="why" id="{id}-consent">{makePublicRefusal(route, device)}</p>
   </section>
 {/if}
-
-<section class="card stats" aria-label="Traffic">
-  <div><span class="label">Requests</span><b title={String(route.requests)}>{count(route.requests)}</b></div>
-  <div><span class="label">Bytes received</span><b title="{String(route.bytesIn)} bytes">{bytes(route.bytesIn)}</b></div>
-  <div><span class="label">Bytes sent</span><b title="{String(route.bytesOut)} bytes">{bytes(route.bytesOut)}</b></div>
-  <div><span class="label">Refused</span><b title={String(route.refused)}>{count(route.refused)}</b></div>
-</section>
 
 <section class="card" aria-label="Remove">
   <div class="toolbar">
@@ -92,6 +104,31 @@
 />
 
 <style>
+  .decision {
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: var(--border-focus) solid var(--accent);
+    background: var(--surface-raised);
+    font-size: var(--text-md);
+  }
+
+  h4 {
+    margin: 0;
+    padding-block: var(--space-4) var(--space-2);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+  }
+
+  details {
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+  }
+
+  summary {
+    padding-block: var(--space-3);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
   .toolbar {
     display: flex;
     align-items: center;
@@ -136,15 +173,24 @@
     margin: 0;
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
+    overflow-wrap: anywhere;
     background: var(--surface-raised);
   }
 
   .evidence {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     gap: var(--space-3);
     align-items: start;
+  }
+
+  .readiness,
+  .rows { padding-block: 0; }
+
+  .checks {
+    margin: 0;
+    padding: 0;
   }
 
   .rows,
@@ -197,13 +243,19 @@
     overflow-wrap: anywhere;
   }
 
-  @media (max-width: 1000px) {
+  @container (max-width: 48rem) {
     .evidence { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .destination {
+    display: grid;
+    gap: var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 0;
   }
 
@@ -214,7 +266,9 @@
     padding: var(--space-4);
   }
 
-  .stats div + div {
+  .stats div:nth-child(n+3) { border-block-start: var(--border-thin) solid var(--border-subtle); }
+
+  .stats div:nth-child(even) {
     border-inline-start: var(--border-thin) solid var(--border-subtle);
   }
 
@@ -224,15 +278,14 @@
   }
 
   .stats b {
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
+    overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
     font-weight: 400;
   }
 
-  @media (max-width: 640px) {
-    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .stats div + div { border-inline-start: 0; }
-    .stats div:nth-child(even) { border-inline-start: var(--border-thin) solid var(--border-subtle); }
-    .stats div:nth-child(n+3) { border-block-start: var(--border-thin) solid var(--border-subtle); }
+  @container (max-width: 32rem) {
+    .checks li,
+    .row { align-items: start; flex-direction: column; gap: var(--space-1); }
   }
 </style>

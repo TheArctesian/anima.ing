@@ -13,6 +13,8 @@ const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h108/
 const REMOVAL = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h113/', import.meta.url));
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
@@ -59,6 +61,10 @@ for (const mode of MODES) {
     await hostingScreen(page, mode);
     const mutations = await injectInventory(page);
     await page.goto(`${HUB_ORIGIN}/hosting/routes`);
+    await expect(page.getByText('photos.example.test', { exact: true })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    mkdirSync(FOLDER, { recursive: true });
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-inventory.png` });
     await page.getByRole('radio', { name: 'Certificates', exact: true }).click();
     const expired = page.getByRole('list', { name: 'Expired certificates' });
     const lost = expired.getByRole('button', { name: /photos\.example\.test/ });
@@ -74,7 +80,11 @@ for (const mode of MODES) {
     await expect(page.getByRole('list', { name: 'Checks' })).toContainText('Previously verified proof was lost. 3 unsuccessful checks reported.');
     await expect(page.getByRole('region', { name: 'DNS records' })).toContainText('anima-route=HubDemo.AbC_9');
     await expect(page.getByRole('region', { name: 'Traffic' })).toContainText('Refused');
-    await expect(page.getByRole('region', { name: 'Route', exact: true })).toContainText(inventory.device.id);
+    const toggle = page.locator('summary').filter({ hasText: 'Target identifiers' });
+    await toggle.press('Enter');
+    await expect(page.getByText(inventory.device.id, { exact: true })).toBeVisible();
+    await toggle.press('Enter');
+    await expect(page.getByText(inventory.device.id, { exact: true })).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(mutations.filter((name) => /(?:ApplicationRoute|Approval)/.test(name))).toEqual([]);
     await page.screenshot({ path: `${FOLDER}${mode.folder}-detail.png` });
