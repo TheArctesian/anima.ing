@@ -53,6 +53,7 @@ cli out crates/anima-database/
 cli out crates/anima-device-avc/
 cli out crates/anima-gateway/
 cli out crates/anima-local-hub/
+cli out crates/anima-location/
 cli out crates/catalogue/
 cli out crates/oci-artifact/
 cli out crates/daemon/

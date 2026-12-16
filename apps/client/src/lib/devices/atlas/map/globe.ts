@@ -15,7 +15,7 @@ import { MAX_ZOOM, MIN_ZOOM } from './zoom';
 const DEFAULT_BEARING = 12;
 
 function overview(element: HTMLElement, centered = false): number {
-  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * (centered ? 0.91 : 0.68));
+  const diameter = Math.min(element.clientHeight * 0.94, element.clientWidth * (centered ? 0.91 : 0.5));
   return Math.max(MIN_ZOOM, Math.log2(diameter * Math.PI / 512));
 }
 
@@ -82,7 +82,7 @@ export class Globe {
     map.on('zoom', () => { this.#loadDetail(map.getZoom()); });
     map.getCanvas().setAttribute('aria-label', '3D map. Drag to rotate or pan. Scroll or pinch to zoom.');
     this.#size = new ResizeObserver(() => {
-      const fit = centered && Math.abs(map.getZoom() - home) < 0.01;
+      const fit = (centered || !map.isMoving()) && Math.abs(map.getZoom() - home) < 0.01;
       home = overview(container, centered);
       map.resize();
       if (fit && Math.abs(map.getZoom() - home) > 0.01) map.setZoom(home);
@@ -118,7 +118,7 @@ export class Globe {
 
   #padding() {
     const width = this.centered ? 0 : this.#map.getContainer().clientWidth;
-    return { left: width < 700 ? width * 0.28 : width * 0.39, top: 0, right: 0, bottom: 0 };
+    return { left: Math.min(width * 0.48, 680), top: 0, right: 0, bottom: 0 };
   }
 
   #duration(ms: number): number {

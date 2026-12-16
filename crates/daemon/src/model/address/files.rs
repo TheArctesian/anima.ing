@@ -28,6 +28,10 @@ impl Place {
     }
 
     pub(super) fn write(&self, bytes: &[u8]) -> io::Result<()> {
+        self.publish(address::FILE, bytes)
+    }
+
+    pub(super) fn publish(&self, target: &str, bytes: &[u8]) -> io::Result<()> {
         if !folder_private(&self.root)? {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
@@ -62,7 +66,7 @@ impl Place {
             }
             file.write_all(bytes)?;
             file.sync_all()?;
-            rustix::fs::renameat(&dir, name, &dir, address::FILE)?;
+            rustix::fs::renameat(&dir, name, &dir, target)?;
             Ok(())
         })();
         if result.is_err() {

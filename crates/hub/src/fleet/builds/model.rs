@@ -10,7 +10,7 @@ use std::{fmt, net::IpAddr};
 use async_graphql::Enum;
 use chrono::{DateTime, Utc};
 
-use super::version::Version;
+use super::Version;
 pub use crate::api_errors::FieldError;
 use crate::ids::{BuildJobId, BuilderId, ReleaseId};
 

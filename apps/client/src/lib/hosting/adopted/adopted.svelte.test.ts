@@ -105,7 +105,8 @@ it('H90 keeps the Stop receipt through refused and mismatched reads and retries 
     button('Read status again').click();
     await settle();
     expect(document.querySelector('[role="alert"]')?.textContent).toBe('The Hub returned a different action receipt.');
-    expect(document.querySelector('[role="status"]')?.textContent).toBe('Confirming that the stack stopped.');
+    expect(document.querySelector('[role="status"]')).toBeNull();
+    expect(document.body.textContent).toContain('Last reported stage · finishing');
   }
   button('Read status again').click();
   await settle();
@@ -113,4 +114,22 @@ it('H90 keeps the Stop receipt through refused and mismatched reads and retries 
   expect(read.mock.calls).toEqual([['stop-1'], ['stop-1'], ['stop-1'], ['stop-1']]);
   expect(document.querySelector('[role="status"]')?.textContent).toContain('Stopped.');
   expect(document.activeElement).toBe(document.querySelector('[role="status"]'));
+});
+
+it('H155 keeps the previous receipt separate when a different action returns no receipt', async () => {
+  const hosting = fakeHosting();
+  const receipt = { id: 'stop-1', deviceId: 'm-pop', project: 'immich', action: 'STOP' as const, pull: false, state: 'done', reason: null, health: 'not_waited' };
+  vi.spyOn(hosting.adopted, 'queue')
+    .mockResolvedValueOnce({ ok: true, value: receipt })
+    .mockResolvedValueOnce({ ok: false, error: { code: 'UNAVAILABLE', message: 'No receipt returned.' } });
+  show(hosting, 'adopted');
+  button('Stop').click();
+  await settle();
+  button('Restart').click();
+  await settle();
+  expect(document.querySelector('[role="alert"]')?.textContent).toBe('No receipt returned.');
+  const prior = document.querySelector('[aria-label="Action receipt"]');
+  expect(prior?.textContent).toContain('Previous action · Stop');
+  expect(prior?.textContent).toContain('stop-1');
+  expect(prior?.textContent).not.toContain('Restart');
 });

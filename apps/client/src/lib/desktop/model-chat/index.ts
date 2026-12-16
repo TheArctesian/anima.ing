@@ -11,10 +11,12 @@ export function listChatModels(origin: string): Promise<unknown> {
   return invoke('model_chat_models', { origin });
 }
 
-export function sendChat(input: ChatInput, onText: (text: string) => void): Promise<void> {
+export function sendChat(input: ChatInput, onText: (text: string) => void, onProgress: (stage: string) => void): Promise<void> {
   const onEvent = new Channel<unknown>();
   onEvent.onmessage = (event) => {
-    if (typeof event === 'object' && event !== null && 'text' in event && typeof event.text === 'string') onText(event.text);
+    if (typeof event !== 'object' || event === null) return;
+    if ('text' in event && typeof event.text === 'string') onText(event.text);
+    if ('progress' in event && typeof event.progress === 'string') onProgress(event.progress);
   };
   return invoke('model_chat_send', { input, onEvent });
 }

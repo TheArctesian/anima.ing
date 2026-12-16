@@ -80,12 +80,14 @@
     </header>
     {#if request.jobId !== null}
       {#key request.jobId}
-        <InstallReceipt id={request.jobId} observe={() => calls.install(request)} />
+        <InstallReceipt id={request.jobId} applicationId={request.applicationId} observe={() => calls.install(request)} />
       {/key}
     {/if}
-    <dl>
-      <dt>Catalogue entry</dt><dd>{request.entryName} · {request.entryVersion}<span class="reference">{request.entryId}</span></dd>
-      <dt>Machine</dt><dd><a href={resolve('/hosting/machines/[machine]', { machine: request.deviceId })}>{request.deviceName}</a><code class="reference">{request.deviceId}</code></dd>
+    <dl class="target">
+      <div><dt>Catalogue entry</dt><dd>{request.entryName} · {request.entryVersion}<code class="reference">{request.entryId}</code></dd></div>
+      <div><dt>Machine</dt><dd><a href={resolve('/hosting/machines/[machine]', { machine: request.deviceId })}>{request.deviceName}</a><code class="reference">{request.deviceId}</code></dd></div>
+    </dl>
+    <dl class="references">
       {#if request.needsOpenToNetwork}
         <dt>Machine policy</dt><dd>This recipe publishes a network port and needs the machine's Open to the network setting.</dd>
       {/if}
@@ -108,13 +110,19 @@
 
 <style>
   .review {
+    container-type: inline-size;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     padding: var(--space-4) var(--space-5);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
 
+  header { margin-block-end: var(--space-4); }
+
   h2 {
+    font-weight: var(--weight-medium);
     margin: 0;
     font-size: var(--text-lg);
   }
@@ -124,13 +132,29 @@
     color: var(--text-secondary);
   }
 
-  dl {
+  .target {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-4);
+    margin: var(--space-4) 0;
+  }
+
+  .target dd {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
+    margin-block-start: var(--space-1);
+  }
+
+  .references {
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
     display: grid;
     grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
     gap: var(--space-3) var(--space-4);
     margin-block: var(--space-5) 0;
   }
 
+  dt, code { font-size: var(--text-sm); font-weight: var(--weight-regular); }
   dt {
     color: var(--text-secondary);
   }
@@ -150,6 +174,8 @@
   }
 
   form {
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
     display: flex;
     flex-wrap: wrap;
     align-items: end;
@@ -167,7 +193,7 @@
   }
 
   @media (max-width: 500px) {
-    dl {
+    .references {
       grid-template-columns: minmax(0, 1fr);
       row-gap: var(--space-2);
     }

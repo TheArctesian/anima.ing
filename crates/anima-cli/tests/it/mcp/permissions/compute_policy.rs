@@ -32,7 +32,7 @@ const UPDATE: &[&str] = &[
 fn original() -> Value {
     json!({
         "device": { "id": DEVICE, "name": "nas" }, "memorySharePercent": 100,
-        "diskSharePercent": 75, "quietHours": null, "mainsOnly": true, "idleOnly": false,
+        "diskSharePercent": 75, "quietHours": null, "mainsOnly": true, "idleOnly": false, "localOnly": true,
         "isDefault": true, "takesModelWork": false, "stopReason": "SWITCH_OFF"
     })
 }
@@ -98,10 +98,12 @@ async fn h71_compute_policy_reads_and_updates_the_same_machine_through_cli_and_m
         .filter(|call| call.operation == "SetDevicePolicy")
         .collect();
     assert_eq!(writes.len(), 2);
+    let mut unchanged = settings();
+    unchanged["localOnly"] = Value::Null;
     for call in writes {
         assert_eq!(
             call.variables,
-            json!({ "deviceId": DEVICE, "input": settings() })
+            json!({ "deviceId": DEVICE, "input": unchanged })
         );
     }
     let (printed, stderr) = session.finish().await;
@@ -128,5 +130,48 @@ async fn h71_compute_policy_rejects_two_quiet_hours_changes_before_reading_or_wr
             .iter()
             .all(|call| matches!(call.operation.as_str(), "Me" | "KeyPermissions"))
     );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn rng_001_person_can_change_peer_participation_but_mcp_cannot() {
+    let hub = hub_holding(json!(["DEVICE_POLICY"])).await;
+    hub.answer(
+        "DevicePolicies",
+        data(json!({"devicePolicies":[original()]})),
+    );
+    let mut saved = original();
+    saved["localOnly"] = json!(false);
+    hub.answer("SetDevicePolicy", data(json!({"setDevicePolicy":saved})));
+    let (mut session, _) = Desk::new().start(&hub, API_KEY, &["--allow-write"]).await;
+    let refused = session
+        .call(
+            "anima_compute_policy_set",
+            json!({"device":DEVICE, "localOnly":false}),
+        )
+        .await;
+    assert_eq!(refused["isError"], true, "{refused}");
+    let changed = anima(
+        &hub,
+        &[
+            "compute",
+            "policy",
+            "set",
+            DEVICE,
+            "--local-only",
+            "false",
+            "--json",
+        ],
+    )
+    .await;
+    assert_eq!(changed.code, 0, "{changed:?}");
+    assert_eq!(changed.json(), saved);
+    let writes: Vec<_> = hub
+        .seen()
+        .into_iter()
+        .filter(|call| call.operation == "SetDevicePolicy")
+        .collect();
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].variables["input"]["localOnly"], false);
     session.finish().await;
 }

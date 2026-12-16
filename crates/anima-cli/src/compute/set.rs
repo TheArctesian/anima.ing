@@ -32,6 +32,9 @@ pub struct SetArgs {
     /// No new model work while the operator is active at the device: true or false.
     #[arg(long)]
     idle_only: Option<bool>,
+    /// Keep this device out of model pools in both directions (signed-in person only).
+    #[arg(long)]
+    local_only: Option<bool>,
 }
 
 impl SetArgs {
@@ -59,6 +62,7 @@ impl SetArgs {
             quiet_hours: self.quiet(current)?,
             mains_only: self.mains_only.unwrap_or(current.mains_only),
             idle_only: self.idle_only.unwrap_or(current.idle_only),
+            local_only: self.local_only,
         })
     }
 
@@ -99,6 +103,7 @@ fn table(policy: &set_device_policy::SetDevicePolicySetDevicePolicy) -> Table {
     table.pair("Quiet hours", quiet);
     table.pair("Mains only", policy.mains_only.to_string());
     table.pair("Idle only", policy.idle_only.to_string());
+    table.pair("Local only", policy.local_only.to_string());
     table.pair("Takes model work", policy.takes_model_work.to_string());
     if let Some(reason) = &policy.stop_reason {
         table.pair("Stop reason", enum_name(reason).to_lowercase());

@@ -38,6 +38,8 @@ pub enum Error {
     Inventory,
     #[error("the CUDA device, context or memory budget does not match the plan")]
     Budget,
+    #[error("Magnitude does not support this model")]
+    Unsupported,
     #[error("Magnitude failed to load the requested instance")]
     Load,
     #[error("Magnitude worker shutdown failed")]

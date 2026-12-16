@@ -74,12 +74,12 @@
 </div>
 
 <style>
-  .atlas { position: relative; overflow: hidden; background: var(--surface-sunken); min-block-size: 0; }
+  .atlas { --pin-base: var(--surface-base); position: relative; overflow: hidden; background: var(--surface-sunken); min-block-size: 0; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .surface { position: absolute; inset: 0 0 0 var(--map-inset, 0px); }
   .pin { display: flex; align-items: center; border: 0; background: transparent; cursor: pointer; padding: var(--space-1); }
-  i { display: block; inline-size: 0.62rem; block-size: 0.62rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface-base); }
-  .rent i { background: var(--surface-base); border-color: var(--accent); }
+  i { display: block; inline-size: 0.62rem; block-size: 0.62rem; border-radius: 50%; background: var(--accent); border: 2px solid var(--pin-base); }
+  .rent i { background: var(--pin-base); border-color: var(--accent); }
   .legend span { display: flex; align-items: center; gap: var(--space-2); }
   .pin span { display: none; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); }
   .chosen, .pin:hover, .pin:focus-visible { z-index: var(--layer-popover); }

@@ -35,7 +35,15 @@ pub enum BuildCommand {
     Queue(QueueArgs),
     /// Look up a saved source request on the original Hub. Never submit work.
     Recover { file: std::path::PathBuf },
+    /// Verify a retained Linux image as the original operator. Source remains unproven.
+    RetainedSummary {
+        /// Private request file from `anima project build queue --save-request`.
+        file: std::path::PathBuf,
+    },
     /// List the work of one project, newest first, with the parameters of each build.
+    ///
+    /// For source images, build.strategy records the request. An auto value leaves the
+    /// builder choice to the worker.
     List {
         /// A project ID from `anima project list --json`.
         project: String,
@@ -48,8 +56,14 @@ pub enum BuildCommand {
     },
     /// Read a previously queued source build.
     Status { id: String },
-    /// Show the project's build pin and candidate node IDs.
-    Placement { project: String },
+    /// Show the project's build pin and last reported node targets. Requires operator sign-in.
+    ///
+    /// For source images, match `project build queue --target` to a candidate.
+    /// A listed node does not guarantee available capacity.
+    Placement {
+        /// A project ID from `anima project list --json`.
+        project: String,
+    },
     /// Pin the project's builds to an enrolled node.
     Pin { project: String, device: String },
     /// Clear the project's build node.
@@ -79,7 +93,9 @@ pub struct QueueArgs {
     /// darwin-universal.
     #[arg(long, value_enum)]
     target: Target,
-    /// Source image only. The hub defaults to auto.
+    /// Source image only. Auto uses Dockerfile at the build context root when present,
+    /// otherwise Railpack. The build list reports the requested strategy. Selecting auto
+    /// does not confirm that Railpack recognizes the project.
     #[arg(long, value_enum)]
     strategy: Option<Strategy>,
     /// Source image only: build memory, from 512 to 2048 MiB. The hub defaults to 2048.
@@ -129,6 +145,7 @@ impl BuildCommand {
             Self::Queue(args) if args.recipe == Recipe::DesktopRelease => {
                 desktop::queue(invocation, args.into_desktop()?).await
             }
+            Self::RetainedSummary { file } => recovery::retained(invocation, &file).await,
             Self::Recover { file } => recovery::lookup(invocation, &file).await,
             Self::Queue(args) => args.run(invocation).await,
             Self::List {

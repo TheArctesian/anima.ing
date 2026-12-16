@@ -30,7 +30,38 @@ pub struct Command {
     pub action: Action,
 }
 
+fn valid_files(ids: &[Uuid]) -> bool {
+    ids.len() <= crate::control::attach::MOST_ATTACHMENTS
+        && ids
+            .iter()
+            .enumerate()
+            .all(|(index, id)| !id.is_nil() && !ids[..index].contains(id))
+}
+
+fn valid_part(data: &str) -> bool {
+    !data.is_empty()
+        && data.len() <= 44 * 1024
+        && data.len().is_multiple_of(4)
+        && data
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'='))
+}
+
 impl Command {
+    #[must_use]
+    pub fn is_upload(&self) -> bool {
+        matches!(
+            self.action,
+            Action::Attach { .. } | Action::AttachMore { .. } | Action::Unattach { .. }
+        )
+    }
+
+    #[must_use]
+    pub fn uses_files(&self) -> bool {
+        self.is_upload()
+            || matches!(&self.action, Action::Start {attachments,..} | Action::Send {attachments,..} if !attachments.is_empty())
+    }
+
     #[must_use]
     pub fn fits(&self) -> bool {
         if self.request.is_nil()
@@ -41,6 +72,10 @@ impl Command {
         {
             return false;
         }
+        self.valid_action()
+    }
+
+    fn valid_action(&self) -> bool {
         match &self.action {
             Action::Start {
                 program,
@@ -57,8 +92,12 @@ impl Command {
                     && folder == std::path::Path::new("/home/agent/workspace")
                     && provider_address.is_none()
                     && program_path.is_none()
-                    && draft.is_none()
-                    && attachments.is_empty()
+                    && match draft {
+                        Some(key) => {
+                            !key.is_nil() && !attachments.is_empty() && valid_files(attachments)
+                        }
+                        None => attachments.is_empty(),
+                    }
                     && !worktree
                     && base.is_none()
             }
@@ -67,7 +106,29 @@ impl Command {
                 attachments,
                 skills,
                 ..
-            } => !thread.is_nil() && attachments.is_empty() && skills.is_empty(),
+            } => !thread.is_nil() && valid_files(attachments) && skills.is_empty(),
+            Action::Attach {
+                thread,
+                name,
+                mime,
+                size,
+                bytes,
+                ..
+            } => {
+                !thread.is_nil()
+                    && !name.is_empty()
+                    && name.len() <= crate::control::attach::MOST_NAME_BYTES
+                    && mime.len() <= 128
+                    && *size > 0
+                    && *size <= crate::control::attach::most_bytes(mime)
+                    && valid_part(bytes)
+            }
+            Action::AttachMore {
+                thread,
+                attachment,
+                bytes,
+            } => !thread.is_nil() && !attachment.is_nil() && valid_part(bytes),
+            Action::Unattach { thread, attachment } => !thread.is_nil() && !attachment.is_nil(),
             Action::Answer {
                 thread, request, ..
             } => !thread.is_nil() && !request.is_nil(),
@@ -85,11 +146,20 @@ impl Command {
             (Outcome::Started { thread, folder }, Action::Start { .. }) => {
                 *thread == self.request && folder == std::path::Path::new("/home/agent/workspace")
             }
+            (Outcome::Attached { id, received }, Action::Attach { size, .. }) => {
+                !id.is_nil() && *received > 0 && received <= size
+            }
+            (Outcome::Attached { id, received }, Action::AttachMore { attachment, .. }) => {
+                id == attachment
+                    && *received > 0
+                    && *received <= crate::control::attach::MOST_FILE_BYTES
+            }
             (Outcome::Refused { .. }, _)
             | (Outcome::Stopped { .. }, Action::Stop { .. })
             | (
                 Outcome::Ok,
-                Action::Send { .. }
+                Action::Unattach { .. }
+                | Action::Send { .. }
                 | Action::Answer { .. }
                 | Action::Interrupt { .. }
                 | Action::Stop { .. },

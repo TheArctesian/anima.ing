@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"net"
+	"os"
 	"strings"
 	"time"
 
@@ -100,7 +101,13 @@ func (l *Link) readRequests(ctx context.Context, stream net.Conn) {
 }
 
 func (l *Link) local() dial.Local {
-	return dial.Local{Relay: func() tunnel.Relay { return l.identity().Hub.Relay() }, Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Hub: func(ctx context.Context) (net.Conn, error) {
+	return dial.Local{Update: func(ctx context.Context) (net.Conn, error) {
+		if os.Getenv("ANIMA_OS_UPDATE_LINK") != "1" {
+			return nil, dial.ErrRefused
+		}
+		d := net.Dialer{Timeout: dialLimit}
+		return d.DialContext(ctx, "unix", "/run/anima-update-link.sock")
+	}, Relay: func() tunnel.Relay { return l.identity().Hub.Relay() }, Service: l.service, Permit: l.permitPort, RDP: l.dialRDP, Hub: func(ctx context.Context) (net.Conn, error) {
 		ctx, cancel := context.WithTimeout(ctx, dialLimit)
 		defer cancel()
 		return l.tunnel().Dial(ctx, tunnel.OpenPort)

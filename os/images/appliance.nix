@@ -93,6 +93,7 @@ in {
     };
   };
   systemd.services.anima-link = {
+    environment.ANIMA_OS_UPDATE_LINK = "1";
     description = "Anima persistent private hub link";
     wantedBy = [ "multi-user.target" ];
     wants = [ "network-online.target" ];
@@ -107,6 +108,7 @@ in {
       unprivileged = true;
     } // {
       User = "anima-daemon"; Group = "anima-daemon";
+      SupplementaryGroups = [ "anima-update-link" ];
       ExecStart = "${import ../packages/link-package.nix { inherit pkgs; }}/bin/anima-link device -state /var/lib/anima-link -daemon-socket /var/lib/anima-daemon/link.sock";
       Restart = "on-failure"; RestartSec = 5;
     };

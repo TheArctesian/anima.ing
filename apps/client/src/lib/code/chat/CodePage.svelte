@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { onMount, tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import '../kit/code.css';
   import './workspace/page-layout.css';
   import type { KeyAction } from '$lib/agent-threads/keys';
@@ -37,7 +37,6 @@
   import { sessionsState } from '../sessions/context';
   import SessionStart from '../sessions/start/SessionStart.svelte';
   import type { PanelTab } from './workspace/panel-tabs';
-  import { workspaceKey } from './workspace/shortcuts';
   import ChatFoot from './ChatFoot.svelte';
   import type { ContextSources } from '../composer/context/sources';
   import SideChatPane from './side/SideChatPane.svelte';
@@ -47,7 +46,7 @@
   import { ThreadSearch } from './find/shown.svelte';
   import RunnerNotice from './notice/RunnerNotice.svelte';
   import { INBOX_WIDTH, InboxWidth } from '../shell/inbox-width.svelte';
-  import { focusOpener, focusThreadRow, listKey, pageKey } from './page-keys';
+  import { focusOpener, focusThreadRow, listKey, handlePageKey, pageActions, inboxShortcut } from './page-keys';
   import { paletteHost } from './palette-host';
   import { threadAttention } from '../inbox/attention/routing';
   import type { ReadingPosition } from '../timeline/history/anchor';
@@ -181,8 +180,13 @@
     else if (!other || row.kind === 'side_chat') void choose(row.id);
   }
 
-  onMount(() => {
-    if (localProject && newOff === null) { newThread(); draft?.withoutProject(); draft?.newProject(); }
+  $effect(() => {
+    if (localProject) untrack(() => {
+      if (newOff !== null) return;
+      if (!draft) { bots?.close(); draft = new ThreadDraft(null); }
+      if (sessions) sessions.composing = false;
+      draft?.newProject();
+    });
   });
 
   /** Opens a new thread in the project of the open one, as T3's New thread does. */
@@ -191,7 +195,7 @@
     bots?.close();
     if (sessions !== undefined) sessions.composing = false;
     if (narrow) sheetOpen = false;
-    draft = new ThreadDraft(draftProjectFolder(open?.folder ?? null));
+    draft ??= new ThreadDraft(draftProjectFolder(open?.folder ?? null));
   }
 
   /** Opens `id`; `started`: the draft's send started it, from the runner's `Started` answer alone. */
@@ -228,8 +232,7 @@
   }
 
   const mac = isMac(navigator.userAgent);
-  /** A touch screen has no key to press: the list toggle names no chord there. */
-  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
 
   /** Does what `action` names over the order of the inbox; false when it is not the page's to do. */
   function run(action: KeyAction, target: EventTarget | null): boolean {
@@ -237,28 +240,15 @@
     return listKey(action, target, { order: view.order.map((item) => item.row.id), chosen: store.chosen, follow: (id, from) => void follow(id, from), search: () => field?.focus(), find: open });
   }
 
-  /** The keys of the page (THR-016); ⌘N starts a thread (02 section 5.3). A key that a menu, list or dialog took is not the page's. */
   function onkeydown(event: KeyboardEvent): void {
-    if (!active) return;
-    const panel = workspaceKey(event, document);
-    if (panel !== undefined && workspace?.key(panel, event.target) === true) {
-      event.preventDefault();
-      return;
-    }
-    const action = pageKey(event, mac, document);
-    if (action === null) return;
-    if (attention.key(action.kind, event.target, draft !== null) || own(action.kind) || run(action as KeyAction, event.target)) event.preventDefault();
+    if (active) handlePageKey(event, mac, (panel) => workspace?.key(panel, event.target) === true,
+      (action) => attention.key(action.kind, event.target, draft !== null) || own(action.kind) || run(action as KeyAction, event.target));
   }
 
-  /** The page's own keys beyond THR-016 (T3 Code): ⌘B, ⌘[ and ⌘], ⇧⌘S, ⇧⌘P and ⇧⌘B; false for a thread key. */
   function own(kind: string): boolean {
-    if (kind === 'new') newThread();
-    else if (kind === 'inbox') void toggleInbox();
-    else if (kind === 'back' || kind === 'forward') step(kind === 'back' ? -1 : 1);
-    else if ((kind === 'settle' || kind === 'pin') && selected && store.chosen !== null) inbox?.toggleMark(store.chosen, kind);
-    else if (kind === 'details' && detailed !== undefined) toggleDetails();
-    else return kind === 'settle' || kind === 'pin' || kind === 'details';
-    return true;
+    return pageActions(kind, { newThread, toggleInbox, step, mark: (action) => {
+      if (selected && store.chosen !== null) inbox?.toggleMark(store.chosen, action);
+    }, details: toggleDetails });
   }
 
   function toggleDetails(): void {
@@ -281,7 +271,7 @@
 <!-- The page Code as T3 Code lays it out (02 section 4): the inbox column beside the chat column, each under its band. -->
 <div class="code" class:folded={!inboxOpen} class:narrow class:sheet={narrow && sheetOpen} style:--inbox-width="{sizes.held}px" data-code-page bind:this={page} {@attach fillRoom()} {@attach sizes.measure}>
   <!-- T3's toggle stands in the corner, 13 px in, whether the list shows or not (08 band 18). -->
-  <span class="corner"><InboxToggle open={shown} key={touch ? undefined : mac ? '⌘B' : 'Ctrl+B'} ontoggle={() => void toggleInbox()} /></span>
+  <span class="corner"><InboxToggle open={shown} key={inboxShortcut(mac)} ontoggle={() => void toggleInbox()} /></span>
   <!-- Hidden, not unmounted: the band's title opens a thread's menu through it, and the list keeps its place. -->
   <aside class="inbox" inert={!shown} aria-label="Threads of this computer">
     <InboxHeader {narrow} {mac} {visits} {step} {onnodes} {view}>{#if onModeSwitch === undefined}<span class="name">Code</span>{/if}</InboxHeader>
@@ -318,7 +308,14 @@
       />
     {/snippet}
     {#snippet notice()}{#if live !== null && linkWords !== null}<RunnerNotice {live} words={linkWords} />{/if}{/snippet}
-    {#if sessions?.composing === true}<SessionStart {sessions} onHere={newOff === null ? newThread : undefined} />{:else if draft !== null && live !== null}<DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />{:else if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {#if sessions?.composing === true}<SessionStart {sessions} onHere={newOff === null ? newThread : undefined} />{/if}
+    {#if draft !== null && live !== null}
+      <div hidden={sessions?.composing === true} inert={sessions?.composing === true} class="local-draft">
+        <DraftThread {draft} {live} projects={projectsOf(view.codeRows)} onStarted={(id) => void choose(id, true, draft?.sent ?? null)} />
+      </div>
+    {:else if sessions?.composing !== true}
+      {#if view.remoteOpen !== null}<RemoteThread id={view.remoteOpen} nodes={view.nodes} />{:else if selected}<ThreadBody {store} {positions} now={view.moment} bind:body={find.root} onReply={onVisualReply} onSideStarted={openBeside} onReviewTurn={reviewTurn} />{:else}<EmptyState title="No thread is open" line="Select a thread started by Anima on this computer, or start a new thread." />{/if}
+    {/if}
     {#snippet composer(sources)}{#if draft === null && sessions?.composing !== true && selected && store.chosen !== null && (store.liveThread?.row.id === store.chosen || store.thread?.id === store.chosen)}<ChatFoot bind:this={foot} {sources} thread={store.liveThread?.row.id === store.chosen ? store.liveThread : null} {live} id={store.chosen} />{/if}{/snippet}
   </CodeWorkspace>
   {/if}
@@ -339,3 +336,7 @@
     <LimitDialog open words={tree.words} onRaise={() => live.answerTreeLimit(tree.thread, true)} onKeep={() => void live.answerTreeLimit(tree.thread, false)} />
   {/if}
 {/if}
+
+<style>
+  .local-draft:not([hidden]) { display: contents; }
+</style>

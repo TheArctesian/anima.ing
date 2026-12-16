@@ -43,7 +43,7 @@ export const CreateAtlasPlace = graphql(`
 
 export const ReadDeviceMap = graphql(`
   query ReadDeviceMap {
-    deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }
+    deviceMap { deviceId automaticLocation groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }
   }
 `);
 

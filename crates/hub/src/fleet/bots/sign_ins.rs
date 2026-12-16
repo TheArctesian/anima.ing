@@ -19,6 +19,7 @@
 
 pub mod requests;
 pub mod sources;
+pub(crate) mod workspace;
 
 use chrono::{DateTime, Utc};
 use serde_json::json;

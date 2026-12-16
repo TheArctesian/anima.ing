@@ -13,6 +13,7 @@ mutation SetDevicePolicy($deviceId: ID!, $input: DevicePolicyInput!) {
     }
     mainsOnly
     idleOnly
+    localOnly
     isDefault
     takesModelWork
     stopReason

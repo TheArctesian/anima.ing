@@ -1,5 +1,10 @@
 # Backup and restore
 
+**Check before replacement.** For an existing Hub database, including a backup, use the
+[rollback history release check](../../docs/procedures/releases.md#rollback-history-release-check) before stopping or replacing
+the installed Hub. Keep unattended updates and automatic restarts on hold during this change.
+Complete the release check before following the next steps printed by `restore.sh`.
+
 These scripts back up the Anima database each day (DB-007, VPS-006). `pg_dump` and
 `pg_restore` run inside the `postgres` container, over its Unix socket. No password is needed.
 The install folder on the VPS is `/opt/anima`. The VPS runs AlmaLinux 10 with SELinux

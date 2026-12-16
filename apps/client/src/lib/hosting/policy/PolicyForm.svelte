@@ -20,6 +20,7 @@
   let zone = $state(initial.quietHours?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
   let mains = $state(initial.mainsOnly);
   let idle = $state(initial.idleOnly);
+  let local = $state(initial.localOnly);
 
   function save(event: SubmitEvent): void {
     event.preventDefault();
@@ -30,6 +31,7 @@
       quietHours: quiet ? { start, end, timeZone: zone.trim() } : null,
       mainsOnly: mains,
       idleOnly: idle,
+      ...(local === initial.localOnly ? {} : { localOnly: local }),
     });
   }
 </script>
@@ -50,6 +52,8 @@
     {/if}
     <label class="choice"><input type="checkbox" bind:checked={mains} /> Use mains power only</label>
     <label class="choice"><input type="checkbox" bind:checked={idle} /> Wait while the operator is active</label>
+    <label class="choice"><input type="checkbox" bind:checked={local} /> Keep model inference local to this machine</label>
+    <p>Local models can still run. This machine will neither use nor provide memory for a shared model.</p>
   </fieldset>
   {#if problem !== ''}<p role="alert">{problem}</p>{/if}
   <div class="actions">

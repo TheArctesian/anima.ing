@@ -1404,6 +1404,7 @@ await continueButton.click();</code></pre>
     <header class="fork-band"><h2>Chat</h2></header>
     <div class="fork-conversation" style="padding:var(--space-4)">
       <div class="reply">A saved model reply.</div>
+      <p role="status">Preparing the model. The first start can take several minutes.</p>
       <form aria-label="Chat composer" style="display:grid; gap:var(--space-2); margin-block-start:var(--space-4)">
         <div style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center">
           <label>Model <select><option>Local model</option></select></label>
@@ -1412,7 +1413,7 @@ await continueButton.click();</code></pre>
         </div>
         <div role="textbox" aria-label="Message" aria-multiline="true" contenteditable="true"
           style="min-block-size:var(--space-8); padding:var(--space-2); border:var(--border-thin) solid var(--border-subtle); border-radius:var(--radius-md); background:var(--surface-raised)">A restored draft</div>
-        <button class="btn sm" type="button" style="justify-self:end">Send</button>
+        <button class="btn sm" type="button" style="justify-self:end">Cancel reply</button>
       </form>
     </div>
   </section>

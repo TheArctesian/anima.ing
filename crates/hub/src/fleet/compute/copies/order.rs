@@ -209,3 +209,12 @@ pub(in crate::fleet::compute) fn demand(machine: DeviceId, copy: CopyId, share: 
         ..model_job(WorkType::ModelLoad, (machine, Actor::Hub), parameters)
     }
 }
+
+/// An automatic router uses the device ID for the server (K11).
+pub(in crate::fleet::compute) fn release(machine: DeviceId, copy: CopyId) -> NewJob {
+    model_job(
+        WorkType::ModelUnload,
+        (machine, Actor::Hub),
+        json!({ "copy": copy, "server": machine }),
+    )
+}

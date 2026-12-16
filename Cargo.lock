@@ -149,6 +149,7 @@ version = "0.1.0"
 dependencies = [
  "agent-threads",
  "anima-cli",
+ "anima-location",
  "anima-rdp-host",
  "anima-windows",
  "base64 0.23.1",
@@ -297,6 +298,7 @@ dependencies = [
  "anima-applications-wire",
  "anima-daemon",
  "anima-jobs",
+ "anima-location",
  "anima-windows",
  "axum",
  "base64 0.23.1",
@@ -537,6 +539,17 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "zeroize",
+]
+
+[[package]]
+name = "anima-location"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "daemon-core",
+ "reqwest 0.12.28",
+ "serde_json",
+ "tokio",
 ]
 
 [[package]]
@@ -7325,6 +7338,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "minisign",
+ "proptest",
  "serde",
  "serde_json",
  "sha2 0.11.1",

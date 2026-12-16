@@ -2,6 +2,7 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { parse } from 'graphql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHub, createRequestHub, NO_HUB_ADDRESS, TOKEN_UNREADABLE, type Hub, type TokenProvider } from './hub';
+import { sendRequest } from './request';
 import { acknowledge, FAKE_WEBSOCKET, FakeSocket } from './socket/fake';
 
 const ME = parse('query Me($first: Int) { me { username } }') as TypedDocumentNode<
@@ -225,4 +226,27 @@ describe('createRequestHub', () => {
     expect(sent[0]?.headers.authorization).toBe('Bearer builder-token');
     expect(FakeSocket.opened).toHaveLength(0);
   });
+});
+
+it('H128: only returned answer text has a length, including the negotiated bearer reply', async () => {
+  const query = parse('query HostingApplicationWork { applicationWork(applicationId: "app", includeBack: true) { nodes { id } } }');
+  const message = 'Unknown argument "includeBack" on field "applicationWork" of type "Query".';
+  const unsupported = JSON.stringify({ errors: [{ message }] });
+  const reply = JSON.stringify({ data: { applicationWork: { nodes: [] } } });
+  const lengths: number[] = [];
+  const read = (token: string | null, answers: string[]) =>
+    sendRequest({
+      address: NO_HUB_ADDRESS,
+      token: () => Promise.resolve(token),
+      signal: vi.fn(),
+      timeoutMs: 10_000,
+      fetch: () => Promise.resolve(new Response(answers.shift())),
+    }, query, {}, (characters) => lengths.push(characters));
+
+  await expect(read(null, [unsupported])).resolves.toMatchObject({ ok: false, error: { legacyHistory: true } });
+  expect(lengths).toEqual([]);
+  await expect(read('operator', [unsupported, reply])).resolves.toMatchObject({ ok: true });
+  expect(lengths).toEqual([reply.length]);
+  await expect(read(null, [reply])).resolves.toMatchObject({ ok: true });
+  expect(lengths).toEqual([reply.length, reply.length]);
 });

@@ -134,6 +134,14 @@ Generated from `design/tokens/*.tokens.json` (TOK-001). Names follow contract K5
 | `chart-series-5` | `--chart-series-5: var(--graphite-aurora-15)` = `#B48EAD`<br>light: `--chart-series-5: var(--graphite-aurora-12-deep)` = `#B97A66` | Chart series 5 (K5, MET-004). |
 | `chart-series-6` | `--chart-series-6: var(--graphite-aurora-12)` = `#D08770`<br>light: `--chart-series-6: var(--graphite-aurora-11-deep)` = `#BF616A` | Chart series 6 (K5, MET-004). |
 
+## color.vpn
+
+| Token | CSS value | Use |
+| --- | --- | --- |
+| `vpn-light-sky` | `--vpn-light-sky: var(--nord-4)` = `#D8DEE9` | Snow Storm backdrop for the light VPN globe. |
+| `vpn-light-ocean` | `--vpn-light-ocean: #ABC5D9` | Pale Frost blue for the light VPN globe, stored as a solid colour for MapLibre. |
+| `vpn-light-land` | `--vpn-light-land: var(--nord-6)` = `#ECEFF4` | Snow Storm land on the light VPN globe. |
+
 ## color.graphite
 
 | Token | CSS value | Use |

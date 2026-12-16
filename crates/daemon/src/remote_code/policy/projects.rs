@@ -1,0 +1,201 @@
+//! Every component below the private root must be a project created by this daemon.
+use super::{LaunchParameters, Policy, Refusal, Target, private_file, real};
+use agent_threads::project::phone::{DEPTH, component};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
+use rustix::fs::{Mode, OFlags, fstat, mkdirat, open, openat};
+use sha2::{Digest, Sha256};
+use std::{os::unix::fs::MetadataExt, path::Path};
+use uuid::Uuid;
+
+fn identity(root: &Path, folder: &Path) -> Option<(String, String)> {
+    if folder.parent()? != root
+        || real(folder)? != folder
+        || !private_file::folder_private(folder).ok()?
+    {
+        return None;
+    }
+    let meta = folder.symlink_metadata().ok()?;
+    let hash = Sha256::digest(folder.as_os_str().as_encoded_bytes());
+    Some((
+        format!("phone-{}", URL_SAFE_NO_PAD.encode(hash)),
+        format!("{}:{}", meta.dev(), meta.ino()),
+    ))
+}
+
+pub(crate) fn registered(dir: &Path, root: &Path, folder: &Path) -> bool {
+    let Ok(relative) = folder.strip_prefix(root) else {
+        return false;
+    };
+    if !(1..=DEPTH).contains(&relative.components().count()) {
+        return false;
+    }
+    let mut base = root.to_owned();
+    for part in relative {
+        let child = base.join(part);
+        if !verified(dir, &base, &child, None) {
+            return false;
+        }
+        base = child;
+    }
+    base.as_os_str() == folder.as_os_str()
+}
+
+fn verified(dir: &Path, base: &Path, child: &Path, opened: Option<&str>) -> bool {
+    identity(base, child).is_some_and(|(key, value)| {
+        opened.is_none_or(|id| id == value)
+            && private_file::read(&dir.join(key))
+                .ok()
+                .flatten()
+                .is_some_and(|bytes| bytes.as_slice() == value.as_bytes())
+    })
+}
+
+fn create(dir: &Path, root: &Path, folder: &Path) -> Option<()> {
+    let base = folder.parent()?;
+    let relative = base.strip_prefix(root).ok()?;
+    let name = folder.file_name()?.to_str()?;
+    if relative.components().count() >= DEPTH
+        || !component(name)
+        || base.join(name).as_os_str() != folder.as_os_str()
+    {
+        return None;
+    }
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let mut parent = open(root, flags, Mode::empty()).ok()?;
+    let mut previous = root.to_owned();
+    for part in relative {
+        if !component(part.to_str()?) {
+            return None;
+        }
+        let next = previous.join(part);
+        let fd = openat(&parent, part, flags, Mode::empty()).ok()?;
+        let stat = fstat(&fd).ok()?;
+        let opened = format!("{}:{}", stat.st_dev, stat.st_ino);
+        if !verified(dir, &previous, &next, Some(&opened)) {
+            return None;
+        }
+        parent = fd;
+        previous = next;
+    }
+    if previous.as_os_str() != base.as_os_str() {
+        return None;
+    }
+    mkdirat(&parent, name, Mode::RWXU).ok()?;
+    let made = openat(&parent, name, flags, Mode::empty()).ok()?;
+    let stat = fstat(&made).ok()?;
+    let (key, value) = identity(base, folder)?;
+    if value != format!("{}:{}", stat.st_dev, stat.st_ino) {
+        return None;
+    }
+    private_file::write(dir, &key, value.as_bytes()).ok()?;
+    Some(())
+}
+
+/// Prefer top-level projects and bound the work of each inventory refresh.
+pub(super) fn locations(dir: &Path, root: &Path) -> Vec<std::path::PathBuf> {
+    let children = |base: &Path, cap| {
+        let mut rows: Vec<_> = base
+            .read_dir()
+            .into_iter()
+            .flatten()
+            .take(cap)
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| registered(dir, root, path))
+            .collect();
+        rows.sort();
+        rows
+    };
+    let mut rows = children(root, 256);
+    rows.truncate(24);
+    let mut index = 0;
+    while index < rows.len() && rows.len() < 24 {
+        let nested = children(&rows[index], 32);
+        rows.extend(nested.into_iter().take(24 - rows.len()));
+        index += 1;
+    }
+    rows
+}
+
+impl Policy {
+    pub(crate) fn prepare_launch(
+        &self,
+        project: Uuid,
+        launch: &LaunchParameters,
+        targets: &[Target],
+    ) -> Result<agent_threads::drive::Mode, Refusal> {
+        if let Some(root) = self.workspace.as_deref()
+            && let Some(base) = launch.folder.parent()
+            && (base == root || registered(&self.dir, root, base))
+            && !registered(&self.dir, root, &launch.folder)
+        {
+            if launch.unattended
+                || launch.session.is_some()
+                || launch.access != agent_threads::drive::Mode::Ask
+            {
+                return Err(Refusal::TargetUnavailable);
+            }
+            let mut parent = launch.clone();
+            base.clone_into(&mut parent.folder);
+            self.check_launch(project, &parent, targets)?;
+            create(&self.dir, root, &launch.folder).ok_or(Refusal::FolderNotPermitted)?;
+        }
+        self.check_launch(project, launch, targets)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn numbered_workspace_checks_every_parent_and_bounds_depth() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        let root = dir.join("Anima-Workspaces-501");
+        std::fs::create_dir(&root).unwrap();
+        let child = root.join("one");
+        let nested = child.join("two");
+        create(&dir, &root, &child).unwrap();
+        create(&dir, &root, &nested).unwrap();
+        let mut last = nested.clone();
+        for _ in 2..DEPTH {
+            last = last.join("sub");
+            assert!(create(&dir, &root, &last).is_some());
+        }
+        assert!(locations(&dir, &root).contains(&last));
+        assert!(create(&dir, &root, &last.join("too deep")).is_none());
+        std::fs::rename(&child, root.join("old")).unwrap();
+        std::os::unix::fs::symlink(root.join("old"), &child).unwrap();
+        assert!(!registered(&dir, &root, &last));
+        assert!(create(&dir, &root, &nested.join("new")).is_none());
+    }
+
+    #[test]
+    fn creates_one_private_child_and_never_adopts_existing_paths() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().canonicalize().unwrap();
+        let root = dir.join("Anima-Workspaces");
+        std::fs::create_dir(&root).unwrap();
+        let child = root.join("My project");
+        assert!(create(&dir, &root, &child).is_some());
+        assert!(registered(&dir, &root, &child));
+        assert!(create(&dir, &root, &child).is_none());
+        for name in ["../escape", "one/two", ".hidden", "bad\\name"] {
+            assert!(create(&dir, &root, &root.join(name)).is_none());
+        }
+        let nested = child.join("Clock");
+        assert!(create(&dir, &root, &nested).is_some());
+        assert!(registered(&dir, &root, &nested));
+        assert_eq!(locations(&dir, &root), vec![child.clone(), nested.clone()]);
+        let unrelated = root.join("Other");
+        std::fs::create_dir(&unrelated).unwrap();
+        assert!(create(&dir, &root, &unrelated.join("Clock")).is_none());
+        std::fs::rename(&child, root.join("old")).unwrap();
+        std::os::unix::fs::symlink(root.join("old"), &child).unwrap();
+        assert!(!registered(&dir, &root, &child));
+        assert!(!registered(&dir, &root, &nested));
+
+        assert!(create(&dir, &root, &child.join("New")).is_none());
+        assert!(create(&dir, &root, &child).is_none());
+    }
+}

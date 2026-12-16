@@ -69,7 +69,7 @@
   }
 </script>
 
-<Modal open title="Add a repository" preset="md" icon="carbon:add" onClose={close}>
+<Modal open solid title="Add a repository" preset="md" icon="carbon:add" onClose={close}>
   {#if imported !== ''}
     <p role="status">Saved library model <strong>{imported}</strong>. No machine download was queued.</p>
   {:else if review === null}

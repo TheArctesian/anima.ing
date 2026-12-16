@@ -24,7 +24,7 @@ function recordCheck(route: ApplicationRoute): RouteCheck {
   const at = waitsAt(route);
   const title = 'Record of the application';
   if (at > 2) return { title, label: 'Recorded', tone: 'up', detail: 'The hub knows the application on this device and port.' };
-  if (at === 2) return { title, label: 'Waits', tone: 'unknown', detail: 'The hub keeps no record of an application and its ports yet (task H6).' };
+  if (at === 2) return { title, label: 'Waits', tone: 'unknown', detail: 'The Hub has not verified the application on this machine and port.' };
   return { title, label: 'Not checked yet', tone: 'unknown', detail: 'The hub checks it after the steps above.' };
 }
 
@@ -34,8 +34,8 @@ export function routeChecks(route: ApplicationRoute, device: string, now: Date, 
     ? { title: 'Consent at the machine', label: 'Given', tone: 'up', detail: `${device} lets the hub reach this port.` }
     : route.access === 'PRIVATE'
       ? // R-390: a private route needs only the approval of the person who adds it.
-        { title: 'Consent at the machine', label: 'Not needed while the route is private', tone: 'up', detail: `Only your devices reach a private route; ${device} is asked when the route is made public.` }
-      : { title: 'Consent at the machine', label: 'Not given', tone: 'unknown', detail: `Nothing can give it yet: the consent at ${device} is not built (OD-HOST-43).` };
+        { title: 'Consent at the machine', label: 'Not needed while the route is private', tone: 'up', detail: `Private access is limited to your Anima network. Public access requires approval on ${device}.` }
+      : { title: 'Consent at the machine', label: 'Not given', tone: 'unknown', detail: `Public access requires approval on ${device}. This screen cannot grant it.` };
   const dns = route.proofRecordName === null ? 'The name points at this hub' : 'The name is proven';
   const checks: RouteCheck[] = [{ title: route.proof === 'PROVEN' ? dns : 'DNS proof', ...proof }, consent, recordCheck(route)];
   if (!isStream(route.kind)) {
@@ -57,9 +57,9 @@ export function dnsRecords(route: Pick<ApplicationRoute, 'name' | 'proofRecordNa
 /** The consent at the machine comes first. */
 export function makePublicRefusal(route: Pick<ApplicationRoute, 'machineConsent' | 'port'>, device: string): string {
   if (!route.machineConsent) {
-    return `Consent at ${device} is not given. Port ${String(route.port ?? '')} is open to the hub, not to the internet. An administrator of ${device} turns on "Public" for this port, in Anima on ${device}. That step is not built yet (OD-HOST-43).`;
+    return `Consent at ${device} is not given. ${route.port === null ? 'Public access' : `Public access to port ${String(route.port)}`} requires separate approval on the machine. This screen cannot grant it.`;
   }
-  return 'The hub has no step that makes a route public yet.';
+  return 'This Hub cannot change an existing route to public.';
 }
 
 export function removalBody(route: ApplicationRoute, to: { readonly head: string; readonly detail: string }): string {
@@ -104,4 +104,25 @@ export function removalDetails(route: ApplicationRoute, routes: readonly Applica
     lines.push(`Redirects in this inventory that point here: ${listed}${more}. Those redirects stay registered.`);
   }
   return lines;
+}
+
+/** Only the Hub determines serving state. Missing evidence never authorizes a new check. */
+export function nextStep(route: ApplicationRoute): string {
+  switch (route.waitsFor) {
+    case 'PROOF':
+      if (route.proof === 'PROVEN') return 'The Hub still reports a proof hold. Refresh the route list to check for a change.';
+      return route.proof === 'LOST'
+        ? 'Compare the DNS guidance below with your DNS provider, then check ownership again.'
+        : 'Review the DNS records below. Check ownership once the records have propagated.';
+    case 'MACHINE_CONSENT':
+      return route.access === 'PRIVATE' || route.machineConsent
+        ? 'The Hub still reports a consent hold. Refresh the route list to check for a change.'
+        : 'Public access needs separate approval on the target machine. Checking DNS cannot grant it.';
+    case 'APPLICATION_RECORD':
+      return 'Review the application, machine and published port. The Hub has not verified this target.';
+    case 'CERTIFICATE':
+      return 'Review the certificate status below. DNS proof alone does not establish HTTPS.';
+    case null:
+      return 'The Hub reports this route is serving. Traffic totals do not measure application health.';
+  }
 }

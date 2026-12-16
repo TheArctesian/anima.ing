@@ -3,6 +3,8 @@
 //! namespaces of a server, so the root-owned model launcher starts it, and only a runtime on the
 //! kept signed list. Elsewhere the daemon program is the launcher, as before.
 
+mod refresh;
+pub(crate) use refresh::refresh;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 

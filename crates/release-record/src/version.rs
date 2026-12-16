@@ -2,6 +2,9 @@
 
 use std::{fmt, str::FromStr};
 
+/// Nine digits, as the stored check of the hub allows.
+const PART_MAX: u32 = 999_999_999;
+
 /// A version, ordered part by part, so `0.1.10 > 0.1.9`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Version {
@@ -14,6 +17,15 @@ pub struct Version {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error)]
 #[error("a version is three numbers with dots between, such as 0.1.12")]
 pub struct VersionError;
+
+impl Version {
+    /// `None` when the patch is at its largest.
+    #[must_use]
+    pub fn next_patch(self) -> Option<Self> {
+        let patch = self.patch.checked_add(1).filter(|p| *p <= PART_MAX)?;
+        Some(Self { patch, ..self })
+    }
+}
 
 fn part(text: &str) -> Result<u32, VersionError> {
     let canonical = !text.is_empty()

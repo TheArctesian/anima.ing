@@ -18,6 +18,7 @@ export type { LiveStatus } from './status/connection';
 export type { Connection, HubStatus } from './status/status';
 export { dataAge } from './status/age';
 export type { Sink } from './socket/socket';
+export { draftStorage } from './recent/drafts';
 export { desktopRecentCopy, forgetRecentCopy } from './recent/desktop';
 export type { GatewayAnswer } from './gateway';
 export { readGateway } from './gateway';

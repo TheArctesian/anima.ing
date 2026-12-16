@@ -28,6 +28,10 @@ mod tests;
 
 #[derive(Debug, thiserror::Error)]
 pub enum InstallError {
+    #[error(
+        "Could not verify rollback history. The installed Hub was left in place. Check the local database and the reviewed upgrade procedure."
+    )]
+    HistoryHold,
     #[error(transparent)]
     Copy(#[from] CopyError),
     #[error(transparent)]
@@ -73,7 +77,7 @@ pub fn install(
 ) -> Result<PathBuf, InstallError> {
     let _change = change_lock::take(request.folders)?;
     check_private(request)?;
-    programs::recover(request.folders)?;
+    super::history::recover(request.folders, source)?;
     if !request.step_back && is_installed(request) {
         let installed = programs::version::installed(request.folders);
         if programs::version::is_older(request.version, installed.as_deref()) {
@@ -105,8 +109,10 @@ pub(super) fn replace(
     let root = request.folders.root();
     owner_only::folder(root).map_err(write_error(root))?;
     private(root, request.uid)?;
+    let empty = super::history::before_copy(request, source)?;
     programs::copy(source, request.folders)?;
     programs::version::write(&request.folders.programs_being_copied(), request.version)?;
+    super::history::before_stop(request, source, empty)?;
     run_steps(&[request.stop()], &mut run)?;
     wait_until_stopped(request)?;
     programs::put_in_place(request.folders)?;

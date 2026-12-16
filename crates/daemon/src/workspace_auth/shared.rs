@@ -1,0 +1,97 @@
+//! Per-container provider profiles on a private tmpfs. Never modify a personal home.
+use super::{Event, emit};
+use agent_threads::drive::Program;
+use daemon_core::wire::{MAX_SIGN_IN_BYTES, is_one_object};
+use std::{
+    io::{self, Write},
+    os::unix::fs::MetadataExt,
+    path::Path,
+    time::Duration,
+};
+use tokio::io::AsyncReadExt;
+use zeroize::Zeroizing;
+
+pub(super) fn requested() -> bool {
+    std::env::var("ANIMA_SHARED_PROVIDER").as_deref() == Ok("1")
+}
+
+fn profile(program: Program) -> Option<(&'static str, &'static str, &'static str)> {
+    Some(match program {
+        Program::Codex => ("CODEX_HOME", "/run/anima-codex", "auth.json"),
+        Program::ClaudeCode => (
+            "CLAUDE_CONFIG_DIR",
+            "/run/anima-claude",
+            ".credentials.json",
+        ),
+        Program::Grok => return None,
+    })
+}
+
+pub(crate) fn bind(program: Program, env: &mut Vec<(String, String)>) {
+    if std::env::var("ANIMA_MANAGED_OWNER_SOCKET").as_deref() != Ok("/run/anima/owner.sock") {
+        return;
+    }
+    let Some((variable, folder, file)) = profile(program) else {
+        return;
+    };
+    if Path::new(folder)
+        .join(file)
+        .symlink_metadata()
+        .is_ok_and(|m| m.is_file())
+    {
+        env.retain(|(name, _)| name != variable);
+        env.push((variable.into(), folder.into()));
+    }
+}
+
+fn invalid() -> io::Error {
+    io::Error::other("Shared sign-in unavailable")
+}
+
+pub(super) async fn receive(program: Program) -> io::Result<()> {
+    let (_, folder, file) = profile(program).ok_or_else(invalid)?;
+    // Only a dedicated, private tmpfs mount may hold a shared profile.
+    let directory = Path::new(folder);
+    let meta = directory.symlink_metadata()?;
+    if !meta.is_dir()
+        || meta.uid() != 1000
+        || meta.mode() & 0o077 != 0
+        || meta.dev() == Path::new("/run").metadata()?.dev()
+    {
+        return Err(invalid());
+    }
+    emit(&Event::SharedReady).await?;
+    let mut input = tokio::io::stdin();
+    let bytes = tokio::time::timeout(Duration::from_secs(30), async {
+        let size = input.read_u32().await? as usize;
+        if !(1..=MAX_SIGN_IN_BYTES).contains(&size) {
+            return Err(invalid());
+        }
+        let mut data = Zeroizing::new(vec![0; size]);
+        input.read_exact(&mut data).await?;
+        if !is_one_object(&data) {
+            return Err(invalid());
+        }
+        Ok(data)
+    })
+    .await
+    .map_err(|_| invalid())??;
+    let mut temp = tempfile::NamedTempFile::new_in(directory)?;
+    temp.write_all(&bytes)?;
+    drop(bytes);
+    let path = directory.join(file);
+    temp.persist(&path).map_err(|_| invalid())?;
+    let mut env =
+        crate::threads::runner::login::environment(&std::env::vars().collect::<Vec<_>>()).await;
+    bind(program, &mut env);
+    let (provider, executable) = match program {
+        Program::Grok => return Err(invalid()),
+        Program::Codex => (crate::sign_ins::Program::Codex, "/bin/codex"),
+        Program::ClaudeCode => (crate::sign_ins::Program::ClaudeCode, "/bin/claude"),
+    };
+    if crate::sign_ins::status::exit_of(Path::new(executable), provider, &env).await != Some(0) {
+        let _ = std::fs::remove_file(path);
+        return Err(invalid());
+    }
+    emit(&Event::SharedAccepted).await
+}

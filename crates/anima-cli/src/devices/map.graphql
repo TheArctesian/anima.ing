@@ -1,5 +1,5 @@
 query DeviceMap {
-  deviceMap { deviceId groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }
+  deviceMap { deviceId automaticLocation groupName pinName pinLatitude pinLongitude category source observedAt latitude longitude accuracy }
 }
 
 mutation SetDeviceGroup($deviceIds: [ID!]!, $name: String) {

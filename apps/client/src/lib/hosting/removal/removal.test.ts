@@ -42,6 +42,7 @@ describe('HSE-026: a removal says what it loses', () => {
   });
 
   it('keeps retention and reported deletion counts distinct in a completed receipt', () => {
+    expect(storageMessage(status({ state: 'done' }))).toContain('does not preserve private application files');
     expect(storageMessage(status({ state: 'done' }))).toContain('retain-data option for managed volumes, bind data and retained copies');
     expect(storageMessage(status({ state: 'done', volumes: true }))).toContain('returned no volume count');
     const removed = { containers: { count: 2 }, networks: { count: 1 }, volumes: { count: 0 }, images: null };

@@ -137,7 +137,16 @@ fn the_files_at_the_machine_read_with_their_defaults() {
     use anima_daemon::model::machine_files::{MachineFileError, settings, sources};
     let home = tempfile::tempdir().expect("a folder");
     assert!(!settings(home.path()).expect("defaults").sandbox);
-    assert_eq!(sources(home.path()).expect("none").sources, []);
+    let defaults = sources(home.path()).expect("none");
+    assert_eq!(defaults.sources.len(), 4);
+    let file = home.path().join("model-sources.json");
+    std::fs::write(&file, r#"{"sources":[]}"#).unwrap();
+    assert_eq!(sources(home.path()).unwrap().sources, []);
+    std::fs::write(&file, "{").unwrap();
+    assert!(matches!(
+        sources(home.path()),
+        Err(MachineFileError::Sources)
+    ));
     std::fs::write(home.path().join("model-work.json"), r#"{"sandbox":true}"#).expect("written");
     assert!(settings(home.path()).expect("read").sandbox);
     std::fs::write(home.path().join("model-work.json"), r#"{"port":1}"#).expect("written");

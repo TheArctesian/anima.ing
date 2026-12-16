@@ -1,6 +1,8 @@
 //! The model-address server list. Its keys stay in this process and the same-user file.
 
 mod files;
+mod placement;
+pub(super) use placement::Layout;
 #[cfg(test)]
 mod tests;
 
@@ -66,11 +68,15 @@ pub(super) struct Server {
     pub(super) model_id: Option<String>,
     #[serde(skip)]
     worker: Option<Box<Server>>,
+    #[serde(skip)]
+    pub(super) release: String,
+    #[serde(skip)]
+    pub(super) backend: String,
     port: u16,
     #[serde(serialize_with = "key")]
     key: Zeroizing<String>,
     tree: Tree,
-    copies: Vec<Copy>,
+    copies: Vec<PublishedCopy>,
 }
 
 fn key<S: serde::Serializer>(text: &str, into: S) -> Result<S::Ok, S::Error> {
@@ -92,6 +98,8 @@ impl Server {
             runtime,
             model_id: None,
             worker: None,
+            release: String::new(),
+            backend: String::new(),
             port,
             key: running.key.clone(),
             tree: Tree::of(running)?,
@@ -101,9 +109,13 @@ impl Server {
 }
 
 #[derive(Clone, PartialEq, Eq, Serialize)]
-struct Copy {
+struct PublishedCopy {
     copy: Uuid,
     load: &'static str,
+    #[serde(skip)]
+    generation: Uuid,
+    #[serde(skip)]
+    layout: Option<Layout>,
 }
 
 #[derive(Serialize)]
@@ -180,9 +192,14 @@ impl Publication {
             else {
                 return false;
             };
-            entry.copies.push(Copy {
+            entry.copies.push(PublishedCopy {
                 copy,
                 load: "ready",
+                generation: Uuid::now_v7(),
+                layout: Some(Layout {
+                    context: Some(4096),
+                    layers: None,
+                }),
             });
             parent.worker = Some(Box::new(entry));
             accepted = true;
@@ -193,6 +210,14 @@ impl Publication {
 
     /// Identify the router generation by the key used for the observed copy state.
     pub(super) fn load(&self, (server, key): (Uuid, &str), copy: Uuid, load: OnServer) {
+        self.placed((server, key), copy, (load, None));
+    }
+    pub(super) fn placed(
+        &self,
+        (server, key): (Uuid, &str),
+        copy: Uuid,
+        (load, layout): (OnServer, Option<Layout>),
+    ) {
         self.change(|servers| {
             let Some(server) = servers
                 .get_mut(&server)
@@ -207,9 +232,25 @@ impl Publication {
             };
             let load = load.as_str();
             match server.copies.binary_search_by_key(&copy, |held| held.copy) {
-                Ok(index) if server.copies[index].load == load => return false,
-                Ok(index) => server.copies[index].load = load,
-                Err(index) => server.copies.insert(index, Copy { copy, load }),
+                Ok(index) => {
+                    let c = &mut server.copies[index];
+                    if c.load == load && layout.is_none_or(|l| c.layout == Some(l)) {
+                        return false;
+                    }
+                    if layout.is_some() && server.model_id.is_none() {
+                        c.layout = layout;
+                    }
+                    c.load = load;
+                }
+                Err(index) => server.copies.insert(
+                    index,
+                    PublishedCopy {
+                        copy,
+                        load,
+                        generation: Uuid::now_v7(),
+                        layout,
+                    },
+                ),
             }
             true
         });
@@ -276,6 +317,11 @@ impl Published {
         if bytes.len() > address::MAX_BYTES {
             list.servers.clear();
             bytes = Zeroizing::new(serde_json::to_vec(&list)?);
+        }
+        // Legacy readers refuse extra members in servers.json. A separate,
+        // timestamp-bound file carries no keys and cannot authorize a route.
+        if let Err(error) = placement::write(&self.path, &list) {
+            crate::report::model_folder_failed(&error);
         }
         self.path.write(bytes.as_slice())
     }

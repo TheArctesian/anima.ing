@@ -233,6 +233,11 @@ pub(super) async fn claim_next(
     } else {
         chosen
     };
+    if chosen.asked.work_type == WorkType::ApplicationBack
+        && !store::history::binding::lock_rollback_dispatch(conn, &chosen, machine.device).await?
+    {
+        return Ok(None);
+    }
     let job = lifecycle::claimed(&chosen, machine.device, now);
     store::save(conn, &job).await?;
     super::trail::host_started(conn, &job, (machine.device, client, now)).await?;

@@ -102,7 +102,7 @@ async function applied(applicationId: string, keep: boolean, readBack: BackCalls
     apply.applicationId = input.applicationId ?? APPLICATION;
     return { ok: true as const, value: apply };
   });
-  const goBack = vi.fn(async () => ({ ok: true as const, value: { id: 'back-1', applicationId: apply.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, health: null, dataNotRestored: null } }));
+  const goBack = vi.fn<BackCalls['queue']>(async () => ({ ok: true as const, value: { id: 'back-1', applicationId: apply.applicationId, deviceId: 'm-pop', state: 'queued', reason: null, health: null, dataNotRestored: null } }));
   const calls = { ...fakeHosting().apply, queue, back: { queue: goBack, status: readBack } };
   mounted = mount(ComposeApply, { target: document.body, props: { calls, onlyId: 'm-pop', preferredId: 'm-pop', onApplied: vi.fn() } });
   button('Deploy Compose').click();
@@ -151,6 +151,22 @@ it('does not offer the way back after a first install or an update that kept not
   document.body.replaceChildren();
   await applied(APPLICATION, false);
   expect(document.body.textContent).not.toContain('Go back to earlier images');
+});
+
+it('H128: a rollback conflict reports the missing verified installation without a receipt or status poll', async () => {
+  const status = vi.fn<BackCalls['status']>();
+  const queued = await applied(APPLICATION, true, status);
+  const message = 'Rollback requires a verified installation on this machine.';
+  queued.mockResolvedValueOnce({ ok: false, error: { code: 'CONFLICT', message } });
+  button('Go back to earlier images').click();
+  flushSync();
+  button('Queue image rollback').click();
+  await Promise.resolve();
+  flushSync();
+  expect(document.body.textContent).toContain(message);
+  expect(document.body.textContent).not.toContain('Rollback ID');
+  expect(queued).toHaveBeenCalledExactlyOnceWith(APPLICATION);
+  expect(status).not.toHaveBeenCalled();
 });
 
 it('H91: reads the same rollback receipt after a temporary refusal and rejects another device', async () => {

@@ -1,5 +1,9 @@
 # The database that the application carries (`anima-database`)
 
+**Before upgrading an existing Hub or opening a restored database**, follow the
+[rollback history release check](../releases.md#rollback-history-release-check).
+A desktop restart can start the migration command. Keep the old application stopped throughout the change.
+
 When the hub runs inside the desktop application (one-click plan S3), the application starts
 its own PostgreSQL. The operator installs nothing and needs no administrator rights. The
 program is `anima-database`. The hub does not know it: the hub reads a database URL from a
