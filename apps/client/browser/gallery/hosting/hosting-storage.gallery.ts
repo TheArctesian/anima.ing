@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { HUB_ORIGIN } from '../../synthetic/access';
 import type { Row } from '../../synthetic/fixtures';
 import { installSyntheticHub } from '../../synthetic/synthetic-hub';
@@ -34,6 +34,7 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       const group = page.locator('tr.group').filter({ has: page.getByRole('link', { name: 'gpu-box', exact: true }) });
       const machine = group.getByRole('link', { name: 'gpu-box', exact: true });
       const usage = group.locator('details.usage');
+      await inspect(page, group, folder + mode.folder);
       await usage.getByText('Docker disk usage').click();
       await expect(usage.getByText('921.6MB')).toBeVisible();
       await expect(usage.getByText('Reclaimable 13.6MB (1%)')).toBeVisible();
@@ -42,7 +43,7 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       await expect(usage.getByText('Shared 120MB')).toBeVisible();
       await expect(usage.getByText('Unique 350MB')).toBeVisible();
       await page.mouse.move(5, HEIGHT - 5);
-      await page.screenshot({ path: `${folder}${mode.folder}/hosting-storage.png` });
+      await page.screenshot({ animations: 'disabled', scale: 'css', path: `${folder}${mode.folder}/hosting-storage.png` });
 
       const review = group.getByRole('button', { name: 'Review cleanup on gpu-box' });
       await review.press('Enter');
@@ -59,7 +60,35 @@ for (const mode of MODES.filter((each) => !each.dyslexic)) {
       await expect(detail.getByText('Docker disk usage')).toBeVisible();
       await detail.scrollIntoViewIfNeeded();
       await page.mouse.move(5, HEIGHT - 5);
-      await page.screenshot({ path: `${folder}${mode.folder}/hosting-storage-machine.png` });
+      await page.screenshot({ animations: 'disabled', scale: 'css', path: `${folder}${mode.folder}/hosting-storage-machine.png` });
     });
   });
+}
+
+async function inspect(page: Page, group: Locator, output: string): Promise<void> {
+  const tile = group.getByRole('button', { name: /Inspect old-data on gpu-box/ });
+  await expect(group).toBeVisible();
+  await expect(tile).toBeVisible();
+  await tile.scrollIntoViewIfNeeded();
+  await tile.press('Enter');
+  const details = page.getByRole('button', { name: 'Full details' });
+  await expect(details).toBeVisible();
+  const sheet = page.getByRole('dialog');
+  if (await sheet.count()) await expect.poll(() => sheet.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+  await expect(page.getByRole('link', { name: 'Open volume details' })).toHaveAttribute('href', /volume=old-data/);
+  await page.screenshot({ animations: 'disabled', scale: 'css', path: `${output}/storage-inspector.png` });
+  await details.press('Enter');
+  const back = page.getByRole('button', { name: 'Back to list' });
+  await expect(back).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('.report').getByText('Cleanup always keeps volumes', { exact: false })).toBeVisible();
+  await page.screenshot({ animations: 'disabled', scale: 'css', path: `${output}/storage-full.png` });
+  await back.press('Enter');
+  await expect(details).toBeVisible();
+  if (await sheet.count()) {
+    await expect.poll(() => sheet.evaluate((node) => getComputedStyle(node).opacity)).toBe('1');
+    await page.keyboard.press('Escape');
+  }
+  else await page.getByRole('button', { name: 'Close inspector' }).click();
+  await expect(details).toBeHidden();
 }

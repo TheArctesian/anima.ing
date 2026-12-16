@@ -1,6 +1,6 @@
 import type { Container, ContainerStorage, ContainerVolume } from '$lib/containers/api';
 import type { Tone } from '$lib/containers/rows';
-import { usedBy } from '$lib/containers/storage/rows';
+import { imageName, usedBy } from '$lib/containers/storage/rows';
 import { statusLabel } from '$lib/devices/card/card';
 import type { Machine } from '../api';
 import { MACHINE_TONES } from '../list';
@@ -8,7 +8,7 @@ import { byGreatest, matches, type Choice, type Pill } from '../toolbar/toolbar'
 import { reportedUnused } from './api';
 
 /** HSE-021: all volumes, or the volumes that no container uses. */
-export type VolumeShow = 'all' | 'not-used';
+export type VolumeShow = 'all' | 'not-used' | 'volumes' | 'images';
 
 export type VolumeSort = 'name' | 'size';
 
@@ -39,6 +39,7 @@ export interface VolumePlace extends Machine {
 
 /** One volume (HSE-015): its name, what uses it and its size as Docker writes it. */
 export interface VolumeRow {
+  readonly image?: VolumePlace['images'][number];
   readonly key: string;
   readonly name: string;
   readonly usedBy: string;
@@ -67,14 +68,15 @@ export interface VolumeGroup {
 }
 
 /** HSE-015: the volumes of each machine, the machines by name, narrowed by a part of the name of a volume or of what uses it. */
-export function volumeGroups(places: readonly VolumePlace[], narrowing: VolumeNarrowing): readonly VolumeGroup[] {
+export function volumeGroups(places: readonly VolumePlace[], narrowing: VolumeNarrowing, volumesOnly = false): readonly VolumeGroup[] {
   const words = narrowing.search.trim();
-  const kept = (row: VolumeRow): boolean => (narrowing.show === 'all' || row.unused) && matches(words, row.name, row.usedBy);
+  const kept = (row: VolumeRow): boolean => visible(row, narrowing.show) && matches(words, row.name, row.usedBy);
   return [...places]
     .filter((place) => narrowing.machine === '' || place.id === narrowing.machine)
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((place) => {
       const rows = place.volumes.map((volume) => volumeRow(place, volume));
+      const images = volumesOnly ? [] : place.images.map((image) => imageRow(place, image));
       return {
         id: place.id,
         name: place.name,
@@ -85,19 +87,43 @@ export function volumeGroups(places: readonly VolumePlace[], narrowing: VolumeNa
         summary: place.status === 'ready' ? summary(rows) : '',
         images: place.images,
         usage: place.usage,
-        rows: sorted(rows.filter(kept), narrowing.sort),
+        rows: sorted([...rows, ...images].filter(kept), narrowing.sort),
         empty: place.status === 'ready' && rows.length === 0,
       };
     })
     .filter((group) => group.rows.length > 0 || (words === '' && narrowing.show === 'all'));
 }
 
+function visible(row: VolumeRow, show: VolumeShow): boolean {
+  if (show === 'not-used') return row.unused;
+  if (show === 'images') return !!row.image;
+  return show === 'all' || !row.image;
+}
+
+function imageRow(place: VolumePlace, image: VolumePlace['images'][number]): VolumeRow {
+  const names = [...new Set(image.containers)];
+  const count = image.containerCount;
+  return {
+    key: JSON.stringify([place.id, image.id, image.repository, image.tag]),
+    name: imageName(image), image, size: image.size, driver: '',
+    usedBy: count != null && count < names.length ? 'Reports disagree' : usedBy(count, names),
+    unused: reportedUnused(image),
+  };
+}
+
 /** The pills of Storage, with the volumes of all machines. */
-export function volumePills(places: readonly VolumePlace[]): readonly Pill<VolumeShow>[] {
+export function volumePills(places: readonly VolumePlace[], volumesOnly = false, selected: VolumeShow = 'all'): readonly Pill<VolumeShow>[] {
   const volumes = places.flatMap((place) => place.volumes);
+  const images = volumesOnly ? [] : places.flatMap((place) => place.images);
+  const resources = [...volumes, ...images];
+  const options: Pill<VolumeShow>[] = images.length === 0 && selected !== 'images' && selected !== 'volumes' ? [] : [
+    { value: 'volumes', label: 'Volumes', count: volumes.length },
+    { value: 'images', label: 'Images', count: images.length },
+  ];
   return [
-    { value: 'all', label: 'All', count: volumes.length },
-    { value: 'not-used', label: 'Not used', count: volumes.filter(reportedUnused).length },
+    { value: 'all', label: 'All', count: resources.length },
+    ...options,
+    { value: 'not-used', label: 'Not used', count: resources.filter(reportedUnused).length },
   ];
 }
 
@@ -108,10 +134,11 @@ function sorted(rows: readonly VolumeRow[], sort: VolumeSort): readonly VolumeRo
 const UNITS: Readonly<Record<string, number>> = { B: 1, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KIB: 1024, MIB: 1024 ** 2, GIB: 1024 ** 3, TIB: 1024 ** 4 };
 
 /** The bytes of a size as Docker writes it ("39.6GB", "512kB"), or null when it gives none ("N/A"). */
-function sizeBytes(size: string): number | null {
-  const match = /^([\d.]+)\s*([a-z]+)$/i.exec(size.trim());
+export function sizeBytes(size: string): number | null {
+  const match = /^(\d+(?:\.\d+)?)\s*([a-z]+)$/i.exec(size.trim());
   const unit = match === null ? undefined : UNITS[(match[2] ?? '').toUpperCase()];
-  return match === null || unit === undefined ? null : Number(match[1]) * unit;
+  const result = match === null || unit === undefined ? NaN : Number(match[1]) * unit;
+  return Number.isFinite(result) ? result : null;
 }
 
 function volumeRow(place: VolumePlace, volume: ContainerVolume): VolumeRow {
