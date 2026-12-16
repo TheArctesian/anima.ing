@@ -67,7 +67,7 @@ impl Mutation {
         Ok(enrolment)
     }
 
-    /// A signed-in person can recover an expired daemon. Returns null for an active, revoked or pending enrollment.
+    /// Login or browser token only (MET-013, D-23). A signed-in person can recover an expired daemon. Returns null for an active, revoked or pending enrollment.
     #[graphql(guard = "Authenticated")]
     async fn recover_expired_daemon(
         &self,
