@@ -57,7 +57,11 @@
   let activation: HTMLElement | null = null;
   function remember(list: HTMLElement): () => void {
     // WebKit can leave focus in search while the operator clicks a result.
-    const capture = (event: MouseEvent) => { activation = clickedControl(event.target); };
+    const capture = (event: MouseEvent) => {
+      activation = clickedControl(event.target);
+      // Arrow navigation can preview a row before Enter opens that same selection.
+      if (activation?.matches('button[aria-pressed="true"], button[aria-selected="true"]')) opener = activation;
+    };
     const forget = () => { activation = null; };
     list.addEventListener('click', capture, true);
     list.addEventListener('keydown', forget, true);
