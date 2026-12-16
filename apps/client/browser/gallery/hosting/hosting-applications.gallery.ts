@@ -163,6 +163,7 @@ for (const mode of [
     await expect(open).toBeFocused();
     await expect(open).toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByText('1 of 2 running', { exact: true })).toBeVisible();
+    await checkManagedLayout(page);
     await expect(page.getByText(inventory.managed, { exact: true })).toBeVisible();
     const history = page.getByRole('listitem').filter({ hasText: 'Back to earlier images' });
     await expect(history).toContainText('by Sam');
@@ -179,6 +180,13 @@ for (const mode of [
       await page.screenshot({ path: `${FOLDER}phone-light-detail.png` });
     }
   });
+}
+
+async function checkManagedLayout(page: Page): Promise<void> {
+  const expanded = page.locator('tr.details').filter({ has: page.locator('tr.run-summary') });
+  await expect(expanded.locator('.context')).toContainText('atlas');
+  await expect(expanded.locator('tr.run-summary')).toHaveCount(1);
+  await expect(expanded.getByRole('button', { name: 'mosaic on atlas', exact: true })).toHaveCount(0);
 }
 
 async function checkStandaloneLayout(row: Locator): Promise<void> {

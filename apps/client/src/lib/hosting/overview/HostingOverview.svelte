@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { RoutesStore } from '$lib/application-routes/store.svelte';
   import type { HostingStore } from '../store.svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import HubNotice from './HubNotice.svelte';
   import { concerns, figures, type Section } from './overview';
 
@@ -16,6 +17,7 @@
   const lines = $derived(concerns(reads));
   const reading = $derived(hosting.status === 'loading' || routes.status === 'loading');
 
+  const marks = { machines: 'carbon:bare-metal-server', applications: 'carbon:grid', routes: 'carbon:branch' } as const;
   const SECTIONS: Record<Section, string> = {
     machines: resolve('/hosting/machines'),
     applications: `${resolve('/hosting')}?show=needs-you`,
@@ -29,6 +31,7 @@
       <li>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- each path comes from resolve() -->
         <a href={SECTIONS[figure.section]}>
+          <span class="metric"><Icon name={marks[figure.section]} /></span>
           <span class="value">{figure.value}</span>
           <span class="title">{figure.title}</span>
           <span class="word" class:needs={figure.needsYou}>{figure.word}</span>
@@ -90,7 +93,7 @@
     padding: var(--space-3) var(--space-4);
     block-size: 100%;
     box-sizing: border-box;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--space-1);
     background: var(--surface-raised);
@@ -104,6 +107,13 @@
     background: var(--surface-hover);
   }
 
+  .metric {
+    grid-area: 1 / 3 / 3;
+    color: var(--accent);
+    align-self: start;
+    padding: var(--space-1);
+  }
+
   .value {
     font-size: var(--text-2xl);
     font-weight: var(--weight-medium);
@@ -111,17 +121,27 @@
   }
 
   .title {
-    grid-column: 1 / -1;
+    grid-column: 1 / 3;
     font-size: var(--text-sm);
   }
 
   .word {
     grid-area: 1 / 2;
+    padding-inline-start: var(--space-1);
+    align-self: center;
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
   /* MAT-005: the colour repeats the words, which say the same. */
+  @container (min-width: 38.01rem) {
+    .word.needs {
+      margin-inline-start: var(--space-2);
+      padding-inline-start: var(--space-3);
+      border-inline-start: var(--border-thin) solid var(--border-strong);
+    }
+  }
+
   .word.needs {
     color: var(--status-warning-text);
   }
@@ -154,10 +174,13 @@
 
   summary {
     padding-block: var(--space-2);
-    color: var(--text-secondary);
+    color: var(--text);
+    font-weight: var(--weight-medium);
     cursor: pointer;
     font-size: var(--text-sm);
   }
+
+  summary::marker { color: var(--status-warning-text); }
 
   .clear {
     position: absolute;
@@ -177,13 +200,15 @@
     .concerns a, .concerns button { grid-area: 1 / 2 / 3; }
     .figures { gap: var(--space-2); }
     .figures a { padding: var(--space-2); grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
-    .word { grid-area: auto; }
+    .metric { display: none; }
+    .title { grid-column: 1; }
+    .word { grid-area: auto; padding: 0; }
   }
 
   @container (max-width: 19rem) {
     .figures { grid-template-columns: minmax(0, 1fr); }
     .figures a {
-      grid-template-columns: var(--space-6) 1fr auto;
+      grid-template-columns: max-content minmax(0, 1fr) auto;
       padding: var(--space-1) var(--space-2);
     }
     .title { grid-column: 2; }
