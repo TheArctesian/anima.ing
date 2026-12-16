@@ -1,6 +1,6 @@
 //! A pressure warning drains at a request boundary. Once a link is dead
 //! there is no stream to preserve. Never replay its prompt.
-use super::{At, Loads, Placements};
+use super::{At, Loads, OnNode, Placements};
 use daemon_core::model_work::memory::OnServer;
 use std::{
     sync::atomic::{AtomicBool, Ordering},
@@ -36,6 +36,33 @@ impl Placements {
 }
 
 impl Loads {
+    async fn draining(&mut self, at: &At<'_>, permitted: bool, now: Instant) -> Option<OnNode> {
+        let p = self.pool.current.as_ref()?;
+        let copy = p.copy;
+        let node = self.copies.get(&copy)?.clone();
+        let router = at.routers.get(&node.server)?;
+        let dead = p.session.as_ref().is_some_and(super::Session::lost);
+        let warning = p.session.as_ref().is_some_and(super::Session::draining);
+        let excess = node
+            .held
+            .parts
+            .iter()
+            .any(|(m, n)| at.usable.get(m).is_some_and(|available| n > available));
+        let pressure = self.pool.over_budget(copy, excess, now);
+        if !dead {
+            if !warning && (!pressure || node.held.keep.pinned || !permitted) {
+                return None;
+            }
+            if !matches!(node.held.state, OnServer::Ready | OnServer::Active)
+                || router.usage(copy).await?.in_progress != 0
+            {
+                return None;
+            }
+        }
+        tracing::warn!(%copy,dead,warning,pressure,"Draining model placement");
+        Some(node)
+    }
+
     // Run before observe() drops a placement after a router failure.
     pub(in crate::model::load) async fn recover(
         &mut self,
@@ -48,40 +75,12 @@ impl Loads {
             waiting,
             until: now + Duration::from_secs(15),
         };
-        let Some(p) = self.pool.current.as_ref() else {
+        let Some(node) = self.draining(at, permitted, now).await else {
             return;
         };
-        let copy = p.copy;
-        let Some(node) = self.copies.get(&copy).cloned() else {
-            return;
-        };
-        let Some(router) = at.routers.get(&node.server) else {
-            return;
-        };
-        let dead = p.session.as_ref().is_some_and(super::Session::lost);
-        let warning = p.session.as_ref().is_some_and(super::Session::draining);
-        let excess = node
-            .held
-            .parts
-            .iter()
-            .any(|(m, n)| at.usable.get(m).is_some_and(|available| n > available));
-        let pressure = self.pool.over_budget(copy, excess, now);
+        let copy = node.held.copy;
         let pinned = node.held.keep.pinned;
-        if !dead {
-            if !warning && (!pressure || pinned || !permitted) {
-                return;
-            }
-            if !matches!(node.held.state, OnServer::Ready | OnServer::Active)
-                || router
-                    .usage(copy)
-                    .await
-                    .is_none_or(|usage| usage.in_progress != 0)
-            {
-                return;
-            }
-        }
         self.pool.retry = Some((copy, Instant::now() + Duration::from_mins(10)));
-        tracing::warn!(%copy,dead,warning,pressure,"Draining model placement");
         if !self.unload_one(at, copy, pinned).await
             || !permitted
             || pinned
