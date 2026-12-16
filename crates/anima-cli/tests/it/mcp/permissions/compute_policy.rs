@@ -132,3 +132,46 @@ async fn h71_compute_policy_rejects_two_quiet_hours_changes_before_reading_or_wr
     );
     session.finish().await;
 }
+
+#[tokio::test]
+async fn rng_001_person_can_change_peer_participation_but_mcp_cannot() {
+    let hub = hub_holding(json!(["DEVICE_POLICY"])).await;
+    hub.answer(
+        "DevicePolicies",
+        data(json!({"devicePolicies":[original()]})),
+    );
+    let mut saved = original();
+    saved["localOnly"] = json!(false);
+    hub.answer("SetDevicePolicy", data(json!({"setDevicePolicy":saved})));
+    let (mut session, _) = Desk::new().start(&hub, API_KEY, &["--allow-write"]).await;
+    let refused = session
+        .call(
+            "anima_compute_policy_set",
+            json!({"device":DEVICE, "localOnly":false}),
+        )
+        .await;
+    assert_eq!(refused["isError"], true, "{refused}");
+    let changed = anima(
+        &hub,
+        &[
+            "compute",
+            "policy",
+            "set",
+            DEVICE,
+            "--local-only",
+            "false",
+            "--json",
+        ],
+    )
+    .await;
+    assert_eq!(changed.code, 0, "{changed:?}");
+    assert_eq!(changed.json(), saved);
+    let writes: Vec<_> = hub
+        .seen()
+        .into_iter()
+        .filter(|call| call.operation == "SetDevicePolicy")
+        .collect();
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].variables["input"]["localOnly"], false);
+    session.finish().await;
+}

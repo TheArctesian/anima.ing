@@ -153,21 +153,32 @@ pub(super) async fn stop(hub: &Hub, copy: Uuid, job: Uuid, waiter: Uuid) -> Resu
     }
 }
 
+// Replay only when schema validation rejected the new fields before the
+// mutation ran. Execution errors and partial answers may already own a load.
+fn legacy_route(reply: &Value) -> bool {
+    reply["data"].is_null()
+        && reply["errors"].as_array().is_some_and(|errors| {
+            !errors.is_empty()
+                && errors.iter().all(|e| {
+                    let m = e["message"].as_str().unwrap_or_default();
+                    e["path"].is_null()
+                        && (m.starts_with(
+                            "Unknown argument \"waiter\" on field \"routeModelRequest\"",
+                        ) || m
+                            .starts_with("Unknown field \"loadJob\" on type \"ModelAddressRoute\"")
+                            || m.starts_with(
+                                "Unknown field \"step\" on type \"ModelAddressRoute\"",
+                            ))
+                })
+        })
+}
+
 async fn poll(hub: &Hub, mut variables: Value) -> Result<Value, Refusal> {
     let request =
         json!({ "operationName":"RouteModelRequest","query":ROUTE,"variables":variables });
     let (mut reply, error) = hub.send_raw(&request).await.map_err(|_| Refusal::HUB)?;
     if error.is_some() {
-        let legacy = reply["errors"].as_array().is_some_and(|errors| {
-            !errors.is_empty()
-                && errors.iter().all(|e| {
-                    let m = e["message"].as_str().unwrap_or_default();
-                    (m.contains("Unknown argument") && m.contains("waiter"))
-                        || (m.contains("Unknown field")
-                            && (m.contains("loadJob") || m.contains("step")))
-                })
-        });
-        if !legacy || !reply["data"].is_null() {
+        if !legacy_route(&reply) {
             return Err(Refusal::HUB);
         }
         variables
@@ -232,6 +243,24 @@ pub(super) async fn route(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_route_only_retries_unsupported_fields_before_execution() {
+        let mut reply = json!({"errors":[
+            {"message":"Unknown argument \"waiter\" on field \"routeModelRequest\" of type \"RuntimeMutation\"."},
+            {"message":"Unknown field \"step\" on type \"ModelAddressRoute\"."},
+            {"message":"Unknown field \"loadJob\" on type \"ModelAddressRoute\"."}
+        ]});
+        assert!(legacy_route(&reply));
+        reply["data"] = json!({"routeModelRequest":null});
+        assert!(!legacy_route(&reply));
+        reply["data"] = Value::Null;
+        reply["errors"][0]["path"] = json!(["routeModelRequest"]);
+        assert!(!legacy_route(&reply));
+        reply["errors"][0] =
+            json!({"message":"Unknown field \"stepCount\" on type \"ModelAddressRoute\"."});
+        assert!(!legacy_route(&reply));
+    }
+
     #[test]
     fn legacy_receipts_keep_ids_counts_and_drop_counts() {
         let mut request = json!({"records":[

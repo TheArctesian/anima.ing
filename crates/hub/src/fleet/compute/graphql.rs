@@ -109,6 +109,11 @@ impl Mutation {
             .await
             .map_err(internal)?;
         commit(tx).await?;
+        // Invalidate both sides immediately, including a lease being prepared
+        // while the peer policy check was still awaiting a database result.
+        if local_only && let Some(feed) = ctx.data_opt::<crate::fleet::metrics::Feed>() {
+            feed.pools.remove(device.id);
+        }
         let db = pool(ctx)?;
         let mut statuses = policy::statuses(db, &[device.id], now)
             .await

@@ -6,7 +6,7 @@ use chrono::TimeDelta;
 use serde_json::{Value, json};
 
 async fn poll(hub: &Daemons, key: &str) -> Value {
-    let r=hub.graphql(Some(key),"mutation { routeModelRequest(model:\"qwen3:8b-q4_k_m\",wait:120){code copy server load} }",json!({})).await;
+    let r=hub.graphql(Some(key),"mutation { routeModelRequest(model:\"qwen3:8b-q4_k_m\",wait:120){code copy server load step} }",json!({})).await;
     assert!(r["errors"].is_null(), "{r}");
     r["data"]["routeModelRequest"].clone()
 }
@@ -50,12 +50,14 @@ async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
     let ready = || poll(&hub, key);
     let (a, b) = tokio::join!(ready(), ready());
     assert_eq!(a["load"], "loading", "{a}");
+    assert_eq!(a["step"], "report");
     assert_eq!(a, b);
     finish(&work, &token, "model_report", &state()).await;
     hub.clock.advance(TimeDelta::seconds(1));
     work.daemons.clock.advance(TimeDelta::seconds(1));
     let (a, b) = tokio::join!(ready(), ready());
     assert_eq!(a["load"], "loading", "{a}");
+    assert_eq!(a["step"], "load");
     assert_eq!(a, b);
     let last =
         json!({"result":{"outcome":"succeeded","seconds":1,"cause":null,"cleanup":cleanup()}});
@@ -69,6 +71,7 @@ async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
     finish(&work, &token, "model_report", &report).await;
     let first = ready().await;
     assert_eq!(first["load"], "loading", "{first}");
+    assert_eq!(first["step"], "validate");
     assert!(first["server"].is_null());
     assert_eq!(ready().await, first);
     let probe = finish(
@@ -138,4 +141,45 @@ async fn rtr_039_only_last_waiter_can_cancel_its_own_pending_load(pool: sqlx::Pg
     .await
     .unwrap();
     assert_eq!(count, 1);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn rtr_039_an_older_caller_keeps_its_shared_load(pool: sqlx::PgPool) {
+    let (work, token, hub, key, copy) = cold(&pool).await;
+    assert_eq!(poll(&hub, &key).await["step"], "report");
+    finish(&work, &token, "model_report", &state()).await;
+    hub.clock.advance(TimeDelta::seconds(1));
+    let caller = "0192f6aa-0000-7000-8000-000000000024";
+    let job = loading(&hub, &key, caller).await;
+    assert!(job.is_string());
+    // The untracked caller can never report that it is finished waiting.
+    assert_eq!(poll(&hub, &key).await["step"], "load");
+    cancel(&hub, &key, &copy, (&job, caller)).await;
+    assert_eq!(loading(&hub, &key, caller).await, job);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn rtr_039_a_pin_requested_while_loading_prevents_cancellation(pool: sqlx::PgPool) {
+    let (work, token, hub, key, copy) = cold(&pool).await;
+    assert_eq!(poll(&hub, &key).await["step"], "report");
+    finish(&work, &token, "model_report", &state()).await;
+    hub.clock.advance(TimeDelta::seconds(1));
+    let caller = "0192f6aa-0000-7000-8000-000000000024";
+    let job = loading(&hub, &key, caller).await;
+    assert!(job.is_string());
+    let pin = hub
+        .operate(
+            "mutation($id: ID!) { keepModelCopy(id: $id, keep: { pinned:true, idleSeconds:600 }) }",
+            json!({"id":copy}),
+        )
+        .await;
+    assert!(pin["data"]["keepModelCopy"].is_string(), "{pin}");
+    cancel(&hub, &key, &copy, (&job, caller)).await;
+    assert_eq!(loading(&hub, &key, caller).await, job);
 }

@@ -1,5 +1,40 @@
 use super::*;
 
+#[derive(Default)]
+pub(super) struct Held {
+    stall: std::sync::atomic::AtomicBool,
+    waiter: std::sync::OnceLock<Uuid>,
+    stopped: tokio::sync::Notify,
+}
+
+pub(super) fn route(fixture: &RouteFixture, input: &Value) -> Value {
+    let waiter: Uuid = serde_json::from_value(input["waiter"].clone()).unwrap();
+    assert_eq!(*fixture.held.waiter.get_or_init(|| waiter), waiter);
+    assert_eq!(
+        *input,
+        json!({"model":MODEL, "node":null, "wait":120,"refresh":false,"waiter":waiter})
+    );
+    if fixture.routes.fetch_add(1, Ordering::SeqCst) == 0
+        || fixture.held.stall.load(Ordering::SeqCst)
+    {
+        return json!({"routeModelRequest":{"load":"loading","step":"load","copy":fixture.copy,"loadJob":fixture.runtime}});
+    }
+    json!({ "routeModelRequest": {
+        "node": { "id": fixture.device, "name": "fixture-device" },
+        "copy": fixture.copy, "server": fixture.runtime, "choice": "loaded","engine":if cfg!(target_os="linux"){"magnitude"}else{"llama.cpp"}, "load":"ready",
+    } })
+}
+
+pub(super) fn stop(fixture: &RouteFixture, input: &Value) -> Value {
+    assert!(fixture.held.stall.load(Ordering::SeqCst));
+    assert_eq!(
+        *input,
+        json!({"copy":fixture.copy,"loadJob":fixture.runtime,"waiter":fixture.held.waiter.get().unwrap()})
+    );
+    fixture.held.stopped.notify_one();
+    json!({"stopModelLoad":true})
+}
+
 #[test]
 fn queue_full_names_the_retry_delay() {
     let response = refusal(Refusal::QUEUE_FULL, false);
@@ -10,6 +45,7 @@ fn queue_full_names_the_retry_delay() {
 #[tokio::test]
 async fn authenticated_cancel_during_cold_load_does_not_forward_a_prompt() {
     let local = local_chat().await;
+    local.fixture.held.stall.store(true, Ordering::SeqCst);
     let client = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(15))
@@ -56,5 +92,10 @@ async fn authenticated_cancel_during_cold_load_does_not_forward_a_prompt() {
         .await
         .unwrap();
     assert_eq!(duplicate.status(), StatusCode::CONFLICT);
-    assert_eq!(local.fixture.routes.load(Ordering::SeqCst), 1);
+    timeout(
+        Duration::from_secs(5),
+        local.fixture.held.stopped.notified(),
+    )
+    .await
+    .unwrap();
 }

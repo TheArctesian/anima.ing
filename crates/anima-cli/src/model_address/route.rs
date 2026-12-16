@@ -182,13 +182,15 @@ impl Claim {
             (poll.0, poll.1, self.id),
         )
         .await?;
-        let pending = match &reply {
-            hub::Poll::Loading(load) => load.copy.zip(load.load_job),
-            hub::Poll::Ready(_) => None,
+        let (copy, pending) = match &reply {
+            hub::Poll::Loading(load) => (load.copy, load.copy.zip(load.load_job)),
+            hub::Poll::Ready(route) => (Some(route.copy), None),
         };
         let mut previous = self.pending.lock().map_err(|_| Refusal::NODE)?;
+        // A completed or superseded job for this copy no longer needs a
+        // cancellation. Only release the old claim when rerouted elsewhere.
         if let Some(old) = *previous
-            && Some(old) != pending
+            && Some(old.0) != copy
         {
             self.stop(old);
         }

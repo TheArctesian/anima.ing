@@ -16,7 +16,7 @@ use hyper::{Method, Request, Response, StatusCode};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{Mutex, Semaphore};
+use tokio::sync::{Mutex, Semaphore, SemaphorePermit};
 use tokio::time::timeout;
 
 use crate::hub::Hub;
@@ -27,9 +27,8 @@ use super::route::{Source, submit};
 use super::upstream::{Body, full};
 use super::{hub, peer, usage};
 
-const BODY_LIMIT: u32 = 32 << 20;
-const BODY_BYTES: usize = BODY_LIMIT as usize;
-const ADMITTED_BODIES: usize = 8;
+const BODY_BYTES: usize = 32 << 20;
+const AGGREGATE_BYTES: usize = 256 << 20;
 const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
 const BODY_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -54,7 +53,7 @@ impl ModelAddress {
             key: Mutex::new(HeldKey::first(&key)),
             port,
             inventory,
-            bodies: Semaphore::new(ADMITTED_BODIES * BODY_BYTES),
+            bodies: Semaphore::new(AGGREGATE_BYTES),
             requests: requests::Requests::default(),
         })
     }
@@ -150,17 +149,10 @@ impl ModelAddress {
         if matches!(endpoint, Endpoint::Messages) {
             return Err(Refusal::UNSUPPORTED);
         }
-        // Keep the same aggregate input byte bound while admitting up to
-        // 32 ordinary requests to the load queue.
-        let mut permit = self
-            .bodies
-            .try_acquire_many(BODY_LIMIT)
-            .map_err(|_| Refusal::QUEUE_FULL)?;
         let (head, body) = request.into_parts();
-        let (body, bytes) = timeout(BODY_TIMEOUT, read_body(body))
+        let (body, permit) = timeout(BODY_TIMEOUT, read_body(body, &self.bodies))
             .await
             .map_err(|_| Refusal::BODY_TIMEOUT)??;
-        drop(permit.split(BODY_BYTES - bytes));
         let response = submit(
             Source {
                 hub: &self.hub,
@@ -180,7 +172,15 @@ impl ModelAddress {
     }
 }
 
-async fn read_body(mut body: Incoming) -> Result<(serde_json::Map<String, Value>, usize), Refusal> {
+async fn read_body(
+    mut body: Incoming,
+    budget: &Semaphore,
+) -> Result<(serde_json::Map<String, Value>, SemaphorePermit<'_>), Refusal> {
+    // A stalled upload must not reserve a full 32 MiB before it has sent any
+    // bytes. Charge each frame before adding it to the address buffer.
+    let mut permit = budget
+        .try_acquire_many(0)
+        .map_err(|_| Refusal::QUEUE_FULL)?;
     let mut bytes = BytesMut::new();
     while let Some(frame) = body.frame().await {
         let Ok(data) = frame.map_err(|_| Refusal::BODY_INVALID)?.into_data() else {
@@ -189,10 +189,16 @@ async fn read_body(mut body: Incoming) -> Result<(serde_json::Map<String, Value>
         if data.len() > BODY_BYTES.saturating_sub(bytes.len()) {
             return Err(Refusal::TOO_LARGE);
         }
+        let count = u32::try_from(data.len()).map_err(|_| Refusal::TOO_LARGE)?;
+        permit.merge(
+            budget
+                .try_acquire_many(count)
+                .map_err(|_| Refusal::QUEUE_FULL)?,
+        );
         bytes.extend_from_slice(&data);
     }
     let body = serde_json::from_slice(&bytes).map_err(|_| Refusal::BODY_INVALID)?;
-    Ok((body, bytes.len()))
+    Ok((body, permit))
 }
 
 fn answer(status: StatusCode, value: &Value) -> Response<Body> {

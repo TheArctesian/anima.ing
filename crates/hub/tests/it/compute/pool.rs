@@ -71,3 +71,52 @@ async fn rng_003_pair_signed_daemons_and_revoke_when_work_stops(pool: PgPool) {
         StatusCode::NO_CONTENT
     );
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn rng_001_local_only_on_either_party_blocks_both_renewals(pool: PgPool) {
+    let now = pushing_now(&pool).await;
+    let hub = Daemons::served(&pool, now).await;
+    let host = hub.token_for(DOCKER_HOST).await;
+    let worker = hub.token_for(PVE_01).await;
+    claim(&hub, &host, DOCKER_HOST, "on").await;
+    claim(&hub, &worker, PVE_01, "on").await;
+    let mut policy = super::input(false, false);
+    for device in [PVE_01, DOCKER_HOST] {
+        exchange(&hub, &worker, true, true).await;
+        assert_eq!(exchange(&hub, &host, false, true).await.0, StatusCode::OK);
+        assert_eq!(exchange(&hub, &worker, true, true).await.0, StatusCode::OK);
+        policy["localOnly"] = json!(true);
+        assert_eq!(
+            super::set(&hub, device, policy.clone()).await["takesModelWork"],
+            true
+        );
+        // Ask the other end first to exercise revocation of a stale peer offer.
+        if device == PVE_01 {
+            assert_eq!(
+                exchange(&hub, &host, false, true).await.0,
+                StatusCode::NO_CONTENT
+            );
+        } else {
+            assert_eq!(
+                exchange(&hub, &worker, true, true).await.0,
+                StatusCode::NO_CONTENT
+            );
+        }
+        assert_eq!(
+            exchange(&hub, &host, false, true).await.0,
+            StatusCode::NO_CONTENT
+        );
+        assert_eq!(
+            exchange(&hub, &worker, true, true).await.0,
+            StatusCode::NO_CONTENT
+        );
+        policy["localOnly"] = json!(false);
+        assert_eq!(
+            super::set(&hub, device, policy.clone()).await["takesModelWork"],
+            true
+        );
+    }
+}
