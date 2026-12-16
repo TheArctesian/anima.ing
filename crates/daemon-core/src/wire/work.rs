@@ -24,7 +24,8 @@ mod model;
 
 pub use claim::{Claim, Free, Held, PublicPort, Switch, WorkArchitecture, WorkOs};
 pub use model::{
-    CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress, ServerLoads,
+    Bandwidth, CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress,
+    ServerLoads,
 };
 
 /// The most bytes of the log part of one report (K10 Section 7).
