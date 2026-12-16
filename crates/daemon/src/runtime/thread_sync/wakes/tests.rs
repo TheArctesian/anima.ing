@@ -47,11 +47,22 @@ async fn a_publication_request_runs_the_cycle_before_the_backstop() {
     assert_eq!(began.elapsed(), Duration::from_secs(5));
 }
 
+#[tokio::test(start_paused = true)]
+async fn a_source_that_ends_leaves_the_cycle_on_the_spacing() {
+    let mut wakes = Wakes::new(TEST_PACE);
+    wakes.sources.spawn(async {});
+    let began = Instant::now();
+    wakes.next().await;
+    wakes.next().await;
+    assert_eq!(began.elapsed(), Duration::from_secs(5));
+    wakes.next().await;
+    assert_eq!(began.elapsed(), Duration::from_secs(10));
+}
+
 #[cfg(target_os = "linux")]
 mod linux {
     use std::os::unix::fs::PermissionsExt as _;
     use std::path::Path;
-    use std::sync::atomic::{AtomicUsize, Ordering};
 
     use agent_threads::control;
     use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
@@ -154,26 +165,76 @@ mod linux {
             .expect("the update rang");
     }
 
-    #[tokio::test(start_paused = true)]
-    async fn thr_045_a_runner_that_closes_each_watch_is_asked_again_with_a_growing_wait() {
-        let dir = tempfile::tempdir().expect("a folder");
-        let watches = Arc::new(AtomicUsize::new(0));
-        let counted = watches.clone();
-        runner(dir.path(), move |stream| {
-            let counted = counted.clone();
-            async move {
-                watch_call(&mut BufReader::new(stream)).await;
-                counted.fetch_add(1, Ordering::SeqCst);
+    /// The watches that a runner holds, oldest first, as the runner keeps them (THR-045): the
+    /// 17th closes the oldest.
+    #[derive(Default)]
+    struct Slots {
+        open: Vec<(bool, oneshot::Sender<()>)>,
+        daemon_watches: usize,
+        person_closes: usize,
+    }
+
+    /// Holds the watch of `stream` in `slots` until the runner gives its place to a newer one.
+    async fn hold_in(stream: UnixStream, slots: Arc<std::sync::Mutex<Slots>>) {
+        let mut stream = BufReader::new(stream);
+        let mut call = String::new();
+        stream.read_line(&mut call).await.expect("a call");
+        let person = !call.contains(r#""id":1,"#);
+        let (close, closed) = oneshot::channel();
+        {
+            let mut slots = slots.lock().expect("a lock");
+            if slots.open.len() >= 16 {
+                let (was_person, _closed) = slots.open.remove(0);
+                slots.person_closes += usize::from(was_person);
             }
-        });
+            slots.daemon_watches += usize::from(!person);
+            slots.open.push((person, close));
+        }
+        let _ = closed.await;
+    }
+
+    /// A person's watch that is asked again 2 s after the runner closes it, as the desktop does.
+    async fn person_watch(socket: std::path::PathBuf) {
+        loop {
+            if let Ok(mut stream) = UnixStream::connect(&socket).await {
+                let call = concat!(r#"{"id":2,"call":"watch"}"#, "\n");
+                if stream.write_all(call.as_bytes()).await.is_ok() {
+                    let mut said = Vec::new();
+                    let _ = tokio::io::AsyncReadExt::read_to_end(&mut stream, &mut said).await;
+                }
+            }
+            sleep(Duration::from_secs(2)).await;
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn thr_045_the_standing_watch_never_takes_the_place_of_a_person_s_watch() {
+        let dir = tempfile::tempdir().expect("a folder");
+        let slots = Arc::new(std::sync::Mutex::new(Slots::default()));
+        let held = slots.clone();
+        runner(dir.path(), move |stream| hold_in(stream, held.clone()));
         tokio::spawn(runner_watch::follow(
             Home::at(dir.path().to_owned()),
             Arc::new(Notify::new()),
         ));
+        sleep(Duration::from_secs(1)).await;
+        let socket = dir.path().join("threads").join(control::SOCKET);
+        for _ in 0..16 {
+            tokio::spawn(person_watch(socket.clone()));
+        }
 
         sleep(Duration::from_mins(10)).await;
-        // 2, 4, 8, 16 s and then each 30 s: about 24 watches; one each second would be 600.
-        let asked = watches.load(Ordering::SeqCst);
-        assert!((15..=30).contains(&asked), "{asked} watches in 10 minutes");
+        let slots = slots.lock().expect("a lock");
+        assert_eq!(slots.person_closes, 0, "no person's watch was closed");
+        assert_eq!(
+            slots.daemon_watches, 1,
+            "the closed watch is not asked again"
+        );
+        let persons = slots.open.iter().filter(|(person, _)| *person).count();
+        assert_eq!(
+            (persons, slots.open.len()),
+            (16, 16),
+            "the persons hold each place"
+        );
     }
 }

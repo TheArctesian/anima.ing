@@ -87,12 +87,17 @@ impl Wakes {
     }
 
     /// Waits until the next cycle may run: at once the first time, then after a change or the
-    /// backstop, and never before the spacing since the last cycle began.
+    /// backstop, and never before the spacing since the last cycle began. When a source of the
+    /// changes ends, the backstop becomes the spacing.
     pub(super) async fn next(&mut self) {
         if let Some(last) = self.last {
             tokio::select! {
                 () = self.changed.notified() => {}
                 () = PUBLICATION.notified() => {}
+                Some(_) = self.sources.join_next(), if !self.sources.is_empty() => {
+                    // A source that ended says no more changes: the cycle runs on its spacing.
+                    self.pace.backstop = self.pace.spacing;
+                }
                 () = sleep_until(last + self.pace.backstop) => {}
             }
             sleep_until(last + self.pace.spacing).await;
