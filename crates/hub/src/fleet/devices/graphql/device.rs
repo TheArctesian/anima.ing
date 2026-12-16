@@ -164,6 +164,13 @@ impl Device {
         {
             storage.report = feed.report(self.id, now);
         }
+        if ctx.look_ahead().field("folderIds").exists() {
+            storage.folder_ids =
+                crate::fleet::devices::folders::read(schema_dependency::<PgPool>(ctx)?, self.id)
+                    .await
+                    .map_err(internal)?
+                    .selected;
+        }
         Ok(storage)
     }
 

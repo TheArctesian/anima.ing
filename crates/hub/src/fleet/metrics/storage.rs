@@ -69,6 +69,7 @@ pub struct StorageDrive {
 /// A device's storage, drive by drive (MET-026).
 #[derive(Clone, Debug, PartialEq, SimpleObject)]
 pub struct Storage {
+    pub(crate) folder_ids: Option<Vec<String>>,
     pub(crate) report: Option<StorageReport>,
     /// Mounted drives by name, then mounts on no known drive by path, then unmounted drives by
     /// name.
@@ -104,6 +105,7 @@ pub(super) fn storage(drives: &[Drive], latest: &[Latest]) -> Storage {
     rows.extend(unmounted.iter().map(|drive| row(drive, &values)));
     Storage {
         drives: rows,
+        folder_ids: None,
         report: None,
     }
 }
@@ -188,6 +190,7 @@ pub(crate) struct StorageReport {
 }
 #[derive(Clone, Debug, PartialEq, SimpleObject)]
 struct FolderMeasurement {
+    id: String,
     path: String,
     mount: Option<String>,
     bytes: Option<f64>,
@@ -201,6 +204,7 @@ impl From<daemon_core::wire::StorageReport> for StorageReport {
                 .folders
                 .into_iter()
                 .map(|v| FolderMeasurement {
+                    id: daemon_core::wire::folder_id(&v.path),
                     path: v.path,
                     mount: v.mount,
                     bytes: v.bytes.map(bytes),

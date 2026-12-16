@@ -199,3 +199,39 @@ async fn workspace_storage_from_accepted_push_only(pool: PgPool) {
     let stale = daemons.operate(query, json!({"id":PVE_01})).await;
     assert!(stale["data"]["device"]["storage"]["report"].is_null());
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn workspace_storage_folders_follow_this_device(pool: PgPool) {
+    use axum::{body::Body, http::Request};
+    let now = pushing_now(&pool).await;
+    let d = Daemons::served(&pool, now).await;
+    let token = d.token_for(PVE_01).await;
+    let edit = "mutation($id:ID!,$ids:[String!]){setStorageFolders(deviceId:$id,folderIds:$ids)}";
+    let read = "query($id:ID!){device(id:$id){storage{folderIds}}}";
+    let bad = d.operate(edit, json!({"id":PVE_01,"ids":["/etc"]})).await;
+    assert!(bad["errors"].is_array());
+    let id = daemon_core::wire::folder_id("/var/log");
+    for (seconds, selection) in [(40, json!([id])), (30, json!([])), (20, Value::Null)] {
+        let saved = d.operate(edit, json!({"id":PVE_01,"ids":selection})).await;
+        assert_eq!(saved["data"]["setStorageFolders"], true, "{saved}");
+        let result = d.operate(read, json!({"id":PVE_01})).await;
+        assert_eq!(
+            result["data"]["device"]["storage"]["folderIds"], selection,
+            "{result}"
+        );
+        let batch = storage_batch(now - TimeDelta::seconds(seconds), None);
+        let request = Request::post("/daemon/v1/push")
+            .header("content-type", "application/json")
+            .header("authorization", format!("Bearer {token}"))
+            .header("x-anima-storage", "1")
+            .body(Body::from(batch.to_string()))
+            .unwrap();
+        let (status, text) = d.send(request, crate::daemon::harness::PERMITTED).await;
+        assert_eq!(status, StatusCode::OK, "{text}");
+        let answer: Value = serde_json::from_str(&text).unwrap();
+        assert_eq!(answer["storageFolders"], json!({"selected":selection}));
+    }
+}

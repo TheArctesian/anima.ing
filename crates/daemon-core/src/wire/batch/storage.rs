@@ -10,6 +10,47 @@ pub struct StorageReport {
     pub docker_mount: Option<String>,
 }
 
+/// Only identifiers of device-discovered folders can be selected.
+#[must_use]
+pub fn folder_id(path: &str) -> String {
+    use sha2::{Digest as _, Sha256};
+    use std::fmt::Write as _;
+    let mut id = String::with_capacity(64);
+    for byte in Sha256::digest(path.as_bytes()) {
+        let _ = write!(id, "{byte:02x}");
+    }
+    id
+}
+
+/// None selects automatic discovery, an empty list switches off all walks.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FolderPolicy {
+    pub selected: Option<Vec<String>>,
+}
+
+impl FolderPolicy {
+    #[must_use]
+    pub fn valid(&self) -> bool {
+        self.selected.as_ref().is_none_or(|ids| {
+            ids.len() <= 10
+                && ids.iter().enumerate().all(|(i, id)| {
+                    id.len() == 64
+                        && id
+                            .bytes()
+                            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                        && !ids[..i].contains(id)
+                })
+        })
+    }
+
+    #[must_use]
+    pub fn enabled(&self, path: &str) -> bool {
+        self.selected
+            .as_ref()
+            .is_none_or(|ids| ids.contains(&folder_id(path)))
+    }
+}
+
 impl std::fmt::Debug for StorageReport {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("StorageReport")

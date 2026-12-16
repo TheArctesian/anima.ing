@@ -4,19 +4,31 @@
   import { LEGACY_IOS_DISK_MOUNT } from './storage';
   import { useHub } from '$lib/hub/context';
   import { REPORT, allocation, type Report } from './api';
+  import FolderSelection from './FolderSelection.svelte';
   import DeviceDocker from './DeviceDocker.svelte';
 
   const { drives, deviceId, at }: { drives: readonly StorageDrive[]; deviceId: string; at: string | number | Date | null | undefined } = $props();
   const hub = useHub();
-  let report = $state.raw<Report>(null);
+  let snapshot = $state.raw<Report>(null);
+  let folderIds = $state.raw<string[] | null>(null);
+  let available = $state(false);
+  let version = $state(0);
+  const report = $derived(snapshot && folderIds !== null
+    ? { ...snapshot, folders: snapshot.folders.filter(folder => folderIds?.includes(folder.id)) }
+    : snapshot);
   $effect(() => {
     const id = deviceId;
+    const revision = version;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     async function refresh() {
       const result = await hub.request(REPORT,{id}).catch(() => null);
       if (stopped) return;
-      report = result?.ok ? result.value.device?.storage.report ?? null : null;
+      if (revision !== version) return;
+      const storage = result?.ok ? result.value.device?.storage : null;
+      available = !!storage;
+      snapshot = storage?.report ?? null;
+      folderIds = storage?.folderIds ?? null;
       timer = setTimeout(() => void refresh(),60000);
     }
     void refresh();
@@ -38,6 +50,12 @@
   const active = $derived(parts.find(p => p.label === item)?.label ?? parts[0]?.label ?? 'Capacity');
 </script>
 
+{#if available}
+  {#key deviceId}
+    <FolderSelection {deviceId} {folderIds} folders={snapshot?.folders ?? []}
+      saved={(ids) => { folderIds = ids; version += 1; }} />
+  {/key}
+{/if}
 {#if mount}
   <div class="mounts" role="group" aria-label="File systems">
     {#each mounts as one (one.key)}

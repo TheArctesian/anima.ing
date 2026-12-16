@@ -1314,6 +1314,7 @@ type Drive {
 
 "A device's storage, drive by drive, never one total (MET-026)."
 type FolderMeasurement {
+  id: String!
   path: String!
   mount: String
   bytes: Float
@@ -1326,6 +1327,8 @@ type StorageReport {
 }
 
 type Storage {
+  "Null selects automatic discovery. Empty pauses folder measurements."
+  folderIds: [String!]
   report: StorageReport
   "Mounted drives by name, then mounts on no known drive by path, then unmounted drives by name."
   drives: [Drive!]!
@@ -7069,6 +7072,8 @@ type Mutation {
   setSitePlace(site: ID!, place: ID): Place
   "Signed-in person only, never an API key. Atomically group devices. Null restores automatic, empty keeps separate."
   setDeviceGroup(deviceIds: [ID!]!, name: String): Boolean!
+  "Select device-discovered folder IDs. Null restores automatic measurements."
+  setStorageFolders(deviceId: ID!, folderIds: [String!]): Boolean!
   "Signed-in person only, never an API key. Replace the shared position and category. Null restores automatic."
   setDevicePlacement(deviceId: ID!, input: DevicePlacementInput): Boolean!
 

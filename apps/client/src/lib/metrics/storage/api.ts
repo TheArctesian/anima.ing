@@ -4,8 +4,14 @@ import type { DeviceStorageReportQuery } from '$lib/hub/generated/graphql';
 export const REPORT = graphql(`
   query DeviceStorageReport($id: ID!) {
     device(id: $id) {
-      storage { report { sampledAt dockerMount folders { path mount bytes } } }
+      storage { folderIds report { sampledAt dockerMount folders { id path mount bytes } } }
     }
+  }
+`);
+
+export const SAVE_FOLDERS = graphql(`
+  mutation SaveStorageFolders($deviceId: ID!, $folderIds: [String!]) {
+    setStorageFolders(deviceId: $deviceId, folderIds: $folderIds)
   }
 `);
 

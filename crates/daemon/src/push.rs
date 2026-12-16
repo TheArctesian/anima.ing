@@ -55,8 +55,8 @@ pub enum Event {
     Point(Point),
     /// The GPUs found at start or at a discovery; sent in the next batch (K8 Section 4).
     Gpus(Vec<BatchGpu>),
-    /// The drives read at start or after a change; sent in the next batch (MET-027).
     Storage(daemon_core::wire::StorageReport),
+    /// The drives read at start or after a change; sent in the next batch (MET-027).
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
     Batteries(Vec<BatchBattery>),
@@ -93,6 +93,8 @@ pub struct Pusher {
     store: TokenStore,
     backlog: Backlog,
     /// The GPUs, drives, batteries and inventory waiting to ride along with the next batch.
+    #[cfg(unix)]
+    pub(crate) folders: tokio::sync::watch::Sender<Option<daemon_core::wire::FolderPolicy>>,
     announced: Announcements,
     containers: Option<ContainerUsageBatch>,
     inventory_deferred: bool,
@@ -137,6 +139,8 @@ impl Pusher {
             credential,
             store,
             backlog: Backlog::new(),
+            #[cfg(unix)]
+            folders: tokio::sync::watch::Sender::new(None),
             announced: Announcements::default(),
             containers: None,
             inventory_deferred: false,
@@ -159,16 +163,6 @@ impl Pusher {
             estimate: anima_location::Estimate::default(),
             marked: false,
             device_keys: None,
-        }
-    }
-
-    #[cfg(unix)]
-    pub(crate) fn runtime_target(&self) -> crate::runtime::HubTarget {
-        crate::runtime::HubTarget {
-            hub: self.hub.clone(),
-            device: self.device,
-            origin: self.credential.hub.clone(),
-            tokens: self.store.clone(),
         }
     }
 

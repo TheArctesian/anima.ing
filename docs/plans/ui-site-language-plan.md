@@ -302,7 +302,10 @@ in a test. Release it only with its real data source and the stated fallback.
 resolves OD-W-NEW-workspaces. See HT-NEW-workspaces for native qualification.
 
 - WS-04 uses the [K8 storage observation](../../contracts/daemon-push.md#optional-storage-observation-met-037-ws-04).
-  The Storage panel refreshes the report once per minute. Only measured folders on the
+  The default is automatic discovery. Use Edit folders in Storage to choose a subset,
+  pause or restore automatic measurement on the hub (R-NEW-folders).
+  `anima device storage-folders DEVICE_ID` takes folder IDs from the metrics read,
+  `--off` or `--automatic`. The Storage panel refreshes the report once per minute. Only measured folders on the
   selected mount count toward used space. Docker figures stay separate. Read it with
   `anima device metrics DEVICE --json` or `anima_device_metrics`.
 - WS-06 uses the same filters for the stored event bins and the list, with an exclusive
@@ -331,7 +334,7 @@ permissions and redaction. Layout work that uses existing reads can proceed sepa
 | Use | Current evidence | Required work or fallback |
 | --- | --- | --- |
 | Resource history | `Device.metrics` supplies labelled series. This schema lists HOUR, DAY and WEEK. | Use recorded timestamps and units. Show longer ranges only when served. A missing sample remains missing. |
-| Disk space | `Storage.report` gives configured folder measurements and an optional Docker mount. | Never add Docker totals to physical use. Keep unknown or overlapping folders out of the breakdown. |
+| Disk space | `Storage.report` gives measured folder sizes and an optional Docker mount. | Never add Docker totals to physical use. Keep unknown or overlapping folders out of the breakdown. |
 | Card activity | `CommitConnection.activity` supplies UTC dates, counts and a partial flag. | A partial read cannot establish zero activity. |
 | Git graph and files | `Commit.parents` and `Commit.diff` provide graph edges and selected changes. | Keep the forge link for omitted excerpts. |
 | Build state | Release jobs and project work jobs have different identities. `BuildJob` exposes stage timestamps. `attempts` counts leases that ended without a report. | Read actual stage times and preserve unknowns. Verify repository, full commit and target before linking. Do not derive an attempt number from the lease count. |
@@ -384,7 +387,7 @@ Keep connection actions, checks, containers, sessions, Logs and settings availab
    file system use. Do not count shared layers twice or add children to their parent.
    Show estimates separately from free space. An unused volume can contain data.
    Exclude volumes from the cleanup estimate. Review remains read-only on this screen.
-6. For WS-04 use MET-037's device-configured folders, limits and sampling schedule.
+6. For WS-04 use MET-037's discovered folders, hub selection, limits and sampling schedule.
    Keep the measurements off the metrics sampling path. Do not accept an arbitrary path
    from the hub. Keep incomplete, nested, cross-mount or ambiguous measurements outside
    the area calculation. Only attach Docker to a mount when evidence supports it.

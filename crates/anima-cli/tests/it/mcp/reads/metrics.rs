@@ -17,7 +17,7 @@ async fn h67_metrics_share_week_units_timestamps_and_gaps_with_bounded_detail() 
     hub.answer(
         "DeviceMetrics",
         data(json!({ "device": {
-            "id": DEVICE, "name": "atlas", "storage":{"report":{"sampledAt":"2026-12-16T00:00:00Z","dockerMount":"/","folders":[{"mount":"/","path":"/cache","bytes":4096}]}},
+            "id": DEVICE, "name": "atlas", "storage":{"report":{"sampledAt":"2026-12-16T00:00:00Z","dockerMount":"/","folders":[{"id":"cache","mount":"/","path":"/cache","bytes":4096}]}},
             "metrics": [{ "kind": "NETWORK_OUT_BPS", "label": "eth0", "gpuIndex": null, "points": points }],
         }})),
     );

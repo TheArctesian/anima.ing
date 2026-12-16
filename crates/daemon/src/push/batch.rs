@@ -8,6 +8,16 @@ use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch};
 const SAMPLE_AHEAD: TimeDelta = TimeDelta::seconds(60);
 
 impl Pusher {
+    #[cfg(unix)]
+    pub(crate) fn runtime_target(&self) -> crate::runtime::HubTarget {
+        crate::runtime::HubTarget {
+            hub: self.hub.clone(),
+            device: self.device,
+            origin: self.credential.hub.clone(),
+            tokens: self.store.clone(),
+        }
+    }
+
     /// The same pusher, which puts [`MARK`](crate::keychain_wait::MARK) in `home` while the
     /// save of a renewed token or a call of the key store waits for the person in the
     /// Keychain (R-322).
@@ -65,6 +75,17 @@ impl Pusher {
         {
             batch.session_references = self.revised.session_references.outgoing();
             batch.sign_ins = self.revised.sign_ins.outgoing();
+        }
+        #[cfg(unix)]
+        if let Some(report) = &mut batch.storage
+            && let Some(policy) = self.folders.borrow().as_ref()
+        {
+            for folder in &mut report.folders {
+                if !policy.enabled(&folder.path) {
+                    folder.mount = None;
+                    folder.bytes = None;
+                }
+            }
         }
         if batch.storage.is_some() && !inventory::fits(&batch) {
             batch.storage = None;

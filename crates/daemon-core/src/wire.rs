@@ -5,7 +5,7 @@ mod android;
 mod batch;
 #[path = "wire/batch/storage.rs"]
 mod storage;
-pub use storage::{FolderMeasurement, StorageReport};
+pub use storage::{FolderMeasurement, FolderPolicy, StorageReport, folder_id};
 #[path = "wire/location/report.rs"]
 mod location;
 pub use location::{LocationFix, LocationReport, LocationSource};

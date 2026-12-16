@@ -9391,3 +9391,15 @@ under MET-037 and verified Docker mount attribution. K1 may expose these reports
 complete interval counts for Logs, daily repository totals and bounded commit diffs.
 Keep existing permissions and redaction. This approval grants no new writes.
 Implement these reads separately from the [client screens](plans/ui-site-language-plan.md#four-client-screens-and-device-storage).
+
+## R-NEW-folders — Automatic storage folders and hub preferences (WS-04)
+
+On 2026-12-16 the operator changed the device-only configuration in R-NEW-workspaces.
+
+> why do I need to configure storage-folders.json on each machine? this should be automatic by default and editable from the hub like the rest of the app
+
+For MET-037 and CON-001, the daemon discovers common local folders by default.
+K1 allows the signed-in person to select measured folders, pause or restore automatic
+selection. K2 stores that choice per device. K8 returns the selection on the device's
+authenticated push. Keep the scan limits and MET-013. Only device-discovered IDs
+can select a folder. The hub cannot supply paths or request file contents.

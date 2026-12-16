@@ -12632,7 +12632,9 @@ Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-d
    verify the device and time. Pause and reconnect. Check the event selection and export.
 2. Compare Storage against two known mounts and a device with no Docker. Verify the
    reported capacity and the last reading. No Docker row should add bytes to a drive.
-   Configure two disjoint local folders on a disposable Unix device. Compare allocated
+   Verify automatic discovery on a disposable Unix device with no local file. Select one
+   folder, confirm from another client, pause, then restore automatic selection. Check
+   the next push after each change and restart the hub to verify persistence. Compare allocated
    file blocks and the Docker mount against the daemon report. Check expiry after 30
    minutes offline. Verify that missing permissions leave the measurement unavailable.
    For a busy log compare the selected interval total with all pages for the same bounds.

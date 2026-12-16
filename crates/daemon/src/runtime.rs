@@ -200,6 +200,7 @@ fn shared_tasks(
     let mut tasks = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), env);
     tasks.spawn(storage::run(
         home.dir().join("storage-folders.json"),
+        pusher.folders.subscribe(),
         sender.clone(),
     ));
     if env("ANIMA_LOCATION_GPSD").as_deref() == Some("1") {

@@ -12,7 +12,7 @@ export const FOREIGN_ORIGIN = "https://evil.example";
  */
 export const REFUSED_ROOTS: readonly string[] = [
   "deviceMap",
-  "setDeviceGroup",
+  "setDeviceGroup", "setStorageFolders",
   "setDevicePlacement",
   "createApiKey",
   "revokeApiKey",

@@ -1,7 +1,7 @@
-//! MET-037. Only the device chooses folders. Never follow links or walk from a hub argument.
+//! MET-037. The device discovers folders. Only local paths reach `open()`.
 use crate::{config::private_file, push::Event};
 use chrono::Utc;
-use daemon_core::wire::{FolderMeasurement, StorageReport};
+use daemon_core::wire::{FolderMeasurement, FolderPolicy, StorageReport};
 use rustix::fs::{self, AtFlags, FileType, Mode, OFlags};
 use std::{
     os::fd::OwnedFd,
@@ -16,28 +16,73 @@ const OPEN: OFlags = OFlags::RDONLY
     .union(OFlags::CLOEXEC);
 const LIMIT: usize = 100_000;
 
-pub(super) async fn run(config: PathBuf, sender: Sender<Event>) {
-    let mut timer = tokio::time::interval(Duration::from_mins(15));
-    timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+pub(super) async fn run(
+    config: PathBuf,
+    mut policies: tokio::sync::watch::Receiver<Option<FolderPolicy>>,
+    sender: Sender<Event>,
+) {
     loop {
-        timer.tick().await;
+        let Some(policy) = policies.borrow_and_update().clone() else {
+            if policies.changed().await.is_err() {
+                return;
+            }
+            continue;
+        };
         let path = config.clone();
-        let mut task = tokio::task::spawn_blocking(move || sample(&path));
+        let mut task = tokio::task::spawn_blocking(move || sample(&path, &policy));
         if let Ok(Ok(Some(report))) = tokio::time::timeout(Duration::from_secs(32), &mut task).await
         {
-            if sender.send(Event::Storage(report)).await.is_err() {
+            if !policies.has_changed().unwrap_or(true)
+                && sender.send(Event::Storage(report)).await.is_err()
+            {
                 return;
             }
         } else if !task.is_finished() {
-            // Never stack scans behind a stalled filesystem.
             let _ = task.await;
+        }
+        tokio::select! {
+            result = policies.changed() => if result.is_err() { return; },
+            () = tokio::time::sleep(Duration::from_mins(15)) => {}
         }
     }
 }
 
-fn sample(config: &Path) -> Option<StorageReport> {
+#[cfg(target_os = "macos")]
+const ROOTS: &[&str] = &[
+    "/private/var/log",
+    "/private/var/db",
+    "/Library/Caches",
+    "/Library/Application Support",
+    "/Applications",
+    "/opt",
+    "/usr/local",
+    "/Users",
+];
+#[cfg(not(target_os = "macos"))]
+const ROOTS: &[&str] = &[
+    "/var/log",
+    "/var/cache",
+    "/srv",
+    "/opt",
+    "/usr/local",
+    "/data",
+    "/var/www",
+    "/var/lib",
+    "/home",
+    "/root",
+];
+
+fn discover(roots: &[&str]) -> Vec<String> {
+    roots
+        .iter()
+        .filter(|path| open(Path::new(path)).is_some())
+        .map(|path| (*path).to_owned())
+        .collect()
+}
+
+fn sample(config: &Path, policy: &FolderPolicy) -> Option<StorageReport> {
     let paths: Vec<String> = match private_file::read_within(config, 16384).ok()? {
-        None => Vec::new(),
+        None => discover(ROOTS),
         Some(data) => serde_json::from_slice(&data).ok()?,
     };
     let mut report = StorageReport {
@@ -60,7 +105,9 @@ fn sample(config: &Path) -> Option<StorageReport> {
         end: Instant::now() + Duration::from_secs(30),
     };
     for folder in &mut report.folders {
-        if let Some((dir, mount)) = open(Path::new(&folder.path)) {
+        if policy.enabled(&folder.path)
+            && let Some((dir, mount)) = open(Path::new(&folder.path))
+        {
             folder.mount = Some(mount);
             folder.bytes = scan.size(&dir, 0);
         }
@@ -203,27 +250,4 @@ fn docker_mount() -> Option<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn workspace_scan_never_follows_links_or_reports_partial_sizes() {
-        let tmp = tempfile::tempdir().unwrap();
-        let path = tmp.path().canonicalize().unwrap();
-        std::fs::write(path.join("one"), [1; 4096]).unwrap();
-        let (dir, _) = open(&path).unwrap();
-        let measure = |left| {
-            Scan {
-                left,
-                end: Instant::now() + Duration::from_secs(2),
-            }
-            .size(&dir, 0)
-        };
-        let bytes = measure(1).unwrap();
-        std::os::unix::fs::symlink("/", path.join("link")).unwrap();
-        assert!(open(&path.join("link")).is_none());
-        assert_eq!(measure(2), Some(bytes));
-        assert_eq!(measure(1), None);
-        std::fs::hard_link(path.join("one"), path.join("two")).unwrap();
-        assert_eq!(measure(3), None);
-    }
-}
+mod tests;

@@ -281,7 +281,8 @@ type Documents = {
     "\n  mutation SetDaemonNeed($deviceId: ID!, $need: DaemonNeed) {\n    setDaemonNeed(deviceId: $deviceId, need: $need) {\n      id\n      daemonNeed\n    }\n  }\n": typeof types.SetDaemonNeedDocument,
     "\n  subscription BatteryChargesAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": typeof types.BatteryChargesAddedDocument,
     "\n  subscription ContainerSamplesAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": typeof types.ContainerSamplesAddedDocument,
-    "\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { report { sampledAt dockerMount folders { path mount bytes } } }\n    }\n  }\n": typeof types.DeviceStorageReportDocument,
+    "\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { folderIds report { sampledAt dockerMount folders { id path mount bytes } } }\n    }\n  }\n": typeof types.DeviceStorageReportDocument,
+    "\n  mutation SaveStorageFolders($deviceId: ID!, $folderIds: [String!]) {\n    setStorageFolders(deviceId: $deviceId, folderIds: $folderIds)\n  }\n": typeof types.SaveStorageFoldersDocument,
     "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    speed { low high basis }\n    pool { worker localLayers peerLayers remoteBytes measuredTps }\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n      readAt\n    }\n    createdAt\n  }\n": typeof types.CopyFieldsFragmentDoc,
     "\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n": typeof types.HostingModelCopiesDocument,
     "\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        referenceSpeed { low high basis }\n        sizeBytes\n      }\n    }\n  }\n": typeof types.ModelPullChoicesDocument,
@@ -697,7 +698,8 @@ const documents: Documents = {
     "\n  mutation SetDaemonNeed($deviceId: ID!, $need: DaemonNeed) {\n    setDaemonNeed(deviceId: $deviceId, need: $need) {\n      id\n      daemonNeed\n    }\n  }\n": types.SetDaemonNeedDocument,
     "\n  subscription BatteryChargesAdded {\n    metricsAdded(deviceId: null) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": types.BatteryChargesAddedDocument,
     "\n  subscription ContainerSamplesAdded($deviceId: ID!) {\n    metricsAdded(deviceId: $deviceId) {\n      deviceId\n      samples {\n        kind\n        label\n        value\n      }\n    }\n  }\n": types.ContainerSamplesAddedDocument,
-    "\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { report { sampledAt dockerMount folders { path mount bytes } } }\n    }\n  }\n": types.DeviceStorageReportDocument,
+    "\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { folderIds report { sampledAt dockerMount folders { id path mount bytes } } }\n    }\n  }\n": types.DeviceStorageReportDocument,
+    "\n  mutation SaveStorageFolders($deviceId: ID!, $folderIds: [String!]) {\n    setStorageFolders(deviceId: $deviceId, folderIds: $folderIds)\n  }\n": types.SaveStorageFoldersDocument,
     "\n  fragment CopyFields on ModelCopy {\n    id\n    place {\n      kind\n      id\n      name\n    }\n    address\n    origin\n    format\n    quantisation\n    repository\n    speed { low high basis }\n    pool { worker localLayers peerLayers remoteBytes measuredTps }\n    sizeBytes\n    fileCount\n    state\n    progress {\n      bytes\n      totalBytes\n      bytesPerSecond\n      secondsLeft\n    }\n    reason\n    load {\n      state\n      idleSeconds\n      pinned\n      readAt\n    }\n    createdAt\n  }\n": types.CopyFieldsFragmentDoc,
     "\n  query HostingModelCopies {\n    modelCopies {\n      ...CopyFields\n    }\n  }\n": types.HostingModelCopiesDocument,
     "\n  query ModelPullChoices {\n    devicePolicies {\n      device {\n        id\n        name\n      }\n      takesModelWork\n      stopReason\n    }\n    libraryModels {\n      variants {\n        address\n        referenceSpeed { low high basis }\n        sizeBytes\n      }\n    }\n  }\n": types.ModelPullChoicesDocument,
@@ -1931,7 +1933,11 @@ export function graphql(source: "\n  subscription ContainerSamplesAdded($deviceI
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { report { sampledAt dockerMount folders { path mount bytes } } }\n    }\n  }\n"): (typeof documents)["\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { report { sampledAt dockerMount folders { path mount bytes } } }\n    }\n  }\n"];
+export function graphql(source: "\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { folderIds report { sampledAt dockerMount folders { id path mount bytes } } }\n    }\n  }\n"): (typeof documents)["\n  query DeviceStorageReport($id: ID!) {\n    device(id: $id) {\n      storage { folderIds report { sampledAt dockerMount folders { id path mount bytes } } }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation SaveStorageFolders($deviceId: ID!, $folderIds: [String!]) {\n    setStorageFolders(deviceId: $deviceId, folderIds: $folderIds)\n  }\n"): (typeof documents)["\n  mutation SaveStorageFolders($deviceId: ID!, $folderIds: [String!]) {\n    setStorageFolders(deviceId: $deviceId, folderIds: $folderIds)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

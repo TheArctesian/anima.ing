@@ -13,7 +13,7 @@ test.beforeEach(async ({ context, page }) => {
     fixtures: (loaded) => ({
       ...loaded,
       extensionsOn: ['projects'],
-      devices: loaded.devices.map(device => ({ ...device, storage: { drives, report: { sampledAt:'2026-12-16T00:00:00Z',dockerMount:'/',folders:[{path:'/cache',mount:'/',bytes:3000}] } } })),
+      devices: loaded.devices.map(device => ({ ...device, storage: { drives, report: { sampledAt:'2026-12-16T00:00:00Z',dockerMount:'/',folders:[{id:'cache',path:'/cache',mount:'/',bytes:3000}] } } })),
     }),
   });
   await hub.signIn();
@@ -113,4 +113,40 @@ test('PRJ-031: daily totals and a selected commit patch are independent of list 
   await expect(page.getByText('+const value = 1;')).toBeVisible();
   await expect(page.getByText(/Excerpt only/)).toBeVisible();
   expect(reads).toBe(1);
+});
+
+test('MET-037: choose discovered folders, pause and restore automatic measurement across reloads', async ({page}) => {
+  let selection: string[] | null = null;
+  await page.route('**/graphql', async route => {
+    const body = route.request().postDataJSON() as {query?:string; variables:{deviceId:string;folderIds:string[]|null}};
+    if (body.query?.includes('mutation SaveStorageFolders')) {
+      expect(body.variables.deviceId).toBe(DEVICE_IDS.gpuBox);
+      selection = body.variables.folderIds;
+      return route.fulfill({json:{data:{setStorageFolders:true}}});
+    }
+    if (!body.query?.includes('query DeviceStorageReport')) return route.fallback();
+    return route.fulfill({json:{data:{device:{storage:{folderIds:selection,report:{
+      sampledAt:'2026-12-16T00:00:00Z',dockerMount:null,
+      folders:[{id:'a',path:'/cache',mount:'/',bytes:3000},{id:'b',path:'/srv',mount:'/',bytes:500}],
+    }}}}}});
+  });
+  await page.goto(`${HUB_ORIGIN}/devices/${DEVICE_IDS.gpuBox}?tab=storage`);
+  const panel=page.getByRole('region',{name:'Storage folders'});
+  const edit=panel.getByRole('button',{name:'Edit folders'});
+  await expect(panel).toContainText('Automatic');
+  await edit.click();
+  await panel.getByLabel('/srv').uncheck();
+  await panel.getByRole('button',{name:'Save selection'}).click();
+  await expect(panel).toContainText('1 selected');
+  expect(selection).toEqual(['a']);
+  await page.reload();
+  await expect(panel).toContainText('1 selected');
+  await edit.click();
+  await panel.getByRole('button',{name:'Pause measurements'}).click();
+  await expect(panel).toContainText('Paused');
+  expect(selection).toEqual([]);
+  await edit.click();
+  await panel.getByRole('button',{name:'Use automatic'}).click();
+  await expect(panel).toContainText('Automatic');
+  expect(selection).toBeNull();
 });

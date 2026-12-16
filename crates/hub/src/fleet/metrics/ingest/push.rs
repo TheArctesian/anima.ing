@@ -224,17 +224,23 @@ async fn answer(
         ),
         Signed::Confirmed => None,
     };
-    let request_estimate = if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
-        Some(
-            crate::fleet::devices::map::request_estimate(&state.db, device, now)
-                .await
-                .unwrap_or(false),
-        )
-    } else {
-        None
-    };
     let accepted = PushAccepted {
-        request_estimate,
+        storage_folders: if headers.get("x-anima-storage").is_some_and(|v| v == "1") {
+            crate::fleet::devices::folders::read(&state.db, device)
+                .await
+                .ok()
+        } else {
+            None
+        },
+        request_estimate: if headers.get("x-anima-estimate").is_some_and(|v| v == "1") {
+            Some(
+                crate::fleet::devices::map::request_estimate(&state.db, device, now)
+                    .await
+                    .unwrap_or(false),
+            )
+        } else {
+            None
+        },
         keys,
         update: None,
         // This hub takes one account for each profile (K8 Section 8.2, R-784).

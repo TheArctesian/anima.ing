@@ -1547,14 +1547,30 @@ Here is one observation.
 }
 ```
 
-The Unix daemon reads a private `storage-folders.json` next to its `daemon.json`.
+Unix daemons advertise `x-anima-storage: 1` on a push. The authenticated
+response carries `storageFolders: { "selected": null }` by default (R-NEW-folders).
+The daemon waits for this field before scanning. An absent field does not change
+the last received choice. Null means all discovered folders, an empty array
+pauses folder measurements and one to ten distinct IDs select only matching
+folders. IDs are lowercase hexadecimal SHA-256 of the exact UTF-8 path bytes.
+The daemon matches locally and never opens a path from a hub response. Unselected
+folders remain available for selection with null mount and byte count. Docker
+mount detection is independent. A changed selection schedules a fresh scan.
+
+With no configuration file, the daemon discovers existing directories on each
+scan. Linux checks `/var/log`, `/var/cache`, `/srv`, `/opt`, `/usr/local`, `/data`,
+`/var/www`, `/var/lib`, `/home` and `/root`. macOS checks `/private/var/log`,
+`/private/var/db`, `/Library/Caches`, `/Library/Application Support`, `/Applications`,
+`/opt`, `/usr/local` and `/Users`.
+
+An optional private `storage-folders.json` next to `daemon.json` replaces the candidates.
 The owner can create it with mode 0600 and a JSON array such as
 `["/data/builds", "/cache"]`. There is no remote path input. The file may contain
-at most 16 KiB. No file means no configured folders. Use up to ten distinct,
+at most 16 KiB. Use up to ten distinct,
 non-overlapping absolute paths, excluding the root. A path is at most 1024 UTF-8
 bytes, without control characters, empty components, dot or dot-dot components.
 
-The first scan starts at service start. Subsequent scans run every 15 minutes on a
+The first scan follows the first policy response. Subsequent scans run every 15 minutes on a
 separate worker, with a 30 second budget, 100,000 entries across all folders and
 64 directory levels. A blocked scan cannot start another one. The measure is
 allocated regular file blocks in bytes. The walk skips symlinks. A failed read,
