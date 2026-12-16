@@ -105,10 +105,6 @@ async fn a2v_build_guidance_keeps_placement_out_of_agent_discovery() {
 
 #[tokio::test]
 async fn a2p_fit_counts_only_known_targets_and_never_substitutes_for_a_pin() {
-    let hub = FakeHub::start().await;
-    let cli = Anima::new()
-        .with("ANIMA_HUB", &hub.origin)
-        .with("ANIMA_TOKEN", LOGIN_TOKEN);
     let pin = json!({"id":"a","name":"A","target":"LINUX_AARCH64","privateCheckout":false});
     let other = json!({"id":"b","name":"B","target":"LINUX_AARCH64","privateCheckout":true});
     let future = json!({"id":"c","name":"C","target":"FUTURE_TARGET","privateCheckout":false});
@@ -125,6 +121,10 @@ async fn a2p_fit_counts_only_known_targets_and_never_substitutes_for_a_pin() {
             "Use --target linux-aarch64",
         ),
     ] {
+        let hub = FakeHub::start().await;
+        let cli = Anima::new()
+            .with("ANIMA_HUB", &hub.origin)
+            .with("ANIMA_TOKEN", LOGIN_TOKEN);
         hub.answer(
             "ProjectBuildPlacementGet",
             data(json!({"projectBuildPlacement":{"pinned":saved,"candidates":nodes}})),
