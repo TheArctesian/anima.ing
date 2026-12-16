@@ -5,7 +5,7 @@ use std::path::Path;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use daemon_core::model_work::cause::Cause;
 use daemon_core::model_work::command;
-use daemon_core::model_work::names::{Runtime, Word as _};
+use daemon_core::model_work::names::{Backend, Runtime, Word as _};
 use daemon_core::model_work::releases::{self, Release};
 use daemon_core::model_work::settings::ServerSettings;
 use uuid::Uuid;
@@ -48,15 +48,20 @@ impl Node {
         let launcher = self.launcher.clone();
         let settings = settings.clone();
         let ports = self.ports.clone();
+        let cuda = release.backend == Backend::Cuda;
         let launch = move || {
             let port = server::free_port(ports.clone())?;
             let key = api_key()?;
             let temporary = place.join(TEMPORARY);
+            let mut environment = command::environment(&temporary, &bin, &key);
+            if cuda {
+                environment.push(("CUDA_DEVICE_ORDER".into(), "PCI_BUS_ID".into()));
+            }
             Some((
                 Launch {
                     program: program.clone(),
                     arguments: command::llama_arguments(&settings, port, &place.join(PRESET)),
-                    environment: command::environment(&temporary, &bin, &key),
+                    environment,
                     state: state.clone(),
                     temporary,
                     ring: place.join("output.log"),
@@ -69,6 +74,8 @@ impl Node {
             ))
         };
         Ok(Server {
+            release: release.clone(),
+            bundle: entry.bundle,
             runtime: release.runtime.as_str(),
             launch: Box::new(launch),
             running: None,
@@ -88,6 +95,9 @@ impl Node {
     ) -> Result<(), Cause> {
         crate::model::folders::make_all(&self.folders).map_err(|_| Cause::LimitDisk)?;
         let started = self.server_for(server, release, settings)?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        let vulkan = release.backend == Backend::Vulkan && started.bundle.is_some();
+        install::check(release.backend, started.bundle).await?;
         let clock = self.started;
         self.servers.lock().await.stop(server).await;
         self.loads
@@ -99,9 +109,11 @@ impl Node {
             .map_err(|_| Cause::LimitDisk)?;
         let ready = Servers::ready(started, move || clock.elapsed().as_secs()).await?;
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-        if release.backend == daemon_core::model_work::names::Backend::Cuda
-            && crate::model::magnitude::compatible(settings)
-        {
+        if vulkan {
+            self.loads.for_order().await.vulkan_router(server);
+        }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if release.backend == Backend::Cuda && crate::model::magnitude::compatible(settings) {
             let mut loads = self.loads.for_order().await;
             loads.cuda_router(server, self.launcher.clone());
             loads.pool_release(server, &release.version);

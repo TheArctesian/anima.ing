@@ -1,4 +1,4 @@
-use super::{TIME, daemon_file, key, record, version};
+use super::{TIME, daemon_file, key, record};
 use crate::{Database, FORMAT, Program, Record, SignError, sign};
 
 #[test]
@@ -67,21 +67,4 @@ fn a_record_that_breaks_a_rule_is_not_signed() {
     command.program = Program::Command;
     two_programs.files.push(command);
     assert!(sign(&two_programs, &key(), TIME).is_ok());
-}
-
-#[test]
-fn a_version_has_one_text_and_its_order_is_by_number() {
-    assert!(version("0.1.10") > version("0.1.9"));
-    for wrong in [
-        "0.1",
-        "0.1.2.3",
-        "01.1.2",
-        "0.1.x",
-        "",
-        "0.1.-2",
-        "1234567890.0.0",
-    ] {
-        assert!(wrong.parse::<crate::Version>().is_err(), "{wrong}");
-    }
-    assert_eq!(version("10.0.7").to_string(), "10.0.7");
 }

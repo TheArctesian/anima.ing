@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import EmptyState from '$lib/states/EmptyState.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
@@ -31,6 +32,7 @@
     opener = { id, button };
     store.select(id);
     await tick();
+    if (details !== undefined) details.scrollTop = 0;
     details?.focus();
   }
   async function closeRecipe(): Promise<void> {
@@ -60,7 +62,7 @@
     </EmptyState>
   {:else}
     {#if picks.length > 0}
-      <section class="featured" aria-label="Featured recipes">
+      <section class="featured" hidden={shown !== null} aria-label="Featured recipes">
         <h3>Featured recipes</h3>
         <ul class="picks">
           {#each picks as recipe (recipe.id)}
@@ -68,7 +70,8 @@
               <button type="button" aria-label="View {recipe.name} recipe" class="pick" onclick={(event) => void viewRecipe(recipe.id, event.currentTarget)}>
                 <BrandMark mark={entryMark(recipe)} />
                 <span class="recipe"><strong>{recipe.name}</strong><span>{recipe.description}</span></span>
-                <span class="tier">{TIER_LABELS[recipe.tier]}</span>
+                <span class="tier">{TIER_LABELS[recipe.tier]} · {recipe.version}</span>
+                <span class="explore">View recipe <Icon name="carbon:arrow-right" size="sm" /></span>
               </button>
             </li>
           {/each}
@@ -97,6 +100,18 @@
     container-type: inline-size;
   }
 
+  .explore {
+    display: inline-flex;
+    grid-column: 2;
+    align-items: center;
+    align-self: end;
+    gap: var(--space-2);
+    margin-block-start: var(--space-2);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+  }
+
   .featured h3 {
     margin: 0 0 var(--space-2);
     font-size: var(--text-md);
@@ -115,6 +130,7 @@
   .pick {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
     align-items: start;
     gap: var(--space-1) var(--space-3);
     inline-size: 100%;
@@ -122,7 +138,7 @@
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background: var(--surface-raised);
+    background: linear-gradient(to bottom right, var(--accent-tint), var(--surface-raised));
     color: var(--text);
     font: inherit;
     text-align: start;
@@ -148,10 +164,13 @@
 
   .recipe strong {
     color: var(--text);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
   }
 
   .tier {
     grid-column: 2;
+    overflow-wrap: anywhere;
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
@@ -163,7 +182,7 @@
   }
 
   .with-detail {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(20rem, 2fr) minmax(0, 3fr);
   }
 
   .split > :global(*) {
@@ -175,9 +194,20 @@
     overflow: auto;
   }
 
-  @container (max-width: 42rem) {
+  .detail:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-thin);
+    border-radius: var(--radius-lg);
+  }
+
+  @container (max-width: 46rem) {
     .with-detail {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .detail {
+      max-block-size: none;
+      overflow: visible;
     }
   }
 </style>

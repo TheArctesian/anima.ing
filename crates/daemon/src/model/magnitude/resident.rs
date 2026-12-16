@@ -50,15 +50,13 @@ fn launch(root: &Path, setup: &Setup, port: u16, dirs: (&Folders, &Path)) -> Res
     })
 }
 
-async fn install_worker(dirs: &Folders, setup: &mut Setup, launcher: &Path) -> Result<TempDir> {
+async fn install_worker(dirs: &Folders, launcher: &Path) -> Result<TempDir> {
     folders::private_below(&dirs.state, Path::new("magnitude/cuda"))?;
     folders::private_below(&dirs.state, Path::new("servers"))?;
-    setup.prepare()?;
     if folders::free_bytes(&dirs.state)? < install::DEFAULT_RESERVE + (2 << 30) {
         return Err(Error::Usage);
     }
-    setup.archive = release::archive(&setup.cache, launcher).await?;
-    let archive = setup.archive.clone();
+    let archive = release::archive(&dirs.state.join("magnitude"), launcher).await?;
     let servers = dirs.state.join("servers");
     tokio::task::spawn_blocking(move || {
         let root = tempfile::Builder::new()
@@ -84,11 +82,30 @@ async fn listening(running: &mut Running, port: u16) -> Result<()> {
 }
 
 impl Resident {
+    fn folder(node: &OnNode) -> Result<std::path::PathBuf> {
+        let folder = node.model.parent().ok_or(Error::Inventory)?.to_owned();
+        // ICN scans its entire root. Never pass subdirectories, links or side files to it.
+        if std::fs::read_dir(&folder)?.any(|entry| {
+            !entry.is_ok_and(|e| {
+                e.file_type().is_ok_and(|t| t.is_file())
+                    && e.path().extension().is_some_and(|x| x == "gguf")
+            })
+        }) {
+            return Err(Error::Inventory);
+        }
+        Ok(folder)
+    }
+
+    pub async fn prepare(dirs: &Folders, node: &OnNode, launcher: &Path) -> Result<TempDir> {
+        Self::folder(node)?;
+        install_worker(dirs, launcher).await
+    }
+
     pub async fn start(
         dirs: &Folders,
         at: &At<'_>,
         node: &mut OnNode,
-        launcher: &Path,
+        (launcher, root): (&Path, TempDir),
     ) -> Result<Option<Self>> {
         let parent = at
             .routers
@@ -100,16 +117,7 @@ impl Resident {
         let Some(allocation) = choice::choose(at, node, bytes).await else {
             return Ok(None);
         };
-        let folder = node.model.parent().ok_or(Error::Inventory)?.to_owned();
-        // ICN scans its entire root. Never pass subdirectories, links or side files to it.
-        if std::fs::read_dir(&folder)?.any(|entry| {
-            !entry.is_ok_and(|e| {
-                e.file_type().is_ok_and(|t| t.is_file())
-                    && e.path().extension().is_some_and(|x| x == "gguf")
-            })
-        }) {
-            return Ok(None);
-        }
+        let folder = Self::folder(node)?;
         let mut setup = Setup {
             folder,
             archive: std::path::PathBuf::new(),
@@ -117,7 +125,7 @@ impl Resident {
             budget: allocation.budget,
             prompt: None,
         };
-        let root = install_worker(dirs, &mut setup, launcher).await?;
+        setup.prepare()?;
         let port = server::free_port(server::PORTS).ok_or(Error::Listener)?;
         let launch = launch(root.path(), &setup, port, (dirs, launcher))?;
         let mut running = server::spawn(&launch).await.map_err(|_| Error::Listener)?;
@@ -147,6 +155,8 @@ impl Resident {
     pub fn address(&self, id: Uuid) -> Option<address::Server> {
         let mut entry = address::Server::verified(id, "magnitude", self.port, &self.running)?;
         entry.model_id = Some(self.model.clone());
+        "0.3.29".clone_into(&mut entry.release);
+        "cuda".clone_into(&mut entry.backend);
         Some(entry)
     }
 
@@ -187,5 +197,50 @@ impl Resident {
             }
         }
         used
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use daemon_core::model_work::{
+        memory::{Held, OnServer, keep::Keep},
+        settings::ServerSettings,
+    };
+
+    #[tokio::test]
+    async fn reject_mixed_folder_before_downloading_or_replacing_a_server() {
+        let scratch = tempfile::tempdir().unwrap();
+        let folder = scratch.path();
+        let folders = Folders {
+            state: folder.join("state"),
+            models: folder.to_owned(),
+            runtimes: folder.join("bin"),
+        };
+        let node = OnNode {
+            fit: None,
+            server: Uuid::nil(),
+            model: folder.join("copy.gguf"),
+            projector: None,
+            settings: ServerSettings::default(),
+            decodes: 0,
+            held: Held {
+                copy: Uuid::nil(),
+                state: OnServer::Loading,
+                reserved: 1,
+                parts: vec![(Memory::Main, 1)],
+                keep: Keep::default(),
+                used_at: 0,
+                returned_unused: false,
+            },
+        };
+        std::fs::write(&node.model, []).unwrap();
+        assert_eq!(Resident::folder(&node).unwrap(), folder);
+        std::fs::write(folder.join("sidecar.txt"), []).unwrap();
+        assert!(matches!(
+            Resident::prepare(&folders, &node, &folder.join("absent")).await,
+            Err(Error::Inventory)
+        ));
+        assert!(!folders.state.exists());
     }
 }

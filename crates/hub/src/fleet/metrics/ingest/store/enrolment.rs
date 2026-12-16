@@ -58,3 +58,23 @@ pub(in crate::fleet::metrics::ingest) async fn revoke(
     crate::work::jobs::invalidate_application_configuration(conn, device).await?;
     Ok(deleted.rows_affected() > 0)
 }
+
+/// Caller holds the device lock. Never replace a pending renewal or an unused code.
+/// A revoked daemon has no row and cannot qualify for recovery.
+pub(in crate::fleet::metrics) async fn recoverable(
+    conn: &mut PgConnection,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> Result<bool, sqlx::Error> {
+    let eligible = sqlx::query_scalar::<_, bool>(
+        "SELECT expires_at <= $2 AND (next_expires_at IS NULL OR next_expires_at <= $2)
+         AND NOT EXISTS (SELECT 1 FROM metrics.enrolments
+           WHERE device_id=$1 AND used_at IS NULL AND expires_at > $2)
+         FROM metrics.daemons WHERE device_id=$1 FOR UPDATE",
+    )
+    .bind(device)
+    .bind(now)
+    .fetch_optional(conn)
+    .await?;
+    Ok(eligible == Some(true))
+}

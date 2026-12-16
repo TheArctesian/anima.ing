@@ -47,6 +47,7 @@ pub(super) async fn read(
     ctx: &Context<'_>,
     (application, device): (ID, ID),
     (first, after): (Option<i32>, Option<String>),
+    include_back: bool,
 ) -> Result<Option<ApplicationHistorySummaryConnection>> {
     let subject = authorized_subject(ctx, (application, device))?;
     let first = first.unwrap_or(20);
@@ -85,6 +86,7 @@ pub(super) async fn read(
     let rows = history_summary::rows(
         &mut tx,
         (subject, grant.generation),
+        include_back,
         (
             i64::from(first) + 1,
             high_water,
@@ -158,6 +160,7 @@ fn page(
                 "install" => ApplicationWorkKind::Install,
                 "update" => ApplicationWorkKind::Update,
                 "remove" => ApplicationWorkKind::Remove,
+                "back" => ApplicationWorkKind::Back,
                 _ => return Err(internal(Error::Unreadable)),
             };
             let state =

@@ -226,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (406)
+## 4. Checks that only the operator can do (409)
 
 | Check | What |
 | --- | --- |
@@ -597,9 +597,12 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-437 | Internet exits (LINK-EXIT) |
 | HT-436 | The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007) |
 | HT-436Launch | Launch time of the real desktop window (bench S1) |
+| HT-438 | Local Hub update across migration 1134 |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004) |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) |
 | HT-435 | The Devices map in the installed desktop client (D18-ATLAS) |
+| HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
+| HT-440 | Start Code from a phone on an enrolled computer (TH232) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

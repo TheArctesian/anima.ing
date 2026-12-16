@@ -26,6 +26,30 @@ struct ClaimEnvelope<'a> {
 
 impl HubClient {
     #[cfg(unix)]
+    pub(crate) async fn model_permit(&self, token: &DaemonToken) -> Option<u8> {
+        let call = Call {
+            route: "work/v1/model-permit",
+            bearer: Some(token),
+            body: json(&serde_json::json!({"version": 1})),
+            response_limit: 128,
+            ok: &[200, 204],
+        };
+        match self
+            .post(call, |status, body| {
+                if status == 204 {
+                    Some(0)
+                } else {
+                    read_json::<u8>(body)
+                }
+            })
+            .await
+        {
+            Answer::Accepted(share @ 1..=100) => Some(share),
+            _ => None,
+        }
+    }
+
+    #[cfg(unix)]
     pub(crate) async fn pool_lease(
         &self,
         token: &DaemonToken,

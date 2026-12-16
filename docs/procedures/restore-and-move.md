@@ -9,6 +9,10 @@
 | Status | Written and proved in part (R-141, task F1). The database steps were done on a new, empty setup in Docker on 2026-11-17; see "Proof". The steps on a real second server are not checked: HT-024 |
 | Kind | Procedure. It adds no requirement (PLN-010) |
 
+**Check before replacement.** For an existing Hub database, including a backup, use the
+[rollback history release check](releases.md#rollback-history-release-check) before stopping or replacing
+the installed Hub. Keep unattended updates and automatic restarts on hold during this change.
+
 This procedure is for a person who runs the hub on a server with `deploy/compose.yaml`.
 
 - It is not for a hosted hub. The pool makes and restores the backup of a hosted hub (HMD-014).

@@ -182,7 +182,7 @@ pub fn target(folders: &Folders, reserve: u64) -> anima_daemon::model::install::
 pub fn release() -> Release {
     Release {
         runtime: Runtime::LlamaServer,
-        version: "b8100".to_owned(),
+        version: "b8200".to_owned(),
         backend: Backend::Cpu,
     }
 }
@@ -201,7 +201,7 @@ pub const ARCH: (WorkArchitecture, &str) = if cfg!(target_arch = "aarch64") {
 pub fn entry() -> SourceEntry {
     SourceEntry {
         runtime: "llama_server".to_owned(),
-        version: "b8100".to_owned(),
+        version: "b8200".to_owned(),
         os: OS.1.to_owned(),
         architecture: ARCH.1.to_owned(),
         backend: "cpu".to_owned(),
@@ -209,6 +209,7 @@ pub fn entry() -> SourceEntry {
         sha256: "0".repeat(64),
         size_bytes: 1 << 20,
         program: PROGRAM.to_owned(),
+        bundle: None,
     }
 }
 

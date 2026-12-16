@@ -5,6 +5,8 @@
 //! something writes its change, one audit entry and one event in one transaction.
 
 mod builds;
+#[cfg(unix)]
+pub(crate) use builds::summary;
 mod placement;
 mod preview;
 mod recipe_builds;

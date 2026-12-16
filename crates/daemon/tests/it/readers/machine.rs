@@ -19,8 +19,8 @@ async fn met_002_a_linux_reading_has_cpu_memory_load_uptime_and_disks() {
     );
 }
 
-#[tokio::test]
-async fn met_006_amd_cards_are_numbered_by_their_drm_card_number() {
+#[test]
+fn met_006_amd_cards_are_numbered_by_their_drm_card_number() {
     let drm = tempfile::tempdir().expect("a folder");
     let make = |card: &str, vendor: &str, busy: Option<&str>| {
         let device = drm.path().join(card).join("device");
@@ -35,7 +35,7 @@ async fn met_006_amd_cards_are_numbered_by_their_drm_card_number() {
     make("card7", "0x1002", Some("12"));
     make("card9", "0x1002", None);
     std::fs::create_dir_all(drm.path().join("card1-HDMI-A-1")).expect("a connector");
-    let cards = anima_daemon::readers::gpu::amd_cards(drm.path()).await;
+    let cards = anima_daemon::readers::gpu::amd_cards(drm.path());
     let seen: Vec<(u32, Option<f64>)> = cards
         .iter()
         .map(|card| (card.index, card.busy_percent))
@@ -43,8 +43,8 @@ async fn met_006_amd_cards_are_numbered_by_their_drm_card_number() {
     assert_eq!(seen, [(2, Some(37.0)), (7, Some(12.0))]);
 }
 
-#[tokio::test]
-async fn met_007_amd_uma_keeps_gpu_usage_without_advertising_dedicated_vram() {
+#[test]
+fn met_007_amd_uma_keeps_gpu_usage_without_advertising_dedicated_vram() {
     let drm = tempfile::tempdir().expect("a folder");
     for (card, carveout) in [(0, Some("0\n")), (1, Some("5\n")), (2, None)] {
         let device = drm.path().join(format!("card{card}/device"));
@@ -62,7 +62,7 @@ async fn met_007_amd_uma_keeps_gpu_usage_without_advertising_dedicated_vram() {
             std::fs::write(device.join("uma/carveout"), value).expect("UMA setting");
         }
     }
-    let cards = anima_daemon::readers::gpu::amd_cards(drm.path()).await;
+    let cards = anima_daemon::readers::gpu::amd_cards(drm.path());
     let announced = anima_daemon::sampling::gpu::announce(&cards);
     assert_eq!(cards.len(), 3);
     for card in &cards[..2] {

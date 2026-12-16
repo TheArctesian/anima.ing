@@ -10,6 +10,7 @@ use super::{
 use crate::{
     clock::Clock,
     fleet::builds::{
+        Version,
         model::UploadedFile,
         publishing::{
             bucket::Bucket,
@@ -19,7 +20,6 @@ use crate::{
             signature,
             transfer::{self, Stop},
         },
-        version::Version,
     },
 };
 

@@ -42,8 +42,7 @@ pub enum Command {
     Applies(progress::Applies),
     /// Show the step lines of a managed Compose apply (needs a login).
     ApplyLog(progress::Log),
-    /// Bring an application that Anima installed back to the images of its kept version. It does
-    /// not bring back data.
+    /// Roll back a verified installation to its kept images. Volumes keep their current data.
     Back(back::Back),
     /// Show the state and health of a way back of an application.
     BackStatus(back::Status),

@@ -67,7 +67,7 @@ pub(crate) async fn serving_jobs(
     let ids = sqlx::query_scalar::<_, crate::ids::JobId>(
         "SELECT DISTINCT ON (work_type) id FROM jobs.jobs
          WHERE machine_id = $1 AND kind = 'model'
-         AND (work_type = 'model_report' OR (work_type IN ('model_load','model_measure')
+         AND (work_type = 'model_report' OR (work_type IN ('model_load','model_measure','model_keep','model_unload')
             AND parameters->>'copy' = $2 AND created_at >=
             (SELECT created_at FROM jobs.jobs WHERE id = $3)))
          ORDER BY work_type, created_at DESC, id DESC",
@@ -78,4 +78,41 @@ pub(crate) async fn serving_jobs(
     .fetch_all(&mut *conn)
     .await?;
     super::jobs_of(conn, &ids).await
+}
+
+/// Latest model report per requested device. Older daemons omit this member.
+/// Restrict the rows before reading JSON and expire observations by both clocks.
+///
+/// # Errors
+/// Returns the database error if the query fails.
+pub async fn bandwidth(
+    db: &sqlx::PgPool,
+    devices: &[crate::ids::DeviceId],
+    now: chrono::DateTime<chrono::Utc>,
+) -> Result<
+    std::collections::HashMap<crate::ids::DeviceId, daemon_core::wire::Bandwidth>,
+    sqlx::Error,
+> {
+    if devices.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let rows: Vec<(crate::ids::DeviceId, Option<serde_json::Value>)> = sqlx::query_as(
+        "SELECT DISTINCT ON (machine_id) machine_id, result #> '{model,bandwidth}'
+         FROM jobs.jobs
+         WHERE work_type='model_report' AND state='done' AND machine_id = ANY($1)
+           AND ended_at BETWEEN $2 AND $3
+         ORDER BY machine_id, ended_at DESC, id DESC",
+    )
+    .bind(devices)
+    .bind(now - chrono::TimeDelta::days(1))
+    .bind(now)
+    .fetch_all(db)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(device, value)| {
+            let sample: daemon_core::wire::Bandwidth = serde_json::from_value(value?).ok()?;
+            sample.fresh(now.timestamp()).then_some((device, sample))
+        })
+        .collect())
 }

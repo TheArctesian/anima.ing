@@ -234,7 +234,14 @@ impl Mutation {
         };
         let trail = Trail::from_context(ctx)?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-        if store::enqueue(&mut tx, device, &command, trail.now)
+        let vault = command
+            .is_upload()
+            .then(|| {
+                crate::api_errors::schema_dependency::<std::sync::Arc<dyn super::PartCipher>>(ctx)
+                    .map(std::convert::AsRef::as_ref)
+            })
+            .transpose()?;
+        if store::enqueue(&mut tx, device, &command, (trail.now, vault))
             .await
             .map_err(failed)?
         {

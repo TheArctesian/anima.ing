@@ -26,6 +26,7 @@ graphql(`
     quietHours { start end timeZone }
     mainsOnly
     idleOnly
+    localOnly
     isDefault
     takesModelWork
     stopReason

@@ -19,7 +19,7 @@
         problem = 'Could not read computer status.';
         return;
       }
-      nodes = result.value.filter((node) => node.os === 'MACOS' || node.os === 'LINUX'
+      nodes = result.value.filter((node) => ['MACOS', 'LINUX', 'WINDOWS'].includes(node.os ?? '')
         || targets.some((target) => target.device === node.id));
     });
     return () => { active = false; };
@@ -44,7 +44,7 @@
         {/if}
       </div>
     {:else}
-      <p>No Mac or Linux computers found.</p>
+      <p>No computers found.</p>
     {/each}
   {/if}
 </details>

@@ -23,6 +23,14 @@
   const working = $derived(sending || (status !== null && !ended(status)));
   const askLabel = $derived(CHOICES.find((each) => each.choice === asking)?.label ?? '');
 
+  const stale = $derived(status !== null && !ended(status) && problem !== '');
+  const previous = $derived(status !== null && ended(status) && (sending || problem !== ''));
+
+  function actionLabel(receipt: AdoptedStatus): string {
+    if (receipt.action === 'UP') return receipt.pull ? 'Update' : 'Start';
+    return receipt.action === 'STOP' ? 'Stop' : 'Restart';
+  }
+
   onDestroy(() => {
     alive = false;
     clearTimeout(timer);
@@ -91,15 +99,21 @@
 </script>
 
 <div class="adopted">
-  {#if adoption === 'adopted'}
-    <p class="line">
-      <span class="mark">Adopted at the machine</span>
-      {#if row.adoptedFolder !== null}<span class="path">Recorded folder <code>{row.adoptedFolder}</code></span>{/if}
-      {#if row.adoptedFiles.length > 0}<span class="path">{row.adoptedFiles.length === 1 ? 'file' : 'files'} <code>{row.adoptedFiles.join(', ')}</code></span>{/if}
-    </p>
-  {:else if adoption === 'unknown'}
-    <p class="sub">The machine has not reported whether it adopted this project.</p>
-  {/if}
+  <div class="stack">
+    <div class="identity">
+      <h3>Compose controls</h3>
+      {#if adoption === 'adopted'}
+        <span class="mark">Adopted at the machine</span>
+      {/if}
+    </div>
+    <p class="sub">Observed on {machineName} · {row.state}</p>
+    {#if adoption === 'adopted'}
+      {#if row.adoptedFolder !== null}<p class="sub">Recorded folder <code>{row.adoptedFolder}</code></p>{/if}
+      {#if row.adoptedFiles.length > 0}<p class="sub">{row.adoptedFiles.length === 1 ? 'File' : 'Files'} <code>{row.adoptedFiles.join(', ')}</code></p>{/if}
+    {:else if adoption === 'unknown'}
+      <p class="sub">The machine has not reported whether it adopted this project.</p>
+    {/if}
+  </div>
   {#if offersActions(adoption)}
     <div class="actions" role="group" aria-label="Actions for {row.name}">
       {#each CHOICES as each (each.choice)}
@@ -107,25 +121,35 @@
       {/each}
     </div>
   {/if}
+  {#if problem !== '' && !stale}<p class="error" role="alert">{problem}</p>{/if}
   {#if status !== null}
-    <p class="sub" role="status" tabindex="-1" bind:this={result}>{adoptedMessage(status)}</p>
-    <div class="receipt">
-      <p class="sub">Request <code>{status.id}</code></p>
+    <section class="receipt" aria-label="Action receipt">
+      <div class="stack">
+        <div class="identity">
+          <h3>{previous ? 'Previous action' : 'Action receipt'} · {actionLabel(status)}</h3>
+          <span class="sub">Request <code>{status.id}</code></span>
+        </div>
+        {#if stale}
+          <p class="error" role="alert">{problem}</p>
+          <p class="sub">Last reported stage · <code>{status.state}</code></p>
+        {:else}
+          <p role="status" tabindex="-1" bind:this={result}>{adoptedMessage(status)}</p>
+        {/if}
+      </div>
       {#if !ended(status)}
-        <FormButton size="sm" busy={reading} onclick={() => void read(true)}>{problem === '' ? 'Read status' : 'Read status again'}</FormButton>
+        <FormButton size="sm" busy={reading} onclick={() => void read(true)}>{stale ? 'Read status again' : 'Read status'}</FormButton>
       {/if}
-    </div>
+    </section>
   {/if}
-  {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
   {#if asksAdoption(adoption, status)}
-    <p class="line"><strong>{ADOPT_AT_MACHINE}</strong></p>
+    <p><strong>{ADOPT_AT_MACHINE}</strong></p>
     <p class="sub">{ADOPT_EXPLAINED}</p>
   {/if}
 </div>
 
 {#if asking !== null}
   {@const choice = asking}
-  <Modal open title="{askLabel} {row.name} on {machineName}" preset="sm" onClose={() => { asking = null; }} returnTo={() => back}>
+  <Modal open solid title="{askLabel} {row.name} on {machineName}" preset="sm" onClose={() => { asking = null; }} returnTo={() => back}>
     <div class="confirm">{#each CONFIRM_SENTENCES as sentence (sentence)}<p>{sentence}</p>{/each}</div>
     {#snippet footer()}
       <FormButton data-autofocus onclick={() => { asking = null; }}>Cancel</FormButton>
@@ -138,7 +162,21 @@
   .adopted {
     display: grid;
     gap: var(--space-2);
-    padding-inline-start: var(--space-6);
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+    padding-block: var(--space-3);
+  }
+
+  .stack {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
   }
 
   p {
@@ -146,7 +184,7 @@
     line-height: var(--leading-normal);
   }
 
-  .line {
+  .identity {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -174,17 +212,21 @@
 
   .receipt {
     align-items: center;
-    overflow-wrap: anywhere;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-lg);
+    border: var(--border-thin) solid var(--border-subtle);
+    background: var(--surface-sunken);
   }
 
-  .sub,
-  .path {
+  .sub {
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
   .error {
-    color: var(--status-down);
+    color: var(--status-down-text);
+    font-size: var(--text-sm);
   }
 
   code {

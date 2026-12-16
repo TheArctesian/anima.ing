@@ -5,6 +5,7 @@
   import Input from '$lib/forms/input/Input.svelte';
   import Select from '$lib/forms/input/Select.svelte';
   import { hostingApi, type Machine } from '$lib/hosting/api';
+  import InstallOutcome from '$lib/hosting/requests/InstallOutcome.svelte';
   import InstallReceipt from '$lib/hosting/requests/InstallReceipt.svelte';
   import { reviewApi } from '$lib/hosting/requests/api';
   import type { HostingApplyRecoveryInput, HostingApplyRecoverySource, WorkJobState } from '$lib/hub/generated/graphql';
@@ -95,14 +96,14 @@
     if (selected === null) return;
     await tick();
     receipt?.focus({ preventScroll: true });
-    receipt?.scrollIntoView({ block: 'nearest' });
+    receipt?.scrollIntoView({ block: 'center' });
   }
 </script>
 
 <section class="recovery" aria-labelledby="recovery-title">
   <header>
     <h2 id="recovery-title">Recover installs</h2>
-    <p>Find an operation you started and follow its current result.</p>
+    <p>Find an install you started. Check its progress and the last reported application health.</p>
   </header>
   <form onsubmit={applyFilters} aria-label="Filter install history">
     <div class="field">
@@ -149,19 +150,15 @@
   {:else if rows.length > 0}
     <ul class="operations" aria-label="Recovered installs">
       {#each rows as row (row.operationId)}
-        <li>
+        <li class:selected={selected?.operationId === row.operationId}>
           <div class="identity">
             <strong>{machineName(row.deviceId)}</strong>
-            <code>{row.operationId}</code>
-          </div>
-          <div>
-            <span>{STATES.find(([value]) => value === row.state)?.[1] ?? 'Unknown state'}</span>
-            <span class="muted">{HEALTH.get(row.observedHealth) ?? 'Health unavailable'}</span>
-          </div>
-          <div>
-            <span>{row.source === 'HANDOFF' ? 'Reviewed handoff' : 'Direct submission'}</span>
+            <span class="muted">{row.source === 'HANDOFF' ? 'Reviewed handoff' : 'Direct submission'}</span>
             <time class="muted" datetime={row.queuedAt}>{when.format(new Date(row.queuedAt))}</time>
           </div>
+          <InstallOutcome compact state={STATES.find(([value]) => value === row.state)?.[1] ?? 'Unknown state'}
+            health={HEALTH.get(row.observedHealth) ?? 'Health unavailable'} />
+          <span class="operation">Operation ID <code>{row.operationId}</code></span>
           {#if row.requestId !== null}
             <a href={resolve('/hosting/requests/[request]', { request: row.requestId })}>Open receipt</a>
           {:else}
@@ -176,8 +173,7 @@
     {@const row = selected}
     {#key row.operationId}
       <div class="detail" bind:this={receipt} tabindex="-1">
-        <p>Application ID <code>{row.applicationId}</code></p>
-        <InstallReceipt id={row.operationId} observe={() => observation.install({
+        <InstallReceipt applicationId={row.applicationId} id={row.operationId} observe={() => observation.install({
           jobId: row.operationId, applicationId: row.applicationId, deviceId: row.deviceId,
         })} />
       </div>
@@ -189,22 +185,46 @@
 </section>
 
 <style>
-  .recovery { display: grid; gap: var(--space-4); }
+  .recovery {
+    display: grid;
+    container-type: inline-size;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
   header, form, .field, li > div { display: grid; gap: var(--space-1); }
   h2, p { margin: 0; }
-  h2 { font-size: var(--text-lg); }
+  h2 { font-size: var(--text-lg); font-weight: var(--weight-medium); }
   p, label, .muted, code { color: var(--text-secondary); }
   form {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
     gap: var(--space-3);
     align-items: end;
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
 
-  .detail { scroll-margin-block: var(--space-5); }
+  .detail {
+    scroll-margin-block: var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+  }
+
+  .detail:focus-visible { outline: var(--border-focus) solid var(--focus-ring); }
+  .field { min-inline-size: 0; font-size: var(--text-sm); }
+  .field :global(.select), .field :global(.with-icon) { inline-size: 100%; min-inline-size: 0; }
+  strong { font-size: var(--text-md); font-weight: var(--weight-medium); }
+  .selected { background: var(--surface-selected); box-shadow: inset var(--border-focus) 0 var(--accent); }
+  .operation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  .operation code { margin-inline-start: var(--space-1); }
+
 
   .operations {
     display: grid;
@@ -212,14 +232,14 @@
     margin: 0;
     list-style: none;
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
 
   li {
     display: grid;
-    grid-template-columns: minmax(10rem, 1.6fr) 1fr 1fr minmax(8rem, 0.8fr);
-    gap: var(--space-3);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(9rem, auto);
+    gap: var(--space-2) var(--space-4);
     align-items: center;
     padding: var(--space-3) var(--space-4);
     font-size: var(--text-sm);
@@ -230,8 +250,16 @@
   a { color: var(--accent); }
   .empty { padding: var(--space-4); }
 
-  @media (max-width: 760px) {
-    li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .identity { grid-column: 1 / -1; }
+  @container (max-width: 46rem) {
+    form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    form :global(button) { grid-column: 1 / -1; justify-self: start; }
+    li { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); }
+    li :global(dl) { grid-column: 1 / -1; grid-row: 2; }
+    .operation { grid-row: 3; }
+  }
+
+  @container (max-width: 24rem) {
+    form, li { grid-template-columns: minmax(0, 1fr); }
+    li :global(button) { justify-self: start; }
   }
 </style>

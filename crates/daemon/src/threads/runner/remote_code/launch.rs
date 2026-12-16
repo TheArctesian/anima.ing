@@ -114,7 +114,7 @@ impl Runner {
             return;
         };
         let candidates = self.remote_targets(&policy);
-        let access = policy.check_launch(saved.project(), saved.parameters(), &candidates);
+        let access = policy.prepare_launch(saved.project(), saved.parameters(), &candidates);
         self.remote.refused = access.err().map(|refusal| (request, refusal.word()));
         let start = access
             .ok()

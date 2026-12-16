@@ -1,6 +1,6 @@
 import type { WorkEntry } from './api';
 
-const KINDS: Record<WorkEntry['kind'], string> = { INSTALL: 'Install', UPDATE: 'Update', REMOVE: 'Remove' };
+const KINDS: Record<WorkEntry['kind'], string> = { BACK: 'Back to earlier images', INSTALL: 'Install', UPDATE: 'Update', REMOVE: 'Remove' };
 const STATES: Record<WorkEntry['state'], string> = {
   QUEUED: 'Queued',
   CLAIMED: 'Started',
