@@ -492,7 +492,6 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 
 /* H129. Hosting has its own navigation beside the unchanged application sidebar. */
 .v2 .host-menu { display:flex; flex-direction:column; width:13rem; padding:var(--space-3) var(--space-2); gap:var(--space-1); background:var(--surface-sunken); border-right:var(--border-thin) solid var(--border-subtle); }
-.v2 .host-menu .host-hug { display:grid; place-items:center; width:var(--icon-lg); height:var(--icon-lg); font-size:var(--icon-md); line-height:1; }
 .v2 .host-menu .ic { width:var(--icon-lg); height:var(--icon-lg); }
 .v2 .host-menu :is(a, label, footer) { display:flex; gap:var(--space-3); align-items:center; padding:0 var(--space-3); min-height:var(--control-lg); border-radius:var(--radius-md); }
 .v2 .host-menu label { font-size:var(--t-xl); font-weight:500; cursor:pointer; position:relative; }
@@ -506,7 +505,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 .v2 .host-menu footer { border-top:var(--border-thin) solid var(--border-subtle); margin-top:auto; font-size:var(--t-sm); }
 .v2 .host-menu:has(.host-size:checked) { width:3.5rem; }
 .v2 .host-menu:has(.host-size:checked) :is(a, label, footer) { justify-content:center; padding:0; }
-.v2 .host-menu:has(.host-size:checked) :is(span:not(.st, .host-hug), .host-end) { display:none; }
+.v2 .host-menu:has(.host-size:checked) :is(span:not(.st), .host-end) { display:none; }
 .v2 .host-menu:has(.host-size:checked) .host-nested { margin:0; border:none; padding:0; }
 .v2 .host-menu:has(.host-size:checked) label .ic { margin:0; transform:rotate(180deg); }
 .v2 .host-menu .host-models { display:grid; grid-template-columns:minmax(0,1fr) auto; }
@@ -549,6 +548,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <h1 class="board">Hosting</h1>
 <p class="about">Frame 27 shows the current Hosting navigation and Applications overview in both appearances. Select a destination to see its detailed frame. Earlier frames retain the detail, dialog and workflow examples. All data is illustrative.</p>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<symbol id="hosting-HF" viewBox="0 0 24 24"><path stroke="none" fill="#FF9D0B" d="M2.25 11.535c0-3.407 1.847-6.554 4.844-8.258a9.822 9.822 0 019.687 0c2.997 1.704 4.844 4.851 4.844 8.258 0 5.266-4.337 9.535-9.687 9.535S2.25 16.8 2.25 11.535z"/><path stroke="none" fill="#FFD21E" d="M11.938 20.086c4.797 0 8.687-3.829 8.687-8.551 0-4.722-3.89-8.55-8.687-8.55-4.798 0-8.688 3.828-8.688 8.55 0 4.722 3.89 8.55 8.688 8.55z"/><path stroke="none" fill="#FF323D" d="M11.875 15.113c2.457 0 3.25-2.156 3.25-3.263 0-.576-.393-.394-1.023-.089-.582.283-1.365.675-2.224.675-1.798 0-3.25-1.693-3.25-.586 0 1.107.79 3.263 3.25 3.263h-.003z"/><path stroke="none" fill="#3A3B45" d="M14.76 9.21c.32.108.445.753.767.585.447-.233.707-.708.659-1.204a1.235 1.235 0 00-.879-1.059 1.262 1.262 0 00-1.33.394c-.322.384-.377.92-.14 1.36.153.283.638-.177.925-.079l-.002.003zm-5.887 0c-.32.108-.448.753-.768.585a1.226 1.226 0 01-.658-1.204c.048-.495.395-.913.878-1.059a1.262 1.262 0 011.33.394c.322.384.377.92.14 1.36-.152.283-.64-.177-.925-.079l.003.003zm1.12 5.34a2.166 2.166 0 011.325-1.106c.07-.02.144.06.219.171l.192.306c.069.1.139.175.209.175.074 0 .15-.074.223-.172l.205-.302c.08-.11.157-.188.234-.165.537.168.986.536 1.25 1.026.932-.724 1.275-1.905 1.275-2.633 0-.508-.306-.426-.81-.19l-.616.296c-.52.24-1.148.48-1.824.48-.676 0-1.302-.24-1.823-.48l-.589-.283c-.52-.248-.838-.342-.838.177 0 .703.32 1.831 1.187 2.56l.18.14z"/><path stroke="none" fill="#FF9D0B" d="M17.812 10.366a.806.806 0 00.813-.8c0-.441-.364-.8-.813-.8a.806.806 0 00-.812.8c0 .442.364.8.812.8zm-11.624 0a.806.806 0 00.812-.8c0-.441-.364-.8-.812-.8a.806.806 0 00-.813.8c0 .442.364.8.813.8zM4.515 13.073c-.405 0-.765.162-1.017.46a1.455 1.455 0 00-.333.925 1.801 1.801 0 00-.485-.074c-.387 0-.737.146-.985.409a1.41 1.41 0 00-.2 1.722 1.302 1.302 0 00-.447.694c-.06.222-.12.69.2 1.166a1.267 1.267 0 00-.093 1.236c.238.533.81.958 1.89 1.405l.24.096c.768.3 1.473.492 1.478.494.89.243 1.808.375 2.732.394 1.465 0 2.513-.443 3.115-1.314.93-1.342.842-2.575-.274-3.763l-.151-.154c-.692-.684-1.155-1.69-1.25-1.912-.195-.655-.71-1.383-1.562-1.383-.46.007-.889.233-1.15.605-.25-.31-.495-.553-.715-.694a1.87 1.87 0 00-.993-.312zm14.97 0c.405 0 .767.162 1.017.46.216.262.333.588.333.925.158-.047.322-.071.487-.074.388 0 .738.146.985.409a1.41 1.41 0 01.2 1.722c.22.178.377.422.445.694.06.222.12.69-.2 1.166.244.37.279.836.093 1.236-.238.533-.81.958-1.889 1.405l-.239.096c-.77.3-1.475.492-1.48.494-.89.243-1.808.375-2.732.394-1.465 0-2.513-.443-3.115-1.314-.93-1.342-.842-2.575.274-3.763l.151-.154c.695-.684 1.157-1.69 1.252-1.912.195-.655.708-1.383 1.56-1.383.46.007.889.233 1.15.605.25-.31.495-.553.718-.694.244-.162.523-.265.814-.3l.176-.012z"/><path stroke="none" fill="#FFD21E" d="M9.785 20.132c.688-.994.638-1.74-.305-2.667-.945-.928-1.495-2.288-1.495-2.288s-.205-.788-.672-.714c-.468.074-.81 1.25.17 1.971.977.721-.195 1.21-.573.534-.375-.677-1.405-2.416-1.94-2.751-.532-.332-.907-.148-.782.541.125.687 2.357 2.35 2.14 2.707-.218.362-.983-.42-.983-.42S2.953 14.9 2.43 15.46c-.52.558.398 1.026 1.7 1.803 1.308.778 1.41.985 1.225 1.28-.187.295-3.07-2.1-3.34-1.083-.27 1.011 2.943 1.304 2.745 2.006-.2.7-2.265-1.324-2.685-.537-.425.79 2.913 1.718 2.94 1.725 1.075.276 3.813.859 4.77-.522zm4.432 0c-.687-.994-.64-1.74.305-2.667.943-.928 1.493-2.288 1.493-2.288s.205-.788.675-.714c.465.074.807 1.25-.17 1.971-.98.721.195 1.21.57.534.377-.677 1.407-2.416 1.94-2.751.532-.332.91-.148.782.541-.125.687-2.355 2.35-2.137 2.707.215.362.98-.42.98-.42S21.05 14.9 21.57 15.46c.52.558-.395 1.026-1.7 1.803-1.308.778-1.408.985-1.225 1.28.187.295 3.07-2.1 3.34-1.083.27 1.011-2.94 1.304-2.743 2.006.2.7 2.263-1.324 2.685-.537.423.79-2.912 1.718-2.94 1.725-1.077.276-3.815.859-4.77-.522z"/></symbol>
   <path id="hosting-Machines" d="M4 3h16a1 1 0 0 1 1 1v6H3V4a1 1 0 0 1 1-1Zm-1 11h18v6H3Zm13-7h1m-1 10h1"/>
   <path id="hosting-Applications" d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/>
   <path id="hosting-Catalogue" d="m12 2 10 5v10l-10 5-10-5V7zm0 20V12M2 7l10 5 10-5"/>
@@ -582,11 +582,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="6 machines online"><span class="st up"><span>6 machines online</span></span></footer>
+      <footer title="6 machines online"><span class="st up"><span>6 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="host-contents">
   <header>
@@ -650,11 +650,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="6 machines online"><span class="st up"><span>6 machines online</span></span></footer>
+      <footer title="6 machines online"><span class="st up"><span>6 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="host-contents">
   <header>
@@ -700,22 +700,14 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 </figure>
 <figure>
 <div class="v2 host-phone" data-theme="light">
-<nav class="host-menu" aria-label="Hosting sections">
-      <label><input class="host-size" type="checkbox" aria-label="Compact Hosting navigation"><span>Hosting</span><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Back"/></svg></label>
-      <a href="#hosting-section-0" title="Machines" aria-label="Machines"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Machines"/></svg><span>Machines</span></a>
-      <a href="#hosting-section-1" title="Applications" aria-label="Applications" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
-      <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
-      <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
-      </div>
-      <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
-      <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="6 machines online"><span class="st up"><span>6 machines online</span></span></footer>
-    </nav>
+<nav aria-label="Hosting sections" style="display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2)">
+  <button class="btn" aria-expanded="false" type="button">Hosting ▾</button>
+  <a href="#hosting-section-1" aria-current="page" class="btn" style="background:var(--accent-tint)">Applications</a>
+</nav>
 <h2 class="title">Applications</h2>
 <p class="sec">Applications and containers across your machines.</p>
 </div>
-<figcaption>Frame 27a, light, 390 px. The Hosting destinations wrap above the selected page. Collapse the list to use the icons.</figcaption>
+<figcaption>Frame 27a, light, 390 px. Open the Hosting menu for the destinations. The current section stays visible when closed.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 1340px;">
@@ -737,11 +729,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Install from the catalogue</button></div></header>
@@ -951,11 +943,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Install from the catalogue</button></div></header>
@@ -1138,11 +1130,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><nav class="crumb" aria-label="Breadcrumb"><a href="#">Hosting</a><span aria-hidden="true">/</span><h1>Jellyfin</h1></nav><span class="st up">Running on <span class="mono">nas</span></span><div class="actions"><button class="btn" type="button">Restart</button><button class="btn" type="button">Stop</button><button class="btn primary" type="button">Update to 10.10.4</button></div></header>
@@ -1186,11 +1178,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1></header>
@@ -1240,11 +1232,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add a route</button></div></header>
@@ -1311,11 +1303,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1></header>
@@ -1410,11 +1402,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1></header>
@@ -1504,11 +1496,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1></header>
@@ -1562,11 +1554,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg>Pull a model</button></div></header>
@@ -1591,11 +1583,10 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
         <span class="cell2" style="gap: var(--space-1)"><span class="st up">Runtime validated</span><span class="sec">Last reported in memory · 15 min idle timeout</span></span>
         <span class="r"><button class="btn quiet sm" type="button">Remove</button></span>
       </li>
-      <li id="sample-model-copy" style="padding: var(--space-3) var(--space-4); background: var(--surface-sunken)">
+      <li id="sample-model-copy" style="padding: var(--space-4); background: var(--surface-raised)">
         <section aria-label="gemma3:4b-q8_0 on pop-os">
           <b>gemma3:4b-q8_0 on pop-os</b><span class="sec"> · Runtime validated</span>
           <dl style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2)">
-            <div><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-gemma</code></dd></div>
             <div><dt class="sec">Source</dt><dd style="margin: 0">bartowski/gemma-3-4b-it-GGUF</dd></div>
             <div><dt class="sec">Files</dt><dd style="margin: 0">1 · 4.0 GiB</dd></div>
             <div><dt class="sec">Local decode</dt><dd style="margin: 0">Est. 1.3–3.1 tok/s · GPU + CPU + SSD spill assumed</dd></div>
@@ -1603,6 +1594,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
             <div><dt class="sec">Worker reservation</dt><dd style="margin: 0">2.5 GiB</dd></div>
             <div><dt class="sec">Measured split decode</dt><dd style="margin: 0">5.82 tok/s · synthetic trial</dd></div>
             <div><dt class="sec">File stage</dt><dd style="margin: 0">Download reported complete</dd></div>
+            <div style="grid-column:1/-1"><dt class="sec">Copy ID</dt><dd style="margin: 0"><code>sample-copy-gemma</code></dd></div>
           </dl>
           <p class="note">The pull checks file sizes and the library’s pinned SHA-256 values.</p>
           <div class="toolbar"><b>Runtime validation</b><span>Passed</span><span class="grow"></span><button class="btn sm" type="button">Validate runtime</button></div>
@@ -1681,11 +1673,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add from Hugging Face</button></div></header>
@@ -1694,6 +1686,7 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
     <div class="split" style="grid-template-columns: 296px minmax(0, 1fr)">
       <section class="pane" aria-label="The models of the library">
         <div class="pane-head"><label class="field" style="flex: 1"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><input placeholder="Find a model" aria-label="Find a model of the library"></label></div>
+        <div class="pane-tools"><input type="search" aria-label="Search library" placeholder="Find a model or variant"></div>
         <div class="pane-tools"><div class="seg sm" role="group" aria-label="Show"><button class="on" type="button">All<span class="n">4</span></button><button type="button">Fits a machine<span class="n">3</span></button></div></div>
         <ul>
           <li class="lib on"><span class="mark" aria-hidden="true"><svg class="pubmark tile-in-dark" viewBox="0 0 24 24" aria-hidden="true"><rect class="marktile marktile-light" width="24" height="24" rx="4.8"/><g class="on-tile"><path d="M19.713 2.825h-5.907c0-.251-.066-.503-.196-.728L12.819.728A1.46 1.46 0 0 0 11.559 0h-1.58c-.52 0-1 .275-1.26.728l-2.42 4.19a1.45 1.45 0 0 0 0 1.453l.791 1.37c.26.448.74.727 1.26.727h11.36c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-.79-1.37a1.46 1.46 0 0 0-1.26-.728zM.195 9.905l2.951 5.115a1.46 1.46 0 0 0-.531.531l-.791 1.37a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h4.84c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451L5.086 7.083a1.46 1.46 0 0 0-1.26-.728h-1.58c-.52 0-1 .276-1.26.728l-.79 1.37a1.45 1.45 0 0 0 0 1.452m15.888 13.367 2.951-5.115c.217.125.469.196.728.196h1.582c.52 0 1-.275 1.26-.728l.79-1.37a1.45 1.45 0 0 0 0-1.451l-2.42-4.191a1.46 1.46 0 0 0-1.259-.728h-1.582c-.52 0-1 .276-1.259.728l-5.678 9.838a1.45 1.45 0 0 0 0 1.452l.79 1.37c.26.448.74.727 1.26.727h1.582c.52 0 1-.275 1.26-.728z" fill="#082dff"/></g></svg></span><b class="mono">qwen3</b><span class="tag up">Fits on the GPU</span><span class="sec" style="grid-column: 2 / -1">Qwen · 8.2B · 32K</span><span class="chips" style="grid-column: 2 / -1"><span class="tag">Chat</span><span class="tag">Tools</span><span class="tag">Reasoning</span></span></li>
@@ -1775,11 +1768,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1><div class="actions"><button class="btn primary" type="button"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Install from the catalogue</button></div></header>
@@ -2060,11 +2053,11 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1></header>
@@ -2289,17 +2282,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <a href="#hosting-section-1" title="Applications" aria-label="Applications"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Applications"/></svg><span>Applications</span></a>
       <a href="#hosting-section-2" title="Catalogue" aria-label="Catalogue"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Catalogue"/></svg><span>Catalogue</span></a>
       <div class="host-models"><a href="#hosting-section-3" title="Models" aria-label="Models"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Models"/></svg><span>Models</span></a><label class="host-toggle"><input type="checkbox" aria-label="Hide model sections"><svg class="ic host-end" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Down"/></svg></label>
-        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face" aria-current="page"><span class="host-hug" aria-hidden="true">🤗</span><span>Hugging Face</span></a></div>
+        <div class="host-nested"><a href="#hosting-section-4" title="Library" aria-label="Library"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Library"/></svg><span>Library</span></a><a href="#hosting-section-5" title="Hugging Face" aria-label="Hugging Face" aria-current="page"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-HF"/></svg><span>Hugging Face</span></a></div>
       </div>
       <a href="#hosting-section-6" title="Storage" aria-label="Storage"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Storage"/></svg><span>Storage</span></a>
       <a href="#hosting-section-7" title="Routes" aria-label="Routes"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#hosting-Routes"/></svg><span>Routes</span></a>
-      <footer title="3 machines online"><span class="st up"><span>3 machines online</span></span></footer>
+      <footer title="3 machines online"><span class="st up"><span>3 machines online<small style="display:block">SSH enabled</small></span></span></footer>
     </nav>
 <main class="page">
   <header class="head"><h1 class="display">Hosting</h1></header>
   <div class="body">
     <div class="cols host-one" style="gap: var(--space-6); flex: 1; min-height: 0">
-    <div class="split" style="grid-template-columns: 360px minmax(0, 1fr)">
+    <div class="split" style="grid-template-columns: minmax(20rem, 42%) minmax(0, 1fr)">
       <section class="pane" aria-label="Models on Hugging Face">
         <div class="pane-head"><label class="field" style="flex: 1"><input value="qwen" aria-label="Search Hugging Face"></label><button class="btn primary" type="button">Search</button></div>
         <div class="pane-tools"><label>Search scope <select><option>Approved publishers</option><option>Community</option></select></label></div>
