@@ -306,6 +306,8 @@ resolves OD-W-NEW-workspaces. See HT-NEW-workspaces for native qualification.
   pause or restore automatic measurement on the hub (R-NEW-folders).
   Browse folders lists directories from the online daemon. Adding a subfolder
   replaces its selected ancestor and vice versa to avoid double counting.
+  Pause retains the selected folders. Resume restores the previous mode. The hub
+  keeps labels for offline editing. Browse needs an online daemon.
   Save selection applies the checked IDs. No local setup is needed (R-NEW-folder-browser).
   `anima device storage-folders DEVICE_ID` takes folder IDs from the metrics read,
   `--off` or `--automatic`. The Storage panel refreshes the report once per minute. Only measured folders on the
@@ -313,18 +315,18 @@ resolves OD-W-NEW-workspaces. See HT-NEW-workspaces for native qualification.
   `anima device metrics DEVICE --json` or `anima_device_metrics`.
 - WS-06 uses the same filters for the stored event bins and the list, with an exclusive
   end time. The chart link opens a ten-minute window. Live counts refresh every 15 seconds.
-  CSV covers only the loaded selection. Use `anima event list --since START --until END --timeline`
+  CSV follows every page with the same filters and a fixed end time. Use `anima event list --since START --until END --timeline`
   or set `timeline` in `anima_events_search`.
 - WS-07 batches four visible repositories at a time. The hub follows a pinned head
-  through at most 20 pages of 100 commits from the last 28 UTC days. A full final page
-  or stale source marks the result partial. Use `anima repo commits REPO --activity`
+  through all pages from the last 28 UTC days. Stale data, a missing page or a page
+  without progress marks the result partial. Use `anima repo commits REPO --activity`
   or set `activity` in `anima_commits_list`. The old hub preview remains page-limited.
 - WS-09 reads file changes only for the selected SHA. It verifies the SHA in the reply,
   applies the file access rule and redacts patches before clipping them. Up to 30 files,
   8 KiB per patch and 64 KiB total. Binary and unavailable patches keep the forge link.
   Use `anima repo commits REPO --ref SHA --diff`. MCP cannot read file contents.
-  The build link checks project ID, full repository name and full SHA against the
-  latest 20 project jobs. Desktop component tests cover the release selector and output.
+  The build link checks project ID, full repository name and full SHA against all
+  pages of project jobs. Desktop component tests cover the release selector and output.
 
 ### First check the data
 

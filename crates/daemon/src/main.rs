@@ -23,12 +23,14 @@ use anima_daemon::config::private_file;
 mod enroll;
 use anima_daemon::keys::{self, store::KeyStore};
 use anima_daemon::readers::Platform;
+#[cfg(unix)]
+use anima_daemon::remote_code::start_here;
 use anima_daemon::sign_ins::switch::turn_and_say as sign_in_switch;
 use anima_daemon::token_store::TokenStore;
 use anima_daemon::units::install::Host;
 use anima_daemon::units::step::{STEP_DEADLINE, run_step};
 use anima_daemon::units::{self, plan::Target};
-use anima_daemon::{remote_code::start_here, report, runtime, work_switch};
+use anima_daemon::{report, runtime, work_switch};
 use enroll::enrol;
 use thread_commands::{serves_a_person, threads};
 use zeroize::Zeroizing;
@@ -118,11 +120,23 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         Command::Stop => stop_unit(),
         Command::Work { on } => done(work_switch::turn_and_say(&home, on)),
         Command::WorkRepositories(entries) => work_switch::set_repositories(&home, &entries),
+        #[cfg(unix)]
         Command::ThreadsHere { on } => done(start_here::turn_and_say(&home, on)),
+        #[cfg(unix)]
         Command::ThreadsFolders(folders) => done(start_here::set_folders_and_say(&home, &folders)),
         Command::SignIns { program, allow } => done(sign_in_switch(&home, program, allow)),
+        #[cfg(unix)]
         Command::Jobs { on } => units::turn_jobs(on, &home),
+        #[cfg(unix)]
         Command::Applications(ask) => units::turn_applications(ask),
+        #[cfg(windows)]
+        Command::ThreadsHere { .. }
+        | Command::ThreadsFolders(_)
+        | Command::Jobs { .. }
+        | Command::Applications(_) => {
+            eprintln!("This command is unavailable on Windows.");
+            ExitCode::FAILURE
+        }
         Command::KeyRead { name } => key_read(&name, &home),
         Command::Holder { .. } | Command::HolderPublicRoot(_) | Command::Version => {
             ExitCode::FAILURE

@@ -3,7 +3,7 @@
   import type { StorageDrive } from '../api';
   import { LEGACY_IOS_DISK_MOUNT } from './storage';
   import { useHub } from '$lib/hub/context';
-  import { REPORT, allocation, type Report } from './api';
+  import { REPORT, allocation, mountKey, type Report } from './api';
   import FolderSelection from './FolderSelection.svelte';
   import DeviceDocker from './DeviceDocker.svelte';
 
@@ -11,6 +11,10 @@
   const hub = useHub();
   let snapshot = $state.raw<Report>(null);
   let folderIds = $state.raw<string[] | null>(null);
+  let savedIds = $state.raw<string[] | null>(null);
+  let labels = $state.raw<string[]>([]);
+  const folders = $derived([...(snapshot?.folders ?? []), ...(savedIds ?? []).flatMap((id,index) =>
+    snapshot?.folders.some(folder => folder.id === id) ? [] : [{id,path:labels[index] || 'Unavailable folder · ' + id.slice(0,8)}])]);
   let available = $state(false);
   let version = $state(0);
   const report = $derived(snapshot && folderIds !== null
@@ -29,6 +33,8 @@
       available = !!storage;
       snapshot = storage?.report ?? null;
       folderIds = storage?.folderIds ?? null;
+      savedIds = storage?.savedFolderIds ?? null;
+      labels = storage?.folderPaths ?? [];
       timer = setTimeout(() => void refresh(),60000);
     }
     void refresh();
@@ -52,8 +58,8 @@
 
 {#if available}
   {#key deviceId}
-    <FolderSelection {deviceId} {folderIds} folders={snapshot?.folders ?? []}
-      saved={(ids) => { folderIds = ids; version += 1; }} />
+    <FolderSelection {deviceId} {folderIds} {folders} {savedIds}
+      saved={(ids) => { folderIds = ids; if (ids === null || ids.length) savedIds = ids; version += 1; }} />
   {/key}
 {/if}
 {#if mount}
@@ -100,7 +106,7 @@
       {#if report}
         <p>Storage scan · {new Date(report.sampledAt).toLocaleString()}</p>
         {#each report.folders as folder (folder.path)}
-          {#if folder.mount === null || (folder.mount === mount.path && !parts.some(p => p.label === folder.path))}
+          {#if folder.mount === null || (folder.mount === mountKey(mount.path) && !parts.some(p => p.label === folder.path))}
             <p>{folder.path} · {folder.bytes == null ? 'Measurement unavailable' : formatBytes(folder.bytes) + ' · outside breakdown'}</p>
           {/if}
         {/each}

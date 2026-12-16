@@ -1342,6 +1342,8 @@ type StorageReport {
 type Storage {
   "Null selects automatic discovery. Empty pauses folder measurements."
   folderIds: [String!]
+  savedFolderIds: [String!]
+  folderPaths: [String!]!
   report: StorageReport
   "Mounted drives by name, then mounts on no known drive by path, then unmounted drives by name."
   drives: [Drive!]!

@@ -278,4 +278,20 @@ async fn workspace_browse_returns_one_device_page(pool: PgPool) {
     let child = &result["data"]["device"]["storageDirectory"]["children"][0];
     assert_eq!(child["path"], "/builds", "{result}");
     assert_eq!(child["id"], daemon_core::wire::folder_id("/builds"));
+    let edit = "mutation($id:ID!,$ids:[String!]){setStorageFolders(deviceId:$id,folderIds:$ids)}";
+    for ids in [json!([child["id"]]), json!([])] {
+        let result = d.operate(edit, json!({"id":PVE_01,"ids":ids})).await;
+        assert_eq!(result["data"]["setStorageFolders"], true, "{result}");
+    }
+    let saved = d
+        .operate(
+            "query($id:ID!){device(id:$id){storage{folderIds savedFolderIds folderPaths}}}",
+            json!({"id":PVE_01}),
+        )
+        .await;
+    assert_eq!(
+        saved["data"]["device"]["storage"],
+        json!({"folderIds":[],"savedFolderIds":[child["id"]],"folderPaths":["/builds"]}),
+        "{saved}"
+    );
 }

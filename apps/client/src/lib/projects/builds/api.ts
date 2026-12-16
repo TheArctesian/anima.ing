@@ -41,8 +41,9 @@ const DESKTOP = graphql(`
 `);
 
 const LIST = graphql(`
-  query ProjectBuildList($project: ID!, $first: Int!) {
-    jobs(projectId: $project, first: $first) {
+  query ProjectBuildList($project: ID!, $first: Int!, $after: String) {
+    jobs(projectId: $project, first: $first, after: $after) {
+      pageInfo { hasNextPage endCursor }
       nodes { id projectId repository type state attempt deviceId placement reason createdAt build { recipe commit target version } }
     }
   }
@@ -68,7 +69,7 @@ export function sourceBuildApi(hub: Hub) {
     placement: (project: string) => hub.request(PLACEMENT, { project }),
     pin: (project: string, device: string | null) => hub.request(PIN, { project, device }),
     desktop: (input: DesktopInput) => hub.request(DESKTOP, { input }),
-    list: (project: string) => hub.request(LIST, { project, first: 20 }),
+    list: (project: string, after?: string) => hub.request(LIST, { project, first: 20, after }),
     log: (id: string) => hub.request(LOG, { id }),
   };
 }

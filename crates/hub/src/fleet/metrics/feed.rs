@@ -40,6 +40,18 @@ impl Feed {
             }
         }
     }
+    pub(crate) fn folder_path(&self, id: crate::ids::DeviceId, key: &str) -> Option<String> {
+        self.browse.label(id, key).or_else(|| {
+            self.reports
+                .lock()
+                .ok()?
+                .get(&id)?
+                .folders
+                .iter()
+                .find(|folder| daemon_core::wire::folder_id(&folder.path) == key)
+                .map(|folder| folder.path.clone())
+        })
+    }
     pub(crate) fn report(
         &self,
         id: crate::ids::DeviceId,

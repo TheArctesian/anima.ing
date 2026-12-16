@@ -9422,3 +9422,16 @@ the device policy and the qualification criteria of Section 12.6 of the
 [compute plan](plans/compute-plan.md). Use local measurements on the same
 model files. Preserve explicit choices and active requests. This does not
 authorize replacement weights, deployment or a release.
+
+## R-NEW-workspacecompletion — Finish workspace reports (WS-04, WS-06, WS-07, WS-09)
+
+On 2026-12-16 the operator directed completion of the outstanding list.
+
+> I already said all of this needs to be finished. Go ahead and fix everything on that list and only leave real machine validation for the nightly
+
+Under CON-001, K1 and K2 retain selected directory names and IDs during a
+pause and across device disconnects. K8 can return hashed directory prefixes
+to recover a selection from the device's own directory listings. Windows
+participates in the same exchange. This grants no file content read or
+remote path input. Continue existing authorized reads across result pages
+for log export, project activity and matching builds.

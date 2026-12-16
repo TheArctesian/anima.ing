@@ -26,21 +26,34 @@ pub fn folder_id(path: &str) -> String {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FolderPolicy {
     pub selected: Option<Vec<String>>,
+    /// Hashes of successive directory prefixes for restoring a lost device index.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recovery: Vec<Vec<String>>,
 }
 
 impl FolderPolicy {
     #[must_use]
     pub fn valid(&self) -> bool {
-        self.selected.as_ref().is_none_or(|ids| {
-            ids.len() <= 10
-                && ids.iter().enumerate().all(|(i, id)| {
-                    id.len() == 64
-                        && id
-                            .bytes()
-                            .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
-                        && !ids[..i].contains(id)
-                })
-        })
+        self.recovery.len() <= 10
+            && self.recovery.iter().all(|chain| {
+                chain.len() <= 64
+                    && chain.last().is_some_and(|id| {
+                        self.selected.as_ref().is_some_and(|ids| ids.contains(id))
+                    })
+                    && chain
+                        .iter()
+                        .all(|id| id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()))
+            })
+            && self.selected.as_ref().is_none_or(|ids| {
+                ids.len() <= 10
+                    && ids.iter().enumerate().all(|(i, id)| {
+                        id.len() == 64
+                            && id
+                                .bytes()
+                                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                            && !ids[..i].contains(id)
+                    })
+            })
     }
 
     #[must_use]
@@ -88,10 +101,9 @@ impl StorageReport {
                 let path = std::path::Path::new(&item.path);
                 clean(&item.path)
                     && item.path != "/"
-                    && item
-                        .mount
-                        .as_deref()
-                        .is_none_or(|m| clean(m) && path.starts_with(m))
+                    && item.mount.as_deref().is_none_or(|m| {
+                        clean(m) && (path.starts_with(m) || m == "/System/Volumes/Data")
+                    })
                     && item
                         .bytes
                         .is_none_or(|b| item.mount.is_some() && b <= 1 << 53)

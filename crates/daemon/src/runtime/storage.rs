@@ -3,14 +3,21 @@ pub(super) mod browse;
 use crate::{config::private_file, push::Event};
 use chrono::Utc;
 use daemon_core::wire::{FolderMeasurement, FolderPolicy, StorageReport};
+#[cfg(unix)]
 use rustix::fs::{self, AtFlags, FileType, Mode, OFlags};
 use std::{
-    os::fd::OwnedFd,
     path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 use tokio::sync::mpsc::Sender;
 
+#[cfg(unix)]
+use std::os::fd::OwnedFd;
+#[cfg(windows)]
+mod windows;
+#[cfg(windows)]
+use windows::open;
+#[cfg(unix)]
 const OPEN: OFlags = OFlags::RDONLY
     .union(OFlags::DIRECTORY)
     .union(OFlags::NOFOLLOW)
@@ -29,9 +36,12 @@ pub(super) async fn run(
             }
             continue;
         };
+        let started = tokio::time::Instant::now();
         let path = config.clone();
-        let mut task = tokio::task::spawn_blocking(move || sample(&path, &policy));
-        if let Ok(Ok(Some(report))) = tokio::time::timeout(Duration::from_secs(32), &mut task).await
+        let cancel = policies.clone();
+        let mut task =
+            tokio::task::spawn_blocking(move || sample_until(&path, &policy, Some(&cancel)));
+        if let Ok(Ok(Some(report))) = tokio::time::timeout(Duration::from_mins(13), &mut task).await
         {
             if !policies.has_changed().unwrap_or(true)
                 && sender.send(Event::Storage(report)).await.is_err()
@@ -43,7 +53,7 @@ pub(super) async fn run(
         }
         tokio::select! {
             result = policies.changed() => if result.is_err() { return; },
-            () = tokio::time::sleep(Duration::from_mins(15)) => {}
+            () = tokio::time::sleep_until(started+Duration::from_mins(15)) => {}
         }
     }
 }
@@ -59,7 +69,7 @@ const ROOTS: &[&str] = &[
     "/usr/local",
     "/Users",
 ];
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(unix, not(target_os = "macos")))]
 const ROOTS: &[&str] = &[
     "/var/log",
     "/var/cache",
@@ -73,6 +83,7 @@ const ROOTS: &[&str] = &[
     "/root",
 ];
 
+#[cfg(unix)]
 fn discover(roots: &[&str]) -> Vec<String> {
     roots
         .iter()
@@ -81,9 +92,21 @@ fn discover(roots: &[&str]) -> Vec<String> {
         .collect()
 }
 
+#[cfg(all(test, unix))]
 fn sample(config: &Path, policy: &FolderPolicy) -> Option<StorageReport> {
+    sample_until(config, policy, None)
+}
+type Cancellation = tokio::sync::watch::Receiver<Option<FolderPolicy>>;
+fn sample_until(
+    config: &Path,
+    policy: &FolderPolicy,
+    cancel: Option<&Cancellation>,
+) -> Option<StorageReport> {
     let paths: Vec<String> = match private_file::read_within(config, 16384).ok()? {
+        #[cfg(unix)]
         None => discover(ROOTS),
+        #[cfg(windows)]
+        None => windows::discover(),
         Some(data) => serde_json::from_slice(&data).ok()?,
     };
     let paths = browse::include_selected(config.parent()?, policy, paths);
@@ -102,14 +125,27 @@ fn sample(config: &Path, policy: &FolderPolicy) -> Option<StorageReport> {
     if !report.valid(Utc::now()) {
         return None;
     }
-    let mut scan = Scan {
-        left: LIMIT,
-        end: Instant::now() + Duration::from_secs(30),
-    };
+    let deadline = Instant::now() + Duration::from_mins(12);
+    let mut remaining = u32::try_from(
+        report
+            .folders
+            .iter()
+            .filter(|f| policy.enabled(&f.path))
+            .count(),
+    )
+    .ok()?;
     for folder in &mut report.folders {
-        if policy.enabled(&folder.path)
-            && let Some((dir, mount)) = open(Path::new(&folder.path))
-        {
+        if !policy.enabled(&folder.path) {
+            continue;
+        }
+        let now = Instant::now();
+        let mut scan = Scan {
+            left: LIMIT,
+            end: now + deadline.saturating_duration_since(now) / remaining,
+            cancel: cancel.cloned(),
+        };
+        remaining -= 1;
+        if let Some((dir, mount)) = open(Path::new(&folder.path)) {
             folder.mount = Some(mount);
             folder.bytes = scan.size(&dir, 0);
         }
@@ -129,11 +165,12 @@ fn mount_id(dir: &OwnedFd) -> Option<u64> {
         .ok()
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(all(unix, not(target_os = "linux")))]
 fn mount_id(dir: &OwnedFd) -> Option<u64> {
     u64::try_from(fs::fstat(dir).ok()?.st_dev).ok()
 }
 
+#[cfg(unix)]
 fn open(path: &Path) -> Option<(OwnedFd, String)> {
     if !path.is_absolute() {
         return None;
@@ -154,14 +191,38 @@ fn open(path: &Path) -> Option<(OwnedFd, String)> {
             device = next;
         }
     }
+    #[cfg(target_os = "macos")]
+    if fs::open("/System/Volumes/Data", OPEN, Mode::empty())
+        .ok()
+        .as_ref()
+        .and_then(mount_id)
+        == Some(device)
+    {
+        mount = PathBuf::from("/System/Volumes/Data");
+    }
     Some((dir, mount.to_str()?.to_owned()))
 }
 
 struct Scan {
     left: usize,
     end: Instant,
+    cancel: Option<Cancellation>,
 }
 impl Scan {
+    fn step(&mut self) -> Option<()> {
+        if self.left == 0 {
+            std::thread::sleep(Duration::from_millis(10));
+            self.left = LIMIT;
+        }
+        self.left -= 1;
+        (Instant::now() < self.end
+            && !self
+                .cancel
+                .as_ref()
+                .is_some_and(|rx| rx.has_changed().unwrap_or(true)))
+        .then_some(())
+    }
+    #[cfg(unix)]
     fn size(&mut self, dir: &OwnedFd, depth: usize) -> Option<u64> {
         if depth >= 64 || Instant::now() >= self.end {
             return None;
@@ -175,10 +236,7 @@ impl Scan {
             if matches!(name.to_bytes(), b"." | b"..") {
                 continue;
             }
-            self.left = self.left.checked_sub(1)?;
-            if Instant::now() >= self.end {
-                return None;
-            }
+            self.step()?;
             let stat = fs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW).ok()?;
             if stat.st_dev != base.st_dev {
                 return None;
@@ -209,7 +267,11 @@ impl Scan {
     }
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(any(target_os = "macos", windows))]
+mod desktop;
+#[cfg(any(target_os = "macos", windows))]
+use desktop::docker_mount;
+#[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
 fn docker_mount() -> Option<String> {
     None
 }
@@ -251,5 +313,5 @@ fn docker_mount() -> Option<String> {
     found
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests;

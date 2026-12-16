@@ -17,10 +17,14 @@ pub(super) async fn settings(
     if headers.get("x-anima-storage").is_none_or(|v| v != "1") {
         return (None, None);
     }
-    (
-        state.feed.browse.exchange(device, Message::Poll),
-        crate::fleet::devices::folders::read(&state.db, device)
-            .await
-            .ok(),
-    )
+    let policy =
+        if let Ok(mut prefs) = crate::fleet::devices::folders::read(&state.db, device).await {
+            let _ = prefs
+                .restore(&state.db, |key| state.feed.folder_path(device, key), device)
+                .await;
+            Some(prefs.policy())
+        } else {
+            None
+        };
+    (state.feed.browse.exchange(device, Message::Poll), policy)
 }

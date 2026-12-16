@@ -10,7 +10,6 @@ use chrono::Days;
 use provider_github::live::commits;
 use std::{collections::HashSet, sync::Arc};
 const CACHE: Keep = Keep::for_seconds(60);
-const PAGES: u32 = 20;
 
 #[derive(SimpleObject)]
 pub(super) struct CommitActivity {
@@ -43,7 +42,8 @@ pub(super) async fn activity(
     let Some(head) = head else { return Ok(result) };
     let since = format!("{start}T00:00:00Z");
     let mut seen = HashSet::new();
-    for page in 1..=PAGES {
+    for page in 1..=u32::MAX {
+        let before = seen.len();
         let request = commits::window_request(&asked.target.name, &head.sha, &since, page);
         let Some(reply) =
             forge::read(ctx, &asked.target, request, CACHE.fresh(asked.fresh)).await?
@@ -56,9 +56,9 @@ pub(super) async fn activity(
         let last = rows.len() < forge::GITHUB_PAGE;
         for row in rows {
             let index = (row.committed_at.date_naive() - start).num_days();
-            if let Ok(i) = usize::try_from(index)
+            if seen.insert(row.sha)
+                && let Ok(i) = usize::try_from(index)
                 && let Some(day) = result.days.get_mut(i)
-                && seen.insert(row.sha)
             {
                 day.count += 1;
             }
@@ -66,7 +66,10 @@ pub(super) async fn activity(
         if last {
             break;
         }
-        result.partial |= page == PAGES;
+        if seen.len() == before || page == u32::MAX {
+            result.partial = true;
+            break;
+        }
     }
     Ok(result)
 }

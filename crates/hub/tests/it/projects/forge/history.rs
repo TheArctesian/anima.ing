@@ -234,7 +234,7 @@ async fn workspace_daily_history_and_bounded_patch(pool: PgPool) {
     use anima_hub::clock::Clock as _;
     let forge = forge(&pool).await;
     let date = forge.clock.now().to_rfc3339();
-    let rows: Vec<_> = (1..=152)
+    let rows: Vec<_> = (1..=2052)
         .map(|n| {
             let mut row = commit(n);
             row["commit"]["author"]["date"] = json!(date);
@@ -242,7 +242,7 @@ async fn workspace_daily_history_and_bounded_patch(pool: PgPool) {
         })
         .collect();
     let path = format!("{}/commits", super::BASE);
-    for batch in [&rows[..100], &rows[..100], &rows[100..]] {
+    for batch in std::iter::once(&rows[..100]).chain(rows.chunks(100)) {
         forge
             .kit
             .stub
@@ -264,7 +264,7 @@ async fn workspace_daily_history_and_bounded_patch(pool: PgPool) {
         .await;
     let commits = &result["data"]["commits"];
     assert_eq!(commits["activity"]["partial"], false, "{result}");
-    assert_eq!(commits["activity"]["days"][27]["count"], 152);
+    assert_eq!(commits["activity"]["days"][27]["count"], 2052);
     let file = &commits["edges"][0]["node"]["diff"]["files"][0];
     assert_eq!(file["truncated"], true, "{result}");
     assert_eq!(file["patch"].as_str().unwrap().len(), 8190);

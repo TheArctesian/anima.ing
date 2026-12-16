@@ -93,9 +93,7 @@ pub struct Pusher {
     store: TokenStore,
     backlog: Backlog,
     /// The GPUs, drives, batteries and inventory waiting to ride along with the next batch.
-    #[cfg(unix)]
     pub(crate) browse: tokio::sync::watch::Sender<Option<daemon_core::wire::directory::Request>>,
-    #[cfg(unix)]
     pub(crate) folders: tokio::sync::watch::Sender<Option<daemon_core::wire::FolderPolicy>>,
     announced: Announcements,
     containers: Option<ContainerUsageBatch>,
@@ -141,9 +139,7 @@ impl Pusher {
             credential,
             store,
             backlog: Backlog::new(),
-            #[cfg(unix)]
             browse: tokio::sync::watch::Sender::new(None),
-            #[cfg(unix)]
             folders: tokio::sync::watch::Sender::new(None),
             announced: Announcements::default(),
             containers: None,

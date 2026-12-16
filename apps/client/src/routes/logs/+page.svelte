@@ -3,7 +3,9 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import Timeline from '$lib/events/Timeline.svelte';
-  import { eventCsv, inRange, type Interval } from '$lib/events/timeline';
+  import { eventsApi } from '$lib/events/api';
+  import { exportEvents } from '$lib/events/export';
+  import { inRange, type Interval } from '$lib/events/timeline';
   import { untrack } from 'svelte';
   import { LogFeed } from '$lib/events/panel/feed.svelte';
   import LogFilters from '$lib/events/panel/LogFilters.svelte';
@@ -36,12 +38,26 @@
     for (const row of rows) if (row.deviceId) names.set(row.deviceId,row.deviceName ?? row.deviceId);
     return [...names].map(([id,name]) => ({id,name}));
   });
-  function download() {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([eventCsv(events)],{type:'text/csv;charset=utf-8'}));
-    link.download = 'loaded-events.csv';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href),1000);
+  const api = eventsApi(useHub());
+  let exporting = $state.raw<AbortController>();
+  let exported = $state(0);
+  let exportError = $state('');
+  $effect(() => () => exporting?.abort());
+  async function download() {
+    if (exporting) { exporting.abort(); return; }
+    exporting = new AbortController();
+    exported = 0;
+    exportError = '';
+    try {
+      const blob = await exportEvents(api.list,{...feed.filter,text:query},now(),{signal:exporting.signal,progress:count => exported = count});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'events.csv';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href),1000);
+    } catch {
+      if (!exporting.signal.aborted) exportError = 'Could not export all events. Try again.';
+    } finally { exporting = undefined; }
   }
   $effect(() => {
     const text = query;
@@ -84,7 +100,8 @@
       <h1>Logs</h1>
       <input type="search" placeholder="Find an event" aria-label="Find an event" bind:value={query} />
       <button tabindex="0" type="button" onclick={() => { live = !!range || !live; if (live && range) select(null); }}>{live && !range ? 'Live' : 'Paused'} {feed.waiting.length || ''}</button>
-      <button tabindex="0" type="button" disabled={!events.length} onclick={download}>Export {events.length} loaded events · CSV</button>
+      <button tabindex="0" type="button" disabled={!events.length && !exporting} onclick={download}>{exporting ? 'Cancel export · ' + exported : 'Export filtered events · CSV'}</button>
+      {#if exportError}<span role="alert">{exportError}</span>{/if}
     </div>
     <LogFilters
       filter={feed.filter}

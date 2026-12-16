@@ -1547,7 +1547,7 @@ Here is one observation.
 }
 ```
 
-Unix daemons advertise `x-anima-storage: 1` on a push. The authenticated
+Unix and Windows daemons advertise `x-anima-storage: 1` on a push. The authenticated
 response carries `storageFolders: { "selected": null }` by default (R-NEW-folders).
 The daemon waits for this field before scanning. An absent field does not change
 the last received choice. Null means all discovered folders, an empty array
@@ -1561,7 +1561,11 @@ With no configuration file, the daemon discovers existing directories on each
 scan. Linux checks `/var/log`, `/var/cache`, `/srv`, `/opt`, `/usr/local`, `/data`,
 `/var/www`, `/var/lib`, `/home` and `/root`. macOS checks `/private/var/log`,
 `/private/var/db`, `/Library/Caches`, `/Library/Application Support`, `/Applications`,
-`/opt`, `/usr/local` and `/Users`.
+`/opt`, `/usr/local` and `/Users`. Windows checks user, program, data and log
+directories on drive-letter volumes and skips reparse points. K8 represents
+a drive as `/C:` and its folders as `/C:/Users` and so on. On a Mac a directory
+on the APFS data volume can name `/System/Volumes/Data` as its mount after
+the device numbers match, even when that path is outside its lexical parents.
 
 The signed-in person can also browse folders without a file (R-NEW-folder-browser).
 K1 `Device.storageDirectory(parentId, offset)` queues one request per device for
@@ -1579,6 +1583,14 @@ Pages list up to 48 sorted direct subdirectories. The daemon skips links, files,
 invalid names and the trees under `/proc`, `/sys` and `/dev`. A listing stops at
 100,000 entries or four seconds between reads. The daemon maintains a private,
 bounded index of up to 2,048 recently offered paths, retaining selected entries.
+The hub keeps up to 8,192 recent device-scoped labels for selection, eligible for
+30 minutes. K1 exposes the effective `folderIds`, the underlying `savedFolderIds`
+and matching `folderPaths`. Saving an empty array pauses and preserves the choice.
+Restore it by saving the underlying IDs, or null for automatic. K8 may include
+`recovery` alongside `selected` (R-NEW-workspacecompletion). Each of up to ten
+chains has one SHA-256 ID per successive path prefix, at most 64, ending at a
+selected ID. A missing index entry is resolved by enumerating local directories
+from the root and matching each prefix in order. No path crosses back to the device.
 Selected custom folders take precedence over overlapping automatic candidates.
 Every walk reopens components without following links. Neither root itself nor a
 path supplied by a client is accepted for measurement.
@@ -1591,8 +1603,9 @@ non-overlapping absolute paths, excluding the root. A path is at most 1024 UTF-8
 bytes, without control characters, empty components, dot or dot-dot components.
 
 The first scan follows the first policy response. Subsequent scans run every 15 minutes on a
-separate worker, with a 30 second budget, 100,000 entries across all folders and
-64 directory levels. A blocked scan cannot start another one. The measure is
+separate worker with a 12 minute budget divided across enabled folders and
+64 directory levels. The walk yields every 100,000 entries and continues with
+the same open iterators. A policy change cancels further reads between entries. A blocked scan cannot start another one. The measure is
 allocated regular file blocks in bytes. The walk skips symlinks. A failed read,
 multiple hard links to a file, a mount boundary or a reached limit leaves bytes
 null. A missing mount also requires null bytes. A known mount is an ancestor or
@@ -1600,7 +1613,9 @@ the folder itself. Only integer byte counts between zero and 2^53 are valid.
 
 On Linux the daemon checks the local system dockerd process, mount namespace
 and its open volume metadata database to identify the Docker data mount.
-If that evidence is unavailable the mount is null. The daemon never asks the
+On macOS and Windows, use a nonempty Docker Desktop backing image in the
+standard per-user location. Conflicting volumes or missing evidence leave
+the mount null. A backing image indicates storage, even if Desktop is stopped. The daemon never asks the
 Docker socket. Docker totals remain separate from file system allocation.
 
 The hub uses the observation only after accepting the authenticated device batch.

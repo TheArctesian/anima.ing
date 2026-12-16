@@ -9,7 +9,11 @@
   } = $props();
 
   const list = untrack(() => new ProjectBuildList(api, projectId, { fullName, sha }));
-  $effect(() => { untrack(() => void list.refresh()); });
+  $effect(() => {
+    const controller = new AbortController();
+    untrack(() => void list.refresh(controller.signal));
+    return () => controller.abort();
+  });
 </script>
 
 {#if list.available === false}
@@ -17,5 +21,5 @@
 {:else if list.available && list.builds.length}
   <BuildList {list} />
 {:else if list.available}
-  <p>No matching build in the latest 20 project jobs.</p>
+  <p>No matching build for this commit.</p>
 {/if}

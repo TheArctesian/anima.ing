@@ -8,7 +8,6 @@ use daemon_core::wire::{Announcements, Batch, ContainerUsageBatch};
 const SAMPLE_AHEAD: TimeDelta = TimeDelta::seconds(60);
 
 impl Pusher {
-    #[cfg(unix)]
     pub(crate) fn runtime_target(&self) -> crate::runtime::HubTarget {
         crate::runtime::HubTarget {
             hub: self.hub.clone(),
@@ -76,7 +75,6 @@ impl Pusher {
             batch.session_references = self.revised.session_references.outgoing();
             batch.sign_ins = self.revised.sign_ins.outgoing();
         }
-        #[cfg(unix)]
         if let Some(report) = &mut batch.storage
             && let Some(policy) = self.folders.borrow().as_ref()
         {

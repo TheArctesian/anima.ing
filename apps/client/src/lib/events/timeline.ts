@@ -30,7 +30,7 @@ function quote(text: string) {
   return '"' + safe.replaceAll('"','""') + '"';
 }
 
-export function eventCsv(rows: readonly LogEvent[]) {
-  return ['Time (UTC),Severity,Source,Device,Message,ID', ...rows.map(row =>
+export function eventCsv(rows: readonly LogEvent[], header = true) {
+  return [...(header ? ['Time (UTC),Severity,Source,Device,Message,ID'] : []), ...rows.map(row =>
     [row.at,row.severity,row.source,row.deviceName ?? '',row.message,row.id].map(quote).join(','))].join('\r\n');
 }

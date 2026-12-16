@@ -3,8 +3,9 @@
   import FolderBrowser from './FolderBrowser.svelte';
   import { SAVE_FOLDERS } from './api';
 
-  const { deviceId, folderIds, folders, saved }: {
+  const { deviceId, folderIds, savedIds, folders, saved }: {
     deviceId: string;
+    savedIds: string[] | null;
     folderIds: string[] | null;
     folders: readonly { id: string; path: string }[];
     saved: (ids: string[] | null) => void;
@@ -21,7 +22,7 @@
   const summary = $derived(folderIds === null ? 'Automatic' : folderIds.length ? folderIds.length + ' selected' : 'Paused');
 
   function begin() {
-    selected = folderIds?.slice() ?? folders.map(folder => folder.id);
+    selected = savedIds?.slice() ?? folders.map(folder => folder.id);
     browsing = false;
     editing = true;
     message = '';
@@ -65,7 +66,10 @@
     <strong>Folders</strong>
     <span>{summary}</span>
     {#if !editing}
-      <button type="button" tabindex="0" onclick={begin}>Edit folders</button>
+      {#if folderIds?.length === 0}
+        <button type="button" disabled={pending} onclick={() => apply(savedIds)}>Resume measurements</button>
+      {/if}
+      <button type="button" disabled={pending} tabindex="0" onclick={begin}>Edit folders</button>
     {/if}
   </div>
   {#if editing}
@@ -86,7 +90,7 @@
       {#if browsing}<FolderBrowser {deviceId} {selected} add={choose} />{/if}
       <div>
         {#if options.length}
-          <button type="button" tabindex="0" onclick={() => apply(selected)}>Save selection</button>
+          <button type="button" tabindex="0" disabled={!selected.length} onclick={() => apply(selected)}>Save selection</button>
         {/if}
         <button type="button" tabindex="0" onclick={() => apply(null)}>Use automatic</button>
         <button type="button" tabindex="0" onclick={() => apply([])}>Pause measurements</button>

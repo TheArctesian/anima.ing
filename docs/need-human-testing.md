@@ -12642,10 +12642,12 @@ Status: Open. [UI plan](plans/ui-site-language-plan.md#four-client-screens-and-d
    verify the device and time. Pause and reconnect. Check the event selection and export.
 2. Compare Storage against two known mounts and a device with no Docker. Verify the
    reported capacity and the last reading. No Docker row should add bytes to a drive.
-   Verify automatic discovery on a disposable Unix device with no local file. Select one
+   Verify automatic discovery on Linux, Windows and macOS with no local file. Select one
    nested folder through Browse folders, save, confirm from another client and restart
    the daemon. Verify the folder is measured. Check that symbolic links and files do
-   not appear in the picker. Pause, then restore automatic selection. Check
+   not appear in the picker. Pause, edit while offline, resume and check recovery
+   after removing the disposable device index. Include a folder over 100,000 entries.
+   Restore automatic selection. Check
    the next push after each change and restart the hub to verify persistence. Compare allocated
    file blocks and the Docker mount against the daemon report. Check expiry after 30
    minutes offline. Verify that missing permissions leave the measurement unavailable.

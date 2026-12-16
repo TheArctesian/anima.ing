@@ -1,14 +1,16 @@
 //! Resolve only directory IDs previously offered by this device. No hub path input.
-use super::{AtFlags, FileType, fs, open, private_file};
+use super::private_file;
+#[cfg(unix)]
+use super::{AtFlags, FileType, fs, open};
 use crate::{hub::answer::Answer, runtime::HubTarget};
 use daemon_core::wire::{
     FolderPolicy,
-    directory::{Exchange, MAX_ENTRIES, Message, PAGE, Page, Request},
+    directory::{Exchange, Message, PAGE, Page, Request},
     folder_id,
 };
 use std::{
     path::{Path, PathBuf},
-    time::{Duration, Instant},
+    time::Duration,
 };
 use tokio::sync::watch;
 
@@ -23,8 +25,9 @@ fn paths(home: &Path) -> Option<Vec<String>> {
     (paths.len() <= CAP && paths.iter().all(|p| allowed(p))).then_some(paths)
 }
 
-fn allowed(path: &str) -> bool {
+pub(super) fn allowed(path: &str) -> bool {
     path.len() <= 1024
+        && path.matches('/').count() <= 64
         && path.starts_with('/')
         && !path.chars().any(char::is_control)
         && path
@@ -49,7 +52,18 @@ pub(super) fn include_selected(
     let Some(ids) = &policy.selected else {
         return defaults;
     };
-    let catalog = paths(home).unwrap_or_default();
+    let mut catalog = paths(home).unwrap_or_default();
+    for chain in &policy.recovery {
+        if let Some(key) = chain.last()
+            && !catalog
+                .iter()
+                .chain(&defaults)
+                .any(|p| folder_id(p) == *key)
+            && let Some(path) = recover(chain)
+        {
+            catalog.push(path);
+        }
+    }
     let mut result = Vec::new();
     for id in ids {
         if let Some(path) = defaults
@@ -69,12 +83,26 @@ pub(super) fn include_selected(
     result
 }
 
-fn children(parent: &str, offset: usize) -> Option<Page> {
+fn recover(chain: &[String]) -> Option<String> {
+    let mut parent = "/".to_owned();
+    for key in chain {
+        parent = directories(&parent)?
+            .into_iter()
+            .find(|p| folder_id(p) == *key)?;
+    }
+    Some(parent)
+}
+#[cfg(windows)]
+pub(super) use super::windows::directories;
+#[cfg(unix)]
+pub(super) fn directories(parent: &str) -> Option<Vec<String>> {
     let (dir, _) = open(Path::new(parent))?;
-    let start = Instant::now();
+    let start = std::time::Instant::now();
     let mut found = Vec::new();
     for (i, item) in fs::Dir::read_from(&dir).ok()?.enumerate() {
-        if i >= MAX_ENTRIES || start.elapsed() > Duration::from_secs(4) {
+        if i >= daemon_core::wire::directory::MAX_ENTRIES
+            || start.elapsed() > Duration::from_secs(4)
+        {
             return None;
         }
         let item = item.ok()?;
@@ -93,6 +121,10 @@ fn children(parent: &str, offset: usize) -> Option<Page> {
             found.push(path);
         }
     }
+    Some(found)
+}
+fn children(parent: &str, offset: usize) -> Option<Page> {
+    let mut found = directories(parent)?;
     found.sort_unstable();
     found.dedup();
     Some(Page {
@@ -174,7 +206,7 @@ pub(in crate::runtime) async fn run(
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     #[test]
@@ -200,9 +232,17 @@ mod tests {
         let path = child.to_str().unwrap();
         assert_eq!(page.children, vec![path]);
         let policy = FolderPolicy {
+            recovery: vec![
+                path.match_indices('/')
+                    .skip(1)
+                    .map(|(i, _)| folder_id(&path[..i]))
+                    .chain(std::iter::once(folder_id(path)))
+                    .collect(),
+            ],
             selected: Some(vec![folder_id(path)]),
         };
         let config = home.join("storage-folders.json");
+        std::fs::remove_file(home.join(INDEX)).unwrap();
         let report = super::super::sample(&config, &policy).unwrap();
         assert_eq!(report.folders[0].path, path);
         assert_eq!(report.folders[0].bytes, Some(0));
@@ -210,9 +250,11 @@ mod tests {
         std::fs::remove_dir(&child).unwrap();
         std::os::unix::fs::symlink("/", path).unwrap();
         assert!(
-            super::super::sample(&config, &policy).unwrap().folders[0]
-                .bytes
-                .is_none()
+            super::super::sample(&config, &policy)
+                .unwrap()
+                .folders
+                .iter()
+                .all(|f| f.bytes.is_none())
         );
     }
 }

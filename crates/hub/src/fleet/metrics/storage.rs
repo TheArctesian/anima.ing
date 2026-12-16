@@ -69,6 +69,8 @@ pub struct StorageDrive {
 /// A device's storage, drive by drive (MET-026).
 #[derive(Clone, Debug, PartialEq, SimpleObject)]
 pub struct Storage {
+    pub(crate) saved_folder_ids: Option<Vec<String>>,
+    pub(crate) folder_paths: Vec<String>,
     pub(crate) folder_ids: Option<Vec<String>>,
     pub(crate) report: Option<StorageReport>,
     /// Mounted drives by name, then mounts on no known drive by path, then unmounted drives by
@@ -106,6 +108,8 @@ pub(super) fn storage(drives: &[Drive], latest: &[Latest]) -> Storage {
     Storage {
         drives: rows,
         folder_ids: None,
+        saved_folder_ids: None,
+        folder_paths: vec![],
         report: None,
     }
 }

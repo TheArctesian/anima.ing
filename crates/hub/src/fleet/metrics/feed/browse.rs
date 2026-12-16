@@ -1,4 +1,4 @@
-//! One in-flight request per device. No directory listing is retained by the hub.
+//! One in-flight request per device. Keep a short-lived, bounded lookup for saving selected names.
 use crate::ids::DeviceId;
 use async_graphql::SimpleObject;
 use daemon_core::wire::{
@@ -29,8 +29,9 @@ struct Waiting {
     request: Request,
     send: oneshot::Sender<Option<Page>>,
 }
+type Recent = HashMap<(DeviceId, String), (std::time::Instant, String)>;
 #[derive(Clone, Default)]
-pub(crate) struct Queue(Arc<Mutex<HashMap<DeviceId, Waiting>>>);
+pub(crate) struct Queue(Arc<Mutex<HashMap<DeviceId, Waiting>>>, Arc<Mutex<Recent>>);
 
 impl std::fmt::Debug for Queue {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -39,6 +40,26 @@ impl std::fmt::Debug for Queue {
 }
 
 impl Queue {
+    pub(crate) fn remember(&self, id: DeviceId, paths: &[String]) {
+        if let Ok(mut recent) = self.1.lock() {
+            recent.retain(|_, (when, _)| when.elapsed() < Duration::from_mins(30));
+            for path in paths {
+                if recent.len() >= 8192 {
+                    break;
+                }
+                recent.insert(
+                    (id, folder_id(path)),
+                    (std::time::Instant::now(), path.clone()),
+                );
+            }
+        }
+    }
+    pub(crate) fn label(&self, id: DeviceId, key: &str) -> Option<String> {
+        let recent = self.1.lock().ok()?;
+        let (when, path) = recent.get(&(id, key.to_owned()))?;
+        (when.elapsed() < Duration::from_mins(30)).then(|| path.clone())
+    }
+
     pub(crate) async fn list(
         &self,
         id: DeviceId,
@@ -66,6 +87,7 @@ impl Queue {
             .await
             .ok()?
             .ok()??;
+        self.remember(id, &page.children);
         Some(StorageDirectory {
             path: page.parent,
             more: page.more,

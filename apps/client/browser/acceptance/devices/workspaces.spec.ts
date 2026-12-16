@@ -125,7 +125,7 @@ test('MET-037: choose discovered folders, pause and restore automatic measuremen
       return route.fulfill({json:{data:{setStorageFolders:true}}});
     }
     if (!body.query?.includes('query DeviceStorageReport')) return route.fallback();
-    return route.fulfill({json:{data:{device:{storage:{folderIds:selection,report:{
+    return route.fulfill({json:{data:{device:{storage:{folderIds:selection,savedFolderIds:selection === null ? null : ['a'],folderPaths:['/cache'],report:selection?.length === 0 ? null : {
       sampledAt:'2026-12-16T00:00:00Z',dockerMount:null,
       folders:[{id:'a',path:'/cache',mount:'/',bytes:3000},{id:'b',path:'/srv',mount:'/',bytes:500}],
     }}}}}});
@@ -145,6 +145,14 @@ test('MET-037: choose discovered folders, pause and restore automatic measuremen
   await panel.getByRole('button',{name:'Pause measurements'}).click();
   await expect(panel).toContainText('Paused');
   expect(selection).toEqual([]);
+  await page.reload();
+  await expect(panel).toContainText('Paused');
+  await edit.click();
+  await expect(panel.getByLabel('/cache')).toBeChecked();
+  await panel.getByRole('button',{name:'Cancel'}).click();
+  await panel.getByRole('button',{name:'Resume measurements'}).click();
+  await expect(panel).toContainText('1 selected');
+  expect(selection).toEqual(['a']);
   await edit.click();
   await panel.getByRole('button',{name:'Use automatic'}).click();
   await expect(panel).toContainText('Automatic');
@@ -185,4 +193,24 @@ test('MET-037: browse nested device folders and save a custom ID without its anc
   await panel.getByRole('button',{name:'Save selection'}).click();
   await expect(panel).toContainText('1 selected');
   expect(saved).toEqual(['builds']);
+});
+
+test('LOG-009: CSV follows cursors to the end of the frozen filter',async ({page}) => {
+  const bounds:string[] = [];
+  await page.route('**/graphql',async route => {
+    const body = route.request().postDataJSON() as {query?:string; variables:{filter?:{until?:string};after?:string}};
+    const until = body.variables?.filter?.until;
+    if (!body.query?.includes('query Events(') || !until) return route.fallback();
+    bounds.push(until);
+    const more = !body.variables.after;
+    const node = {id:more?'first':'last',at:until,severity:'INFO',source:'DEVICE',message:'Status',deviceId:null,deviceName:null};
+    await route.fulfill({json:{data:{events:{edges:[{node}],pageInfo:{hasNextPage:more,endCursor:more?'next':null}}}}});
+  });
+  await page.goto(HUB_ORIGIN+'/logs');
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button',{name:/Export filtered events/}).click();
+  const download = await saved;
+  expect(download.suggestedFilename()).toBe('events.csv');
+  expect(bounds).toHaveLength(2);
+  expect(bounds[0]).toBe(bounds[1]);
 });

@@ -253,8 +253,11 @@ one explicit category, one complete named pin, or both. Resetting both deletes t
 Removing a device removes its overrides. A daemon report can never edit either override.
 
 Migration 2231 adds `devices.storage_folders` (WS-04, R-NEW-folders). A row holds
-the selected folder IDs for one device, up to ten. An empty array pauses measurement.
-No row means automatic. Device removal cascades. This table holds no paths or usage.
+up to ten selected folder IDs. Migration 2232 (R-NEW-workspacecompletion) preserves
+the IDs when paused and adds the corresponding daemon-observed paths in order.
+An empty label is filled when the matching folder is next observed. An old empty
+selection migrates to paused automatic mode. No row means automatic. Device
+removal cascades. This table holds no measurements or directory listings.
 
 Migration 2227 adds devices.map_opt_out (D18-ATLAS-AUTO). A row keyed by device_id
 disables automatic network and cloud estimates. Absence enables them for existing and

@@ -163,3 +163,10 @@ mod tests {
         }
     }
 }
+
+/// Allocation for a single-link file, using attribute access only.
+/// # Errors
+/// Returns an error for reparse points, multiple links or unreadable metadata.
+pub fn allocated(path: &Path) -> io::Result<u64> {
+    native::allocated(&open(path, 0x80)?)
+}

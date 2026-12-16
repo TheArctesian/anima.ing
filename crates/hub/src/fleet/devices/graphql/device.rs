@@ -164,12 +164,20 @@ impl Device {
         {
             storage.report = feed.report(self.id, now);
         }
-        if ctx.look_ahead().field("folderIds").exists() {
-            storage.folder_ids =
+        if ["folderIds", "savedFolderIds", "folderPaths"]
+            .iter()
+            .any(|name| ctx.look_ahead().field(name).exists())
+        {
+            let prefs =
                 crate::fleet::devices::folders::read(schema_dependency::<PgPool>(ctx)?, self.id)
                     .await
-                    .map_err(internal)?
-                    .selected;
+                    .map_err(internal)?;
+            storage.folder_ids = (!prefs.selected.is_empty()).then_some(prefs.selected);
+            storage.saved_folder_ids = storage.folder_ids.clone();
+            if prefs.paused {
+                storage.folder_ids = Some(vec![]);
+            }
+            storage.folder_paths = prefs.paths;
         }
         Ok(storage)
     }
