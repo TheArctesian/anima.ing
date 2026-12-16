@@ -18,6 +18,8 @@ mod screen_sharing;
 mod stale;
 mod store;
 #[cfg(test)]
+pub(crate) use store::staging_enrollment;
+#[cfg(test)]
 mod tests;
 mod throttle;
 mod turns;

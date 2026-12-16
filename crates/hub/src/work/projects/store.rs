@@ -3,6 +3,8 @@ pub(super) mod metadata;
 pub(super) mod previews;
 pub(in crate::work) mod reads;
 pub(super) mod signs;
+#[cfg(test)]
+pub(super) mod staging;
 
 use chrono::{DateTime, Utc};
 use provider_github::Repository;
