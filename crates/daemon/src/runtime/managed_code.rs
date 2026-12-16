@@ -19,6 +19,7 @@ pub(super) async fn run(home: Home, target: Target) {
     let mut ticks = tokio::time::interval(Duration::from_secs(5));
     ticks.set_missed_tick_behavior(MissedTickBehavior::Delay);
     let mut cursor = 0_usize;
+    let mut follow_up = 0_u8;
     loop {
         ticks.tick().await;
         let tokens = target.tokens.clone();
@@ -46,7 +47,19 @@ pub(super) async fn run(home: Home, target: Target) {
         {
             continue;
         }
+        if delivery
+            .command
+            .as_ref()
+            .is_some_and(agent_threads::managed::Command::is_upload)
+        {
+            follow_up = 5;
+        }
         deliver(&outbox, &target, delivery).await;
+        // Acknowledge a part promptly and leave time for the phone to send the next one.
+        if follow_up > 0 {
+            follow_up -= 1;
+            ticks.reset_after(Duration::from_millis(250));
+        }
     }
 }
 

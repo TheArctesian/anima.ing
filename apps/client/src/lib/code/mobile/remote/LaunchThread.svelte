@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Offline from '../launch/Offline.svelte';
+  import type { InboxNode } from '../../nodes/api';
   import ProjectFields from '../launch/ProjectFields.svelte';
   import LaunchOptions from '../launch/LaunchOptions.svelte';
   import { useHub } from '$lib/hub/context';
@@ -46,6 +48,7 @@
   let sharedSource = $state('');
   let sharing = $state(false);
   let projects = $state.raw<Record<string, PhoneLabel[]>>({});
+  let sleeping = $state.raw<readonly InboxNode[]>([]);
   let nodes = $state.raw<Destination[]>([]);
   let node = $state.raw<Destination | null>(null);
   let starting = $state.raw<{ target: Destination; task: string } | null>(null);
@@ -84,11 +87,13 @@
   const locked = $derived(launch.blocked);
   const setup = $derived(loaded && !locked && !launch.pending && connection === 'connected'
     && !offline && failure === '' && targets.length === 0 && nodes.length === 0 && hubTarget === null);
-  const ready = $derived(!(node && (sharing || sharedSource === 'pending')) && !offline && connection === 'connected' && !locked && !fetching
+  const resume = $derived(!!node && suggestions.includes(projectName.trim()) && !prompt.trim() && !scope.files.files.length);
+  const ready = $derived((!scope.files.files.length || !!node) && !(node && sharing) && !offline && connection === 'connected' && !locked && !fetching
     && (!creating || (validName && (node !== null || (selected !== null && dedicated(selected)))))
-    && (node !== null || hubTarget !== null || selected !== null) && access !== '' && prompt.trim() !== '');
+    && (node !== null || hubTarget !== null || selected !== null) && access !== '' && (resume || prompt.trim() !== ''));
 
   function applyInventory(available: Awaited<ReturnType<typeof discover>> | null): void {
+    sleeping = available?.offline ?? [];
     nodes = available?.nodes ?? [];
     projects = available?.projects ?? {};
   }
@@ -101,6 +106,11 @@
     applyInventory(available);
     fetching = false;
     loaded = true;
+    if (scope.files.files.length && !nodes.some((item) => JSON.stringify(item) === scope.target)) {
+      failure = 'Your computer is unavailable. Reconnect or remove attachments to switch computers.';
+      node = null;
+      return;
+    }
     if (!result.ok) {
       if (node && nodes.some((item) => item.device === node?.device)) return;
       node = null;
@@ -192,6 +202,7 @@
   }
 
   function differentThread(): void {
+    scope.files.clear();
     launch.acknowledge();
     node = null;
     hubTarget = null;
@@ -226,9 +237,9 @@
       cancel={() => { starting = null; }}
       open={(target, sent) => {
         starting = null;
-        if (sent) { prompt = ''; projectName = ''; }
-        else failure = 'Check command delivery before trying again.';
-        openNode?.(target);
+        if (sent) { scope.files.clear(); prompt = ''; projectName = ''; }
+        else if (prompt.trim()) failure = 'Check command delivery before trying again.';
+        openNode?.({ ...target, conversations: scope.conversations });
       }} />
   {:else}
   <header class="chat-header">
@@ -268,7 +279,7 @@
     </div>
     {/if}
     {/if}
-    <PromptComposer expanded start={creating} placeholder={creating ? 'Describe what to build' : 'Describe a task or ask a question'} bind:value={prompt} label="First prompt" action={launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
+    <PromptComposer files={node || scope.files.files.length ? scope.files : undefined} expanded start={creating} {resume} placeholder={creating ? 'Describe what to build' : 'Describe a task or ask a question'} bind:value={prompt} label="First prompt" action={resume ? 'Open project' : launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
       {#if setup}
         <span class="access-label">Draft a message while you connect</span>
       {:else if creating}
@@ -283,6 +294,7 @@
     <LaunchOptions bind:choosing bind:selected bind:hubTarget bind:access bind:prompt {setup} {onnodes} {targets}
       {machines} {scope} {locked} {fetching} {failure} {loadTargets} />
 
+    {#if sleeping.length && !locked}<Offline computers={sleeping} refresh={loadTargets} busy={fetching} />{/if}
     <LaunchProgress {launch} {offline} {failure} {fetching} {connection} />
   {/if}
   {/if}

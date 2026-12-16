@@ -12547,3 +12547,8 @@ safe areas in both orientations. Use a temporary authorized source for each
 provider and require a correct first reply. Revoke only the test grant and
 verify that the next transfer fails. Confirm update status, staging, workload
 protection, restart review, boot health and rollback on disposable appliances.
+For both managed providers, paste an image, take a photo and attach a multi-part
+file before starting and during a conversation. Check the provider can describe
+a unique detail. Disconnect during setup and confirm a single session on another
+phone. Test a revoked device, an expired enrollment and a pending renewal
+separately. Inspect large text, the safe area and Start with the keyboard open.

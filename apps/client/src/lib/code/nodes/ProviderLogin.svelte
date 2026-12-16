@@ -49,7 +49,7 @@
     phase = 'opening';
     timer = setTimeout(() => { if (current === attempt) end('expired'); }, 600_000);
     const program = provider === 'codex' ? 'codex' : 'claude';
-    const route = source ? program + '-shared:' + source : reuse ? program + '-auto' : program;
+    const route = source ? program + '-direct:' + source : reuse ? program + '-auto' : program;
     stop = api.login(device, workspace, route, {
       next(value) { if (current === attempt) receive(value); },
       error() { if (current === attempt) end('failed'); },
@@ -87,7 +87,7 @@
     {/if}
   {/if}
   <p class="node-muted" role="status">
-    {phase === 'opening' ? 'Starting sign-in…' : phase === 'waiting' ? 'Confirming sign-in…' : phase === 'succeeded' ? 'Sign-in completed.' : phase === 'failed' ? 'Sign-in was not confirmed. Try again when the node is connected.' : phase === 'expired' ? 'Sign-in expired.' : phase === 'cancelled' ? 'Sign-in cancelled.' : ''}
+    {phase === 'opening' ? 'Starting sign-in…' : phase === 'waiting' ? 'Confirming sign-in…' : phase === 'succeeded' ? 'Sign-in completed.' : phase === 'failed' ? source ? 'Could not share this sign-in. Check that both computers are online, updated and still allow sharing, or go back and choose another sign-in.' : 'Sign-in was not confirmed. Try again when the node is connected.' : phase === 'expired' ? 'Sign-in expired.' : phase === 'cancelled' ? 'Sign-in cancelled.' : ''}
   </p>
   {#if active}
     <button type="button" class="node-secondary" onclick={() => end('cancelled')}>Cancel sign-in</button>

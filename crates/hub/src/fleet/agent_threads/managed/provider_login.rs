@@ -2,7 +2,7 @@
 mod replies;
 mod shared;
 use super::super::WORKSPACE_DELIVERY_WINDOW;
-pub(crate) use shared::WorkspaceSignIn;
+pub(crate) use shared::{Delivery, SignInSource, WorkspaceSignIn};
 mod wire;
 use super::LINK_SESSION_WINDOW;
 use crate::{

@@ -2,7 +2,10 @@
   import type { Snippet } from 'svelte';
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
 
+  import Files from '../../nodes/files/Files.svelte';
+  import type { DraftFiles } from '../../nodes/files/selection.svelte';
   interface Props {
+    files?: DraftFiles | undefined;
     value: string;
     label: string;
     action: string;
@@ -10,25 +13,27 @@
     locked?: boolean;
     expanded?: boolean;
     start?: boolean;
+    resume?: boolean;
     placeholder?: string;
     submit: (event: SubmitEvent) => void;
     children?: Snippet;
     leading?: Snippet;
   }
 
-  let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, placeholder = 'Message', submit, children, leading }: Props = $props();
+  let { value = $bindable(), label, action, ready, locked = false, expanded = false, start = false, resume = false, placeholder = 'Message', submit, children, leading, files }: Props = $props();
 </script>
 
 <form class="composer" class:expanded class:with-leading={leading !== undefined} onsubmit={submit}>
   {#if leading}<div class="leading">{@render leading()}</div>{/if}
   <label>
     <span class="sr-only">{label}</span>
-    <textarea bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
+    <textarea onpaste={(event) => files?.paste(event)} bind:value rows="1" disabled={locked} {placeholder} aria-label={label}></textarea>
   </label>
   <div class="composer-footer">
+    {#if files}<Files draft={files} {locked} />{/if}
     <div class="context">{#if children}{@render children()}{/if}</div>
     <button class:start type="submit" disabled={!ready} aria-label={action}>
-      {#if start}Start{:else}<span class="sr-only">{action}</span><CodeIcon name="arrow-up" size="md" />{/if}
+      {#if start}{resume ? 'Open' : 'Start'}{:else}<span class="sr-only">{action}</span><CodeIcon name="arrow-up" size="md" />{/if}
     </button>
   </div>
 </form>
@@ -98,7 +103,7 @@
     cursor: pointer;
   }
 
-  .composer-footer:has(.start) .context { flex: 1 0 min-content; max-inline-size: 100%; overflow-wrap: anywhere; }
+  .composer-footer:has(.start) .context { flex: 1 0 max-content; max-inline-size: 100%; overflow-wrap: break-word; }
   button.start { margin-inline-start: auto; inline-size: auto; padding-inline: var(--space-5); font-size: var(--text-lg); }
   button:disabled { opacity: var(--opacity-disabled); cursor: default; }
   .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }

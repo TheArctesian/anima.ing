@@ -1,10 +1,12 @@
+import type { Conversations } from '../files/conversations';
+import type { HubResult } from '$lib/hub/hub';
 import type { NodeCodeApi } from '../api';
 import { workspaces, type Workspace } from '../receipts';
 import { fitsCapacity, inventory, uuid, type Action, type PhoneLabel, type Row } from './records';
 
 export type Program = 'codex' | 'claude_code';
 export interface Destination { project?: string; source?: string; device: string; program: Program; name: string }
-export interface OpenNode extends Destination { workspace: string; generation: number }
+export interface OpenNode extends Destination { conversations?: Conversations; workspace: string; generation: number }
 export interface Setup {
   project?: string;
   label?: PhoneLabel;
@@ -13,6 +15,7 @@ export interface Setup {
   storage: Storage;
   key: string;
   authorize: () => Promise<boolean>;
+  connection?: () => Promise<HubResult<null>>;
   progress: (text: string) => void;
   signal: AbortSignal;
 }
@@ -24,10 +27,35 @@ export async function projectId(key: string): Promise<string> {
   return [hex.slice(0, 8), hex.slice(8, 12), '8' + hex.slice(13, 16), 'a' + hex.slice(17, 20), hex.slice(20)].join('-');
 }
 
+// Only inventory reads and identity-bound lifecycle requests can be replayed.
+async function connected<T>(setup: Setup, call: () => Promise<HubResult<T>>): Promise<T> {
+  const until = Date.now() + 120000;
+  for (;;) {
+    setup.signal.throwIfAborted();
+    const result = await call();
+    if (result.ok) return result.value;
+    if (result.error.code !== 'unreachable' || Date.now() >= until) throw new Error(result.error.message);
+    setup.progress('Connection lost. Waiting to reconnect…');
+    await reconnect(setup, until);
+    setup.progress('Reconnecting to your project…');
+  }
+}
+
+async function reconnect(setup: Setup, until: number) {
+  do {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    setup.signal.throwIfAborted();
+    if (!setup.connection) return check(setup);
+    const answer = await setup.connection();
+    if (answer.ok) return;
+    if (answer.error.code !== 'unreachable') throw new Error(answer.error.message);
+  } while (Date.now() < until);
+  throw new Error('Still offline. Reconnect and try this project again.');
+}
+
 async function read(setup: Setup) {
-  const result = await setup.api.workspaceInventory(setup.device);
-  if (!result.ok) throw new Error(result.error.message);
-  const view = inventory(result.value.managedNodeWorkspaces, setup.device);
+  const result = await connected(setup, () => setup.api.workspaceInventory(setup.device));
+  const view = inventory(result.managedNodeWorkspaces, setup.device);
   if (!view?.available) throw new Error('This node is unavailable. Check its connection and try again.');
   return view;
 }
@@ -58,9 +86,8 @@ async function provision(setup: Setup, id: string, action: Action): Promise<Row>
   await check(setup);
   storage.setItem(pending, request);
   if (action.kind === 'prepare') storage.setItem(key, id);
-  const reply = await api.submitWorkspace(device, request, id, action);
-  if (!reply.ok) throw new Error(reply.error.message);
-  if (reply.value.queueManagedWorkspaceRequest !== request) throw new Error('Unexpected workspace receipt.');
+  const reply = await connected(setup, () => api.submitWorkspace(device, request, id, action));
+  if (reply.queueManagedWorkspaceRequest !== request) throw new Error('Unexpected workspace receipt.');
   const row = await waitFor(setup, async () => {
     const item = (await read(setup)).rows.find((r) => r.workspace === id && r.request === request);
     return item && !['queued', 'offered'].includes(item.state) ? item : undefined;
@@ -71,9 +98,8 @@ async function provision(setup: Setup, id: string, action: Action): Promise<Row>
 }
 
 export async function current(setup: Setup, id: string, generation: number): Promise<Workspace | undefined> {
-  const result = await setup.api.workspaces(setup.device);
-  if (!result.ok) throw new Error(result.error.message);
-  const rows = workspaces(result.value.managedCodeWorkspaces);
+  const result = await connected(setup, () => setup.api.workspaces(setup.device));
+  const rows = workspaces(result.managedCodeWorkspaces);
   const found = rows?.find((row) => row.workspace === id && row.generation === generation);
   return found?.ready && !found.continuation ? found : undefined;
 }

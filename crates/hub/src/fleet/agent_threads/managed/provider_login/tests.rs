@@ -29,9 +29,9 @@ pub(crate) struct Query {
 type SignInSchema = Schema<Query, EmptyMutation, Subscription>;
 
 pub(crate) struct Workspace {
-    device: DeviceId,
+    pub(crate) device: DeviceId,
     pub(crate) id: Uuid,
-    principal: Uuid,
+    pub(crate) principal: Uuid,
     pub(crate) now: DateTime<Utc>,
 }
 

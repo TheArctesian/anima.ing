@@ -31,7 +31,7 @@ afterEach(async () => {
 });
 
 function fixture(enabled = true, target = device) {
-  const rows = [record(workspace, crypto.randomUUID(), start)];
+  const rows = [record(workspace, crypto.randomUUID(), { ...start })];
   const offers = [{ workspace, generation: 1, enabled, ready: true }];
   const mock = fakeHub({
     MobileRemoteOperator: { me: { id: 'person' } },
@@ -128,7 +128,7 @@ it.each([
   } });
   await vi.waitFor(() => expect(mock.listeners('CodeNodeProviderLogin')).toBe(1));
   expect(mock.subscriptions[0]?.variables).toMatchObject({
-    device, workspace, provider: (program === 'codex' ? 'codex' : 'claude') + '-shared:' + source,
+    device, workspace, provider: (program === 'codex' ? 'codex' : 'claude') + '-direct:' + source,
   });
   expect(mock.requests.some((item) => item.operation === 'CodeNodeSubmit')).toBe(false);
   if (name === 'node-b') {
@@ -176,4 +176,43 @@ it('keeps the same workspace across a stopped generation', async () => {
   });
   expect((await prepare(setup)).generation).toBe(2);
   expect(submit).toHaveBeenCalledOnce();
+});
+
+it('checks the owner after connection loss before reading the same pending project', async () => {
+  const { setup } = fixture();
+  const read = vi.spyOn(setup.api, 'workspaceInventory');
+  read.mockResolvedValueOnce({ ok: false, error: { code: 'unreachable', message: 'offline' } });
+  const connection = vi.fn(async () => ({ ok: true as const, value: null }));
+  const result = await prepare({ ...setup, connection });
+  expect(connection).toHaveBeenCalledOnce();
+  expect(result.workspace).toBe(workspace);
+  expect(read).toHaveBeenCalledTimes(2);
+});
+
+it('opens an existing conversation without copying a sign-in or submitting a prompt', async () => {
+  const { mock, offers } = fixture();
+  const open = vi.fn();
+  const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
+  Object.assign(offers[0] ?? {}, { session: { program: 'codex', request: crypto.randomUUID(), pending: false } });
+  app = mount(PhoneProject, { target: document.body, props: {
+    target: { device, program: 'codex', name: 'Node A' }, task: '', scope, open, cancel: vi.fn(),
+  } });
+  await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+  expect(mock.requests.some((item) => item.operation === 'CodeNodeSubmit')).toBe(false);
+  expect(mock.subscriptions).toHaveLength(0);
+});
+
+it('retains unsent drafts per conversation and erases them on account change', () => {
+  fixture();
+  const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
+  const drafts = scope.conversations;
+  const first = drafts.forThread(device, workspace, 1, 'thread');
+  first.text = 'message';
+  first.files.files = [new File(['hello'], 'example.txt')];
+  expect(drafts.forThread(device, workspace, 1, 'thread')).toBe(first);
+  expect(drafts.forThread(device, workspace, 2, 'thread').text).toBe('');
+  expect(drafts.forThread(device, workspace, 1, 'other').files.files).toHaveLength(0);
+  scope.close();
+  expect(first.text).toBe('');
+  expect(first.files.files).toHaveLength(0);
 });

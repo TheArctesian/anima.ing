@@ -19,12 +19,33 @@ export async function managedProject(page: Page): Promise<void> {
   await expect(page.getByLabel('Sign-in source')).toHaveValue('dev-1');
   await page.getByLabel('Project name').fill('Clock');
   await page.getByLabel('First prompt').fill('Build a timer');
+  const model = page.getByLabel('Model for new sessions');
+  await page.getByText('Model', { exact: true }).click();
+  await model.fill('test-model');
+  await page.getByText('Model · test-model').click();
+  await page.getByLabel('Add attachment').click();
+  await expect(page.locator('input[capture="environment"]')).toHaveAttribute('accept', 'image/*');
+  await checkWidth(page);
+  await page.locator('.files input[type=file]').first().setInputFiles({
+    name: 'long-attachment-name-that-wraps-on-a-small-screen.txt', mimeType: 'text/plain', buffer: Buffer.from('example'),
+  });
+  await page.getByLabel('First prompt').evaluate((textarea) => {
+    const data = new DataTransfer();
+    data.items.add(new File(['test'], 'paste.png', { type: 'image/png' }));
+    textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }));
+  });
+  await expect(page.getByLabel('Remove paste.png')).toBeVisible();
   await checkWidth(page);
   await page.getByRole('button', { name: 'Start thread' }).click();
   await expect(page.getByRole('alert')).toContainText('2 GiB');
   await page.getByRole('button', { name: 'Back to project' }).click();
   await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
   await expect(page.getByLabel('Project name')).toHaveValue('Clock');
+  await expect(model).toHaveValue('test-model');
+  await expect(page.getByLabel('Run on')).toBeDisabled();
+  await page.getByLabel('Remove paste.png').click();
+  await page.getByLabel(/Remove long-attachment/).click();
+  await expect(page.getByLabel('Run on')).toBeEnabled();
   const source = page.getByLabel('Sign-in source');
   await expect(source).toHaveValue('dev-1');
   await source.selectOption('');
@@ -33,6 +54,7 @@ export async function managedProject(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Back to project' }).click();
   await expect(source).toHaveValue('');
   await source.selectOption('dev-1');
+  await expect(page.getByRole('button', { name: 'Start thread' })).toBeInViewport({ ratio: 0.99 });
   await checkWidth(page);
 }
 

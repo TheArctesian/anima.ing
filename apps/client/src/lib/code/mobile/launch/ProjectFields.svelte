@@ -1,12 +1,14 @@
 <script lang="ts">
   import CodeIcon from '$lib/code/icons/CodeIcon.svelte';
   import SharedSignIn from '../../nodes/workspace/SharedSignIn.svelte';
+  import Model from '../../nodes/workspace/preference/Model.svelte';
   import type { StartTarget } from '../api';
   import type { RecoveryScope } from '../remote/recovery';
   import type { Destination } from '../../nodes/workspace/phone';
   import { programName } from '$lib/agent-threads/thread';
   import { targetKey } from './targets';
 
+  const projectId = $props.id();
   let { selected, node, scope, machines, roots, nodes, suggestions, validName, locked, fetching,
     newProject, chooseNode, projectName = $bindable(), sharedSource = $bindable(), sharing = $bindable() }: {
     selected: StartTarget | null; node: Destination | null; scope: RecoveryScope; machines: ReadonlyMap<string, string>;
@@ -21,7 +23,7 @@
           <span class="computer">
             <span aria-hidden="true">{node?.name ?? (selected && machines.get(selected.device)) ?? 'Computer'} · {programName((node ?? selected)?.program ?? 'codex')}</span>
             <CodeIcon name="chevron-down" />
-          <select aria-label="Run on" disabled={locked || fetching || sharing} value={node ? JSON.stringify(node) : selected ? targetKey(selected) : ''}
+          <select aria-label="Run on" disabled={locked || fetching || sharing || scope.files.files.length > 0} value={node ? JSON.stringify(node) : selected ? targetKey(selected) : ''}
             onchange={(event) => {
               const next = roots.find((target) => targetKey(target) === event.currentTarget.value);
               if (next) newProject(next);
@@ -42,9 +44,11 @@
             <SharedSignIn target={node} {machines} {scope} bind:selected={sharedSource} bind:busy={sharing} />
           {/key}
         {/if}
-        <label>Project name
-          <input list="saved-projects" aria-label="Project name" bind:value={projectName} disabled={locked} placeholder="My project" autocapitalize="off" maxlength="80" />
-        </label>
+        <div class="name-heading">
+          <label for={projectId}>Project name</label>
+          {#if node}{#key node}<Model {scope} target={node} />{/key}{/if}
+        </div>
+        <input id={projectId} list="saved-projects" aria-label="Project name" bind:value={projectName} disabled={locked} placeholder="My project" autocapitalize="off" maxlength="80" />
         <datalist id="saved-projects">
           {#each suggestions as name (name)}<option value={name}></option>{/each}
         </datalist>
@@ -58,6 +62,7 @@
       </div>
 
 <style>
+  .name-heading { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; }
   .new-project, .new-project :global(label) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); min-inline-size: 0; }
   .new-project :global(:is(select, input)) { font: inherit; inline-size: 100%; box-sizing: border-box; font-size: max(1rem, var(--text-lg)); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-raised); min-block-size: var(--target-min-touch); padding-inline: var(--space-3); min-inline-size: 0; }
   .new-project :global(small) { font-size: var(--text-sm); overflow-wrap: anywhere; color: var(--text-secondary); }

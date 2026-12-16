@@ -66,13 +66,17 @@
 
 {#if remote && !(phone && page.url.searchParams.has('thread'))}
   <NodeCode {phone} {projectNode} {startOn} oncreatehere={here && store.live !== null && store.live.linked !== false ? createHere : undefined} onlocal={here || mobile ? () => (remote = false) : undefined} returnLabel={phone ? 'Close and return to Code' : 'Code on this computer'} />
-{:else if here}
+{/if}
+
+{#if here}
+  <div hidden={remote} inert={remote} class="desktop-code">
   {#if chatEnabled}
-    <DesktopModes {store} {localProject} onnodes={showNodes} />
+    <DesktopModes active={!remote} {store} {localProject} onnodes={showNodes} />
   {:else}
-    <CodePage {store} {localProject} onnodes={showNodes} />
+    <CodePage active={!remote} {store} {localProject} onnodes={showNodes} />
   {/if}
-{:else if !phone}
+  </div>
+{:else if !phone && !remote}
   <EmptyState title="Open Code in Anima" line="Code currently shows threads started by Anima on this computer. Open the desktop app on that computer.">
     {#snippet action()}<FormButton onclick={() => (remote = true)}>Code on a node</FormButton>{/snippet}
   </EmptyState>
@@ -84,3 +88,7 @@
     <MobileCode openNode={(node) => { projectNode = node; remote = true; }} onnodes={() => { projectNode = undefined; remote = true; }} />
   </div>
 {/if}
+
+<style>
+  .desktop-code:not([hidden]) { display: contents; }
+</style>

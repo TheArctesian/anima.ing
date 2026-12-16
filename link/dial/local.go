@@ -32,33 +32,7 @@ func (l Local) Give(ctx context.Context, request Request) {
 		l.offer(ctx, request)
 		return
 	}
-	var word string
-	var local net.Conn
-	var permit context.Context
-	if request.Update {
-		word = WordRefused
-		if l.Update != nil {
-			if conn, err := l.Update(ctx); err == nil && conn != nil {
-				local, word = conn, WordOK
-			}
-		}
-	} else if request.Provider != nil {
-		var err error
-		local, err = workspaceauth.Connect(ctx, *request.Provider)
-		word = WordOK
-		if err != nil {
-			word = WordRefused
-		}
-	} else if request.Preview != nil {
-		var err error
-		local, err = workspacepreview.Connect(ctx, *request.Preview)
-		word = WordOK
-		if err != nil {
-			word = WordRefused
-		}
-	} else {
-		word, local, permit = l.connect(ctx, request.Port)
-	}
+	word, local, permit := l.destination(ctx, request)
 	if permit != nil {
 		stopLocal := closeOnRevoke(permit, local)
 		defer stopLocal()
@@ -85,6 +59,29 @@ func (l Local) Give(ctx context.Context, request Request) {
 		return
 	}
 	tunnel.Join(local, hub)
+}
+
+func (l Local) destination(ctx context.Context, request Request) (string, net.Conn, context.Context) {
+	var conn net.Conn
+	var err error
+	switch {
+	case request.Update:
+		if l.Update == nil {
+			return WordRefused, nil, nil
+		}
+		conn, err = l.Update(ctx)
+	case request.Provider != nil:
+		conn, err = workspaceauth.Connect(ctx, *request.Provider)
+	case request.Preview != nil:
+		conn, err = workspacepreview.Connect(ctx, *request.Preview)
+	default:
+		return l.connect(ctx, request.Port)
+	}
+	if err != nil || conn == nil {
+		closeIfOpen(conn)
+		return WordRefused, nil, nil
+	}
+	return WordOK, conn, nil
 }
 
 func (l Local) connect(ctx context.Context, port uint16) (string, net.Conn, context.Context) {

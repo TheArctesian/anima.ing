@@ -1,3 +1,5 @@
+import { DraftFiles } from '../../nodes/files/selection.svelte';
+import { Conversations } from '../../nodes/files/conversations';
 import { SvelteSet } from 'svelte/reactivity';
 import type { HubResult } from '$lib/hub/hub';
 import type { RemoteCodeApi } from '../api';
@@ -10,6 +12,7 @@ const refused = {
 };
 
 export function recoveryScope(endpoint: string, account: string, api: RemoteCodeApi, invalidate?: () => void) {
+  const files = new DraftFiles(), conversations = new Conversations();
   let active = true;
   const pins = new SvelteSet<string>();
   const drafts = new Map<string, string>();
@@ -18,6 +21,7 @@ export function recoveryScope(endpoint: string, account: string, api: RemoteCode
   function close(): void {
     active = false;
     drafts.clear();
+    files.clear(); conversations.clear();
     pins.clear();
     choice.target = null;
   }
@@ -27,7 +31,7 @@ export function recoveryScope(endpoint: string, account: string, api: RemoteCode
   }
 
   return {
-    account,
+    account, files, conversations,
     get active() { return active; },
     hasLaunch(): boolean {
       try {
@@ -36,8 +40,7 @@ export function recoveryScope(endpoint: string, account: string, api: RemoteCode
         return false;
       }
     },
-    close,
-    pins,
+    close, pins,
     togglePin(id: string): void {
       if (active && !pins.delete(id)) pins.add(id);
     },

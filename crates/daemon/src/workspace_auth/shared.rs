@@ -62,7 +62,7 @@ pub(super) async fn receive(program: Program) -> io::Result<()> {
     }
     emit(&Event::SharedReady).await?;
     let mut input = tokio::io::stdin();
-    let bytes = tokio::time::timeout(Duration::from_secs(10), async {
+    let bytes = tokio::time::timeout(Duration::from_secs(30), async {
         let size = input.read_u32().await? as usize;
         if !(1..=MAX_SIGN_IN_BYTES).contains(&size) {
             return Err(invalid());

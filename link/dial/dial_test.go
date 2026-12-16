@@ -234,12 +234,12 @@ func TestPrivateUpdateChannel(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer listener.Close()
-	go dial.ServeWithUpdates(listener, nil, nil, nil, func(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
+	go dial.ServeWithUpdates(listener, dial.Destinations{Update: func(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
 		if device != theDevice {
 			return nil, nil, dial.ErrBadRequest
 		}
 		return b.desk.OpenUpdate(ctx, device, b.ask)
-	})
+	}})
 	stream, err := net.Dial("tcp", listener.Addr().String())
 	if err != nil {
 		t.Fatal(err)

@@ -108,3 +108,121 @@ async fn managed_sign_in_shares_only_the_selected_provider_and_permitted_source(
         }
     }
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn direct_delivery_rechecks_both_ends_and_keeps_no_hub_copy(pool: PgPool) {
+    use super::CopyRequests;
+    use crate::fleet::bots::sign_ins;
+    let workspace = Workspace::seed(&pool).await;
+    let source: DeviceId = "0190a000-0000-7000-8002-000000000008".parse().unwrap();
+    sqlx::query("INSERT INTO bots.sign_in_reports VALUES ($1,1,now())")
+        .bind(source)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("dial");
+    let listener = UnixListener::bind(&path).unwrap();
+    let book = CopyRequests::default();
+    let schema = Schema::build(Query::default(), EmptyMutation, Subscription)
+        .data(pool.clone())
+        .data(book.clone())
+        .data(super::sender())
+        .data(Arc::new(FixedClock(workspace.now)) as Arc<dyn Clock>)
+        .data(AddressPolicy::default().reaching_link(Some(path)))
+        .data(Replies::default())
+        .finish();
+    for (provider, program, revoke) in [
+        ("codex", "codex", None),
+        ("claude", "claude_code", None),
+        (
+            "codex",
+            "codex",
+            Some("UPDATE bots.sign_in_sources SET copy='off'"),
+        ),
+        (
+            "claude",
+            "claude_code",
+            Some("UPDATE agent_threads.workspaces SET enabled=false"),
+        ),
+    ] {
+        sqlx::query("INSERT INTO bots.sign_in_sources VALUES ($1,$2,'signed_in','permitted') ON CONFLICT DO NOTHING")
+            .bind(source).bind(program).execute(&pool).await.unwrap();
+        sqlx::query("UPDATE bots.sign_in_sources SET copy='permitted'")
+            .execute(&pool)
+            .await
+            .unwrap();
+        let choice = format!("{provider}-direct:{source}");
+        let mut response = Box::pin(schema.execute_stream(workspace.sign_in(&choice)));
+        let peer = direct_peer(&listener, revoke.is_none());
+        let from = answer_source(&book, source, program, (&pool, revoke));
+        let (reply, (), ()) = tokio::time::timeout(Duration::from_secs(5), async {
+            tokio::join!(response.next(), peer, from)
+        })
+        .await
+        .unwrap();
+        let reply = reply.unwrap();
+        assert_eq!(reply.errors.is_empty(), revoke.is_none());
+        assert!(
+            !reply
+                .data
+                .into_json()
+                .unwrap()
+                .to_string()
+                .contains("fixture")
+        );
+        assert_eq!(sign_ins::list(&pool).await.unwrap().len(), 0);
+    }
+}
+
+async fn direct_peer(listener: &UnixListener, allowed: bool) {
+    use tokio::io::AsyncReadExt;
+    let (login, mut pipe) = accept_login(listener).await;
+    assert!(login.shared);
+    pipe.write_all(b"ok\n{\"state\":\"shared-ready\"}\n")
+        .await
+        .unwrap();
+    if !allowed {
+        assert!(pipe.read_u8().await.is_err());
+        return;
+    }
+    let size = pipe.read_u32().await.unwrap();
+    assert!(size < 128);
+    let mut data = vec![0; size as usize];
+    pipe.read_exact(&mut data).await.unwrap();
+    assert_eq!(data, br#"{"fixture":"temporary"}"#);
+    pipe.write_all(b"{\"state\":\"shared-accepted\"}\n")
+        .await
+        .unwrap();
+}
+
+async fn answer_source(
+    book: &super::CopyRequests,
+    source: DeviceId,
+    program: &str,
+    (pool, revoke): (&PgPool, Option<&str>),
+) {
+    use super::super::requests::Delivery;
+    use daemon_core::wire::{SignInBytes, SignInCopy};
+    let request = book
+        .wait(source, Duration::from_secs(3))
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(request.program, program);
+    if let Some(sql) = revoke {
+        sqlx::query(sql).execute(pool).await.unwrap();
+    }
+    let value = SignInBytes::new(zeroize::Zeroizing::new(
+        br#"{"fixture":"temporary"}"#.to_vec(),
+    ))
+    .unwrap();
+    let answer = SignInCopy::sent(source.into(), &request, &value);
+    assert_eq!(
+        book.deliver(source, &answer, tokio::time::Instant::now()),
+        Delivery::Taken
+    );
+}

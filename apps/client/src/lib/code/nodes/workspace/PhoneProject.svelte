@@ -2,10 +2,12 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import { useHub } from '$lib/hub/context';
   import type { RecoveryScope } from '../../mobile/remote/recovery';
+  import { transfer } from '../files/transfer';
   import { nodeCodeApi } from '../api';
   import { NodeSession } from '../session.svelte';
   import ProviderLogin from '../ProviderLogin.svelte';
   import type { Workspace } from '../receipts';
+  import { preferredModel } from './preference/model';
   import { current, prepare, projectId, type Destination, type OpenNode, type Setup } from './phone';
   import '../nodes.css';
 
@@ -34,13 +36,41 @@
         api, device, signal: stop.signal, storage: localStorage,
         key, ...(project ? { project: await projectId(JSON.stringify([scope.account, device, program, target.source, project])),
           label: { name: project, program, ...(target.source ? { source: target.source } : {}) } } : {}),
+        connection: () => scope.authorize(),
         authorize: async () => (await scope.authorize()).ok,
         progress: (text) => { status = text; },
       };
-      workspace = await prepare(setup);
+      const row = await prepare(setup);
+      if (stop.signal.aborted) return;
+      if (!task.trim() && row.session) {
+        open({ ...target, workspace: row.workspace, generation: row.generation }, false);
+        return;
+      }
+      workspace = row;
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Unable to connect to this workspace.';
     }
+  }
+
+  async function attach(row: Workspace) {
+    if (!scope.files.files.length) return {};
+    const upload = await transfer({
+      api, device, workspace: row, thread: row.session?.request ?? null, signal: stop.signal, progress: setup.progress,
+    }, scope.files.files);
+    const fresh = await current(setup, row.workspace, row.generation);
+    if (!await setup.authorize() || !fresh?.enabled || fresh.session?.request !== row.session?.request) {
+      throw new Error('Access changed during upload. Return to Code and try again.');
+    }
+    return upload;
+  }
+
+  async function authorizedSession() {
+    const session = new NodeSession(api, localStorage, 'anima-code-node:' + hub.address.origin);
+    await session.refresh();
+    if (session.error || !await setup.authorize() || stop.signal.aborted) {
+      throw new Error(session.error || 'Your account changed. Return to Code and try again.');
+    }
+    return session;
   }
 
   async function launch(row: Workspace) {
@@ -52,15 +82,21 @@
       if (!fresh?.enabled || stop.signal.aborted) {
         throw new Error('Workspace access changed. Check the node and try again.');
       }
-      const session = new NodeSession(api, localStorage, 'anima-code-node:' + hub.address.origin);
-      await session.refresh();
-      if (stop.signal.aborted) return;
-      if (session.error || !await setup.authorize() || stop.signal.aborted) {
-        throw new Error(session.error || 'Your account changed. Return to Code and try again.');
+      if (!task.trim()) {
+        open({ ...target, workspace: fresh.workspace, generation: fresh.generation }, false);
+        return;
       }
-      const accepted = await session.send(device, fresh, {
+      const session = await authorizedSession();
+      if (fresh.session?.pending) throw new Error('A session is already starting. Check its progress in Code.');
+      const upload = await attach(fresh);
+      if (stop.signal.aborted) return;
+      status = 'Sending your first prompt…';
+      const accepted = await session.send(device, fresh, fresh.session ? {
+        call: 'send', thread: fresh.session.request, text: task, skills: [], attachments: [], ...upload,
+      } : {
+        ...upload,
         call: 'start', program, folder: '/home/agent/workspace', mode: 'ask',
-        model: null, effort: null, prompt: task, worktree: false,
+        model: preferredModel(scope, target) || null, effort: null, prompt: task, worktree: false,
       });
       if (!stop.signal.aborted) open({ ...target, workspace: fresh.workspace, generation: fresh.generation }, accepted);
     } catch (cause) {

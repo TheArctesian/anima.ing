@@ -10,12 +10,12 @@ pub(in crate::fleet::agent_threads) async fn enqueue(
     tx: &mut PgConnection,
     device: DeviceId,
     command: &Command,
-    now: DateTime<Utc>,
+    (now, vault): (DateTime<Utc>, Option<&dyn super::PartCipher>),
 ) -> Result<bool> {
     if !command.fits() {
         return Err(Error::Refused("Invalid managed Code command."));
     }
-    let payload = serde_json::to_value(command)?;
+    let payload = super::files::payload(device, command, vault)?;
     if let Some((held_device, held)) = sqlx::query_as::<_, (DeviceId, Value)>(
         "SELECT device_id, payload FROM agent_threads.commands WHERE request=$1",
     )
@@ -23,7 +23,7 @@ pub(in crate::fleet::agent_threads) async fn enqueue(
     .fetch_optional(&mut *tx)
     .await?
     {
-        return if held_device == device && held == payload {
+        return if held_device == device && super::files::same(&held, &payload) {
             Ok(false)
         } else {
             Err(Error::Refused(
@@ -62,7 +62,7 @@ pub(in crate::fleet::agent_threads) async fn enqueue(
                 .bind(command.request)
                 .fetch_one(&mut *tx)
                 .await?;
-        if held_device != device || held != payload {
+        if held_device != device || !super::files::same(&held, &payload) {
             return Err(Error::Refused(
                 "The request identity belongs to another command.",
             ));
@@ -130,7 +130,7 @@ async fn revoke(
 ) -> std::result::Result<(), sqlx::Error> {
     sqlx::query("UPDATE agent_threads.previews SET revoked=true WHERE device_id=$1 AND workspace=$2 AND NOT revoked")
         .bind(device).bind(workspace).execute(&mut *tx).await?;
-    sqlx::query("UPDATE agent_threads.commands SET state=CASE WHEN state='queued' THEN 'revoked' ELSE 'unresolved' END
+    sqlx::query("UPDATE agent_threads.commands SET payload=CASE WHEN state='queued' THEN payload - 'part' ELSE payload END, state=CASE WHEN state='queued' THEN 'revoked' ELSE 'unresolved' END
         WHERE device_id=$1 AND workspace=$2 AND state IN ('queued','offered')")
         .bind(device).bind(workspace).execute(tx).await?;
     Ok(())
@@ -159,13 +159,28 @@ pub(super) async fn workspaces(
     let rows = sqlx::query_scalar(
         "SELECT jsonb_build_object('workspace',workspace,'generation',generation,
         'enabled',enabled,'ready',(ready AND seen_at >= $2),'seenAt',seen_at,
-        'listeningPorts',CASE WHEN $3 AND enabled AND ready AND seen_at >= $2
+        'session', (SELECT jsonb_build_object('request',c.request,'program',c.payload->'action'->>'program',
+            'pending',c.state <> 'completed')
+          FROM agent_threads.commands c
+          WHERE w.enabled AND c.device_id=w.device_id AND c.workspace=w.workspace AND c.generation=w.generation
+            AND c.principal=$3 AND c.payload->'action'->>'call'='start'
+            AND (c.state IN ('queued','offered','unresolved') OR (c.state='completed'
+              AND c.result->>'outcome'='started' AND c.result->>'thread'=c.request::text))
+            AND NOT EXISTS (SELECT 1 FROM agent_threads.commands s
+              WHERE s.device_id=c.device_id AND s.workspace=c.workspace AND s.generation=c.generation
+                AND s.principal=c.principal AND s.payload->'action'->>'call'='stop'
+                AND s.payload->'action'->>'thread'=c.request::text AND s.state='completed'
+                AND s.result->>'outcome' IN ('stopped','ok'))
+            AND NOT EXISTS (SELECT 1 FROM agent_threads.summaries t
+              WHERE t.device_id=c.device_id AND t.runner_id=c.request AND t.state='stopped')
+          ORDER BY c.created_at DESC,c.request DESC LIMIT 1),
+        'listeningPorts',CASE WHEN $3::uuid IS NOT NULL AND enabled AND ready AND seen_at >= $2
             THEN listening_ports ELSE '{}'::integer[] END)
-        FROM agent_threads.workspaces WHERE device_id=$1 ORDER BY workspace LIMIT 128",
+        FROM agent_threads.workspaces w WHERE device_id=$1 ORDER BY workspace LIMIT 128",
     )
     .bind(device)
     .bind(now - TimeDelta::seconds(30))
-    .bind(principal.is_some())
+    .bind(principal)
     .fetch_all(pool)
     .await?;
     #[cfg(unix)]
@@ -197,6 +212,11 @@ async fn ready(
         return Err(Error::Refused(
             "Enable a connected, ready workspace before sending a command.",
         ));
+    }
+    if command.uses_files() && !sqlx::query_scalar::<_,bool>(
+        "SELECT EXISTS (SELECT 1 FROM agent_threads.workspace_owners WHERE device_id=$1 AND workspace=$2 AND principal=$3 AND NOT deleted)"
+    ).bind(device).bind(command.workspace).bind(command.principal).fetch_one(&mut *tx).await? {
+        return Err(Error::Refused("Only the workspace owner can transfer files."));
     }
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM agent_threads.commands WHERE device_id=$1 AND workspace=$2",

@@ -28,7 +28,7 @@ Selecting a detected port requests a normal preview grant for that generation.
 
 ## Command delivery
 
-The shared `agent_threads::managed` types are the wire owner. A command identifies request UUID, workspace UUID, generation and principal, plus one allowed runner mutation. Starts support Codex and Claude in the fixed managed project folder. No host path, executable override, relay address, attachment, arbitrary shell command or nested managed-start wrapper is accepted. The node owner constructs that wrapper after authorization.
+The shared `agent_threads::managed` types are the wire owner. A command identifies request UUID, workspace UUID, generation and principal, plus one allowed runner mutation. Starts support Codex and Claude in the fixed managed project folder. No host path, executable override, relay address, arbitrary shell command or nested managed-start wrapper is accepted. The node owner constructs that wrapper after authorization.
 
 Enqueue requires an enabled, fresh, ready generation. A request UUID permanently identifies its exact normalized payload and device. Identical retries return the original request; conflicting reuse is refused. Storage is bounded to 128 advertised workspace identities per device and 4,096 command receipts per workspace. Commands expire after five minutes waiting for delivery. The hub returns one command per poll with an execution authorization deadline no later than 15 seconds after the poll or the command's expiry. The node must check that deadline immediately before local delivery, reject expired authorization and never persist authorization for later execution.
 
@@ -784,22 +784,47 @@ before starting the provider. Registered child folders can appear in the next
 offer. The original prompt is unchanged. Older hubs or daemons can refuse a
 child start. Refresh the offer after installing compatible versions.
 
+### Managed session recovery and attachments (TH232)
+
+For the signed-in person, an enabled workspace may include `session` in
+`managedCodeWorkspaces`. It names the latest live or pending start request,
+program and pending flag in this generation. A completed stop or a stopped
+runner summary excludes that thread. A missing field identifies an older hub.
+The client reads the command receipt for transcript routing and blocks new
+prompts while delivery is pending. It sends follow-ups to an active session.
+A model preference is local to the account, hub, computer and program and
+affects only new managed sessions.
+
+The workspace owner may submit the existing `attach`, `attach_more` and
+`unattach` actions. A phone sends at most 32 KiB of raw bytes per part.
+The entire command still fits the 48 KiB wire limit. The hub seals upload
+commands with device and request as authenticated context and compares
+a digest for exact retries. Completed parts and queued parts cancelled or
+expired during processing lose their ciphertext. An unresolved offer retains
+it for late receipt verification. No upload bytes appear in the client receipt.
+The runner enforces the file size, name, draft or thread and attachment limits.
+The client checks the identifier and received byte count after each part.
+The first prompt uses the draft UUID and ordered attachment IDs. A follow-up
+uses the active thread. A failed upload prevents prompt submission.
+
 ### Sharing a sign-in with a managed node
 
-A person in the app can select a signed-in source computer that allows copying.
-The existing human confirmation saves or replaces the hub copy for that program.
-Starting a project with that source authorizes the selected workspace to use it.
-The routes are `codex-shared:<source-device-uuid>` and
-`claude-shared:<source-device-uuid>`. Neither accepts command-line or API tokens,
-an agent actor, or the destination itself as a source. The node receives the
-provider and a `shared` flag on the private link. The flag excludes `reuse`.
+A person in the app can select a signed-in computer that allows copying.
+The phone selects the only eligible source automatically and shows that choice
+and the scope of access before Start. The person can choose local sign-in.
+The routes `codex-direct:<source-device-uuid>` and
+`claude-direct:<source-device-uuid>` request one live copy through the existing
+daemon copy queue. Only a signed-in human using the app or a browser can start
+a transfer. API keys, command-line tokens, agents and self-copy are refused.
 
-The workspace owner broker opens a fixed login worker in the exact running
-generation. Only after the worker reports `shared-ready` does the hub check the
-source's latest reported permission and sign-in state, the sealed copy's origin
-and revision, and the person's workspace access. It sends one bounded binary
-frame on this live connection. The app receives only the result. An older
-endpoint, a mismatched copy or a refusal fails closed.
+The private Link request sets `shared`, which excludes `reuse`. The workspace
+owner broker opens a fixed worker for this running generation. Only after
+`shared-ready` does the hub verify permission and sign-in, ask the source for
+one copy and wait up to 20 seconds. It checks permission and sign-in again,
+revalidates ownership and generation and sends a single bounded binary frame.
+This does not create or replace a saved bot sign-in. The app receives only the
+result. The older `codex-shared:` and `claude-shared:` routes use a previously
+saved copy and verify its origin and revision. Older endpoints fail closed.
 
 The worker uses a private, memory-backed provider directory in the container.
 The provider status check must succeed before the app submits the task.

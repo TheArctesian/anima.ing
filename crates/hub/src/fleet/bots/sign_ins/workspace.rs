@@ -2,8 +2,8 @@ use super::super::{model::Program, runner, sign_ins};
 use crate::{
     api_errors::schema_dependency,
     fleet::{
-        agent_threads::managed::provider_login::WorkspaceSignIn, credentials::Vault,
-        targets::Reached,
+        agent_threads::managed::provider_login::{Delivery, SignInSource, WorkspaceSignIn},
+        credentials::Vault,
     },
     ids::DeviceId,
 };
@@ -11,8 +11,9 @@ use agent_threads::managed::provider_login::Provider;
 use async_graphql::Context;
 use daemon_core::wire::{SignInCopySwitch, SignInState};
 
+use super::requests::{Answer, CopyRequests, LIFE};
 use std::sync::Arc;
-use tokio::io::{AsyncWriteExt, WriteHalf};
+use tokio::time::Instant;
 
 struct Sender;
 pub(crate) fn sender() -> Arc<dyn WorkspaceSignIn> {
@@ -24,24 +25,31 @@ impl WorkspaceSignIn for Sender {
     async fn send(
         &self,
         ctx: &Context<'_>,
-        (source, provider): (DeviceId, Provider),
-        writing: &mut WriteHalf<Reached>,
+        (choice, provider): (SignInSource, Provider),
+        delivery: Delivery<'_>,
     ) -> Result<(), ()> {
         let pool = crate::api_errors::pool(ctx).map_err(|_| ())?;
         let program = match provider {
             Provider::Claude => Program::ClaudeCode,
             Provider::Codex => Program::Codex,
         };
-        let sources = sign_ins::sources::sources(pool, Some(program))
-            .await
-            .map_err(|_| ())?;
-        if !sources.iter().any(|s| {
-            s.device == source
-                && s.program == program
-                && s.state == SignInState::SignedIn
-                && s.copy == SignInCopySwitch::Permitted
-        }) {
-            return Err(());
+        let source = match choice {
+            SignInSource::Live(id) | SignInSource::Stored(id) => id,
+        };
+        permitted(pool, source, program).await?;
+        if matches!(choice, SignInSource::Live(_)) {
+            let book = schema_dependency::<CopyRequests>(ctx).map_err(|_| ())?;
+            let now = Instant::now();
+            let mut waiting = book
+                .ask((source, program), uuid::Uuid::new_v4(), now)
+                .map_err(|_| ())?;
+            let Ok(Ok(Answer::Sent(bytes))) =
+                tokio::time::timeout_at(now + LIFE, &mut waiting.answer).await
+            else {
+                return Err(());
+            };
+            permitted(pool, source, program).await?;
+            return delivery.write(bytes.expose()).await;
         }
         let selected = sign_ins::list(pool)
             .await
@@ -56,14 +64,24 @@ impl WorkspaceSignIn for Sender {
         if copy.copy != selected.copy {
             return Err(());
         }
-        let size = u32::try_from(copy.bytes.expose().len()).map_err(|_| ())?;
-        writing.write_u32(size).await.map_err(|_| ())?;
-        writing
-            .write_all(copy.bytes.expose())
-            .await
-            .map_err(|_| ())?;
-        writing.flush().await.map_err(|_| ())
+        permitted(pool, source, program).await?;
+        delivery.write(copy.bytes.expose()).await
     }
+}
+
+async fn permitted(pool: &sqlx::PgPool, source: DeviceId, program: Program) -> Result<(), ()> {
+    let sources = sign_ins::sources::sources(pool, Some(program))
+        .await
+        .map_err(|_| ())?;
+    if !sources.iter().any(|s| {
+        s.device == source
+            && s.program == program
+            && s.state == SignInState::SignedIn
+            && s.copy == SignInCopySwitch::Permitted
+    }) {
+        return Err(());
+    }
+    Ok(())
 }
 
 #[cfg(all(test, unix))]

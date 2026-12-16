@@ -262,18 +262,19 @@ it('offers managed nodes for a new project even without desktop folders', async 
     MobileRemoteTargets: { agentThreadStartTargets: [] },
     CodeInboxNodes: { devices: { pageInfo: { hasNextPage: false }, edges: [
       { node: { id: DEVICE, name: 'Node A', os: 'LINUX', status: 'UP' } },
-      { node: { id: 'offline', name: 'Node B', os: 'LINUX', status: 'DOWN' } },
+      { node: { id: 'offline', name: 'Node B', os: 'LINUX', status: 'DOWN', metricsSource: 'DAEMON', macAddress: '02:00:00:00:00:01' } },
     ] } },
     CodeWorkspaceInventory: { managedNodeWorkspaces: { device: DEVICE, available: true, workspaces: [] } },
   }, '?new&project', undefined, vi.fn());
   await vi.waitFor(() => expect(document.querySelector('select[aria-label="Run on"]')?.textContent).toContain('Node A'));
-  expect(document.body.textContent).not.toContain('Node B');
+  expect(document.querySelector('select[aria-label="Run on"]')?.textContent).not.toContain('Node B');
+  expect(document.body.textContent).toContain('Wake Node B');
+  expect(requests.some((item) => item.operation === 'WakeDevice')).toBe(false);
   expect(requests.some((item) => item.operation === 'CodeWorkspaceSubmit')).toBe(false);
 });
 
-it('requires the person to authorize the first hub copy before starting on a node', async () => {
+it('selects a permitted live source without creating or replacing the hub copy', async () => {
   const source = 'framework';
-  const saved = { program: 'codex', deviceId: source, copiedAt: '2026-12-15T00:00:00Z' };
   const requests = open({
     MobileRemoteTargets: { agentThreadStartTargets: [] },
     CodeInboxNodes: { devices: { pageInfo: { hasNextPage: false }, edges: [
@@ -285,19 +286,17 @@ it('requires the person to authorize the first hub copy before starting on a nod
       { program: 'codex', deviceId: source, state: 'SIGNED_IN', copy: 'PERMITTED' },
       { program: 'codex', deviceId: 'off', state: 'SIGNED_IN', copy: 'OFF' },
     ] },
-    CodeHubSignInCopy: { copyAgentSignInToHub: saved },
   }, '?new&project', undefined, vi.fn());
-  await vi.waitFor(() => { button('Share from framework'); });
+  await vi.waitFor(() => expect(document.querySelector<HTMLSelectElement>('[aria-label="Sign-in source"]')?.value).toBe(source));
   const name = document.querySelector<HTMLInputElement>('input[aria-label="Project name"]');
   if (!name) throw new Error('Missing name');
   name.value = 'Timer';
   name.dispatchEvent(new Event('input', { bubbles: true }));
   fill('Build a timer');
   flushSync();
-  expect(button('Start thread').disabled).toBe(true);
+  expect(button('Start thread').disabled).toBe(false);
   expect(requests.some((item) => item.operation === 'CodeHubSignInCopy')).toBe(false);
   expect(document.body.textContent).not.toContain('Use off');
-  button('Share from framework').click();
-  await vi.waitFor(() => expect(button('Start thread').disabled).toBe(false));
-  expect(requests.find((item) => item.operation === 'CodeHubSignInCopy')?.variables).toEqual({ program: 'codex', device: source });
+  expect(requests.some((item) => item.operation === 'CodeHubSignIns')).toBe(false);
+  expect(document.body.textContent).toContain('until you stop the workspace');
 });
