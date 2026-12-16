@@ -1,4 +1,4 @@
-use agent_threads::control::{Action, Outcome, Refusal, Reply};
+use agent_threads::control::{Outcome, Refusal, Reply};
 use uuid::Uuid;
 
 use crate::remote_code::{
@@ -10,11 +10,7 @@ use crate::remote_code::{
 };
 
 use super::{
-    super::{
-        Runner,
-        calls::{answer::Answering, send::Sender},
-        socket,
-    },
+    super::{Runner, calls::answer::Answering, socket},
     polling::enrolled,
 };
 
@@ -131,18 +127,9 @@ impl Runner {
     async fn apply_remote(&mut self, command: &Delivered, back: socket::Caller) {
         let thread = command.thread;
         let outcome = match &command.payload {
-            Payload::Prompt { prompt } => {
-                self.send(
-                    Action::Send {
-                        thread,
-                        text: prompt.clone(),
-                        attachments: Vec::new(),
-                        skills: Vec::new(),
-                    },
-                    back.clone(),
-                    Sender::Agent,
-                )
-                .await
+            Payload::Prompt { prompt, files } => {
+                self.send_remote(command, (prompt, *files), back.clone())
+                    .await
             }
             Payload::Answer {
                 request, answer, ..
@@ -192,6 +179,9 @@ fn observed(result: &Outcome) -> Option<ReceiptOutcome> {
         Outcome::Ok | Outcome::Stopped { all_ended: true } => {
             return Some(ReceiptOutcome::Recorded { cause: () });
         }
+        Outcome::Refused {
+            why: Refusal::CannotAttach { .. },
+        } => Cause::FilesUnavailable,
         Outcome::Refused {
             why: Refusal::RequestGone,
         } => Cause::RequestResolved,

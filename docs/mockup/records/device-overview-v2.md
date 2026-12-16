@@ -20,3 +20,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Schedule a restart appears for a staged release with Link window support. Pending windows replace immediate restarts and show cancellation.
 
 - Compared: `86dfbede4` (2026-12-16, FAS W3, perf/client-device-open), by source, after the merge with the standing-list branch and `dev`. The layout files of the screen differ from the comparison at `4cdb33bcc` only in the script of `DetailBody.svelte` (the VPN card reads the picture of the one opening request; the bar takes the listed row until the hub answers). The markup and the styles are the same, so the layout equals the mockup as before.
+
+- Compared: `14f800ca7` (2026-12-16, TH232). Compared the Remote Code card. The device report and authenticated Code check-in are distinct. The latter can be overdue while the former is fresh.

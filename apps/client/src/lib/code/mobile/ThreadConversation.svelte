@@ -202,7 +202,7 @@
     {/snippet}
     {#if remote && scope}
       {#key scope}
-        <ThreadControls api={remote} {scope} thread={id} {connection} {transcript}>
+        <ThreadControls native={!summary.onHub} api={remote} {scope} thread={id} {connection} {transcript}>
           {@render attention()}
         </ThreadControls>
       {/key}

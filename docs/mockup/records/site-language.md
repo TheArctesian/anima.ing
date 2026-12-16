@@ -26,3 +26,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Compared the phone form with the shared control language. The header picker uses native selection and the update review keeps explicit action labels.
 
 - Compared: `86dfbede4` (2026-12-16, FAS W3, perf/client-device-open), by source, after the merge with the standing-list branch and `dev`. The layout files of the screen differ from the comparison at `4cdb33bcc` only in the script of `DetailBody.svelte` (the VPN card reads the picture of the one opening request; the bar takes the listed row until the hub answers). The markup and the styles are the same, so the layout equals the mockup as before.
+
+- Compared: `14f800ca7` (2026-12-16, TH232). Reviewed the phone composer at both widths and in both themes. Continue, Run tests and Explain fit on one line at 320 CSS pixels.
