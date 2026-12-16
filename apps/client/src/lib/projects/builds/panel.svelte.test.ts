@@ -101,8 +101,10 @@ it('queues a private repository only after saving a capable node pin and uses it
   });
   app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
   button('New build').click();
-  await vi.waitFor(() => expect(document.body.textContent).toContain('Workshop'));
+  await tick();
+  expect(document.body.textContent).not.toContain('Workshop');
   choose('Recipe', 'SOURCE_IMAGE');
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Workshop'));
   choose('Repository', privateRepo);
   enterCommit();
   await tick();
@@ -138,7 +140,7 @@ it('queues a desktop build of a public repository with its version and lists the
   };
   const fake = fakeHub(answers);
   app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
-  await vi.waitFor(() => expect(document.body.textContent).toContain('This project has no build yet.'));
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Queued builds and their logs will appear here.'));
   button('New build').click();
   await tick();
   choose('Repository', privateRepo);
@@ -193,4 +195,67 @@ it('sends the same desktop request ID again after a lost reply', async () => {
   const sends = fake.requests.filter(({ operation }) => operation === 'QueueProjectDesktopBuild').map(({ variables }) => variables);
   expect(sends).toHaveLength(2);
   expect(sends[1]).toEqual(sends[0]);
+});
+
+it('distinguishes unknown placement, saved pins and unsaved choices without changing a pin', async () => {
+  const answers: Record<string, unknown> = {};
+  const fake = fakeHub(answers);
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('The hub did not answer'));
+  expect(document.querySelector('select')?.selectedOptions[0]?.textContent).toBe('Placement unavailable');
+  expect(document.body.textContent).not.toContain('Automatic placement');
+  expect(button('Save pin').disabled).toBe(true);
+
+  answers.ProjectBuildPlacement = { projectBuildPlacement: { pinned: null, candidates: [builder] } };
+  button('Refresh build nodes').click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Automatic placement'));
+  expect(document.body.textContent).toContain('Source images only');
+  choose('Build node', builder.id);
+  await tick();
+  expect(document.body.textContent).toContain('Save this selection');
+
+  answers.ProjectBuildPlacement = { projectBuildPlacement: { pinned: builder, candidates: [builder] } };
+  button('Refresh build nodes').click();
+  await vi.waitFor(() => expect(button('Save pin').disabled).toBe(true));
+  delete answers.ProjectBuildPlacement;
+  button('Refresh build nodes').click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Last known settings shown'));
+  button('New build').click();
+  await tick();
+  choose('Recipe', 'SOURCE_IMAGE');
+  await tick();
+  enterCommit();
+  await tick();
+  expect(button('Queue build').disabled).toBe(true);
+  answers.ProjectBuildPlacement = { projectBuildPlacement: { pinned: builder, candidates: [builder] } };
+  button('Refresh build nodes').click();
+  await vi.waitFor(() => expect(button('Queue build').disabled).toBe(false));
+  expect(fake.requests.some(({ operation }) => operation === 'SetProjectBuildPin')).toBe(false);
+});
+
+it('explains automatic detection only when a source image uses it', async () => {
+  const fake = fakeHub({ ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [] } } });
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  button('New build').click();
+  await tick();
+  const hint = 'Otherwise tries Railpack';
+  expect(document.body.textContent).not.toContain(hint);
+  choose('Recipe', 'SOURCE_IMAGE');
+  await tick();
+  expect(document.body.textContent).toContain(hint);
+  choose('Build method', 'DOCKERFILE');
+  await tick();
+  expect(document.body.textContent).not.toContain(hint);
+});
+
+it('keeps an unconfirmed selection distinct from a saved pin after a lost reply', async () => {
+  const fake = fakeHub({ ProjectBuildPlacement: { projectBuildPlacement: { pinned: null, candidates: [builder] } } });
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Automatic placement'));
+  choose('Build node', builder.id);
+  await tick();
+  button('Save pin').click();
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Selection unconfirmed'));
+  expect(document.body.textContent).not.toContain('Last known settings shown');
+  expect(fake.requests.filter(({ operation }) => operation === 'SetProjectBuildPin')).toHaveLength(1);
 });

@@ -581,30 +581,39 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
       <h2>Builds</h2>
       <span style="margin-left: auto; display: inline-flex; gap: var(--space-2)"><button class="btn sm quiet" type="button">Refresh builds</button><button class="btn sm" type="button" aria-expanded="true">Close build form</button></span>
     </div>
-    <div class="toolbar">
-      <label class="cell2">Build node <select><option>Automatic placement</option><option>Studio · Linux x86-64 · Private checkout</option></select></label>
-      <button class="btn sm" type="button" disabled>Save pin</button>
-    </div>
-    <form class="toolbar" style="flex-wrap: wrap; align-items: end; padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-raised)">
-      <label class="cell2">Recipe <select><option>Desktop build</option><option>Source image</option></select></label>
-      <label class="cell2">Repository <select><option>acme/anima</option></select></label>
-      <label class="cell2">Git commit <input class="mono" placeholder="Full 40-character commit SHA"></label>
-      <label class="cell2">Target <select><option>Linux x86-64</option><option>macOS universal</option></select></label>
-      <label class="cell2">Version <input class="mono" value="0.9.0"></label>
-      <button class="btn sm primary" type="button">Queue build</button>
+    <form style="padding: var(--space-5); background: var(--surface-raised); border-radius: var(--radius-lg)">
+      <div class="toolbar" style="justify-content: space-between">
+        <b>Build from acme/anima</b><span>→</span><b>Source image · Linux x86-64</b>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit,minmax(14rem,1fr)); gap: var(--space-4)">
+        <div class="cell2">
+          <label>Recipe <select><option>Source image</option><option>Desktop build</option></select></label>
+          <label>Repository <select><option>acme/anima</option></select></label>
+          <label>Git commit <input class="mono" placeholder="Paste a commit SHA"></label>
+        </div>
+        <div class="cell2">
+          <label>Build method <select><option>Auto detect</option></select></label>
+          <small>Uses a Dockerfile at the build root if present. Otherwise tries Railpack.</small>
+          <label>Target <select><option>Linux x86-64</option></select></label>
+          <label>Build memory (MiB) <input value="2048"></label>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label class="cell2">Build node <select><option>Automatic placement</option><option>Studio · Linux x86-64 · Private checkout</option></select></label>
+        <button class="btn sm" type="button" disabled>Save pin</button>
+        <button class="btn sm quiet" type="button">Refresh build nodes</button>
+      </div>
+      <div class="toolbar" style="justify-content: space-between"><small>Choose a commit to continue.</small><button class="btn primary" type="button" disabled>Queue build</button></div>
     </form>
+    <h3>Build history</h3>
     <ul class="table" aria-label="Builds of this project">
-      <li class="tr th" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span>State</span><span>Recipe and target</span><span>Commit</span><span>Version</span><span>Where</span></li>
-      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st up">Running</span><span class="cell2"><b>Desktop build</b><span class="sec">Linux x86-64</span></span><span class="mono">4f1c2a9e0b7d</span><span class="mono">0.9.0</span><span class="sec why"><span>studio: has the build image and 38 GB free</span></span></li>
-      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st unk">Queued</span><span class="cell2"><b>Desktop build</b><span class="sec">macOS universal</span></span><span class="mono">4f1c2a9e0b7d</span><span class="mono">0.9.0</span><span class="sec why"><span>No Mac that takes native jobs asked for work</span></span></li>
-      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st warn">Failed</span><span class="cell2"><b>Desktop build</b><span class="sec">Linux x86-64</span></span><span class="mono">9a0e77c31d24</span><span class="mono">0.8.9</span><span class="sec why"><span>Step failed, see the log</span></span></li>
-      <li class="tr" style="grid-template-columns: 140px 200px 140px 100px minmax(0, 1fr)"><span class="st up">Done</span><span class="cell2"><b>Source image</b><span class="sec">Linux x86-64</span></span><span class="mono">2b6d0f4ac918</span><span class="sec">—</span><span class="sec why"><span>studio</span></span></li>
+      <li class="tr" style="grid-template-columns: auto 1fr auto"><span class="st up">Running</span><span class="cell2"><b>Desktop build 0.9.0</b>Linux x86-64</span><span class="cell2"><code>4f1c2a9e0b7d</code>Dec 15, 09:11</span><span style="grid-column: 2 / -1">Studio has the build image and 38 GB free</span></li>
     </ul>
     <p class="sec">A project with no build: "This project has no build yet." A desktop request whose reply was lost: "Desktop build of 4f1c2a9e0b7d, not confirmed" with Recover build request and Discard request.</p>
   </div>
 </main>
 </div>
-<figcaption>Frame 5, dark, 1280 px: task A2 of projects-and-builds-plan.md, as its ruling decided. One section "Builds" in place of "Source builds". The build node pin stays above the form. The form has the recipe (Desktop build first, or Source image); for a desktop build, the target (Linux x86-64 or macOS universal) and the version; for a source image, the build method, the target and the build memory of before. The list comes from the hub (the work of the project, with the state, the recipe and target, the commit, the version and the reason or placement line), not from this device, so it shows each build of the project. Selecting a row opens its log as plain text. A desktop build gives back no file in A2 and is not a release.</figcaption>
+<figcaption>Frame 5, dark, 1280 px. A2w shows the requested source and target together. The source pin appears beside source settings. Desktop builds use a separate target and version. History shows placement on a separate line and opens the log on request.</figcaption>
 </figure>
 </body>
 </html>
