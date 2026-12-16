@@ -33,8 +33,7 @@ impl Expected {
         &self,
         signed: &Statement,
         signature: &[u8],
-        receipt: &Receipt,
-        bytes: &[u8],
+        (receipt, bytes): (&Receipt, &[u8]),
     ) -> bool {
         let offer = &signed.offer;
         if !receipt.valid()
@@ -131,18 +130,17 @@ async fn a2z_requires_independent_owner_and_original_intake(pool: PgPool) {
     let record = case.archive().join("receipt.json");
     let original = fs::read(&stored).unwrap();
     let receipt: Receipt = serde_json::from_slice(&fs::read(&record).unwrap()).unwrap();
-    assert!(expected.matches(&statement, signature.as_ref(), &receipt, &original));
+    assert!(expected.matches(&statement, signature.as_ref(), (&receipt, &original)));
     assert!(!expected.matches(
         &statement,
         key().sign(&statement.message()).as_ref(),
-        &receipt,
-        &original
+        (&receipt, &original)
     ));
-    assert!(!expected.matches(&statement, signature.as_ref(), &receipt, &original[1..]));
+    assert!(!expected.matches(&statement, signature.as_ref(), (&receipt, &original[1..])));
     case.positive(&case.token).await;
 
     check_index(&expected.source, &signer);
-    check_replacements(&expected, &signer, &statement, &receipt, &original);
+    check_replacements(&expected, &signer, &statement, (&receipt, &original));
 
     // A later receipt cannot create its own checkpoint. Changing only a tar
     // timestamp also keeps the operator-visible digest, size and platform.
@@ -150,7 +148,7 @@ async fn a2z_requires_independent_owner_and_original_intake(pool: PgPool) {
     later.id = Uuid::now_v7();
     fs::write(&record, serde_json::to_vec(&later).unwrap()).unwrap();
     case.positive(&case.linked).await;
-    assert!(!expected.matches(&statement, signature.as_ref(), &later, &original));
+    assert!(!expected.matches(&statement, signature.as_ref(), (&later, &original)));
 
     let mut alternate = original.clone();
     let mut header = tar::Header::from_byte_slice(&original[..512]).clone();
@@ -166,10 +164,10 @@ async fn a2z_requires_independent_owner_and_original_intake(pool: PgPool) {
     fs::write(&stored, &alternate).unwrap();
     fs::write(&record, serde_json::to_vec(&later).unwrap()).unwrap();
     case.positive(&case.token).await;
-    assert!(!expected.matches(&statement, signature.as_ref(), &receipt, &alternate));
+    assert!(!expected.matches(&statement, signature.as_ref(), (&receipt, &alternate)));
     statement.offer = later.artifact.clone();
     let new_signature = signer.sign(&statement.message());
-    assert!(!expected.matches(&statement, new_signature.as_ref(), &later, &alternate));
+    assert!(!expected.matches(&statement, new_signature.as_ref(), (&later, &alternate)));
     case.pool.close().await;
 }
 
@@ -177,8 +175,7 @@ fn check_replacements(
     expected: &Expected,
     signer: &Ed25519KeyPair,
     statement: &Statement,
-    receipt: &Receipt,
-    original: &[u8],
+    (receipt, original): (&Receipt, &[u8]),
 ) {
     // Agreement between the two records cannot excuse a different checkout.
     let mut mismatch = statement.clone();
@@ -189,7 +186,7 @@ fn check_replacements(
         intake: receipt.clone(),
     };
     let signature = signer.sign(&mismatch.message());
-    assert!(!inconsistent.matches(&mismatch, signature.as_ref(), receipt, original));
+    assert!(!inconsistent.matches(&mismatch, signature.as_ref(), (receipt, original)));
 
     // Even a genuine signature for a different execution is insufficient.
     for field in statement.source.as_object().unwrap().keys() {
@@ -198,7 +195,7 @@ fn check_replacements(
             "attempt" => changed.source[field] = json!(2),
             "parameters" => changed.source[field]["commit"] = json!("cd".repeat(20)),
             "origin" => changed.source[field]["owner"] = json!("other"),
-            "limits" => changed.source[field]["memoryBytes"] = json!(536870912),
+            "limits" => changed.source[field]["memoryBytes"] = json!(536_870_912),
             "checkout" => changed.source[field] = json!("cd".repeat(20)),
             "forgeId" => changed.source[field] = json!("32"),
             "context" | "toolchain" => changed.source[field] = json!(digest(b"other")),
@@ -207,7 +204,7 @@ fn check_replacements(
         }
         let other = signer.sign(&changed.message());
         assert!(
-            !expected.matches(&changed, other.as_ref(), receipt, original),
+            !expected.matches(&changed, other.as_ref(), (receipt, original)),
             "{field}"
         );
     }
@@ -248,8 +245,8 @@ fn check_index(source: &Value, signer: &Ed25519KeyPair) {
         child,
     };
     let signature = signer.sign(&statement.message());
-    assert!(expected.matches(&statement, signature.as_ref(), &receipt, &archive));
+    assert!(expected.matches(&statement, signature.as_ref(), (&receipt, &archive)));
     statement.child = parent;
     let other = signer.sign(&statement.message());
-    assert!(!expected.matches(&statement, other.as_ref(), &receipt, &archive));
+    assert!(!expected.matches(&statement, other.as_ref(), (&receipt, &archive)));
 }
