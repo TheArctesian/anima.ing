@@ -131,9 +131,7 @@
     // Which extensions are on decides the bar's entries and Settings (EXT-002).
     const extensions = new ExtensionsStore(extensionsApi(hub));
     provideExtensions(extensions);
-    $effect(() => {
-      if (!showsSignedOutPage(page.url)) void extensions.ensureLoaded();
-    });
+    $effect(() => signedOut ? undefined : void extensions.ensureLoaded());
     const clock = createClock(DATA_AGE_REFRESH_MS);
     provideDesktopUpdates();
     provideCommandLineAdoption();
@@ -142,9 +140,7 @@
     // Builds show only for a hub that can publish a release (PRO-038).
     const publishing = new ReleasePublishing(hub);
     providePublishing(publishing);
-    $effect(() => {
-      if (capabilities().builds && !showsSignedOutPage(page.url)) void publishing.load();
-    });
+    $effect(() => capabilities().builds && !signedOut ? void publishing.load() : undefined);
 
     // Each session view starts its own sessions, since only it knows its display (D-7); the store ends them (D-11).
     const api = sessionsApi(hub);
