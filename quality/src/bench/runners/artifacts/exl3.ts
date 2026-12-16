@@ -1,0 +1,54 @@
+// CPython 3.12 wheel from turboderp-org/exllamav3 v1.7.4
+// f804b4d2b632488adb64bc15ae3eae0821c2e42afbbc48c2f270af872d4b3df5.
+// The caller supplies a trusted venv, including Torch and its CUDA dependencies.
+import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { exlDigest, exlFiles } from "./checkpoints.ts";
+import { checkpoint, digest, localFolder, packageTree } from "./files.ts";
+import type { Pilot } from "./input.ts";
+
+const extension = "exllamav3_ext.cpython-312-x86_64-linux-gnu.so";
+
+export function sitePackages(executable: string) {
+  const bin = dirname(executable);
+  const root = dirname(bin);
+  localFolder(root);
+  localFolder(bin);
+  if (basename(bin) !== "bin" || !["python", "python3", "python3.12"].includes(basename(executable)) ||
+      realpathSync(executable) !== "/usr/bin/python3.12") {
+    throw new Error("Expected the system Python 3.12 linked from a trusted venv");
+  }
+  const config = join(root, "pyvenv.cfg");
+  const entry = lstatSync(config);
+  if (!entry.isFile() || entry.size > 8192) throw new Error("Invalid venv");
+  const lines = readFileSync(config, "utf8").split("\n");
+  if (!lines.includes("home = /usr/bin") || !lines.includes("include-system-site-packages = false")) {
+    throw new Error("Expected a private system Python 3.12 venv");
+  }
+  const packages = join(root, "lib", "python3.12", "site-packages");
+  localFolder(packages);
+  return packages;
+}
+
+export async function wheel(executable: string) {
+  const site = sitePackages(executable);
+  const hash = await digest(join(site, extension), 302_169_688);
+  if (hash !== "92b0acf5d4d3dacf0eb2d71116ba3c58c70b6ee25cd3cfbe2d327a5395a8986a") {
+    throw new Error("EXL3 native extension digest mismatch");
+  }
+  await packageTree(join(site, "exllamav3"), 698,
+    ["exllamav3", 14_726_346, "b6719cb6486e234724b1a38731ac376d7a23ab29a5959f9d4b2d24a7a2ab318b"]);
+}
+
+export async function exl3(input: Pilot) {
+  await wheel(input.executable);
+  await checkpoint(input.model, exlFiles);
+  const cache = join(input.directory, "pycache");
+  const command = [input.executable, "-I", "-B", "-S", "-X", "pycache_prefix=" + cache,
+    join(import.meta.dir, "exl3.py"), input.model, String(input.port)];
+  const env = {
+    ANIMA_BENCH_KEY: input.key, HF_HUB_OFFLINE: "1", TRANSFORMERS_OFFLINE: "1",
+    TOKENIZERS_PARALLELISM: "false",
+  };
+  return { command, env, artifact: exlDigest, release: "1.7.4+cu128.torch2.10.0" };
+}
