@@ -29,7 +29,7 @@ pub(super) async fn settled(
     assert_ne!(id, request);
     let wrong = client.run(&args(request)).await;
     assert_ne!(wrong.code, 0);
-    assert!(wrong.stdout.is_empty());
+    assert_eq!(wrong.stdout, "");
     let error: Value = serde_json::from_str(&wrong.stderr).unwrap();
     assert_eq!(error["error"]["code"], "NOT_FOUND");
     let rejected = session.call(TOOL, json!({"id":request, "checks":2})).await;

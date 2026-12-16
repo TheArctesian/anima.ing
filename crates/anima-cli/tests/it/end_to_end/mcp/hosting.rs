@@ -113,15 +113,7 @@ async fn recover(
     cli.json()["rows"].clone()
 }
 
-async fn check(
-    (hub, token): (&RealHub, &str),
-    session: &mut Session,
-    receipt: &Value,
-    health: &str,
-) {
-    let rows = recover((hub, token), session, receipt, text(receipt, "deviceId")).await;
-    assert_eq!(rows.as_array().unwrap().len(), 1);
-    let row = &rows[0];
+fn check_row(row: &Value, receipt: &Value, health: &str) {
     for (field, key) in [
         ("operationId", "jobId"),
         ("requestId", "id"),
@@ -133,6 +125,18 @@ async fn check(
     assert_eq!(row["state"], "DONE");
     assert_eq!(row["source"], "HANDOFF");
     assert_eq!(row["observedHealth"], health.to_uppercase());
+}
+
+async fn check(
+    (hub, token): (&RealHub, &str),
+    session: &mut Session,
+    receipt: &Value,
+    health: &str,
+) {
+    let rows = recover((hub, token), session, receipt, text(receipt, "deviceId")).await;
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    let row = &rows[0];
+    check_row(row, receipt, health);
     let watch = hub
         .anima()
         .with("ANIMA_TOKEN", token)
