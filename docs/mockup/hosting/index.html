@@ -1732,6 +1732,16 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 8, dark, 1280 px: Hosting, section Models (HSE-013, HSE-014; task L1-7 of compute-plan.md, PULL-001, PULL-007, PULL-009). The copies of the models in one group for each machine, as Applications: the header row has the machine, its number of models and their size. A row names the variant name:tag with its format, quantisation, files and size; its state (Waiting, Downloading, Downloaded, Checking, Ready, Failed, Removing); the progress of a pull that runs; the reason of a failure in words. Remove asks first; a pull that waits stops at once, else the machine deletes the files. A copy that a model server of its machine holds has a second line under its state (task L1-20, FIT-022, FIT-023; K11 Section 11.1): Loading into memory, In memory, In memory, answering, or Unloading from memory, with "pinned" or the idle time after which the machine unloads it. Pin, on a copy that the machine has all of the files of, keeps it loaded and loads it again when the machine gets the memory back; Unpin ends that. Until the next model report of the machine shows the pin, the line says "pin asked". Pull a model opens a dialog with a machine and a variant of the library; a machine that never asked the hub for work is not offered. Below the copies, Found on the machines (task L1-22, PULL-012, R-444): the models that each machine found where Ollama, LM Studio, the Hugging Face cache or a folder of its settings keeps them, with no copy that uses them, one group for each machine. A row names the model as its program shows it, with the program, the format, the files and the size. Use asks the machine to read each file and keep its SHA-256 where it is; the copy then joins the list above, its row says where the model is in place of its quantisation. Only a GGUF model has Use in place. Find models asks the chosen machine, or all available machines, to read their allowed folders again. The scan receipt shows its job ID and the Hub state. Completion refreshes the found models. An open eligible copy separates its download file stage from runtime validation. The runtime uses a fixed request and records the observed result, version and hardware backend. A failed request keeps the downloaded files available. The names, machines and numbers are examples. H97 opens copy details from the variant row and names that machine in the removal confirmation. The expanded row shows requested memory policy, the exact keep job and the prior observed load separately. It shows unknown policy when no persisted value is available.</figcaption>
 </figure>
 <figure>
+<div class="v2" data-theme="dark" style="display: grid; place-items: center; width: 460px; height: auto; padding: var(--space-6); background: var(--surface-base)">
+  <section class="rm" aria-labelledby="model-removal" style="width: 100%; min-width: 0; background: var(--surface-raised)">
+    <h2 id="model-removal">Remove qwen3:8b-q4_k_m from nas?</h2>
+    <p>The machine cancels any active download and removes the files of this copy. The library entry and copies on other machines stay available.</p>
+    <div class="foot"><button class="btn" type="button">Cancel</button><button class="btn danger" type="button">Remove</button></div>
+  </section>
+</div>
+<figcaption>Machine copy removal (H159). An opaque confirmation separates this machine and copy from the other rows.</figcaption>
+</figure>
+<figure>
 <div class="v2" data-theme="dark" style="width: 1280px; height: 760px;">
 <aside class="side">
   <div class="brand"><i aria-hidden="true"></i>Anima.ing</div>
@@ -2551,17 +2561,17 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 
 <figure>
 <div class="v2" data-theme="dark" style="display: grid; place-items: center; width: 760px; min-height: 440px; padding: var(--space-6); background: var(--surface-base)">
-  <section class="rm" aria-labelledby="frame16a-import">
+  <section class="rm" aria-labelledby="frame16a-import" style="background: var(--surface-raised)">
     <h2 id="frame16a-import">Add a repository</h2>
     <div class="mono">Elsewhere/Fern-GGUF</div>
     <p>Library name <b>fern</b></p>
     <p class="warn"><b>Unapproved source.</b> A model from Elsewhere may be unsafe to load. Continue only if you trust the publisher.</p>
     <p>The Hub reads repository metadata and may fetch small files to compute missing hashes. Existing variants with matching model names and tags are replaced. A machine download is a separate action.</p>
     <details><summary>Approved organisations</summary><p>Arbor</p></details>
-    <div class="foot"><button class="btn" type="button">Back</button><button class="btn go" type="button">Add unapproved repository</button></div>
+    <div class="foot"><button class="btn" type="button">Back</button><button class="btn danger" type="button">Add unapproved repository</button></div>
   </section>
 </div>
-<figcaption>Frame 16a, dark, 760 px. The repository review displays the exact source and optional library name (H95). An operator explicitly confirms an unapproved source. Add saves metadata, and a machine pull is a separate action.</figcaption>
+<figcaption>Frame 16a, dark, 760 px. An opaque surface keeps search results out of the warning (H159). The repository review displays the exact source and optional library name (H95). An operator explicitly confirms an unapproved source. Add saves metadata, and a machine pull is a separate action.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 960px; padding: var(--space-6)">

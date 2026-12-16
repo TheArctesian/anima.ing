@@ -94,6 +94,7 @@
 </section>
 
 <ConfirmModal
+  solid
   open={removing}
   title="Remove {route.name}?"
   body={removalBody(route, to)}

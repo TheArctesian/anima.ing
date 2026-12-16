@@ -105,6 +105,7 @@ for (const mode of MODES) {
     await targetRow.press('Enter');
     await page.getByRole('button', { name: 'Remove route', exact: true }).press('Enter');
     const dialog = page.getByRole('dialog', { name: `Remove ${target.name}?` });
+    await expect(dialog.locator('.material-overlay')).toHaveAttribute('data-solid', 'true');
     await expect(dialog).toContainText('DNS and tunnel configuration stay in place');
     await expect(dialog).toContainText(target.applicationId);
     await expect(dialog).toContainText(redirect.name);

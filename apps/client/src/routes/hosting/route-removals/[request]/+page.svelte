@@ -187,7 +187,11 @@
             <label for={codeId}>Authenticator code</label>
             <Input id={codeId} type="text" autocomplete="one-time-code" inputmode="numeric" pattern={'[0-9]{6}'} maxlength={6} bind:value={code} required mono />
           </div>
-          <FormButton tone="danger" type="submit" {busy}>Approve route removal</FormButton>
+          <FormButton tone="danger" type="submit" {busy}
+            onfocus={(event) => {
+              const button = event.currentTarget;
+              if (button.matches(':focus-visible')) button.scrollIntoView({ block: 'center' });
+            }}>Approve route removal</FormButton>
         </div>
       </form>
     {:else if review.request.state === 'EXPIRED'}
