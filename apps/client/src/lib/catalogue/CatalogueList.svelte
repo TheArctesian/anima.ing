@@ -53,23 +53,25 @@
 <section class="list" aria-label="Entries">
   <div class="tools">
     <HostingToolbar find="Search by name, ID or tag" bind:search={store.search} onsearchkeydown={(event) => void arrow(event)} pills={tierOptions} pillsLabel="Tier" bind:pill={store.tier}
-      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined}>
-      {#snippet extra()}
-        <label class="choice">Class
-          <Select bind:value={store.classChoice}>
-            {#each CLASSES as value (value)}<option {value}>{CLASS_LABELS[value]}</option>{/each}
-          </Select>
-        </label>
-        <label class="choice">Tag
-          <Select bind:value={store.tag}>
-            <option value="">All tags</option>
-            {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
-          </Select>
-        </label>
-      {/snippet}
-    </HostingToolbar>
+      readAt={store.readAt} busy={store.status === 'loading'} onrefresh={refresh ? () => void store.load() : undefined} />
   </div>
-  <p class="shown" role="status">{shown} {shown === 1 ? 'entry' : 'entries'}</p>
+  <div class="results">
+    <label class="choice">Class
+      <Select bind:value={store.classChoice}>
+        {#each CLASSES as value (value)}<option {value}>{CLASS_LABELS[value]}</option>{/each}
+      </Select>
+    </label>
+    <label class="choice">Tag
+      <Select bind:value={store.tag}>
+        <option value="">All tags</option>
+        {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
+      </Select>
+    </label>
+    <p class="shown" role="status">{shown} {shown === 1 ? 'entry' : 'entries'}</p>
+    {#if shown > 0 && !store.unfiltered}
+      <FormButton size="sm" tone="ghost" onclick={() => store.clearFilters()}>Clear filters</FormButton>
+    {/if}
+  </div>
   {#if shown === 0}
     <EmptyState title="No entry matches the search" line="Clear the filters to see the full catalogue.">
       {#snippet action()}
@@ -108,7 +110,9 @@
     gap: var(--space-2);
     min-block-size: 0;
     min-inline-size: 0;
-    padding-block-start: var(--space-3);
+    container-type: inline-size;
+    padding-block-start: var(--space-4);
+    border: var(--border-thin) solid var(--border-subtle);
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
@@ -120,15 +124,26 @@
 
   .choice {
     display: inline-flex;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     align-items: center;
     gap: var(--space-2);
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
 
+  .results {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: start;
+    gap: var(--space-2);
+    padding-inline: var(--space-4);
+  }
+
   .shown {
     margin: 0;
-    padding-inline: var(--space-4);
+    margin-inline-start: auto;
     color: var(--text-secondary);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
@@ -154,7 +169,8 @@
     display: flex;
     gap: var(--space-3);
     margin: 0;
-    padding: var(--space-1) var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    overflow-wrap: anywhere;
     background: var(--surface-base);
     color: var(--text);
     font-size: var(--text-sm);
@@ -190,16 +206,26 @@
     align-self: start;
   }
 
+  .entry:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: calc(-1 * var(--border-focus));
+  }
+
   .entry:hover {
     background: var(--surface-hover);
   }
 
   .entry[aria-pressed='true'] {
     background: var(--surface-selected);
+    box-shadow: inset var(--border-focus) 0 var(--accent);
   }
 
   .name {
     display: flex;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--text-md);
     align-items: center;
     gap: var(--space-2);
     font-weight: var(--weight-medium);
@@ -220,11 +246,35 @@
   /* A neutral mark, as the mark of an image in the list of containers: the tier and the class are not a status. */
   .mark {
     flex: none;
+    font-size: var(--text-sm);
     padding: 0 var(--space-2);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-pill);
     color: var(--text-secondary);
     font-weight: var(--weight-regular);
     white-space: nowrap;
+  }
+  @container (max-width: 28rem) {
+    .entry {
+      grid-template-columns: var(--control-md) minmax(0, 1fr);
+    }
+
+    .entry > .mark {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+
+  @container (min-width: 50rem) {
+    .entries {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .entries > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+    .entry {
+      block-size: 100%;
+    }
   }
 </style>

@@ -192,3 +192,36 @@ it('H56: the description says on which machine the entry can run and why not, an
   ]);
   expect(button('Install on pop-os')).toBeDefined();
 });
+
+it('H146 returns focus to the featured recipe and keeps the complete evidence beside the decision', async () => {
+  await openCatalogue();
+  const featured = document.querySelector('section[aria-label="Featured recipes"]');
+  const open = button('View jellyfin recipe');
+  open?.click();
+  await settle();
+  expect(featured?.hasAttribute('hidden')).toBe(true);
+  const details = document.querySelector<HTMLDetailsElement>('section[aria-label="About jellyfin"] details');
+  expect(details?.open).toBe(false);
+  details?.querySelector('summary')?.click();
+  await settle();
+  expect(details?.open).toBe(true);
+  expect(details?.textContent).toContain('sha256:0');
+  button('Close the description')?.click();
+  await settle();
+  expect(featured?.hasAttribute('hidden')).toBe(false);
+  expect(document.activeElement).toBe(open);
+  expect(calls.installsAsked).toEqual([]);
+});
+
+it('H146 can clear a partial match without refreshing or installing', async () => {
+  await openCatalogue();
+  [...document.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((each) => each.textContent.startsWith('Generated'))?.click();
+  flushSync();
+  expect(rows()).toHaveLength(2);
+  button('Clear filters')?.click();
+  flushSync();
+  expect(rows()).toHaveLength(4);
+  expect(button('Clear filters')).toBeUndefined();
+  expect(calls.entriesAsked).toBe(1);
+  expect(calls.installsAsked).toEqual([]);
+});
