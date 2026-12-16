@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { checkpoint } from './recovery/checkpoint';
+  import { capabilities } from '$lib/platform/platform';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -62,34 +64,60 @@
     return () => { active = false; };
   });
 
+  let backup = $state.raw<ReturnType<typeof checkpoint>>();
+  let warning = $state('');
+  $effect(() => { backup?.changed(); });
+
   $effect(() => {
     let active = true;
     let checking = false;
+    async function loadDrafts(next: RecoveryScope) {
+      if (!capabilities().deviceLink || typeof indexedDB === 'undefined') return;
+      const store = checkpoint(next, (value) => { if (active && next.active) warning = value; });
+      await store.load();
+      if (active) backup = store;
+    }
     async function refreshOperator(): Promise<void> {
       if (checking) return;
       checking = true;
       const result = await remote.operator();
-      checking = false;
       if (!active) return;
+      checking = false;
       const account = result.ok ? result.value?.id : undefined;
       if (scope?.active === true && account === scope.account) return;
       if (!result.ok && result.error.code !== 'UNAUTHENTICATED' && result.error.code !== 'FORBIDDEN') return;
+      backup?.forget();
+      backup = undefined;
       scope?.close();
-      scope = account === undefined ? null : recoveryScope(hub.address.http, account, remote, () => {
+      scope = null;
+      warning = '';
+      if (!account) return;
+      const next = recoveryScope(hub.address.http, account, remote, () => {
+        backup?.forget();
+        backup = undefined;
         history = false;
         scope = null;
       });
+      checking = true;
+      await loadDrafts(next);
+      checking = false;
+      if (!active) { next.close(); return; }
+      scope = next;
     }
     untrack(() => { void refreshOperator(); });
     const stop = onReturn(() => { void refreshOperator(); });
     return () => {
       active = false;
       stop();
+      backup?.flush();
       scope?.close();
     };
   });
 </script>
 
+<svelte:window onpagehide={() => backup?.flush()} />
+<svelte:document onvisibilitychange={() => { if (document.hidden) backup?.flush(); }} />
+{#if warning}<p role="status">{warning}</p>{/if}
 <div class="mobile-code" role="group" aria-label="Code workspace" ontouchstart={begin} ontouchend={finish} ontouchcancel={() => { edge = undefined; }}>
   {#if id === null}
     {#if scope !== null && composing}

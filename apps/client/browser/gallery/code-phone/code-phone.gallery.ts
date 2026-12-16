@@ -1,4 +1,4 @@
-import { largeProject, managedProject, customLocation } from './project-layout';
+import { savedProject, largeProject, managedProject, customLocation } from './project-layout';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -274,6 +274,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await page.getByText('Run on the hub', { exact: true }).evaluate((node) => node.scrollIntoView());
     },
   },
+  { name: 'phone-saved', open: savedProject },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.

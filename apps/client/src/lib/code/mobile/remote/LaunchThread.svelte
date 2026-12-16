@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SavedProjects from '../launch/SavedProjects.svelte';
   import Offline from '../launch/Offline.svelte';
   import type { InboxNode } from '../../nodes/api';
   import ProjectFields from '../launch/ProjectFields.svelte';
@@ -45,7 +46,7 @@
     { scope, key: scope.key('launch') },
   ));
   const hub = useHub();
-  let sharedSource = $state('');
+  let sharedSource = $state<string | null>(null);
   let sharing = $state(false);
   let projects = $state.raw<Record<string, PhoneLabel[]>>({});
   let sleeping = $state.raw<readonly InboxNode[]>([]);
@@ -57,6 +58,7 @@
     hubTarget = null;
     selected = null;
     access = 'ask';
+    sharedSource = null;
     node = next;
     scope.rememberTarget(JSON.stringify(next), true);
     creating = true;
@@ -89,15 +91,12 @@
   const setup = $derived(loaded && !locked && !launch.pending && connection === 'connected'
     && !offline && failure === '' && targets.length === 0 && nodes.length === 0 && hubTarget === null);
   const resume = $derived(!!node && suggestions.includes(projectName.trim()) && !prompt.trim() && !scope.files.files.length);
-  const ready = $derived((!scope.files.files.length || !!node) && !(node && sharing) && !offline && connection === 'connected' && !locked && !fetching
+  const ready = $derived((!scope.files.files.length || !!node) && !(node && (sharing || sharedSource === null)) && !offline && connection === 'connected' && !locked && !fetching
     && (!creating || (validName && (node !== null || (selected !== null && parents.includes(selected)))))
     && (node !== null || hubTarget !== null || selected !== null) && access !== '' && (resume || prompt.trim() !== ''));
 
   function applyInventory(available: Awaited<ReturnType<typeof discover>> | null): boolean {
-    const inventory = available ?? { offline: [], nodes: [], projects: {} };
-    sleeping = inventory.offline;
-    nodes = inventory.nodes;
-    projects = inventory.projects;
+    ({ offline: sleeping, nodes, projects } = available ?? { offline: [], nodes: [], projects: {} });
     const remembered = preferredNode(nodes, scope.target);
     if ((scope.files.files.length || node) && !remembered) {
       failure = scope.files.files.length ? 'Your computer is unavailable. Reconnect or remove attachments to switch computers.'
@@ -169,8 +168,8 @@
     scope.rememberTarget(targetKey(target), true);
   }
 
-  let mounted = true;
-  onDestroy(() => { mounted = false; });
+  const lifetime = new AbortController();
+  onDestroy(() => lifetime.abort());
 
   async function refreshSelection(target: StartTarget): Promise<boolean> {
     const draft = { prompt, creating, projectName, access };
@@ -179,7 +178,7 @@
       if (!failure) failure = 'This computer is no longer available. Refresh or choose another computer.';
       return false;
     }
-    return mounted && ready && draft.prompt === prompt && draft.creating === creating
+    return !lifetime.signal.aborted && ready && draft.prompt === prompt && draft.creating === creating
       && draft.projectName === projectName && draft.access === access;
   }
 
@@ -229,7 +228,7 @@
   });
 
   $effect(() => {
-    if (connection === 'connected') untrack(() => { void launch.refresh(); });
+    if (connection === 'connected') untrack(() => { void launch.refresh(); if (loaded && !thread) void loadTargets(); });
   });
 
 </script>
@@ -249,8 +248,10 @@
   {:else}
   <header class="chat-header">
     <button type="button" class="icon-button" aria-label={startProject || creating ? "Back to Code" : "History"} onclick={() => onhistory(creating)}><CodeIcon name={startProject || creating ? "arrow-left" : "panel-left"} size="lg" /></button>
-    <h1 id="remote-launch-title">{creating ? 'New project' : 'Anima Code'}</h1>
-    {#if !creating}
+    <h1 id="remote-launch-title">{creating ? (node && suggestions.includes(projectName.trim()) ? 'Saved project' : 'New project') : 'Anima Code'}</h1>
+    {#if creating}
+      <SavedProjects {nodes} {projects} {machines} {scope} {chooseNode} bind:name={projectName} disabled={locked || fetching || sharing || scope.files.files.length > 0} />
+    {:else}
     <button type="button" class="icon-button" aria-label="New thread" disabled={locked || launch.pending} onclick={differentThread}><CodeIcon name="square-pen" size="lg" /></button>
     {/if}
   </header>
@@ -284,7 +285,7 @@
     </div>
     {/if}
     {/if}
-    <PromptComposer files={node || scope.files.files.length ? scope.files : undefined} expanded start={creating} {resume} placeholder={creating ? 'Describe what to build' : 'Describe a task or ask a question'} bind:value={prompt} label="First prompt" action={resume ? 'Open project' : launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
+    <PromptComposer files={node || scope.files.files.length ? scope.files : undefined} expanded start={creating} {resume} placeholder={resume ? 'Optional message' : creating ? 'Describe what to build' : 'Describe a task or ask a question'} bind:value={prompt} label="First prompt" action={resume ? 'Open project' : launch.canReenter ? 'Resubmit start' : 'Start thread'} {ready} {locked} submit={start}>
       {#if setup}
         <span class="access-label">Draft a message while you connect</span>
       {:else if creating}
@@ -319,5 +320,4 @@
   .project-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .agent-chip { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--target-min-touch); padding-inline: var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--surface-base); color: var(--text); font: inherit; }
   .access-label { overflow-wrap: anywhere; display: inline-block; padding-inline-start: var(--space-2); font-size: var(--text-sm); }
-  .new-conversation > p { margin: 0; color: var(--text-secondary); font-size: var(--text-sm); }
 </style>

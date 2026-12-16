@@ -14,7 +14,7 @@
     selected: StartTarget | null; node: Destination | null; scope: RecoveryScope; machines: ReadonlyMap<string, string>;
     roots: StartTarget[]; parents: StartTarget[]; nodes: Destination[]; suggestions: string[]; validName: boolean; locked: boolean; fetching: boolean;
     newProject: (target: StartTarget) => void; chooseNode: (target: Destination) => void;
-    projectName: string; sharedSource: string; sharing: boolean;
+    projectName: string; sharedSource: string | null; sharing: boolean;
   } = $props();
 </script>
 
@@ -70,9 +70,9 @@
           {#each suggestions as name (name)}<option value={name}></option>{/each}
         </datalist>
         {#if suggestions.includes(projectName.trim())}
-          <small>Continue in {projectName.trim()} on this computer.</small>
+          {#if !node}<small>Continue in {projectName.trim()} on this computer.</small>{/if}
         {:else if projectName && !validName}<p role="status">Start with a letter or number. Use letters, numbers, spaces, periods, dashes or underscores.</p>{/if}
-        {#if node && !sharedSource && !suggestions.includes(projectName.trim())}
+        {#if node && sharedSource === '' && !suggestions.includes(projectName.trim())}
           <small>Runs in a private workspace on {node.name}.</small>
         {:else if selected && parents.length <= 1}<small>Location · {selected.folder}</small>{/if}
 

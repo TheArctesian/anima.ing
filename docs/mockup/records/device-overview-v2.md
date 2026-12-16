@@ -15,3 +15,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7e18723e1` (2026-12-15, TH232). Compared the source against the overview. Remote Code shows readiness, session and project counts, storage and provider access when requested.
 
 - Compared: `3772d1412` (2026-12-15, TH232). WebKit confirmed the enrollment action opens the device settings panel at 320 and 390 CSS pixels. The Code status button fits at 150% text.
+
+- Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Schedule a restart appears for a staged release with Link window support. Pending windows replace immediate restarts and show cancellation.

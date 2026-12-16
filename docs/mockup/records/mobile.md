@@ -26,3 +26,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `7e18723e1` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels in both themes showed the supervised project form, provider selection, sign-in notice, model and attachment controls. Enlarged text, a short viewport and the setup failure path are covered by the gallery. Hardware checks remain in HT-440.
 
 - Compared: `562cd8d0b` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels showed the Location control and retained the project and message after a refused native launch.
+
+- Compared: `4cdb33bcc` (2026-12-15, TH232). WebKit at 320 and 390 CSS pixels. Projects sits in the header to keep Open visible. Reload restores the prompt and file selection. A missing source requires a retry or explicit choice.

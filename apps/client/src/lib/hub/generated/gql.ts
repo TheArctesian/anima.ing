@@ -317,6 +317,7 @@ type Documents = {
     "\n  mutation SetNotificationSettings($input: NotificationSettingsInput!) {\n    setNotificationSettings(input: $input) {\n      ...NotificationSettingsFields\n    }\n  }\n": typeof types.SetNotificationSettingsDocument,
     "\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n": typeof types.DeviceOsUpdateStatusDocument,
     "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n": typeof types.DeviceOsUpdateRequestDocument,
+    "\n  mutation DeviceOsUpdateWindow($deviceId: ID!, $input: OsUpdateRequest!) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: $input)\n  }\n": typeof types.DeviceOsUpdateWindowDocument,
     "\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n": typeof types.ResourceFieldsFragmentDoc,
     "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": typeof types.ProjectFieldsFragmentDoc,
     "\n  fragment PreviewSizes on Project {\n    repositories {\n      id\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n  }\n": typeof types.PreviewSizesFragmentDoc,
@@ -725,6 +726,7 @@ const documents: Documents = {
     "\n  mutation SetNotificationSettings($input: NotificationSettingsInput!) {\n    setNotificationSettings(input: $input) {\n      ...NotificationSettingsFields\n    }\n  }\n": types.SetNotificationSettingsDocument,
     "\n  query DeviceOsUpdateStatus($deviceId: ID!) {\n    deviceOsUpdate(deviceId: $deviceId)\n  }\n": types.DeviceOsUpdateStatusDocument,
     "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n": types.DeviceOsUpdateRequestDocument,
+    "\n  mutation DeviceOsUpdateWindow($deviceId: ID!, $input: OsUpdateRequest!) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: $input)\n  }\n": types.DeviceOsUpdateWindowDocument,
     "\n  fragment ResourceFields on ProjectResource {\n    id\n    kind\n    state\n    foundAt\n    confirmedAt\n    evidence {\n      sign\n      path\n    }\n  }\n": types.ResourceFieldsFragmentDoc,
     "\n  fragment ProjectFields on Project {\n    id\n    slug\n    name\n    subjectKey\n    syncedAt\n    repositories {\n      id\n      fullName\n      url\n      defaultBranch\n      private\n      archived\n      fork\n      description\n      leftOut\n      gone\n      primaryLanguage\n      stars\n      sizeKib\n      lastCommitAt\n      commitCount\n      createdAt\n    }\n    resources {\n      ...ResourceFields\n    }\n  }\n": types.ProjectFieldsFragmentDoc,
     "\n  fragment PreviewSizes on Project {\n    repositories {\n      id\n      preview {\n        mediaType\n        byteSize\n      }\n    }\n  }\n": types.PreviewSizesFragmentDoc,
@@ -2056,6 +2058,10 @@ export function graphql(source: "\n  query DeviceOsUpdateStatus($deviceId: ID!) 
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n"): (typeof documents)["\n  mutation DeviceOsUpdateRequest($deviceId: ID!, $action: OsUpdateAction!, $confirmed: Boolean!, $reviewRevision: String) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: { action: $action, confirmed: $confirmed, reviewRevision: $reviewRevision })\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DeviceOsUpdateWindow($deviceId: ID!, $input: OsUpdateRequest!) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: $input)\n  }\n"): (typeof documents)["\n  mutation DeviceOsUpdateWindow($deviceId: ID!, $input: OsUpdateRequest!) {\n    requestDeviceOsUpdate(deviceId: $deviceId, input: $input)\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

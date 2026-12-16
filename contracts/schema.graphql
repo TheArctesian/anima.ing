@@ -7223,12 +7223,17 @@ enum OsUpdateAction {
   DOWNLOAD
   ACTIVATE
   ROLLBACK
+  SCHEDULE
+  CANCEL_WINDOW
 }
 
 input OsUpdateRequest {
   action: OsUpdateAction!
   confirmed: Boolean! = false
   reviewRevision: String
+  startsAt: String
+  endsAt: String
+  windowId: String
 }
 
 # SGN-NEW-selfhosted: short-lived approval; the resulting remote session has no expiry (OD-E32).

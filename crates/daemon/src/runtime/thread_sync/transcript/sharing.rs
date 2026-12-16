@@ -76,7 +76,7 @@ pub(crate) fn workspace(home: &Home) -> Option<Consent> {
     }
     let path = scope.path;
     (path.is_absolute()
-        && path.ends_with("Anima-Workspaces")
+        && agent_threads::project::phone::workspace_name(path.file_name()?.to_str()?)
         && path.canonicalize().ok()? == path
         && private_file::folder_private(&path).ok()?)
     .then_some(Consent {

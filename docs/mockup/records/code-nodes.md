@@ -14,3 +14,5 @@
 - Compared: `7e18723e1` (2026-12-15, TH232). The managed composer now includes the paperclip picker. The phone shows project progress and hides delivery and workspace controls behind settings. Compared the composer by source and the phone start flow in WebKit.
 
 - Compared: `3772d1412` (2026-12-15, TH232). Compared the managed composer with its mockup. It offers restoration of a refused message and attachments while the same session is selected. Uncertain receipts remain pending.
+
+- Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. The shared sign-in selector blocks a missing saved source and offers Retry sign-in check before launching.

@@ -781,13 +781,15 @@ Each labelled workspace has its own mounted project directory at
 Use the original provider and source to resume those files.
 
 Native starts keep the advertised project UUID and program. A personal
-`Anima-Workspaces` offer accepts a direct child with a validated name. The
-person may also pick a currently offered first-level project as the location.
+`Anima-Workspaces` offer accepts a direct child with a validated name. A
+numeric user suffix on the workspace name is also accepted for an existing
+enrollment-bound grant. The person may pick an offered project as the parent
+up to seven levels below that root.
 The phone restricts that list to the same device, program and project UUID.
 Each ancestor below the workspace root must still match its private registration.
 The daemon opens a nested parent relative to the root with no symlink following,
 checks the open descriptor against the registered identity and creates one
-directory. It refuses further nesting. An unregistered folder cannot be adopted.
+directory. It refuses more than eight levels. An unregistered folder cannot be adopted.
 The published inventory is bounded to 24 registered locations, preferring
 top-level folders, scanning up to 256 entries at the root and 32 per child.
 The hub verifies the enrolled device, live account offer and parent pair.
@@ -798,6 +800,24 @@ folders and symlinks cannot be adopted. The holder validates the target again
 before starting the provider. Registered child folders can appear in the next
 offer. The original prompt is unchanged. Older hubs or daemons can refuse a
 child start. Refresh the offer after installing compatible versions.
+
+### Phone draft recovery (TH232)
+
+A signed-in mobile shell keeps unsent prompts, file bytes, selected source IDs
+and held messages in an encrypted IndexedDB snapshot scoped to the hub and
+account. The app checks the account before restoring. Each write uses a new
+non-exportable AES-GCM key with a separate nonce per block. The app stores
+the key in the same webview. This does not protect against code running
+inside that webview. Provider credentials and login challenges are excluded.
+The store holds at most four snapshots. Reads discard snapshots after one day.
+A 96 MiB aggregate file limit or unavailable storage leaves the draft in
+memory and shows a warning. Sign-out clears the store and invalidates writes
+in flight. Restoration never submits a message. Confirmed failure permits
+manual restoration within the matching workspace generation and session.
+
+The saved-project picker uses account inventory, including the original
+source. If the source is missing, Start stays disabled until another source
+is explicitly selected or the original source becomes available.
 
 ### Managed session recovery and attachments (TH232)
 

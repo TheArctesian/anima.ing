@@ -43,8 +43,11 @@ export function locations(targets: readonly StartTarget[], selected: StartTarget
   const root = matches.find((item) => dedicated(item) && (item.folder === selected.folder
     || selected.folder.startsWith(item.folder + '/')));
   if (!root) return [];
-  const children = matches.filter((item) => item.folder.startsWith(root.folder + '/')
-    && /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$/u.test(item.folder.slice(root.folder.length + 1)));
+  const children = matches.filter((item) => {
+    if (!item.folder.startsWith(root.folder + '/')) return false;
+    const parts = item.folder.slice(root.folder.length + 1).split('/');
+    return parts.length < 8 && parts.every((part) => /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$/u.test(part));
+  });
   return [root, ...children];
 }
 

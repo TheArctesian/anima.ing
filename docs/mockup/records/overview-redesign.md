@@ -13,3 +13,5 @@
 - Compared: `7e18723e1` (2026-12-15, TH232). Source comparison. The Remote Code section complements the resource trends and storage cards. It distinguishes provider sources from local availability.
 
 - Compared: `3772d1412` (2026-12-15, TH232). The enrollment action and report line sit in the Remote Code card. The narrow view wraps each action onto its own line at large text sizes.
+
+- Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Window review includes the staged version, local dates and zone. Cancellation requires confirmation for that window.
