@@ -61,7 +61,7 @@ pub(super) async fn submit(
     ticket.ready(&route.node.name, route.copy);
     tracking.routed(&route);
     tracking.placement(&server);
-    let engine = server.engine();
+    let engine = (server.engine(),server.dispatch.as_ref().map(|stamp| stamp.peer_layers));
     (source.progress)(engine);
     let copy = route.copy;
     let hide_usage = protocol::rewrite_request(&mut body, copy, matches!(endpoint, Endpoint::Chat));
@@ -94,12 +94,13 @@ pub(super) async fn submit(
     Ok(response)
 }
 
-fn stamp(response: &mut Response<Body>, route: &hub::Route, engine: &str) {
+fn stamp(response: &mut Response<Body>, route: &hub::Route, (engine,layers): (&str, Option<u16>)) {
     let (device, copy) = (route.node.id, route.copy);
     let headers = response.headers_mut();
     add_header(headers, "anima-node", &device.to_string());
     add_header(headers, "anima-copy", &copy.to_string());
     add_header(headers, "anima-engine", engine);
+    if let Some(n)=layers { add_header(headers,"anima-peer-layers",&n.to_string()); }
     add_header(headers, "anima-choice", &route.choice);
     if route.node.name.len() <= 63
         && route

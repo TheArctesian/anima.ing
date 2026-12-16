@@ -583,7 +583,10 @@ copy and request identity while waiting. A second waiter cannot cause a
 second load. Status and cancellation stay local to the model address.
 
 For shared loads, new model addresses supply a fresh opaque waiter UUID to
-`routeModelRequest`. A loading route can include the node and `loadJob` ID.
+`routeModelRequest`. A loading route can include the node, the `loadJob` ID and an optional
+`step` for inventory, loading or validation. The response header
+`Anima-Peer-Layers` reports the number of remote layers if the local snapshot
+matches. A missing header gives no evidence about layer placement.
 `stopModelLoad` can take the same `waiter` and `loadJob` IDs with the copy.
 The Hub checks the bound node, exact pending automatic job, pin and remaining
 waiters. Missing or stale ownership cannot cancel a newer load. These fields

@@ -1065,6 +1065,17 @@ device support, archive and executable integrity before publication. Keep
 the existing launcher checks. Refuse sources blocked by the release policy
 even when installed. A previously accepted source can be withdrawn.
 
+A signed `POST /work/v1/model-permit` with body `{"version":1}` gives the
+permitted local memory share as a whole percent or returns 204 to deny.
+The poll uses the existing authenticated work route. A local-only policy
+excludes either role in a pool and preserves local admission. An older client
+that omits the field retains its current value. A person must change it.
+
+An optional `bandwidth` in the model report gives `measuredAt` in Unix seconds,
+`memoryBytesPerSecond` and, only with evidence of physical reads, both
+`diskBytesPerSecond` and `physicalReadBytes`. Ignore observations after one day.
+An observation informs the prediction only. It grants no resources.
+
 The effective grant is bounded by the local work switch and the Hub's current
 policy. A versioned, authenticated work reply can authorize automatic return
 for at most 60 seconds from the start of that poll. Failed polls cannot extend

@@ -23,7 +23,7 @@ pub(in crate::model_address) struct Dispatch {
     release: String,
     context: Option<u32>,
     local_layers: u16,
-    peer_layers: u16,
+    pub(in crate::model_address) peer_layers: u16,
     peer: Option<Uuid>,
 }
 
