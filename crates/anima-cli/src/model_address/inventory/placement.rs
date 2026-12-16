@@ -27,6 +27,34 @@ pub(in crate::model_address) struct Dispatch {
     peer: Option<Uuid>,
 }
 
+impl Dispatch {
+    fn local_cuda(&self, version: &str) -> bool {
+        self.release == version
+            && self.backend == "cuda"
+            && self.peer_layers == 0
+            && self.peer.is_none()
+    }
+
+    fn valid(&self, server: &Server) -> bool {
+        if self.server != server.id || self.engine != server.engine() || self.load.is_nil() {
+            return false;
+        }
+        match self.engine.as_str() {
+            "magnitude" => self.local_cuda("0.3.29"),
+            "rustingstrata" => self.local_cuda("1.8.5"),
+            "llama.cpp" => {
+                self.release.strip_prefix('b').is_some_and(|n| {
+                    !n.is_empty() && n.len() <= 9 && n.bytes().all(|c| c.is_ascii_digit())
+                }) && matches!(
+                    self.backend.as_str(),
+                    "cuda" | "rocm" | "vulkan" | "metal" | "cpu"
+                )
+            }
+            _ => false,
+        }
+    }
+}
+
 pub(super) fn read(
     folder: &Path,
     device: Uuid,
@@ -39,15 +67,5 @@ pub(super) fn read(
         return None;
     }
     let p = snapshot.copies.remove(&copy)?;
-    (p.server == server.id
-        && p.engine == server.engine()
-        && p.release.len() <= 16
-        && p.release
-            .bytes()
-            .all(|c| c.is_ascii_digit() || matches!(c, b'b' | b'.'))
-        && matches!(
-            p.backend.as_str(),
-            "cuda" | "rocm" | "vulkan" | "metal" | "cpu"
-        ))
-    .then_some(p)
+    p.valid(server).then_some(p)
 }

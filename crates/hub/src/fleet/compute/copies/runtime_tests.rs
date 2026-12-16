@@ -99,3 +99,43 @@ fn offload_validation_is_specific_to_the_serving_engine() {
     }
     assert!(!changed(Some(&worker), Some(&worker)));
 }
+
+#[test]
+fn rtc_007_worker_versions_cannot_be_mixed_or_claimed_by_an_installed_router() {
+    let mut report =
+        done(&json!([{"runtime":"llama_server","version":"rustingstrata-1.8.5","backend":"cuda"}]));
+    let release_of = |report: &Value| {
+        of_report(report)
+            .unwrap()
+            .into_iter()
+            .next()
+            .map(|r| r.release)
+    };
+    assert_eq!(release_of(&report), Some(release(None, None)));
+    let model = |engine: &str| json!({"engine":engine});
+    let strata = model("rustingstrata-1.8.5");
+    report["result"]["model"]["servers"][0]["models"] = json!([strata]);
+    let worker = release_of(&report).unwrap();
+    assert_eq!(worker, release(Some("rustingstrata-1.8.5"), Some("cuda")));
+    assert!(!changed(Some(&worker), Some(&worker)));
+    for other in [
+        None,
+        Some(release(None, None)),
+        Some(release(Some("magnitude-0.3.29"), Some("cuda"))),
+    ] {
+        assert!(changed(Some(&worker), other.as_ref()));
+        assert!(changed(other.as_ref(), Some(&worker)));
+    }
+    for invalid in [
+        json!([model("rustingstrata-1.8.50")]),
+        json!([model("rustingstrata")]),
+        json!([strata, {}]),
+        json!([strata, model("magnitude-0.3.29")]),
+    ] {
+        report["result"]["model"]["servers"][0]["models"] = invalid;
+        assert!(release_of(&report).is_none());
+    }
+    report["result"]["model"]["servers"][0]["models"] = json!([strata]);
+    report["result"]["model"]["servers"][0]["runtime"] = json!("mlx_lm");
+    assert!(release_of(&report).is_none());
+}

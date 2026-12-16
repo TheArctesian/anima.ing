@@ -24,6 +24,8 @@ pub(in crate::threads::runner) enum Sender {
     /// A process of an agent: its prompt does not start a stopped queue (TH109), and it cannot
     /// take files, which only the person attaches.
     Agent,
+    /// Only a confirmed person upload. Retains the remote lineage and queue restrictions.
+    RemoteFiles,
     /// The person, with a prompt of the queue: it goes back to the queue when it does not go.
     Queue(Uuid),
 }
@@ -111,7 +113,7 @@ impl Runner {
                     files: attachments,
                     queued: match sender {
                         Sender::Queue(queued) => Some(queued),
-                        Sender::Person | Sender::Agent => None,
+                        Sender::Person | Sender::Agent | Sender::RemoteFiles => None,
                     },
                     counted,
                 });
@@ -170,11 +172,12 @@ impl Runner {
         sender: Sender,
     ) -> Result<(Vec<String>, bool), Refusal> {
         let thread = self.threads.get_mut(&id).ok_or(Refusal::UnknownThread)?;
-        if sender == Sender::Agent && thread.row.lineage.is_some() {
+        let remote = matches!(sender, Sender::Agent | Sender::RemoteFiles);
+        if remote && thread.row.lineage.is_some() {
             return Err(Refusal::FromAnAgent);
         }
         let before = thread.turns_waiting();
-        let mut lines = thread.send(prompt, sender != Sender::Agent)?;
+        let mut lines = thread.send(prompt, !remote)?;
         if let Sender::Queue(queued) = sender
             && let Some(line) = lines.last_mut()
         {

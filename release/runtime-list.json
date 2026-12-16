@@ -1,5 +1,5 @@
 {
-  "sequence": 3,
+  "sequence": 4,
   "runtimes": [
     {
       "runtime": "llama_server",
@@ -36,6 +36,15 @@
       "architecture": "aarch64",
       "program": "llama-b13146/llama-server",
       "sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6"
+    },
+    {
+      "runtime": "rustingstrata",
+      "version": "1.8.5",
+      "backend": "cuda",
+      "os": "linux",
+      "architecture": "x86_64",
+      "program": "rustingstrata-linux-x86_64",
+      "sha256": "e540a2008f7f70496245c954280025b7ac8ce5f8806ccba5667960206cf91b35"
     },
     {
       "runtime": "magnitude",

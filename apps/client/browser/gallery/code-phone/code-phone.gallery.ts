@@ -212,6 +212,14 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await page.getByRole('button', { name: 'Run tests', exact: true }).click();
       const draft = page.getByRole('textbox', { name: 'Follow-up' });
       await expect(draft).toHaveValue('Run tests');
+      const paperclip = page.getByLabel('Add attachment');
+      const send = page.getByRole('button', { name: 'Send follow-up' });
+      expect((await paperclip.boundingBox())?.y).toEqual((await send.boundingBox())?.y);
+      await paperclip.click();
+      for (const name of ['Photos', 'Camera', 'Files']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 0.98 });
+      }
+      await paperclip.click();
       await draft.fill('');
       await draft.blur();
       await expect(page.getByRole('button', { name: 'Send follow-up' })).toBeDisabled();

@@ -3,6 +3,8 @@
 # K10 section 6.5 defines validation, exact wire tags, authorization and retries.
 extend type Query {
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "Last authenticated native Code poll. Login or browser token only."
+  agentThreadConnection(device: ID!): AgentThreadConnection
   agentThreadLaunch(launch: ID!): AgentThreadLaunchReceipt!
   agentThreadControl(thread: ID!): AgentThreadControlView!
   agentThreadCommand(command: ID!): AgentThreadCommandReceipt!
@@ -10,11 +12,14 @@ extend type Query {
 
 extend type Mutation {
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
+  "Stage one encrypted part for a native prompt. Login or browser token only."
+  uploadAgentThreadPart(input: AgentThreadPartInput!): Boolean!
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
   answerAgentThreadRequest(input: AgentThreadAnswerInput!): AgentThreadCommandReceipt!
   stopAgentThread(input: AgentThreadStopInput!): AgentThreadCommandReceipt!
 }
 
+type AgentThreadConnection { lastPollAt: DateTime!, fresh: Boolean!, files: Boolean! }
 type AgentThreadStartTarget {
   device: ID!
   project: String!
@@ -33,7 +38,9 @@ enum AgentThreadBinding { waiting bound unavailable }
 enum AgentThreadLaunchState { queued claimed reconciling started refused failed stopped expired retired }
 enum AgentThreadCommandState { waiting delivered recorded refused expired retired }
 
+input AgentThreadPartInput { batch: ID!, part: Int!, total: Int!, name: String!, mime: String!, size: Int!, offset: Int!, bytes: String! }
 input AgentThreadStartInput {
+  files: ID
   launch: ID!
   device: ID!
   project: String!
@@ -88,7 +95,7 @@ type AgentThreadRequestOffer {
   questions: [AgentThreadQuestion!]
 }
 
-input AgentThreadPromptInput { command: ID!, thread: ID!, prompt: String! }
+input AgentThreadPromptInput { files: ID, command: ID!, thread: ID!, prompt: String! }
 # R-773: exactly one of `target` (the process form) and `kind` (by the thread alone; the hub takes the
 # one target of that kind that the live control offer lists, else `target_stale`).
 input AgentThreadStopInput { command: ID!, thread: ID!, target: AgentThreadStopTargetInput, kind: AgentThreadStopKind }
