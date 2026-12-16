@@ -92,14 +92,18 @@
   <div class="title"><h3>Variants</h3><span class="aside">{store.deviceId === undefined ? 'Best fit on any machine' : 'Fit on this machine'}</span></div>
   <div class="variants" bind:this={choices} role="radiogroup" aria-label="Variants of {model.name}">
     {#each model.variants as each, index (each.address)}
-      {@const speed = store.best(model.name, each.address)?.speed ?? each.referenceSpeed}
+      {@const best = store.best(model.name, each.address)}
+      {@const speed = best?.speed ?? each.referenceSpeed}
       <button type="button" role="radio" aria-checked={each.address === store.variant}
         tabindex={each.address === store.variant ? 0 : -1} onkeydown={(event) => void chooseVariant(event, index)}
         onclick={() => { store.variant = each.address; }}>
         <span class="dot" aria-hidden="true"></span>
         <span><span class="tag">{each.tag}</span> <span class="aside">{each.format} · {each.quantisation} · {formatBytes(each.sizeBytes)}</span>
-          {#if speed}<span class="aside" title={speed.basis}> · {formatSpeed(speed)}</span>{/if}</span>
-        <FitBadge fit={store.best(model.name, each.address)} />
+          {#if speed}
+            <span class="aside"> · {formatSpeed(speed)}{#if best?.speed} on {best.place.name}{/if}</span>
+            {#if each.address === store.variant}<span class="aside basis">{speed.basis}</span>{/if}
+          {/if}</span>
+        <FitBadge fit={best} />
       </button>
     {/each}
   </div>
@@ -122,7 +126,7 @@
     <CompareFit {store} address={variant.address} />
     <VariantFiles {store} {variant} />
   {/if}
-  <p class="aside note">An estimate from the size, the layers and the memory that each machine reports, with the memory share of its policy. The machine checks again when it loads the model.</p>
+  <p class="aside note">Speed estimates describe one stream after setup. Recent runs on the machine can refine them. A reference estimate assumes the weights fit on a GPU. Anima checks memory again at load time.</p>
 </section>
 
 <style>
@@ -221,6 +225,12 @@
   .refusal,
   .pulled,
   .empty,
+  .basis {
+    display: block;
+    margin-block-start: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+
   .note {
     margin: 0;
     padding-inline: var(--space-4);
