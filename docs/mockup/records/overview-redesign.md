@@ -17,3 +17,5 @@
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Window review includes the staged version, local dates and zone. Cancellation requires confirmation for that window.
 
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the Remote Code status and refresh controls. The live page also shows when the enrolled runner needs an update for attachments.
+
+- Compared: `da35a26eb` (2026-12-16, TH232). The Code status shows how many open sessions need shared access renewed. The active update indicator comes from the same OS update panel.

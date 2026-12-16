@@ -18,3 +18,5 @@
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. The shared sign-in selector blocks a missing saved source and offers Retry sign-in check before launching.
 
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the native and managed file controls. The phone picker exposes Photos, Camera and Files. An unavailable runner leaves the draft available for recovery.
+
+- Compared: `da35a26eb` (2026-12-16, TH232). Compared the review list for projects that reserved storage but never started. The confirmation names the project. A changed request cancels the confirmation. Reconnect requires a tap and keeps the draft.
