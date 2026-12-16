@@ -121,6 +121,7 @@ impl Loads {
                 self.pool.retry.defer(node.held.copy, Instant::now());
                 return Ok(false);
             }
+            self.pool.note_warning(Instant::now());
             self.remove_trial(at, node.held.copy).await?;
         }
         self.pool.failed_split.defer(node.held.copy, Instant::now());
@@ -129,7 +130,8 @@ impl Loads {
 
     async fn validated(&mut self, at: &At<'_>, node: &OnNode, started: Instant) -> Option<Cost> {
         let router = at.routers.get(&node.server)?;
-        if !router.validate_split(node.held.copy).await {
+        if self.failed_peer() || !router.validate_split(node.held.copy).await || self.failed_peer()
+        {
             return None;
         }
         let cost = self.measure(at, node.held.copy, started.elapsed()).await?;

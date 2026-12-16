@@ -35,6 +35,44 @@ impl Placements {
     }
 }
 
+// A pressure warning is evidence that the previous reservation was too
+// large even if the worker reports a full budget again after unloading.
+pub(super) struct PeerLimit {
+    peer: Uuid,
+    bytes: u64,
+    until: Instant,
+}
+
+impl PeerLimit {
+    fn after_warning(peer: Uuid, reserved: u64, now: Instant) -> Self {
+        Self {
+            peer,
+            bytes: reserved / 2,
+            until: now + Duration::from_mins(30),
+        }
+    }
+
+    pub(super) fn apply(&self, peer: Uuid, available: u64, now: Instant) -> u64 {
+        if self.peer == peer && now < self.until {
+            available.min(self.bytes)
+        } else {
+            available
+        }
+    }
+}
+
+impl Placements {
+    pub(super) fn note_warning(&mut self, now: Instant) {
+        if let Some(p) = &self.current
+            && let Some(session) = &p.session
+            && session.draining()
+        {
+            self.peer_limit = Some(PeerLimit::after_warning(session.peer, p.plan.remote, now));
+            tracing::info!(copy=%p.copy, previous=p.plan.remote, "Reduced future peer budget after pressure");
+        }
+    }
+}
+
 impl Loads {
     async fn draining(&mut self, at: &At<'_>, permitted: bool, now: Instant) -> Option<OnNode> {
         let p = self.pool.current.as_ref()?;
@@ -80,6 +118,7 @@ impl Loads {
         };
         let copy = node.held.copy;
         let pinned = node.held.keep.pinned;
+        self.pool.note_warning(now);
         self.pool.retry.defer(copy, Instant::now());
         if !self.unload_one(at, copy, pinned).await
             || !permitted
@@ -132,5 +171,16 @@ mod tests {
         assert!(!pool.over_budget(b, true, now));
         now += step;
         assert!(pool.over_budget(b, true, now));
+    }
+
+    #[test]
+    fn pressure_only_reduces_the_affected_peer_and_expires() {
+        let now = Instant::now();
+        let peer = Uuid::now_v7();
+        let limit = PeerLimit::after_warning(peer, 13, now);
+        assert_eq!(limit.apply(peer, 20, now), 6);
+        assert_eq!(limit.apply(peer, 4, now), 4);
+        assert_eq!(limit.apply(Uuid::now_v7(), 20, now), 20);
+        assert_eq!(limit.apply(peer, 20, now + Duration::from_mins(30)), 20);
     }
 }

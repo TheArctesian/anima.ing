@@ -25,6 +25,7 @@ pub(in crate::model::load) struct Placements {
     retry: Retry,
     offline: Retry,
     failed_split: Retry,
+    peer_limit: Option<recovery::PeerLimit>,
     pub(in crate::model::load) trial: Option<Uuid>,
 }
 

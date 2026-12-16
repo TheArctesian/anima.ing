@@ -127,6 +127,10 @@ impl Loads {
             self.pool.offline.defer(lease.peer, Instant::now());
             return None;
         };
+        let mut link = link;
+        if let Some(limit) = &self.pool.peer_limit {
+            link.capacity = limit.apply(lease.peer, link.capacity, now);
+        }
         Some((
             link,
             key.ram.min(*budget.get(&Memory::Main)?),
