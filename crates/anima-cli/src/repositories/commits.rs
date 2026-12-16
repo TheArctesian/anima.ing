@@ -20,6 +20,12 @@ pub struct CommitsArgs {
     /// Also count each commit's checks (costs two GitHub requests for each commit).
     #[arg(long)]
     checks: bool,
+    /// Read 28 UTC days of activity for this ref.
+    #[arg(long,conflicts_with_all=["checks","all","after","limit"])]
+    activity: bool,
+    /// Inspect the bounded file changes of the first commit at this ref.
+    #[arg(long,conflicts_with_all=["checks","all","after","limit"])]
+    diff: bool,
     /// Commits per page, 1 to 100.
     #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(i64).range(1..=MAX_PAGE))]
     limit: i64,
@@ -46,6 +52,20 @@ impl CommitsArgs {
             .switch("--checks", self.checks);
         let hub = invocation.hub()?;
         let repository = resolve(&hub, &self.repository).await?;
+        if self.activity || self.diff {
+            let data = super::query::report(
+                &hub,
+                super::documents::commit_report::Variables {
+                    repository,
+                    ref_: self.reference,
+                    fresh: Some(self.fresh),
+                    activity: self.activity,
+                    diff: self.diff,
+                },
+            )
+            .await?;
+            return invocation.output.raw(&data);
+        }
         let asked = |after| Query {
             repository: repository.clone(),
             history: History::Commits {

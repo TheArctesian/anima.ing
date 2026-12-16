@@ -92,6 +92,13 @@ fn converted<T, U: From<T>>(list: Option<Vec<T>>) -> Option<Vec<U>> {
     list.map(|list| list.into_iter().map(U::from).collect())
 }
 
+fn confirmed_threads(
+    threads: Option<&daemon_core::wire::ThreadSummaries>,
+    signed: Signed,
+) -> Option<&daemon_core::wire::ThreadSummaries> {
+    threads.filter(|_| signed == Signed::Confirmed)
+}
+
 async fn push(
     state: &DaemonState,
     (headers, body, copies): (&HeaderMap, Body, Option<&dyn sign_ins::SignInCopies>),
@@ -113,10 +120,7 @@ async fn push(
         .map_or(Signed::NoKey, |_| Signed::Confirmed);
     // A device with no `confirmed` key keeps its metrics, but no thread summary (K10 Section
     // 15.8).
-    let agent_threads = accepted
-        .agent_threads
-        .as_ref()
-        .filter(|_| signed == Signed::Confirmed);
+    let agent_threads = confirmed_threads(accepted.agent_threads.as_ref(), signed);
     let wants_salt = wants_accounts(&accepted);
     let rows = samples::rows(&accepted.points);
     let gpus: Option<Vec<Gpu>> = converted(accepted.gpus);
@@ -148,6 +152,9 @@ async fn push(
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
         Ok(Written::Kept(kept, receipts)) => {
+            if let Some(report) = accepted.storage {
+                state.feed.observe(device, report, now);
+            }
             if kept > 0 {
                 publish(state, device, &rows).await;
             }

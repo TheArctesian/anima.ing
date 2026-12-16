@@ -1313,7 +1313,20 @@ type Drive {
 }
 
 "A device's storage, drive by drive, never one total (MET-026)."
+type FolderMeasurement {
+  path: String!
+  mount: String
+  bytes: Float
+}
+
+type StorageReport {
+  sampledAt: DateTime!
+  dockerMount: String
+  folders: [FolderMeasurement!]!
+}
+
 type Storage {
+  report: StorageReport
   "Mounted drives by name, then mounts on no known drive by path, then unmounted drives by name."
   drives: [Drive!]!
 }
@@ -3639,12 +3652,23 @@ type EventEdge {
   node: Event!
 }
 
+type EventBin {
+  start: DateTime!
+  end: DateTime!
+  info: Int!
+  warning: Int!
+  error: Int!
+}
+
 type EventConnection {
+  "Counts over the complete filtered interval, independent of cursor and page size. End is exclusive."
+  timeline: [EventBin!]!
   edges: [EventEdge!]!
   pageInfo: PageInfo!
 }
 
 input EventFilter {
+  until: DateTime
   severity: [Severity!]
   source: [EventSource!]
   deviceId: ID
@@ -4912,6 +4936,7 @@ type WorkflowDispatch {
 }
 
 type Commit {
+  diff: CommitDiff
   repository: ID!
   "40 lower-case hex digits."
   sha: String!
@@ -4935,7 +4960,34 @@ type CommitEdge {
   node: Commit!
 }
 
+type CommitDay {
+  date: String!
+  count: Int!
+}
+
+type CommitActivity {
+  days: [CommitDay!]!
+  partial: Boolean!
+}
+
+type CommitFile {
+  path: String!
+  status: String!
+  additions: Int!
+  deletions: Int!
+  patch: String
+  truncated: Boolean!
+}
+
+type CommitDiff {
+  files: [CommitFile!]!
+  truncated: Boolean!
+  read: ForgeRead!
+}
+
 type CommitConnection {
+  "Last 28 UTC days through today for this ref, independent of paging."
+  activity: CommitActivity
   edges: [CommitEdge!]!
   pageInfo: PageInfo!
   read: ForgeRead!

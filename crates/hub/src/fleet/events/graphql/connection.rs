@@ -65,6 +65,7 @@ struct EventEdge {
 /// K1 `EventConnection`.
 #[derive(SimpleObject)]
 pub(super) struct EventConnection {
+    pub(super) timeline: Vec<super::timeline::EventBin>,
     edges: Vec<EventEdge>,
     page_info: PageEnd,
 }
@@ -87,6 +88,7 @@ impl From<Page<EventSummary>> for EventConnection {
             .collect();
         let end_cursor = edges.last().map(|edge| edge.cursor.clone());
         Self {
+            timeline: Vec::new(),
             edges,
             page_info: PageEnd {
                 has_next_page: page.has_next_page,

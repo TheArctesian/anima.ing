@@ -2,9 +2,26 @@
   import { formatBytes, formatPercent } from '../units';
   import type { StorageDrive } from '../api';
   import { LEGACY_IOS_DISK_MOUNT } from './storage';
+  import { useHub } from '$lib/hub/context';
+  import { REPORT, allocation, type Report } from './api';
   import DeviceDocker from './DeviceDocker.svelte';
 
   const { drives, deviceId, at }: { drives: readonly StorageDrive[]; deviceId: string; at: string | number | Date | null | undefined } = $props();
+  const hub = useHub();
+  let report = $state.raw<Report>(null);
+  $effect(() => {
+    const id = deviceId;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      const result = await hub.request(REPORT,{id}).catch(() => null);
+      if (stopped) return;
+      report = result?.ok ? result.value.device?.storage.report ?? null : null;
+      timer = setTimeout(() => void refresh(),60000);
+    }
+    void refresh();
+    return () => { stopped = true; clearTimeout(timer); };
+  });
   const mounts = $derived(drives.flatMap(drive => drive.mounted ? drive.mounts
     .filter(mount => drive.name !== null || mount.path !== LEGACY_IOS_DISK_MOUNT)
     .map(mount => ({ ...mount, drive: drive.name, key: JSON.stringify([drive.name,mount.path]) })) : []));
@@ -16,9 +33,9 @@
     const size = mount?.sizeBytes;
     const used = mount?.usedBytes;
     if (size == null || used == null || !Number.isFinite(size) || !Number.isFinite(used) || size <= 0 || used < 0 || used > size) return [];
-    return [{ label: 'Used', bytes: used }, { label: 'Free', bytes: size - used }]
-      .map(part => ({ ...part, share: part.bytes / size * 100 }));
+    return allocation(mount.path,used,size,report);
   });
+  const active = $derived(parts.find(p => p.label === item)?.label ?? parts[0]?.label ?? 'Capacity');
 </script>
 
 {#if mount}
@@ -35,7 +52,7 @@
         <div class="map" role="group" aria-label="Space allocation">
           {#each parts as part (part.label)}
             {#if part.bytes > 0}
-              <button tabindex="0" type="button" style:flex-grow={part.share} aria-pressed={item === part.label}
+              <button tabindex="0" type="button" style:flex-grow={part.share} aria-pressed={active === part.label}
                 aria-label={part.label + ' ' + formatBytes(part.bytes)} onclick={() => item = part.label}>
                 <span>{part.label}<strong>{formatBytes(part.bytes)}</strong></span>
               </button>
@@ -46,8 +63,8 @@
           <thead><tr><th>Space</th><th>Share</th><th>Size</th></tr></thead>
           <tbody>
             {#each parts as part (part.label)}
-              <tr class:chosen={item === part.label}>
-                <td><button tabindex="0" type="button" aria-pressed={item === part.label} onclick={() => item = part.label}>{part.label}</button></td>
+              <tr class:chosen={active === part.label}>
+                <td><button tabindex="0" type="button" aria-pressed={active === part.label} onclick={() => item = part.label}>{part.label}</button></td>
                 <td>{formatPercent(part.share)}</td><td>{formatBytes(part.bytes)}</td>
               </tr>
             {/each}
@@ -58,11 +75,20 @@
       <p>Capacity breakdown unavailable for {mount.path}</p>
     {/if}
     <aside>
-      <span>{mount.drive ?? 'File system'} / {item}</span>
+      <span>{mount.drive ?? 'File system'} / {active}</span>
       <strong>{mount.path}</strong>
       {#if mount.sizeBytes !== null}{formatBytes(mount.sizeBytes)} capacity{/if}
       {#if at != null}<p>Latest metrics · {new Date(at).toLocaleString()}</p>{/if}
-      <p>Docker reports usage across the device. Its data directory may be on another drive.</p>
+      {#if report}
+        <p>Storage scan · {new Date(report.sampledAt).toLocaleString()}</p>
+        {#each report.folders as folder (folder.path)}
+          {#if folder.mount === null || (folder.mount === mount.path && !parts.some(p => p.label === folder.path))}
+            <p>{folder.path} · {folder.bytes == null ? 'Measurement unavailable' : formatBytes(folder.bytes) + ' · outside breakdown'}</p>
+          {/if}
+        {/each}
+      {/if}
+      {#if report?.dockerMount}<p>Docker data mount · {report.dockerMount}</p>
+      {:else}<p>Docker reports usage across the device. Its data directory may be on another drive.</p>{/if}
       <button tabindex="0" type="button" aria-expanded={docker} onclick={() => docker = !docker}>{docker ? 'Close Docker' : 'Explore Docker'}</button>
     </aside>
   </div>

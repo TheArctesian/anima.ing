@@ -3,6 +3,9 @@
 mod agent_usage;
 mod android;
 mod batch;
+#[path = "wire/batch/storage.rs"]
+mod storage;
+pub use storage::{FolderMeasurement, StorageReport};
 #[path = "wire/location/report.rs"]
 mod location;
 pub use location::{LocationFix, LocationReport, LocationSource};

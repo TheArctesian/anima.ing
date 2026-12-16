@@ -3,6 +3,7 @@ query DeviceMetrics($id: ID!, $range: MetricRange!) {
   device(id: $id) {
     id
     name
+    storage { report { sampledAt dockerMount folders { path mount bytes } } }
     metrics(range: $range) {
       kind
       label

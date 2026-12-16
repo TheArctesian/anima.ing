@@ -4,6 +4,7 @@ mod history;
 mod issue_changes;
 mod merge;
 mod merge_many;
+mod reports;
 mod run_controls;
 mod start_and_status;
 

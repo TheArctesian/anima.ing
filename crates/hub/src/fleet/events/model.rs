@@ -131,6 +131,7 @@ pub(super) struct EventFilter {
     pub(super) severities: Option<Vec<Severity>>,
     pub(super) sources: Option<Vec<Source>>,
     pub(super) device: Option<DeviceId>,
+    pub(super) until: Option<DateTime<Utc>>,
     /// Only events at or after this instant.
     pub(super) since: Option<DateTime<Utc>>,
     /// Only events whose message or device name holds this text, with case ignored.

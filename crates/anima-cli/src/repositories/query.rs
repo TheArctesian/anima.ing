@@ -86,3 +86,14 @@ impl Query {
         }
     }
 }
+
+pub(crate) async fn report(
+    hub: &Hub,
+    vars: super::documents::commit_report::Variables,
+) -> Result<serde_json::Value, HubError> {
+    Ok(serde_json::json!(
+        hub.run::<super::documents::CommitReport>(vars)
+            .await?
+            .commits
+    ))
+}

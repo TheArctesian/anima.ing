@@ -1,9 +1,31 @@
 <script lang="ts">
-  import type { LogEvent } from './api';
+  import { EVENT_COUNTS, type LogEvent } from './api';
+  import { useHub } from '$lib/hub/context';
+  import { eventVariables, type LogFilter } from './log';
   import { histogram, type Interval } from './timeline';
 
-  const { rows, range, select }: {rows: readonly LogEvent[]; range: Interval | null; select: (range: Interval | null) => void} = $props();
-  const bins = $derived(histogram(rows));
+  const { rows, range, select, filter, live }: {filter:LogFilter;live:boolean;rows: readonly LogEvent[]; range: Interval | null; select: (range: Interval | null) => void} = $props();
+  const hub = useHub();
+  let counts = $state.raw<ReturnType<typeof histogram> | null>(null);
+  const bins = $derived(counts ?? histogram(rows));
+  $effect(() => {
+    const current = filter;
+    const follow = live;
+    counts = null;
+    let stopped = false;
+    let timer:ReturnType<typeof setTimeout>;
+    async function load() {
+      const {filter:input} = eventVariables(current,new Date());
+      const result = await hub.request(EVENT_COUNTS,{filter:input ?? null}).catch(() => null);
+      if (stopped) return;
+      const values = result?.ok ? result.value.events.timeline : null;
+      counts = values?.map(bin => ({start:Date.parse(bin.start),end:Date.parse(bin.end),
+        ERROR:bin.error,WARNING:bin.warning,INFO:bin.info,total:bin.error + bin.warning + bin.info})) ?? null;
+      if (follow) timer = setTimeout(() => void load(),15000);
+    }
+    void load();
+    return () => { stopped=true; clearTimeout(timer); };
+  });
   const peak = $derived(Math.max(1,...bins.map(b => b.total)));
   let anchor = $state<Interval | null>(null);
   const label = (at: number) => new Date(at).toLocaleString(undefined, {dateStyle:'short', timeStyle:'long'});
@@ -14,7 +36,7 @@
 </script>
 <svelte:window onpointerup={() => anchor = null} onpointercancel={() => anchor = null} />
 {#if bins.length}
-  <div class="bars" role="group" aria-label="Loaded events by time">
+  <div class="bars" role="group" aria-label={counts ? "Events by time" : "Loaded events by time"}>
     {#each bins as bin (bin.start)}
       {@const summary = label(bin.start) + ' · ' + String(bin.ERROR) + ' errors · ' + String(bin.WARNING) + ' warnings · ' + String(bin.INFO) + ' info'}
       <button tabindex={bin.total > 0 ? 0 : -1} type="button" title={summary} aria-label={summary}
@@ -27,7 +49,7 @@
       </button>
     {/each}
   </div>
-  <div class="axis"><span>{label(bins[0]?.start ?? 0)}</span><span>{label(bins.at(-1)?.end ?? 0)}</span></div>
+  <div class="axis"><span>{counts ? bins.reduce((sum,b) => sum + b.total,0) + " events" : "Loaded events only"}</span><span>{label(bins[0]?.start ?? 0)}</span><span>{label(bins.at(-1)?.end ?? 0)}</span></div>
 {/if}
 {#if range}
   <button tabindex="0" type="button" onclick={() => select(null)}>{label(range.start)} – {label(range.end)} · Clear interval</button>

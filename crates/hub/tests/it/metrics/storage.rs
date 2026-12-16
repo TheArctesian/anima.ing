@@ -169,3 +169,33 @@ async fn met_029_storage_lists_each_drive_with_its_mounts_and_activity_and_the_c
     assert_eq!(drives[2]["mounts"], json!([]));
     assert_eq!(drives[2]["readBps"], Value::Null, "no activity yet");
 }
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../fixtures", scripts("devices"))
+)]
+async fn workspace_storage_from_accepted_push_only(pool: PgPool) {
+    let now = pushing_now(&pool).await;
+    let daemons = Daemons::at(&pool, now).await;
+    let token = daemons.token_for(PVE_01).await;
+    let query = "query($id:ID!){ device(id:$id){ storage{ report{ dockerMount folders{path mount bytes} } } } }";
+    let mut pushed = storage_batch(now - TimeDelta::seconds(20), Some(pop_os_drives()));
+    pushed["storage"] = json!({"sampledAt":now,"dockerMount":"/","folders":[{"path":"/cache","mount":"/","bytes":4096}]});
+    assert_eq!(
+        daemons.push(&token, &pushed).await.0,
+        StatusCode::NO_CONTENT
+    );
+    let read = daemons.operate(query, json!({"id":PVE_01})).await;
+    assert_eq!(
+        read["data"]["device"]["storage"]["report"]["folders"][0]["bytes"], 4096.0,
+        "{read}"
+    );
+    let mut older = storage_batch(now - TimeDelta::seconds(10), None);
+    older["storage"] =
+        json!({"sampledAt":now-TimeDelta::minutes(5),"dockerMount":null,"folders":[]});
+    assert_eq!(daemons.push(&token, &older).await.0, StatusCode::NO_CONTENT);
+    assert_eq!(daemons.operate(query, json!({"id":PVE_01})).await, read);
+    daemons.clock.advance(TimeDelta::minutes(30));
+    let stale = daemons.operate(query, json!({"id":PVE_01})).await;
+    assert!(stale["data"]["device"]["storage"]["report"].is_null());
+}

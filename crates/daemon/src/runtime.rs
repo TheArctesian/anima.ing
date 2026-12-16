@@ -22,6 +22,8 @@ mod sign_ins;
 #[cfg(target_os = "linux")]
 mod source_work;
 #[cfg(unix)]
+mod storage;
+#[cfg(unix)]
 pub(crate) mod thread_content;
 #[cfg(unix)]
 pub(crate) mod thread_sync;
@@ -196,6 +198,10 @@ fn shared_tasks(
 ) -> tokio::task::JoinSet<()> {
     let env = |name: &str| std::env::var(name).ok();
     let mut tasks = node_sessions::begin(home, sender.clone(), pusher.runtime_target(), env);
+    tasks.spawn(storage::run(
+        home.dir().join("storage-folders.json"),
+        sender.clone(),
+    ));
     if env("ANIMA_LOCATION_GPSD").as_deref() == Some("1") {
         tasks.spawn(crate::push::location::gpsd::report(
             home.clone(),

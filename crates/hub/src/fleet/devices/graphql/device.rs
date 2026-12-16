@@ -156,9 +156,15 @@ impl Device {
     /// needs no loader.
     async fn storage(&self, ctx: &Context<'_>) -> Result<Storage> {
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
-        metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
+        let mut storage = metrics::storage(schema_dependency::<PgPool>(ctx)?, self.id, now)
             .await
-            .map_err(internal)
+            .map_err(internal)?;
+        if self.metrics_source == MetricsSource::Daemon
+            && let Some(feed) = ctx.data_opt::<metrics::Feed>()
+        {
+            storage.report = feed.report(self.id, now);
+        }
+        Ok(storage)
     }
 
     /// The device's GPUs by index (MET-006).

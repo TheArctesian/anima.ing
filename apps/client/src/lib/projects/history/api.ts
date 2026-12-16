@@ -14,6 +14,14 @@ void graphql(`
   }
 `);
 
+const DIFF = graphql(`
+  query ForgeDiff($repository: ID!, $sha: String!) {
+    commits(repository: $repository, ref: $sha, first: 1) {
+      edges { node { sha diff { files { path status additions deletions patch truncated } truncated read { at stale } } } }
+    }
+  }
+`);
+
 const DETAIL = graphql(`
   query ForgeCommitDetail($repository: ID!, $sha: String!) {
     commits(repository: $repository, ref: $sha, first: 1) {
@@ -86,8 +94,9 @@ const RELEASES = graphql(`
   }
 `);
 
-/** The hub's calls for the History tab, all open to a read key (PRJ-031, PRJ-032). */
+/** The hub's calls for the History tab, except for diff excerpts, open to a read key (PRJ-031, PRJ-032). */
 export const historyApi = (hub: Asker) => ({
+  diff: (repository: string, sha: string) => field(hub, DIFF, 'commits', {repository,sha}),
   commitDetail: (repository: string, sha: string) => field(hub, DETAIL, 'commits', {repository,sha}),
   commits: async (repository: string, ref: string | null, ask: PageAsk = {}) =>
     paged(await field(hub, COMMITS, 'commits', { ...asked(repository, ask), ref })),

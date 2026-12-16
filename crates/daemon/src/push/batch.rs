@@ -66,6 +66,9 @@ impl Pusher {
             batch.session_references = self.revised.session_references.outgoing();
             batch.sign_ins = self.revised.sign_ins.outgoing();
         }
+        if batch.storage.is_some() && !inventory::fits(&batch) {
+            batch.storage = None;
+        }
         batch
     }
 }

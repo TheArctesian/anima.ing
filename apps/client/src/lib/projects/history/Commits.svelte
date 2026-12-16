@@ -33,6 +33,7 @@
   let search = $state('');
   let chosen = $state('');
   const selected = $derived(list.rows.find(row => row.sha === chosen));
+  const diff = $derived(selected ? api.diff(repository,selected.sha) : null);
   const detail = $derived(selected ? api.commitDetail(repository,selected.sha) : null);
   function matches(row: Commit) {
     return [row.sha,row.title,row.authorLogin,row.authorName].some(field => field?.toLowerCase().includes(search.trim().toLowerCase()));
@@ -77,6 +78,26 @@
           {#if node.message}<p>{node.message}</p>{/if}
         {:else}<p>Commit details unavailable</p>{/if}
       {/await}
+      {#await diff}
+        <p>Reading changes…</p>
+      {:then reply}
+        {@const node = reply?.ok ? reply.value.edges[0]?.node : undefined}
+          {#if node?.sha === selected.sha && node.diff}
+            <div class="changes">
+              <strong>{node.diff.files.length} files shown</strong>
+              {#if selected.parents.length > 1} · Compared with first parent {shortSha(selected.parents[0] ?? '')}{/if}
+              {#if node.diff.read.stale}<p>Cached diff · {new Date(node.diff.read.at).toLocaleString()}</p>{/if}
+              {#each node.diff.files as file, index (index)}
+                <details>
+                  <summary tabindex="0">{file.path} · {file.status} · +{file.additions} −{file.deletions}</summary>
+                  {#if file.patch}<pre>{file.patch}</pre>{:else}<p>Patch unavailable</p>{/if}
+                  {#if file.truncated}<p>Excerpt only. Open the full diff on GitHub.</p>{/if}
+                </details>
+              {/each}
+              {#if node.diff.truncated}<p>More files on GitHub</p>{/if}
+            </div>
+          {:else}<p>Diff unavailable</p>{/if}
+      {/await}
       {#if builds}
         {#key selected.sha}<CommitBuilds api={builds} {projectId} {fullName} sha={selected.sha} />{/key}
       {/if}
@@ -118,6 +139,9 @@
 </ForgeSection>
 
 <style>
+  .changes { min-inline-size: 0; max-inline-size: 100%; overflow-wrap: anywhere; }
+  summary { cursor: pointer; color: var(--accent); padding-block: var(--space-2); }
+  pre { white-space: pre-wrap; overflow: auto; max-block-size: 35vh; font-size: var(--text-sm); }
   button { background: transparent; border: none; font: inherit; cursor: pointer; }
   input { font: inherit; background: var(--surface-sunken); color: var(--text); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-sm); inline-size: 100%; padding: var(--space-2); }
   aside { padding: var(--space-3); background: var(--surface-raised); overflow-wrap: anywhere; }

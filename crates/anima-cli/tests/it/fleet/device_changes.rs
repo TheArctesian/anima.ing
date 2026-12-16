@@ -242,7 +242,7 @@ async fn cmd_020_device_metrics_and_uptime_read_a_range_and_a_window() {
     let point = |value: f64| json!({ "at": "2026-11-13T09:00:00+00:00", "value": value, "min": null, "max": null });
     hub.answer(
         "DeviceMetrics",
-        data(json!({ "device": { "id": DEVICE, "name": "nas", "metrics": [
+        data(json!({ "device": { "id": DEVICE, "name": "nas", "storage":{"report":null}, "metrics": [
             { "kind": "CPU_PERCENT", "label": "", "gpuIndex": null, "points": [point(10.0), point(30.0)] },
         ]}})),
     )

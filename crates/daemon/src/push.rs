@@ -56,6 +56,7 @@ pub enum Event {
     /// The GPUs found at start or at a discovery; sent in the next batch (K8 Section 4).
     Gpus(Vec<BatchGpu>),
     /// The drives read at start or after a change; sent in the next batch (MET-027).
+    Storage(daemon_core::wire::StorageReport),
     Drives(Vec<BatchDrive>),
     /// The batteries read at start or after one came, went or changed its state (MET-032).
     Batteries(Vec<BatchBattery>),
@@ -192,6 +193,7 @@ impl Pusher {
         match event {
             Event::Point(point) => self.backlog.push(point),
             Event::Gpus(gpus) => self.announced.gpus = Some(gpus),
+            Event::Storage(report) => self.announced.storage = Some(report),
             Event::Drives(drives) => self.announced.drives = Some(drives),
             Event::Batteries(batteries) => self.announced.batteries = Some(batteries),
             Event::Inventory(inventory) => self.announced.inventory = Some(inventory),

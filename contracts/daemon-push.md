@@ -1528,3 +1528,49 @@ issues the ordinary one-use enrollment code with the same audit entry.
 The shell installs with that code for the same device. An expired token
 never authenticates a request. The ordinary pre-expiry renewal is unchanged.
 An older hub can refuse recovery without triggering unconditional enrollment.
+
+### Optional storage observation (MET-037, WS-04)
+
+R-NEW-workspaces permits the optional `storage` member of a Section 4 batch.
+Here is one observation.
+
+```json
+{
+  "storage": {
+    "sampledAt": "2026-12-16T00:00:00Z",
+    "dockerMount": "/data",
+    "folders": [
+      { "path": "/data/builds", "mount": "/data", "bytes": 4194304 },
+      { "path": "/cache", "mount": null, "bytes": null }
+    ]
+  }
+}
+```
+
+The Unix daemon reads a private `storage-folders.json` next to its `daemon.json`.
+The owner can create it with mode 0600 and a JSON array such as
+`["/data/builds", "/cache"]`. There is no remote path input. The file may contain
+at most 16 KiB. No file means no configured folders. Use up to ten distinct,
+non-overlapping absolute paths, excluding the root. A path is at most 1024 UTF-8
+bytes, without control characters, empty components, dot or dot-dot components.
+
+The first scan starts at service start. Subsequent scans run every 15 minutes on a
+separate worker, with a 30 second budget, 100,000 entries across all folders and
+64 directory levels. A blocked scan cannot start another one. The measure is
+allocated regular file blocks in bytes. The walk skips symlinks. A failed read,
+multiple hard links to a file, a mount boundary or a reached limit leaves bytes
+null. A missing mount also requires null bytes. A known mount is an ancestor or
+the folder itself. Only integer byte counts between zero and 2^53 are valid.
+
+On Linux the daemon checks the local system dockerd process, mount namespace
+and its open volume metadata database to identify the Docker data mount.
+If that evidence is unavailable the mount is null. The daemon never asks the
+Docker socket. Docker totals remain separate from file system allocation.
+
+The hub uses the observation only after accepting the authenticated device batch.
+A missing report leaves the last accepted report intact. A structurally parsed
+report outside the path or size limits, at least 30 minutes old or over 60 seconds
+ahead is ignored. Only a newer observation replaces the current one, including
+an empty folder list. K1 exposes the current observation at `Device.storage.report`
+only for daemon metrics. It expires 30 minutes after sampling. A hub restart clears
+this in-memory observation until the next scan. There is no history or new K2 table.

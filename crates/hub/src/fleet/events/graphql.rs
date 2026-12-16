@@ -2,6 +2,7 @@
 
 mod chain;
 mod connection;
+use super::store::timeline;
 
 use async_graphql::{
     Context, ID, InputObject, Object, Result,
@@ -50,6 +51,7 @@ struct EventFilterInput {
     /// Only these sources; an empty list matches nothing.
     source: Option<Vec<Source>>,
     device_id: Option<ID>,
+    until: Option<DateTime<Utc>>,
     /// Only events at or after this instant.
     since: Option<DateTime<Utc>>,
     /// Only events whose message or device name holds this text, with case ignored. 1 to 200
@@ -78,7 +80,17 @@ impl Query {
         let rows = store::list_events(schema_dependency(ctx)?, &filter, after, fetch_limit(size))
             .await
             .map_err(internal)?;
-        Ok(split_page(rows, size).into())
+        let mut page: EventConnection = split_page(rows, size).into();
+        if ctx.look_ahead().field("timeline").exists() {
+            page.timeline = timeline::counts(
+                schema_dependency(ctx)?,
+                &filter,
+                schema_dependency::<Arc<dyn Clock>>(ctx)?.now(),
+            )
+            .await
+            .map_err(internal)?;
+        }
+        Ok(page)
     }
 
     /// The audit log, newest first (LOG-005); only the entries of `actorKind` when it is
@@ -233,6 +245,7 @@ fn event_filter(input: EventFilterInput) -> Result<EventFilter, FieldError> {
         sources: input.source,
         device,
         since: input.since,
+        until: input.until,
         text: search_text(input.text)?,
     })
 }

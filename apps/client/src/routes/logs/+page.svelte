@@ -21,7 +21,11 @@
   const phone = $derived(phoneLayout());
 
   let live = $state(true);
-  let range = $state<Interval | null>(null);
+  const range = $derived(feed.filter.interval ?? null);
+  function select(next: Interval | null) {
+    if (next) live = false;
+    feed.setFilter({...feed.filter,interval:next});
+  }
   let id = $state<string>();
   let query = $state('');
   const events = $derived(inRange(rows,range));
@@ -54,8 +58,8 @@
       const deviceId = page.url.searchParams.get('device');
       const at = Number(page.url.searchParams.get('at'));
       if (deviceId && !phone) {
-        feed.filter = {...feed.filter,deviceId,since:'all'};
-        if (at > 0 && Number.isFinite(at)) range = {start:at - 300000,end:at + 300000};
+        const interval = at > 0 && at < 8640000000000000 - 300000 ? {start:at-300000,end:at+300000} : null;
+        feed.filter = {...feed.filter,deviceId,since:'all',interval};
       }
       feed.start();
     });
@@ -79,7 +83,7 @@
     <div class="pagehead">
       <h1>Logs</h1>
       <input type="search" placeholder="Find an event" aria-label="Find an event" bind:value={query} />
-      <button tabindex="0" type="button" onclick={() => { live = !!range || !live; if (live) range = null; }}>{live && !range ? 'Live' : 'Paused'} {feed.waiting.length || ''}</button>
+      <button tabindex="0" type="button" onclick={() => { live = !!range || !live; if (live && range) select(null); }}>{live && !range ? 'Live' : 'Paused'} {feed.waiting.length || ''}</button>
       <button tabindex="0" type="button" disabled={!events.length} onclick={download}>Export {events.length} loaded events · CSV</button>
     </div>
     <LogFilters
@@ -87,11 +91,11 @@
       {devices}
       shown={feed.log === null ? null : rows.length}
       onChange={(next) => {
-        range = null; feed.setFilter(next);
+        feed.setFilter({...next,interval:null});
       }}
     />
-    <Timeline {rows} {range} select={(next) => { range = next; if (next) live = false; }} />
-    {#if range && (!events.length || feed.log?.hasNextPage)}
+    <Timeline {rows} {range} {select} filter={feed.filter} live={live && !range} />
+    {#if range && feed.log?.hasNextPage}
       <p role="status">Only loaded events are shown. {rows.length >= 500 ? 'The 500-event limit has been reached.' : feed.log?.hasNextPage ? 'Load older events for more coverage.' : ''}</p>
     {/if}
     <div class="work">
