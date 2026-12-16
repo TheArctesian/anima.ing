@@ -12308,8 +12308,10 @@ Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks]
 
 The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
 
-Use a disposable device with an approved llama-server release in its local sources. Start with no
-runtime running. Keep the model address and daemon on the same machine.
+The [December 15 checks](research/compute/model-pool.md#default-installation-and-held-out-projections-on-2026-12-15)
+include automatic installation, a fresh pull, status and cancellation. Repeat with the
+signed distribution on a clean device. Start without a sources file or a running runtime.
+Keep the model address and daemon on the same machine.
 
 1. Request the same downloaded GGUF twice from separate clients with `Anima-Wait: 900`.
    Check that both receive answers after one load and validation. Verify the copy, node and
@@ -12319,8 +12321,14 @@ runtime running. Keep the model address and daemon on the same machine.
    model answers. Repeat with a pin and check that automatic offload respects it.
 3. End the disposable worker after a response. A new request should refresh the inventory,
    load again and use a validated engine. Check that no prompt is replayed.
-4. Turn model work off. Verify a cold request starts no server. Repeat with no allowed release
-   and verify that the daemon refuses the load.
+4. Turn model work off. Verify a cold request starts no server. Repeat with an empty
+   local sources list and verify that the daemon refuses a new install.
+5. Turn work back on, restore the default sources and run a downloaded model offline.
+   Check that the permitted cached release still works. Withdraw an installed version in
+   the test release list. Confirm that it is refused and an older allowed release still works.
+6. Cancel one of two waiting requests. The other request should finish. Check progress
+   with a screen reader, with keyboard navigation and at the model address. Confirm that
+   progress never appears inside the generated text.
 
 Result: Open.
 
@@ -12329,6 +12337,12 @@ Result: Open.
 Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and measurements](research/compute/model-pool.md).
 
 The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
+
+The [December 15 pair](research/compute/model-pool.md#restart-and-pressure-checks-on-2026-12-15)
+used an isolated test credential store on the Mac. Repeat enrolment from a signed-in
+Mac desktop with the stock Keychain build. Compare the first request and the warm
+requests separately using the benchmark commands in that record. After a pressure
+drain, check the lower budget on the next eligible trial and its expiry after 30 minutes.
 
 1. Use two disposable signed devices at one site. Give them compute permission and the
    approved b13146 runtime. Enable work and start both daemons without pool files. Verify that different sites,

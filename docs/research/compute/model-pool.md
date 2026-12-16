@@ -272,7 +272,7 @@ A split must improve the total by more than 10% without excessive first-token de
 or allow an otherwise infeasible placement. A missing local measurement alone cannot
 establish infeasibility. The threshold and probe sizes are provisional. The daemon uses a
 ten-minute cooldown after losing a comparison or a peer. It does not migrate live KV.
-See [the device tests](../../need-human-testing.md#ht-new-pool--adaptive-two-device-inference-c3-pool).
+See [the device tests](../../need-human-testing.md#ht-431--adaptive-two-device-inference-c3-pool).
 
 ## DeepSeek V4 Flash under memory pressure
 
