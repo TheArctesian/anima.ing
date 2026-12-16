@@ -1,9 +1,12 @@
 //! A5b (PRO-010, PRO-021). A decision only, in the isolated test database.
 //! The authorization and current default head are synthetic trusted inputs.
-//! One revision represents one operator review of a fixed recipe. Only current
+//! Each operator review names a fixed recipe revision. Only current
 //! imported rows are compared. Replacement and restoration under the same
 //! identifiers require separate continuity evidence.
 //! No webhook, provider status, queue entry or real permission.
+mod reimport;
+mod statement;
+
 use super::{PgPool, Repo, Uuid, kit, list};
 use sqlx::{PgConnection, Postgres, Transaction};
 use std::time::Duration;
@@ -20,42 +23,24 @@ struct Candidate {
     repository: Uuid,
     account: Uuid,
     revision: Uuid,
+    recipe_revision: Uuid,
     commit: String,
     target: &'static str,
 }
 
-// A shared table in this test's disposable database lets separate sessions
-// contend for the same decision. Neither delivery kind nor review revision
-// creates another slot for the same project, repository, SHA, recipe and target.
-const SETUP: &str = "
- CREATE TABLE decision_review AS
- SELECT r.project_id, r.id AS repository, r.account_id, r.external_id, r.full_name,
-        r.default_branch, a.instance_key, a.credential_id, gen_random_uuid() AS revision,
-        repeat('ab',20) AS sha, 'source_image_v1'::text AS recipe,
-        'linux-x86_64'::text AS target, true AS enabled
- FROM projects.repositories r JOIN sources.accounts a ON a.id=r.account_id
- WHERE r.full_name='me/source' AND r.external_id='1' AND r.default_branch='main';
- ALTER TABLE decision_review ADD PRIMARY KEY (repository);
- CREATE TABLE observed_head AS
- SELECT repository, account_id, external_id, default_branch, sha,
-        clock_timestamp()+interval '5 minutes' AS valid_until FROM decision_review;
- ALTER TABLE observed_head ADD PRIMARY KEY (repository);
- CREATE TABLE decision_receipt (
-    project_id uuid, repository uuid, sha text, recipe text, target text,
-    revision uuid NOT NULL, receipt uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
-    first_signal text NOT NULL CHECK (first_signal IN ('push','poll')),
-    PRIMARY KEY (project_id,repository,sha,recipe,target)
- );";
-
 async fn fixture(pool: &PgPool) -> Candidate {
-    let kit = kit(pool).await;
+    imported(&kit(pool).await).await
+}
+
+async fn imported(kit: &crate::projects::Kit) -> Candidate {
+    let pool = &kit.pool;
     let account = kit.connect().await;
     let mut repo = Repo::new(1, "me/source");
     repo.private = false;
     list(&kit.stub, &[repo]);
     kit.run(account).await;
     let project = kit.project("source").await;
-    sqlx::raw_sql(SETUP).execute(pool).await.unwrap();
+    sqlx::raw_sql(statement::SETUP).execute(pool).await.unwrap();
     Candidate {
         project: project["id"].as_str().unwrap().parse().unwrap(),
         repository: project["repositories"][0]["id"]
@@ -64,6 +49,10 @@ async fn fixture(pool: &PgPool) -> Candidate {
             .parse()
             .unwrap(),
         account: account.into(),
+        recipe_revision: sqlx::query_scalar("SELECT recipe_revision FROM decision_review")
+            .fetch_one(pool)
+            .await
+            .unwrap(),
         revision: sqlx::query_scalar("SELECT revision FROM decision_review")
             .fetch_one(pool)
             .await
@@ -73,52 +62,37 @@ async fn fixture(pool: &PgPool) -> Candidate {
     }
 }
 
-// Lock the exact review and its current eligibility before testing freshness.
-// A second statement sees the winner's commit after waiting in READ COMMITTED.
-const ELIGIBLE: &str = "
- SELECT h.valid_until FROM decision_review d
- JOIN projects.repositories r ON r.id=d.repository AND r.account_id=d.account_id
-   AND r.project_id=d.project_id AND r.external_id=d.external_id AND r.full_name=d.full_name
-   AND r.default_branch=d.default_branch AND r.forge='github'
-   AND NOT (r.private OR r.fork OR r.archived) AND r.gone_at IS NULL AND r.left_out_at IS NULL
- JOIN sources.accounts a ON a.id=d.account_id AND a.source=r.forge AND a.paused_at IS NULL
-   AND a.instance_key=d.instance_key AND a.credential_id=d.credential_id
- JOIN extensions.switches s ON s.key='projects' AND s.is_on
- JOIN observed_head h ON h.repository=r.id AND h.account_id=a.id
-   AND h.external_id=r.external_id AND h.default_branch=r.default_branch AND h.sha=d.sha
-   AND isfinite(h.valid_until)
- WHERE d.enabled AND d.project_id=$1 AND d.repository=$2 AND d.account_id=$3
-   AND d.revision=$4 AND d.sha=$5 AND d.recipe='source_image_v1' AND d.target=$6
- FOR UPDATE OF d FOR SHARE OF a,r,h,s";
-
-async fn decide(tx: &mut Transaction<'_, Postgres>, c: &Candidate, signal: Signal) -> Option<Uuid> {
-    let until: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(ELIGIBLE)
+async fn eligible(
+    tx: &mut Transaction<'_, Postgres>,
+    c: &Candidate,
+) -> Option<chrono::DateTime<chrono::Utc>> {
+    sqlx::query_scalar(statement::ELIGIBLE)
         .bind(c.project)
         .bind(c.repository)
         .bind(c.account)
         .bind(c.revision)
         .bind(&c.commit)
         .bind(c.target)
+        .bind(c.recipe_revision)
         .fetch_optional(&mut **tx)
         .await
-        .unwrap()?;
+        .unwrap()
+}
+
+async fn decide(tx: &mut Transaction<'_, Postgres>, c: &Candidate, signal: Signal) -> Option<Uuid> {
+    let until = eligible(tx, c).await?;
     let kind = match signal {
         Signal::Push => "push",
         Signal::Poll => "poll",
     };
-    sqlx::query_scalar(
-        "WITH fresh AS (
-            SELECT project_id,repository,sha,recipe,target,revision
-            FROM decision_review WHERE revision=$1 AND repository=$2 AND clock_timestamp()<$3
-         ), recorded AS (
-            INSERT INTO decision_receipt(project_id,repository,sha,recipe,target,revision,first_signal)
-            SELECT *, $4 FROM fresh ON CONFLICT DO NOTHING RETURNING receipt
-         )
-         SELECT receipt FROM recorded
-         UNION ALL SELECT receipt FROM decision_receipt JOIN fresh
-         USING (project_id,repository,sha,recipe,target,revision)"
-    ).bind(c.revision).bind(c.repository).bind(until).bind(kind)
-        .fetch_optional(&mut **tx).await.unwrap()
+    sqlx::query_scalar(statement::RECORD)
+        .bind(c.revision)
+        .bind(c.repository)
+        .bind(until)
+        .bind(kind)
+        .fetch_optional(&mut **tx)
+        .await
+        .unwrap()
 }
 
 async fn finish(mut tx: Transaction<'_, Postgres>, pid: i32, commit: bool) {
@@ -272,6 +246,9 @@ async fn refused(pool: &PgPool, c: &Candidate) {
         "UPDATE sources.accounts SET paused_at=now()",
         "UPDATE sources.accounts SET instance_key='other'",
         "UPDATE sources.accounts SET credential_id=NULL",
+        "UPDATE decision_review SET tenant=2",
+        "UPDATE decision_review SET forge_instance='other'",
+        "UPDATE decision_review SET recipe_revision=gen_random_uuid()",
         "UPDATE decision_review SET recipe='other'",
         "UPDATE observed_head SET account_id=gen_random_uuid()",
         "UPDATE observed_head SET default_branch='other'",
