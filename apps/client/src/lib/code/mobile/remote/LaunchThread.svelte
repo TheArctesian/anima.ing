@@ -94,9 +94,10 @@
     && (node !== null || hubTarget !== null || selected !== null) && access !== '' && (resume || prompt.trim() !== ''));
 
   function applyInventory(available: Awaited<ReturnType<typeof discover>> | null): boolean {
-    sleeping = available?.offline ?? [];
-    nodes = available?.nodes ?? [];
-    projects = available?.projects ?? {};
+    const inventory = available ?? { offline: [], nodes: [], projects: {} };
+    sleeping = inventory.offline;
+    nodes = inventory.nodes;
+    projects = inventory.projects;
     const remembered = preferredNode(nodes, scope.target);
     if ((scope.files.files.length || node) && !remembered) {
       failure = scope.files.files.length ? 'Your computer is unavailable. Reconnect or remove attachments to switch computers.'
