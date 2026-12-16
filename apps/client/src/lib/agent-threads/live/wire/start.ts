@@ -11,6 +11,9 @@ export interface StartAction {
   readonly effort: Effort | null;
   readonly speed?: string;
   readonly prompt: string;
+  /** Staged files for the first prompt, scoped to this draft (TH111). */
+  readonly draft?: string;
+  readonly attachments?: readonly string[];
   /** The copy of the program to run; only a copy that the runner finds is taken (TH97). */
   readonly program_path?: string;
   /** The account profile (R-784); none is the program's default, and an unknown one refuses the start. */

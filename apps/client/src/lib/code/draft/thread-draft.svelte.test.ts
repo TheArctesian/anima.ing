@@ -83,11 +83,12 @@ describe('ThreadDraft', () => {
     expect(calls.map((each) => each.call)).toEqual(['folder', 'start', 'folder', 'start']);
   });
 
-  it('takes no file before the thread has started', async () => {
+  it('does not start a thread if an attachment lacks an upload receipt', async () => {
     const draft = new ThreadDraft('/work/anima');
-    const engine = draft.engine(runner().call, () => undefined, MODELS_WAITING);
-    expect(engine.attach.can).toBe(false);
-    expect((await engine.send({ prompt: 'x', attachments: [{ id: 'a' } as never] })).ok).toBe(false);
+    const { call, calls } = runner();
+    const engine = draft.engine(call, () => undefined, MODELS_WAITING);
+    expect((await engine.send({ prompt: 'x', attachments: [{ id: 'a', name: 'shot.png', kind: 'image', size: 3, mime: 'image/png', preview: null, state: { state: 'ready' } }] })).ok).toBe(false);
+    expect(calls).toEqual([]);
   });
 });
 

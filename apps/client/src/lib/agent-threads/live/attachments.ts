@@ -9,7 +9,7 @@ export const MOST_PART_BYTES = 2 * 1024 * 1024;
 
 /** The calls of a file; `bytes` is standard base64. `size` is the bytes of the whole file. */
 export type AttachAction =
-  | { readonly call: 'attach'; readonly thread: string; readonly name: string; readonly mime: string; readonly size: number; readonly bytes: string }
+  | { readonly call: 'attach'; readonly thread: string; readonly name: string; readonly mime: string; readonly size: number; readonly bytes: string; readonly draft?: true }
   | { readonly call: 'attach_more'; readonly thread: string; readonly attachment: string; readonly bytes: string }
   | { readonly call: 'unattach'; readonly thread: string; readonly attachment: string };
 
