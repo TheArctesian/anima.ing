@@ -61,8 +61,11 @@ pub(super) async fn submit(
     ticket.ready(&route.node.name, route.copy);
     tracking.routed(&route);
     tracking.placement(&server);
-    let engine = (server.engine(),server.dispatch.as_ref().map(|stamp| stamp.peer_layers));
-    (source.progress)(engine);
+    let engine = (
+        server.engine(),
+        server.dispatch.as_ref().map(|stamp| stamp.peer_layers),
+    );
+    (source.progress)(engine.0);
     let copy = route.copy;
     let hide_usage = protocol::rewrite_request(&mut body, copy, matches!(endpoint, Endpoint::Chat));
     if let Some(model) = &server.model_id {
@@ -94,13 +97,15 @@ pub(super) async fn submit(
     Ok(response)
 }
 
-fn stamp(response: &mut Response<Body>, route: &hub::Route, (engine,layers): (&str, Option<u16>)) {
+fn stamp(response: &mut Response<Body>, route: &hub::Route, (engine, layers): (&str, Option<u16>)) {
     let (device, copy) = (route.node.id, route.copy);
     let headers = response.headers_mut();
     add_header(headers, "anima-node", &device.to_string());
     add_header(headers, "anima-copy", &copy.to_string());
     add_header(headers, "anima-engine", engine);
-    if let Some(n)=layers { add_header(headers,"anima-peer-layers",&n.to_string()); }
+    if let Some(n) = layers {
+        add_header(headers, "anima-peer-layers", &n.to_string());
+    }
     add_header(headers, "anima-choice", &route.choice);
     if route.node.name.len() <= 63
         && route
@@ -156,6 +161,14 @@ struct Claim {
 }
 
 impl Claim {
+    fn start(hub: &Arc<Hub>) -> Arc<Self> {
+        Arc::new(Self {
+            id: Uuid::new_v4(),
+            hub: Arc::clone(hub),
+            pending: Mutex::new(None),
+        })
+    }
+
     async fn poll(
         self: Arc<Self>,
         model: String,
@@ -210,11 +223,7 @@ async fn ready(
     tracking: &mut usage::Tracking,
 ) -> Result<(inventory::Server, hub::Route), Refusal> {
     use tokio::time::{Duration, Instant, sleep, timeout_at};
-    let claim = Arc::new(Claim {
-        id: Uuid::new_v4(),
-        hub: Arc::clone(hub),
-        pending: Mutex::new(None),
-    });
+    let claim = Claim::start(hub);
     let deadline = Instant::now() + Duration::from_secs(wait.into());
     let mut refresh = false;
     let mut waiting = false;

@@ -119,14 +119,12 @@ impl Demand<'_> {
         }
         let recent = jobs::serving_jobs(&mut tx, device, id, copy.pull_job).await?;
         let mut pending = self.pending(id, &recent);
-        for job in &recent {
-            if let Some(code) = blocked(job, now) {
-                return Ok(if code == "loading" {
-                    pending
-                } else {
-                    Route::refused(code)
-                });
-            }
+        if let Some(code) = recent.iter().find_map(|job| blocked(job, now)) {
+            return Ok(if code == "loading" {
+                pending
+            } else {
+                Route::refused(code)
+            });
         }
         let last = |kind| recent.iter().find(|job| job.asked.work_type == kind);
         let report = last(WorkType::ModelReport).filter(|j| j.state == State::Done);

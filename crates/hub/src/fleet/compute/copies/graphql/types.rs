@@ -97,7 +97,11 @@ impl ModelCopyView {
 
     pub(super) fn with_performance(mut self, snapshot: &Snapshot<'_>) -> Self {
         let copy = &self.listed.copy;
-        self.speed = snapshot.speed(copy.device, copy.size_bytes, &copy.repository);
+        self.speed = snapshot.speed(
+            copy.device,
+            copy.size_bytes,
+            (&copy.repository, Some((&copy.revision, &copy.quantisation))),
+        );
         self.pool = snapshot.placement(&self.listed.copy);
         self
     }
@@ -237,7 +241,7 @@ impl FoundModelView {
     #[must_use]
     pub(super) fn new(found: Found, place: String, snapshot: &Snapshot<'_>) -> Self {
         let speed = snapshot
-            .speed(found.device, found.entry.bytes, &found.entry.name)
+            .speed(found.device, found.entry.bytes, (&found.entry.name, None))
             .or_else(|| speed::reference(found.entry.bytes, &found.entry.name));
         Self {
             found,

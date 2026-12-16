@@ -66,7 +66,7 @@ impl<'a> Snapshot<'a> {
         &self,
         device: DeviceId,
         size: u64,
-        name: &str,
+        (name, variant): (&str, Option<(&str, &str)>),
     ) -> Option<speed::ModelSpeed> {
         let (hardware, _) = self.hardware.get(&device)?;
         let machine = Machine {
@@ -74,7 +74,12 @@ impl<'a> Snapshot<'a> {
             memory_share: *self.shares.get(&device)?,
             overheads: &self.overheads,
         };
-        speed::project((size, name), self.history.on(device), machine, None)
+        speed::project(
+            (size, name, variant),
+            self.history.on(device),
+            machine,
+            None,
+        )
     }
 
     pub(super) fn placement(&self, c: &super::Copy) -> Option<ModelPool> {
