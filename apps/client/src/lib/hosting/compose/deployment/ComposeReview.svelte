@@ -37,6 +37,13 @@
 </section>
 
 <style>
+  section {
+    padding: var(--space-4);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-md);
+    container-type: inline-size;
+  }
+
   h2 {
     margin: 0 0 var(--space-4);
     font-size: var(--text-lg);
@@ -76,7 +83,7 @@
     font-size: var(--text-sm);
   }
 
-  @media (min-width: 480px) {
+  @container (min-width: 30rem) {
     dl { grid-template-columns: minmax(8rem, 30%) minmax(0, 1fr); }
     dt, dd {
       padding-block: var(--space-2);

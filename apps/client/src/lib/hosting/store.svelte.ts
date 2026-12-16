@@ -1,3 +1,5 @@
+import { SvelteMap } from 'svelte/reactivity';
+import type { AdoptedAttempt } from './adopted/attempt.svelte';
 import type { AndroidInventory } from './remote/inventory.svelte';
 import type { ContainerActionCalls } from '$lib/containers/action/api';
 import type { ContainerCalls } from '$lib/containers/api';
@@ -25,6 +27,8 @@ export class HostingStore {
   /** HOST-034: the applications, or each container of each machine. */
   view = $state<View>('applications');
   open = $state.raw<readonly string[]>([]);
+  /** In-memory retries survive switching inspectors and full detail. */
+  readonly adoptedAttempts = new SvelteMap<string, AdoptedAttempt>();
   usageVisible = $state(false);
   usageReading = $state(false);
   /** HSE-021: the sort of the rows of each machine, kept on this computer; a read leaves it as it is. */
