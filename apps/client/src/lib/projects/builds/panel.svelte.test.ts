@@ -227,6 +227,7 @@ it('distinguishes unknown placement, saved pins and unsaved choices without chan
   enterCommit();
   await tick();
   expect(button('Queue build').disabled).toBe(true);
+  expect(document.body.textContent).toContain('Refresh build nodes to check target support');
   answers.ProjectBuildPlacement = { projectBuildPlacement: { pinned: builder, candidates: [builder] } };
   button('Refresh build nodes').click();
   await vi.waitFor(() => expect(button('Queue build').disabled).toBe(false));
@@ -258,4 +259,25 @@ it('keeps an unconfirmed selection distinct from a saved pin after a lost reply'
   await vi.waitFor(() => expect(document.body.textContent).toContain('Selection unconfirmed'));
   expect(document.body.textContent).not.toContain('Last known settings shown');
   expect(fake.requests.filter(({ operation }) => operation === 'SetProjectBuildPin')).toHaveLength(1);
+});
+
+it('updates target guidance without changing the pin, target or queue', async () => {
+  const nodes = { pinned: null, candidates: [builder] };
+  const fake = fakeHub({ ProjectBuildPlacement: { projectBuildPlacement: nodes } });
+  app = mount(BuildsPanel, { target: document.body, props: { api: sourceBuildApi(fake.hub), project } });
+  button('New build').click();
+  await tick();
+  choose('Recipe', 'SOURCE_IMAGE');
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Check whether your app supports Linux ARM64'));
+  choose('Target', 'LINUX_AARCH64');
+  await tick();
+  expect(document.body.textContent).toContain('1 node reported support');
+  choose('Repository', privateRepo);
+  await tick();
+  expect(document.body.textContent).not.toContain('1 node reported support');
+  expect(document.body.textContent).toContain('node you pin for private checkout');
+  choose('Build node', builder.id);
+  await tick();
+  expect(document.body.textContent).toContain('Save the build node selection to check its target');
+  expect(fake.requests.some(({ operation }) => ['SetProjectBuildPin', 'QueueProjectSourceBuild'].includes(operation))).toBe(false);
 });

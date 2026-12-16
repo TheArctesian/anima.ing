@@ -28,14 +28,12 @@ pub(super) async fn show(invocation: &Invocation, project: String) -> Result<(),
         .output
         .data(&result.project_build_placement, |placement| {
             record(
-                placement
-                    .pinned
-                    .as_ref()
-                    .map(|node| label(&node.name, &node.id, &node.target, node.private_checkout)),
-                placement
-                    .candidates
-                    .iter()
-                    .map(|node| label(&node.name, &node.id, &node.target, node.private_checkout)),
+                placement.pinned.as_ref().map(|node| {
+                    Node::new(&node.name, &node.id, &node.target, node.private_checkout)
+                }),
+                placement.candidates.iter().map(|node| {
+                    Node::new(&node.name, &node.id, &node.target, node.private_checkout)
+                }),
             )
         })
 }
@@ -53,39 +51,103 @@ pub(super) async fn set(
         .output
         .data(&result.set_project_build_pin, |placement| {
             record(
-                placement
-                    .pinned
-                    .as_ref()
-                    .map(|node| label(&node.name, &node.id, &node.target, node.private_checkout)),
-                placement
-                    .candidates
-                    .iter()
-                    .map(|node| label(&node.name, &node.id, &node.target, node.private_checkout)),
+                placement.pinned.as_ref().map(|node| {
+                    Node::new(&node.name, &node.id, &node.target, node.private_checkout)
+                }),
+                placement.candidates.iter().map(|node| {
+                    Node::new(&node.name, &node.id, &node.target, node.private_checkout)
+                }),
             )
         })
 }
 
-// The read and pin documents generate distinct Rust enums for the same wire values.
-fn label(name: &str, id: &str, target: &impl serde::Serialize, private: bool) -> String {
-    let value = serde_json::to_value(target).unwrap_or_default();
-    let target = match value.as_str() {
-        Some("LINUX_X86_64") => "linux-x86_64",
-        Some("LINUX_AARCH64") => "linux-aarch64",
-        _ => "target unknown",
-    };
-    let checkout = if private { " · private checkout" } else { "" };
-    format!("{name} ({id}) · {target}{checkout}")
+struct Node<'a> {
+    name: &'a str,
+    id: &'a str,
+    target: Option<&'static str>,
+    private: bool,
 }
 
-fn record(pinned: Option<String>, candidates: impl Iterator<Item = String>) -> Table {
+impl<'a> Node<'a> {
+    // The read and pin documents generate distinct enums for the same wire values.
+    fn new(name: &'a str, id: &'a str, target: &impl serde::Serialize, private: bool) -> Self {
+        let target = match serde_json::to_value(target).unwrap_or_default().as_str() {
+            Some("LINUX_X86_64") => Some("linux-x86_64"),
+            Some("LINUX_AARCH64") => Some("linux-aarch64"),
+            _ => None,
+        };
+        Self {
+            name,
+            id,
+            target,
+            private,
+        }
+    }
+
+    fn label(&self) -> String {
+        let target = self.target.unwrap_or("target unknown");
+        let checkout = if self.private {
+            " · private checkout"
+        } else {
+            ""
+        };
+        format!("{} ({}) · {target}{checkout}", self.name, self.id)
+    }
+}
+
+fn record<'a>(pinned: Option<Node<'a>>, candidates: impl Iterator<Item = Node<'a>>) -> Table {
     let mut table = Table::record();
-    table.pair("Placement", pinned.unwrap_or_else(|| "Automatic".into()));
-    let mut candidates = candidates.peekable();
-    if candidates.peek().is_none() {
+    let nodes: Vec<_> = candidates.collect();
+    table.pair(
+        "Placement",
+        pinned
+            .as_ref()
+            .map(Node::label)
+            .unwrap_or_else(|| "Automatic".into()),
+    );
+    if let Some(pin) = pinned {
+        if let Some(target) = pin.target.filter(|_| {
+            nodes
+                .iter()
+                .any(|n| n.id == pin.id && n.target == pin.target && n.private == pin.private)
+        }) {
+            table.pair(
+                "Build target",
+                format!("Use --target {target} with this pin"),
+            );
+            if !pin.private {
+                table.pair(
+                    "Private builds",
+                    "Choose a pin with private checkout support",
+                );
+            }
+        } else {
+            table.pair(
+                "Build target",
+                "Cannot confirm the pin. Refresh placement or review the pin.",
+            );
+        }
+    } else {
+        for target in ["linux-x86_64", "linux-aarch64"] {
+            let count = nodes.iter().filter(|n| n.target == Some(target)).count();
+            let summary = match count {
+                0 => "No matching nodes reported".to_owned(),
+                1 => "1 matching node reported".to_owned(),
+                _ => format!("{count} matching nodes reported"),
+            };
+            table.pair(target, summary);
+        }
+        table.pair(
+            "Private builds",
+            "Pin a node with private checkout support first",
+        );
+    }
+    if nodes.is_empty() {
         table.pair("Nodes", "No source build candidates reported");
     }
-    for candidate in candidates {
-        table.pair("Node", candidate);
+    for candidate in nodes {
+        table.pair("Node", candidate.label());
     }
+    table.pair("Capacity", "Checked at assignment");
     table
 }
