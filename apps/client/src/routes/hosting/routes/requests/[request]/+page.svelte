@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import '$lib/application-routes/review.css';
   import { tick } from 'svelte';
   import { routeReviewApi, type Review } from '$lib/application-routes/requests/api';
   import FormButton from '$lib/forms/FormButton.svelte';
@@ -82,14 +83,14 @@
 {#if view.status === 'loading'}
   <LoadingState label="Reading private route request" />
 {:else if view.status === 'unavailable'}
-  <section class="review" aria-labelledby={titleId}>
+  <section class="route-review" aria-labelledby={titleId}>
     <h2 id={titleId}>Private route request unavailable</h2>
     <p>Sign in to the Hub as the operator who owns the request.</p>
     <FormButton onclick={() => { readRevision += 1; }}>Read again</FormButton>
   </section>
 {:else}
   {@const request = view.request}
-  <section class="review" aria-labelledby={titleId}>
+  <section class="route-review" aria-labelledby={titleId}>
     <header class="heading">
       <div>
         <h2 id={titleId}>Review private route</h2>
@@ -104,9 +105,9 @@
         <code>{request.routeId}</code>
       </section>
     {/if}
-    <dl class="target">
-      <div class="application"><dt>Application</dt><dd><code>{request.applicationId}</code></dd></div>
-      <div><dt>Machine</dt><dd><a href={resolve('/hosting/machines/[machine]', { machine: request.deviceId })}>{request.deviceName}</a></dd></div>
+    <dl class="facts">
+      <div class="wide"><dt>Application</dt><dd><code>{request.applicationId}</code></dd></div>
+      <div class="wide"><dt>Machine</dt><dd><a href={resolve('/hosting/machines/[machine]', { machine: request.deviceId })}>{request.deviceName}</a> <code>{request.deviceId}</code></dd></div>
       <div><dt>Published TCP port</dt><dd>{request.publishedPort}</dd></div>
       <div><dt>Access</dt><dd>Private HTTPS</dd></div>
     </dl>
@@ -140,60 +141,3 @@
     </footer>
   </section>
 {/if}
-
-<style>
-  .review {
-    display: grid;
-    gap: var(--space-4);
-    min-inline-size: 0;
-    padding: var(--space-5);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-  }
-
-  .heading, .actions, footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    justify-content: space-between;
-    align-items: baseline;
-  }
-
-  h2, h3, p, dl, dd { margin: 0; }
-  h2 { font-size: var(--text-xl); }
-  h3 { font-size: var(--text-base); }
-
-  code, .name { overflow-wrap: anywhere; }
-  .name { margin-block-start: var(--space-1); }
-  .status { color: var(--text-secondary); }
-
-  .target {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
-    gap: var(--space-3) var(--space-4);
-    padding-block: var(--space-4);
-    border-block: var(--border-thin) solid var(--border-subtle);
-  }
-
-  .application { grid-column: 1 / -1; }
-
-  dt, footer { color: var(--text-secondary); }
-
-  .warning {
-    border-inline-start: calc(var(--border-thin) * 2) solid var(--accent);
-    padding-inline-start: var(--space-3);
-  }
-
-  form, .receipt, .code { display: grid; gap: var(--space-2); }
-  .actions { justify-content: start; align-items: end; }
-  .code { inline-size: min(100%, 10rem); }
-
-  footer {
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-    font-size: var(--text-sm);
-  }
-
-  a { color: var(--accent); }
-</style>

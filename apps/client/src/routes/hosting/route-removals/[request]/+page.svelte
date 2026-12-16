@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import '$lib/application-routes/review.css';
   import { tick } from 'svelte';
   import { acceptedRemoval, routeRemovalApi, type RemovalReceipt, type RemovalReview, type RemovalTarget } from '$lib/application-routes/removal/api';
   import { kindAndAccess, shownTime } from '$lib/application-routes/route';
@@ -127,7 +128,7 @@
   }
 </script>
 
-<section class="review" aria-labelledby={titleId}>
+<section class="route-review" aria-labelledby={titleId}>
   <header>
     <h2 id={titleId}>Review route removal</h2>
     <a href={resolve('/hosting/routes')}>Back to Routes</a>
@@ -162,7 +163,14 @@
     {@const target = review.target}
     {#if target !== null}
       <h3 class="route-name">{target.name}</h3>
-      <KeyValueList pairs={facts(target)} />
+      <dl class="facts">
+        {#each facts(target) as fact (fact.label)}
+          <div class="wide">
+            <dt>{fact.label}</dt>
+            <dd>{#if fact.mono}<code>{fact.value}</code>{:else}{fact.value}{/if}</dd>
+          </div>
+        {/each}
+      </dl>
     {/if}
     {#if canApprove(review) && target !== null}
       <form onsubmit={(event) => void approve(event, review)}>
@@ -201,57 +209,3 @@
     </footer>
   {/if}
 </section>
-
-<style>
-  .review, form, .receipt {
-    display: grid;
-    gap: var(--space-4);
-    min-inline-size: 0;
-  }
-
-  .review {
-    padding: var(--space-5);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-  }
-
-  header, .actions, footer {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-  }
-
-  header a { color: var(--accent); }
-  h2, h3, p, ul { margin: 0; }
-  h2 { font-size: var(--text-xl); }
-  h3 { font-size: var(--text-base); }
-  code, .route-name { overflow-wrap: anywhere; }
-
-  .effects {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  ul { padding-inline-start: var(--space-5); }
-
-  .effects p, footer {
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
-  .actions { align-items: end; justify-content: start; }
-
-  .code {
-    display: grid;
-    gap: var(--space-1);
-    inline-size: min(100%, 10rem);
-  }
-
-  footer {
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border-thin) solid var(--border-subtle);
-  }
-</style>
