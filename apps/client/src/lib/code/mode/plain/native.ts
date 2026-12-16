@@ -1,3 +1,4 @@
+import { FORMAT } from './openui';
 import { MAX_MODEL } from './record';
 import { cancelChat, listChatModels, sendChat } from '$lib/desktop/model-chat';
 
@@ -20,8 +21,34 @@ function modelIds(answer: unknown): string[] {
   return [...ids];
 }
 
-export async function models(origin: string): Promise<string[]> {
-  return modelIds(await listChatModels(origin));
+export type Discover = () => Promise<readonly { id: string }[]>;
+
+function explain(error: unknown): string {
+  switch (error) {
+    case 'Register the model address for this hub first.':
+      return 'Register this computer with the selected hub before sending messages.';
+    case 'The operating system key store could not access the model-address credential.':
+      return 'Unlock the system key store and refresh models.';
+    case 'The hub does not answer.':
+      return 'Check the hub connection and model registration, then refresh models.';
+    default:
+      return 'Could not load local models for this hub. Check the connection and refresh models.';
+  }
+}
+
+export async function models(origin: string, discover?: Discover): Promise<{ ids: string[]; problem: string }> {
+  try {
+    return { ids: modelIds(await listChatModels(origin)), problem: '' };
+  } catch (error) {
+    const problem = explain(error);
+    if (!discover) return { ids: [], problem };
+    try {
+      const ids = modelIds({ data: await discover() });
+      return { ids, problem: ids.length ? 'Showing hub models only. ' + problem : problem };
+    } catch {
+      return { ids: [], problem };
+    }
+  }
 }
 
 export function send(
@@ -29,7 +56,9 @@ export function send(
   receive: (text: string) => void,
   progress: (stage: string) => void,
 ): Promise<void> {
-  return sendChat(input, receive, progress);
+  const messages = input.messages.map((message, index) => index === 0 && message.role === 'user'
+    ? { ...message, content: FORMAT + message.content } : message);
+  return sendChat({ ...input, messages }, receive, progress);
 }
 
 export const cancel = cancelChat;

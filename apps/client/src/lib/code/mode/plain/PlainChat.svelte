@@ -1,6 +1,7 @@
 <script lang="ts">
   import { accessApi } from '$lib/access/api';
   import { useHub } from '$lib/hub/context';
+  import { catalog } from '../api';
   import Conversation from './Conversation.svelte';
   import { chatKey } from './record';
 
@@ -25,7 +26,7 @@
 {#if account === undefined}
   <p class="checking" role="status">Opening local chat…</p>
 {:else}
-  {#key key}<Conversation {origin} {key} />{/key}
+  {#key key}<Conversation {origin} {key} discover={() => catalog(hub)} />{/key}
 {/if}
 
 <style>

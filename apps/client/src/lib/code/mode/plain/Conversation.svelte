@@ -3,11 +3,12 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Editor from '../../composer/editor/Editor.svelte';
-  import Prose from '../../timeline/Prose.svelte';
+  import Reply from './Reply.svelte';
+  import type { Discover } from './native';
   import { HISTORY_FULL, PlainConversation } from './chat.svelte';
 
-  const { origin, key }: { origin: string; key: string | null } = $props();
-  const chat = untrack(() => new PlainConversation(origin, key));
+  const { origin, key, discover }: { discover?: Discover; origin: string; key: string | null } = $props();
+  const chat = untrack(() => new PlainConversation(origin, key, discover));
   const id = $props.id();
   let scroller = $state<HTMLElement>();
   let following = true;
@@ -70,7 +71,7 @@
   <p class="user"><span class="sr-only">You: </span>{prompt}</p>
   <article class="answer" aria-label={'Reply from ' + model}>
     <p class="model-name">{model}</p>
-    {#if answer !== ''}<Prose text={answer} {streaming} />{/if}
+    {#if answer !== ''}<Reply text={answer} {streaming} />{/if}
   </article>
 {/snippet}
 
@@ -103,10 +104,10 @@
     {#if chat.listProblem !== ''}<p class="error" role="alert">{chat.listProblem}</p>
     {:else if chat.listing}<p class="quiet" role="status">Loading local models…</p>
     {:else if chat.models.length === 0}<p class="quiet">No chat models are available on this computer.</p>{/if}
-    {#if !chat.listing && chat.models.length === 0}
+    {#if !chat.listing && (chat.models.length === 0 || chat.listProblem !== '')}
       <details class="setup">
         <summary>Connect a local model</summary>
-        <p>Register this enrolled device with the selected hub using <code>anima model address register --device &lt;device-id&gt;</code>. Load and validate a model on this computer, then refresh models.</p>
+        <p>Find this computer with <code>anima devices list</code>. Register this enrolled device with the selected hub using <code>anima model address register --device &lt;device-id&gt;</code>. In Hosting → Models, validate a copy on this computer, then refresh models.</p>
       </details>
     {/if}
     {#if chat.storageIssue === 'changed'}<p class="error" role="alert">This chat changed in another window. Reload to get its saved history.</p>

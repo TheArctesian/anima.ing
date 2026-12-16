@@ -12639,3 +12639,19 @@ The next pass needs independent quality review and device-side cancellation chec
 4. Interrupt a run during startup and again during generation. Confirm that the scope,
    worker and listener disappear, the input files retain their digests, and normal
    Anima chat still uses its original runtime. Remove the temporary files.
+
+## HT-NEW-chatopenui — Desktop Chat discovery and OpenUI (CH21)
+
+Status: Open. The client tests simulate the model address. They cannot check the
+system key store or how a real model follows the OpenUI instructions.
+
+1. Sign in to a test hub that has a validated model, on a Mac or Linux computer
+   that is not yet enrolled. Open Code and select Chat. Expect the switch without a
+   settings change, a hub model and an enrolment notice. Enter a draft. Send must
+   stay unavailable.
+2. Enrol this computer with the test hub and prepare a validated local copy. Select
+   Refresh models. Expect automatic first registration (CH22), the draft to remain
+   and Send to become available.
+3. Ask the model to return exactly `root = Card("Computer", [["Memory","16 GB"]])`.
+   Expect a card if the model follows the format. Check that a normal prose reply
+   stays readable. Reopen Chat and check both replies.
