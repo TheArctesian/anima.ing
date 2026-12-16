@@ -33,12 +33,22 @@ async function launch(input: Options, endpoint: Endpoint & { key: string }, dire
   return gguf(input, endpoint.port, endpoint.key, margin);
 }
 
-async function session(input: Options, directory: string, parent: AbortSignal): Promise<Report> {
+export function kernels(input: Options, path: string, index: number) {
+  const env: Record<string, string> = {};
+  if (input.reuse) {
+    env.CUDA_CACHE_PATH = path;
+    if (input.engine === "rustingstrata") env.STRATA_CUBIN_CACHE_DIR = path;
+  }
+  return { env, suffix: input.reuse && index > 1 ? "-kernel-reuse" : "" };
+}
+
+async function session(input: Options, directory: string, parent: AbortSignal, cache: ReturnType<typeof kernels>): Promise<Report> {
   const { device, free } = await machine();
   const { gpuMiB, margin } = budget(free, input.gpuMiB);
   const limits = { gpuMiB, hostMiB: input.hostMiB };
   const endpoint = { port: await port(), key: randomBytes(32).toString("hex"), modelId: "" };
   const plan = await launch(input, endpoint, directory, margin);
+  Object.assign(plan.env, cache.env);
   endpoint.modelId = plan.modelId;
   const current = await machine();
   if (current.device !== device) throw new Error("Device changed");
@@ -57,7 +67,7 @@ async function session(input: Options, directory: string, parent: AbortSignal): 
       const checks = await qualify(endpoint, signal);
       return { coldMs, samples, checks };
     });
-  const profile = "qwen36-v1-greedy-1x-" + String(input.tokens);
+  const profile = "qwen36-v1-greedy-1x-" + String(input.tokens) + cache.suffix;
   const suffix = input.engine === "ninfer" ? (input.host ? "-host7168" : "-device") : "";
   return { version: 1, engine: input.engine, release: plan.release + suffix, artifact: plan.artifact, profile,
     device, context: 4096, drafts: input.drafts, draftsVerified: Boolean(input.drafts) === evidence.drafts,
@@ -65,14 +75,25 @@ async function session(input: Options, directory: string, parent: AbortSignal): 
 }
 
 export async function run(input: Options, signal: AbortSignal) {
+  signal.throwIfAborted();
+  const root = mkdtempSync(join(tmpdir(), "anima-pilot-"));
+  try {
+    return await sessions(input, signal, root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+async function sessions(input: Options, signal: AbortSignal, root: string) {
+  const cache = mkdtempSync(join(root, "kernels-"));
   const results: Report[] = [];
   for (let i = 1; i <= input.sessions; i++) {
     signal.throwIfAborted();
     const out = input.sessions === 1 ? input.out : input.out + "." + String(i) + ".json";
     if (existsSync(out)) throw new Error("Report already exists");
-    const directory = mkdtempSync(join(tmpdir(), "anima-pilot-"));
+    const directory = mkdtempSync(join(root, "worker-"));
     try {
-      const report = await session(input, directory, signal);
+      const report = await session(input, directory, signal, kernels(input, cache, i));
       signal.throwIfAborted();
       score(1, [report]);
       writeFileSync(out, JSON.stringify(report, null, 2) + "\n", { mode: 0o600, flag: "wx" });

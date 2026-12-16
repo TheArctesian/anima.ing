@@ -6,7 +6,7 @@ import { gguf } from "../../src/bench/runners/gguf.ts";
 import { bound, ready } from "../../src/bench/runners/listener.ts";
 import { budget, charged, enforce } from "../../src/bench/runners/memory.ts";
 import { options } from "../../src/bench/runners/options.ts";
-import { run, scenario } from "../../src/bench/runners/run.ts";
+import { kernels, run, scenario } from "../../src/bench/runners/run.ts";
 import { proposed } from "../../src/bench/runners/worker.ts";
 
 const args = ["--executable", "runner", "--model", "local", "--out", "report.json"];
@@ -76,6 +76,21 @@ describe("C3-RUNNERS listener and capability checks", () => {
     } finally {
       await server.stop(true);
     }
+  });
+
+  test("cold and reused kernel trials have separate identities and no shared conversation cache", () => {
+    const withCache = [...args, "--reuse-kernels", "--sessions", "3"];
+    expect(() => options([...withCache, "--engine", "ninfer"])).toThrow();
+    const strata = options([...withCache, "--engine", "rustingstrata", "--nvrtc", "lib"]);
+    const baseline = options([...withCache, "--engine", "llama.cpp"]);
+    expect(kernels(strata, "scratch", 1).suffix).toBe("");
+    expect(kernels(strata, "scratch", 2)).toEqual({
+      suffix: "-kernel-reuse", env: { CUDA_CACHE_PATH: "scratch", STRATA_CUBIN_CACHE_DIR: "scratch" },
+    });
+    expect(kernels(baseline, "scratch", 2)).toEqual({
+      suffix: "-kernel-reuse", env: { CUDA_CACHE_PATH: "scratch" },
+    });
+    expect(kernels({ ...strata, reuse: false }, "scratch", 3)).toEqual({ env: {}, suffix: "" });
   });
 
   test("an MTP option or zero proposals are insufficient evidence", () => {

@@ -70,7 +70,12 @@ bun quality/src/bench/runners/score.ts 10 local.json draft.json
 Use `--drafts 0` to measure the same RustingStrata or NInfer artifact without MTP.
 Use `--warm 8 --tokens 128` for the default eight warm requests. Use `--sessions 3`
 for three worker starts with separate cache directories. This writes numbered files
-such as `draft.json.1.json`. For comparison, alternate the engines between trials.
+such as `draft.json.1.json`. To test the cost of compilation, add `--reuse-kernels`
+to both GGUF commands with `--sessions 4`. Only the compiled kernel directory
+survives a worker restart inside that run. The first report uses the fresh profile.
+Compare files 2 through 4 separately. Their profile records permission to reuse
+kernels. The pilot cannot guarantee a cache hit. The temporary cache is removed
+at the end. For comparison, alternate the engines between trials.
 Delete only temporary inputs and test environments after the trial.
 
 The time of a cold request starts at process launch after artifact verification.
