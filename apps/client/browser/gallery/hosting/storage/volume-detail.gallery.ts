@@ -36,9 +36,7 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
         }] } } });
       });
       await page.goto(`${HUB_ORIGIN}/hosting/storage`);
-      const attached = page.getByRole('link', { name: 'ollama-data' });
-      await expect(attached).toBeVisible();
-      await attached.click();
+      await inspectVolume(page, 'ollama-data');
       const detail = page.getByRole('region', { name: 'Volume details' });
       await expect(detail.getByText('Some consumer identities are unavailable.')).toBeVisible();
       await expect(detail.getByText('Reported references').locator('..')).toContainText('2');
@@ -53,7 +51,7 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
       await page.goBack();
       await expect(link).toHaveAttribute('href', href ?? '');
       await page.getByRole('link', { name: 'Back to Storage' }).click();
-      await page.getByRole('link', { name: 'old-data' }).click();
+      await inspectVolume(page, 'old-data');
       await expect(detail.getByText('Machine cleanup keeps this volume.', { exact: false })).toBeVisible();
       await expect(detail.getByText('Reported unused', { exact: true })).toBeVisible();
       await expect(detail.getByText('No consumer identified in this read.')).toBeVisible();
@@ -76,5 +74,20 @@ async function verifyOlderHub(page: Page, detail: Locator): Promise<void> {
   await detail.getByRole('button', { name: 'Refresh' }).click();
   await expect(detail.getByText('Update the Hub to read volume details and consumer identities.', { exact: false })).toBeVisible();
   await detail.getByRole('link', { name: 'Back to Storage' }).click();
-  await expect(page.getByRole('link', { name: 'old-data' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'old-data', exact: true })).toBeVisible();
+}
+
+async function inspectVolume(page: Page, name: string): Promise<void> {
+  const resource = page.getByRole('button', { name, exact: true });
+  await expect(resource).toBeVisible();
+  await resource.press('Enter');
+  const full = page.getByRole('button', { name: 'Full details' });
+  await expect(full).toBeVisible();
+  await full.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Back to list' })).toBeVisible();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  const link = page.getByRole('link', { name: 'Open volume details' });
+  await expect(link).toHaveAttribute('href', new RegExp('[?]volume=' + name + '$', 'u'));
+  await link.press('Enter');
 }
