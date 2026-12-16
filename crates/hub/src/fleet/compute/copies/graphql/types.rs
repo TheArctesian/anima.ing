@@ -97,14 +97,19 @@ impl ModelCopyView {
 
     pub(super) fn with_performance(mut self, snapshot: &Snapshot<'_>) -> Self {
         let copy = &self.listed.copy;
-        self.speed = snapshot
-            .speed(
-                copy.device,
-                copy.size_bytes,
-                (&copy.repository, Some((&copy.revision, &copy.quantisation))),
-            )
+        self.pool = snapshot.placement(copy);
+        self.speed = self
+            .pool
+            .as_ref()
+            .and_then(ModelPool::projection)
+            .or_else(|| {
+                snapshot.speed(
+                    copy.device,
+                    copy.size_bytes,
+                    (&copy.repository, Some((&copy.revision, &copy.quantisation))),
+                )
+            })
             .or_else(|| speed::reference(copy.size_bytes, &copy.repository));
-        self.pool = snapshot.placement(&self.listed.copy);
         self
     }
 
