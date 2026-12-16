@@ -96,6 +96,10 @@ async fn daemon(args: Vec<String>) -> ExitCode {
         println!("{}", cli::version_line());
         return ExitCode::SUCCESS;
     }
+    dispatch(command).await
+}
+
+async fn dispatch(command: Command) -> ExitCode {
     let home = match Home::locate(
         |name| std::env::var(name).ok(),
         Platform::current() == Platform::Macos,

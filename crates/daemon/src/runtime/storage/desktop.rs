@@ -48,13 +48,11 @@ pub(super) fn docker_mount() -> Option<String> {
             continue;
         };
         for profile in profiles {
-            for image in IMAGES {
-                if let Some(mount) = backing(&profile, image) {
-                    if found.as_ref().is_some_and(|known| known != &mount) {
-                        return None;
-                    }
-                    found = Some(mount);
+            for mount in IMAGES.iter().filter_map(|image| backing(&profile, image)) {
+                if found.as_ref().is_some_and(|known| known != &mount) {
+                    return None;
                 }
+                found = Some(mount);
             }
         }
     }
