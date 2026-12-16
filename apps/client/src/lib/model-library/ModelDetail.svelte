@@ -18,8 +18,8 @@
    */
   const { store, model }: { store: LibraryStore; model: LibraryModel } = $props();
   const target = $derived(store.target);
+  const currentPull = $derived(target !== null && store.pullTarget?.address === target.address && store.pullTarget.place.id === target.place.id);
   const variant = $derived(model.variants.find((each) => each.address === store.variant));
-  let busy = $state(false);
   let choices = $state<HTMLElement>();
 
   const CONTEXT_OPTIONS = [
@@ -65,10 +65,10 @@
   }
 
   async function pull(): Promise<void> {
-    if (target === null) return;
-    busy = true;
-    await store.pull(target);
-    busy = false;
+    if (target === null || store.pulling) return;
+    store.pulling = true;
+    try { await store.pull(target); }
+    finally { store.pulling = false; }
   }
 </script>
 
@@ -77,7 +77,7 @@
     <span class="mark" aria-hidden="true"><PublisherMark {model} /></span>
     <h2 tabindex="-1">{model.name}{#if model.aliases.length > 0}<span class="alias">Alias {model.aliases.join(', ')}</span>{/if}</h2>
     <div class="pull">
-      <FormButton tone="primary" size="sm" icon="carbon:download" disabled={target === null} {busy} onclick={() => void pull()}>
+      <FormButton tone="primary" size="sm" icon="carbon:download" disabled={target === null || store.pulling} busy={currentPull && store.pulling} onclick={() => void pull()}>
         {target === null ? 'Pull unavailable' : `Pull to ${target.place.name}`}
       </FormButton>
     </div>
@@ -86,8 +86,8 @@
   {#if model.capabilities.length > 0}
     <p class="chips">{#each model.capabilities as capability (capability)}<span class="chip">{capabilityWords(capability)}</span>{/each}</p>
   {/if}
-  {#if store.refusal !== ''}<p class="refusal" role="alert">{store.refusal}</p>{/if}
-  {#if store.pulled !== ''}<p class="pulled" role="status">Pulling {store.pulled}. Models shows its progress.</p>{/if}
+  {#if currentPull && store.refusal !== ''}<p class="refusal" role="alert">{store.refusal}</p>{/if}
+  {#if currentPull && store.pulled !== ''}<p class="pulled" role="status">Pulling {store.pulled}. Models shows its progress.</p>{/if}
 
   <div class="title"><h3>Variants</h3><span class="aside">{store.deviceId === undefined ? 'Best fit on any machine' : 'Fit on this machine'}</span></div>
   <div class="variants" bind:this={choices} role="radiogroup" aria-label="Variants of {model.name}">

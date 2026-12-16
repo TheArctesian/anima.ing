@@ -28,6 +28,9 @@ export class LibraryStore {
   manifest = $state.raw<Manifest>({ status: 'idle' });
   variant = $state('');
   context = $state<Context>(null);
+  query = $state('');
+  pulling = $state(false);
+  pullTarget = $state.raw<ModelFit | null>(null);
   onlyFitting = $state(false);
   /** Why the last pull did not start, in the hub's words; the next pull clears it. */
   refusal = $state('');
@@ -41,6 +44,13 @@ export class LibraryStore {
 
   get endpoints(): EndpointCalls {
     return this.calls.endpoints;
+  }
+
+  get results(): readonly LibraryModel[] {
+    const search = this.query.trim().toLowerCase();
+    return this.shown.filter((model) =>
+      [model.name, ...model.aliases, ...model.variants.map((variant) => variant.tag)]
+        .some((word) => word.toLowerCase().includes(search)));
   }
 
   get model(): LibraryModel | undefined {
@@ -146,6 +156,7 @@ export class LibraryStore {
 
   /** PULL-001: asks the machine for the variant; the hub's refusal is the answer. */
   async pull(fit: ModelFit): Promise<HubResult<unknown>> {
+    this.pullTarget = fit;
     this.refusal = '';
     this.pulled = '';
     if (this.deviceId !== undefined && fit.place.id !== this.deviceId) {

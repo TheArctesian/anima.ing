@@ -26,10 +26,11 @@
 {#if repository !== undefined}
   <section class="pane" aria-label={repository.repository}>
     <div class="header">
-      <h2 class="name">{repository.repository}</h2>
+      <h2 class="name">Repository</h2>
       <span class={['trust', repository.approved && 'approved']}>{repository.approved ? 'Approved publisher' : 'Unapproved publisher'}</span>
     </div>
     <dl>
+      <div><dt>Publisher</dt><dd>{repository.organisation}</dd></div>
       <div><dt>Formats</dt><dd>{repository.formats.join(', ')}</dd></div>
       <div><dt>Activity</dt><dd>{shortCount(repository.downloads)} downloads · {shortCount(repository.likes)} likes</dd></div>
       {#if repository.baseModel !== null && repository.baseModel !== undefined}<div><dt>Base model</dt><dd>{repository.baseModel}</dd></div>{/if}
@@ -38,13 +39,20 @@
       {#if created !== null}<div><dt>Repository created</dt><dd>{created}</dd></div>{/if}
     </dl>
     {#if model === null}
-      <FormButton tone="primary" size="sm" icon="carbon:add" onclick={() => { onadd(repository.repository); }}>Add to library</FormButton>
+      <div>
+        <h3>Trust review</h3>
+        <p>Review this repository before adding it. Adding it does not approve the publisher or download a model to a machine.</p>
+      </div>
+      <FormButton tone="primary" size="sm" icon="carbon:add" onclick={() => { onadd(repository.repository); }}>Review repository</FormButton>
     {/if}
   </section>
   {#if libraryModel !== undefined}<ModelDetail store={library} model={libraryModel} />{/if}
 {/if}
 
 <style>
+  h3 { margin: 0; font-size: var(--text-md); font-weight: var(--weight-medium); }
+  p { margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
+  dd { overflow-wrap: anywhere; }
   .pane {
     display: flex;
     flex-direction: column;
