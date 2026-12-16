@@ -1,0 +1,970 @@
+{
+  "ggufFresh": [
+    {
+      "version": 1,
+      "engine": "llama.cpp",
+      "release": "b13146",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 0,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20738,
+      "peakHostMiB": 7583,
+      "coldMs": 30490.533643000002,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 122.37971100001596,
+          "totalMs": 1291.328760000004,
+          "tokensPerSecond": 109.45231940581071
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 321.9169549999933,
+          "totalMs": 1503.3528869999864,
+          "tokensPerSecond": 108.30679252818514
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 125.28729900001781,
+          "totalMs": 1299.0002850000164,
+          "tokensPerSecond": 109.12451448116408
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 321.98090299998876,
+          "totalMs": 1509.9424149999977,
+          "tokensPerSecond": 107.76578789840717
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 96.3228919999965,
+          "totalMs": 1278.668816999998,
+          "tokensPerSecond": 108.22574876576144
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 340.142485999997,
+          "totalMs": 1523.6816709999985,
+          "tokensPerSecond": 108.12271928639005
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 103.1787539999932,
+          "totalMs": 1283.0720149999834,
+          "tokensPerSecond": 108.44608619769383
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 329.60698499999125,
+          "totalMs": 1501.5737199999858,
+          "tokensPerSecond": 109.174216461766
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "llama.cpp",
+      "release": "b13146",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 0,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20738,
+      "peakHostMiB": 689,
+      "coldMs": 9877.612298000007,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 113.23041600000579,
+          "totalMs": 1263.521762000004,
+          "tokensPerSecond": 111.20175212260689
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 329.1713540000055,
+          "totalMs": 1503.4752819999994,
+          "tokensPerSecond": 109.0347190396767
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 97.16688399999111,
+          "totalMs": 1262.0074699999968,
+          "tokensPerSecond": 109.8547428497865
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 329.4753560000099,
+          "totalMs": 1496.153897000011,
+          "tokensPerSecond": 109.76807206959982
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 88.65990999998758,
+          "totalMs": 1260.456822999986,
+          "tokensPerSecond": 109.20141347579568
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 332.54191600000195,
+          "totalMs": 1501.7734340000025,
+          "tokensPerSecond": 109.567183943614
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 89.23023400000238,
+          "totalMs": 1250.189544000008,
+          "tokensPerSecond": 110.26564544598575
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 327.2404230000102,
+          "totalMs": 1495.3317180000013,
+          "tokensPerSecond": 109.59729842659378
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "rustingstrata",
+      "release": "1.8.5",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 2,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20734,
+      "peakHostMiB": 23910,
+      "coldMs": 284414.132183,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 317.9776300000376,
+          "totalMs": 1089.809288999997,
+          "tokensPerSecond": 165.81257494509785
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 467.2652780000353,
+          "totalMs": 1100.514644000039,
+          "tokensPerSecond": 201.9286205705831
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 303.92938099999446,
+          "totalMs": 1119.130432999984,
+          "tokensPerSecond": 156.95461894587044
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 411.37845000001835,
+          "totalMs": 1185.1625900000217,
+          "tokensPerSecond": 165.4135203286658
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 325.9935600000317,
+          "totalMs": 1082.8604230000055,
+          "tokensPerSecond": 169.07194670184407
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 399.7545950000058,
+          "totalMs": 1189.0269860000117,
+          "tokensPerSecond": 162.20741296139673
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 276.5504540000111,
+          "totalMs": 1006.6840880000382,
+          "tokensPerSecond": 175.20085378332564
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 389.8684559999965,
+          "totalMs": 1138.5284649999812,
+          "tokensPerSecond": 171.0075083438371
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "rustingstrata",
+      "release": "1.8.5",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 2,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20734,
+      "peakHostMiB": 23910,
+      "coldMs": 241951.83331500003,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 323.54200800001854,
+          "totalMs": 1093.1485279999906,
+          "tokensPerSecond": 166.34654357341276
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 482.5934070000076,
+          "totalMs": 1108.106431000051,
+          "tokensPerSecond": 204.48561008162753
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 299.7061269999831,
+          "totalMs": 1117.482537999982,
+          "tokensPerSecond": 156.57837037841384
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 408.32393200002844,
+          "totalMs": 1180.5947520000045,
+          "tokensPerSecond": 165.72206942834433
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 326.49775099998806,
+          "totalMs": 1082.8581870000344,
+          "tokensPerSecond": 169.16133580157162
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 398.2131900000386,
+          "totalMs": 1198.9269650000497,
+          "tokensPerSecond": 159.83270490589294
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 279.77217399998335,
+          "totalMs": 1005.4056960000307,
+          "tokensPerSecond": 176.28952277334014
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 403.72761200001696,
+          "totalMs": 1149.2929790000198,
+          "tokensPerSecond": 171.66360373199467
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    }
+  ],
+  "ggufRepeat": [
+    {
+      "version": 1,
+      "engine": "llama.cpp",
+      "release": "b13146",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128-kernel-reuse",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 0,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20738,
+      "peakHostMiB": 690,
+      "coldMs": 9788.436068999988,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 124.95505899999989,
+          "totalMs": 1298.8240900000092,
+          "tokensPerSecond": 109.32490165029357
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 331.31724800000666,
+          "totalMs": 1510.9255140000023,
+          "tokensPerSecond": 108.4748520547086
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 93.46394499999587,
+          "totalMs": 1256.9067529999884,
+          "tokensPerSecond": 110.03994105985657
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 346.72093199999654,
+          "totalMs": 1534.957574,
+          "tokensPerSecond": 107.77386349093015
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 91.30974199998309,
+          "totalMs": 1266.033442999993,
+          "tokensPerSecond": 108.99813681309885
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 343.0841529999743,
+          "totalMs": 1523.0835759999754,
+          "tokensPerSecond": 108.46713064611667
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 114.58619500001078,
+          "totalMs": 1290.1896819999965,
+          "tokensPerSecond": 108.88788885949293
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 329.7050900000031,
+          "totalMs": 1511.5155880000093,
+          "tokensPerSecond": 108.33575960294944
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "llama.cpp",
+      "release": "b13146",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128-kernel-reuse",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 0,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20738,
+      "peakHostMiB": 689,
+      "coldMs": 9649.613772000012,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 118.92111400002614,
+          "totalMs": 1297.736801000021,
+          "tokensPerSecond": 108.5665818490246
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 336.06346099998336,
+          "totalMs": 1525.5086160000064,
+          "tokensPerSecond": 107.58083481046862
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 90.26035799999954,
+          "totalMs": 1282.1666959999711,
+          "tokensPerSecond": 107.36786832002001
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 339.36298000003444,
+          "totalMs": 1527.3438789999927,
+          "tokensPerSecond": 107.73630865105724
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 86.62280200002715,
+          "totalMs": 1266.6435180000262,
+          "tokensPerSecond": 108.44525929007328
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 332.40209599997615,
+          "totalMs": 1523.3487900000182,
+          "tokensPerSecond": 107.52272677635105
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 117.57569599995622,
+          "totalMs": 1295.512459999998,
+          "tokensPerSecond": 108.71134589742066
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 332.72427600005176,
+          "totalMs": 1529.2120080000022,
+          "tokensPerSecond": 106.97073096944733
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "llama.cpp",
+      "release": "b13146",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128-kernel-reuse",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 0,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20738,
+      "peakHostMiB": 689,
+      "coldMs": 9652.853738999984,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 95.73263799998676,
+          "totalMs": 1264.2526990000042,
+          "tokensPerSecond": 109.5338990302827
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 331.43932100001257,
+          "totalMs": 1504.7845680000028,
+          "tokensPerSecond": 109.07290586411732
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 104.05250599997817,
+          "totalMs": 1289.0368559999624,
+          "tokensPerSecond": 108.01715109827282
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 331.8268260000041,
+          "totalMs": 1505.5019890000112,
+          "tokensPerSecond": 109.02441039513683
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 91.24780100001954,
+          "totalMs": 1260.7880829999922,
+          "tokensPerSecond": 109.39292056877481
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 328.3941829999676,
+          "totalMs": 1514.621892999974,
+          "tokensPerSecond": 107.93481074727147
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 91.7240200000233,
+          "totalMs": 1261.8840980000095,
+          "tokensPerSecond": 109.34451380987038
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 340.8643850000226,
+          "totalMs": 1507.4901079999981,
+          "tokensPerSecond": 109.75922427668242
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "rustingstrata",
+      "release": "1.8.5",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128-kernel-reuse",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 2,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20734,
+      "peakHostMiB": 22236,
+      "coldMs": 9396.316705000005,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 322.35803100001067,
+          "totalMs": 1093.1637699999847,
+          "tokensPerSecond": 165.92008182120696
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 469.82280799996806,
+          "totalMs": 1104.372474999982,
+          "tokensPerSecond": 201.2757859401951
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 301.8075619999436,
+          "totalMs": 1126.823907999962,
+          "tokensPerSecond": 155.1880876227248
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 410.9640360000194,
+          "totalMs": 1189.850214999984,
+          "tokensPerSecond": 164.25611640596904
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 332.7204330000095,
+          "totalMs": 1091.7221310000168,
+          "tokensPerSecond": 168.69881278513634
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 408.4288350000279,
+          "totalMs": 1200.8773780000047,
+          "tokensPerSecond": 161.42672551937005
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 279.1170769999735,
+          "totalMs": 1015.4520860000048,
+          "tokensPerSecond": 173.84696131932003
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 400.82002600003034,
+          "totalMs": 1146.5901190000004,
+          "tokensPerSecond": 171.44073782768186
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "rustingstrata",
+      "release": "1.8.5",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128-kernel-reuse",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 2,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20734,
+      "peakHostMiB": 22235,
+      "coldMs": 9430.686843000003,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 327.3909060000442,
+          "totalMs": 1104.2363439999754,
+          "tokensPerSecond": 164.79336415231023
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 465.64626299997326,
+          "totalMs": 1107.822451999993,
+          "tokensPerSecond": 199.03724440896605
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 306.5903910000343,
+          "totalMs": 1132.256493999972,
+          "tokensPerSecond": 155.05176706078808
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 412.2200019999873,
+          "totalMs": 1193.2003219999606,
+          "tokensPerSecond": 163.71904698759033
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 331.04987900005654,
+          "totalMs": 1094.0677419999847,
+          "tokensPerSecond": 167.67090799135948
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 400.1578899999149,
+          "totalMs": 1204.618868999998,
+          "tokensPerSecond": 159.10208827258307
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 281.74705400003586,
+          "totalMs": 1020.5050389999524,
+          "tokensPerSecond": 173.20955194169343
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 399.8867910000263,
+          "totalMs": 1142.1951200000476,
+          "tokensPerSecond": 172.3880844300165
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    },
+    {
+      "version": 1,
+      "engine": "rustingstrata",
+      "release": "1.8.5",
+      "artifact": "55983c5a75a1ab969824077b3bb3de4146e82a9234072b48ad4e8f92ad3fe9f1",
+      "profile": "qwen36-v1-greedy-1x-128-kernel-reuse",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 2,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 20734,
+      "peakHostMiB": 22235,
+      "coldMs": 9501.824968000059,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 323.3882760000415,
+          "totalMs": 1105.4795040000463,
+          "tokensPerSecond": 163.6322976759283
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 465.6380029999418,
+          "totalMs": 1103.6177919999463,
+          "tokensPerSecond": 200.46462845874015
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 305.7987599999178,
+          "totalMs": 1129.9652469999855,
+          "tokensPerSecond": 155.24958452633794
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 408.49927799997386,
+          "totalMs": 1188.8413489999948,
+          "tokensPerSecond": 163.8648980258818
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 333.55065200000536,
+          "totalMs": 1099.624942000024,
+          "tokensPerSecond": 166.94274388189405
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 408.77576799993403,
+          "totalMs": 1209.710597999976,
+          "tokensPerSecond": 159.72280187595828
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 281.97511300002225,
+          "totalMs": 1019.8585759999696,
+          "tokensPerSecond": 173.40135069952555
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 398.4572519999929,
+          "totalMs": 1148.6271689999849,
+          "tokensPerSecond": 170.602555591096
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    }
+  ],
+  "ninferHost": [
+    {
+      "version": 1,
+      "engine": "ninfer",
+      "release": "2026-12-16.3+7c4ef41-host7168",
+      "artifact": "3e33297645dc33557751be1a3c407a74ed7c00f34909b5d4e8cfdce91b3dbe84",
+      "profile": "qwen36-v1-greedy-1x-128",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 2,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 12282,
+      "peakHostMiB": 19381,
+      "coldMs": 24301.569121999986,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 174.71033299999544,
+          "totalMs": 1325.6355839999742,
+          "tokensPerSecond": 111.24710074519973
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 1585.4969630000123,
+          "totalMs": 2425.0119700000214,
+          "tokensPerSecond": 152.48578508748514
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 179.2138569999952,
+          "totalMs": 1613.9061229999934,
+          "tokensPerSecond": 89.21819958317285
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 1563.6331409999984,
+          "totalMs": 3020.827667000005,
+          "tokensPerSecond": 87.89052129251081
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 195.16489800001727,
+          "totalMs": 1307.6842280000274,
+          "tokensPerSecond": 115.0964162409093
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 1606.0548419999832,
+          "totalMs": 2373.232613,
+          "tokensPerSecond": 166.92745081553085
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 191.69682699997793,
+          "totalMs": 1462.9267799999798,
+          "tokensPerSecond": 100.74091828728136
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 1597.7378049999825,
+          "totalMs": 2286.993115999998,
+          "tokensPerSecond": 185.76950634277543
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": true,
+        "cancel": true,
+        "parallel": true
+      }
+    }
+  ],
+  "exl3": [
+    {
+      "version": 1,
+      "engine": "exl3",
+      "release": "1.7.4+cu128.torch2.10.0",
+      "artifact": "69891a0c66b7844e4b89f63f50bafa9a4c5d178e2fba6a10ece40e4493899990",
+      "profile": "qwen36-v1-greedy-1x-128",
+      "device": "NVIDIA RTX A5000/8.6/595.104.02/24564/trial1",
+      "context": 4096,
+      "drafts": 0,
+      "draftsVerified": true,
+      "gpuMiB": 21100,
+      "hostMiB": 49152,
+      "peakGpuMiB": 18208,
+      "peakHostMiB": 3282,
+      "coldMs": 76534.85949799999,
+      "samples": [
+        {
+          "prompt": "short-1",
+          "tokens": 128,
+          "firstMs": 2739.8731979999866,
+          "totalMs": 3561.3832759999787,
+          "tokensPerSecond": 154.6902585795044
+        },
+        {
+          "prompt": "long-2",
+          "tokens": 128,
+          "firstMs": 343.7701180000149,
+          "totalMs": 1237.7031390000193,
+          "tokensPerSecond": 142.12816653175614
+        },
+        {
+          "prompt": "short-3",
+          "tokens": 128,
+          "firstMs": 66.93853499999386,
+          "totalMs": 910.7886960000033,
+          "tokensPerSecond": 150.55359505269783
+        },
+        {
+          "prompt": "long-4",
+          "tokens": 128,
+          "firstMs": 331.1668210000207,
+          "totalMs": 1283.287388000026,
+          "tokensPerSecond": 133.53418149990696
+        },
+        {
+          "prompt": "short-5",
+          "tokens": 128,
+          "firstMs": 78.57905500000925,
+          "totalMs": 990.7524559999874,
+          "tokensPerSecond": 139.2855046680806
+        },
+        {
+          "prompt": "long-6",
+          "tokens": 128,
+          "firstMs": 333.36407000001054,
+          "totalMs": 1225.0593610000215,
+          "tokensPerSecond": 142.47887602574687
+        },
+        {
+          "prompt": "short-7",
+          "tokens": 128,
+          "firstMs": 75.41220599997905,
+          "totalMs": 956.1940429999959,
+          "tokensPerSecond": 144.24188310717486
+        },
+        {
+          "prompt": "long-8",
+          "tokens": 128,
+          "firstMs": 352.5967530000198,
+          "totalMs": 1288.1461220000056,
+          "tokensPerSecond": 135.8403108368605
+        }
+      ],
+      "checks": {
+        "correct": true,
+        "tools": false,
+        "cancel": true,
+        "parallel": true
+      }
+    }
+  ]
+}
