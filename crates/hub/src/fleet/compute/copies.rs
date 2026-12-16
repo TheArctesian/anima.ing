@@ -70,6 +70,8 @@ pub enum Error {
 pub struct Listed {
     pub copy: Copy,
     pub status: Status,
+    /// Only when resolving a request against a specific active server.
+    pub(super) worker: Option<&'static str>,
 }
 
 async fn jobs_of(
@@ -90,6 +92,13 @@ async fn jobs_of(
 /// # Errors
 /// `Database` or `Unreadable` when a record cannot be read.
 pub async fn list(db: &PgPool) -> Result<Vec<Listed>, Error> {
+    for_loads(db, &std::collections::HashMap::new()).await
+}
+
+pub(super) async fn for_loads(
+    db: &PgPool,
+    loads: &std::collections::HashMap<(DeviceId, CopyId), loads::Load>,
+) -> Result<Vec<Listed>, Error> {
     let mut conn = db.acquire().await?;
     let copies = store::all(&mut *conn).await?;
     let checks = validation::Checks::read(&mut conn).await?;
@@ -104,8 +113,8 @@ pub async fn list(db: &PgPool) -> Result<Vec<Listed>, Error> {
         .into_iter()
         .filter_map(|copy| {
             let status = rules::status(pick(Some(copy.pull_job)), pick(copy.delete_job))?;
-            let status = checks.applied(&copy, status, &found);
-            Some(Listed { copy, status })
+            let active = loads.get(&(copy.device, copy.id)).map(|load| load.server);
+            Some(checks.listed((copy, status), &found, active))
         })
         .collect())
 }
@@ -304,6 +313,5 @@ pub async fn listed(conn: &mut PgConnection, copy: Copy) -> Result<Option<Listed
         .into_iter()
         .collect();
     let measures = jobs::jobs_of(conn, &ids).await?;
-    let status = checks.applied(&copy, status, &measures);
-    Ok(Some(Listed { copy, status }))
+    Ok(Some(checks.listed((copy, status), &measures, None)))
 }
