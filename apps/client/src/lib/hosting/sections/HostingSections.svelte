@@ -94,7 +94,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    inline-size: calc(var(--space-16) * 3 + var(--space-4));
+    inline-size: calc(var(--space-16) * 3);
     block-size: 100dvh;
     margin-block: calc(-1 * var(--space-8)) calc(-1 * var(--space-16));
     padding: var(--space-8) var(--space-2) var(--space-5);
@@ -147,9 +147,9 @@
   a {
     flex: 1;
     min-inline-size: 0;
-    min-block-size: var(--control-lg);
+    min-block-size: var(--control-md);
     padding: 0 var(--space-3);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     color: var(--text);
     font-size: var(--text-md);
     text-decoration: none;

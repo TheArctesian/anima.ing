@@ -1,5 +1,6 @@
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
+  import LogDrawer from './LogDrawer.svelte';
   import PanelEdge from '$lib/code/panel/PanelEdge.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Modal from '$lib/forms/modal/Modal.svelte';
@@ -88,7 +89,7 @@
   </button>
 {/snippet}
 
-<div class="workspace" bind:clientWidth={size}>
+<div class="workspace" class:withLogs={open && Boolean(logs)} bind:clientWidth={size}>
   <div class="split" class:paired={open && !narrow && !full} style:--inspector-width={width + 'px'}>
     <div class="inventory" bind:this={region} tabindex="-1" hidden={open && full}>
       {@render children()}
@@ -114,8 +115,10 @@
       </div>
     {:else if open && narrow}
       <Modal open {title} onClose={close} width={7} solid>
-        {#if subtitle}<p>{subtitle}</p>{/if}
-        {@render preview()}
+        <div data-hosting-sheet>
+          {#if subtitle}<p>{subtitle}</p>{/if}
+          {@render preview()}
+        </div>
       </Modal>
     {:else if open}
       <aside aria-label={title}>
@@ -130,9 +133,21 @@
       </aside>
     {/if}
   </div>
+  {#if open && logs && (!full || tab !== 'Logs') && (!narrow || full)}
+    {#key identity}<LogDrawer {title}>{@render logs()}</LogDrawer>{/key}
+  {/if}
 </div>
 
 <style>
+  :global(.frame:has([data-hosting-sheet])) { justify-content: end; justify-items: end; padding: 0; }
+  :global(.surface[role="dialog"]:has([data-hosting-sheet])) {
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    max-inline-size: calc(100vw - var(--space-8));
+    border-radius: 0;
+  }
+  [data-hosting-sheet] { container-type: inline-size; overflow-wrap: anywhere; }
+  .workspace.withLogs { display: flex; flex-direction: column; min-block-size: calc(100dvh - var(--space-16) * 2); }
   .workspace, .inventory, .subject, .detail { min-inline-size: 0; }
   .split { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
   .paired { grid-template-columns: minmax(0, 1fr) var(--inspector-width); gap: var(--space-5); }

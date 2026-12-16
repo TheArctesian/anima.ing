@@ -33,10 +33,8 @@
   <section class="page" aria-labelledby="hosting-section" data-section="hosting-{current.title.toLowerCase()}">
     <header {@attach entrance()}>
       <div>
-        <h1 id="hosting-section">{current.title}</h1>
-        {#if !current.bare && page.url.pathname.replace(/\/+$/, '') === current.path}
-          <p>{current.description}</p>
-        {/if}
+        <h1 id="hosting-section"><span aria-hidden="true">Hosting</span>{current.title}</h1>
+        {#if !current.bare}<p>{current.description}</p>{/if}
       </div>
       {@render head.actions?.()}
     </header>
@@ -48,7 +46,7 @@
   .hosting {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-8);
+    gap: var(--space-5);
     align-items: start;
     --hosting-inset: calc(var(--page-gutter) + var(--page-room, 0px));
 
@@ -75,15 +73,28 @@
   h1 {
     margin: 0;
     color: var(--text);
-    font-size: var(--text-2xl);
+    font-size: var(--text-xl);
     font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
   }
 
-  p {
-    margin: var(--space-1) 0 0;
-    color: var(--text-secondary);
+  h1 span {
     font-size: var(--text-md);
+    color: var(--text-secondary);
+    font-weight: var(--weight-regular);
+  }
+  h1 span::after {
+    content: '›';
+    margin-inline: var(--space-3);
+    color: var(--text-tertiary);
+  }
+
+  p {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   @media (max-width: 1100.98px) {
