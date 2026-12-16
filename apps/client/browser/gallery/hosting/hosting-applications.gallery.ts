@@ -243,7 +243,11 @@ for (const mode of [
   });
 }
 
-for (const mode of cases) {
+for (const mode of [
+  ...cases,
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'narrow-dark' },
+  { width: 1440, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+] satisfies readonly Mode[]) {
   test(`H90 adopted Stop receipt at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
@@ -266,6 +270,10 @@ for (const mode of cases) {
     await detail.getByRole('button', { name: 'Read status', exact: true }).press('Enter');
     await expect(detail.getByRole('alert')).toHaveText('The result of the action is unavailable. Read the same receipt again.');
     await expect(detail.getByText(adoptedReceipt.id, { exact: true })).toBeVisible();
+    await expect(detail.getByRole('status')).toHaveCount(0);
+    await expect(detail.getByText('Last reported stage · finishing')).toBeVisible();
+    await expect(detail.getByText('Observed on atlas · Running')).toBeVisible();
+    expect(await detail.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
     await page.evaluate(() => document.fonts.ready);
     const standalone = inventory.containers.find((member) => member.composeProject === null);
     if (standalone === undefined) throw new Error('The synthetic inventory needs a standalone container.');
