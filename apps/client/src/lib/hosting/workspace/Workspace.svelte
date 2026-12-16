@@ -3,6 +3,7 @@
   import LogDrawer from './LogDrawer.svelte';
   import PanelEdge from '$lib/code/panel/PanelEdge.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
+  import { clickedControl } from '$lib/forms/modal/opener';
   import Modal from '$lib/forms/modal/Modal.svelte';
   import Icon from '$lib/icons/Icon.svelte';
 
@@ -53,6 +54,18 @@
   let detail = $state<HTMLElement>();
   let link = $state<HTMLButtonElement>();
   let opener = $state<HTMLElement>();
+  let activation: HTMLElement | null = null;
+  function remember(list: HTMLElement): () => void {
+    // WebKit can leave focus in search while the operator clicks a result.
+    const capture = (event: MouseEvent) => { activation = clickedControl(event.target); };
+    const forget = () => { activation = null; };
+    list.addEventListener('click', capture, true);
+    list.addEventListener('keydown', forget, true);
+    return () => {
+      list.removeEventListener('click', capture, true);
+      list.removeEventListener('keydown', forget, true);
+    };
+  }
   const tabs = $derived(['Overview', ...(activity ? ['Activity'] : []), ...(logs ? ['Logs'] : [])]);
   function resize(value: number): void {
     preferred = Math.round(Math.min(max, Math.max(min, value)));
@@ -67,7 +80,9 @@
       tab = 'Overview';
       return;
     }
-    const active = document.activeElement;
+    void identity;
+    const active = activation?.isConnected ? activation : document.activeElement;
+    activation = null;
     if (active instanceof HTMLElement && region?.contains(active)) opener = active;
   });
   $effect(() => {
@@ -106,7 +121,7 @@
 
 <div class="workspace" class:withLogs={open && Boolean(logs)} {@attach measure}>
   <div class="split" class:paired={open && !narrow && !full} style:--inspector-width={width + 'px'}>
-    <div class="inventory" bind:this={region} tabindex="-1" hidden={open && full}>
+    <div class="inventory" bind:this={region} {@attach remember} tabindex="-1" hidden={open && full}>
       {@render children()}
     </div>
     {#if open && full}
@@ -129,7 +144,7 @@
         {:else}{@render inspector(true, drawer && expanded)}{/if}
       </div>
     {:else if open && narrow}
-      <Modal open {title} onClose={close} width={7} solid dismissible>
+      <Modal open {title} onClose={close} returnTo={() => full ? detail : opener} width={7} solid dismissible>
         <div data-hosting-sheet>
           {#if subtitle}<p>{subtitle}</p>{/if}
           {@render preview()}
