@@ -90,6 +90,9 @@ impl HubClient {
         if call.route == "daemon/v1/push" {
             request = request.header("x-anima-storage", "1");
         }
+        if call.route == "work/v1/commands" {
+            request = request.header("x-anima-native-files", "1");
+        }
         if let Some(token) = call.bearer {
             request = request.bearer_auth(token.expose());
         }

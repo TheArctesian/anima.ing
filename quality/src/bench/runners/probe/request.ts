@@ -17,7 +17,7 @@ const tool = {
 };
 
 function encode(endpoint: Endpoint, trial: Trial) {
-  if (!Number.isInteger(endpoint.port) || endpoint.port < 1 || endpoint.port > 65535 || !endpoint.modelId.trim()) {
+  if (!endpoint.modelId.trim()) {
     throw new Error("Invalid local endpoint");
   }
   if (!trial.prompt.trim() || !Number.isSafeInteger(trial.limit) || trial.limit < 1 || trial.limit > 32768) {
@@ -39,21 +39,49 @@ function encode(endpoint: Endpoint, trial: Trial) {
 
 // A literal loopback host and one unpooled HTTP POST. This client never
 // follows redirects or accepts an endpoint URL from benchmark configuration.
-function open(endpoint: Endpoint, body: string, signal: AbortSignal) {
-  return new Promise<IncomingMessage>((resolve, reject) => {
+export function localPost<T>(
+  endpoint: Endpoint,
+  input: { body: string; accept: "text/event-stream" | "application/json" },
+  signal: AbortSignal,
+  read: (reply: IncomingMessage) => Promise<T>,
+) {
+  signal.throwIfAborted();
+  if (!Number.isInteger(endpoint.port) || endpoint.port < 1 || endpoint.port > 65535) throw new Error("Invalid port");
+  return new Promise<T>((resolve, reject) => {
+    let reply: IncomingMessage | undefined;
     const post = request({
       method: "POST", host: "127.0.0.1", port: endpoint.port, path: "/v1/chat/completions",
-      agent: false, signal,
+      agent: false,
       headers: {
         ...(endpoint.key ? { Authorization: "Bearer " + endpoint.key } : {}),
-        "Content-Length": Buffer.byteLength(body),
+        "Content-Length": Buffer.byteLength(input.body),
         "Content-Type": "application/json",
-        Accept: "text/event-stream",
+        Accept: input.accept,
         Connection: "close",
       },
-    }, resolve);
-    post.on("error", reject);
-    post.end(body);
+    });
+    // Bun may not emit an error when a request is interrupted before its
+    // first response. Settle the caller directly so supervision can stop it.
+    const abort = () => {
+      reject(new Error("Request interrupted"));
+      post.destroy();
+      reply?.destroy();
+    };
+    const close = () => {
+      signal.removeEventListener("abort", abort);
+      reply?.destroy();
+    };
+    signal.addEventListener("abort", abort, { once: true });
+    post.on("error", () => {
+      reject(new Error("Local request failed"));
+      close();
+    });
+    post.once("response", (response) => {
+      reply = response;
+      if (signal.aborted) close();
+      else void read(response).then(resolve, reject).finally(close);
+    });
+    post.end(input.body);
   });
 }
 
@@ -88,14 +116,6 @@ export async function generate(endpoint: Endpoint, trial: Trial, parent: AbortSi
   const body = encode(endpoint, trial);
   signal.throwIfAborted();
   const start = performance.now();
-  const reply = await open(endpoint, body, signal);
-  const close = () => { reply.destroy(new Error("Request interrupted")); };
-  signal.addEventListener("abort", close, { once: true });
-  try {
-    signal.throwIfAborted();
-    return await consume(reply, trial, start, signal);
-  } finally {
-    signal.removeEventListener("abort", close);
-    reply.destroy();
-  }
+  return localPost(endpoint, { body, accept: "text/event-stream" }, signal,
+    (reply) => consume(reply, trial, start, signal));
 }

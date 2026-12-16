@@ -20,7 +20,7 @@ pub(super) fn write(path: &Place, list: &List<'_>) -> std::io::Result<()> {
                 json!({
                     "server":server.id,
                     "load":c.generation,
-                    "engine":if server.model_id.is_some() {"magnitude"}else{"llama.cpp"},
+                    "engine":if server.model_id.is_some() {server.runtime}else{"llama.cpp"},
                     "backend":server.backend,"release":server.release,
                     "context":layout.context,
                     "localLayers":local,"peerLayers":remote,"peer":peer

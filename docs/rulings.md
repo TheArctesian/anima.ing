@@ -9414,3 +9414,11 @@ Under CON-001, K1 and K8 support a live, personal directory picker. The daemon
 lists one directory at a time, returns directories only and resolves IDs locally.
 The saved selection reuses the per-device preference from R-NEW-folders. No file
 contents, command execution or hub-supplied filesystem paths are part of this read.
+## R-889 — Select a qualified runner per model and machine (C3-AUTO)
+
+On 2026-12-16 the operator asked for the remaining validation and automatic
+selection of the most efficient runner for each model and machine. Apply
+the device policy and the qualification criteria of Section 12.6 of the
+[compute plan](plans/compute-plan.md). Use local measurements on the same
+model files. Preserve explicit choices and active requests. This does not
+authorize replacement weights, deployment or a release.

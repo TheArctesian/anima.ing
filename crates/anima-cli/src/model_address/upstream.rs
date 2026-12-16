@@ -55,8 +55,8 @@ async fn send_request(
     mut server: Server,
     input: &ModelRequest<'_>,
 ) -> Result<Response<Incoming>, Refusal> {
-    let path = match (server.model_id.is_some(), input.endpoint) {
-        (true, Endpoint::Messages) => "/anthropic/v1/messages",
+    let path = match (server.engine(), input.endpoint) {
+        ("magnitude", Endpoint::Messages) => "/anthropic/v1/messages",
         (_, endpoint) => endpoint.runtime_path().ok_or(Refusal::UNSUPPORTED)?,
     };
     let address = (std::net::Ipv4Addr::LOCALHOST, server.port);

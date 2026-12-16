@@ -6348,6 +6348,8 @@ type Query {
   job(id: ID!): WorkJobDetail
   "List remote Code start targets. Requires a person login, never an API key."
   agentThreadStartTargets: [AgentThreadStartTarget!]!
+  "Last authenticated native Code poll. Login or browser token only."
+  agentThreadConnection(device: ID!): AgentThreadConnection
   "Read a remote Code launch receipt. Requires a person login, never an API key."
   agentThreadLaunch(launch: ID!): AgentThreadLaunchReceipt!
   "Read a remote Code control offer. Requires a person login, never an API key."
@@ -6699,6 +6701,8 @@ type Mutation {
   setDeviceWorkExcluded(deviceId: ID!, excluded: Boolean!): Boolean!
   "Start a remote Code thread. Requires a person login, never an API key."
   startAgentThread(input: AgentThreadStartInput!): AgentThreadLaunchReceipt!
+  "Stage one encrypted part for a native prompt. Login or browser token only."
+  uploadAgentThreadPart(input: AgentThreadPartInput!): Boolean!
   "Send a prompt to a remote Code thread, also one that a person started. Write: a login, browser or command-line token, an API key of scope WRITE or a request that declares an AI agent (OD-THR152 A); a token with no person present spends rate buckets of its own (Section 6.16.1)."
   sendAgentThreadPrompt(input: AgentThreadPromptInput!): AgentThreadCommandReceipt!
   "Answer a request from a remote Code thread. Requires a person login, never an API key."
@@ -7343,6 +7347,7 @@ type RemoteAuthPayload {
   operator: Operator!
 }
 
+type AgentThreadConnection { lastPollAt: DateTime!, fresh: Boolean!, files: Boolean! }
 type AgentThreadStartTarget {
   device: ID!
   project: String!
@@ -7385,7 +7390,9 @@ input AgentSessionStartInput {
   persistWorkspace: Boolean = false
 }
 
+input AgentThreadPartInput { batch: ID!, part: Int!, total: Int!, name: String!, mime: String!, size: Int!, offset: Int!, bytes: String! }
 input AgentThreadStartInput {
+  files: ID
   launch: ID!
   device: ID!
   project: String!
@@ -7440,7 +7447,7 @@ type AgentThreadRequestOffer {
   questions: [AgentThreadQuestion!]
 }
 
-input AgentThreadPromptInput { command: ID!, thread: ID!, prompt: String! }
+input AgentThreadPromptInput { files: ID, command: ID!, thread: ID!, prompt: String! }
 input AgentThreadStopInput {
   command: ID!
   thread: ID!

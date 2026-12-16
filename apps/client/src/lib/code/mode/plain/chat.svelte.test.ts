@@ -79,6 +79,9 @@ it('shows preparation outside the response and only explains known refusals', as
   progress('validate');
   flushSync();
   expect(document.body.textContent).toContain('test request');
+  progress('rustingstrata');
+  flushSync();
+  expect(document.querySelector('[role="status"]')?.textContent).toContain('RustingStrata');
   progress('unrecognized private error');
   flushSync();
   expect(document.body.textContent).not.toContain('private error');

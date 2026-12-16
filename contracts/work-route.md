@@ -1220,6 +1220,32 @@ K1 mutation variables, K10 delivery and K1 result lookup after consumption:
 - **Retry and storage.** Start with version 2's proposed 32 outstanding commands per device, with at most 31 ordinary prompts to leave room for control. At capacity refuse fresh admission with `COMMANDS_FULL` before creating an intent. Identical retries and reconciliation still proceed. Expire an undelivered command after ten minutes. Never expire an uncertain effect. Keep terminal retry records without content. Once delivery is provably closed, a compact retired ID returns `retired` on a later client retry and cannot create a new effect. While its namespace still accepts requests, retain that ID. At the configured storage budget apply backpressure and measure actual receipt sizes. Evicting an old record solely by age would permit duplicate execution.
 - **Questions.** Reuse the runner's key/choice pairs and validation in `crates/agent-threads/src/drive/request.rs`. Accept exactly one of an approval decision and structured question answers, for the exact live request and process. Limit encoded answers to 64 KiB before admission. Reject a mismatched form with `invalid_answer`. Apply prompt redaction and deletion rules to answer content. Refuse an ordinary follow-up presented as a question answer.
 
+#### Native prompt files and Code check-in (TH232)
+
+A daemon able to receive files sends `x-anima-native-files: 1` on its authenticated
+`POST /work/v1/commands` poll. Only this capability allows a response up to 17 MiB
+for a prompt with files. Ordinary commands retain the 256 KiB limit. A signed-in
+person can query `agentThreadConnection(device)` for the last authenticated poll,
+file capability and freshness. Freshness requires an unexpired enrollment and a
+poll in the past 75 seconds. The hub coalesces unchanged check-ins for five seconds.
+Replacement clears the previous observation. A missing observation is unknown.
+
+A person stages a UUID batch through `uploadAgentThreadPart` with zero-based part
+numbers and a fixed total. Each part carries name, MIME type, byte size, offset
+and standard base64 bytes. The limit is 32 parts of up to 384 KiB each, with 128
+parts per account. Exact retries share one slot. The hub seals parts for the
+account, batch, part and total. Unclaimed parts expire after 20 minutes.
+A start or follow-up prompt can supply the batch UUID as `files`. Admission
+binds the complete batch to one command and sets expiry to 24 hours. Clearing
+the command payload erases its parts. Expired rows are swept separately.
+
+Only after the existing command checks succeed may the hub return the ordered
+`parts` alongside `payload` to the enrolled runner. The runner imports them
+under the destination thread after receipt admission. A recent incompatible
+poll blocks submission. Incompatible or incomplete delivery must never cause
+a text-only prompt. API keys cannot stage files, attach them or query check-ins.
+The managed workspace route has separate upload and receipt rules.
+
 ### 6.6 Device lease work (TH133)
 
 R-749 accepts the [K10 device work amendment](../docs/research/agent-threads/th133-device-contract-candidate.md#k10-work-items).
