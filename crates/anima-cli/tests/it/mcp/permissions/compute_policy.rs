@@ -32,7 +32,7 @@ const UPDATE: &[&str] = &[
 fn original() -> Value {
     json!({
         "device": { "id": DEVICE, "name": "nas" }, "memorySharePercent": 100,
-        "diskSharePercent": 75, "quietHours": null, "mainsOnly": true, "idleOnly": false,
+        "diskSharePercent": 75, "quietHours": null, "mainsOnly": true, "idleOnly": false, "localOnly": true,
         "isDefault": true, "takesModelWork": false, "stopReason": "SWITCH_OFF"
     })
 }
@@ -98,10 +98,12 @@ async fn h71_compute_policy_reads_and_updates_the_same_machine_through_cli_and_m
         .filter(|call| call.operation == "SetDevicePolicy")
         .collect();
     assert_eq!(writes.len(), 2);
+    let mut unchanged = settings();
+    unchanged["localOnly"] = Value::Null;
     for call in writes {
         assert_eq!(
             call.variables,
-            json!({ "deviceId": DEVICE, "input": settings() })
+            json!({ "deviceId": DEVICE, "input": unchanged })
         );
     }
     let (printed, stderr) = session.finish().await;

@@ -138,6 +138,8 @@ async fn set(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolErro
             }),
             mains_only: input.mains_only.unwrap_or(current.mains_only),
             idle_only: input.idle_only.unwrap_or(current.idle_only),
+            // Only a signed-in person can change peer participation.
+            local_only: None,
         },
     };
     let policy = hub

@@ -21,7 +21,7 @@ use crate::{
     },
     clock::Clock,
     fleet::{
-        access::{Authenticated, operator_only},
+        access::{Authenticated, operator_only, person_only},
         devices::{self, Device},
         events::{AuditAction, AuditTarget, Severity, Source, Trail, TrailEntry},
     },
@@ -93,16 +93,19 @@ impl Mutation {
         input: DevicePolicyInput,
     ) -> Result<DevicePolicyView> {
         operator_only(ctx, "setDevicePolicy")?;
+        if input.local_only.is_some() {
+            person_only(ctx)?;
+        }
         let wanted = policy_of(&input)?;
         let device = device_of(ctx, &device_id).await?;
         let trail = Trail::from_context(ctx)?;
         let now = trail.now;
         let mut tx = begin(ctx).await?;
-        policy::set_policy(&mut tx, device.id, &wanted, trail.now)
+        let local_only = policy::apply(&mut tx, device.id, (wanted, input.local_only), trail.now)
             .await
             .map_err(store_error)?;
         trail
-            .write(&mut tx, changed(&device, &input))
+            .write(&mut tx, changed(&device, &input, local_only))
             .await
             .map_err(internal)?;
         commit(tx).await?;
@@ -141,7 +144,7 @@ fn store_error(error: StoreError) -> async_graphql::Error {
 }
 
 /// The audit entry and event of a changed policy: the new values, no secret.
-fn changed(device: &Device, input: &DevicePolicyInput) -> TrailEntry {
+fn changed(device: &Device, input: &DevicePolicyInput, local_only: bool) -> TrailEntry {
     let hours = input.quiet_hours.as_ref().map(
         |hours| json!({ "start": hours.start, "end": hours.end, "timeZone": hours.time_zone }),
     );
@@ -158,6 +161,7 @@ fn changed(device: &Device, input: &DevicePolicyInput) -> TrailEntry {
             "quietHours": hours,
             "mainsOnly": input.mains_only,
             "idleOnly": input.idle_only,
+            "localOnly":local_only,
         } }),
     }
 }
