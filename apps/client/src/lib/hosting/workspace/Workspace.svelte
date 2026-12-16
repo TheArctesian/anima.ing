@@ -13,7 +13,7 @@
     onclose: () => void;
     onfull?: () => void;
     children: Snippet;
-    inspector: Snippet<[boolean]>;
+    inspector: Snippet<[full: boolean, drawerOpen: boolean]>;
     activity?: Snippet;
     logs?: Snippet;
     previous?: () => void;
@@ -47,6 +47,8 @@
   const width = $derived(Math.min(max, Math.max(min, preferred)));
   let full = $state(false);
   let tab = $state('Overview');
+  let expanded = $state(false);
+  const drawer = $derived(open && !!logs && (!full || tab !== 'Logs') && (!narrow || full));
   let region = $state<HTMLElement>();
   let detail = $state<HTMLElement>();
   let link = $state<HTMLButtonElement>();
@@ -60,6 +62,7 @@
 
   $effect(() => {
     if (!open) {
+      expanded = false;
       full = false;
       tab = 'Overview';
       return;
@@ -69,6 +72,7 @@
   });
   $effect(() => {
     void identity;
+    expanded = false;
     tab = 'Overview';
   });
   function close(): void {
@@ -97,7 +101,7 @@
   <button class="full-link" type="button" bind:this={link} onclick={show}>
     Full details <Icon name="carbon:arrow-right" size="sm" />
   </button>
-  {@render inspector(false)}
+  {@render inspector(false, drawer && expanded)}
 {/snippet}
 
 <div class="workspace" class:withLogs={open && Boolean(logs)} {@attach measure}>
@@ -122,7 +126,7 @@
         {/if}
         {#if tab === 'Activity' && activity}{@render activity()}
         {:else if tab === 'Logs' && logs}{@render logs()}
-        {:else}{@render inspector(true)}{/if}
+        {:else}{@render inspector(true, drawer && expanded)}{/if}
       </div>
     {:else if open && narrow}
       <Modal open {title} onClose={close} width={7} solid dismissible>
@@ -144,8 +148,8 @@
       </aside>
     {/if}
   </div>
-  {#if open && logs && (!full || tab !== 'Logs') && (!narrow || full)}
-    {#key identity}<LogDrawer {title}>{@render logs()}</LogDrawer>{/key}
+  {#if drawer && logs}
+    {#key identity}<LogDrawer {title} bind:expanded>{@render logs()}</LogDrawer>{/key}
   {/if}
 </div>
 
