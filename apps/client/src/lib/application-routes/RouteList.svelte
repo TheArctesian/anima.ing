@@ -200,16 +200,7 @@
   }
 
   @container (max-width: 44rem) {
-    .filters :global(.toolbar .search) {
-    inline-size: calc(var(--space-16) * 3);
-  }
-
-  @container (max-width: 46rem) {
-    .filters :global(.toolbar > .segmented) { flex-basis: 100%; }
-    .filters :global(.toolbar .search) { flex: 1 0 10rem; }
-  }
-
-  .chevron { display: none; }
+    .chevron { display: none; }
     .head { display: none; }
     .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .end { text-align: start; }
