@@ -6,8 +6,14 @@ import { NodeDraft } from './selection.svelte';
 export class Conversations {
   readonly drafts = new SvelteMap<string, NodeDraft>();
 
+  native(thread: string): NodeDraft {
+    return this.getOrCreate(JSON.stringify(['native', thread]));
+  }
   forThread(device: string, workspace: string, generation: number, thread: string | null): NodeDraft {
     const key = JSON.stringify([device, workspace, generation, thread]);
+    return this.getOrCreate(key);
+  }
+  private getOrCreate(key: string) {
     const saved = this.drafts.get(key);
     if (saved) return saved;
     const draft = new NodeDraft();

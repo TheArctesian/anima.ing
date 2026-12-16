@@ -13,6 +13,12 @@ fn unavailable() -> Error {
 }
 
 pub(crate) trait PartCipher: Send + Sync {
+    fn seal_native(&self, context: &str, bytes: Vec<u8>) -> Option<Vec<u8>>;
+    fn read_native(
+        &self,
+        context: &str,
+        bytes: &[u8],
+    ) -> Option<agent_threads::control::attach::remote::Part>;
     fn seal_part(&self, device: DeviceId, request: Uuid, bytes: Vec<u8>) -> Option<Vec<u8>>;
     fn read_part(&self, device: DeviceId, request: Uuid, bytes: &[u8]) -> Option<Command>;
 }

@@ -60,3 +60,10 @@ export function preferredNode(nodes: readonly Destination[], key: string | null)
     return undefined;
   }
 }
+
+export function childNames(targets: readonly StartTarget[], selected: StartTarget | null) {
+  if (!selected) return [];
+  return targets.filter((item) => item.device === selected.device && item.program === selected.program
+    && item.project === selected.project && item.folder.slice(0, item.folder.lastIndexOf('/')) === selected.folder)
+    .map((item) => item.folder.slice(selected.folder.length + 1));
+}

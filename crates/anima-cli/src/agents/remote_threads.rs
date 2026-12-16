@@ -20,7 +20,7 @@ macro_rules! operations {
             schema_path = "schema.graphql",
             query_path = "src/agents/remote_threads.graphql",
             response_derives = "Serialize",
-            variables_derives = "Deserialize"
+            variables_derives = "Deserialize",skip_serializing_none
         )]
         struct $name;
     )+};
@@ -28,10 +28,12 @@ macro_rules! operations {
 
 operations!(
     RemoteTargets,
+    RemoteConnection,
     RemoteLaunchResult,
     RemoteCommandResult,
     RemoteControl,
     RemoteStart,
+    RemotePart,
     RemotePrompt,
     RemoteAnswer,
     RemoteStop,
@@ -41,12 +43,16 @@ operations!(
 pub enum RemoteCommand {
     /// Show currently advertised device, project, folder and program pairs.
     Targets,
+    /// Read the last successful Code poll and attachment support for a device ID.
+    Connection { device: String },
     /// Look up a launch and its first command ID.
     LaunchResult { launch: String },
     /// Look up the receipt of a delivered or pending command.
     CommandResult { command: String },
     /// Read the current control offer of a connected thread.
     Control { thread: String },
+    /// Stage one native file part from `AgentThreadPartInput` JSON on stdin (person only).
+    UploadPart,
     /// Start a thread and reserve its first prompt. Read `AgentThreadStartInput` JSON from stdin.
     Start,
     /// Send a prompt. Read `AgentThreadPromptInput` JSON from stdin.
@@ -59,13 +65,23 @@ pub enum RemoteCommand {
 }
 
 impl RemoteCommand {
-    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
-        let hub = if matches!(self, Self::Prompt | Self::Stop(_)) {
-            invocation.hub()?
+    fn hub(&self, invocation: &Invocation) -> Result<Hub, Failure> {
+        if matches!(self, Self::Prompt | Self::Stop(_)) {
+            invocation.hub()
         } else {
-            person_hub(invocation)?
-        };
+            person_hub(invocation)
+        }
+    }
+
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        let hub = self.hub(invocation)?;
         match self {
+            Self::Connection { device } => print(
+                invocation,
+                &hub.run::<RemoteConnection>(remote_connection::Variables { device })
+                    .await?
+                    .agent_thread_connection,
+            ),
             Self::Targets => print(
                 invocation,
                 &hub.run::<RemoteTargets>(remote_targets::Variables)
@@ -89,6 +105,12 @@ impl RemoteCommand {
                 &hub.run::<RemoteControl>(remote_control::Variables { thread })
                     .await?
                     .agent_thread_control,
+            ),
+            Self::UploadPart => print(
+                invocation,
+                &hub.run::<RemotePart>(remote_part::Variables { input: read()? })
+                    .await?
+                    .upload_agent_thread_part,
             ),
             Self::Start => print(
                 invocation,
@@ -148,6 +170,7 @@ pub(crate) async fn prompt(
         command,
         thread,
         prompt,
+        files: None,
     };
     let receipt = hub
         .run::<RemotePrompt>(remote_prompt::Variables { input })
@@ -228,7 +251,7 @@ fn person_hub(invocation: &Invocation) -> Result<Hub, Failure> {
 }
 
 fn read<T: DeserializeOwned>() -> Result<T, Failure> {
-    const LIMIT: u64 = 512 * 1024;
+    const LIMIT: u64 = 540_000;
     let mut bytes = zeroize::Zeroizing::new(Vec::new());
     let refused = || Failure::Input {
         what: "remote thread input".to_owned(),

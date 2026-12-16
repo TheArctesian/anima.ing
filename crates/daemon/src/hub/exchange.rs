@@ -86,6 +86,9 @@ impl HubClient {
             // copy the request body into their own buffers, which are not wiped: a known
             // remainder, as for the answer in `body`.)
             .body(Bytes::from_owner(call.body));
+        if call.route == "work/v1/commands" {
+            request = request.header("x-anima-native-files", "1");
+        }
         if let Some(token) = call.bearer {
             request = request.bearer_auth(token.expose());
         }

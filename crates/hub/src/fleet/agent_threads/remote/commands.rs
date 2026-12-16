@@ -1,4 +1,4 @@
-mod delivery;
+pub(super) mod delivery;
 mod live_stop;
 
 use chrono::{DateTime, Utc};
@@ -27,6 +27,8 @@ const CONTENT_LIMIT: usize = 64 * 1024;
 pub(in crate::fleet) enum Payload {
     Prompt {
         prompt: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        files: Option<Uuid>,
     },
     Answer {
         process: String,
@@ -64,7 +66,7 @@ impl Payload {
 
     pub(super) fn validate(&self) -> Result<(), Error> {
         match self {
-            Self::Prompt { prompt } if !valid_prompt(prompt) => Err(Error::malformed()),
+            Self::Prompt { prompt, .. } if !valid_prompt(prompt) => Err(Error::malformed()),
             Self::Answer { .. } if serde_json::to_vec(self)?.len() > CONTENT_LIMIT => {
                 Err(Error::Refused("invalid_answer"))
             }
@@ -219,11 +221,12 @@ pub(super) fn offered(offer: &control::Offer, payload: &Payload) -> bool {
 pub(super) async fn insert_first(
     conn: &mut PgConnection,
     (owner, launch, first): (Owner, Uuid, Uuid),
-    prompt: &str,
+    (prompt, files): (&str, Option<Uuid>),
     at: DateTime<Utc>,
 ) -> Result<(), Error> {
     let payload = Payload::Prompt {
         prompt: prompt.to_owned(),
+        files,
     };
     let fingerprint = store::fingerprint(conn, KEY, "first-prompt", &(launch, &payload)).await?;
     insert(
@@ -261,6 +264,12 @@ async fn insert(
     .bind(at + store::TEN_MINUTES)
     .fetch_one(&mut *conn)
     .await?;
+    if let Payload::Prompt {
+        files: Some(batch), ..
+    } = payload
+    {
+        super::files::bind(conn, owner, *batch, command).await?;
+    }
     store::reserve_record(conn, KEY, bytes).await
 }
 
