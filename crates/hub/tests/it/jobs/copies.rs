@@ -151,15 +151,7 @@ async fn pull_001_a_pull_goes_to_the_named_machine_and_shows_its_progress(pool: 
     assert_eq!(listed[0]["state"], "DOWNLOADING");
     assert_eq!(listed[0]["progress"]["secondsLeft"], 6.0);
     assert_eq!(listed[0]["place"]["name"], "pve-01");
-    // A catalogued download has a known size even before the machine reports its hardware.
-    let speed = &listed[0]["speed"];
-    assert!(speed["low"].as_f64().is_some_and(|n| n > 0.0), "{speed}");
-    assert!(
-        speed["basis"]
-            .as_str()
-            .is_some_and(|s| s.starts_with("Reference GPU")),
-        "{speed}"
-    );
+    assert_eq!(listed[0]["speed"]["basis"], "CPU");
 
     let finish = done(&copy["id"], "downloaded");
     for (state, extra) in [("finishing", json!({})), ("done", finish)] {
@@ -174,6 +166,24 @@ async fn pull_001_a_pull_goes_to_the_named_machine_and_shows_its_progress(pool: 
     assert_eq!(
         again["errors"][0]["extensions"]["code"], "VALIDATION",
         "{again}"
+    );
+    check_reference_without_hardware(&work).await;
+}
+
+async fn check_reference_without_hardware(work: &Work) {
+    sqlx::query("DELETE FROM metrics.hardware WHERE device_id = $1::uuid")
+        .bind(PVE_01)
+        .execute(&work.pool)
+        .await
+        .unwrap();
+    let listed = copies(work).await;
+    let speed = &listed[0]["speed"];
+    assert!(speed["low"].as_f64().is_some_and(|n| n > 0.0), "{speed}");
+    assert!(
+        speed["basis"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("Reference GPU")),
+        "{speed}"
     );
 }
 
