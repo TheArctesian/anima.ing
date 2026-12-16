@@ -181,7 +181,7 @@ bun quality/src/bench/serving/run.ts record --model qwen4:q3 --port 46989 --arm 
 bun quality/src/bench/serving/run.ts record --model qwen4:q3 --port 46989 --arm desktop --session 2 --tokens 64 --warm 20 --range 47.855,126.163 --out held.json
 ```
 
-The [26 measurements](serving-2026-12-15.csv) use native timing, one sequential
+The [first 26 measurements](serving-2026-12-15.csv) use native timing, one sequential
 client, zero cached prompt tokens and short and long synthetic prompts.
 The cold request took 35.19 s to first token and 35.85 s total with the
 router already running. The estimator had received three receipts when the
@@ -206,6 +206,53 @@ sampled GPU process memory against 8,597 MiB allowed. Twenty warm, 64-token
 requests to the private router had median decode of 30.23 tokens/s. An earlier
 build without device fit targets exceeded that share. Exclude that run from
 comparisons. Neither share is a process-level RAM limit or evidence of SSD spill.
+
+### Restart and pressure checks on 2026-12-15
+
+The first Mac restart exposed an ambiguous Rustls provider when both
+providers were present and no earlier HTTPS request had selected one.
+With 4f1c5c414 both daemons renewed after restart. The Mac accepted only the
+paired connection on its private TLS listener. The actual RPC worker listened
+on 127.0.0.1. The Mac was an M2 Max with 32 GiB on AC power. The disposable
+credential store described above remained in use.
+
+On the same Qwen4 copy, set each device's model share with
+`anima compute policy set DEVICE --memory-share PERCENT`, unload between
+sessions and use the benchmark command above with `--warm 3`. A new Linux
+daemon session separated the two Mac budgets. Magnitude rejected its CUDA
+plan under these limits. Anima measured the link again before reserving a worker.
+
+| Desktop and Mac shares | Result |
+| --- | --- |
+| 20% and 35% | No admitted placement. The request returned 422. |
+| 22% and 35% | Six local GPU layers and 17 Mac layers. The worker reserved 10,075,645,696 bytes. Mac pressure rose to warning. The fixed trial decoded at 9.56 tokens/s. The pair drained before forwarding the waiting request. |
+| 23% and 16% | No admitted placement. The request returned 422. |
+| 26% and 16% | Eight local GPU layers and six Mac layers. The Mac reserved 5,058,577,408 bytes and pressure stayed normal. The fixed trial decoded at 7.27 tokens/s. Four requests completed. |
+
+The six-layer session needed 49.49 s to start and validate the split once
+selected for trial. The first external request took 129.07 s to first token
+and 140.26 s total, including local checks and trials. Three warm requests
+had medians of 7.51 tokens/s, 10.05 s to first token and 18.53 s total.
+All four receipts recorded six peer layers. None populated local decode history.
+These are feasibility results under different shares. They cannot show a speedup
+under equal limits or establish physical SSD spill.
+
+Setting `--local-only true` on the Mac removed its worker and listener.
+The coordinator detected loss and drained the split in about 18 s. With
+the desktop share restored to 100%, the next request loaded locally. The
+following warm stream decoded at 91.07 tokens/s. No request was replayed.
+The data file uses `split` and `return` for these runs, with index zero
+including the wait. Later changes 7d7ac4a78 and 04b088811 halve the
+peer reservation ceiling for 30 minutes after a pressure drain, skip further
+trials on a draining link and use a live pair's own trial for its displayed
+range. The physical session predates those two refinements.
+
+A separate fresh pull used `anima model add unsloth/Qwen3-0.6B-GGUF --name small`
+and `anima model pull DEVICE small:q4_k_m`. The 396,705,472-byte variant
+showed 170–449 tokens/s before download. The daemon downloaded, verified,
+loaded and validated it. The first model-address request took 30.69 s to
+first token. Median warm decode was 378.99 tokens/s over four requests
+(`small` rows). This was a warm router with a new copy.
 
 ## Decision and limitations
 
