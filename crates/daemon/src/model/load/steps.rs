@@ -217,7 +217,7 @@ impl Loads {
             .join(ask.copy.to_string());
         super::files::check(&folder, Runtime::LlamaServer)?;
         let files_bytes = crate::model::pull::bytes_of(&self.folders.models, ask.copy);
-        let (reserved, parts) = self.placement(ask, files_bytes, at.usable);
+        let (reserved, parts) = self.placement(ask, (files_bytes, &model), at.usable);
         let now = at.now;
         Ok(OnNode {
             held: Held {

@@ -60,13 +60,32 @@ impl Loads {
             reason = "only Linux x86_64 checks the router's CUDA map"
         )
     )]
-    pub(super) fn placement(&self, ask: &Ask<'_>, bytes: u64, memory: &Usable) -> (u64, Parts) {
+    pub(super) fn placement(
+        &self,
+        ask: &Ask<'_>,
+        (bytes, path): (u64, &std::path::Path),
+        memory: &Usable,
+    ) -> (u64, Parts) {
         #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
         let cuda = self.cuda.contains_key(&ask.server);
         #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
         let cuda = false;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        let cache = if cuda {
+            crate::model::magnitude::gguf::cache::bytes(
+                path,
+                ask.settings.context_tokens.unwrap_or(4096),
+            )
+        } else {
+            0
+        };
+        #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+        let cache = {
+            let _ = path;
+            0
+        };
         place(
-            bytes,
+            (bytes, cache),
             ask.reserve_bytes,
             ask.settings,
             cuda.then_some(memory),
@@ -74,10 +93,10 @@ impl Loads {
     }
 }
 
-// Bound the context allowance at 256 KiB/token per configured slot. Leave
+// Reserve at least 256 KiB/token per configured slot. Leave
 // 1 GiB of host workspace. Explicit reservations can only increase the total.
 fn place(
-    bytes: u64,
+    (bytes, cache): (u64, u64),
     floor: Option<u64>,
     settings: &ServerSettings,
     cards: Option<&Usable>,
@@ -85,6 +104,7 @@ fn place(
     let context = u64::from(settings.context_tokens.unwrap_or(4096))
         * u64::from(PARALLEL_SLOTS)
         * (256 << 10);
+    let context = context.max(cache);
     let gpu: Vec<_> = cards
         .into_iter()
         .flatten()
@@ -128,24 +148,33 @@ mod tests {
     fn combined_memory_and_context_growth() {
         let cards = Usable::from([(Memory::Main, 18 * GIB), (Memory::Gpu(0), 21 * GIB)]);
         let mut s = ServerSettings::default();
-        let (total, parts) = place(29 * GIB, None, &s, Some(&cards));
+        let (total, parts) = place((29 * GIB, 0), None, &s, Some(&cards));
         assert_eq!(total, 31 * GIB);
         assert_eq!(
             parts,
             vec![(Memory::Gpu(0), 21 * GIB), (Memory::Main, 10 * GIB)]
         );
-        s.context_tokens = Some(8192);
-        assert_eq!(place(29 * GIB, None, &s, Some(&cards)).0, 32 * GIB);
         assert_eq!(
-            place(29 * GIB, Some(42 * GIB), &s, Some(&cards)).0,
+            place((29 * GIB, 4 * GIB), None, &s, Some(&cards)).0,
+            34 * GIB
+        );
+        s.context_tokens = Some(8192);
+        assert_eq!(place((29 * GIB, 0), None, &s, Some(&cards)).0, 32 * GIB);
+        assert_eq!(
+            place((29 * GIB, 0), Some(42 * GIB), &s, Some(&cards)).0,
             42 * GIB
         );
-        assert_eq!(place(29 * GIB, None, &s, None).1.len(), 1);
+        assert_eq!(place((29 * GIB, 0), None, &s, None).1.len(), 1);
     }
     #[test]
     fn uneven_cards_never_overcommit_or_drop_bytes() {
         let cards = Usable::from([(Memory::Gpu(0), 11 * GIB), (Memory::Gpu(1), 21 * GIB)]);
-        let (total, parts) = place(29 * GIB, None, &ServerSettings::default(), Some(&cards));
+        let (total, parts) = place(
+            (29 * GIB, 0),
+            None,
+            &ServerSettings::default(),
+            Some(&cards),
+        );
         assert_eq!(parts.iter().map(|(_, n)| n).sum::<u64>(), total);
         assert!(parts[0].1 <= 11 * GIB && parts[1].1 <= 21 * GIB);
     }

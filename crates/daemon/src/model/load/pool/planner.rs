@@ -1,7 +1,7 @@
 //! Weight accounting from GGUF tensor offsets across every shard.
 //! Allocate the CUDA suffix and output first, then a contiguous peer block.
 use super::GIB;
-use crate::model::magnitude::gguf::{number, skip, string};
+use crate::model::magnitude::gguf::{cache, number, skip, string};
 use std::fmt::Write as _;
 use std::{io::Read, path::Path};
 
@@ -12,9 +12,10 @@ pub(super) struct Layout {
     output: u64,
     declared: Option<usize>,
     sparse: bool,
+    cache: u64,
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Plan {
     pub ram: u64,
     pub gpu: u64,
@@ -25,8 +26,6 @@ pub(super) struct Plan {
 }
 
 const RUNTIME: u64 = GIB;
-const CACHE: u64 = GIB; // 4096 tokens, one slot, 256 KiB per token per device.
-const WORK: u64 = RUNTIME + CACHE;
 
 fn word(data: &mut &[u8]) -> Option<u32> {
     Some(u32::from_le_bytes(number(data)?))
@@ -37,7 +36,10 @@ fn count(data: &mut &[u8]) -> Option<u64> {
 
 impl Layout {
     pub fn read(model: &Path) -> Option<Self> {
-        let mut layout = Self::default();
+        let mut layout = Self {
+            cache: cache::bytes(model, 4096),
+            ..Self::default()
+        };
         for entry in std::fs::read_dir(model.parent()?).ok()? {
             let path = entry.ok()?.path();
             if !path
@@ -72,7 +74,9 @@ impl Layout {
                 }
                 (k, 4) if k.ends_with(".block_count") => {
                     let n = usize::try_from(word(data)?).ok()?;
-                    if !(1..=1024).contains(&n) {
+                    if !(1..=1024).contains(&n)
+                        || self.declared.is_some_and(|previous| previous != n)
+                    {
                         return None;
                     }
                     self.declared = Some(n);
@@ -138,9 +142,20 @@ impl Layout {
         (end == 0).then_some(())
     }
 
-    pub fn plan(&self, ram: u64, gpu: u64, remote: u64) -> Option<Plan> {
+    // Keep the maximal CUDA suffix. Try each whole peer prefix up to the
+    // first resident fit. A larger split then has costs but no paging benefit.
+    pub fn candidates(&self, ram: u64, gpu: u64, remote: u64) -> Vec<Plan> {
+        self.enumerate(ram, gpu, remote).unwrap_or_default()
+    }
+
+    fn enumerate(&self, ram: u64, gpu: u64, remote: u64) -> Option<Vec<Plan>> {
+        let work = RUNTIME.checked_add(self.cache)?;
+        let fixed = self.host.checked_add(work)?;
+        if ram < fixed {
+            return None;
+        }
         let mut layers = self.layers.iter().rev().copied().peekable();
-        let mut local = WORK.checked_add(self.output)?;
+        let mut local = work.checked_add(self.output)?;
         let mut local_layers = 0;
         while let Some(weight) = layers.next_if(|n| *n <= gpu.saturating_sub(local)) {
             local += weight;
@@ -149,34 +164,35 @@ impl Layout {
         if local_layers == 0 {
             return None;
         }
-        let mut cpu = layers
-            .clone()
-            .try_fold(self.host.checked_add(WORK)?, u64::checked_add)?;
-        let mut peer = WORK;
-        let mut peer_layers = 0;
-        while cpu > ram {
+        let mut cpu = layers.clone().try_fold(fixed, u64::checked_add)?;
+        let mut peer = work;
+        let mut plans = Vec::new();
+        for peer_layers in 0..=layers.len() {
+            let deficit = cpu.saturating_sub(ram);
+            if deficit == 0 || (self.sparse && deficit <= cpu / 4) {
+                plans.push(Plan {
+                    ram: ram.min(cpu),
+                    gpu: local,
+                    remote: if peer_layers == 0 { 0 } else { peer },
+                    local_layers,
+                    peer_layers,
+                    deficit,
+                });
+            }
+            if deficit == 0 {
+                break;
+            }
             let Some(weight) = layers.next_if(|n| *n <= remote.saturating_sub(peer)) else {
                 break;
             };
             peer += weight;
-            peer_layers += 1;
             cpu -= weight;
         }
-        let deficit = cpu.saturating_sub(ram);
-        // Only sparse mmap can tolerate a bounded non-resident fraction.
-        if deficit > 0
-            && (!self.sparse || deficit > cpu / 4 || ram < self.host.checked_add(WORK)?)
-        {
-            return None;
-        }
-        Some(Plan {
-            ram: ram.min(cpu),
-            gpu: local,
-            remote: if peer_layers == 0 { 0 } else { peer },
-            local_layers,
-            peer_layers,
-            deficit,
-        })
+        Some(plans)
+    }
+
+    pub fn plan(&self, ram: u64, gpu: u64, remote: u64) -> Option<Plan> {
+        self.candidates(ram, gpu, remote).pop()
     }
 }
 
@@ -209,8 +225,40 @@ mod tests {
             output: GIB,
             declared: Some(12),
             sparse: true,
+            cache: GIB,
         }
     }
+    #[test]
+    fn v1_replay_layer_budgets_and_context_growth() {
+        let mut layout = example();
+        let plans = |ram: u64, peer: u64| layout.candidates(ram * GIB, 11 * GIB, peer * GIB);
+        let fit = plans(19, 12);
+        assert_eq!(fit.len(), 1);
+        assert_eq!(
+            (fit[0].local_layers, fit[0].peer_layers, fit[0].deficit),
+            (4, 0, 0)
+        );
+        let narrow = plans(15, 6);
+        assert_eq!(
+            narrow
+                .iter()
+                .map(|p| (p.peer_layers, p.deficit / GIB))
+                .collect::<Vec<_>>(),
+            [(0, 4), (1, 2), (2, 0)]
+        );
+        assert_eq!(plans(15, 0), narrow[..1]);
+        assert!(plans(10, 0).is_empty());
+        let remote = plans(10, 12);
+        assert_eq!(remote.last().unwrap().peer_layers, 5);
+        assert!(
+            remote
+                .iter()
+                .all(|p| p.peer_layers > 0 && p.remote <= 12 * GIB)
+        );
+        layout.cache = 2 * GIB;
+        assert!(layout.plan(10 * GIB, 11 * GIB, 12 * GIB).is_none());
+    }
+
     #[test]
     fn whole_layers_use_minimal_remote_bytes_and_leave_output_local() {
         let layout = example();
