@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
 import fixture from '../../../../../../crates/anima-cli/tests/it/catalogue/plan.json' with { type: 'json' };
 import { ENTRIES } from '../../../../src/lib/catalogue/fixtures/entries';
@@ -94,17 +94,7 @@ for (const mode of modes) {
     await recipeOutcome.scrollIntoViewIfNeeded();
     await expect(recipeOutcome).toBeInViewport();
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-recipe.png` });
-    await select.focus();
-    await page.keyboard.press('Shift+Tab');
-    await expect(page.getByRole('button', { name: 'Close the description' })).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(select).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(plan.getByRole('button', { name: 'Read again' })).toBeFocused();
-    await page.keyboard.press('Tab');
-    const install = page.getByRole('button', { name: 'Install on Atlas' });
-    await expect(install).toBeFocused();
-    await expect(install).toBeInViewport();
+    await checkFocus(page, plan, select);
 
     await select.selectOption(fixture.refused.id);
     await expect(page.getByRole('button', { name: 'Install on Birch' })).toHaveAttribute('aria-disabled', 'true');
@@ -112,7 +102,34 @@ for (const mode of modes) {
     await plan.getByRole('button', { name: 'Read plan' }).click();
     await expect(plan.getByText('FORBIDDEN', { exact: true })).toBeVisible();
     await expect(plan.getByText('No matching Docker-published port was reported.')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Full details' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(select).toHaveValue(fixture.refused.id);
+    await expect(plan.getByText('FORBIDDEN', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Install on Birch' })).toHaveAttribute('aria-disabled', 'true');
+    await page.getByRole('button', { name: 'Back to list' }).click();
+    await expect(select).toHaveValue(fixture.refused.id);
+    await expect(plan.getByText('FORBIDDEN', { exact: true })).toBeVisible();
     expect(reads).toEqual([fixture.machine.id, fixture.refused.id]);
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-refused.png` });
   });
+}
+
+async function checkFocus(page: Page, plan: Locator, select: Locator): Promise<void> {
+  await select.focus();
+  await page.keyboard.press('Shift+Tab');
+  const expand = page.getByRole('button', { name: 'Full details' });
+  await expect(expand).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: /^Close( inspector)?$/u })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(expand).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(select).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(plan.getByRole('button', { name: 'Read again' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  const install = page.getByRole('button', { name: 'Install on Atlas' });
+  await expect(install).toBeFocused();
+  await expect(install).toBeInViewport();
 }

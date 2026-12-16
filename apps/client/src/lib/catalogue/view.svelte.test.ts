@@ -206,7 +206,7 @@ it('H146 returns focus to the featured recipe and keeps the complete evidence be
   await settle();
   expect(details?.open).toBe(true);
   expect(details?.textContent).toContain('sha256:0');
-  button('Close the description')?.click();
+  button('Close inspector')?.click();
   await settle();
   expect(featured?.hasAttribute('hidden')).toBe(false);
   expect(document.activeElement).toBe(open);
