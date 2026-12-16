@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-link-exit"
+description = "Enables the link_exit command without any pre-configured scope."
+commands.allow = ["link_exit"]
+
+[[permission]]
+identifier = "deny-link-exit"
+description = "Denies the link_exit command without any pre-configured scope."
+commands.deny = ["link_exit"]

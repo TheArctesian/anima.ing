@@ -2,6 +2,10 @@
 
 pub const EXCEPTIONS: &[(&str, &str)] = &[
     (
+        "Mutation.recoverExpiredDaemon",
+        "only a signed-in human using a Login or Browser session may renew an expired enrollment on the local computer (TH232, MET-013)",
+    ),
+    (
         "Query.catalogueOverrideReview",
         "the separate self-hosted browser sees exact reviewed settings and private collision reasons; the originating CLI reads its scoped receipt (H75)",
     ),

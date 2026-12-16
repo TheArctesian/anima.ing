@@ -5,6 +5,8 @@
 //! folder that the person did not trust (the record of task TH18). So a thread that starts in a
 //! repository of a stranger runs the commands of that repository. The notice names them first.
 
+pub mod phone;
+
 use serde_json::Value;
 
 /// The files that the notice reads, as paths in the folder of the thread.

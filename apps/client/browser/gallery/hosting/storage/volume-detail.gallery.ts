@@ -54,6 +54,7 @@ for (const mode of MODES.filter((choice) => !choice.dyslexic)) {
       await expect(link).toHaveAttribute('href', href ?? '');
       await page.getByRole('link', { name: 'Back to Storage' }).click();
       await page.getByRole('link', { name: 'old-data' }).click();
+      await expect(detail.getByText('Machine cleanup keeps this volume.', { exact: false })).toBeVisible();
       await expect(detail.getByText('Reported unused', { exact: true })).toBeVisible();
       await expect(detail.getByText('No consumer identified in this read.')).toBeVisible();
       await page.screenshot({ path: `${FOLDER}${mode.folder}/unused.png` });

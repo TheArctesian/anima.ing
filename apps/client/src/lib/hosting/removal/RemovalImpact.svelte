@@ -6,15 +6,17 @@
 
 <dl aria-label="Removal impact">
   <div>
-    <dt>Containers and networks</dt>
-    <dd>The application's containers, project networks and application files are removed.</dd>
+    <dt>Removal scope</dt>
+    <dd>Containers, project networks and private application files, including any stored Compose revision.</dd>
     {#if plan !== null}
-      <dd><ul>
+      <dd><ul class="members">
         {#each plan.containers as member (member.id)}
           <li>
             {member.name ?? 'Container'} <code title={member.id}>{member.id.slice(0, 12)}</code>
             {#if member.observedImage !== null}<span class="image">{member.observedImage}</span>{/if}
           </li>
+        {:else}
+          <li>No matching containers were reported.</li>
         {/each}
       </ul></dd>
     {:else}
@@ -35,8 +37,8 @@
     {/if}
   </div>
   <div>
-    <dt>Volumes, bind data and images</dt>
-    <dd>Volumes, bind data, retained copies and images stay by default. Exact purge ownership is unknown.</dd>
+    <dt>Kept by default</dt>
+    <dd>Removal does not request deletion of managed volumes, bind data or images unless selected below. Exact purge ownership is unknown.</dd>
   </div>
 </dl>
 
@@ -48,10 +50,21 @@
     font-size: var(--text-sm);
   }
 
-  dt { font-weight: var(--font-weight-medium); }
-  dd, li { color: var(--text-secondary); }
+  dt {
+    font-weight: var(--weight-medium);
+    margin-block-end: var(--space-1);
+  }
+
+  dd { color: var(--text-secondary); }
   dd, ul { margin: 0; }
-  ul { padding-inline-start: var(--space-4); }
-  li { overflow-wrap: anywhere; }
+  ul { list-style: none; padding: 0; }
+  li { overflow-wrap: anywhere; color: var(--text); }
+  .members {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: var(--space-2);
+  }
+  code, .image { font-size: var(--text-xs); color: var(--text-secondary); }
   .image { display: block; }
 </style>

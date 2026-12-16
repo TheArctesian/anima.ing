@@ -1502,3 +1502,29 @@ old, more than a minute ahead, out of range or older than the stored report. No 
 A fix may include source (system by default, gps, cloud or network). For cloud and
 network estimates accuracy represents a regional scale for display, not a measured
 error bound. Clients show these as approximate. No public IP is included in a fix.
+
+### Automatic approximate location (D18-ATLAS-AUTO)
+
+An updated enrolled reporter advertises `X-Anima-Estimate: 1` on a metrics push.
+The successful 200 response includes `requestEstimate`. True requests one estimate
+when the device has no opt-out and no fresh fix. Estimates refresh after three
+minutes. Measured fixes defer estimates for four minutes.
+False or absence grants no lookup. Legacy requests keep their existing response.
+The device uses a known cloud region first, otherwise IP Guide over HTTPS using
+its public egress IP. No credentials, device names or coordinates go to that service.
+A lookup runs off the metrics path. Retry failures at most once a minute after
+another grant. Attach the result to a subsequent push. The hub drops late estimates
+for opted-out devices and protects fresh measured observations. System location and
+GPS remain opt-in. An old reporter cannot start automatic lookups by itself.
+
+### Expired desktop enrollment (TH232)
+
+The signed-in desktop checks its own unique local device after the normal
+channel and opt-out checks. The `recoverExpiredDaemon(deviceId: ID!)` mutation
+requires a login or browser session of a human operator. Under the device
+lock it returns null if there is no daemon row, a current or next token still
+works, or a previous code is still usable. For an expired row only, the hub
+issues the ordinary one-use enrollment code with the same audit entry.
+The shell installs with that code for the same device. An expired token
+never authenticates a request. The ordinary pre-expiry renewal is unchanged.
+An older hub can refuse recovery without triggering unconditional enrollment.

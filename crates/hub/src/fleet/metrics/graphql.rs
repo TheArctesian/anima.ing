@@ -67,6 +67,44 @@ impl Mutation {
         Ok(enrolment)
     }
 
+    /// Login or browser token only (MET-013, D-23). A signed-in person can recover an expired daemon. Returns null for an active, revoked or pending enrollment.
+    #[graphql(guard = "Authenticated")]
+    async fn recover_expired_daemon(
+        &self,
+        ctx: &Context<'_>,
+        device_id: ID,
+    ) -> Result<Option<DaemonEnrolment>> {
+        use crate::fleet::{access::TokenKind, events::ActorKind};
+        let identity = crate::fleet::access::person_only(ctx)?;
+        if !matches!(identity.kind(), TokenKind::Login | TokenKind::Browser)
+            || !identity
+                .operator()
+                .is_some_and(|operator| operator.actor.kind() == ActorKind::User)
+        {
+            return Err(coded(
+                "Sign in to recover this computer.",
+                ErrorCode::Forbidden,
+            ));
+        }
+        let device = device_of(ctx, wanted(&device_id)?).await?;
+        let trail = Trail::from_context(ctx)?;
+        let mut tx = begin(ctx).await?;
+        devices::lock(&mut tx, device.id)
+            .await
+            .map_err(device_error)?;
+        if !ingest::recoverable(&mut tx, device.id, trail.now)
+            .await
+            .map_err(internal)?
+        {
+            return Ok(None);
+        }
+        let enrolment = ingest::enrol_code(&mut tx, &device, trail)
+            .await
+            .map_err(ingest_error)?;
+        commit(tx).await?;
+        Ok(Some(enrolment))
+    }
+
     /// Sets what the device's daemon waits for from a person at the device, or clears it with
     /// no need. The desktop app of that computer reports it, as the daemon has no token to tell
     /// the hub; the next accepted batch clears it. Login or browser token only (D-23,

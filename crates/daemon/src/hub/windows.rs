@@ -53,6 +53,9 @@ impl Local {
         let mut request = Request::post(uri)
             .header(HOST, "127.0.0.1")
             .header(CONTENT_TYPE, "application/json");
+        if call.route == "daemon/v1/push" {
+            request = request.header("x-anima-estimate", "1");
+        }
         if let Some(token) = call.bearer {
             request = request.header(AUTHORIZATION, format!("Bearer {}", token.expose()));
         }

@@ -55,6 +55,11 @@ impl DevicePolicyView {
         self.status.policy.idle_only
     }
 
+    /// Exclude both roles in a model pool.
+    async fn local_only(&self) -> bool {
+        self.status.policy.local_only
+    }
+
     /// True when the operator set no policy for the device and the defaults hold.
     async fn is_default(&self) -> bool {
         !self.status.own
@@ -116,6 +121,7 @@ pub struct DevicePolicyInput {
     pub quiet_hours: Option<QuietHoursInput>,
     pub mains_only: bool,
     pub idle_only: bool,
+    pub local_only: Option<bool>,
 }
 
 /// `QuietHoursInput`: `start` and `end` as HH:MM, `timeZone` an IANA name.
@@ -142,6 +148,7 @@ impl DevicePolicyInput {
             quiet_hours,
             mains_only: self.mains_only,
             idle_only: self.idle_only,
+            local_only: self.local_only.unwrap_or(false),
         }
         .checked()
         .map_err(field)

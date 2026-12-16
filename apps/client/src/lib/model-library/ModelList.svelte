@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Input from '$lib/forms/input/Input.svelte';
   import { formatSpeed } from '$lib/metrics/units';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import FitBadge from './FitBadge.svelte';
@@ -13,11 +14,17 @@
    */
   const { store, onopen }: { store: LibraryStore; onopen: (name: string) => void } = $props();
   const fitting = $derived(store.models.filter((model) => store.fitsOf(model.name).some(runs)).length);
+  let query = $state('');
+  const search = $derived(query.trim().toLowerCase());
+  const results = $derived(store.shown.filter((model) =>
+    [model.name, ...model.aliases, ...model.variants.map((variant) => variant.tag)]
+      .some((word) => word.toLowerCase().includes(search))));
   let filter = $state<'all' | 'fits'>('all');
 </script>
 
 <section class="pane" aria-label="The models of the library">
   <div class="tools">
+    <Input type="search" icon="carbon:search" placeholder="Find a model or variant" aria-label="Search library" bind:value={query} />
     <Segmented
       label="Show"
       size="sm"
@@ -27,20 +34,22 @@
     />
   </div>
   <ul>
-    {#each store.shown as model (model.name)}
+    {#each results as model (model.name)}
       {@const best = store.best(model.name)}
       {@const speed = best?.speed ?? model.variants[0]?.referenceSpeed}
       <li>
         <button type="button" class:on={model.name === store.selected} aria-current={model.name === store.selected || undefined} onclick={() => { onopen(model.name); }}>
           <span class="mark" aria-hidden="true"><PublisherMark {model} /></span>
           <span class="name">{model.name}</span>
-          <FitBadge fit={best} />
-          <span class="facts" title={speed?.basis}>{factsLine(model)}{#if speed} · {formatSpeed(speed)}{/if}</span>
+          <span class="estimate"><FitBadge fit={best} /></span>
+          <span class="facts" title={speed?.basis}>{factsLine(model)}{#if speed} · {formatSpeed(speed)}{#if best?.speed} on {best.place.name}{/if}{/if}</span>
           {#if model.capabilities.length > 0}
             <span class="chips">{#each model.capabilities as capability (capability)}<span class="chip">{capabilityWords(capability)}</span>{/each}</span>
           {/if}
         </button>
       </li>
+    {:else}
+      <li class="empty" role="status">{search ? 'No models match this search and filter.' : 'No matching fit estimates.'}</li>
     {/each}
   </ul>
 </section>
@@ -55,7 +64,10 @@
     background: var(--surface-raised);
   }
 
+  .empty { padding: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary); }
   .tools {
+    display: grid;
+    gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
   }
 
@@ -64,6 +76,7 @@
     padding: 0;
     list-style: none;
     overflow-y: auto;
+    max-block-size: 55vh;
   }
 
   button {
@@ -89,12 +102,13 @@
 
   .on,
   .on:hover {
-    background: var(--surface-selected);
+    background: var(--accent-tint);
+    box-shadow: inset var(--space-1) 0 var(--accent);
   }
 
   .mark {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 4;
     place-items: center;
     align-self: start;
     inline-size: var(--control-md);
@@ -106,12 +120,13 @@
   }
 
   .name {
-    overflow: hidden;
+    overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-weight: var(--weight-medium);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    grid-column: 2 / -1;
   }
+
+  .estimate { grid-column: 2 / -1; }
 
   .facts,
   .chips {

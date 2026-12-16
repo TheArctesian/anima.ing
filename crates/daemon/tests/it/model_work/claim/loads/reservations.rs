@@ -9,8 +9,11 @@ use uuid::Uuid;
 
 use super::{copy_in, folders, node};
 
-fn main_bytes() -> u64 {
-    usable(1.0).get(&Memory::Main).copied().unwrap_or(0)
+fn policy_bytes() -> u64 {
+    usable(f64::from(super::RESERVATION_PERCENT) / 100.0)
+        .get(&Memory::Main)
+        .copied()
+        .unwrap_or(0)
 }
 
 #[tokio::test]
@@ -19,7 +22,7 @@ async fn a_load_reserves_its_memory_and_a_load_with_no_room_changes_nothing() {
     let (a, b) = (Uuid::now_v7(), Uuid::now_v7());
     copy_in(node.root.path(), a);
     copy_in(node.root.path(), b);
-    let most = main_bytes() / 10 * 6;
+    let most = policy_bytes() / 10 * 6;
     assert_eq!(node.load(a, Some(most), true).await, Ok(()));
     assert_eq!(node.state(a), Some("loaded"));
     let preset = std::fs::read_to_string(
@@ -42,7 +45,7 @@ async fn a_load_reserves_its_memory_and_a_load_with_no_room_changes_nothing() {
     assert_eq!(node.state(b), None, "no load was asked");
     assert_eq!(node.report().await.0.len(), 1);
     assert_eq!(
-        node.load(b, Some(main_bytes() + 1), false).await,
+        node.load(b, Some(policy_bytes() + 1), false).await,
         Err(Cause::MemoryShare)
     );
 }
@@ -75,7 +78,7 @@ async fn an_unconfirmed_load_keeps_its_reservation_until_the_router_releases_it(
         fake.lose_load_reply = true;
         fake.refuse_unloads = true;
     }
-    let most = main_bytes() / 10 * 6;
+    let most = policy_bytes() / 10 * 6;
     assert_eq!(
         node.load(a, Some(most), false).await,
         Err(Cause::StartFailed)

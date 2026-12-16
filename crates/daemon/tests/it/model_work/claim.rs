@@ -98,7 +98,7 @@ async fn an_owned_flag_and_an_agent_outside_agent_types_are_refused() {
     let client = HubClient::new(hub.url.clone(), TIMEOUT).expect("a client");
     let root = tempfile::tempdir().expect("a folder");
     let mut node = node(root.path());
-    let start = json!({ "server": "0192f6aa-0000-7000-8000-000000000001", "runtime": "llama_server", "version": "b8100", "backend": "cpu", "settings": { "host": "0.0.0.0" } });
+    let start = json!({ "server": "0192f6aa-0000-7000-8000-000000000001", "runtime": "llama_server", "version": "b8200", "backend": "cpu", "settings": { "host": "0.0.0.0" } });
     hub.queue_claim(Reply::json(200, &item("server_start", &start)));
     node.cycle(&client, &token()).await.expect("a cycle");
     assert_eq!(

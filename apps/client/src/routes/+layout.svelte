@@ -16,6 +16,7 @@
   import InstalledLine from '$lib/desktop/daemon/installed/InstalledLine.svelte';
   import { watchDaemonNeedHere } from '$lib/desktop/daemon/need';
   import { showDaemonHere } from '$lib/desktop/daemon/state.svelte';
+  import { watchExit } from '$lib/vpn/exits/reconnect';
   import { provideHub } from '$lib/hub/context';
   import { createHub, desktopRecentCopy, type HubAddress } from '$lib/hub/hub';
   import { watchReports } from '$lib/devices/atlas/location/reporter.svelte';
@@ -112,8 +113,9 @@
       ...(recent === undefined ? {} : { recent }),
     });
     provideHub(hub);
+    $effect(() => signedOut ? undefined : watchExit(hub));
     // On each hub the app installs the daemon of this computer with no question (R-382, HMD-053).
-    if (capabilities().thisMachine) void installDaemonOnThisComputer(hub, showDaemonHere);
+    if (capabilities().thisMachine) $effect(() => signedOut ? undefined : void installDaemonOnThisComputer(hub, showDaemonHere));
     // The daemon has no token while it waits in the Keychain, so the app tells each hub (R-322).
     if (capabilities().thisMachine) $effect(() => watchDaemonNeedHere(hub, () => !showsSignedOutPage(page.url)));
     watchAccessConnection(hub);

@@ -55,6 +55,12 @@ pub struct KeysCurrent {
 /// member the daemon does not know is ignored.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PushAccepted {
+    #[serde(
+        default,
+        rename = "requestEstimate",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub request_estimate: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub keys: Option<KeysCurrent>,
     /// The version the machine is to have (K8 Section 8.2, R-139).

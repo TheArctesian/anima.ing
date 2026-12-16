@@ -68,6 +68,7 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
     { id: 'attention', deviceId: 'dev-1', onHub: false, program: 'codex', state: 'needs_you', title: 'Review checkout changes', activityAt: new Date().toISOString(), repository: 'storefront', question: null },
     { id: 'next', deviceId: 'dev-2', onHub: false, program: 'claude_code', state: 'working', title: 'Run integration tests', activityAt: new Date().toISOString(), repository: 'anima', question: null },
   ], pageInfo: { hasNextPage: false, endCursor: null } } },
+  CodeWorkspaceInventory: { managedNodeWorkspaces: { device: 'dev-2', available: false, workspaces: [] } },
   CodeInboxNodes: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
   DeviceHosts: { devices: { ...edges(DEVICES), pageInfo: { hasNextPage: false, endCursor: null } } },
   PhoneCodeAttention: { agentThreads: { nodes: [{ id: 'attention' }] } },
@@ -92,11 +93,13 @@ const ANSWERS: Readonly<Record<string, Record<string, unknown>>> = {
 };
 
 /** Answers the operations above; the synthetic hub, installed first, answers the rest. */
-export async function installCodeAnswers(context: BrowserContext): Promise<void> {
+export async function installCodeAnswers(context: BrowserContext, longName = false): Promise<void> {
   await context.route(`${HUB_ORIGIN}/graphql`, async (route) => {
     const body = route.request().postDataJSON() as { query?: string } | null;
     const name = /^\s*(?:query|mutation)\s+(\w+)/.exec(body?.query ?? '')?.[1] ?? '';
-    const data = ANSWERS[name];
+    const data = longName && name === 'DeviceHosts'
+      ? { devices: { ...edges([{ ...DEVICES[0], name: 'LongComputerNameWithoutSpacesForLayoutTesting' }]), pageInfo: { hasNextPage: false, endCursor: null } } }
+      : ANSWERS[name];
     if (data === undefined) await route.fallback();
     else await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) });
   });

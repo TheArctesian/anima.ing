@@ -21,6 +21,19 @@ const DeviceHosts = graphql(`
   }
 `);
 
+const DeviceKinds = graphql(`
+  query DeviceKinds($after: String) {
+    devices(first: 200, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      edges { node { host kind } }
+    }
+  }
+`);
+
+export function readDeviceKinds(hub: Hub) {
+  return readDevices((after) => hub.request(DeviceKinds, { after }));
+}
+
 const DeviceNames = graphql(`
   query DeviceNames($after: String) {
     devices(first: 200, after: $after) {

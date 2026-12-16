@@ -5,6 +5,7 @@ mod interfaces;
 mod listing;
 mod loaders;
 mod metrics;
+mod priming;
 mod ranking;
 mod work;
 

@@ -1,5 +1,5 @@
 import { graphql } from '$lib/hub/generated';
-import type { OsUpdateAction } from '$lib/hub/generated/graphql';
+import type { OsUpdateAction, OsUpdateRequest } from '$lib/hub/generated/graphql';
 import type { Hub } from '$lib/hub/hub';
 
 const Status = graphql(`
@@ -14,8 +14,15 @@ const Request = graphql(`
   }
 `);
 
+const WindowRequest = graphql(`
+  mutation DeviceOsUpdateWindow($deviceId: ID!, $input: OsUpdateRequest!) {
+    requestDeviceOsUpdate(deviceId: $deviceId, input: $input)
+  }
+`);
+
 export function osUpdatesApi(hub: Hub) {
   return {
+    window: (deviceId: string, input: OsUpdateRequest) => hub.request(WindowRequest, { deviceId, input }),
     status: (deviceId: string) => hub.request(Status, { deviceId }),
     request: (deviceId: string, action: OsUpdateAction, confirmed: boolean, reviewRevision: string | null) => hub.request(Request, { deviceId, action, confirmed, reviewRevision }),
   };

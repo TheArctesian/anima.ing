@@ -1,3 +1,4 @@
+import { automatic } from '$lib/devices/enrollment/automatic';
 import { readCloudDevice } from '$lib/desktop/cloud/device';
 import { thisLinkAddress, type LinkAddress } from '$lib/desktop/link/identity';
 import { readLink } from '$lib/desktop/link/shell';
@@ -37,6 +38,7 @@ export interface DaemonHereParts {
   /** Adds this computer to the devices of a hub of the person (R-382); a hosted hub has none, its Devices page adds it (HMD-044). */
   readonly add?: () => Promise<DeviceEnrolment>;
   /** The code works once. */
+  readonly recover?: (deviceId: string) => Promise<{ readonly code: string } | null>;
   readonly enrol: (deviceId: string) => Promise<HubResult<{ readonly code: string }>>;
   readonly install: (code: string, origin: string) => Promise<DaemonShellResult>;
   readonly origin: string;
@@ -98,11 +100,19 @@ async function turn(parts: DaemonHereParts): Promise<Turn> {
   // The daemon that each channel shares goes with the nightly while its link serves it (R-764).
   const precedence = (await parts.precedence?.()) ?? 'as-before';
   if (precedence === 'leave') return { did: { kind: 'present' }, again: false, note: 'the daemon goes with the app of a channel that comes first' };
-  if (device.metricsSource === 'DAEMON' && precedence !== 'take') return { did: { kind: 'present' }, again: false, note: 'the daemon reports already' };
+  if (device.metricsSource === 'DAEMON' && precedence !== 'take') {
+    const recovery = await parts.recover?.(device.id);
+    if (recovery) return installCode(parts, recovery.code);
+    return { did: { kind: 'present' }, again: false, note: 'no expired enrollment to recover' };
+  }
   // The code goes to the shell and nowhere else (LOG-007); a code the shell does not use expires at the hub.
   const made = await parts.enrol(device.id);
   if (!made.ok) return { did: { kind: 'failed', step: 'enrol' }, again: false, note: 'the hub made no enrolment code' };
-  const done = await parts.install(made.value.code, parts.origin);
+  return installCode(parts, made.value.code);
+}
+
+async function installCode(parts: DaemonHereParts, code: string): Promise<Turn> {
+  const done = await parts.install(code, parts.origin);
   if (done.ok) return { did: { kind: 'installed' }, again: false, note: 'installed' };
   const waiting = done.problem === 'origin';
   const note = waiting ? 'the link has no socket for the daemon yet' : `the shell did not install it (${done.problem})`;
@@ -159,6 +169,7 @@ export function installDaemonHere(parts: DaemonHereParts): Promise<DaemonHere> {
 
 /** On each hub, not only a hosted hub, the app installs the daemon of this computer at the sign-in and at each start (R-382, HMD-053). */
 export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | 'installing') => void): Promise<DaemonHere> {
+  if (!automatic(hub.address.origin)) return Promise.resolve({ kind: 'not-ready' });
   show('installing');
   // A hosted hub has no VPN (R-222): the app finds this computer there only through the link.
   const hosted = hubIsHosted(hub.address.origin);
@@ -167,9 +178,13 @@ export function installDaemonOnThisComputer(hub: Hub, show: (did: DaemonHere | '
     bundled: daemonBundled,
     address: hosted || isOnThisComputer(hub.address) ? () => thisLinkAddress(hub) : () => vpnAddress(machine),
     devices: () => devicesApi(hub).deviceHosts(),
-    ...(hosted ? {} : { add: () => addToOwnHub(hub, machine) }),
+    add: () => automatic(hub.address.origin)
+      ? addToOwnHub(hub, hosted ? async () => null : machine)
+      : Promise.resolve('failed'),
+    recover: (deviceId) => automatic(hub.address.origin) ? metricsApi(hub).recoverExpired(deviceId) : Promise.resolve(null),
     enrol: (deviceId) => metricsApi(hub).enrolDaemon(deviceId),
-    install: installDaemon,
+    install: (code, origin) => automatic(origin) ? installDaemon(code, origin)
+      : Promise.resolve({ ok: false, problem: 'unavailable', message: 'Automatic enrollment is off.' }),
     origin: hub.address.origin,
     precedence: daemonPrecedence,
     keychainWaits: daemonKeychainWaits,

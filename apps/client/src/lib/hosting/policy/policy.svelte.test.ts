@@ -29,7 +29,7 @@ function change(field: HTMLInputElement | null, value: string): void {
 it('H71 shows the target machine policy and saves its exact schedule and availability settings', async () => {
   const show = vi.fn<ComputePolicyCalls['show']>().mockResolvedValue({ ok: true, value: POLICY });
   const set = vi.fn<ComputePolicyCalls['set']>().mockImplementation(async (deviceId, input) => ({
-    ok: true, value: { ...POLICY, ...input, quietHours: input.quietHours ?? null, device: { id: deviceId } },
+    ok: true, value: { ...POLICY, ...input, localOnly: input.localOnly ?? POLICY.localOnly, quietHours: input.quietHours ?? null, device: { id: deviceId } },
   }));
   app = mount(ComputePolicyPanel, { target: document.body, props: { deviceId: POLICY_DEVICE, calls: { show, set } } });
   await vi.waitFor(() => expect(document.body.textContent).toContain('22:00–07:00 · America/Los_Angeles'));
@@ -44,13 +44,16 @@ it('H71 shows the target machine policy and saves its exact schedule and availab
   change(document.querySelector('input[type="time"]'), '21:00');
   const checkbox = document.querySelector<HTMLInputElement>('input[type="checkbox"]:nth-child(1)');
   expect(checkbox?.checked).toBe(true);
+  const local = [...document.querySelectorAll('label')].find((label) => label.textContent.includes('Keep model inference local'));
+  local?.querySelector('input')?.click();
   document.querySelector('form')?.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
   const expected: ComputePolicyInput = {
     memorySharePercent: 55, diskSharePercent: 80, quietHours: { start: '21:00', end: '07:00', timeZone: 'America/Los_Angeles' },
-    mainsOnly: true, idleOnly: true,
+    mainsOnly: true, idleOnly: true, localOnly: true,
   };
   await vi.waitFor(() => expect(set).toHaveBeenCalledExactlyOnceWith(POLICY_DEVICE, expected));
   await vi.waitFor(() => expect(document.body.textContent).toContain('Policy saved.'));
+  expect(document.body.textContent).toContain('Local only');
   expect(document.body.textContent).toContain('21:00–07:00 · America/Los_Angeles');
   expect(document.body.textContent).toContain('Change Takes work on this machine.');
   expect(document.activeElement).toBe(button('Edit policy'));

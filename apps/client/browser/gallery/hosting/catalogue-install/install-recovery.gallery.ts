@@ -16,6 +16,8 @@ const APPLICATION = '0190a000-0000-7000-8002-000000000015';
 const QUEUED_AT = '2026-12-11T15:00:00Z';
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1600, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
@@ -53,7 +55,7 @@ async function fixture(page: Page): Promise<unknown[]> {
 }
 
 for (const mode of MODES) {
-  test(`H77 recovers a lost operation ID after reload at ${mode.width} px`, async ({ page }) => {
+  test(`H77 recovers a lost operation ID after reload at ${mode.width} px in ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
@@ -72,6 +74,9 @@ for (const mode of MODES) {
     await page.getByRole('button', { name: 'Inspect operation' }).click();
     const progress = page.getByRole('region', { name: 'Install progress' });
     await expect(progress.getByText('Unhealthy', { exact: true })).toBeInViewport();
+    await expect(progress.getByText('Completed', { exact: true })).toBeVisible();
+    await expect(progress.getByText('Observed health', { exact: true })).toBeVisible();
+    await expect(progress.getByText('Apply state', { exact: true })).toBeVisible();
     expect(reads).toEqual([
       { deviceId: MACHINE, applicationId: null, after: null },
       { deviceId: MACHINE, applicationId: null, after: 'synthetic-next-cursor' },

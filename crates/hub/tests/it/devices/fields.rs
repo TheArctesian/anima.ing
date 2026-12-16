@@ -7,6 +7,7 @@ mod create;
 mod ip;
 mod metrics;
 mod order;
+mod primed;
 mod status;
 mod web_interfaces;
 

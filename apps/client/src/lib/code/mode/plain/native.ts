@@ -27,8 +27,9 @@ export async function models(origin: string): Promise<string[]> {
 export function send(
   input: { readonly origin: string; readonly requestId: string; readonly model: string; readonly messages: readonly Message[] },
   receive: (text: string) => void,
+  progress: (stage: string) => void,
 ): Promise<void> {
-  return sendChat(input, receive);
+  return sendChat(input, receive, progress);
 }
 
 export const cancel = cancelChat;

@@ -14,7 +14,7 @@ async fn remote_os_restart_requires_confirmation_and_a_review_before_contacting_
         requestDeviceOsUpdate(deviceId: \"00000000-0000-0000-0000-000000000001\",
         input: {action: $action, confirmed: $confirmed, reviewRevision: $revision}) }";
     let review = "a".repeat(64);
-    for action in ["ACTIVATE", "ROLLBACK"] {
+    for action in ["ACTIVATE", "ROLLBACK", "SCHEDULE"] {
         for (confirmed, revision, expected) in [
             (
                 false,
@@ -40,10 +40,18 @@ async fn remote_os_restart_requires_confirmation_and_a_review_before_contacting_
             assert_eq!(answer["errors"][0]["extensions"]["code"], "VALIDATION");
             assert_eq!(answer["errors"][0]["message"], expected);
         }
+        let query = if action == "SCHEDULE" {
+            query.replace(
+                "reviewRevision: $revision",
+                r#"reviewRevision: $revision, startsAt: "1900000000", endsAt: "1900003600""#,
+            )
+        } else {
+            query.to_owned()
+        };
         let valid = hub
             .post(
                 Some(&token),
-                query,
+                &query,
                 json!({
                     "action": action, "confirmed": true, "revision": review,
                 }),

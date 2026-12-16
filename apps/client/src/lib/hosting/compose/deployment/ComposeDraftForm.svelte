@@ -28,20 +28,25 @@
 </script>
 
 <fieldset disabled={sending} class="fields" bind:this={editor}>
-  <label class="field">Target device
-    <Select bind:value={target}>
-      <option value="" disabled>Choose a device</option>
-      {#each targets as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
-    </Select>
-  </label>
-  <div class="source" role="radiogroup" aria-label="Source">
-    <label><input type="radio" bind:group={fromRepository} value={false} /> Paste a file</label>
-    <label><input type="radio" bind:group={fromRepository} value={true} /> From a repository</label>
+  <div class="destination">
+    <label class="field">Target device
+      <Select bind:value={target}>
+        <option value="" disabled>Choose a device</option>
+        {#each targets as option (option.id)}<option value={option.id}>{option.name}</option>{/each}
+      </Select>
+    </label>
+    <div class="field">
+      <span id="compose-source">Source</span>
+      <div class="source" role="radiogroup" aria-labelledby="compose-source">
+        <label><input type="radio" bind:group={fromRepository} value={false} /> Paste a file</label>
+        <label><input type="radio" bind:group={fromRepository} value={true} /> From a repository</label>
+      </div>
+    </div>
   </div>
   {#if fromRepository}
     <RepositorySource {calls} bind:source />
     <details open={environment !== ''}>
-      <summary>Environment file</summary>
+      <summary>Environment file{environment !== '' ? ' · Attached' : ''}</summary>
       <label class="field">Variables
         <textarea rows="4" placeholder="NAME=value" spellcheck={false} autocapitalize="none" autocomplete="off" bind:value={environment}></textarea>
       </label>
@@ -61,28 +66,73 @@
 </fieldset>
 
 <style>
+  .destination {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    align-items: end;
+    gap: var(--space-3);
+    padding-block-end: var(--space-4);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
+  }
+
   .fields,
   .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-inline-size: 0;
+    font-size: var(--text-sm);
+  }
+
+  .fields {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    gap: var(--space-3);
+  }
+
+  details {
     display: grid;
     gap: var(--space-2);
   }
 
-  .fields {
-    min-inline-size: 0;
-    padding: 0;
-    border: 0;
+  summary {
+    cursor: pointer;
+    color: var(--text-secondary);
   }
 
-  summary {
-    margin-block: var(--space-3) var(--space-2);
-    color: var(--text-secondary);
-    cursor: pointer;
+  details[open] summary { margin-block-end: var(--space-2); }
+
+  textarea {
+    padding: var(--space-3);
+    border: var(--border-thin) solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    background: var(--surface-sunken);
+    font-family: var(--font-mono);
+    resize: vertical;
   }
 
   .source {
     display: flex;
     flex-wrap: wrap;
-    align-items: end;
-    gap: var(--space-2);
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+    min-block-size: var(--control-md);
   }
+
+  .source label,
+  details > label:not(.field) {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    cursor: pointer;
+  }
+
+  details > label:not(.field) {
+    margin-block-start: var(--space-2);
+    margin-inline-end: var(--space-3);
+  }
+
+  input { accent-color: var(--accent); }
 </style>

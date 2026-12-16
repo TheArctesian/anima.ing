@@ -77,12 +77,13 @@
 
   .on,
   .on:hover {
-    background: var(--surface-selected);
+    background: var(--accent-tint);
+    box-shadow: inset var(--space-1) 0 var(--accent);
   }
 
   .mark {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 4;
     place-items: center;
     align-self: start;
     inline-size: var(--control-md);
@@ -94,12 +95,14 @@
   }
 
   .name {
+    grid-column: 2 / -1;
     overflow-wrap: anywhere;
     font-family: var(--font-mono);
     font-weight: var(--weight-medium);
   }
 
   .tag {
+    justify-self: start;
     padding-inline: var(--space-2);
     border-radius: var(--radius-sm);
     background: var(--surface-base);

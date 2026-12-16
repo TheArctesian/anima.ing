@@ -32,49 +32,79 @@ type ProviderOpener func(context.Context, netip.Addr, workspaceauth.Login) (net.
 
 // ServeWithProviders adds transient human sign-in on the private hub socket.
 func ServeWithProviders(listener net.Listener, open Opener, preview PreviewOpener, provider ProviderOpener) {
+	ServeWithUpdates(listener, Destinations{Port: open, Preview: preview, Provider: provider})
+}
+
+// UpdateOpener connects to the fixed OS controller on one enrolled peer.
+type UpdateOpener func(context.Context, netip.Addr) (net.Conn, func(), error)
+
+// Destinations lists the permitted destinations on a private hub socket.
+// A missing opener disables that operation.
+type Destinations struct {
+	Port     Opener
+	Preview  PreviewOpener
+	Provider ProviderOpener
+	Update   UpdateOpener
+}
+
+// ServeWithUpdates serves the enabled destinations on the private hub socket.
+func ServeWithUpdates(listener net.Listener, services Destinations) {
 	for {
 		local, err := listener.Accept()
 		if err != nil {
 			return
 		}
-		go serve(local, open, preview, provider)
+		go services.serve(local)
 	}
 }
 
-func serve(local net.Conn, open Opener, preview PreviewOpener, provider ProviderOpener) {
+func (s Destinations) dial(ctx context.Context, line string) (net.Conn, func(), error) {
+	if address, updating := strings.CutPrefix(line, "os-update "); updating {
+		addr, err := netip.ParseAddr(address)
+		if err != nil || !addr.Is6() || addr.Zone() != "" || s.Update == nil {
+			return nil, nil, ErrBadRequest
+		}
+		return s.Update(ctx, addr)
+	}
+	if device, port, ok := parseDial(line); ok && s.Port != nil {
+		return s.Port(ctx, device, port)
+	}
+	return s.workspace(ctx, strings.Split(line, " "))
+}
+
+func (s Destinations) workspace(ctx context.Context, fields []string) (net.Conn, func(), error) {
+	if len(fields) != 3 {
+		return nil, nil, ErrBadRequest
+	}
+	address, err := netip.ParseAddr(fields[1])
+	if err != nil {
+		return nil, nil, ErrBadRequest
+	}
+	switch {
+	case fields[0] == "provider" && s.Provider != nil:
+		request, decodeErr := workspaceauth.Decode(fields[2])
+		if decodeErr == nil {
+			return s.Provider(ctx, address, request)
+		}
+	case fields[0] == "preview" && s.Preview != nil:
+		request, decodeErr := workspacepreview.Decode(fields[2])
+		if decodeErr == nil {
+			return s.Preview(ctx, address, request)
+		}
+	}
+	return nil, nil, ErrBadRequest
+}
+
+func (s Destinations) serve(local net.Conn) {
 	_ = local.SetDeadline(time.Now().Add(lineLimit))
 	line, read := readLine(local)
-	device, port, valid := parseDial(line)
-	var binding *workspacepreview.Open
-	var login *workspaceauth.Login
-	if fields := strings.Split(line, " "); read && len(fields) == 3 && fields[0] == "provider" && provider != nil {
-		address, addressErr := netip.ParseAddr(fields[1])
-		request, requestErr := workspaceauth.Decode(fields[2])
-		device, valid = address, addressErr == nil && requestErr == nil
-		login = &request
-	}
-	if fields := strings.Split(line, " "); read && len(fields) == 3 && fields[0] == "preview" && preview != nil {
-		address, addressErr := netip.ParseAddr(fields[1])
-		request, requestErr := workspacepreview.Decode(fields[2])
-		device, valid = address, addressErr == nil && requestErr == nil
-		binding = &request
-	}
-	if !read || !valid {
+	if !read {
 		say(local, WordBadRequest)
 		local.Close()
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), AnswerLimit)
-	var stream net.Conn
-	var release func()
-	var err error
-	if login != nil {
-		stream, release, err = provider(ctx, device, *login)
-	} else if binding != nil {
-		stream, release, err = preview(ctx, device, *binding)
-	} else {
-		stream, release, err = open(ctx, device, port)
-	}
+	stream, release, err := s.dial(ctx, line)
 	cancel()
 	if err != nil {
 		say(local, Word(err))

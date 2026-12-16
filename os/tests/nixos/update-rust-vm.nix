@@ -60,6 +60,7 @@ in pkgs.testers.runNixOSTest {
     boot.loader.efi.efiSysMountPoint = "/boot";
     boot.loader.grub.enable = false;
     users.users.observer.isNormalUser = true;
+    users.users.linktest = { isSystemUser = true; group = "anima-update-link"; };
     users.users.admin.isNormalUser = true;
     environment.systemPackages = [ pkgs.python3 pkgs.openssl pkgs.jq pkgs.util-linux pkgs.nix pkgs.xz pkgs.dosfstools pkgs.cloud-utils pkgs.e2fsprogs ];
   };
@@ -103,6 +104,14 @@ in pkgs.testers.runNixOSTest {
     machine.succeed("printf '[Service]\nEnvironment=SSL_CERT_FILE=/run/update-origin/ca.pem\n' > /run/systemd/system/anima-update-check.service.d/test.conf; systemctl daemon-reload")
     machine.succeed("mkdir -p /run/systemd/system/anima-update-remote-download.service.d")
     machine.succeed("cp /run/systemd/system/anima-update-check.service.d/test.conf /run/systemd/system/anima-update-remote-download.service.d/test.conf; systemctl daemon-reload")
+    machine.wait_for_unit("anima-update-link.socket")
+    def linked(action, user="linktest"):
+        script = "import socket; s=socket.socket(socket.AF_UNIX); s.connect('/run/anima-update-link.sock'); f=s.makefile(); assert f.readline().strip() == 'ANIMA-UPDATE/1 status check download activate rollback'; s.sendall(" + repr((action + "\n").encode()) + "); print(f.readline())"
+        return "su -s /bin/sh " + user + " -c " + shlex.quote("python3 -c " + shlex.quote(script))
+    machine.fail(linked("status", "observer"))
+    assert json.loads(machine.succeed(linked("status")))["ok"]
+    for invalid in ["activate", "rollback", "download-run"]:
+        assert not json.loads(machine.succeed(linked(invalid)))["ok"]
     remote = "su -s /bin/sh admin -c 'sudo -n /run/current-system/sw/bin/anima-os-update remote-"
     machine.fail("su -s /bin/sh observer -c 'sudo -n /run/current-system/sw/bin/anima-os-update remote-status'")
     machine.fail(remote + "download-run'")
