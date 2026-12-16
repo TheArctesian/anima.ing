@@ -1403,7 +1403,12 @@ await continueButton.click();</code></pre>
   <section id="plain-chat-conversation" class="fork-frame" aria-label="Plain model Chat">
     <header class="fork-band"><h2>Chat</h2></header>
     <div class="fork-conversation" style="padding:var(--space-4)">
-      <div class="reply">A saved model reply.</div>
+      <div class="reply" style="background:var(--surface-raised);border:var(--border-thin) solid var(--border-subtle);border-radius:var(--radius-lg)">
+        <h3 style="margin:0;padding:var(--space-3)">Computer</h3>
+        <dl style="display:grid;grid-template-columns:1fr 2fr;margin:0;padding:var(--space-2) var(--space-3);border-block-start:var(--border-thin) solid var(--border-subtle)">
+          <dt style="color:var(--text-secondary)">Memory</dt><dd style="margin:0">16 GB</dd>
+        </dl>
+      </div>
       <p role="status">Preparing the model. The first start can take several minutes.</p>
       <form aria-label="Chat composer" style="display:grid; gap:var(--space-2); margin-block-start:var(--space-4)">
         <div style="display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center">
@@ -1418,7 +1423,7 @@ await continueButton.click();</code></pre>
     </div>
   </section>
 </div>
-<figcaption>The opt-in desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. See Section 6.0.5 of the Code proposal.</figcaption>
+<figcaption>The permanent desktop top band places Chat on the left and Code on the right in one group. The filled segment marks the current mode. See Section 6.0.5 of the Code proposal.</figcaption>
 </figure>
 <figure id="composer-context">
 <div class="v2 w4" data-theme="dark">

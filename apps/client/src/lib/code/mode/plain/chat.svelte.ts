@@ -1,5 +1,5 @@
 import { LIMITS } from '../../composer/attachments/attach';
-import { cancel, models, send, type Message } from './native';
+import { cancel, models, send, type Discover, type Message } from './native';
 
 import { fitsHistory, MAX_ANSWER, MAX_TURNS, readChat, writeChat, type StorageIssue, type Turn } from './record';
 
@@ -50,7 +50,7 @@ export class PlainConversation {
   #saved: string | null = null;
   #paint: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly origin: string, private readonly key: string | null) {}
+  constructor(private readonly origin: string, private readonly key: string | null, private readonly discover?: Discover) {}
 
   restore(): void {
     if (this.key === null) return;
@@ -99,27 +99,20 @@ export class PlainConversation {
   }
 
   get canSend(): boolean {
-    return !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
+    return !this.listing && this.listProblem === '' && !this.historyBlocked && this.models.includes(this.model) && this.pending === null && !this.cancelling
       && this.draft.trim() !== '' && !this.draftTooLong;
   }
 
   async loadModels(): Promise<void> {
-    if (this.listing || this.#closed) return;
+    if (this.listing || this.pending || this.cancelling || this.#closed) return;
     this.listing = true;
     this.listProblem = '';
-    try {
-      const list = await models(this.origin);
-      if (this.#closed) return;
-      this.models = list;
-      if (!list.includes(this.model)) this.model = list[0] ?? '';
-    } catch {
-      if (this.#closed) return;
-      this.models = [];
-      this.model = '';
-      this.listProblem = 'Could not load local models for this hub.';
-    } finally {
-      if (!this.#closed) this.listing = false;
-    }
+    const { ids, problem } = await models(this.origin, this.discover);
+    if (this.#closed) return;
+    this.models = ids;
+    this.listProblem = problem;
+    if (!ids.includes(this.model)) this.model = ids[0] ?? '';
+    this.listing = false;
   }
 
   async ask(): Promise<void> {
