@@ -1,5 +1,7 @@
 //! H160 bounded tracking of direct and repository Compose applies.
-use super::{API_KEY, Desk, FakeHub, Value, anima, data, hub, json, request};
+use super::{API_KEY, Desk, FakeHub, Value, data, hub, json, request};
+use crate::containers::TOKEN;
+use crate::kit::Anima;
 use crate::kit::fake_hub::refusal;
 
 const TOOL: &str = "anima_application_apply_status";
@@ -33,18 +35,19 @@ fn reads(hub: &FakeHub, count: usize) {
 }
 
 async fn cli(hub: &FakeHub, checks: &str) -> crate::kit::Outcome {
-    anima(
-        hub,
-        &[
+    Anima::new()
+        .with("ANIMA_TOKEN", TOKEN)
+        .run(&[
             "containers",
             "apply-status",
             ID,
             "--checks",
             checks,
             "--json",
-        ],
-    )
-    .await
+            "--hub",
+            &hub.origin,
+        ])
+        .await
 }
 
 #[tokio::test]
