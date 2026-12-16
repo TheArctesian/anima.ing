@@ -59,6 +59,8 @@ fn without_timings(variables: &mut Value) -> bool {
     let mut removed = false;
     if let Some(records) = variables["records"].as_array_mut() {
         for record in records.iter_mut().filter_map(Value::as_object_mut) {
+            removed |= record.remove("dispatch").is_some();
+            removed |= record.remove("placementVersion").is_some();
             removed |= record.remove("decodeMs").is_some();
         }
     }

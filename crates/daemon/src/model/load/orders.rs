@@ -137,7 +137,12 @@ impl Loads {
             && let Some(on_node) = self.copies.get(&copy)
             && let Some(router) = at.routers.get(&on_node.server)
         {
-            publication.load((on_node.server, &router.key), copy, on_node.held.state);
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            let layers=self.pool.layers(copy);
+            #[cfg(not(all(target_os = "linux",target_arch="x86_64")))]
+            let layers=None;
+            let layout=crate::model::address::Layout {context:on_node.settings.context_tokens,layers};
+            publication.placed((on_node.server, &router.key), copy, on_node.held.state,Some(layout));
         }
     }
 }

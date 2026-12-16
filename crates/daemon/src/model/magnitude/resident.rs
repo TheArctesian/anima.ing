@@ -147,6 +147,8 @@ impl Resident {
     pub fn address(&self, id: Uuid) -> Option<address::Server> {
         let mut entry = address::Server::verified(id, "magnitude", self.port, &self.running)?;
         entry.model_id = Some(self.model.clone());
+        entry.release = "0.3.29".to_owned();
+        entry.backend = "cuda".to_owned();
         Some(entry)
     }
 

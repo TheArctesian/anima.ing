@@ -23,7 +23,7 @@ fn server(id: Uuid, generation: u8) -> Server {
         id,
         runtime: "llama_server",
         model_id: None,
-        worker: None,
+        worker: None, release: String::new(), backend: String::new(),
         port: 41_400,
         key: key(generation),
         tree,

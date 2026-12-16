@@ -35,6 +35,10 @@ pub(super) struct Record {
     output_tokens: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     decode_ms: Option<i32>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    dispatch: Option<super::inventory::placement::Dispatch>,
+    #[serde(skip_serializing_if="Option::is_none")]
+    placement_version: Option<i32>,
     outcome: &'static str,
 }
 
@@ -128,6 +132,8 @@ impl Tracking {
                 input_tokens: None,
                 output_tokens: None,
                 decode_ms: None,
+                dispatch: None,
+                placement_version: None,
                 outcome: "cancelled",
             }),
         }
@@ -146,6 +152,13 @@ impl Tracking {
             }
             record.node = Some(route.node.id);
             record.choice = Some(route.choice.clone());
+        }
+    }
+
+    pub fn placement(&mut self, server:&super::inventory::Server) {
+        if let Some(record)=&mut self.record {
+            record.placement_version=Some(1);
+            record.dispatch.clone_from(&server.dispatch);
         }
     }
 

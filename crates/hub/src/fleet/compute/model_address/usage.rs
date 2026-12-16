@@ -11,6 +11,8 @@ use uuid::Uuid;
 
 use crate::ids::DeviceId;
 
+mod dispatch;
+
 const MAX_RECORDS: usize = 100;
 
 #[derive(InputObject)]
@@ -28,6 +30,8 @@ pub struct ModelUseInput {
     input_tokens: Option<i64>,
     output_tokens: Option<i64>,
     decode_ms: Option<i64>,
+    placement_version: Option<i32>,
+    dispatch: Option<dispatch::ModelDispatchInput>,
     outcome: String,
 }
 
@@ -169,6 +173,10 @@ pub(super) async fn append(
             .as_ref()
             .and_then(|r| r.copy.parse().ok())
             .is_some_and(|copy| feed.pools.placement(device, copy, now).is_none());
+        let legacy = record.placement_version.is_none() && record.dispatch.is_none();
+        let stamped = record.dispatch.as_ref()
+            .filter(|d| record.placement_version==Some(1) && d.valid());
+        let local = local && (legacy || stamped.is_some_and(|d| d.local()));
         let timing = local.then(|| record.elapsed(now)).flatten();
         insert(conn, (Uuid::from(device), id, node), record, timing).await?;
     }
@@ -203,6 +211,9 @@ async fn insert(
     if existing {
         return Ok(());
     }
+    let dispatch=record.dispatch.as_ref()
+        .filter(|d| record.placement_version==Some(1) && d.valid())
+        .map(|d| d.value(record.decode_ms.is_some(),record.decode_ms.filter(|ms| (100..=record.duration_ms.saturating_sub(record.waited_ms)).contains(ms))));
     let (model, tag, copy) = if let Some(resolved) = record.resolved {
         match checked_copy(conn, node, &resolved).await? {
             Some(copy) => (Some(resolved.model), Some(resolved.tag), Some(copy)),
@@ -214,17 +225,17 @@ async fn insert(
     sqlx::query(
         "INSERT INTO compute.model_address_uses (
             id, computer_id, started_at, duration_ms, first_byte_ms, endpoint, model,
-            resolved_model, tag, copy_id, node_id, choice, waited_ms, input_tokens, output_tokens, outcome, local_decode_ms
+            resolved_model, tag, copy_id, node_id, choice, waited_ms, input_tokens, output_tokens, outcome, local_decode_ms, dispatch
          ) VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN EXISTS (
              SELECT 1 FROM compute.models WHERE name = $7
              UNION ALL SELECT 1 FROM compute.aliases WHERE alias = $7
-         ) THEN $7 ELSE 'unknown' END, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+         ) THEN $7 ELSE 'unknown' END, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
          ON CONFLICT (id) DO NOTHING",
     )
     .bind(id).bind(device).bind(record.started_at).bind(record.duration_ms)
     .bind(record.first_byte_ms).bind(record.endpoint).bind(record.model)
     .bind(model).bind(tag).bind(copy).bind(node).bind(record.choice).bind(record.waited_ms)
-    .bind(record.input_tokens).bind(record.output_tokens).bind(record.outcome).bind(copy.and(timing))
+    .bind(record.input_tokens).bind(record.output_tokens).bind(record.outcome).bind(copy.and(timing)).bind(copy.and(dispatch))
     .execute(conn).await?;
     Ok(())
 }
