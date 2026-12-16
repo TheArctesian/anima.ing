@@ -67,7 +67,7 @@ BEGIN
       WHEN 'unconfirm','confirm','service' THEN
         UPDATE staging_lab.service SET generation=generation+1, confirmed=event<>'unconfirm' WHERE slot=1;
       WHEN 'revoke','reinstate','entitlement' THEN
-        UPDATE staging_lab.entitlement SET generation=generation+1, eligible=event<>'revoke';
+        UPDATE staging_lab.entitlement SET generation=generation+1, eligible=event<>'revoke' WHERE service=21;
       WHEN 'installation' THEN
         UPDATE staging_lab.installation SET installation=installation+1 WHERE app=31;
       WHEN 'enrollment' THEN UPDATE staging_lab.installation SET enrollment=enrollment+1 WHERE app=31;

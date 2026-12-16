@@ -19,14 +19,14 @@ CREATE TABLE staging_lab.service (
 );
 CREATE TABLE staging_lab.entitlement (
     project int NOT NULL, actor int NOT NULL, generation int NOT NULL,
-    eligible boolean NOT NULL, PRIMARY KEY(project,actor)
+    service int NOT NULL, eligible boolean NOT NULL, PRIMARY KEY(project,actor,service)
 );
 CREATE TABLE staging_lab.installation (
     app int PRIMARY KEY, device int NOT NULL, installation int NOT NULL,
     enrollment int NOT NULL, settled boolean NOT NULL, continuity int NOT NULL
 );
 INSERT INTO staging_lab.service VALUES (1,10,21,1,true,31), (2,10,22,1,true,32);
-INSERT INTO staging_lab.entitlement VALUES (10,11,1,true);
+INSERT INTO staging_lab.entitlement VALUES (10,11,1,21,true), (10,11,1,22,true);
 INSERT INTO staging_lab.installation VALUES (31,41,51,61,true,1), (32,42,52,62,true,1);
 
 -- The independent operator entitlement and the confirmed service must both exist.
@@ -36,7 +36,7 @@ SELECT s.slot, a.session_id, a.until_tick,
            a.actor,e.generation,s.app,i.device,i.installation,i.enrollment,i.continuity) AS target
 FROM staging_lab.auth a
 JOIN staging_lab.entitlement e ON e.actor=a.actor AND e.eligible
-JOIN staging_lab.service s ON s.project=e.project AND s.confirmed
+JOIN staging_lab.service s ON s.project=e.project AND s.service=e.service AND s.confirmed
 JOIN staging_lab.installation i ON i.app=s.app AND i.settled
 WHERE a.kind='browser' AND a.same_origin AND NOT a.agent;
 
@@ -56,13 +56,21 @@ CREATE TABLE staging_lab.reviews (
 CREATE VIEW staging_lab.latest AS
 SELECT DISTINCT ON (slot) * FROM staging_lab.reviews ORDER BY slot,revision DESC;
 
+-- One-shot operator setup proposals. Only the test can supply trusted browser observations.
+CREATE TABLE staging_lab.setup (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(), browser uuid NOT NULL,
+    action text NOT NULL, slot int NOT NULL, target jsonb NOT NULL, issued int NOT NULL,
+    used boolean NOT NULL DEFAULT false
+);
+
 -- Synthetic single-tenant restore evidence covers pending intents as well as receipts.
 CREATE VIEW staging_lab.seal AS
 SELECT sha256(convert_to(jsonb_build_array(
     (SELECT jsonb_agg(s ORDER BY slot) FROM staging_lab.service s),
-    (SELECT jsonb_agg(e ORDER BY project,actor) FROM staging_lab.entitlement e),
+    (SELECT jsonb_agg(e ORDER BY project,actor,service) FROM staging_lab.entitlement e),
     (SELECT jsonb_agg(t ORDER BY app) FROM staging_lab.installation t),
     (SELECT jsonb_agg(a ORDER BY session_id) FROM staging_lab.auth a),
+    (SELECT jsonb_agg(c ORDER BY id) FROM staging_lab.setup c),
     (SELECT jsonb_agg(i ORDER BY intent) FROM staging_lab.intents i),
     (SELECT jsonb_agg(r ORDER BY review) FROM staging_lab.reviews r)
 )::text, 'UTF8')) AS fingerprint;
