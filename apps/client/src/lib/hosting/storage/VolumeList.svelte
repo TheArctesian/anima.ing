@@ -9,7 +9,7 @@
   import HostingToolbar from '../toolbar/HostingToolbar.svelte';
   import Workspace from '../workspace/Workspace.svelte';
   import UsageMap from './UsageMap.svelte';
-  import ResourceInfo from './ResourceInfo.svelte';
+  import ResourceUsage from './ResourceUsage.svelte';
   import { series } from './area';
   import DockerUsage from './DockerUsage.svelte';
   import type { VolumeStore } from './store.svelte';
@@ -137,7 +137,7 @@
     next={index + 1 < resources.length ? () => step(1) : undefined}>
     {@render inventory()}
     {#snippet inspector(full: boolean)}
-      {#if current}<ResourceInfo {...current} {full} />{/if}
+      {#if current}<ResourceUsage {...current} {full} />{/if}
     {/snippet}
   </Workspace>
 {/if}
