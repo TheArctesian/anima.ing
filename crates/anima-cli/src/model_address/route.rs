@@ -1,6 +1,9 @@
+use super::listener::requests::{Requests, Ticket, cancelled};
 use hyper::Response;
 use hyper::header::HeaderValue;
 use serde_json::Value;
+use std::sync::{Arc, Mutex};
+use uuid::Uuid;
 
 use crate::hub::Hub;
 
@@ -9,7 +12,8 @@ use super::upstream::{self, Body};
 use super::{hub, inventory, protocol, usage};
 
 pub(super) struct Source<'a> {
-    pub hub: &'a Hub,
+    pub hub: &'a Arc<Hub>,
+    pub requests: &'a Requests,
     pub port: u16,
     pub directory: &'a std::path::Path,
     pub usage: usage::Sink,
@@ -32,37 +36,61 @@ pub(super) async fn submit(
         .map(|value| value.to_str())
         .transpose()
         .map_err(|_| Refusal::NODE)?;
-    let mut tracking = usage::Tracking::new(source.usage, "chat_completions");
     let wait = seconds(headers)?;
-    let (server, route) = ready(
+    let ticket = source.requests.begin(requested(headers)?, wait)?;
+    let mut tracking = usage::Tracking::new(source.usage, "chat_completions");
+    let readiness = ready(
         (source.hub, source.directory, source.port),
         (&name, named_node),
-        wait,
+        (wait, &ticket),
         &mut tracking,
-    )
-    .await
-    .inspect_err(|refusal| {
+    );
+    let result = tokio::select! {
+        biased;
+        ()=cancelled(ticket.signal())=>return Err(Refusal::CANCELLED),
+        result=readiness=>result,
+    };
+    let (server, route) = result.inspect_err(|refusal| {
+        ticket.fail(*refusal);
         tracking.finish(refusal.code, protocol::Usage::default());
     })?;
+    ticket.ready(&route.node.name, route.copy);
     tracking.routed(&route);
+    tracking.placement(&server);
     let engine = server.engine();
-    let (device, copy) = (route.node.id, route.copy);
+    let copy = route.copy;
     let hide_usage = protocol::rewrite_request(&mut body, copy, matches!(endpoint, Endpoint::Chat));
     if let Some(model) = &server.model_id {
         body.insert("model".into(), Value::String(model.clone()));
     }
-    let mut response = upstream::send(
+    let body = Value::Object(body);
+    let sending = upstream::send(
         server,
         upstream::ModelRequest {
             endpoint,
             headers,
-            body: &Value::Object(body),
+            body: &body,
             caller_model: name,
             hide_usage,
+            cancel: ticket.signal(),
         },
         tracking,
-    )
-    .await?;
+    );
+    let mut response = tokio::select! {
+        biased;
+        ()=cancelled(ticket.signal())=>return Err(Refusal::CANCELLED),
+        result=sending=>result.inspect_err(|error|ticket.fail(*error))?,
+    };
+    if !response.status().is_success() {
+        ticket.fail(Refusal::NODE);
+    }
+    response = response.map(|body| ticket.observe(body));
+    stamp(&mut response, &route, engine);
+    Ok(response)
+}
+
+fn stamp(response: &mut Response<Body>, route: &hub::Route, engine: &str) {
+    let (device, copy) = (route.node.id, route.copy);
     let headers = response.headers_mut();
     add_header(headers, "anima-node", &device.to_string());
     add_header(headers, "anima-copy", &copy.to_string());
@@ -77,13 +105,28 @@ pub(super) async fn submit(
     {
         add_header(headers, "anima-node-name", &route.node.name);
     }
-    Ok(response)
 }
 
 fn add_header(headers: &mut hyper::HeaderMap, name: &'static str, value: &str) {
     if let Ok(value) = HeaderValue::from_str(value) {
         headers.insert(name, value);
     }
+}
+
+fn requested(headers: &hyper::HeaderMap) -> Result<Option<Uuid>, Refusal> {
+    let mut values = headers.get_all("anima-request").iter();
+    let Some(value) = values.next() else {
+        return Ok(None);
+    };
+    if values.next().is_some() {
+        return Err(Refusal::REQUEST);
+    }
+    value
+        .to_str()
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .map(Some)
+        .ok_or(Refusal::REQUEST)
 }
 
 fn seconds(headers: &hyper::HeaderMap) -> Result<u16, Refusal> {
@@ -98,18 +141,84 @@ fn seconds(headers: &hyper::HeaderMap) -> Result<u16, Refusal> {
     text.parse().ok().filter(|n| *n <= 900).ok_or(Refusal::WAIT)
 }
 
+// A route poll may already have queued a job when the socket closes.
+// Keep its identity until the reply arrives even if the caller has gone.
+struct Claim {
+    id: Uuid,
+    hub: Arc<Hub>,
+    pending: Mutex<Option<(Uuid, Uuid)>>,
+}
+
+impl Claim {
+    async fn poll(
+        self: Arc<Self>,
+        model: String,
+        node: Option<String>,
+        poll: (u16, bool),
+    ) -> Result<hub::Poll, Refusal> {
+        let reply = hub::route(
+            &self.hub,
+            &model,
+            node.as_deref(),
+            (poll.0, poll.1, self.id),
+        )
+        .await?;
+        let pending = match &reply {
+            hub::Poll::Loading(load) => load.copy.zip(load.load_job),
+            hub::Poll::Ready(_) => None,
+        };
+        let mut previous = self.pending.lock().map_err(|_| Refusal::NODE)?;
+        if let Some(old) = *previous
+            && Some(old) != pending
+        {
+            self.stop(old);
+        }
+        *previous = pending;
+        Ok(reply)
+    }
+    fn stop(&self, (copy, job): (Uuid, Uuid)) {
+        let hub = Arc::clone(&self.hub);
+        let waiter = self.id;
+        tokio::spawn(async move {
+            if hub::stop(&hub, copy, job, waiter).await.is_err() {
+                eprintln!("The model load cancellation could not reach the hub.");
+            }
+        });
+    }
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        if let Ok(pending) = self.pending.get_mut()
+            && let Some(ids) = pending.take()
+        {
+            self.stop(ids);
+        }
+    }
+}
+
 async fn ready(
-    (hub, directory, port): (&Hub, &std::path::Path, u16),
+    (hub, directory, port): (&Arc<Hub>, &std::path::Path, u16),
     (model, node): (&str, Option<&str>),
-    wait: u16,
+    (wait, ticket): (u16, &Ticket),
     tracking: &mut usage::Tracking,
 ) -> Result<(inventory::Server, hub::Route), Refusal> {
     use tokio::time::{Duration, Instant, sleep, timeout_at};
+    let claim = Arc::new(Claim {
+        id: Uuid::new_v4(),
+        hub: Arc::clone(hub),
+        pending: Mutex::new(None),
+    });
     let deadline = Instant::now() + Duration::from_secs(wait.into());
-    let mut waiting = false;
     let mut refresh = false;
+    let mut waiting = false;
     loop {
-        let route = hub::route(hub, model, node, (wait, refresh));
+        let poll = tokio::spawn(Arc::clone(&claim).poll(
+            model.to_owned(),
+            node.map(str::to_owned),
+            (wait, refresh),
+        ));
+        let route = async { poll.await.map_err(|_| Refusal::HUB)? };
         let result = if wait == 0 {
             route.await
         } else {
@@ -120,7 +229,11 @@ async fn ready(
         refresh = false;
         let result = match result {
             Err(e) => Err(e),
-            Ok(route) => {
+            Ok(hub::Poll::Loading(load)) => {
+                ticket.loading(load.node.map(|n| n.name), load.copy);
+                Err(Refusal::BUSY)
+            }
+            Ok(hub::Poll::Ready(route)) => {
                 let folder = directory.to_owned();
                 let pair = tokio::task::spawn_blocking(move || {
                     inventory::for_copy(&folder, port, &route).map(|server| (server, route))
@@ -152,6 +265,18 @@ async fn ready(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn one_request_uuid_only() {
+        let mut headers = hyper::HeaderMap::new();
+        assert!(requested(&headers).unwrap().is_none());
+        let id = Uuid::new_v4();
+        headers.insert("anima-request", id.to_string().parse().unwrap());
+        assert_eq!(requested(&headers).unwrap(), Some(id));
+        headers.append("anima-request", id.to_string().parse().unwrap());
+        assert!(requested(&headers).is_err());
+        headers.insert("anima-request", HeaderValue::from_static("wrong"));
+        assert!(requested(&headers).is_err());
+    }
     #[test]
     fn bounded_wait() {
         let mut h = hyper::HeaderMap::new();

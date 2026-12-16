@@ -52,7 +52,7 @@ async fn fake_hub(
         "RouteModelRequest" => {
             assert_eq!(
                 body["variables"],
-                json!({ "model": MODEL, "node": null, "wait": 120,"refresh":false })
+                json!({ "model": MODEL, "node": null, "wait": 120,"refresh":false, "waiter":body["variables"]["waiter"] })
             );
             if fixture.routes.fetch_add(1, Ordering::SeqCst) == 0 {
                 return Json(json!({"data":{"routeModelRequest":{"load":"loading"}}}));
@@ -296,3 +296,6 @@ async fn first_event(reply: &mut reqwest::Response) -> String {
     }
     String::from_utf8(bytes).unwrap()
 }
+
+#[path = "tests/status.rs"]
+mod status;

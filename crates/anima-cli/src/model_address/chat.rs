@@ -13,6 +13,8 @@ use super::policy::{Endpoint, Refusal};
 use super::route;
 use super::{hub, protocol, usage};
 
+static REQUESTS: std::sync::LazyLock<super::listener::requests::Requests> =
+    std::sync::LazyLock::new(Default::default);
 const DEFAULT_PORT: u16 = 7342;
 const INPUT_LIMIT: usize = 32 << 20;
 
@@ -91,6 +93,7 @@ pub async fn send(
     let reply = route::submit(
         route::Source {
             hub: &hub,
+            requests: &REQUESTS,
             port: DEFAULT_PORT,
             directory: &directory,
             usage: usage::Sink::Native(Arc::clone(&hub)),

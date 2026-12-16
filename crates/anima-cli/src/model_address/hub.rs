@@ -10,7 +10,9 @@ use super::documents::{ModelAddressModels, model_address_models};
 use super::policy::Refusal;
 
 const KEY: &str = "query ModelAddressKey { modelAddressKey { version value previousEndsAt } }";
-const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh) { copy node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
+const LEGACY_ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh) { copy node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
+
+const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean,$waiter:ID) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh,waiter:$waiter) { copy loadJob node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
 
 #[derive(Deserialize)]
 pub(super) struct Node {
@@ -122,16 +124,77 @@ pub(super) async fn models(hub: &Hub) -> Result<Vec<Value>, Refusal> {
         .collect()
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Loading {
+    pub copy: Option<Uuid>,
+    pub node: Option<Node>,
+    pub load_job: Option<Uuid>,
+}
+
+pub(super) enum Poll {
+    Loading(Loading),
+    Ready(Route),
+}
+
+pub(super) async fn stop(hub: &Hub, copy: Uuid, job: Uuid, waiter: Uuid) -> Result<(), Refusal> {
+    const STOP: &str = "mutation StopModelLoad($copy:ID!,$loadJob:ID,$waiter:ID){stopModelLoad(copy:$copy,loadJob:$loadJob,waiter:$waiter)}";
+    let result = query(
+        hub,
+        ("StopModelLoad", STOP, "stopModelLoad"),
+        json!({"copy":copy,"loadJob":job,"waiter":waiter}),
+    )
+    .await?;
+    if result == true {
+        Ok(())
+    } else {
+        Err(Refusal::HUB)
+    }
+}
+
+async fn poll(hub: &Hub, mut variables: Value) -> Result<Value, Refusal> {
+    let request =
+        json!({ "operationName":"RouteModelRequest","query":ROUTE,"variables":variables });
+    let (mut reply, error) = hub.send_raw(&request).await.map_err(|_| Refusal::HUB)?;
+    if error.is_some() {
+        let legacy = reply["errors"].as_array().is_some_and(|errors| {
+            !errors.is_empty()
+                && errors.iter().all(|e| {
+                    let m = e["message"].as_str().unwrap_or_default();
+                    (m.contains("Unknown argument") && m.contains("waiter"))
+                        || (m.contains("Unknown field") && m.contains("loadJob"))
+                })
+        });
+        if !legacy || !reply["data"].is_null() {
+            return Err(Refusal::HUB);
+        }
+        variables
+            .as_object_mut()
+            .ok_or(Refusal::HUB)?
+            .remove("waiter");
+        return query(
+            hub,
+            ("RouteModelRequest", LEGACY_ROUTE, "routeModelRequest"),
+            variables,
+        )
+        .await;
+    }
+    reply
+        .get_mut("data")
+        .and_then(|data| data.get_mut("routeModelRequest"))
+        .map(Value::take)
+        .ok_or(Refusal::HUB)
+}
+
 pub(super) async fn route(
     hub: &Hub,
     model: &str,
     node: Option<&str>,
-    (wait, refresh): (u16, bool),
-) -> Result<Route, Refusal> {
-    let data = query(
+    (wait, refresh, waiter): (u16, bool, Uuid),
+) -> Result<Poll, Refusal> {
+    let data = poll(
         hub,
-        ("RouteModelRequest", ROUTE, "routeModelRequest"),
-        json!({ "model": model, "node": node, "wait": wait,"refresh":refresh }),
+        json!({ "model": model, "node": node, "wait": wait,"refresh":refresh, "waiter":waiter }),
     )
     .await?;
     if let Some(code) = data["code"].as_str() {
@@ -152,12 +215,16 @@ pub(super) async fn route(
         });
     }
     if data["load"] == "loading" {
-        return Err(Refusal::BUSY);
+        return serde_json::from_value(data)
+            .map(Poll::Loading)
+            .map_err(|_| Refusal::HUB);
     }
     if data["load"] != "ready" && data["load"] != "active" {
         return Err(Refusal::LOAD_FAILED);
     }
-    serde_json::from_value(data).map_err(|_| Refusal::NODE)
+    serde_json::from_value(data)
+        .map(Poll::Ready)
+        .map_err(|_| Refusal::NODE)
 }
 
 #[cfg(test)]
