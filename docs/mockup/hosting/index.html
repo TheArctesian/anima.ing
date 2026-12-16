@@ -1959,42 +1959,65 @@ figcaption { margin-top: 6px; font-size: 12px; color: #A4A8B0; max-width: 90ch; 
 <figcaption>Frame 10a, Catalogue configuration (H75). Only reviewed typed settings are offered. An exact plan names the recipe revision and machine before a separately signed-in browser checks admission and confirms the apply. Queue state and runtime health have their own fields on that review.</figcaption>
 </figure>
 <figure>
-<div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
-<div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm-title">
+<div class="v2" data-theme="dark" style="width: 812px; padding: var(--space-6); background: var(--scrim)">
+<div class="rm" style="width:100%" role="dialog" aria-modal="true" aria-labelledby="rm-title">
   <h2 id="rm-title">Remove Tracks</h2>
-  <p>Observed on <strong>nas</strong>.</p>
-  <dl aria-label="Removal impact">
-    <dt>Containers and networks</dt>
-    <dd>The application's containers, project networks and application files are removed.</dd>
-    <dd>tracks-app <code>aaaaaaaaaaaa</code> · registry.example.test/tracks:1</dd>
-    <dd>tracks-db <code>bbbbbbbbbbbb</code> · postgres:17</dd>
+  <p>Observed on <strong>nas</strong>. The Hub resolves the current machine when submission starts.</p>
+  <dl class="loss" aria-label="Removal impact">
+    <dt>Removal scope</dt>
+    <dd>Containers, project networks and private application files, including any stored Compose revision.</dd>
+    <dd style="grid-column:2">tracks-app <code>aaaaaaaaaaaa</code> · registry.example.test/tracks:1</dd>
+    <dd style="grid-column:2">tracks-db <code>bbbbbbbbbbbb</code> · postgres:17</dd>
     <dt>Referenced routes</dt>
     <dd>tracks.example.test <code style="overflow-wrap: anywhere">0190a000-0000-7000-8500-000000000088</code></dd>
-    <dt>Volumes, bind data and images</dt>
-    <dd>Volumes, bind data, retained copies and images stay by default. Exact purge ownership is unknown.</dd>
+    <dt>Kept by default</dt>
+    <dd>Removal does not request deletion of managed volumes, bind data or images by default. Exact purge ownership is unknown.</dd>
   </dl>
-  <h3>Operator submission</h3>
-  <p>The Hub resolves the current machine when submission starts.</p>
-  <label class="opt"><input type="checkbox"> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
-  <label class="opt"><input type="checkbox"> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
+  <h3>Additional deletion</h3>
+  <label class="opt" style="padding:var(--space-3); background:var(--surface-base); border-radius:var(--radius-md)"><input type="checkbox"> <span>Also delete managed volumes, bind data and retained copies<small>The machine refuses it unless its setting "The hub may delete volumes" is on.</small></span></label>
+  <label class="opt" style="padding:var(--space-3); background:var(--surface-base); border-radius:var(--radius-md)"><input type="checkbox"> <span>Also remove its images<small>An image that another container uses stays.</small></span></label>
   <label style="display: grid; gap: var(--space-2)">Type Tracks to remove it
     <span class="field"><input value="Tracks" aria-label="Name of the application"></span></label>
   <div class="foot"><button class="btn" type="button">Cancel</button><button class="btn go" type="button">Remove Tracks</button></div>
 </div>
 </div>
-<figcaption>Frame 11, dark: Remove of an application that Anima installed (HSE-026, task H59, R-453), from Remove on its row in Frame 1. It opens over the list; the frame draws the dialog alone. It shows the observed container IDs and image references for the exact managed application and machine, plus the matching route references. Exact purge ownership is unknown. Volumes, bind data, retained copies and images stay by default. The operator types the application name; each purge option is separate. The machine still refuses data purge unless its local permission is on. The operator submission resolves the current machine at the Hub independently of the observed plan. The dialog restores an ongoing receipt on reopen and lets the operator read unavailable status again. An unverified submission stays unresolved on reopen. The names and the machine are examples.</figcaption>
+<figcaption>Frame 11, dark: Remove of an application that Anima installed (HSE-026, task H59, R-453), from Remove on its row in Frame 1. It opens over the list; the frame draws the dialog alone. It shows the observed container IDs and image references for the exact managed application and machine, plus the matching route references. Exact purge ownership is unknown. Removal does not request deletion of managed volumes, bind data or images by default. The operator types the application name; each purge option is separate. The machine still refuses data purge unless its local permission is on. The operator submission resolves the current machine at the Hub independently of the observed plan. The dialog restores an ongoing receipt on reopen and lets the operator read unavailable status again. An unverified submission stays unresolved on reopen. The names and the machine are examples.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="dark" style="width: 640px; padding: var(--space-6); background: var(--scrim)">
 <div class="rm" role="dialog" aria-modal="true" aria-labelledby="rm-receipt-title">
   <h2 id="rm-receipt-title">Remove Tracks</h2>
   <p role="status">Removed 2 containers, 1 network.</p>
-  <p class="note">The machine reported a volume count of 1. Check the machine to confirm which named volumes and bind data remain.</p>
-  <p class="note">Removal ID <code>0190a000-0000-7000-8500-000000000088</code></p>
+  <section style="padding:var(--space-3); background:var(--surface-base); border-radius:var(--radius-md)">
+    <h3>Reported volume count</h3>
+    <p class="note">The machine reported a volume count of 1. Check the machine to confirm which named volumes and bind data remain.</p>
+  </section>
+  <dl class="loss">
+    <dt>Receipt machine</dt><dd>nas<br><code>0190a000-0000-7000-8002-000000000091</code></dd>
+    <dt>Removal ID</dt><dd><code>0190a000-0000-7000-8500-000000000088</code></dd>
+  </dl>
   <div class="foot"><button class="btn" type="button">Close</button></div>
 </div>
 </div>
 <figcaption>Frame 11A, dark: a completed removal receipt with volume deletion requested (H107). When the operator chooses to retain data, the receipt describes the retained-data option instead of showing a deletion count.</figcaption>
+</figure>
+<figure>
+<div class="v2" data-theme="light" style="width: 390px; padding: var(--space-4); background: var(--scrim)">
+<div class="rm" style="width:100%" role="dialog" aria-modal="true" aria-labelledby="rm-unknown-title">
+  <h2 id="rm-unknown-title">Remove Tracks</h2>
+  <p role="status">Removed 2 containers, 1 network.</p>
+  <section style="padding:var(--space-3); background:var(--surface-base); border:var(--border-thin) solid var(--status-down-text); border-radius:var(--radius-md)">
+    <h3>Volume count unavailable</h3>
+    <p class="note">The machine returned no volume count. Check the machine to confirm which named volumes and bind data remain.</p>
+  </section>
+  <dl class="loss" style="overflow-wrap:anywhere">
+    <dt>Receipt machine</dt><dd>nas<br><code>0190a000-0000-7000-8002-000000000091</code></dd>
+    <dt>Removal ID</dt><dd><code>0190a000-0000-7000-8500-000000000088</code></dd>
+  </dl>
+  <div class="foot"><button class="btn" type="button">Close</button></div>
+</div>
+</div>
+<figcaption>Frame 11B, light, 390 px (H153). A completed removal can lack a volume count. The receipt preserves the machine and operation IDs, and only displays a count of zero when reported.</figcaption>
 </figure>
 <figure>
 <div class="v2" data-theme="light" style="width: 640px; padding: var(--space-6); background: var(--scrim)">

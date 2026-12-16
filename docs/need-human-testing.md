@@ -11895,6 +11895,11 @@ one dedicated volume and the managed bind folder. The shared volume held by a se
 and the unrelated volume survived. The worker reported two volumes. The Hub, CLI, MCP and
 installed Nightly receipt check remains open.
 
+For H153, check the existing test cases in light and dark at wide and narrow
+widths. Confirm both deletion options start clear. Compare the receipt machine
+and removal ID. Distinguish retention requested, reported zero and unavailable
+counts when the corresponding disposable evidence is available.
+
 Use Anima Nightly, a disposable Hub and a disposable Linux system Docker machine. Use
 test applications and data created for this check. Record the exact application,
 device and removal IDs on all surfaces.
