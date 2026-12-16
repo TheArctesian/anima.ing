@@ -51,6 +51,9 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
     .layer(axum::Extension(
         fleet::compute::policy::pool_share as crate::work::jobs::PoolPolicy,
     ))
+    .layer(axum::Extension(crate::work::jobs::LocalPolicy(
+        fleet::compute::policy::local_share,
+    )))
     .layer(axum::Extension(
         fleet::compute::copies::runtimes::note as crate::work::jobs::ReportNote,
     ))

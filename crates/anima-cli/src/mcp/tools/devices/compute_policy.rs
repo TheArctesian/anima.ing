@@ -16,7 +16,7 @@ use crate::mcp::definition::{Definition, Effect};
 use crate::mcp::outcome::ToolError;
 
 const FIELDS: &str = "device (id, name), memorySharePercent, diskSharePercent, quietHours \
-    (start, end, timeZone, or null), mainsOnly, idleOnly, isDefault, takesModelWork, \
+    (start, end, timeZone, or null), mainsOnly, idleOnly, localOnly (read-only for tools), isDefault, takesModelWork, \
     stopReason (NO_SWITCH, SWITCH_OFF, OFF_IN_HUB, QUIET_HOURS, ON_BATTERY, OPERATOR_ACTIVE, or \
     null when it takes model work).";
 
@@ -138,6 +138,8 @@ async fn set(hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolErro
             }),
             mains_only: input.mains_only.unwrap_or(current.mains_only),
             idle_only: input.idle_only.unwrap_or(current.idle_only),
+            // Only a signed-in person can change peer participation.
+            local_only: None,
         },
     };
     let policy = hub

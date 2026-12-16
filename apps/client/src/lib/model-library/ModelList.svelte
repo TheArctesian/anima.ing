@@ -42,7 +42,7 @@
           <span class="mark" aria-hidden="true"><PublisherMark {model} /></span>
           <span class="name">{model.name}</span>
           <span class="estimate"><FitBadge fit={best} /></span>
-          <span class="facts" title={speed?.basis}>{factsLine(model)}{#if speed} · {formatSpeed(speed)}{/if}</span>
+          <span class="facts" title={speed?.basis}>{factsLine(model)}{#if speed} · {formatSpeed(speed)}{#if best?.speed} on {best.place.name}{/if}{/if}</span>
           {#if model.capabilities.length > 0}
             <span class="chips">{#each model.capabilities as capability (capability)}<span class="chip">{capabilityWords(capability)}</span>{/each}</span>
           {/if}

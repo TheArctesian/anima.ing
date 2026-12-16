@@ -8,16 +8,45 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use uuid::Uuid;
 
-#[derive(sqlx::FromRow)]
+mod cohort;
+#[derive(Clone, Copy)]
+pub(super) struct Target<'a> {
+    pub size: u64,
+    pub repo: &'a str,
+    pub variant: Option<(&'a str, &'a str)>,
+    pub backend: &'a str,
+    pub context: Option<u64>,
+}
+
+#[derive(Default, sqlx::FromRow)]
 pub(crate) struct Sample {
     device: Uuid,
     repository: String,
     size: i64,
     rate: f64,
+    revision: String,
+    quantisation: String,
+    engine: Option<String>,
+    backend: Option<String>,
+    release: Option<String>,
+    context: Option<i64>,
+    local_layers: Option<i64>,
+    age: i64,
+    waited_ms: i64,
+    first_byte_ms: Option<i64>,
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct Evidence<'a> {
+    pub(super) samples: &'a [Sample],
+    pub(super) bandwidth: Option<daemon_core::wire::Bandwidth>,
 }
 
 #[derive(Default)]
-pub(crate) struct History(HashMap<DeviceId, Vec<Sample>>);
+pub(crate) struct History {
+    rows: HashMap<DeviceId, Vec<Sample>>,
+    bandwidth: HashMap<DeviceId, daemon_core::wire::Bandwidth>,
+}
 
 impl History {
     // Limit work before joining copy metadata. The partial index skips all
@@ -28,28 +57,35 @@ impl History {
         now: DateTime<Utc>,
     ) -> Result<Self, sqlx::Error> {
         let rows = sqlx::query_as::<_, Sample>(
-            "SELECT c.device_id AS device, c.repository, c.size_bytes AS size, u.rate
+            "SELECT c.device_id AS device, c.repository, c.size_bytes AS size, c.quantisation, c.revision,
+                u.rate, u.dispatch->>'engine' AS engine, u.dispatch->>'backend' AS backend,
+                u.dispatch->>'release' AS release, (u.dispatch->>'context')::bigint AS context,
+                (u.dispatch->>'localLayers')::bigint AS local_layers, u.first_byte_ms,u.waited_ms,
+                EXTRACT(EPOCH FROM ($3::timestamptz - u.started_at))::bigint AS age
              FROM unnest($1::uuid[]) AS d(id)
              LEFT JOIN compute.device_policies p ON p.device_id=d.id
              CROSS JOIN LATERAL (
-                 SELECT copy_id, 1000::float8 * output_tokens / local_decode_ms AS rate
+                 SELECT copy_id,dispatch,first_byte_ms,waited_ms,started_at,id,1000::float8 * output_tokens / local_decode_ms AS rate
                  FROM compute.model_address_uses
                  WHERE computer_id=d.id AND node_id=d.id AND local_decode_ms IS NOT NULL
                    AND outcome='done' AND output_tokens BETWEEN 16 AND 131072
                    AND started_at BETWEEN greatest($2::timestamptz, p.changed_at) AND $3
-                 ORDER BY started_at DESC LIMIT 96
+                 ORDER BY started_at DESC,id DESC LIMIT 96
              ) u
-             JOIN compute.copies c ON c.id=u.copy_id AND c.device_id=d.id",
+             JOIN compute.copies c ON c.id=u.copy_id AND c.device_id=d.id ORDER BY u.started_at DESC,u.id DESC",
         )
         .bind(ids.iter().copied().map(Uuid::from).collect::<Vec<_>>())
         .bind(now - chrono::Duration::days(14))
         .bind(now)
         .fetch_all(db)
         .await?;
-        let mut history = Self::default();
+        let mut history = Self {
+            bandwidth: crate::work::jobs::bandwidth(db, ids, now).await?,
+            rows: HashMap::new(),
+        };
         for row in rows {
             history
-                .0
+                .rows
                 .entry(DeviceId::from(row.device))
                 .or_default()
                 .push(row);
@@ -57,8 +93,11 @@ impl History {
         Ok(history)
     }
 
-    pub(crate) fn on(&self, device: DeviceId) -> &[Sample] {
-        self.0.get(&device).map_or(&[], Vec::as_slice)
+    pub(crate) fn on(&self, device: DeviceId) -> Evidence<'_> {
+        Evidence {
+            samples: self.rows.get(&device).map_or(&[], Vec::as_slice),
+            bandwidth: self.bandwidth.get(&device).copied(),
+        }
     }
 }
 
@@ -74,14 +113,16 @@ fn tier(size: u64, tiers: Tiers) -> (bool, bool) {
 
 pub(super) fn adjust(
     estimate: &mut ModelSpeed,
-    (size, repo): (u64, &str),
+    target: Target<'_>,
     tiers: Tiers,
     samples: &[Sample],
 ) {
+    let Target { size, repo, .. } = target;
+    let group = cohort::Group::select(target, samples);
     let mut exact = Vec::new();
     let mut related = Vec::new();
     let sparse = active(repo) < 1.0;
-    for sample in samples {
+    for sample in samples.iter().filter(|s| group.includes(s)) {
         let Ok(bytes) = u64::try_from(sample.size) else {
             continue;
         };
@@ -94,9 +135,11 @@ pub(super) fn adjust(
         {
             continue;
         }
-        if sample.repository == repo && size == bytes {
+        if group.direct(sample) {
             exact.push(sample.rate);
-        } else if let Some(base) = traffic(bytes, ratio, tiers, 2 * GIB) {
+        } else if sample.repository != repo
+            && let Some(base) = traffic(bytes, ratio, tiers, 2 * GIB)
+        {
             related.push(sample.rate / base.high.midpoint(base.low));
         }
     }
@@ -111,6 +154,7 @@ pub(super) fn adjust(
         let blended = 0.8 * measured + 0.2 * prior.clamp(measured / 2.0, measured * 2.0);
         calibrate(estimate, blended / prior, exact.len(), "this model");
         let _ = write!(estimate.basis, " (median {measured:.2} tokens/s)");
+        group.describe(estimate, samples);
     } else if related.len() >= 5 {
         let correction = median(&mut related).clamp(0.25, 4.0);
         calibrate(
@@ -147,6 +191,7 @@ mod tests {
             host: 8 * GIB,
             bandwidth: 300.0,
             label: "GPU",
+            measured: None,
         };
         let samples: Vec<_> = rates
             .iter()
@@ -155,10 +200,22 @@ mod tests {
                 repository: "example/dense".to_owned(),
                 size: 5 << 30,
                 rate,
+                ..Sample::default()
             })
             .collect();
         let mut result = traffic(size, active(repo), tiers, 2 * GIB).unwrap();
-        adjust(&mut result, (size, repo), tiers, &samples);
+        adjust(
+            &mut result,
+            Target {
+                size,
+                repo,
+                variant: None,
+                backend: "cuda",
+                context: None,
+            },
+            tiers,
+            &samples,
+        );
         result
     }
 

@@ -123,6 +123,7 @@ it('FIT-005 labels per-machine decode rates and keeps a reference for a variant 
   store.select('qwen3');
   flushSync();
   expect(text('.machines li').join(' ')).toContain('Est. 21–52 tok/s · GPU');
+  expect(text('.variants [aria-checked="true"] .basis')).toEqual(['GPU']);
   expect(text('.variants button').join(' ')).toContain('Ref. GPU est. 4.0–9.0 tok/s');
   expect(text('.variants [aria-checked="true"]').join(' ')).toContain('Est. 21–52 tok/s');
 });

@@ -1,6 +1,7 @@
-//! The operator writes the sources in `model-sources.json` at the machine; the hub cannot write
-//! them. The version lists change only with a signed release (Section 6, CAG-008, SEC-C-005).
+//! A local `model-sources.json` replaces the release defaults. The hub cannot write it.
+//! The version lists change only with a signed release (Section 6, CAG-008, SEC-C-005).
 
+pub mod catalog;
 pub mod fetch;
 
 use serde::Deserialize;
@@ -8,8 +9,8 @@ use serde::Deserialize;
 use super::cause::Cause;
 use super::names::{Backend, Runtime, Word};
 
-/// The number of `llama_server` is a placeholder until HT-120 picks the first release (OD-C1).
-pub const LOWEST: [(Runtime, u64); 1] = [(Runtime::LlamaServer, 6000)];
+/// GHSA-j8rj-fmpv-wcxw covers builds through b7991, GHSA-3p4r-fq3f-q74v through b8145.
+pub const LOWEST: [(Runtime, u64); 1] = [(Runtime::LlamaServer, 8146)];
 
 pub const ADVISORIES: [(Runtime, u64); 0] = [];
 
@@ -76,6 +77,9 @@ pub struct SourceEntry {
     pub size_bytes: u64,
     /// The path of the server program inside the archive, as `build/bin/llama-server`.
     pub program: String,
+    /// Only the signed defaults can request additional downloads.
+    #[serde(skip)]
+    pub bundle: Option<catalog::Bundle>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]

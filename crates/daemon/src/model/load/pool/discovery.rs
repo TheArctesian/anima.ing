@@ -100,13 +100,10 @@ impl Mode {
                 path: path.clone(),
                 sha256: worker::DIGEST.to_owned(),
             };
-            if let Ok(Some(cfg)) = tokio::task::spawn_blocking(move || {
-                worker::verified(&bin)?;
-                Some(discovered(route()?, Some(bin)))
-            })
-            .await
+            if worker::checked(&bin, true).await.is_some()
+                && let Some(endpoint) = route()
             {
-                return cfg;
+                return discovered(endpoint, Some(bin));
             }
             tokio::time::sleep(Duration::from_secs(30)).await;
         }

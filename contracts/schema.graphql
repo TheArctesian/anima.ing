@@ -1406,6 +1406,8 @@ type DevicePolicy {
   mainsOnly: Boolean!
   "No new model work while the operator is active at the device (CAP-012). Default false."
   idleOnly: Boolean!
+  "Keep model inference on this device out of peer pools in both directions. Default false."
+  localOnly: Boolean!
   "True when the operator set no policy for the device."
   isDefault: Boolean!
   "Whether the device takes model work now (CMP-002)."
@@ -1441,6 +1443,8 @@ input DevicePolicyInput {
   quietHours: QuietHoursInput
   mainsOnly: Boolean!
   idleOnly: Boolean!
+  "A signed-in person can exclude this device from model pools. An omitted or null value preserves the current choice."
+  localOnly: Boolean
 }
 
 "start and end as HH:MM; timeZone an IANA name, for example Europe/London."

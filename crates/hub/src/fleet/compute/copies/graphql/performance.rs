@@ -24,6 +24,24 @@ pub(super) struct ModelPool {
     pub measured_tps: Option<f64>,
 }
 
+impl ModelPool {
+    // This observation belongs only to the live, matched pair. It must not
+    // become the pre-download prediction for a different node or placement.
+    pub(super) fn projection(&self) -> Option<speed::ModelSpeed> {
+        let rate = self.measured_tps?;
+        let low = rate * 0.55;
+        let high = rate * 1.45;
+        (low > 0.0 && high.is_finite()).then(|| speed::ModelSpeed {
+            low,
+            high,
+            basis: format!(
+                "Active split · {} peer layers · synthetic decode trial · excludes startup",
+                self.peer_layers
+            ),
+        })
+    }
+}
+
 pub(super) struct Snapshot<'a> {
     now: DateTime<Utc>,
     feed: Option<&'a metrics::Feed>,
@@ -66,7 +84,7 @@ impl<'a> Snapshot<'a> {
         &self,
         device: DeviceId,
         size: u64,
-        name: &str,
+        (name, variant): (&str, Option<(&str, &str)>),
     ) -> Option<speed::ModelSpeed> {
         let (hardware, _) = self.hardware.get(&device)?;
         let machine = Machine {
@@ -74,7 +92,12 @@ impl<'a> Snapshot<'a> {
             memory_share: *self.shares.get(&device)?,
             overheads: &self.overheads,
         };
-        speed::project((size, name), self.history.on(device), machine, None)
+        speed::project(
+            (size, name, variant),
+            self.history.on(device),
+            machine,
+            None,
+        )
     }
 
     pub(super) fn placement(&self, c: &super::Copy) -> Option<ModelPool> {
@@ -89,5 +112,24 @@ impl<'a> Snapshot<'a> {
             remote_bytes: float(p.remote_bytes),
             measured_tps: p.measured_tps.filter(|t| t.is_finite() && *t > 0.0),
         })
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn active_pool_speed_only_uses_valid_trial_rates() {
+    let mut pair = ModelPool {
+        worker: "worker".into(),
+        local_layers: 8,
+        peer_layers: 6,
+        remote_bytes: 1.0,
+        measured_tps: Some(8.0),
+    };
+    let estimate = pair.projection().unwrap();
+    assert!(estimate.low < 8.0 && estimate.high > 8.0);
+    assert!(estimate.basis.contains("6 peer layers"));
+    for missing in [None, Some(0.0), Some(f64::NAN), Some(f64::MAX)] {
+        pair.measured_tps = missing;
+        assert!(pair.projection().is_none());
     }
 }

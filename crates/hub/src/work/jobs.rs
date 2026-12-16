@@ -17,6 +17,10 @@ mod hosting;
 mod lifecycle;
 mod model;
 mod model_work;
+/// Local-only machines may still return a displaced pin.
+#[derive(Clone, Copy)]
+pub struct LocalPolicy(pub PoolPolicy);
+
 pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote};
 mod pinning;
 mod placement;
@@ -66,6 +70,7 @@ pub use reporting::{end_lost, report};
 pub(crate) use repository_source::{
     ENABLED as APPLIED_SOURCE_DISPOSABLE, SourceConfirmation, settle as settle_repository_source,
 };
+pub use store::model_work::bandwidth;
 pub(crate) use store::model_work::serving_jobs;
 pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
