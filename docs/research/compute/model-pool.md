@@ -11,7 +11,10 @@ both devices. Leave model work enabled. Use a private network between machines w
 operators may see the model and its activations. Keep the RPC port on loopback.
 Only use a trusted local account on each machine.
 
-With the approved b13146 CUDA and Metal sources configured, use the ordinary model flow.
+On supported machines the daemon supplies b13146 CUDA and Metal sources when the local list
+is absent. Leave the list absent to use these defaults. A local list replaces the defaults.
+Select local-only compute on either device to withdraw it from pairing. The Hub drops the
+match immediately. A disconnected daemon must observe withdrawal or exhaust its lease.
 The Mac must have the official Metal runtime installed with its verified worker beside
 `llama-server`. It advertises a private IPv4 TLS endpoint when the pair is eligible.
 The hub matches signed devices at one site and keeps one coordinator per worker.
@@ -69,6 +72,7 @@ name scales active weight traffic by 3/35. Otherwise the model is treated as den
 
 The heuristic adds time for successive memory tiers at effective rates of 300 GiB/s
 for dedicated GPU memory, 145 for unified memory, 32 for system RAM and 1 for SSD.
+Fresh measured RAM and disk rates replace the corresponding assumptions when available.
 It adds 2 ms per token and a cache read above the first GiB of overhead. The range is
 55–145% of the resulting rate. These scenario assumptions have no statistical confidence
 level. They cannot establish that a model will load. SSD hits, specific chips, contention,
@@ -94,8 +98,12 @@ Limit the median ratio to 0.25–4 and apply 40% of the difference from 1.
 Both comparisons use a standard 2 GiB cache. Apply the resulting correction
 to the estimate for the requested context. The range remains a heuristic. Client
 backpressure, parallel use and hardware changes can still skew the samples.
-The Hub checks for a split at report time. A split that ends before reporting
-can look local.
+New clients bind a receipt to the private placement record at dispatch. A split that ends
+before reporting remains a split. Exclude it from local calibration, along with unknown
+placements on new inventory. Older clients can only identify a split still present at
+report time. Keep legacy samples separate. Group comparable samples by engine, runtime
+release, backend, local layer count and context. Exact matches include the revision
+and quantisation when known. Show observed waits separately from warm first-byte times.
 
 ## Daemon smoke check
 
@@ -147,10 +155,11 @@ quota against a malicious peer.
 
 The coordinator times 16 KiB and 1 MiB echoes over the authenticated connection. When
 local serving remains viable, a 50 ms small echo or 250 ms large echo is the upper
-limit for starting a comparison. Three synthetic 16-token completions measure elapsed
-service time. A split must improve the total by more than 10% or allow an otherwise
-infeasible placement. The threshold and probe sizes are provisional. Charging startup
-and transfer costs could change the choice for short sessions. The daemon uses a
+limit for starting a comparison. Three synthetic 16-token completions measure service time. Compare cold setup plus the
+mean request with a measured local baseline. Do not count network transfer twice.
+A split must improve the total by more than 10% without excessive first-token delay,
+or allow an otherwise infeasible placement. A missing local measurement alone cannot
+establish infeasibility. The threshold and probe sizes are provisional. The daemon uses a
 ten-minute cooldown after losing a comparison or a peer. It does not migrate live KV.
 See [the device tests](../../need-human-testing.md#ht-new-pool--adaptive-two-device-inference-c3-pool).
 

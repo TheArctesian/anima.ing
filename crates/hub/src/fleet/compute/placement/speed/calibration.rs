@@ -61,7 +61,7 @@ impl History {
                 u.rate, u.dispatch->>'engine' AS engine, u.dispatch->>'backend' AS backend,
                 u.dispatch->>'release' AS release, (u.dispatch->>'context')::bigint AS context,
                 (u.dispatch->>'localLayers')::bigint AS local_layers, u.first_byte_ms,u.waited_ms,
-                EXTRACT(EPOCH FROM ($3-u.started_at))::bigint AS age
+                EXTRACT(EPOCH FROM ($3::timestamptz - u.started_at))::bigint AS age
              FROM unnest($1::uuid[]) AS d(id)
              LEFT JOIN compute.device_policies p ON p.device_id=d.id
              CROSS JOIN LATERAL (
