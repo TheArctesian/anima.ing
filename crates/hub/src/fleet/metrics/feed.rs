@@ -25,10 +25,12 @@ impl Feed {
     pub(super) fn observe(
         &self,
         id: crate::ids::DeviceId,
-        report: daemon_core::wire::StorageReport,
+        report: Option<daemon_core::wire::StorageReport>,
         now: chrono::DateTime<chrono::Utc>,
     ) {
-        if let Ok(mut reports) = self.reports.lock() {
+        if let Some(report) = report
+            && let Ok(mut reports) = self.reports.lock()
+        {
             reports.retain(|_, r| r.valid(now));
             if reports
                 .get(&id)

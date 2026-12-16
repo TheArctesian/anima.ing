@@ -157,9 +157,7 @@ async fn push(
     let _request = state.turns.request().await.ok_or(Stop::Busy)?;
     match batch::write(&state.db, &state.bus, (pushed, &rows), now).await {
         Ok(Written::Kept(kept, receipts)) => {
-            if let Some(report) = accepted.storage {
-                state.feed.observe(device, report, now);
-            }
+            state.feed.observe(device, accepted.storage, now);
             if kept > 0 {
                 publish(state, device, &rows).await;
             }

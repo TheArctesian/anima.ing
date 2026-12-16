@@ -14,7 +14,7 @@ pub(super) async fn settings(
     device: DeviceId,
     headers: &HeaderMap,
 ) -> (Option<Request>, Option<FolderPolicy>) {
-    if !headers.get("x-anima-storage").is_some_and(|v| v == "1") {
+    if headers.get("x-anima-storage").is_none_or(|v| v != "1") {
         return (None, None);
     }
     (
