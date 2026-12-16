@@ -5,6 +5,7 @@ import { copy, GIB } from '../../../../src/lib/model-copies/fixtures/copies';
 import { HUB_ORIGIN } from '../../../synthetic/access';
 import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, MODES, storedSettings, type Mode } from '../../shots';
+import { closeSheet } from './sheet';
 import { onOperations } from '../../steps';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
@@ -61,6 +62,7 @@ for (const mode of modes) {
       const runtime = page.getByRole('region', { name: 'Runtime validation' });
       await expect(runtime.getByRole('button', { name: 'Validate runtime' })).toBeDisabled();
       await expect(runtime.getByText('Load this copy before validating it.')).toBeVisible();
+      await closeSheet(page);
       await page.getByRole('button', { name: `Details for ${MODEL} on pop-os` }).press('Enter');
       const validate = runtime.getByRole('button', { name: 'Validate runtime' });
       await validate.press('Enter');

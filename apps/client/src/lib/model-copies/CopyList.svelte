@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
+  import Workspace from '$lib/hosting/workspace/Workspace.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import ConfirmModal from '$lib/forms/modal/ConfirmModal.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
@@ -8,7 +10,7 @@
   import CopyDetail from './CopyDetail.svelte';
   import PullCopy from './PullCopy.svelte';
   import RuntimeValidation from './RuntimeValidation.svelte';
-  import { copyPills, machineGroups, shownCopies, type CopyRow } from './rows';
+  import { copyPills, machineGroups, reportedLoaded, shownCopies, type CopyRow } from './rows';
   import type { CopiesStore } from './store.svelte';
 
   /**
@@ -24,6 +26,9 @@
   const detailsId = `${instance}-copy-details`;
   let selected = $state('');
   const copy = $derived(store.copies.find((entry) => entry.id === selected));
+  const rows = $derived(groups.flatMap((group) => group.rows));
+  const index = $derived(rows.findIndex((row) => row.id === selected));
+  const loaded = $derived(store.copies.filter(reportedLoaded).length);
   let removalCycle = $state(0);
   let removing = $state.raw<{ readonly id: string; readonly address: string; readonly machine: string } | null>(null);
   const removalCopy = $derived(store.copies.find((entry) => entry.id === removing?.id));
@@ -47,7 +52,48 @@
 
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
+{:else if machineDetail}
+  {@render inventory()}
 {:else}
+  {#if store.status === 'ready'}
+    <div class="totals">
+      <span><b>{store.copies.length}</b> model copies</span>
+      <span><b>{places.length}</b> machines with copies</span>
+      <span><b>{loaded}</b> last reported in memory</span>
+      <a href={resolve('/hosting/library')}>Browse library →</a>
+    </div>
+  {/if}
+  <Workspace title={copy?.address ?? ''} identity={copy?.id} subtitle={copy?.place.name}
+    open={index >= 0 && copy !== undefined} onclose={() => { selected = ''; }}
+    previous={index > 0 ? () => { selected = rows[index - 1]?.id ?? ''; } : undefined}
+    next={index >= 0 && index + 1 < rows.length ? () => { selected = rows[index + 1]?.id ?? ''; } : undefined}>
+    {@render inventory()}
+    {#snippet inspector(full: boolean)}
+      {#if copy}
+        {#key copy.id}
+          <div id={detailsId} class="review" class:full>
+            <div>
+              {#if copy.place.kind === 'MACHINE'}<a href={resolve('/hosting/machines/[machine]', { machine: copy.place.id })}>Open {copy.place.name} →</a>{/if}
+              {@render facts()}
+            </div>
+            <CopyKeep {copy} {store} />
+          </div>
+        {/key}
+      {/if}
+    {/snippet}
+  </Workspace>
+{/if}
+
+{#snippet facts()}
+  {#if copy}
+    <CopyDetail {copy} id={`${detailsId}-overview`} />
+    {#if copy.state === 'DOWNLOADED' || copy.state === 'VALIDATING' || copy.state === 'VALIDATED'}
+      <RuntimeValidation {copy} {store} />
+    {/if}
+  {/if}
+{/snippet}
+
+{#snippet inventory()}
   <HostingToolbar find="Find a model" bind:search={store.search} pills={copyPills(store.copies)} bind:pill={store.show} machines={machineDetail ? undefined : places} bind:machine={store.machine}
     sorts={store.sort.choices} bind:sort={store.sort.value} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
     {#snippet action()}{#if !machineDetail}<PullCopy {store} />{/if}{/snippet}
@@ -59,38 +105,37 @@
   {:else if store.status === 'ready' && groups.length === 0}
     <p class="empty">No model matches the search and the choice.</p>
   {:else}
-    <div class="copies">
+    <div class="copies" class:fleet={!machineDetail}>
     <table>
       <caption>The models on each machine</caption>
       <thead>
-        <tr><th scope="col">Model</th><th scope="col">State</th><th scope="col"><span class="hidden">Actions</span></th></tr>
+        <tr><th scope="col">Model</th><th scope="col">State</th>{#if !machineDetail}<th scope="col">Machine</th>{/if}<th scope="col"><span class="hidden">Actions</span></th></tr>
       </thead>
       {#each groups as group (group.id)}
         <tbody>
-          <tr class="group">
-            <th scope="rowgroup" colspan="3"><span class="name"><Icon name="carbon:bare-metal-server" /> {group.name}</span> <span class="summary">{group.summary}</span></th>
+          <tr class="group" class:hidden={!machineDetail}>
+            <th scope="rowgroup" colspan={machineDetail ? 3 : 4}><span class="name"><Icon name="carbon:bare-metal-server" /> {group.name}</span> <span class="summary">{group.summary}</span></th>
           </tr>
           {#each group.rows as row (row.id)}
             <tr class:chosen={selected === row.id} class:wash={row.tone === 'down'} class={row.tone}>
               <th scope="row">
                 <button type="button" class="address" aria-expanded={selected === row.id} aria-controls={selected === row.id ? detailsId : undefined}
                   aria-label="Details for {row.address} on {group.name}" onclick={() => { selected = selected === row.id ? '' : row.id; }}>
+                  {#if !machineDetail}<Icon name="carbon:chip" size="sm" />{/if}
                   <span>{row.address}</span><Icon name={selected === row.id ? 'carbon:chevron-down' : 'carbon:chevron-right'} size="sm" />
                 </button> <span class="sub">{row.what}</span>
               </th>
               <td>{@render state(row)}</td>
+              {#if !machineDetail}<td class="place">{group.name}</td>{/if}
               <td class="action">
                 {#if !row.removing}
                   <FormButton size="sm" tone="ghost" aria-label="Remove {row.address} from {group.name}" onclick={() => { removing = { id: row.id, address: row.address, machine: group.name }; }}>Remove</FormButton>
                 {/if}
               </td>
             </tr>
-            {#if copy?.id === row.id}
+            {#if machineDetail && copy?.id === row.id}
               <tr class="detail" id={detailsId}><td colspan="3">
-                <CopyDetail {copy} id={`${detailsId}-overview`} />
-                {#if copy.state === 'DOWNLOADED' || copy.state === 'VALIDATING' || copy.state === 'VALIDATED'}
-                  <RuntimeValidation {copy} {store} />
-                {/if}
+                {@render facts()}
                 <CopyKeep {copy} {store} />
               </td></tr>
             {/if}
@@ -100,7 +145,7 @@
     </table>
     </div>
   {/if}
-{/if}
+{/snippet}
 
 {#snippet state(row: CopyRow)}
   <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
@@ -125,6 +170,27 @@
 {/key}
 
 <style>
+  .totals, .review { display: flex; gap: var(--space-4); font-size: var(--text-sm); flex-wrap: wrap; }
+  .review { display: grid; min-inline-size: 0; overflow-wrap: anywhere; }
+  .review > div { min-inline-size: 0; }
+  .totals { margin-block-end: var(--space-4); color: var(--text-secondary); }
+  .totals b { font-size: var(--text-md); color: var(--text); }
+  .totals a { margin-inline-start: auto; }
+  a { color: var(--accent); text-underline-offset: var(--space-1); }
+  .fleet th:nth-child(2) { inline-size: 30%; }
+  .fleet th:nth-child(3) { inline-size: 17%; }
+  .fleet th:nth-child(4) { inline-size: 6rem; }
+  .fleet .place { overflow-wrap: anywhere; }
+  .fleet .address { font-family: inherit; gap: var(--space-2); }
+  .fleet .sub { font-size: var(--text-xs); }
+  .fleet td, .fleet th { padding-block: var(--space-3); }
+  @container (min-width: 46rem) {
+    .review.full { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-6); }
+  }
+  @container (max-width: 36rem) {
+    .place { grid-column: 1; }
+    .fleet .action { grid-column: 2; grid-row: 2 / span 2; }
+  }
   .empty {
     margin: var(--space-4) 0;
     color: var(--text-secondary);
