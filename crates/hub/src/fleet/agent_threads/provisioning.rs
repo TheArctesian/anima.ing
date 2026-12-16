@@ -2,6 +2,7 @@
 mod delivery;
 pub mod graphql;
 mod private_checkout;
+mod project;
 mod store;
 pub(in crate::fleet) use delivery::poll;
 #[cfg(unix)]

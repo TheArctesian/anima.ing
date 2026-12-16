@@ -118,9 +118,9 @@ of the session that wrote this section, under that decision; the operator did no
   `0.8.35 < 0.8.36-nightly.212 < 0.8.36-nightly.213 < 0.8.36`. A move from stable to the nightly is an update; the
   next stable release is higher than each nightly before it. When `main` gets more than one commit before the next
   promotion, the next stable version is higher than `0.A.B`, and the order stays correct.
-- **What must change (task U17).** (1) `deploy/bin/commit-version` gets a form for the nightly. (2) The two parsers of
-  a version, `crates/release-record/src/version.rs` and `crates/hub/src/fleet/builds/version.rs`, accept only
-  `MAJOR.MINOR.PATCH` today; they must accept the one suffix `-nightly.R` and order it as above, with one written form
+- **What must change (task U17).** (1) `deploy/bin/commit-version` gets a form for the nightly. (2) The one parser of
+  a version, `crates/release-record/src/version.rs` (the hub uses it), accepts only
+  `MAJOR.MINOR.PATCH` today; it must accept the one suffix `-nightly.R` and order it as above, with one written form
   for each version (BLD-002). (3) An older daemon refuses a record whose version has a suffix, so the new parser must be
   in a stable release before a stable daemon can take a nightly record; a new `format` of the record (ROL-003) is not
   necessary when the field keeps its name. (4) The Tauri updater compares with SemVer and accepts the suffix; the

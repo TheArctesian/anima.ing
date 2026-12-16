@@ -91,6 +91,30 @@ pub(super) fn of_check(
         })
 }
 
+/// The status each check of a known device shows, grouped by its device.
+pub(super) fn of_checks(
+    checks: &[Standing],
+    known: &[Device],
+    active: &ActiveTargets,
+) -> HashMap<DeviceId, Vec<(CheckId, Status)>> {
+    let devices: HashMap<DeviceId, &Device> = known.iter().map(|d| (d.id, d)).collect();
+    let mut grouped: HashMap<DeviceId, Vec<Standing>> = HashMap::new();
+    for check in checks {
+        grouped.entry(check.device).or_default().push(*check);
+    }
+    grouped
+        .into_iter()
+        .filter_map(|(id, own)| {
+            let device = devices.get(&id)?;
+            let shown = own
+                .iter()
+                .map(|check| (check.id, of_check(check.id, device, &own, active)))
+                .collect();
+            Some((id, shown))
+        })
+        .collect()
+}
+
 pub(super) fn by_device(
     requested: &[DeviceId],
     checks: &[Standing],

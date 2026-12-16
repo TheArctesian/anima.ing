@@ -21,6 +21,8 @@ pub struct DevicePolicy {
     pub mains_only: bool,
     /// No new model work while the operator is active at the node (CAP-012).
     pub idle_only: bool,
+    /// Decline both roles in a pool, while keeping local work available.
+    pub local_only: bool,
 }
 
 impl Default for DevicePolicy {
@@ -31,6 +33,7 @@ impl Default for DevicePolicy {
             quiet_hours: None,
             mains_only: true,
             idle_only: false,
+            local_only: false,
         }
     }
 }

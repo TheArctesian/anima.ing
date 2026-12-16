@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import { resolve } from '$app/paths';
   import { memberships } from '../applications/membership';
   import type { ReadStatus } from '../store.svelte';
@@ -28,13 +29,14 @@
   </header>
   <ul>
     {#each sections as title (title)}
-      <li><a class="section" href="#machine-{title.toLowerCase()}"><span>{title}</span><strong>{observations[title]}</strong></a></li>
+      <li><a class="section" href="#machine-{title.toLowerCase()}"><span>{title}</span><strong class:unread={observations[title] === 'Unavailable'}>{observations[title]}</strong><Icon name="carbon:chevron-right" size="sm" /></a></li>
     {/each}
   </ul>
 </nav>
 
 <style>
   nav {
+    container-type: inline-size;
     margin-block: var(--space-5);
   }
 
@@ -60,23 +62,33 @@
     list-style: none;
   }
 
+  li { display: grid; min-inline-size: 0; }
+
   .section {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
     gap: var(--space-1);
-    padding: var(--space-3);
+    padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background: var(--surface-raised);
     color: var(--text);
     text-decoration: none;
   }
 
-  .section:hover { border-color: var(--accent); }
-  .section span { color: var(--text-secondary); font-size: var(--text-sm); }
-  .section strong { font-size: var(--text-md); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
+  .section:hover, .section:focus-visible { border-color: var(--accent); }
+  .section :global(svg) { grid-column: 2; grid-row: 1; color: var(--accent); }
+  .section strong.unread { font-size: var(--text-sm); color: var(--text-secondary); }
+  .section span { overflow-wrap: anywhere; color: var(--text-secondary); font-size: var(--text-sm); }
+  .section strong { grid-column: 1 / -1; font-size: var(--text-xl); font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 
-  @media (max-width: 48rem) {
+  @container (max-width: 40rem) {
     ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  @container (max-width: 24rem) {
+    .section { padding: var(--space-2) var(--space-3); }
+    .section :global(svg) { display: none; }
   }
 </style>

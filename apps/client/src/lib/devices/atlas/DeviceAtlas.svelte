@@ -237,9 +237,8 @@
             onchange={() => {
               if (reporter.device) reporter.disable(hubOrigin);
               else if (currentId) reporter.enable(hubOrigin, currentId);
-            }} /> Share this computer’s location with the hub</label>
+            }} /> Share this computer’s precise location with the hub</label>
           <span>Once a minute while signed in, including other screens. Reports expire after five minutes.</span>
-          {#if currentId}<Background origin={hubOrigin} device={currentId} />{/if}
           <span role="status">{reporter.status}</span>
         </div>
       {/if}
@@ -249,6 +248,9 @@
           {#each devices as device (device.id)}<option value={device.id}>{device.name}</option>{/each}
         </select>
       </label>
+      {#if deviceId}
+        {#key deviceId}<Background {shared} device={deviceId} />{/key}
+      {/if}
       <label>Category
         <select bind:value={category}>
           <option value="">Automatic</option>

@@ -149,6 +149,15 @@ func (a Address) Reveal() string { return string(a.text) }
 // IsZero reports whether the address was never set.
 func (a Address) IsZero() bool { return a.text == "" }
 
+// Relay gives the enrolled hub's relay for a temporary exit.
+func (a Address) Relay() Relay {
+	address, err := tailcat.ParseAddr(a.text)
+	if err != nil || len(address.Region) == 0 {
+		return Relay{}
+	}
+	return Relay{address.Region[0]}
+}
+
 // HubFingerprint identifies the authenticated hub across relay changes.
 // It uses the full public-key digest and contains no part of the pre-shared key.
 func (a Address) HubFingerprint() string {

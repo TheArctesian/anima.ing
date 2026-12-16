@@ -23,7 +23,6 @@
     <span>{stateWord(copy.state)}</span>
   </header>
   <dl>
-    <div><dt>Copy ID</dt><dd><code>{copy.id}</code></dd></div>
     <div><dt>Source</dt><dd>{source}</dd></div>
     <div><dt>Files</dt><dd>{copy.fileCount} · {formatBytes(copy.sizeBytes)}</dd></div>
     {#if copy.speed}
@@ -38,6 +37,7 @@
     {/if}
     {#if filesPresent}<div><dt>File stage</dt><dd>{fileStage}</dd></div>{/if}
     {#if transferred !== null}<div><dt>Transferred</dt><dd>{transferred}</dd></div>{/if}
+    <div class="identity"><dt>Copy ID</dt><dd><code>{copy.id}</code></dd></div>
   </dl>
   {#if copy.origin === 'PULLED'}<p class="check">The pull checks file sizes and the library’s pinned SHA-256 values.</p>{/if}
   {#if reason !== '' && copy.state !== 'DOWNLOADED'}<p class="reason"><span>Reported issue</span> {reason}</p>{/if}
@@ -74,6 +74,15 @@
     margin: 0;
   }
 
+  .identity {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    padding-block-start: var(--space-2);
+    font-size: var(--text-xs);
+  }
   dd {
     margin: 0;
     overflow-wrap: anywhere;

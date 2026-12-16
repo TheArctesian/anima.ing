@@ -151,6 +151,7 @@ func status() linkStatus {
 }
 
 func stop() {
+	stopExit()
 	guard.Lock()
 	defer guard.Unlock()
 	metricsPath = ""

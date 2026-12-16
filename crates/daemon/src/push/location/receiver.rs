@@ -1,5 +1,4 @@
 //! Receive private local observations and prefer measured fixes over background estimates.
-mod background;
 #[cfg(unix)]
 pub(crate) mod gpsd;
 use super::{Pusher, inventory};
@@ -15,8 +14,6 @@ use std::{
 use uuid::Uuid;
 
 pub(super) struct Receiver {
-    background: Option<tokio::sync::watch::Receiver<Option<LocationReport>>>,
-    estimate: Option<LocationReport>,
     precise_until: Option<DateTime<Utc>>,
     #[cfg(windows)]
     home: Home,
@@ -26,16 +23,6 @@ pub(super) struct Receiver {
 }
 
 impl Receiver {
-    pub(super) fn start(home: &Home, device: Uuid) -> Option<Self> {
-        let mut receiver = Self::open(home)?;
-        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
-            let (tx, rx) = tokio::sync::watch::channel(None);
-            runtime.spawn(background::monitor(home.clone(), device, tx));
-            receiver.background = Some(rx);
-        }
-        Some(receiver)
-    }
-
     pub(super) fn open(home: &Home) -> Option<Self> {
         if !private_file::folder_private(home.dir()).ok()? {
             return None;
@@ -59,15 +46,12 @@ impl Receiver {
             #[cfg(windows)]
             home: home.clone(),
             last: None,
-            background: None,
-            estimate: None,
             precise_until: None,
         })
     }
 
     pub(super) fn acknowledge(&mut self) {
         self.last = None;
-        self.estimate = None;
     }
 
     fn latest(&mut self, id: Uuid, now: DateTime<Utc>) -> Option<LocationReport> {
@@ -115,28 +99,25 @@ impl Receiver {
                 .map(|_| report.at + chrono::TimeDelta::minutes(4));
         }
         self.last = self.last.filter(|r| r.valid(now));
-        if self.last.is_some() || self.precise_until.is_some_and(|until| until > now) {
-            return self.last;
-        }
-        // A batch may be too full or fail in transit. Keep the estimate until the
-        // hub acknowledges it, a newer observation replaces it, or it expires.
-        if let Some(rx) = &mut self.background
-            && rx.has_changed().unwrap_or(false)
-        {
-            self.estimate = *rx.borrow_and_update();
-        }
-        self.estimate = self.estimate.filter(|report| report.valid(now));
-        self.estimate
+        self.last
+    }
+
+    fn measured(&self, now: DateTime<Utc>) -> bool {
+        self.precise_until.is_some_and(|until| until > now)
     }
 }
 
 impl Pusher {
     pub(super) fn include_location(&mut self, batch: &mut Batch, now: DateTime<Utc>) {
-        if let Some(receiver) = &mut self.location {
-            batch.location = receiver.latest(self.device, now);
-            if batch.location.is_some() && !inventory::fits(batch) {
-                batch.location = None;
-            }
+        batch.location = self
+            .location
+            .as_mut()
+            .and_then(|r| r.latest(self.device, now));
+        if batch.location.is_none() && !self.location.as_ref().is_some_and(|r| r.measured(now)) {
+            batch.location = self.estimate.report(now);
+        }
+        if batch.location.is_some() && !inventory::fits(batch) {
+            batch.location = None;
         }
     }
 }
@@ -164,36 +145,15 @@ mod tests {
             }),
         };
         receiver.last = Some(precise);
-        let (tx, rx) = tokio::sync::watch::channel(None);
-        receiver.background = Some(rx);
-        let estimate = LocationReport {
-            at: now + TimeDelta::seconds(1),
-            fix: Some(LocationFix {
-                latitude: 41.,
-                longitude: 2.,
-                accuracy: 100_000.,
-                source: daemon_core::wire::LocationSource::Network,
-            }),
-        };
-        tx.send_replace(Some(estimate));
         assert_eq!(receiver.latest(id, now), Some(precise));
         receiver.acknowledge();
-        assert_eq!(receiver.latest(id, now + TimeDelta::minutes(2)), None);
-        assert_eq!(
-            receiver.latest(id, now + TimeDelta::minutes(4)),
-            Some(estimate)
-        );
-        let retry = now + TimeDelta::seconds(245);
-        assert_eq!(receiver.latest(id, retry), Some(estimate));
-        let withdrawal = LocationReport {
-            at: retry,
-            fix: None,
-        };
-        tx.send_replace(Some(withdrawal));
-        assert_eq!(receiver.latest(id, retry), Some(withdrawal));
-        assert_eq!(receiver.latest(id, retry), Some(withdrawal));
-        receiver.acknowledge();
-        assert_eq!(receiver.latest(id, retry), None);
+        assert!(receiver.measured(now + TimeDelta::minutes(2)));
+        assert!(!receiver.measured(now + TimeDelta::minutes(4)));
+        let withdrawal = LocationReport { at: now, fix: None };
+        receiver.last = Some(withdrawal);
+        assert_eq!(receiver.latest(id, now), Some(withdrawal));
+        assert_eq!(receiver.latest(id, now), Some(withdrawal));
+        assert!(!receiver.measured(now));
     }
 
     #[test]

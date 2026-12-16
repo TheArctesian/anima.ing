@@ -20,6 +20,8 @@ async function unpackAtlas({ url }: { url: string }, controller: AbortController
   // eslint-disable-next-line no-restricted-globals -- Loads bundled map geometry from the same origin, outside the hub API.
   const response = await fetch(path, { signal: controller.signal });
   if (!response.ok || response.body === null) throw new Error(`Atlas data failed to load (${response.status})`);
+  // Vite serves precompressed files with Content-Encoding. Fetch has already decoded those.
+  if (response.headers.get('content-encoding') === 'gzip') return { data: await response.json() };
   const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
   return { data: await new Response(stream).json() };
 }

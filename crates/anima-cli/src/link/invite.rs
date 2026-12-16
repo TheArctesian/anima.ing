@@ -55,3 +55,39 @@ impl InviteArgs {
         show_once(invocation, &secret, public)
     }
 }
+
+#[derive(Debug, clap::Args)]
+pub struct ExitArgs {
+    target: String,
+    caller: String,
+    #[command(flatten)]
+    to_file: ToFile,
+}
+
+impl ExitArgs {
+    /// # Errors
+    /// Fails when the operator or either device is unavailable.
+    pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        use super::documents::{LinkExit, link_exit};
+        self.to_file.check()?;
+        let answer = invocation
+            .hub()?
+            .run::<LinkExit>(link_exit::Variables {
+                target: self.target,
+                caller: self.caller,
+            })
+            .await?;
+        let value = Zeroizing::new(answer.open_internet_exit);
+        show_once(
+            invocation,
+            &Secret {
+                label: "exit",
+                field: "exit",
+                value: &value,
+                to_file: &self.to_file,
+                works: Works::Once,
+            },
+            json!({}),
+        )
+    }
+}

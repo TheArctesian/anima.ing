@@ -156,14 +156,30 @@ impl Mailbox {
         Some(letter.envelope.clone())
     }
 
-    /// Holds the letter `id` for the person, when it still waits.
-    pub fn hold(&mut self, id: Uuid, why: &str) {
-        self.settle_waiting(id, Delivery::Held, why);
+    /// Holds every queued letter for a stopped thread, preserving order and prior holds.
+    /// Returns whether the mailbox changed.
+    pub fn hold_for(&mut self, to: Uuid, why: &str) -> bool {
+        let mut changed = false;
+        for letter in &mut self.letters {
+            if letter.envelope.to == to && letter.state == Delivery::Queued {
+                letter.state = Delivery::Held;
+                letter.why = Some(why.to_owned());
+                changed = true;
+            }
+        }
+        changed
     }
 
     /// Drops the letter `id`: it will not go. A letter that was delivered stays delivered.
     pub fn drop_letter(&mut self, id: Uuid, why: &str) {
-        self.settle_waiting(id, Delivery::Dropped, why);
+        if let Some(letter) = self
+            .letters
+            .iter_mut()
+            .find(|letter| letter.id == id && !letter.state.settled())
+        {
+            letter.state = Delivery::Dropped;
+            letter.why = Some(why.to_owned());
+        }
     }
 
     /// The letter `id` was taken for its write and the write failed: it is dropped, never
@@ -208,17 +224,6 @@ impl Mailbox {
         self.letters.iter().filter(|letter| {
             threads.contains(&letter.envelope.from) || threads.contains(&letter.envelope.to)
         })
-    }
-
-    fn settle_waiting(&mut self, id: Uuid, state: Delivery, why: &str) {
-        if let Some(letter) = self
-            .letters
-            .iter_mut()
-            .find(|letter| letter.id == id && !letter.state.settled())
-        {
-            letter.state = state;
-            letter.why = Some(why.to_owned());
-        }
     }
 
     /// A letter from `from` to `to` answers each delivered question from `to` to `from`.

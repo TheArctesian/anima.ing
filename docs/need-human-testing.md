@@ -33,9 +33,13 @@ do each check on a real computer, a real account or a real network. `AGENTS.md`,
 
 | Entry | Subject | Needs | State |
 | --- | --- | --- | --- |
+| HT-437 | Internet exits (LINK-EXIT) | Two computers on separate networks and an optional Vultr test account | Open |
+| HT-438 | Local Hub update across rollback history migration 1134 (H128, ROL-036) | Isolated desktop, two reviewed builds, disposable local database, release reviewer and database owner | Open |
+| HT-436 | The Devices load in the desktop shell no longer writes a long answer out as text only to drop it (FAS-004, FND-007, run "faster and smaller") | A debug or inspectable build of the desktop application signed in to a disposable hub with a fleet whose Devices answer is above 1,000,000 characters (about 20 devices with 10 checks each, or the fleet of the run), and the same build of the parent commit | Open |
 | HT-434 | The launch of the real Tauri window to real device rows (FAS-004, run "faster and smaller") | A computer with a graphical session or Xvfb, ffmpeg, a build of the desktop application signed in to a disposable hub that holds a fleet | Open |
 | HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) | A Mac, a build of `anima`, `hyperfine`, a signed-in hub (the disposable hub of the run is enough) | Open |
 | HT-435 | The Devices map in the installed desktop client (D18-ATLAS) | Anima desktop build with D18-ATLAS, a Mac with a trackpad, a test hub and one enrolled Mac | Open |
+| HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) | A Linux laptop with a battery, a build of the daemon, a test hub or the fake hub, no `sudo` | Open |
 | HT-429 | Hosting navigation and Applications (H129) | Anima Nightly with H129 and a disposable Hub | Open |
 | HT-377 | The job `macos` of the workflow `gates` in a throwaway VM of a Mac of the operator, and back on `macos-15` when the switch is off (B8y) | A Mac with Apple silicon and about 150 GB of free disk, `tart` and `gh` with an admin login of the repository, a checkout of the branch `t3/macos-ephemeral-gate-runner` | Open |
 | HT-382 | A real certificate for a route through the challenge DNS-01 at Cloudflare, first from the staging directory of Let's Encrypt and then from production (HOST-038, task H22) | A hub of the branch `hosted/h22-dns01-cloudflare` with a public address, a domain whose DNS is at Cloudflare, a Cloudflare API token with `Zone.DNS` edit on that one zone, a proven route (HT-310 step 3) | Open |
@@ -5262,6 +5266,25 @@ has seen a real apply fail on a machine or read the notice on a real channel.
 3. Free the disk and remove the application with Remove. Expected: the newest line of History says Remove and Done.
 4. With an API key of read scope, ask the hub for `applicationWork` of the same application. Expected: FORBIDDEN.
 
+H128 (R-885) adds a separate check on a disposable Hub and client from
+`hosted/h128-rollback-history`. Use a fixture with an earlier rollback and a new stamped rollback for the same
+installation. In Applications, open its History. Verify that both entries say “Back to earlier images” and show
+the right result, time and actor. An older client must still read the other entries without seeing rollbacks.
+With an H82 grant for this installation, verify that the CLI and MCP list only the stamped rollback of the two
+and disclose neither the actor nor the log. The fixture needs no deployment or rollback on a live machine.
+
+Use an older disposable Hub that rejects the rollback argument. With a browser session, check that the
+client offers “Read history without rollbacks”. Only that button may start the separate older read.
+After it finishes, the notice must still say which actions are excluded. Check that a lost browser
+request offers “Read again” and sends no automatic retry. Change the application and reset the session
+while a response is pending. The previous actor and any delayed response must stay off the screen.
+With a desktop bearer, verify that negotiation keeps the original identity and application.
+
+On the disposable fixture only, confirm that a pending installation and an unverified older binding
+both return a conflict with no rollback receipt. After a verified matching apply, confirm that losing
+verification before dispatch prevents a claim. Check that CLI, MCP and the browser expose the conflict
+and do not queue a second request. The separate release safeguard is mandatory before any actual upgrade.
+
 Result: Open.
 
 ## HT-264 — Remove of an application in Hosting
@@ -7364,10 +7387,10 @@ Result: Open.
 ### HT-142: the files of the composer of Code (TC4, TH111)
 
 Built on the branch `code/composer-attach`. The composer sends each file to the thread runner in parts of 2 MiB
-(`attach`, `attach_more`), shows how far it is, and names the files in the `send`. Its tests run it over a made-up
-runner with the frames of the real one; nobody has tried it with a program that runs, with a real drop from the
-Finder, or with a real paste. The page passes the calls to the composer only when the UI change that follows this
-branch is in the build.
+(`attach`, `attach_more`) and shows how far it is. A running thread names the files in `send`. A new thread names
+the draft and its files in `start`. The client tests cover the first send and Retry with a simulated runner.
+On 2026-12-15, the local macOS 0.8.37 build with the fix took a PNG and a text file pasted together from Finder
+and enabled Send. Step 16 checks delivery to a real program.
 
 1. In the desktop application open a chat of Code and press the paperclip. Choose a PNG picture of less than 1 MB.
    Expected: a tile with the picture shows over the editor. The send button cannot be pressed for a moment, then can.
@@ -7412,6 +7435,10 @@ branch is in the build.
     Expected: the child displays the PNG thumbnail and the text file. The spare drop leaves the page in place.
     The parent keeps its existing draft and files. When the person sends the child prompt, both chosen files go
     with that child prompt under its read-only access.
+16. Open New thread in Code. Select a small PNG and a text file in Finder and copy them with ⌘C. Paste them
+    into the empty composer with ⌘V. Ask the program to describe the image and summarize the file, then send.
+    Expected: the image preview and the file name appear before Send is enabled. The thread opens and the
+    program receives both attachments with the first message.
 
 Result: Open.
 
@@ -8563,6 +8590,15 @@ the keyboard.
 4. Choose a different machine in Machine, then close the dialog with Escape.
    Expected: the title and the button name the new machine; Escape closes the dialog and the focus goes back to the
    button that opened it.
+
+5. On the H146 Nightly build, use a disposable Hub with featured recipes. Repeat in light and dark
+   appearances with the Hosting sidebar both expanded and collapsed. At a wide window select a featured recipe
+   with Enter. Repeat after narrowing the window. Expect the recipe beside or below the list, with focus in the
+   recipe and no horizontal scrolling. Expand recipe details and the Compose file, then close the description.
+   Focus returns to the same featured button.
+6. Filter to a matching tag. Clear filters, open a recipe and choose a machine. Read its plan without installing.
+   Check that the chosen target matches the Install label, refused observations keep their reason and switching
+   machines hides the previous report. Test separate browser configuration review under HT-416.
 
 Result: Open.
 
@@ -11868,6 +11904,11 @@ one dedicated volume and the managed bind folder. The shared volume held by a se
 and the unrelated volume survived. The worker reported two volumes. The Hub, CLI, MCP and
 installed Nightly receipt check remains open.
 
+For H153, check the existing test cases in light and dark at wide and narrow
+widths. Confirm both deletion options start clear. Compare the receipt machine
+and removal ID. Distinguish retention requested, reported zero and unavailable
+counts when the corresponding disposable evidence is available.
+
 Use Anima Nightly, a disposable Hub and a disposable Linux system Docker machine. Use
 test applications and data created for this check. Record the exact application,
 device and removal IDs on all surfaces.
@@ -12148,6 +12189,12 @@ machine, state and source filters. Follow the recovered operation and confirm
 that each read preserves the original job count. Use a sibling key to verify
 that it cannot recover the first key's request.
 
+On the H151 Nightly build, repeat in light and dark at desktop and narrow widths.
+Verify the request shows the exact recipe, machine and revision before approval.
+Check a completed operation with an unhealthy application, then a missing health
+reading. Interrupt a status read, verify the last confirmed state stays labelled,
+and use Retry status read without creating another operation.
+
 
 ## HT-416 — Review typed Catalogue settings in Anima Nightly
 
@@ -12166,6 +12213,12 @@ Relay recipe. The shipped recipe and real engine paths remain unavailable.
    disposable check and inspect its short validity window. Approve the fixture
    with a fresh test code and compare the scoped receipt ID, job state and
    observed health. Reopen the receipt and verify that the job count stays fixed.
+
+For H157, compare desktop and narrow views in both appearances. Let a check
+expire with a test code in the field. Verify the approval disappears and
+a subsequent successful check starts with an empty field. Recheck while still
+fresh and verify the same clearing. Confirm the receipt distinguishes apply state
+and observed health while retaining the same job ID.
 
 Result: Open.
 
@@ -12281,8 +12334,10 @@ Status: Open. See the [compute plan](plans/compute-plan.md) and [serving checks]
 
 The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
 
-Use a disposable device with an approved llama-server release in its local sources. Start with no
-runtime running. Keep the model address and daemon on the same machine.
+The [December 15 checks](research/compute/model-pool.md#default-installation-and-held-out-projections-on-2026-12-15)
+include automatic installation, a fresh pull, status and cancellation. Repeat with the
+signed distribution on a clean device. Start without a sources file or a running runtime.
+Keep the model address and daemon on the same machine.
 
 1. Request the same downloaded GGUF twice from separate clients with `Anima-Wait: 900`.
    Check that both receive answers after one load and validation. Verify the copy, node and
@@ -12292,8 +12347,14 @@ runtime running. Keep the model address and daemon on the same machine.
    model answers. Repeat with a pin and check that automatic offload respects it.
 3. End the disposable worker after a response. A new request should refresh the inventory,
    load again and use a validated engine. Check that no prompt is replayed.
-4. Turn model work off. Verify a cold request starts no server. Repeat with no allowed release
-   and verify that the daemon refuses the load.
+4. Turn model work off. Verify a cold request starts no server. Repeat with an empty
+   local sources list and verify that the daemon refuses a new install.
+5. Turn work back on, restore the default sources and run a downloaded model offline.
+   Check that the permitted cached release still works. Withdraw an installed version in
+   the test release list. Confirm that it is refused and an older allowed release still works.
+6. Cancel one of two waiting requests. The other request should finish. Check progress
+   with a screen reader, with keyboard navigation and at the model address. Confirm that
+   progress never appears inside the generated text.
 
 Result: Open.
 
@@ -12302,6 +12363,12 @@ Result: Open.
 Status: Open. See the [compute plan](plans/compute-plan.md) and [pairing and measurements](research/compute/model-pool.md).
 
 The [December 14 hardware check](research/compute/decode-checks.md) records partial results.
+
+The [December 15 pair](research/compute/model-pool.md#restart-and-pressure-checks-on-2026-12-15)
+used an isolated test credential store on the Mac. Repeat enrolment from a signed-in
+Mac desktop with the stock Keychain build. Compare the first request and the warm
+requests separately using the benchmark commands in that record. After a pressure
+drain, check the lower budget on the next eligible trial and its expiry after 30 minutes.
 
 1. Use two disposable signed devices at one site. Give them compute permission and the
    approved b13146 runtime. Enable work and start both daemons without pool files. Verify that different sites,
@@ -12321,6 +12388,52 @@ The [December 14 hardware check](research/compute/decode-checks.md) records part
 
 Result: Open.
 
+### HT-437 — Internet exits (LINK-EXIT)
+
+State: Open
+
+The automated tests use a local relay and a simulated purchase. Check the desktop build and OS routes on two machines.
+
+1. Follow [System VPN](../deploy/exits/README.md). Choose a running device. Cancel the OS prompt and confirm routes stay unchanged. Connect again and approve. There should be no pairing or SSH step.
+2. Compare browser and terminal public addresses with the exit. Check IPv4, IPv6, DNS and hub access on macOS and Linux.
+3. Interrupt the exit with the default settings. Verify tunneled traffic stops and the adapter stays up. Restore the peer with a reachable hub and verify automatic reconnection to that same node from another view. Revoke the device and confirm it cannot reconnect. Disconnect during a retry and verify it stays disconnected.
+   - Disable the kill switch and repeat the interruption. Verify normal routing returns. Check quitting restores normal routing with the kill switch off. With it enabled, quit and force-quit in separate runs, verify traffic stays blocked, then reopen and disconnect from the tray without hub access.
+   - Test startup, hidden-window controls, all three pause lengths, sleep and wake, network changes and failover with an explicitly trusted backup. Compare measured latencies and verify measuring leaves routes unchanged.
+   - Check the installer on macOS, systemd Linux and Windows. Check the Anima OS image boots with an idle service and the existing Link unit can still act as an exit.
+   - Verify custom DNS using an operator-controlled resolver. Compare the external addresses of an excluded process and a tunneled process. Verify IPv6 and DNS during a peer outage from outside the laptop.
+   - Test an explicit bypass IP while connected and blocked. Check DNS and an unrelated address remain tunneled or blocked. Switch nodes and check there is no temporary direct connection.
+   - Check upload and download counters during a transfer. Enable public IP display and compare against the exit. Verify no ipify lookup when disabled.
+4. With approval for a billable test, rent a VM and check automatic connection. Check the order twice and expect one VM. Verify the quote, plan limit, saved key, enrollment outside the VPN screen and the chosen expiration. Confirm removal in Vultr and revoke the retired device.
+## HT-436 — The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007)
+
+Status: Open. Related: FAS-004 of [the proposal faster and smaller](proposals/faster-and-smaller.md); the copy is FND-007.
+
+Built: the copy of recent answers (`apps/client/src/lib/hub/recent/recent.ts`) decides from the length of the answer text,
+which the request already has, whether an answer is too long to keep (more than 1,000,000 characters, `DESKTOP_LIMITS`).
+Before this change it ran `JSON.stringify` on the whole value of each copied query and then dropped the text when it was too long.
+Tests prove that a long answer is not written out (the count of `JSON.stringify` calls on the value is 0), that a short answer is
+kept, and that it is given when the hub is unreachable. The copy exists only in the desktop shell, so the browser build cannot show
+the time. The saved time of the Devices load (an estimate of 30 to 60 ms of the main thread for a 10 MB answer) is not measured.
+
+Not covered by the tests: the time in the real web view (WebKitGTK on Linux, WKWebView on macOS); that no copy is kept for a long
+answer and the earlier copy of the same key is removed; the rule for an answer near the limit (the length of the text with the
+`data` envelope, not of the value, is compared, so the limit is a few characters stricter than before).
+
+Use a disposable hub. Do not use the hub of the operator.
+
+1. Build the desktop application at the parent commit and at this commit, with the web view inspector available. Sign in to the
+   disposable hub whose Devices answer is above 1,000,000 characters.
+2. In each build, open the inspector, start a profile of the main thread, and open the Devices screen (or reload it). Stop the profile.
+   Find the call `JSON.stringify` under the callers of the request of `Devices`.
+   Expected: the parent build shows one long call (tens of milliseconds); this build shows none for the `Devices` answer.
+3. Close the hub (stop it) and reload the Devices screen in each build.
+   Expected: both builds show no list from the copy (it was too long), and the status says the hub is unreachable.
+4. With a small fleet (a Devices answer below 1,000,000 characters), repeat step 3.
+   Expected: both builds show the last list from the copy with its age in the status.
+5. Write the two times of step 2 in the result.
+
+Result: Open.
+
 ## HT-436Launch — Launch time of the real desktop window (bench S1)
 
 Status: Open. Built: `quality/src/bench/client/tauri-launch.sh` (the measuring harness, spec Section 13). The gates
@@ -12332,6 +12445,30 @@ device row. CMD-030 does not apply: this is a measurement, not a function.
    `first_pixels_ms` and `settled_ms` for each of the 5 starts, and the folder of the frames.
 3. Open that folder and find the first frame that shows a device row. Expected: that frame is within about 150 ms
    of `settled_ms`.
+
+Result: Open.
+
+## HT-438 — Local Hub update across migration 1134
+
+Task H128 adds an owner check and a desktop update hold. The tests used disposable databases and
+simulated service manager actions. They did not exercise a real desktop service across this change.
+Use an isolated desktop on each supported system, a synthetic local Hub from before 1134, the
+reviewed desktop build and a compatible recovery build. Do not use customer data. Get approval
+for the test window before starting. Follow the [release check](procedures/releases.md#rollback-history-release-check).
+If any evidence is uncertain, stop the test and keep the unit closed.
+
+1. Record the running unit, binary digests and rollback receipts. Try a normal desktop update.
+   Expect a hold. The old unit must still run with the same programs and receipts.
+2. With the release reviewer, drain work and use the local stop action. Keep automatic starts
+   disabled. With the database offline, retry the update. Expect a hold with the same binaries
+   and the operator stop marker still present.
+3. Follow the release check through owner clearance on the isolated maintenance database. The
+   owner must verify the target and the unchanged receipts. Keep the maintenance database open.
+   Use the stopped update path. Expect the new binaries and the original stop marker. No Hub or
+   second PostgreSQL process may start.
+4. Shut down maintenance PostgreSQL. After the separate approval to reopen the test unit, use
+   the explicit local start action. Expect one local database, one Hub, the reviewed binaries,
+   the complete migration ledger and unchanged receipts. The stop marker must be gone.
 
 Result: Open.
 
@@ -12411,13 +12548,14 @@ This check covers the installed WebView, the enrolled device label and trackpad 
 9. On a headless test host with a GPS receiver start the daemon with
    `ANIMA_LOCATION_GPSD=1`. Check the remote pin. Stop gpsd and check expiry.
 10. In nightly, repeat the desktop test on Windows. Check that another enrollment cannot
-    submit a fix. Enable approximate location separately, close the app and check the
-    daemon continues. Reopen, revoke it and verify expiry.
+    submit a fix. Without granting system location, close the app and check the
+    daemon provides an approximate location. Disable estimates on a second client.
+    Verify immediate removal, then turn estimates on again and check recovery.
 11. On Android, iPhone and iPad deny permission, then grant it from Devices. Lock the
     screen, travel, check fresh reports on another client and verify the system sharing
     indicator. Stop, sign out and change hubs. Check the previous session stays stopped.
-12. Start an enrolled cloud daemon with ANIMA_LOCATION_CLOUD=1 and check its region.
-    On a host without region metadata explicitly allow ANIMA_LOCATION_NETWORK=1 and
+12. Start an enrolled cloud daemon with default settings and check its region.
+    On a host without region metadata keep the defaults and
     check the approximate marker. A real GPS fix must take priority.
 13. Edit a pin and category on one client, check the other client, then clear both.
     Test worldwide detail through a signed-in browser. Reopen recent streets offline,
@@ -12442,3 +12580,39 @@ branch ran on Linux only (R-438).
    run `anima agents approve` on its own request. Expected: the runner refuses it.
 
 Result: Open.
+
+## HT-439 — The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008)
+
+Status: Open. Related: FAS-008 of [the proposal faster and smaller](proposals/faster-and-smaller.md).
+
+Built: on Linux, the files of one reading (seven `/proc` files and the power supplies) and the `amdgpu` files are read in one blocking job for each reading, with a limit of 1.5 seconds, in `crates/daemon/src/readers/linux/files.rs` and `readers/command/blocking.rs`. Before, each file was a hand-off to the blocking pool. A count on the build computer (5 power supplies) went from 140 to 23 wakeups a second.
+
+Not covered by the tests: a count of wakeups (it depends on the computer and on its load), and a sysfs file that hangs on real hardware. The tests cover the values of a reading of a fake `/proc` and `power_supply` folder, and the limit of a job that never ends.
+
+1. On a Linux laptop with at least one battery, start the daemon enrolled to a test hub. Wait 30 seconds. Do not use the computer.
+2. Find the process: `pgrep -f anima-daemon`. Write the sum of `voluntary_ctxt_switches` of all its threads:
+   `cat /proc/<pid>/task/*/status | awk '/^voluntary_ctxt_switches/ {s+=$2} END {print s}'`.
+3. Wait 60 seconds and write the sum again. Divide the difference by 60.
+4. Open the Devices screen for this machine. Check that the battery percent and state show and change with the charger.
+   Expected: under 30 wakeups a second in step 3, and the battery values in step 4 are the same as `cat /sys/class/power_supply/BAT0/capacity`.
+
+Result: Open.
+
+## HT-440 — Start Code from a phone on an enrolled computer (TH232)
+
+Use a disposable owner and signed compatible hub, Link, daemon and AnimaOS images.
+Confirm enrollment on sign-in and that an explicit opt-out survives restart and sign-in.
+Verify project creation and reopening on a second phone. Check the keyboard and
+safe areas in both orientations. Use a temporary authorized source for each
+provider and require a correct first reply. Revoke only the test grant and
+verify that the next transfer fails. Confirm update status, staging, workload
+protection, restart review, boot health and rollback on disposable appliances.
+On a narrow phone, reopen a nested project from Projects and retry an unavailable
+source. Kill and reopen the app with an unsent attachment. Check that sign-out
+clears the draft. On disposable images, review and cancel a scheduled window,
+then verify a changed selection cannot restart under the previous approval.
+For both managed providers, paste an image, take a photo and attach a multi-part
+file before starting and during a conversation. Check the provider can describe
+a unique detail. Disconnect during setup and confirm a single session on another
+phone. Test a revoked device, an expired enrollment and a pending renewal
+separately. Inspect large text, the safe area and Start with the keyboard open.

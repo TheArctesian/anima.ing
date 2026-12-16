@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NewProjectButton from './launch/NewProjectButton.svelte';
   import './requests/swipe.css';
   import './inbox/dock.css';
   import { onDestroy, untrack } from 'svelte';
@@ -31,10 +32,11 @@
     startLabel: string;
     onopen?: () => void;
     /** Opens the start of a new thread; `undefined` hides the compose button. */
+    newProject?: (() => void) | undefined;
     compose?: (() => void) | undefined;
   }
 
-  const { api, remote, scope, connection, machines, onnodes, compose, startLabel, onopen }: Props = $props();
+  const { api, remote, scope, connection, machines, onnodes, newProject, compose, startLabel, onopen }: Props = $props();
   let query = $state('');
   let searching = $state(false);
   let threads = $state.raw<ThreadSummary[]>([]);
@@ -140,6 +142,9 @@
       {#if compose}<button class="compose" type="button" onclick={compose} aria-label={startLabel}><CodeIcon name="square-pen" size="lg" /></button>{/if}
     </div>
   </header>
+  {#if newProject && !searching}
+    <NewProjectButton {newProject} />
+  {/if}
   {#if searching}
     <label class="search"><CodeIcon name="search" size="md" /><input type="search" bind:value={query} placeholder="Find a conversation" aria-label="Search conversations" /></label>
   {/if}

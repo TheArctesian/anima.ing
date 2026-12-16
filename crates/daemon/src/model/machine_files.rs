@@ -5,7 +5,7 @@ use std::io;
 use std::path::Path;
 
 use daemon_core::model_work::machine::{MachineSettings, SettingsError};
-use daemon_core::model_work::releases::Sources;
+use daemon_core::model_work::releases::{Sources, catalog};
 
 pub const SETTINGS_FILE: &str = "model-work.json";
 pub const SOURCES_FILE: &str = "model-sources.json";
@@ -51,6 +51,6 @@ pub fn settings(home: &Path) -> Result<MachineSettings, MachineFileError> {
 pub fn sources(home: &Path) -> Result<Sources, MachineFileError> {
     match read(home, SOURCES_FILE)? {
         Some(text) => serde_json::from_str(&text).map_err(|_| MachineFileError::Sources),
-        None => Ok(Sources::default()),
+        None => Ok(catalog::defaults()),
     }
 }

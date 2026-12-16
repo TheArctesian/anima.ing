@@ -18,9 +18,9 @@ use super::{
 use crate::{
     clock::Clock,
     fleet::builds::{
+        Version,
         model::{Target, UploadedFile},
         store,
-        version::Version,
     },
     ids::BuildJobId,
 };

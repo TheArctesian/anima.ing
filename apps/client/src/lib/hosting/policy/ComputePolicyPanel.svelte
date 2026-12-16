@@ -101,6 +101,7 @@
         </div>
         <div><dt>Power</dt><dd>{policy.mainsOnly ? 'Mains only' : 'Any power source'}</dd></div>
         <div><dt>Operator activity</dt><dd>{policy.idleOnly ? 'Idle only' : 'Active or idle'}</dd></div>
+        <div><dt>Model placement</dt><dd>{policy.localOnly ? 'Local only' : 'Automatic with trusted peers'}</dd></div>
       </dl>
       {#if saved}<p role="status">Policy saved.</p>{/if}
     {/if}

@@ -36,7 +36,8 @@
 
   async function choose(name: string, control: HTMLButtonElement): Promise<void> {
     store.selected = name;
-    if (!matchMedia('(max-width: 900.98px)').matches) return;
+    await tick();
+    if (detail === undefined || form === undefined || detail.getBoundingClientRect().left >= form.getBoundingClientRect().right) return;
     returnTo = control;
     await tick();
     detail?.focus({ preventScroll: true });
@@ -58,6 +59,7 @@
   }
 </script>
 
+<div class="browser">
 <div class="split">
   <section class="pane" aria-label="Models on Hugging Face">
     <form class="tools" role="search" bind:this={form} onsubmit={submit}>
@@ -118,14 +120,16 @@
     {#if store.settingsLoaded}<CommunityPolicy {store} />{/if}
   </div>
 </div>
+</div>
 {#if importing !== null}
   <RepositoryImport {store} {library} initialRepository={importing} onClose={() => { importing = null; }} />
 {/if}
 
 <style>
+  .browser { container-type: inline-size; }
   .split {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(20rem, 42%) minmax(0, 1fr);
     gap: var(--space-4);
     align-items: start;
   }
@@ -145,6 +149,7 @@
 
   .tools {
     padding: var(--space-4);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
   }
 
   .query {
@@ -196,7 +201,7 @@
     font-size: var(--text-sm);
   }
 
-  @media (max-width: 900.98px) {
+  @container (max-width: 43rem) {
     .split {
       grid-template-columns: minmax(0, 1fr);
     }

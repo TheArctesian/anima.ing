@@ -13,6 +13,7 @@ query DevicePolicies {
     }
     mainsOnly
     idleOnly
+    localOnly
     isDefault
     takesModelWork
     stopReason

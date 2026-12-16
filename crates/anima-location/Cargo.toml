@@ -1,0 +1,16 @@
+[package]
+name = "anima-location"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+chrono.workspace = true
+daemon-core = { path = "../daemon-core" }
+reqwest.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

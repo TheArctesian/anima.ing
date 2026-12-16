@@ -16,8 +16,8 @@
 <section class="card" aria-label={hosted ? 'DNS records' : 'DNS record'}>
   {#if hosted}
     <div>
-      <b>Add these two records in the DNS of {route.name}</b>
-      <p class="note">The hub routes the name only after it finds the TXT record. One failed read removes nothing.</p>
+      <b>DNS records for {route.name}</b>
+      <p class="note">The TXT record proves ownership. The CNAME points traffic at the Hub. One failed read removes nothing.</p>
     </div>
   {:else}
     <div>
@@ -48,7 +48,8 @@
     gap: var(--space-3);
     padding: var(--space-4);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
+    overflow-wrap: anywhere;
     background: var(--surface-raised);
   }
 
@@ -61,6 +62,8 @@
 
   .record {
     display: grid;
-    gap: var(--space-2);
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    align-items: center;
+    gap: var(--space-3);
   }
 </style>

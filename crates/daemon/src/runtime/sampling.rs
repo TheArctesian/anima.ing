@@ -64,7 +64,7 @@ pub(super) async fn sample(mut source: Source, events: mpsc::Sender<Event>) {
         }
         let gpus = found
             .placement
-            .place_all(gpu::read(found.sources, mac).await);
+            .place_all(gpu::read(found.sources, mac, gpu::Caller::Sampling).await);
         if let Some(point) = sampler.take(now, reading, &gpus)
             && events.send(Event::Point(point)).await.is_err()
         {
@@ -158,7 +158,7 @@ impl Watch {
 /// Tells the pusher the whole set, `[]` included (K8 Section 4).
 async fn discover(mac: bool, look: bool, events: &mpsc::Sender<Event>) -> Discovery {
     let read = if look {
-        gpu::read(gpu::Sources::ALL, mac).await
+        gpu::read(gpu::Sources::ALL, mac, gpu::Caller::Sampling).await
     } else {
         Vec::new()
     };

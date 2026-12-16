@@ -126,6 +126,7 @@ fn an_install_is_not_blocked_when_no_hub_is_installed_or_the_installed_version_i
     let rig = rig();
     rig.version.set("0.0.1");
     install_with(&rig, false).unwrap();
+    super::fixture::ready(&rig.folders);
 
     fs::remove_file(rig.folders.programs().join("version")).unwrap();
     rig.new_programs();
@@ -235,14 +236,18 @@ fn a_kill_between_the_two_moves_of_a_replacement_is_repaired_by_the_next_update(
     fs::rename(&programs, rig.folders.programs_replaced()).unwrap();
     rig.new_programs();
 
-    assert!(rig.update().0);
-    assert_eq!(rig.installed_program(), "two");
+    let (outcome, ran) = rig.outcome(Platform::MacOs, |_| true);
+    assert!(matches!(outcome, Err(InstallError::HistoryHold)));
+    assert_eq!(ran, Vec::<String>::new());
+    assert!(!programs.exists());
+    assert!(rig.folders.programs_replaced().is_dir());
 }
 
 #[test]
 fn on_linux_a_hub_that_the_operator_stopped_gets_a_stop_and_a_daemon_reload_and_no_start() {
     let rig = rig();
     install::install(&rig.request_on(Platform::Linux), &rig.source, |_| Ok(true)).unwrap();
+    super::fixture::ready(&rig.folders);
     install::stop(&rig.request_on(Platform::Linux), |_| Ok(true)).unwrap();
     rig.new_programs();
 

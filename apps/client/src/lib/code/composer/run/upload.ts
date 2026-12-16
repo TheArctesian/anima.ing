@@ -19,6 +19,7 @@ export interface Sendable {
 
 /** Who follows a file while it goes: `told` at each part that the runner has, `gone` when the person removed it. */
 export interface UploadWatch {
+  readonly partBytes?: number;
   readonly told: (sent: number) => void;
   readonly gone: () => boolean;
 }
@@ -40,9 +41,9 @@ export function base64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function part(file: Sendable, from: number): Promise<string | null> {
+async function part(file: Sendable, from: number, limit: number): Promise<string | null> {
   try {
-    return base64(new Uint8Array(await file.slice(from, Math.min(from + MOST_PART_BYTES, file.size)).arrayBuffer()));
+    return base64(new Uint8Array(await file.slice(from, Math.min(from + limit, file.size)).arrayBuffer()));
   } catch {
     // A folder, or a file that was moved after it was chosen.
     return null;
@@ -57,6 +58,8 @@ async function part(file: Sendable, from: number): Promise<string | null> {
  */
 export async function upload(call: AttachCall, file: Sendable, mime: string, watch: UploadWatch): Promise<Uploaded> {
   let id: string | null = null;
+  const limit = watch.partBytes ?? MOST_PART_BYTES;
+  if (!validLimit(limit)) return { state: 'failed', words: OUT_OF_STEP };
   let sent = 0;
   const giveUp = (how: Uploaded): Uploaded => {
     if (id !== null) void call({ call: 'unattach', attachment: id }).catch(() => undefined);
@@ -64,7 +67,7 @@ export async function upload(call: AttachCall, file: Sendable, mime: string, wat
   };
   for (;;) {
     if (watch.gone()) return giveUp(DROPPED);
-    const bytes = await part(file, sent);
+    const bytes = await part(file, sent, limit);
     if (bytes === null) return giveUp({ state: 'failed', words: NOT_READ(shownName(file.name)) });
     const act: AttachAct = id === null ? { call: 'attach', name: shownName(file.name), mime, size: file.size, bytes } : { call: 'attach_more', attachment: id, bytes };
     const result: CallResult = await call(act).catch((): CallResult => ({ ok: false, words: 'The thread runner did not answer.' }));
@@ -74,9 +77,13 @@ export async function upload(call: AttachCall, file: Sendable, mime: string, wat
     // One file has one id: an answer that names a different one is not of this file.
     if (id !== null && result.outcome.id !== id) return giveUp({ state: 'failed', words: OUT_OF_STEP });
     id = result.outcome.id;
-    sent = Math.min(sent + MOST_PART_BYTES, file.size);
+    sent = Math.min(sent + limit, file.size);
     if (result.outcome.received !== sent) return giveUp({ state: 'failed', words: OUT_OF_STEP });
     watch.told(sent);
     if (sent >= file.size) return watch.gone() ? giveUp(DROPPED) : { state: 'sent', id };
   }
+}
+
+function validLimit(limit: number): boolean {
+  return Number.isSafeInteger(limit) && limit >= 1 && limit <= MOST_PART_BYTES;
 }

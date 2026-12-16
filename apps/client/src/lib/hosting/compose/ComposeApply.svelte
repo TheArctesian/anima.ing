@@ -241,7 +241,7 @@
 <FormButton size="sm" tone="primary" icon="carbon:add" onclick={(event) => void openFrom(event.currentTarget)}>Deploy Compose</FormButton>
 
 {#if open}
-  <Modal open title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
+  <Modal open solid title="Deploy Compose" preset="lg" onClose={close} returnTo={() => returnFocus}>
     {#if status !== null}
       <ApplyReceipt {status} machine={targets?.find((option) => option.id === status?.deviceId)?.name}
         back={nothingKept ? undefined : calls.back} focusOnOpen={directReceipt} {onApplied} />
@@ -291,7 +291,7 @@
           <FormButton tone="primary" aria-disabled={!ready || reading} onclick={reviewDirect}>Review deployment</FormButton>
         {/if}
       {:else if ended(status)}
-        <FormButton tone="primary" onclick={newApply}>{status.reason === 'secret_failed' ? 'Prepare fresh apply' : 'New apply'}</FormButton>
+        <FormButton tone={status.state === 'done' ? 'secondary' : 'primary'} onclick={newApply}>{status.reason === 'secret_failed' ? 'Prepare fresh apply' : 'New apply'}</FormButton>
       {:else if problem !== ''}
         <FormButton busy={reading} onclick={() => { if (status !== null) void readStatus(status.id); }}>Check status</FormButton>
       {/if}
@@ -301,6 +301,7 @@
 
 <style>
   summary {
+    font-size: var(--text-sm);
     margin-block: var(--space-3) var(--space-2);
     color: var(--text-secondary);
     cursor: pointer;

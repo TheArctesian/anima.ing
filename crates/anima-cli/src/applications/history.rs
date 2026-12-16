@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 pub(crate) mod scoped;
 
-use super::documents::{ApplicationHistory, application_history};
+use super::documents::application_history;
 use crate::{
     failure::Failure,
     hub::Hub,
@@ -22,7 +22,7 @@ pub struct Args {
     /// Read scoped history on this exact machine with an opted-in agent key.
     #[arg(long)]
     device: Option<Uuid>,
-    /// Work items per page, newest first.
+    /// Work items per page, newest first. Includes rollbacks on supported Hubs.
     #[arg(long, default_value_t = 20, value_parser = clap::value_parser!(u16).range(1..=100))]
     limit: u16,
     /// Continue with the end cursor of the previous page for this application.
@@ -51,10 +51,7 @@ impl Args {
             first: i64::from(self.limit),
             after: self.after,
         };
-        let page = hub
-            .run::<ApplicationHistory>(variables)
-            .await?
-            .application_work;
+        let page = hub.read_history(variables).await?.application_work;
         let found = History {
             application_id,
             page,

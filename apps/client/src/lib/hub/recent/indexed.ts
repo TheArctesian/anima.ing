@@ -20,8 +20,8 @@ function finished(transaction: IDBTransaction): Promise<void> {
 }
 
 /** `lost` hears when the web view closes the connection. */
-async function open(factory: IDBFactory, lost: () => void): Promise<IDBDatabase> {
-  const request = factory.open(DATABASE, 1);
+async function open(factory: IDBFactory, name: string, lost: () => void): Promise<IDBDatabase> {
+  const request = factory.open(name, 1);
   request.onupgradeneeded = () => {
     request.result.createObjectStore(COPIES, { keyPath: 'key' }).createIndex(BY_AGE, 'at');
   };
@@ -53,13 +53,17 @@ function dropOldest(copies: IDBObjectStore, most: number): void {
 
 /** One IndexedDB database on this computer (FND-007). */
 export function indexedCopyStore(factory: IDBFactory): CopyStore {
+  return indexedRecords<Copy>(factory, DATABASE);
+}
+
+export function indexedRecords<T extends { key: string; at: number }>(factory: IDBFactory, name: string) {
   let database: Promise<IDBDatabase> | undefined;
   const forget = () => {
     database = undefined;
   };
   /** A database that failed to open or lost its connection opens again on the next call. */
   const begin = async (mode: IDBTransactionMode): Promise<IDBTransaction> => {
-    database ??= open(factory, forget);
+    database ??= open(factory, name, forget);
     try {
       return (await database).transaction(COPIES, mode);
     } catch (reason) {
@@ -73,16 +77,16 @@ export function indexedCopyStore(factory: IDBFactory): CopyStore {
     await finished(transaction);
   };
   return {
-    async read(key) {
+    async read(key: string) {
       const copies = (await begin('readonly')).objectStore(COPIES);
-      return settled(copies.get(key) as IDBRequest<Copy | undefined>);
+      return settled(copies.get(key) as IDBRequest<T | undefined>);
     },
-    write: (copy, most) =>
+    write: (copy: T, most: number) =>
       change((copies) => {
         copies.put(copy);
         dropOldest(copies, most);
       }),
-    remove: (key) => change((copies) => void copies.delete(key)),
+    remove: (key: string) => change((copies) => void copies.delete(key)),
     clear: () => change((copies) => void copies.clear()),
   };
 }

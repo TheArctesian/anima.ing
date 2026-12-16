@@ -236,6 +236,29 @@ fn thr_049_a_codex_thread_with_no_running_turn_ends_no_process_at_a_stop() {
 }
 
 #[test]
+fn remote_codex_offers_the_first_prompt_after_thread_start_without_a_status_event() {
+    use crate::remote_code::command::Action;
+    let process = serde_json::from_value(serde_json::json!(Uuid::now_v7())).unwrap();
+    let mut thread = codex();
+    let mut ids = counter();
+    thread.begin_remote();
+    thread.line(r#"{"id":1,"result":{}}"#, &mut ids);
+    assert!(
+        !thread
+            .remote_offer(&process)
+            .actions
+            .contains(&Action::Prompt)
+    );
+    thread.line(r#"{"id":2,"result":{"thread":{"id":"t"}}}"#, &mut ids);
+    assert!(
+        thread
+            .remote_offer(&process)
+            .actions
+            .contains(&Action::Prompt)
+    );
+}
+
+#[test]
 fn th11_codex_starts_its_server_and_thread_before_the_first_prompt() {
     let mut thread = codex();
     let mut ids = counter();

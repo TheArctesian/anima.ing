@@ -61,6 +61,24 @@ fn identifier(id: &str) -> Result<&str> {
     Ok(id)
 }
 
+fn response_error(path: &str, status: StatusCode, bytes: &[u8]) -> Error {
+    let fallback = Error::Status(status.as_u16());
+    let preview = path.ends_with("/load-plan");
+    if !(preview || path == "/api/v1/instances") || !status.is_client_error() {
+        return fallback;
+    }
+    let Ok(body) = serde_json::from_slice::<Value>(bytes) else {
+        return fallback;
+    };
+    match body["error"]["code"].as_str() {
+        Some("prices_pending") if preview && status == StatusCode::CONFLICT => Error::Pending,
+        Some("unsupported_model") if matches!(status.as_u16(), 400 | 409 | 422) => {
+            Error::Unsupported
+        }
+        _ => fallback,
+    }
+}
+
 const PAUSE: Duration = Duration::from_secs(2);
 
 impl Api {
@@ -128,15 +146,8 @@ impl Api {
             }
             bytes.extend_from_slice(&chunk);
         }
-        if status == StatusCode::CONFLICT
-            && path.ends_with("/load-plan")
-            && serde_json::from_slice::<Value>(&bytes)
-                .is_ok_and(|v| v["error"]["code"] == "prices_pending")
-        {
-            return Err(Error::Pending);
-        }
         if status != StatusCode::OK {
-            return Err(Error::Status(status.as_u16()));
+            return Err(response_error(path, status, &bytes));
         }
         serde_json::from_slice(&bytes).map_err(|_| Error::Protocol)
     }
@@ -180,6 +191,12 @@ impl Api {
         let answer = self
             .request(Method::POST, "/v1/chat/completions", Some(body))
             .await?;
+        if answer["choices"][0]["message"]["content"]
+            .as_str()
+            .is_none()
+        {
+            return Err(Error::Protocol);
+        }
         if !probe::answer_correct(answer.to_string().as_bytes()) {
             return Err(Error::Probe);
         }

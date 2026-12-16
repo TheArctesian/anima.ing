@@ -25,7 +25,7 @@ export type HubError =
   | { readonly code: 'INTERNAL'; readonly message: string; readonly reason?: string }
   | { readonly code: 'VALIDATION'; readonly message: string; readonly fields: readonly FieldError[] }
   | { readonly code: 'unreachable' | 'malformed'; readonly message: string }
-  | { readonly code: 'unserved'; readonly message: string };
+  | { readonly code: 'unserved'; readonly message: string; readonly legacyHistory?: true };
 
 export type HubResult<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: HubError };
 
