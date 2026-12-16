@@ -69,7 +69,7 @@
     {#if hasMetrics(source)}
       <div class="range" role="group" aria-label="Time range">
         {#each RANGES as choice (choice.range)}
-          <button type="button" aria-pressed={choice.range === range} onclick={() => { onRange(choice.range); }} {@attach press()}>
+          <button tabindex="0" type="button" aria-pressed={choice.range === range} onclick={() => { onRange(choice.range); }} {@attach press()}>
             {choice.label}
           </button>
         {/each}
@@ -81,7 +81,7 @@
     <div class="metrics-off">
       <span class="off-icon"><Icon name="carbon:chart-line" size="lg" /></span>
       <p>{metricsOffText(hosted)}</p>
-      <button type="button" class="settings" onclick={onSettings} {@attach press()}><Icon name="carbon:settings-adjust" size="sm" />Open Settings</button>
+      <button tabindex="0" type="button" class="settings" onclick={onSettings} {@attach press()}><Icon name="carbon:settings-adjust" size="sm" />Open Settings</button>
     </div>
   {:else}
     <ResourceReadings {appCpu} {readings} {source} battery={metrics.battery} {container} memoryBytes={metrics.memoryBytes ?? null} {charts} active={primary?.key} onSelect={(key) => { selected = key; }} />
@@ -93,7 +93,7 @@
       {#if metrics.error !== null}
         <div class="notice" role="alert" transition:crossFade>
           <p>{metrics.error.message}</p>
-          <button type="button" onclick={onRetry} {@attach press()}>Retry</button>
+          <button tabindex="0" type="button" onclick={onRetry} {@attach press()}>Retry</button>
         </div>
       {:else if skeleton.visible}
         <div class="layer" transition:crossFade><MetricsSkeleton {range} {now} cells={metrics.chartShape} /></div>

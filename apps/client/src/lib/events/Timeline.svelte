@@ -17,7 +17,7 @@
   <div class="bars" role="group" aria-label="Loaded events by time">
     {#each bins as bin (bin.start)}
       {@const summary = label(bin.start) + ' · ' + String(bin.ERROR) + ' errors · ' + String(bin.WARNING) + ' warnings · ' + String(bin.INFO) + ' info'}
-      <button type="button" title={summary} aria-label={summary}
+      <button tabindex={bin.total > 0 ? 0 : -1} type="button" title={summary} aria-label={summary}
         class:dim={range && (bin.end <= range.start || bin.start >= range.end)}
         onpointerdown={() => anchor = bin} onpointerup={() => choose(bin)}
         onclick={(event) => { if (event.detail === 0) choose(bin); }}>
@@ -30,7 +30,7 @@
   <div class="axis"><span>{label(bins[0]?.start ?? 0)}</span><span>{label(bins.at(-1)?.end ?? 0)}</span></div>
 {/if}
 {#if range}
-  <button type="button" onclick={() => select(null)}>{label(range.start)} – {label(range.end)} · Clear interval</button>
+  <button tabindex="0" type="button" onclick={() => select(null)}>{label(range.start)} – {label(range.end)} · Clear interval</button>
 {/if}
 <style>
   .bars,.axis { display: flex; justify-content: space-between; gap: var(--border-thin); }

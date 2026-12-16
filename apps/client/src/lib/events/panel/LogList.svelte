@@ -81,7 +81,7 @@
             >{:else}{deviceLabel(row.deviceName)}{/if}</span
         >
         {#if inspect}
-          <button type="button" class="message" onkeydown={(event) => navigate(event,index)} aria-pressed={active === row.id} onclick={() => inspect?.(row.id)}>{row.message}</button>
+          <button tabindex="0" type="button" class="message" onkeydown={(event) => navigate(event,index)} aria-pressed={active === row.id} onclick={() => inspect?.(row.id)}>{row.message}</button>
         {:else}<span class="message">{row.message}</span>{/if}
       </li>
     {:else}

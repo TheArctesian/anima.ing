@@ -34,7 +34,7 @@
     {:else if summary === null}
       <p class="quiet">No drives yet</p>
     {:else}
-      <p class="summary">{summary}{#if onStorage}<button type="button" onclick={onStorage}>Explore storage →</button>{/if}</p>
+      <p class="summary">{summary}{#if onStorage}<button tabindex="0" type="button" onclick={onStorage}>Explore storage →</button>{/if}</p>
       {#if deviceId}{#key deviceId}<Capacity {drives} {deviceId} {at} />{/key}{/if}
       <!-- On a wide card the rows are a table: this line names its columns. The rows keep their own words for a
            screen reader, so the line is not read (R-224). -->

@@ -13,7 +13,7 @@
   const result = $derived(read(deviceId));
 </script>
 
-<button type="button" onclick={() => revision++}>Refresh Docker</button>
+<button tabindex="0" type="button" onclick={() => revision++}>Refresh Docker</button>
 {#await result}
   <p role="status">Reading Docker storage…</p>
 {:then response}

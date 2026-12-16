@@ -61,7 +61,7 @@
       <span>{text.length === 1 ? '1 line' : `${String(text.length)} lines`}</span>
     </span>
     <input type="search" placeholder="Find in output" aria-label="Find in output" bind:value={search} />
-    <button type="button" aria-pressed={failures} onclick={() => failures = !failures}>Errors only</button>
+    <button tabindex="0" type="button" aria-pressed={failures} onclick={() => failures = !failures}>Errors only</button>
   </header>
   {#if failed}
     <p class="problem" role="alert">Log did not load.</p>

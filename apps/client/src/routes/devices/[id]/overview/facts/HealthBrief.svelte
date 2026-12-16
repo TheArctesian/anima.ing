@@ -35,7 +35,7 @@
   {@render children()}
 </details>
 {#if failing?.name && !unavailable && onReview}
-  <div class="check-warning"><span>{failing.name} needs attention</span><button type="button" onclick={onReview}>Review checks</button></div>
+  <div class="check-warning"><span>{failing.name} needs attention</span><button tabindex="0" type="button" onclick={onReview}>Review checks</button></div>
 {/if}
 
 <style>

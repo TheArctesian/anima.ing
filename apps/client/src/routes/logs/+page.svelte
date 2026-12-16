@@ -79,8 +79,8 @@
     <div class="pagehead">
       <h1>Logs</h1>
       <input type="search" placeholder="Find an event" aria-label="Find an event" bind:value={query} />
-      <button type="button" onclick={() => { live = !!range || !live; if (live) range = null; }}>{live && !range ? 'Live' : 'Paused'} {feed.waiting.length || ''}</button>
-      <button type="button" disabled={!events.length} onclick={download}>Export {events.length} loaded events · CSV</button>
+      <button tabindex="0" type="button" onclick={() => { live = !!range || !live; if (live) range = null; }}>{live && !range ? 'Live' : 'Paused'} {feed.waiting.length || ''}</button>
+      <button tabindex="0" type="button" disabled={!events.length} onclick={download}>Export {events.length} loaded events · CSV</button>
     </div>
     <LogFilters
       filter={feed.filter}
@@ -103,10 +103,10 @@
           <p>{current.severity} · {current.source}</p>
           <time>{new Date(current.at).toLocaleString()}</time>
           {#if current.deviceId}
-            <p><a href={resolve('/devices/[id]',{id:current.deviceId})}>{current.deviceName ?? current.deviceId} →</a></p>
+            <p><a tabindex="0" href={resolve('/devices/[id]',{id:current.deviceId})}>{current.deviceName ?? current.deviceId} →</a></p>
             <h3>Nearby on this device</h3>
             {#each events.filter(row => row.id !== current?.id && row.deviceId === current?.deviceId && Math.abs(Date.parse(row.at) - Date.parse(current.at)) <= 300000).slice(0,5) as row (row.id)}
-              <button type="button" onclick={() => { id = row.id; live = false; }}>{row.message}</button>
+              <button tabindex="0" type="button" onclick={() => { id = row.id; live = false; }}>{row.message}</button>
             {:else}No nearby events loaded{/each}
           {/if}
         </aside>
@@ -118,7 +118,7 @@
 
 <style>
   .pagehead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-  .pagehead > h1:first-child { margin-inline-end: auto; }
+  .pagehead > h1:first-child { flex: 1; }
   .pagehead button,input { background: var(--surface-raised); border: var(--border-thin) solid var(--border-subtle); border-radius: var(--radius-md); font: inherit; color: var(--text); }
   aside button { border: none; background: transparent; font: inherit; }
   button,a { color: var(--accent); text-align: start; cursor: pointer; }

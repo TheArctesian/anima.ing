@@ -52,7 +52,7 @@
 {#snippet actions()}
   {#if primary !== undefined}
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an address on GitHub, not a route of this app -->
-    <a class="out" href={primary.url} target="_blank" rel="noreferrer"><Icon name="simple-icons:github" size="sm" />Open in GitHub</a>
+    <a tabindex="0" class="out" href={primary.url} target="_blank" rel="noreferrer"><Icon name="simple-icons:github" size="sm" />Open in GitHub</a>
   {/if}
 {/snippet}
 

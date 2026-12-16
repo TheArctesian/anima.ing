@@ -45,8 +45,8 @@
     {#if pinned !== null}
       {#if deviceId}
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query follows resolved route -->
-        <a href={`${resolve('/logs')}?device=${encodeURIComponent(deviceId)}&at=${String(pinned)}`}>View logs</a>{/if}
-      <button type="button" onclick={() => pinned = null}>Clear</button>
+        <a tabindex="0" href={`${resolve('/logs')}?device=${encodeURIComponent(deviceId)}&at=${String(pinned)}`}>View logs</a>{/if}
+      <button tabindex="0" type="button" onclick={() => pinned = null}>Clear</button>
     {/if}
   </div>
 </div>
@@ -55,6 +55,6 @@
   button { background: transparent; border: none; font: inherit; cursor: pointer; }
   .strip { padding-block: var(--space-2); border-block-start: var(--border-thin) solid var(--border-subtle); cursor: crosshair; --chart-plot-height: var(--space-16); }
   .scrub { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); font-size: var(--text-sm); color: var(--text-secondary); }
-  input { flex: 1; accent-color: var(--accent); }
+  input { flex: 1; block-size: var(--space-1); accent-color: var(--accent); }
   a,button { color: var(--accent); }
 </style>

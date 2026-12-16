@@ -24,7 +24,7 @@
 {#if mount}
   <div class="mounts" role="group" aria-label="File systems">
     {#each mounts as one (one.key)}
-      <button type="button" aria-pressed={mount.key === one.key} onclick={() => { selected = one.key; item = 'Used'; }}>
+      <button tabindex="0" type="button" aria-pressed={mount.key === one.key} onclick={() => { selected = one.key; item = 'Used'; }}>
         {one.drive ?? ''} {one.path}
       </button>
     {/each}
@@ -35,7 +35,7 @@
         <div class="map" role="group" aria-label="Space allocation">
           {#each parts as part (part.label)}
             {#if part.bytes > 0}
-              <button type="button" style:flex-grow={part.share} aria-pressed={item === part.label}
+              <button tabindex="0" type="button" style:flex-grow={part.share} aria-pressed={item === part.label}
                 aria-label={part.label + ' ' + formatBytes(part.bytes)} onclick={() => item = part.label}>
                 <span>{part.label}<strong>{formatBytes(part.bytes)}</strong></span>
               </button>
@@ -47,7 +47,7 @@
           <tbody>
             {#each parts as part (part.label)}
               <tr class:chosen={item === part.label}>
-                <td><button type="button" aria-pressed={item === part.label} onclick={() => item = part.label}>{part.label}</button></td>
+                <td><button tabindex="0" type="button" aria-pressed={item === part.label} onclick={() => item = part.label}>{part.label}</button></td>
                 <td>{formatPercent(part.share)}</td><td>{formatBytes(part.bytes)}</td>
               </tr>
             {/each}
@@ -63,11 +63,11 @@
       {#if mount.sizeBytes !== null}{formatBytes(mount.sizeBytes)} capacity{/if}
       {#if at != null}<p>Latest metrics · {new Date(at).toLocaleString()}</p>{/if}
       <p>Docker reports usage across the device. Its data directory may be on another drive.</p>
-      <button type="button" aria-expanded={docker} onclick={() => docker = !docker}>{docker ? 'Close Docker' : 'Explore Docker'}</button>
+      <button tabindex="0" type="button" aria-expanded={docker} onclick={() => docker = !docker}>{docker ? 'Close Docker' : 'Explore Docker'}</button>
     </aside>
   </div>
 {:else}
-  <button type="button" aria-expanded={docker} onclick={() => docker = !docker}>Docker storage</button>
+  <button tabindex="0" type="button" aria-expanded={docker} onclick={() => docker = !docker}>Docker storage</button>
 {/if}
 {#if docker}<DeviceDocker {deviceId} />{/if}
 

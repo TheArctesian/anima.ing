@@ -35,7 +35,7 @@
     {/if}
     <span class="name">
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the path comes from resolve(); the slug is the hub's and is encoded -->
-      <a id={'project-' + project.id} onclick={onVisit} href={`${resolve('/projects')}/${encodeURIComponent(project.slug)}?tab=history`}><Icon name="carbon:folder" size="sm" />{project.name}</a>
+      <a tabindex="0" id={'project-' + project.id} onclick={onVisit} href={`${resolve('/projects')}/${encodeURIComponent(project.slug)}?tab=history`}><Icon name="carbon:folder" size="sm" />{project.name}</a>
       {#if project.repositories[0] !== undefined}<span class="repo">{project.repositories[0].fullName}</span>{/if}
     </span>
     <span class="side">

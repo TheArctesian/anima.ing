@@ -63,7 +63,7 @@
   <input type="search" aria-label="Search loaded commits" placeholder="Search loaded commits by author, message or SHA" bind:value={search} />
   {#if selected}
     <aside>
-      <button type="button" onclick={() => chosen = ''}>Close</button>
+      <button tabindex="0" type="button" onclick={() => chosen = ''}>Close</button>
       <strong>{selected.title}</strong>
       <p>{selected.authorName} · {new Date(selected.committedAt).toLocaleString()}</p>
       <code>{selected.sha}</code>
@@ -82,7 +82,7 @@
       {/if}
       <p>Parents · {selected.parents.join(', ') || 'Root commit'}</p>
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external forge address -->
-      <a href={selected.url} target="_blank" rel="noreferrer">View files and diff on GitHub ↗</a>
+      <a tabindex="0" href={selected.url} target="_blank" rel="noreferrer">View files and diff on GitHub ↗</a>
     </aside>
   {/if}
   {#if !list.rows.some(matches)}<p>No match in loaded commits</p>{/if}
@@ -107,10 +107,10 @@
         {:else}<span></span>{/if}
         <span class="main">
           <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an address on GitHub -->
-          <a href={commit.url} target="_blank" rel="noreferrer">{commit.title}</a>
+          <a tabindex="0" href={commit.url} target="_blank" rel="noreferrer">{commit.title}</a>
           <span class="sub">{commit.authorLogin ?? commit.authorName} · {dataAge(new Date(commit.committedAt), now())}</span>
         </span>
-        <button class="sha" type="button" aria-pressed={chosen === commit.sha} onclick={() => chosen = commit.sha}>{shortSha(commit.sha)}</button>
+        <button tabindex="0" class="sha" type="button" aria-pressed={chosen === commit.sha} onclick={() => chosen = commit.sha}>{shortSha(commit.sha)}</button>
       </li>
       {/if}
     {/each}

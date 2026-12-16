@@ -167,7 +167,7 @@
 {#snippet checksFailure(message: string)}
   <div class="notice" role="alert">
     <p>{message}</p>
-    <button type="button" onclick={() => void detail.loadChecks()} {@attach press()}>Retry</button>
+    <button tabindex="0" type="button" onclick={() => void detail.loadChecks()} {@attach press()}>Retry</button>
   </div>
 {/snippet}
 
@@ -249,11 +249,11 @@
             <p>Hub data usage is available under Plan and usage in Overview.</p>
           {:else if !hasMetrics(device.metricsSource)}
             <p>Storage requires device metrics.</p>
-            <button type="button" onclick={daemonPanel}>Open Settings</button>
+            <button tabindex="0" type="button" onclick={daemonPanel}>Open Settings</button>
           {:else}
             {#if device.metricsStale}<p role="status">Showing the last reported storage reading.</p>{/if}
             <StorageSection source={device.metricsSource} drives={metrics.view?.drives ?? null} error={metrics.error} deviceId={device.id} at={metrics.readings?.at} />
-            {#if metrics.error}<button type="button" onclick={() => void metrics.load(place.range, device.metricsSource)}>Retry</button>{/if}
+            {#if metrics.error}<button tabindex="0" type="button" onclick={() => void metrics.load(place.range, device.metricsSource)}>Retry</button>{/if}
           {/if}
         {/if}
       </TabPanel>
@@ -284,7 +284,7 @@
         {#if sessionPages.error !== null}
           <div class="notice" role="alert">
             <p>{sessionPages.error.message}</p>
-            <button type="button" onclick={() => void sessionPages.load()} {@attach press()}>Retry</button>
+            <button tabindex="0" type="button" onclick={() => void sessionPages.load()} {@attach press()}>Retry</button>
           </div>
         {:else}
           <SessionsPanel pages={sessionPages} {now} />

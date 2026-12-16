@@ -15,7 +15,7 @@
   {#each releases as release (release.id)}
     {@const status = releaseSummary(release.jobs)}
     {@const job = release.jobs.find(row => row.state === 'FAILED') ?? release.jobs.find(row => row.state === 'BUILDING') ?? release.jobs[0]}
-    <button type="button" aria-current={active === release.id ? 'true' : undefined}
+    <button tabindex="0" type="button" aria-current={active === release.id ? 'true' : undefined}
       disabled={!job} onclick={() => { if (job) select(job); }}>
       <strong>{release.version}</strong>
       <span class={status.tone}>{status.word}</span>

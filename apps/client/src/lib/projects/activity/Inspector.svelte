@@ -28,7 +28,7 @@
     <p>No resources reported</p>
   {/each}
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- append the tab to the resolved project -->
-  <a href={`${resolve('/projects/[slug]',{slug:project.slug})}?tab=history`}>Open Git log →</a>
+  <a tabindex="0" href={`${resolve('/projects/[slug]',{slug:project.slug})}?tab=history`}>Open Git log →</a>
 </aside>
 
 <style>

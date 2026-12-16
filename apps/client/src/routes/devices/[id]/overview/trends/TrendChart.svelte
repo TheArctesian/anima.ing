@@ -9,7 +9,7 @@
   const figures = $derived(tileFigures(chart));
 </script>
 
-<div class="cell" class:percent={chart.axis === 'percent'}>
+<div class="cell" class:percent={chart.axis === 'percent' && tolerance === 0}>
   <h3>{chart.title}</h3>
   {#if instant !== null}
     {@const at = instant}

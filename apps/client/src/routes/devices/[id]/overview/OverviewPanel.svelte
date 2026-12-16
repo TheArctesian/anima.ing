@@ -94,7 +94,7 @@
       {#if storage && disk !== null && disk > DEGRADED_ABOVE}
         <div class="storage-warning">
           <p><strong>Storage almost full</strong> <span>{fullest?.path ?? metrics.readings?.diskMount ?? 'Disk'} · {formatPercent(disk)} used</span></p>
-          <a href="#overview-storage">View storage</a>
+          <a tabindex="0" href="#overview-storage">View storage</a>
         </div>
       {/if}
 
