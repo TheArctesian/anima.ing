@@ -122,6 +122,31 @@ pub(crate) async fn recover_source(
     wanted: NewJob,
     source: &SourceSubmission,
 ) -> Result<Option<(crate::ids::JobId, super::State, u32)>, Error> {
+    Ok(bound_source(conn, operator, wanted, source)
+        .await?
+        .map(|job| (job.id, job.state, job.attempt)))
+}
+
+/// Only the exact successful holder may cross the A2s boundary.
+#[cfg(unix)]
+pub(crate) async fn retained_holder(
+    conn: &mut PgConnection,
+    operator: crate::ids::OperatorId,
+    (wanted, source): (NewJob, &SourceSubmission),
+    expected: (crate::ids::JobId, u32),
+) -> Result<Option<crate::ids::DeviceId>, Error> {
+    Ok(bound_source(conn, operator, wanted, source)
+        .await?
+        .filter(|job| job.state == super::State::Done && (job.id, job.attempt) == expected)
+        .and_then(|job| job.last_device))
+}
+
+async fn bound_source(
+    conn: &mut PgConnection,
+    operator: crate::ids::OperatorId,
+    wanted: NewJob,
+    source: &SourceSubmission,
+) -> Result<Option<Job>, Error> {
     if source.checkout.is_some() == source.public_identity.is_some()
         || !source.replay
         || source.request.is_nil()
@@ -133,6 +158,5 @@ pub(crate) async fn recover_source(
     let wanted = wanted.bind_source_target()?;
     Ok(store::requested_source(conn, operator, source)
         .await?
-        .filter(|job| job.asked == wanted)
-        .map(|job| (job.id, job.state, job.attempt)))
+        .filter(|job| job.asked == wanted))
 }

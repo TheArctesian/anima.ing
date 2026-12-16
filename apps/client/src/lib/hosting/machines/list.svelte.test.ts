@@ -174,10 +174,36 @@ it('H68 counts online devices, Docker reads and recent Compose advertisements in
 it('M6-4: an online Android node without SSH does not need Docker setup', async () => {
   calls.machines = () => Promise.resolve({ ok: true, value: [{ id: 'phone', name: 'Galaxy', state: 'UP',
     androidNode: true, metricsSource: 'DAEMON', setup: { enabled: false, credentialStored: false, acceptedHostKey: false } }] });
-  await open();
+  const store = await open();
+  store.tallies = {
+    phone: {
+      applications: { kind: 'counted', count: 2 },
+      models: { kind: 'reading' },
+      volumes: { kind: 'reading' },
+    },
+  };
+  flushSync();
+  expect(document.querySelector('tbody td.count')?.textContent).toBe('2');
+  expect(document.querySelector('[aria-label="Hosting readiness"] div:nth-child(2) dd')?.textContent).toBe('0');
   expect(document.querySelector('tbody')?.textContent).toContain('Android · On-device workloads');
   expect([...document.querySelectorAll('tbody td.count')].map((cell) => cell.getAttribute('data-label'))).toEqual(['Applications', 'Models', 'Volumes']);
   expect(document.querySelector('tbody')?.textContent).not.toContain('Docker');
   expect(calls.containersAsked).toEqual([]);
   expect(calls.storageAsked).toEqual([]);
+});
+
+it('H145 restores the fleet after an empty filtered view without losing the operator’s sort', async () => {
+  const store = await open();
+  store.sort.value = 'processor';
+  store.show = 'needs-you';
+  store.search = 'no machine by this name';
+  flushSync();
+  expect(document.body.textContent).toContain('No machines match these filters.');
+  const reset = [...document.querySelectorAll('button')].find((button) => button.textContent.trim() === 'Clear filters');
+  expect(reset).toBeDefined();
+  reset?.click();
+  flushSync();
+  expect(document.querySelectorAll('tbody tr')).toHaveLength(3);
+  expect(store.sort.value).toBe('processor');
+  expect(document.body.textContent).not.toContain('No machines match these filters.');
 });

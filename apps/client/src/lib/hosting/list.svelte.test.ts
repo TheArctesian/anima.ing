@@ -157,6 +157,8 @@ it('H81 keeps exact action completion separate from newly observed health', asyn
   vi.useFakeTimers();
   expect(actionButton('Actions for samba')).toBeUndefined();
   confirmRestart();
+  flushSync();
+  expect(document.querySelector<HTMLSelectElement>('[role="dialog"] select')?.disabled).toBe(true);
   await Promise.resolve();
   flushSync();
   expect(queue).toHaveBeenCalledExactlyOnceWith('m-pop', 'c'.repeat(64), 'RESTART');

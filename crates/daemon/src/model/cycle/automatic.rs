@@ -30,12 +30,14 @@ impl Node {
                 || entry.os != self.os.as_str()
                 || entry.architecture != self.architecture.as_str()
                 || releases::accepted(&release).is_err()
+                // The signed candidate requires explicit qualification on real AMD hardware.
+                || (entry.bundle.is_some() && release.backend == Backend::Vulkan)
             {
                 continue;
             }
             let installed = install::installed(&self.folders, &release, entry);
             let number = Release::number(release.runtime, &release.version);
-            choices.push(((!installed, rank, std::cmp::Reverse(number)), release));
+            choices.push(((rank, !installed, std::cmp::Reverse(number)), release));
         }
         choices.sort_by_key(|(score, _)| *score);
         choices.into_iter().map(|(_, release)| release).collect()
@@ -66,21 +68,44 @@ impl Node {
         {
             return Err(Cause::MemberUnknown);
         }
+        if !self.switch_on {
+            return Err(Cause::SwitchOff);
+        }
+        if self.settings.sandbox {
+            return Err(Cause::IsolationFailed);
+        }
+        let (existing, mut tried) = self.current_router(server).await?;
+        if let Some(last) = existing {
+            let result = self.run_load(order).await;
+            if !self.can_retry(result).await {
+                return result;
+            }
+            tried.push(last);
+            self.stop_server(*server).await?;
+        }
+        self.try_backends(order, *copy, tried).await
+    }
+
+    async fn current_router(
+        &self,
+        server: &uuid::Uuid,
+    ) -> Result<(Option<Release>, Vec<Release>), Cause> {
         let mut tried = Vec::new();
         let existing = {
             let servers = self.servers.lock().await;
-            let backend = servers
-                .automatic
-                .filter(|(id, _)| id == server)
-                .map(|(_, b)| b);
+            let release = servers
+                .map
+                .get(server)
+                .filter(|_| servers.automatic == Some(*server))
+                .map(|s| s.release.clone());
             match servers.map.get(server).map(|s| &s.state) {
-                Some(ServerState::Ready) => Some(backend.ok_or(Cause::RuntimeNotConfigured)?),
+                Some(ServerState::Ready) => Some(release.ok_or(Cause::RuntimeNotConfigured)?),
                 Some(ServerState::Starting | ServerState::Restarting) => {
                     return Err(Cause::MemoryBusy);
                 }
                 Some(ServerState::Failed(Cause::StartFailed)) => {
-                    if let Some(b) = backend {
-                        tried.push(b);
+                    if let Some(last) = release {
+                        tried.push(last);
                     }
                     None
                 }
@@ -88,15 +113,7 @@ impl Node {
                 _ => None,
             }
         };
-        if let Some(backend) = existing {
-            let result = self.run_load(order).await;
-            if !self.can_retry(result).await {
-                return result;
-            }
-            tried.push(backend);
-            self.stop_server(*server).await?;
-        }
-        self.try_backends(order, *copy, tried).await
+        Ok((existing, tried))
     }
 
     async fn run_load(&self, order: &Order) -> Result<(), Cause> {
@@ -115,20 +132,23 @@ impl Node {
         &self,
         order: &Order,
         copy: uuid::Uuid,
-        mut tried: Vec<Backend>,
+        mut tried: Vec<Release>,
     ) -> Result<(), Cause> {
         let mut failed = Cause::RuntimeNotInstalled;
         let mut choices = self.candidates();
+        if !choices.is_empty() {
+            self.sample_if_idle().await;
+        }
         self.servers.lock().await.history.rank(copy, &mut choices);
-        // Give a failed backend one last chance when it is the only installed choice.
-        if choices.iter().all(|r| tried.contains(&r.backend)) {
+        // Retry an old failure only when no other release can serve the copy.
+        if choices.iter().all(|r| tried.contains(r)) {
             tried.clear();
         }
         for release in choices {
-            if tried.contains(&release.backend) {
+            if tried.contains(&release) {
                 continue;
             }
-            tried.push(release.backend);
+            tried.push(release.clone());
             if let Err(cause) = install::install(&release, &self.place()).await {
                 failed = cause;
                 continue;
@@ -155,7 +175,7 @@ impl Node {
         let start = std::time::Instant::now();
         self.start(self.device, release, &ServerSettings::default())
             .await?;
-        self.servers.lock().await.automatic = Some((self.device, release.backend));
+        self.servers.lock().await.automatic = Some(self.device);
         let result = self.run_load(order).await;
         tracing::info!(backend=?release.backend, elapsed_ms=start.elapsed().as_millis(),success=result.is_ok(),"Managed router load");
         result

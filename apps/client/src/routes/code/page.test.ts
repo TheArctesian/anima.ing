@@ -45,7 +45,10 @@ it.each([
     });
     expect(calls.keepFresh).not.toHaveBeenCalled();
     document.querySelector<HTMLButtonElement>('[aria-label="Code on a node"]')?.click();
-    await vi.waitFor(() => expect(document.body.textContent).toContain('Code · Nodes'));
+    await vi.waitFor(() => expect(document.querySelector('[aria-label="Close and return to Code"]')).not.toBeNull());
+    document.querySelector<HTMLButtonElement>('[aria-label="Close and return to Code"]')?.click();
+    await vi.waitFor(() => expect(document.querySelector('section.node-code')).toBeNull());
+    expect(document.querySelector('a[href="/code?thread=thread-a"]')?.closest('[hidden]')).toBeNull();
   } finally {
     vi.unstubAllGlobals();
   }

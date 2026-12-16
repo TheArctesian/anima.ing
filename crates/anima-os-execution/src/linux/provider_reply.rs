@@ -14,6 +14,29 @@ struct Reply {
     code: String,
 }
 
+pub(super) async fn control(
+    login: &agent_threads::managed::provider_login::Login,
+    mut input: impl AsyncRead + Unpin,
+    output: &mut (impl AsyncWrite + Unpin),
+) -> Result<()> {
+    if !login.shared {
+        return forward(login.provider, input, output).await;
+    }
+    // Forward a single bounded binary frame on the live authorized pipe only.
+    let size = input.read_u32().await?;
+    if size == 0 || size as usize > daemon_core::wire::MAX_SIGN_IN_BYTES {
+        return Err(Error::Refused("Invalid shared sign-in size."));
+    }
+    let mut frame = Zeroizing::new(vec![0; size as usize]);
+    input.read_exact(&mut frame).await?;
+    output.write_u32(size).await?;
+    output.write_all(&frame).await?;
+    output.flush().await?;
+    drop(frame);
+    let _ = input.read(&mut [0_u8; 1]).await?;
+    Ok(())
+}
+
 pub(super) async fn forward(
     provider: Provider,
     input: impl AsyncRead + Unpin,

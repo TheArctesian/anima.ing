@@ -10,7 +10,7 @@ import { EVERY_STATE } from '../threads/scenario';
 
 const folder = fileURLToPath(new URL('../../../gallery-shots/code-shell/', import.meta.url));
 
-for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)) {
+for (const mode of MODES.filter((each) => !each.dyslexic)) {
   test.describe(`hosting-storage-${mode.folder}`, () => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'The pictures of the Code page are made only when asked.');
     test.use({ viewport: { width: mode.width, height: HEIGHT }, colorScheme: mode.theme });
@@ -44,6 +44,13 @@ for (const mode of MODES.filter((each) => !each.dyslexic && each.width === 1280)
       await page.mouse.move(5, HEIGHT - 5);
       await page.screenshot({ path: `${folder}${mode.folder}/hosting-storage.png` });
 
+      const review = group.getByRole('button', { name: 'Review cleanup on gpu-box' });
+      await review.press('Enter');
+      const dialog = page.getByRole('dialog', { name: 'Clean up gpu-box' });
+      await expect(dialog.getByText('Cleanup permanently removes eligible items in the selected classes.')).toBeVisible();
+      await expect(dialog.getByRole('checkbox')).toHaveCount(3);
+      await dialog.getByRole('button', { name: 'Cancel' }).press('Enter');
+      await expect(dialog).toBeHidden();
       const machinePath = await machine.getAttribute('href');
       await machine.click();
       await expect(page).toHaveURL(new URL(machinePath ?? '', HUB_ORIGIN).href);

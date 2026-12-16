@@ -23,8 +23,7 @@ const MAX_FILE: u64 = 64 << 10;
 struct Inventory {
     version: u32,
     device: Uuid,
-    #[serde(rename = "written")]
-    _written: chrono::DateTime<chrono::Utc>,
+    written: chrono::DateTime<chrono::Utc>,
     servers: Vec<Server>,
 }
 
@@ -41,6 +40,8 @@ pub(super) struct Server {
     pub key: Zeroizing<String>,
     tree: Tree,
     copies: Vec<CopyLoad>,
+    #[serde(skip)]
+    pub(super) dispatch: Option<placement::Dispatch>,
 }
 
 #[derive(Deserialize)]
@@ -154,14 +155,15 @@ fn private(file: &File, mode: u32, directory: bool) -> Result<(), Refusal> {
     Ok(())
 }
 
-fn read(folder: &Path, port: u16) -> Result<Inventory, Refusal> {
+pub(super) mod placement;
+
+fn private_bytes(folder: &Path, name: &str) -> Result<Zeroizing<Vec<u8>>, Refusal> {
     let flags = OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::RDONLY | OFlags::NONBLOCK;
     let dir = File::from(
         open(folder, flags | OFlags::DIRECTORY, Mode::empty()).map_err(|_| Refusal::NODE)?,
     );
     private(&dir, 0o700, true)?;
-    let file =
-        File::from(openat(&dir, "servers.json", flags, Mode::empty()).map_err(|_| Refusal::NODE)?);
+    let file = File::from(openat(&dir, name, flags, Mode::empty()).map_err(|_| Refusal::NODE)?);
     private(&file, 0o600, false)?;
     let mut bytes = Zeroizing::new(Vec::new());
     file.take(MAX_FILE + 1)
@@ -170,6 +172,11 @@ fn read(folder: &Path, port: u16) -> Result<Inventory, Refusal> {
     if bytes.len() as u64 > MAX_FILE {
         return Err(Refusal::NODE);
     }
+    Ok(bytes)
+}
+
+fn read(folder: &Path, port: u16) -> Result<Inventory, Refusal> {
+    let bytes = private_bytes(folder, "servers.json")?;
     let list: Inventory = serde_json::from_slice(&bytes).map_err(|_| Refusal::NODE)?;
     let valid = list.version == 1
         && list.servers.len() <= 16
@@ -209,13 +216,14 @@ pub(super) fn for_copy(
                 load.copy == route.copy && matches!(load.load, Load::Ready | Load::Active)
             })
     });
-    let one = matches.next().ok_or(Refusal::BUSY)?;
+    let mut one = matches.next().ok_or(Refusal::BUSY)?;
     if matches.next().is_some() {
         return Err(Refusal::NODE);
     }
     if route.engine != one.engine() {
         return Err(Refusal::BUSY);
     }
+    one.dispatch = placement::read(folder, list.device, list.written, (route.copy, &one));
     Ok(one)
 }
 

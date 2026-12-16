@@ -39,7 +39,7 @@ function removedMessage(removed: RemovalStatus['removed']): string {
 
 export function storageMessage(status: RemovalStatus): string | null {
   if (status.state !== 'done') return null;
-  if (!status.volumes) return 'Removal used the retain-data option for managed volumes, bind data and retained copies.';
+  if (!status.volumes) return 'Removal used the retain-data option for managed volumes, bind data and retained copies. This does not preserve private application files such as stored Compose revisions.';
   const count = status.removed?.volumes?.count;
   const observed = count === undefined
     ? 'The machine returned no volume count.'

@@ -10,7 +10,12 @@ pub(super) async fn memory() -> Option<(u64, u64)> {
     if super::super::available()? < 2 * GIB {
         return None;
     }
-    crate::model::magnitude::cards().await?.first().copied()
+    // The worker cannot pin a CUDA ordinal. Never estimate one board and lend another.
+    let cards = crate::model::magnitude::cards().await?;
+    let &[card] = cards.as_slice() else {
+        return None;
+    };
+    Some(card)
 }
 
 #[cfg(target_os = "macos")]

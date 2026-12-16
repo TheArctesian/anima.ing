@@ -31,6 +31,7 @@ export const REFUSED_ROOTS: readonly string[] = [
   "setVncCredential",
   "clearVncCredential",
   "enrolDaemon",
+  "recoverExpiredDaemon",
   "revokeDaemonToken",
   "acceptHostKey",
   "acceptServerCertificate",

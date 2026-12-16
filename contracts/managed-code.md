@@ -28,7 +28,7 @@ Selecting a detected port requests a normal preview grant for that generation.
 
 ## Command delivery
 
-The shared `agent_threads::managed` types are the wire owner. A command identifies request UUID, workspace UUID, generation and principal, plus one allowed runner mutation. Starts support Codex and Claude in the fixed managed project folder. No host path, executable override, relay address, attachment, arbitrary shell command or nested managed-start wrapper is accepted. The node owner constructs that wrapper after authorization.
+The shared `agent_threads::managed` types are the wire owner. A command identifies request UUID, workspace UUID, generation and principal, plus one allowed runner mutation. Starts support Codex and Claude in the fixed managed project folder. No host path, executable override, relay address, arbitrary shell command or nested managed-start wrapper is accepted. The node owner constructs that wrapper after authorization.
 
 Enqueue requires an enabled, fresh, ready generation. A request UUID permanently identifies its exact normalized payload and device. Identical retries return the original request; conflicting reuse is refused. Storage is bounded to 128 advertised workspace identities per device and 4,096 command receipts per workspace. Commands expire after five minutes waiting for delivery. The hub returns one command per poll with an execution authorization deadline no later than 15 seconds after the poll or the command's expiry. The node must check that deadline immediately before local delivery, reject expired authorization and never persist authorization for later execution.
 
@@ -724,7 +724,7 @@ distinct `paste-challenge` frame.
 ### Human Claude reply integration
 
 `managedCodeProviderLogin` now accepts an optional closed provider name (`codex`
-by default, or `claude`). A validated Claude `paste-challenge` includes an ephemeral
+by default, `claude`, `codex-auto`, `claude-auto`, or the explicit shared routes below). A validated Claude `paste-challenge` includes an ephemeral
 session ID. The hub holds at most 64 live Claude handles and four per person,
 scoped to their original device/workspace/generation/deadline. The human-only
 `replyManagedCodeProviderLogin(session,code)` accepts one bounded code after the
@@ -743,6 +743,134 @@ retries a reply. Both operations remain excluded from MCP because they carry a
 human authentication session. Live account, socket cleanup and mobile/desktop
 interaction acceptance remain in HT-188.
 
+
+### Phone project sign-in
+
+For a new phone project the client requests `codex-auto` or `claude-auto`. The
+hub passes the existing provider name and a separate optional `reuse` boolean
+through the private link. Omission means false. Manual sign-in keeps its challenge
+flow. Only the automatic route lets the packaged worker run the provider's login
+status command first, in the selected workspace as the agent user. A zero exit
+code sends `already-signed-in`. The hub accepts it only before a challenge on a
+reuse request, rechecks authorization and returns the normal success event.
+All other status results open the standard live sign-in flow.
+
+### Phone project ownership and retry (TH232)
+
+A managed prepare action may carry a hub-only `phoneProject` object with a name,
+a program (`codex` or `claude_code`) and an optional source device UUID. The hub
+validates this metadata, strips it from the execution command and stores it in
+the owner's row in the enqueue transaction. Migration 2228 leaves older rows
+unlabelled. The active binding is unique per principal, node and label. A new
+phone reads this label in `managedNodeWorkspaces`. Neither a label nor a
+workspace ID grants access. The label never carries a provider profile or prompt.
+
+Migration 2229 shares the active session view between recovery and launch.
+Under the workspace lock, a retry keeps the original request while a different
+start waits for the existing session to stop or fail before it can be admitted.
+
+The client derives UUIDv8 workspace and lifecycle request IDs from a SHA-256
+digest of the project scope and operation, respectively. Retries use the
+original request. Only a queued request that the hub marked expired before
+delivery gets a fresh retry identity, derived from the workspace and expired
+request. All phones converge on that retry. An unresolved offer requires a
+receipt check. A stopped workspace starts the next generation. The client
+checks readiness, enablement and sign-in before sending the first prompt.
+Each labelled workspace has its own mounted project directory at
+`/home/agent/workspace`. Changing provider or source selects a separate workspace.
+Use the original provider and source to resume those files.
+
+Native starts keep the advertised project UUID and program. A personal
+`Anima-Workspaces` offer accepts a direct child with a validated name. A
+numeric user suffix on the workspace name is also accepted for an existing
+enrollment-bound grant. The person may pick an offered project as the parent
+up to seven levels below that root.
+The phone restricts that list to the same device, program and project UUID.
+Each ancestor below the workspace root must still match its private registration.
+The daemon opens a nested parent relative to the root with no symlink following,
+checks the open descriptor against the registered identity and creates one
+directory. It refuses more than eight levels. An unregistered folder cannot be adopted.
+The published inventory is bounded to 24 registered locations, preferring
+top-level folders, scanning up to 256 entries at the root and 32 per child.
+The hub verifies the enrolled device, live account offer and parent pair.
+The daemon requires the enrollment-bound grant and a supervised interactive
+start to create a child. It uses a directory descriptor and exclusive mkdir,
+then records the device and inode in private daemon storage. Existing unrelated
+folders and symlinks cannot be adopted. The holder validates the target again
+before starting the provider. Registered child folders can appear in the next
+offer. The original prompt is unchanged. Older hubs or daemons can refuse a
+child start. Refresh the offer after installing compatible versions.
+
+### Phone draft recovery (TH232)
+
+A signed-in mobile shell keeps unsent prompts, file bytes, selected source IDs
+and held messages in an encrypted IndexedDB snapshot scoped to the hub and
+account. The app checks the account before restoring. Each write uses a new
+non-exportable AES-GCM key with a separate nonce per block. The app stores
+the key in the same webview. This does not protect against code running
+inside that webview. Provider credentials and login challenges are excluded.
+The store holds at most four snapshots. Reads discard snapshots after one day.
+A 96 MiB aggregate file limit or unavailable storage leaves the draft in
+memory and shows a warning. Sign-out clears the store and invalidates writes
+in flight. Restoration never submits a message. Confirmed failure permits
+manual restoration within the matching workspace generation and session.
+
+The saved-project picker uses account inventory, including the original
+source. If the source is missing, Start stays disabled until another source
+is explicitly selected or the original source becomes available.
+
+### Managed session recovery and attachments (TH232)
+
+For the signed-in person, an enabled workspace may include `session` in
+`managedCodeWorkspaces`. It names the latest live or pending start request,
+program and pending flag in this generation. A completed stop or a stopped
+runner summary excludes that thread. A missing field identifies an older hub.
+The client reads the command receipt for transcript routing and blocks new
+prompts while delivery is pending. It sends follow-ups to an active session.
+A model preference is local to the account, hub, computer and program and
+affects only new managed sessions.
+
+The workspace owner may submit the existing `attach`, `attach_more` and
+`unattach` actions. A phone sends at most 32 KiB of raw bytes per part.
+The entire command still fits the 48 KiB wire limit. The hub seals upload
+commands with device and request as authenticated context and compares
+a digest for exact retries. Completed parts and queued parts cancelled or
+expired during processing lose their ciphertext. An unresolved offer retains
+it for late receipt verification. No upload bytes appear in the client receipt.
+The runner enforces the file size, name, draft or thread and attachment limits.
+The client checks the request, destination, generation, file identifier and
+received byte count after each part. Failed deliveries can be restored in
+the same account and conversation. An unresolved receipt cannot be replayed.
+The first prompt uses the draft UUID and ordered attachment IDs. A follow-up
+uses the active thread. A failed upload prevents prompt submission.
+
+### Sharing a sign-in with a managed node
+
+A person in the app can select a signed-in computer that allows copying.
+The phone selects the only eligible source automatically and shows that choice
+and the scope of access before Start. The person can choose local sign-in.
+The routes `codex-direct:<source-device-uuid>` and
+`claude-direct:<source-device-uuid>` request one live copy through the existing
+daemon copy queue. Only a signed-in human using the app or a browser can start
+a transfer. API keys, command-line tokens, agents and self-copy are refused.
+
+The private Link request sets `shared`, which excludes `reuse`. The workspace
+owner broker opens a fixed worker for this running generation. Only after
+`shared-ready` does the hub verify permission and sign-in, ask the source for
+one copy and wait up to 20 seconds. It checks permission and sign-in again,
+revalidates ownership and generation and sends a single bounded binary frame.
+This does not create or replace a saved bot sign-in. The app receives only the
+result. The older `codex-shared:` and `claude-shared:` routes use a previously
+saved copy and verify its origin and revision. Older endpoints fail closed.
+
+The worker uses a private, memory-backed provider directory in the container.
+The provider status check must succeed before the app submits the task.
+The workspace is a trust boundary. Code running as the agent user can read the
+shared profile, so only trusted nodes and projects should use it. Stopping the
+workspace removes the memory-backed profile. Turning off sharing blocks future
+transfers after the hub receives the report. It does not revoke an existing
+provider session. The worker does not sync refreshed credentials back to the
+hub or the source.
 
 ### Workspace deletion
 

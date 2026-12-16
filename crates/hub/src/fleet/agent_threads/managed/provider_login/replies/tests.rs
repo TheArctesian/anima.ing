@@ -10,6 +10,8 @@ fn login(session: u128) -> Login {
         workspace: Uuid::from_u128(3),
         generation: 7,
         provider: Provider::Claude,
+        reuse: false,
+        shared: false,
         valid_until: Utc::now() + TimeDelta::seconds(15),
         expires_at: Utc::now() + TimeDelta::minutes(10),
     }

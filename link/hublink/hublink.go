@@ -321,3 +321,8 @@ func (l *Link) OpenPreview(ctx context.Context, device netip.Addr, preview works
 func (l *Link) OpenProvider(ctx context.Context, device netip.Addr, login workspaceauth.Login) (net.Conn, func(), error) {
 	return l.asked.OpenProvider(ctx, device, login, func(line string) error { return l.present.Write(device, line) })
 }
+
+// OpenUpdate asks the enrolled node for its fixed OS update socket.
+func (l *Link) OpenUpdate(ctx context.Context, device netip.Addr) (net.Conn, func(), error) {
+	return l.asked.OpenUpdate(ctx, device, func(line string) error { return l.present.Write(device, line) })
+}

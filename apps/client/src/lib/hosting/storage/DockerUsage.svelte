@@ -21,7 +21,7 @@
 
 <details class="usage" open={expanded}>
   <summary>Docker disk usage</summary>
-  <p>Docker reports rounded sizes and estimates how much can be reclaimed.</p>
+  <p>Docker reports rounded sizes. Its reclaimable estimate includes resources the machine may retain.</p>
   <dl class="categories">
     {#each categories as category (category)}
       {@const usageRow = byType.get(category)}
@@ -62,8 +62,8 @@
 
   summary {
     inline-size: fit-content;
-    color: var(--text);
     cursor: pointer;
+    color: var(--accent);
   }
 
   p {
@@ -77,6 +77,11 @@
     margin: 0;
   }
 
+  .categories > div {
+    border-block-start: var(--border-thin) solid var(--border-subtle);
+    padding-block: var(--space-3);
+  }
+
   dt {
     color: var(--text);
     font-weight: var(--weight-medium);
@@ -87,6 +92,9 @@
   }
 
   .value {
+    margin-block: var(--space-1);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-medium);
     color: var(--text);
     font-variant-numeric: tabular-nums;
   }

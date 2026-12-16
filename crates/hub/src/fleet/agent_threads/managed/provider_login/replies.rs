@@ -1,7 +1,8 @@
 //! Ephemeral human reply handles. Dropping the live stream removes its handle.
 #[cfg(test)]
 mod tests;
-use crate::ids::DeviceId;
+use super::{Provider, refused};
+use crate::{api_errors::schema_dependency, ids::DeviceId};
 use agent_threads::managed::provider_login::Login;
 use std::{
     collections::HashMap,
@@ -10,6 +11,21 @@ use std::{
 use tokio::{sync::mpsc, time::Instant};
 use uuid::Uuid;
 use zeroize::Zeroizing;
+
+pub(super) fn channel(
+    ctx: &async_graphql::Context<'_>,
+    device: DeviceId,
+    login: &Login,
+    deadline: Instant,
+) -> async_graphql::Result<Option<Lease>> {
+    if login.shared || !matches!(login.provider, Provider::Claude) {
+        return Ok(None);
+    }
+    schema_dependency::<Replies>(ctx)?
+        .open(device, login, deadline)
+        .map(Some)
+        .ok_or_else(refused)
+}
 
 #[derive(Clone, Default)]
 pub struct Replies(Arc<Mutex<HashMap<Uuid, Open>>>);

@@ -8,7 +8,7 @@ use super::{CREATE, ME, REVOKE, count, input, kind_refused, made, signed_in};
 use crate::hub::{Hub, PASSWORD, USERNAME, error};
 
 /// D-23, A-6, R-084, CR-8, R-100, VP-7, PRJ-039, PRJ-041, K10 Section 15.7.
-const REFUSED: [&str; 40] = [
+const REFUSED: [&str; 41] = [
     "createApiKey",
     "revokeApiKey",
     "apiKeys",
@@ -23,6 +23,7 @@ const REFUSED: [&str; 40] = [
     "setVncCredential",
     "clearVncCredential",
     "enrolDaemon",
+    "recoverExpiredDaemon",
     "revokeDaemonToken",
     "acceptHostKey",
     "acceptServerCertificate",

@@ -1,3 +1,4 @@
+import { workspaceKey, type WorkspaceKey } from './workspace/shortcuts';
 import { keyAction, moved, type KeyAction } from '$lib/agent-threads/keys';
 import { DONE_NEXT_NEEDS_YOU, NEXT_NEEDS_YOU, parseChord, pressedIs } from '../palette/keys/keymap';
 
@@ -110,4 +111,37 @@ export function listKey(action: KeyAction, target: EventTarget | null, page: Lis
     case 'help':
       return false;
   }
+}
+
+export function handlePageKey(event: KeyboardEvent, mac: boolean, workspace: (panel: WorkspaceKey) => boolean, handle: (action: PageKey) => boolean): void {
+  const panel = workspaceKey(event, document);
+  if (panel !== undefined && workspace(panel)) {
+    event.preventDefault();
+    return;
+  }
+  const action = pageKey(event, mac, document);
+  if (action !== null && handle(action)) event.preventDefault();
+}
+
+interface PageActions {
+  newThread(): void;
+  toggleInbox(): Promise<void>;
+  step(by: -1 | 1): void;
+  mark(action: 'settle' | 'pin'): void;
+  details(): void;
+}
+
+export function pageActions(kind: string, actions: PageActions): boolean {
+  if (kind === 'new') actions.newThread();
+  else if (kind === 'inbox') void actions.toggleInbox();
+  else if (kind === 'back' || kind === 'forward') actions.step(kind === 'back' ? -1 : 1);
+  else if (kind === 'settle' || kind === 'pin') actions.mark(kind);
+  else if (kind === 'details') actions.details();
+  else return false;
+  return true;
+}
+
+export function inboxShortcut(mac: boolean): string | undefined {
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) return undefined;
+  return mac ? '⌘B' : 'Ctrl+B';
 }

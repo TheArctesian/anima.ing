@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import '$lib/application-routes/review.css';
   import { tick } from 'svelte';
   import { proofReviewApi, type Review, type SavedProof } from '$lib/application-routes/proof-review/api';
   import { nextStep, proofWords, routeKinds, sameTarget, statusOf } from '$lib/application-routes/proof-review/words';
@@ -106,14 +107,14 @@
 {#if loadState === 'loading'}
   <LoadingState label="Reading route check review" />
 {:else if loadState === 'unavailable' || request === null}
-  <section class="review" aria-labelledby={titleId}>
+  <section class="route-review" aria-labelledby={titleId}>
     <h2 id={titleId}>Route check unavailable</h2>
     <p>Sign in as the operator who owns this request.</p>
     <FormButton tone="ghost" onclick={reload}>Read again</FormButton>
   </section>
 {:else}
   {@const proposal = request}
-  <section class="review" aria-labelledby={titleId}>
+  <section class="route-review" aria-labelledby={titleId}>
     <header class="heading">
       <div>
         <h2 id={titleId}>Review route DNS check</h2>
@@ -151,7 +152,7 @@
     {#if proposal.state === 'PENDING_REVIEW' && proposal.blocker === 'OPERATOR_APPROVAL_REQUIRED' && saved !== null}
       <form onsubmit={(event) => void approve(event, proposal)}>
         <p>Starting proof · <strong>{proofWords[saved.proof]}</strong>{#if saved.checkedAt !== null} · <time datetime={saved.checkedAt}>{date.format(new Date(saved.checkedAt))}</time>{/if}</p>
-        <p>Approval runs one bounded DNS check. If ownership proof is lost, the Hub may stop serving this route.</p>
+        <p class="warning">Approval runs one bounded DNS check. If proof is verified and all other requirements are met, the Hub may start serving this route. If ownership proof is lost, the Hub may stop serving this route.</p>
         <div class="actions">
           <div class="code">
             <label for={codeId}>Authenticator code</label>
@@ -175,46 +176,3 @@
     </footer>
   </section>
 {/if}
-
-<style>
-  .review, form, .receipt, .code { display: grid; gap: var(--space-3); }
-  .review {
-    max-inline-size: 64rem;
-    min-inline-size: 0;
-    padding: clamp(var(--space-3), 3vw, var(--space-6));
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background: var(--surface-raised);
-  }
-  .heading, .actions, footer {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    justify-content: space-between;
-    align-items: baseline;
-  }
-  h2, h3, dl, dd, p { margin: 0; }
-  h2 { font-size: var(--text-xl); }
-  h3 { font-size: var(--text-lg); }
-  .name, code { overflow-wrap: anywhere; }
-  .name { margin-block-start: var(--space-1); font-size: var(--text-base); }
-  .heading p[role='status'], dt, footer { color: var(--text-secondary); }
-  .receipt {
-    padding: var(--space-4);
-    border-inline-start: calc(var(--border-thin) * 2) solid var(--accent);
-    background: var(--surface-base);
-  }
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
-    gap: var(--space-3) var(--space-4);
-    padding-block: var(--space-4);
-    border-block: var(--border-thin) solid var(--border-subtle);
-  }
-  .facts .wide { grid-column: 1 / -1; }
-  .compact { padding-block: var(--space-2); border-block: 0; }
-  .actions { justify-content: start; align-items: end; }
-  .code { inline-size: min(100%, 10rem); }
-  footer { font-size: var(--text-sm); }
-  a { color: var(--accent); }
-</style>

@@ -23,20 +23,20 @@ use uuid::Uuid;
 const ADDRESS: &str = "fd41:4e49:4d41::7";
 
 #[derive(Default, SimpleObject)]
-struct Query {
+pub(crate) struct Query {
     ready: bool,
 }
 type SignInSchema = Schema<Query, EmptyMutation, Subscription>;
 
-struct Workspace {
-    device: DeviceId,
-    id: Uuid,
-    principal: Uuid,
-    now: DateTime<Utc>,
+pub(crate) struct Workspace {
+    pub(crate) device: DeviceId,
+    pub(crate) id: Uuid,
+    pub(crate) principal: Uuid,
+    pub(crate) now: DateTime<Utc>,
 }
 
 impl Workspace {
-    async fn seed(pool: &PgPool) -> Self {
+    pub(crate) async fn seed(pool: &PgPool) -> Self {
         let row = Self {
             device: "0190a000-0000-7000-8002-000000000002".parse().unwrap(),
             id: Uuid::now_v7(),
@@ -56,7 +56,7 @@ impl Workspace {
         row
     }
 
-    fn sign_in(&self, provider: &str) -> Request {
+    pub(crate) fn sign_in(&self, provider: &str) -> Request {
         Identity::for_tests(
             Operator { id: self.principal.into(), name: "fixture".to_owned(), actor: Actor::for_tests() },
             self.now + TimeDelta::hours(1),
@@ -67,7 +67,9 @@ impl Workspace {
     }
 }
 
-async fn accept_login(listener: &UnixListener) -> (Login, BufReader<tokio::net::UnixStream>) {
+pub(crate) async fn accept_login(
+    listener: &UnixListener,
+) -> (Login, BufReader<tokio::net::UnixStream>) {
     let (stream, _) = listener.accept().await.unwrap();
     let mut stream = BufReader::new(stream);
     let mut line = String::new();
@@ -85,15 +87,17 @@ async fn check_open(
     workspace: &Workspace,
     provider: &str,
 ) {
+    let reuse = provider.ends_with("-auto");
     let mut response = Box::pin(schema.execute_stream(workspace.sign_in(provider)));
     let peer = async {
         let (login, mut pipe) = accept_login(listener).await;
         assert_eq!(login.workspace, workspace.id);
         assert_eq!(login.principal, workspace.principal);
         assert_eq!(login.generation, 1);
+        assert_eq!(login.reuse, reuse);
         assert_eq!(
             matches!(login.provider, Provider::Claude),
-            provider == "claude"
+            provider.starts_with("claude")
         );
         assert!(
             login.valid(workspace.now - TimeDelta::seconds(2)),
@@ -107,9 +111,13 @@ async fn check_open(
             !login.valid(workspace.now + TimeDelta::seconds(15)),
             "an undelivered opening expires"
         );
-        pipe.write_all(b"ok\n{\"state\":\"failed\"}\n")
-            .await
-            .unwrap();
+        pipe.write_all(if reuse {
+            b"ok\n{\"state\":\"already-signed-in\"}\n"
+        } else {
+            b"ok\n{\"state\":\"failed\"}\n"
+        })
+        .await
+        .unwrap();
     };
     let (result, ()) = tokio::time::timeout(Duration::from_secs(5), async {
         tokio::join!(response.next(), peer)
@@ -120,7 +128,7 @@ async fn check_open(
     assert!(result.errors.is_empty(), "{:?}", result.errors);
     assert_eq!(
         result.data.into_json().unwrap()["managedCodeProviderLogin"]["state"],
-        "failed"
+        if reuse { "succeeded" } else { "failed" }
     );
 }
 
@@ -139,7 +147,7 @@ async fn managed_sign_in_openings_fit_the_node_deadline_under_clock_skew(pool: P
         .data(AddressPolicy::default().reaching_link(Some(dial)))
         .data(Replies::default())
         .finish();
-    for provider in ["codex", "claude"] {
+    for provider in ["codex", "claude", "codex-auto", "claude-auto"] {
         check_open(&schema, &listener, &workspace, provider).await;
     }
 }

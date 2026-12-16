@@ -26,10 +26,11 @@ type PolicyRow = (
     Option<String>,
     bool,
     bool,
+    bool,
 );
 
 const SELECT_POLICY: &str = "SELECT device_id, memory_share, disk_share, quiet_start, quiet_end, quiet_zone, \
-           mains_only, idle_only \
+           mains_only, idle_only, local_only \
          FROM compute.device_policies";
 
 pub(super) async fn policies(db: &PgPool) -> Result<HashMap<DeviceId, DevicePolicy>, StoreError> {
@@ -51,7 +52,7 @@ pub(super) async fn policy_for(
 }
 
 fn read_row(row: PolicyRow) -> Result<(DeviceId, DevicePolicy), StoreError> {
-    let (device, memory, disk, start, end, zone, mains_only, idle_only) = row;
+    let (device, memory, disk, start, end, zone, mains_only, idle_only, local_only) = row;
     let share = |value: i16| u8::try_from(value).map_err(|_| StoreError::Unreadable);
     let quiet_hours = match (start, end, zone) {
         (Some(start), Some(end), Some(zone)) => Some(QuietHours {
@@ -67,6 +68,7 @@ fn read_row(row: PolicyRow) -> Result<(DeviceId, DevicePolicy), StoreError> {
         quiet_hours,
         mains_only,
         idle_only,
+        local_only,
     };
     Ok((device, policy))
 }
@@ -80,11 +82,11 @@ pub(super) async fn write(
     let hours = policy.quiet_hours;
     sqlx::query(
         "INSERT INTO compute.device_policies (device_id, memory_share, disk_share, quiet_start, \
-           quiet_end, quiet_zone, mains_only, idle_only, changed_at) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) \
+           quiet_end, quiet_zone, mains_only, idle_only, changed_at, local_only) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) \
          ON CONFLICT (device_id) DO UPDATE SET memory_share = $2, disk_share = $3, \
            quiet_start = $4, quiet_end = $5, quiet_zone = $6, mains_only = $7, idle_only = $8, \
-           changed_at = $9",
+           changed_at = $9, local_only = $10",
     )
     .bind(device)
     .bind(i16::from(policy.memory_share))
@@ -95,6 +97,7 @@ pub(super) async fn write(
     .bind(policy.mains_only)
     .bind(policy.idle_only)
     .bind(now)
+    .bind(policy.local_only)
     .execute(conn)
     .await
     .map_err(|error| match &error {

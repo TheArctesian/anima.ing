@@ -7,6 +7,7 @@ import { installSyntheticHub } from '../../../synthetic/synthetic-hub';
 import { HEIGHT, storedSettings, type Mode } from '../../shots';
 import { installDesktopShell } from '../../threads/desktop-shell';
 import { EVERY_STATE } from '../../threads/scenario';
+import { checkApprovalFocus } from './approval';
 
 const FOLDER = fileURLToPath(new URL('../../../../gallery-shots/code-shell/h111-review/', import.meta.url));
 const ID = '0190a000-0000-7000-8001-000000000111';
@@ -14,6 +15,8 @@ const ROUTE = '0190a000-0000-7000-8005-000000000111';
 const APP = '0190a000-0000-7000-8009-000000000111';
 const DEVICE = '0190a000-0000-7000-8002-000000000002';
 const modes: readonly Mode[] = [
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
@@ -32,7 +35,7 @@ const outcome = {
 };
 
 for (const mode of modes) {
-  test(`H111 reviews exact route and reads the original receipt after a lost reply at ${mode.width}px`, async ({ page }) => {
+  test(`H111 reviews exact route and reads the original receipt after a lost reply at ${mode.width}px ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Open the synthetic desktop shell explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
@@ -71,9 +74,11 @@ for (const mode of modes) {
     await expect(page.getByRole('heading', { name: 'Review route DNS check' })).toBeVisible();
     await expect(page.getByText(proposal.name)).toBeVisible();
     await expect(page.getByText('Waiting for proof', { exact: true })).toBeVisible();
+    await expect(page.getByText('the Hub may start serving', { exact: false })).toBeVisible();
     await expect(page.getByText('the Hub may stop serving', { exact: false })).toBeVisible();
     mkdirSync(FOLDER, { recursive: true });
     await page.evaluate(() => document.fonts.ready);
+    await checkApprovalFocus(page, 'Approve DNS check');
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}/${mode.folder}-review.png` });
 
     await page.getByLabel('Authenticator code').fill('123456');

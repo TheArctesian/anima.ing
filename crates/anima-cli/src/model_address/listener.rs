@@ -1,3 +1,5 @@
+pub(super) mod requests;
+
 use std::io;
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::path::PathBuf;
@@ -14,7 +16,7 @@ use hyper::{Method, Request, Response, StatusCode};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::{Mutex, Semaphore};
+use tokio::sync::{Mutex, Semaphore, SemaphorePermit};
 use tokio::time::timeout;
 
 use crate::hub::Hub;
@@ -26,7 +28,7 @@ use super::upstream::{Body, full};
 use super::{hub, peer, usage};
 
 const BODY_BYTES: usize = 32 << 20;
-const ADMITTED_BODIES: usize = 8;
+const AGGREGATE_BYTES: usize = 256 << 20;
 const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
 const BODY_TIMEOUT: Duration = Duration::from_secs(60);
 
@@ -37,6 +39,7 @@ pub(super) struct ModelAddress {
     port: u16,
     inventory: PathBuf,
     bodies: Semaphore,
+    requests: requests::Requests,
 }
 
 impl ModelAddress {
@@ -50,7 +53,8 @@ impl ModelAddress {
             key: Mutex::new(HeldKey::first(&key)),
             port,
             inventory,
-            bodies: Semaphore::new(ADMITTED_BODIES),
+            bodies: Semaphore::new(AGGREGATE_BYTES),
+            requests: requests::Requests::default(),
         })
     }
 
@@ -94,10 +98,10 @@ impl ModelAddress {
         if request.method() == Method::OPTIONS && origin {
             return Response::builder()
                 .status(StatusCode::NO_CONTENT)
-                .header("access-control-allow-methods", "GET, POST, OPTIONS")
+                .header("access-control-allow-methods", "GET, POST, DELETE, OPTIONS")
                 .header(
                     "access-control-allow-headers",
-                    "Authorization, Content-Type, X-Api-Key, Anima-Node",
+                    "Authorization, Content-Type, X-Api-Key, Anima-Node, Anima-Wait, Anima-Request",
                 )
                 .body(full(""))
                 .map_err(|_| Refusal::NODE);
@@ -107,6 +111,9 @@ impl ModelAddress {
             .await?;
         let endpoint = Endpoint::from_request(request.method(), request.uri())?;
         let mut response = match endpoint {
+            Endpoint::Status(id, cancel) => {
+                answer(StatusCode::OK, &self.requests.status(id, cancel)?)
+            }
             Endpoint::Models => answer(
                 StatusCode::OK,
                 &json!({ "object": "list", "data": hub::models(&self.hub).await? }),
@@ -142,14 +149,15 @@ impl ModelAddress {
         if matches!(endpoint, Endpoint::Messages) {
             return Err(Refusal::UNSUPPORTED);
         }
-        let permit = self.bodies.try_acquire().map_err(|_| Refusal::QUEUE_FULL)?;
         let (head, body) = request.into_parts();
-        let body = timeout(BODY_TIMEOUT, read_body(body))
+        let (body, permit) = timeout(BODY_TIMEOUT, read_body(body, &self.bodies))
             .await
             .map_err(|_| Refusal::BODY_TIMEOUT)??;
         let response = submit(
             Source {
                 hub: &self.hub,
+                requests: &self.requests,
+                progress: &|_| {},
                 port: self.port,
                 directory: &self.inventory,
                 usage: usage::Sink::Queue(Arc::clone(&self.usage)),
@@ -164,7 +172,15 @@ impl ModelAddress {
     }
 }
 
-async fn read_body(mut body: Incoming) -> Result<serde_json::Map<String, Value>, Refusal> {
+async fn read_body(
+    mut body: Incoming,
+    budget: &Semaphore,
+) -> Result<(serde_json::Map<String, Value>, SemaphorePermit<'_>), Refusal> {
+    // A stalled upload must not reserve a full 32 MiB before it has sent any
+    // bytes. Charge each frame before adding it to the address buffer.
+    let mut permit = budget
+        .try_acquire_many(0)
+        .map_err(|_| Refusal::QUEUE_FULL)?;
     let mut bytes = BytesMut::new();
     while let Some(frame) = body.frame().await {
         let Ok(data) = frame.map_err(|_| Refusal::BODY_INVALID)?.into_data() else {
@@ -173,9 +189,16 @@ async fn read_body(mut body: Incoming) -> Result<serde_json::Map<String, Value>,
         if data.len() > BODY_BYTES.saturating_sub(bytes.len()) {
             return Err(Refusal::TOO_LARGE);
         }
+        let count = u32::try_from(data.len()).map_err(|_| Refusal::TOO_LARGE)?;
+        permit.merge(
+            budget
+                .try_acquire_many(count)
+                .map_err(|_| Refusal::QUEUE_FULL)?,
+        );
         bytes.extend_from_slice(&data);
     }
-    serde_json::from_slice(&bytes).map_err(|_| Refusal::BODY_INVALID)
+    let body = serde_json::from_slice(&bytes).map_err(|_| Refusal::BODY_INVALID)?;
+    Ok((body, permit))
 }
 
 fn answer(status: StatusCode, value: &Value) -> Response<Body> {
@@ -195,6 +218,11 @@ fn refusal(error: Refusal, messages: bool) -> Response<Body> {
         json!({ "error": info })
     };
     let mut answer = answer(error.status, &value);
+    if error.code == Refusal::QUEUE_FULL.code {
+        answer
+            .headers_mut()
+            .insert("retry-after", HeaderValue::from_static("5"));
+    }
     answer
         .headers_mut()
         .insert(CONNECTION, HeaderValue::from_static("close"));

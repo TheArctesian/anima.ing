@@ -32,6 +32,7 @@ use tokio::{sync::watch, task::JoinHandle};
 use uuid::Uuid;
 
 const GIB: u64 = 1 << 30;
+const PING: usize = 16_384;
 const PROBE: usize = 1 << 20;
 const NAME: &str = "pool.anima.invalid";
 #[derive(Clone, Deserialize, PartialEq)]

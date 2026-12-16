@@ -6,7 +6,7 @@ export type HostingPath = '/hosting' | '/hosting/catalogue' | '/hosting/models' 
 export interface HostingSection {
   readonly path: HostingPath;
   readonly title: string;
-  readonly icon: IconName | '🤗';
+  readonly icon: IconName;
   readonly description: string;
   /** A child of the Models section. */
   readonly below?: true;
@@ -21,7 +21,7 @@ export const HOSTING_SECTIONS: readonly HostingSection[] = [
   { path: '/hosting/catalogue', title: 'Catalogue', icon: 'carbon:catalog', description: 'The applications that ship with Anima.' },
   { path: '/hosting/models', title: 'Models', icon: 'carbon:chip', description: 'The models that run on your machines.' },
   { path: '/hosting/library', title: 'Library', icon: 'carbon:folder', description: 'The models of the library and where each one fits.', below: true },
-  { path: '/hosting/hugging-face', title: 'Hugging Face', icon: '🤗', description: 'Find a model on Hugging Face and add it to the library.', below: true },
+  { path: '/hosting/hugging-face', title: 'Hugging Face', icon: 'simple-icons:huggingface', description: 'Find a model on Hugging Face and add it to the library.', below: true },
   { path: '/hosting/storage', title: 'Storage', icon: 'carbon:data-base', description: 'Docker volumes and disk usage by machine.' },
   { path: '/hosting/routes', title: 'Routes', icon: 'carbon:branch', description: 'Names of yours that the hub sends to your applications.', bare: true },
 ];
