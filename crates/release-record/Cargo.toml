@@ -19,3 +19,4 @@ updater-signature = { path = "../updater-signature" }
 [dev-dependencies]
 base64.workspace = true
 minisign = "0.10"
+proptest = "1.12"

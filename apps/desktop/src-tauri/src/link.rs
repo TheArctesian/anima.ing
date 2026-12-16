@@ -9,6 +9,7 @@ mod copy;
 mod copy;
 mod device;
 mod error;
+pub mod exit;
 mod folder;
 mod joining;
 mod kept;

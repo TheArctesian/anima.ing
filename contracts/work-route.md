@@ -1957,6 +1957,44 @@ HTTP 200 carries exact `Content-Length`, `Anima-Artifact-Job`, `Anima-Artifact-A
 
 A retained archive that cannot be verified as a runnable image returns 422. The response holds only verified image metadata and is private and non-cacheable. Registry publication and deployment use separate authorization.
 
+### Check the stored image of an exact request (A2s)
+
+On a Unix Hub with private artifact storage, `POST /builds/v1/retained-summary` accepts
+one JSON object of at most 4096 bytes. Require `Content-Type: application/json`.
+Use the K7 operator bearer checks. Never log the request, response, inputs or identifiers.
+
+- `input` contains the original A2r source request. Require the nonzero request and repository
+  UUIDs, full nonzero commit and target (`LINUX_X86_64` or `LINUX_AARCH64`). Use A2r strategy
+  and memory limits (`strategy` defaults to `AUTO`, `memoryMib` to 2048).
+- `job` is the recovered job UUID. `attempt` is the positive unsigned 32-bit attempt number.
+  Reject unknown or duplicate fields. Never infer a latest attempt or accept a job ID alone.
+
+Use the K3 observations before and after blocking file work. Refuse any change.
+Check the exact device, receipt, archive length and digest, OCI graph and selected descriptor.
+Require one OCI image manifest with one matching Linux platform and no variant.
+The receipt can select a manifest in an index by digest. Never select by platform from
+an index. An index digest, Docker manifest or attestation is insufficient. Keep the existing
+archive bounds and two-reader limit. Bound the request to 30 seconds. A cancelled blocking
+reader holds its permit until the file work ends.
+
+On success return HTTP 200 with exactly these JSON fields.
+
+| Field | Value |
+| --- | --- |
+| `status` | `retained-bytes-verified` |
+| `source` | `unproven` |
+| `target` | `linux/amd64` or `linux/arm64` for the requested target |
+| `archiveBytes` | Decimal string from 1 to 8589934592 without leading zeros |
+| `selectedDigest` | `sha256:` and 64 lower-case hexadecimal digits |
+
+Send `Cache-Control: private, no-store` on this read, including failures. Reject malformed
+or oversized requests with 400, unsupported media with 415, missing authentication with 401
+and unauthorized callers with 403. Use a common 404 for missing, stale, incompatible or
+corrupt evidence. Use 503 for temporary unavailability, timeout or busy readers. Return no
+storage details on failure. A successful observation proves neither source execution nor
+continued possession. It cannot authorize any later action. The other artifact routes keep
+their existing access rules.
+
 ### Publish a completed source-build image
 
 On a Unix hub with private artifact storage, set `ANIMA_ARTIFACT_REGISTRY_ORIGIN` to the HTTPS origin of an OCI Distribution registry and `ANIMA_ARTIFACT_REGISTRY_REPOSITORY` to one private repository. When the registry requires a write credential, `ANIMA_ARTIFACT_REGISTRY_AUTHORIZATION_FILE` names a private file containing a single `Basic …` or `Bearer …` authorization value. The hub loads it at startup. Use a credential scoped to read and write that repository. The registry must accept digest-addressed writes, serve uploads from the same origin and repository, and accept the configured authorization directly.

@@ -16,6 +16,7 @@ const localLimit = 5 * time.Second
 
 // Local is the device side: what a device needs to answer a request.
 type Local struct {
+	Relay func() tunnel.Relay
 	// Service handles permitted ports inside the app. When set, there is no fallback to loopback.
 	Service func(uint16) (net.Conn, error)
 	// Permit is the current local port authorization (HMD-049). A nil result denies the port.
@@ -26,6 +27,10 @@ type Local struct {
 
 // Give answers one hub request, dialling the loopback port only when it is open.
 func (l Local) Give(ctx context.Context, request Request) {
+	if request.Exit != "" {
+		l.offer(ctx, request)
+		return
+	}
 	var word string
 	var local net.Conn
 	var permit context.Context

@@ -2,13 +2,14 @@
 
 use proptest::prelude::*;
 
-use crate::fleet::builds::version::Version;
+use crate::Version;
 
 #[test]
 fn bld_002_versions_order_part_by_part() {
-    let parse = |text: &str| text.parse::<Version>().unwrap();
+    let parse = super::version;
     assert!(parse("0.1.10") > parse("0.1.9"));
     assert!(parse("1.0.0") > parse("0.99.99"));
+    assert_eq!(parse("10.0.7").to_string(), "10.0.7");
     assert_eq!(parse("0.1.12").next_patch(), Some(parse("0.1.13")));
     assert_eq!(parse("0.1.999999999").next_patch(), None);
 }
@@ -38,6 +39,10 @@ fn bld_002_only_three_plain_numbers_are_a_version() {
     }
 }
 
+fn parsed(major: u32, minor: u32, patch: u32) -> Version {
+    super::version(&format!("{major}.{minor}.{patch}"))
+}
+
 proptest! {
     #[test]
     fn bld_002_a_version_reads_back_its_own_text(
@@ -45,7 +50,7 @@ proptest! {
         minor in 0_u32..=999_999_999,
         patch in 0_u32..=999_999_999,
     ) {
-        let version = Version::new(major, minor, patch);
+        let version = parsed(major, minor, patch);
         prop_assert_eq!(version.to_string().parse::<Version>(), Ok(version));
     }
 
@@ -61,7 +66,7 @@ proptest! {
         a in (0_u32..50, 0_u32..50, 0_u32..50),
         b in (0_u32..50, 0_u32..50, 0_u32..50),
     ) {
-        let (left, right) = (Version::new(a.0, a.1, a.2), Version::new(b.0, b.1, b.2));
+        let (left, right) = (parsed(a.0, a.1, a.2), parsed(b.0, b.1, b.2));
         prop_assert_eq!(left.cmp(&right), a.cmp(&b));
     }
 }

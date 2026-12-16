@@ -1,5 +1,5 @@
 query ApplicationHistory($applicationId: ID!, $first: Int!, $after: String) {
-  applicationWork(applicationId: $applicationId, first: $first, after: $after) {
+  applicationWork(applicationId: $applicationId, first: $first, after: $after, includeBack: true) {
     nodes { id kind state reason queuedAt endedAt }
     pageInfo { hasNextPage endCursor }
   }

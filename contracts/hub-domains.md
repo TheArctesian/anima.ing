@@ -1058,3 +1058,32 @@ switch read and the existing dependency rules with the caller's PostgreSQL execu
 For this read only, `access::source_recovery_session` accepts the authenticated identity,
 Hub time and the read transaction. It checks the same operator's current sign-in and, for
 linked command-line access, the current parent sign-in. It returns only true or false.
+
+### A2s · Storage of a recovered source attempt (R-884)
+
+Hub routing composes Projects and Artifacts. Neither domain may call the other.
+The following internal reads are for this operation only.
+
+- Access `retained::session(&mut PgConnection, &Identity, ClientAddr, DateTime<Utc>) -> Result<Option<Session>, sqlx::Error>`
+  checks the current human Login or linked command line and the current permitted peer.
+  For the linked credential require its valid sign-in parent of the same operator.
+  Projects may compare sessions and read only the operator ID and earliest expiry.
+  The comparison includes both exact credential IDs. Keep them private to Access.
+  Include the original identity expiry and child and parent absolute and idle limits.
+  A2r keeps its existing Boolean check.
+- Projects may use the existing transactional Projects extension check and call Jobs
+  `retained_holder(&mut PgConnection, OperatorId, (NewJob, &SourceSubmission), (JobId, u32)) -> Result<Option<DeviceId>, jobs::Error>`.
+  Apply the complete A2r comparison. Return only the last holder of the exact successful
+  job and positive attempt. No job record, assignment or device operation.
+- Routing uses the Projects request type and
+  `Query::observe(&Db, (&Identity, ClientAddr), &dyn Clock) -> Result<Binding, StatusCode>`.
+  Each call opens a fresh read-only repeatable-read transaction. Check the session, extension,
+  project, active repository, account, forge identity, visibility, source inputs, job and holder.
+  Check expiry after transaction completion. Routing may compare the two bindings and read
+  only the device and expected Linux architecture. Do not hold a transaction during file work.
+- Artifacts `Store::observation((DeviceId, JobId, u32), &'static str) -> Result<Observation, artifacts::Error>`
+  verifies the retained receipt and archive under a bounded reader permit.
+  `Observation::finish(self) -> Result<(Observation, Summary), artifacts::Error>` checks the same
+  receipt and file identity and prepares the K10 fields. Routing must complete the final
+  Projects observation before it returns any fields. Hold the permit and file through
+  response assembly. These reads grant no download, publication or execution authority.

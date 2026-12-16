@@ -16,6 +16,7 @@ use crate::{
         trust::{HostKey, graphql::HostKeysByDevice},
     },
     ids::DeviceId,
+    schema::primed,
 };
 
 /// The SSH settings of one device. `credential_stored` is set when the resolver that built
@@ -58,9 +59,8 @@ impl DeviceSsh {
 
     /// The host key the operator accepted for this device, if any (SEC-006).
     async fn host_key(&self, ctx: &Context<'_>) -> Result<Option<HostKey>> {
-        schema_dependency::<DataLoader<HostKeysByDevice>>(ctx)?
-            .load_one(self.device)
-            .await
+        primed::load_one::<HostKeysByDevice, _>(ctx, self.device)
+            .await?
             .map_err(internal)
     }
 }

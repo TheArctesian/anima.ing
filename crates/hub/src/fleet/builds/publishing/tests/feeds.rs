@@ -4,9 +4,9 @@ use serde_json::{Value, json};
 
 use super::file;
 use crate::fleet::builds::{
+    Version,
     model::{Target, UploadedFile},
     publishing::feed::{self, CheckedFeed, Expected},
-    version::Version,
 };
 
 const BASE: &str = "https://releases.anima.ing";

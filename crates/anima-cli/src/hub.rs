@@ -4,8 +4,8 @@
 pub mod account;
 pub mod answer;
 pub mod attachments;
-mod capabilities;
 pub mod cloud;
+mod compatibility;
 pub mod error;
 pub mod origin;
 pub mod scalars;

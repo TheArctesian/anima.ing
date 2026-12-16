@@ -84,6 +84,27 @@ export class SharedMap {
     return classify(device, row?.source, row?.category);
   }
 
+  async automatic(deviceId: string, automaticLocation: boolean): Promise<boolean> {
+    if (this.#writing) return false;
+    this.#writing = true;
+    ++this.#revision;
+    try {
+      const result = await this.#hub.request(EditDevicePlacement, { deviceId, input: { automaticLocation } });
+      if (!result.ok || !result.value.setDevicePlacement) return false;
+      const existing = this.entries.find((row) => row.deviceId === deviceId);
+      const remove = !automaticLocation && (existing?.source === 'network' || existing?.source === 'cloud');
+      const empty = { latitude: null, longitude: null, accuracy: null, source: null, observedAt: null };
+      this.entries = [...this.entries.filter((row) => row.deviceId !== deviceId),
+        { deviceId, groupName: null, pinName: null, pinLatitude: null, pinLongitude: null, category: null,
+          ...empty, ...existing, ...(remove ? empty : {}), automaticLocation }];
+      return true;
+    } catch {
+      return false;
+    } finally {
+      this.#writing = false;
+    }
+  }
+
   async place(deviceId: string, point: Placement | null, category: string): Promise<boolean> {
     if (this.#writing) return false;
     this.#writing = true;
@@ -95,7 +116,7 @@ export class SharedMap {
       if (!result.ok || !result.value.setDevicePlacement) return false;
       const existing = this.entries.find((row) => row.deviceId === deviceId);
       this.entries = [...this.entries.filter((row) => row.deviceId !== deviceId),
-        { deviceId, groupName: null, source: null, observedAt: null, accuracy: null,
+        { deviceId, automaticLocation: true, groupName: null, source: null, observedAt: null, accuracy: null,
           latitude: null, longitude: null, ...existing, ...input }];
       return true;
     } catch {
