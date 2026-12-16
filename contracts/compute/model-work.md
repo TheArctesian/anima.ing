@@ -388,7 +388,8 @@ server before it exits; the daemon takes an exit code as the launcher's only whe
 - The daemon configuration holds the release sources: one entry for each runtime, version, operating system,
   architecture and backend, with the HTTPS address of the archive and its SHA-256. The operator of the machine
   writes it at the machine. The hub cannot write it. A daemon release has a default file of entries that the
-  release signs (K8 Section 8); a value of the operator replaces a default entry.
+  release signs (K8 Section 8); an explicit operator file replaces the whole list, even when empty.
+  A file that does not parse cannot enable defaults (OD-C33).
 - Each entry also has `sizeBytes`, the largest size of the archive. The fetch process reads no more.
 - An entry with no SHA-256 is refused (`runtime_not_configured`), in the default file and in the value of the
   operator. The pinned SHA-256 is the control of the archive; the list of hosts of a release source (for
@@ -1054,3 +1055,37 @@ Changing the placement requires unloading the copy first. A worker in warning pr
 requests a drain. Critical pressure or a lost connection can interrupt an active response.
 The daemon attempts a local reload when the remaining memory permits one. It never replays
 a user's request. The copy retains its ordinary model identity and authorization.
+
+## Automatic selection (C3-BASE, R-NEW-autochoose)
+
+The daemon ranks permitted placements for the requested copy. The Hub cannot
+supply executable locations or change the selected model. The signed catalog
+applies only when the local source file is absent. Check release, backend,
+device support, archive and executable integrity before publication. Keep
+the existing launcher checks. Refuse sources blocked by the release policy
+even when installed. A previously accepted source can be withdrawn.
+
+The effective grant is bounded by the local work switch and the Hub's current
+policy. A versioned, authenticated work reply can authorize automatic return
+for at most 60 seconds from the start of that poll. Failed polls cannot extend
+the grant. A denial invalidates it. Without a grant a legacy peer cannot start
+a new automatic return. The existing authorization of individual claimed jobs
+is separate. Never let a larger peer share override the local share.
+
+A version 1 comparison takes a fixed variant and context, a snapshot of
+allowed devices, usable bytes per tier and observed or estimated timings.
+Each candidate has a kind (resident, paged, Magnitude or split), the layer
+counts, per-device bytes, eligibility or rejection and cost in milliseconds.
+Count runtime, cache growth and active work in the budget. Rank feasible
+loads by total service time, including non-overlapping preparation and transfer,
+then prefer local on a tie. Unknown timing and an impossible placement are
+different cases. Recheck the snapshot before committing a placement. Never
+evict an active load for a trial. A failed trial cannot authorize a split or
+replay a request. Use local fallback only after admission.
+
+For replay use twelve layers of 2 GiB each, 1 GiB each of host and output
+weights and 2 GiB of working space on each tier. With 11 GiB GPU and 19 GiB
+host, a resident placement fits. With 15 GiB host compare paging with a
+6 GiB worker. With 10 GiB host compare a 12 GiB worker and the absence of
+a worker. Test both a stale result and startup cost that reverses a warm win.
+The fixture sizes do not set production thresholds.

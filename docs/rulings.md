@@ -9366,3 +9366,14 @@ D18-ATLAS-AUTO adds a signed-in person's per-device policy to K1 and K2, the
 placement switch to the CLI and the estimate request to K8. Enrolled reporters
 may use IP Guide for their own public egress address when no region is available.
 Precise measurements still need local permission. MCP receives no position data.
+
+## R-NEW-autochoose — Automatic model serving and parallel qualification
+
+On 2026-12-15 the operator approved execution of Section 12.6 of the
+[compute plan](plans/compute-plan.md), including parallel work. Apply the
+recommended defaults of OD-C33 and OD-C35. The signed release supplies
+approved runtime defaults when there is no operator file. Enforce the
+effective device policy locally with a bounded grant. Keep automatic
+selection under the existing work switch. Qualify local and paired
+serving separately. OD-C34 keeps the third machine behind the C4 review
+and a separate decision. This does not authorize deployment or a release.
