@@ -11,3 +11,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `aa33f60c0` (2026-12-15), A2w. Frame 5 groups source and target options, shows what a pin means, and gives each build a row with its revision, target and result. Full-shell WebKit checks ran with synthetic projects at 430, 1280 and 1600 px in both appearances. No build was submitted. HT-383 stays open.
 
 - Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The grid opens History. It shows 28 UTC days with coverage labels. Commit detail reads checks only on selection.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.

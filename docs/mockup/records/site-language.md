@@ -25,3 +25,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Compared the phone form with the shared control language. The header picker uses native selection and the update review keeps explicit action labels.
 
 - Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The four screens use the page width. Device Overview and Storage share the existing device header.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.

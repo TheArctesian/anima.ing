@@ -17,3 +17,4 @@
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Window review includes the staged version, local dates and zone. Cancellation requires confirmation for that window.
 
 - Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). The December study replaces the single wide chart with linked charts. The drive table and mobile trend remain available.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.

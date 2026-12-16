@@ -19,3 +19,4 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Source comparison. Schedule a restart appears for a staged release with Link window support. Pending windows replace immediate restarts and show cancellation.
 
 - Compared: `c456cdc20` (2026-12-16, WS-01 to WS-11). Overview keeps current readings. Wide panels align the charts and show health beside them. The Storage tab uses reported bytes only.
+- Compared: `e83f84fd1` (2026-12-16). Reviewed the source against the same layouts after aligning chart gutters and restoring WebKit keyboard navigation under NAV-005.

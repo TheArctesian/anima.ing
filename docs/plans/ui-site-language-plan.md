@@ -287,7 +287,7 @@ in a test. Release it only with its real data source and the stated fallback.
 | WS-01 | Record the four reference screens and navigation paths. Test the existing shell at desktop and narrow widths. | Layout review | Client built | `c456cdc20` |
 | WS-02 | Device Overview with aligned charts, health, check history and interval selection. | WS-01 | Client built | `c456cdc20` |
 | WS-03 | Storage by drive and mount, with a treemap, accessible table and Docker breakdown. | WS-02 | Client built | `c456cdc20` |
-| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Waiting for contract | — |
+| WS-04 | Attribute usage to specific folders and to Docker on a particular mount. | WS-03, MET-037 prerequisites and verified mount evidence | Approved follow-up | — |
 | WS-05 | Full Logs view with filters, timeline, event details, live follow and export of the selection. | WS-01 | Loaded rows only | `c456cdc20` |
 | WS-06 | Complete interval counts, incident drill-down from device charts and return to the original selection. | WS-02, WS-05, interval reads | Partial | `c456cdc20` |
 | WS-07 | Project activity counts and grid-first browsing with restore on return. | WS-01, daily counts | Partial | `c456cdc20` |
@@ -311,7 +311,10 @@ for the remaining native checks.
   pages separately. The SHA inspector reads the message and checks on demand. It
   matches the project ID, full repository name and full SHA against the latest 20
   project jobs, and shows each matching target. File diffs open at the forge.
-- OD-W-NEW-workspaces tracks the remaining K1 and K8 reads. R-602 covers K8 changes
+- R-NEW-workspaces resolves OD-W-NEW-workspaces. Implement the approved reads separately.
+  WS-04 adds bounded folder and verified Docker mount measurements through K8 and K1.
+  K1 supplies complete interval counts for WS-06, daily totals for WS-07 and bounded
+  commit diffs for WS-09. R-602 covers K8 changes
   for MET-033 through MET-036. It does not set the wire format for MET-037.
 
 ### First check the data

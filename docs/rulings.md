@@ -9377,3 +9377,17 @@ effective device policy locally with a bounded grant. Keep automatic
 selection under the existing work switch. Qualify local and paired
 serving separately. OD-C34 keeps the third machine behind the C4 review
 and a separate decision. This does not authorize deployment or a release.
+
+## R-NEW-workspaces — Read-only workspace reports (WS-04, WS-06, WS-07, WS-09)
+
+On 2026-12-16 the operator answered the following question under CON-001.
+
+> Anima’s CON-001 rule requires an explicit ruling to change the frozen hub and daemon contracts. Should I extend them for per-folder and Docker mount measurements, complete log interval counts, daily Git totals and bounded commit diffs?
+
+> Approve those read-only K1 and K8 extensions as a follow-up
+
+For OD-W-NEW-workspaces, K8 may report bounded device-configured folder measurements
+under MET-037 and verified Docker mount attribution. K1 may expose these reports,
+complete interval counts for Logs, daily repository totals and bounded commit diffs.
+Keep existing permissions and redaction. This approval grants no new writes.
+Implement these reads separately from the [client screens](plans/ui-site-language-plan.md#four-client-screens-and-device-storage).
