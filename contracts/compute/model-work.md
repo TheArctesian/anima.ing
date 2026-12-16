@@ -1056,7 +1056,7 @@ requests a drain. Critical pressure or a lost connection can interrupt an active
 The daemon attempts a local reload when the remaining memory permits one. It never replays
 a user's request. The copy retains its ordinary model identity and authorization.
 
-## Automatic selection (C3-BASE, R-NEW-autochoose)
+## Automatic selection (C3-BASE, R-888)
 
 The daemon ranks permitted placements for the requested copy. The Hub cannot
 supply executable locations or change the selected model. The signed catalog

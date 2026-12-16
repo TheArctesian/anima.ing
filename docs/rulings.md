@@ -9367,7 +9367,7 @@ placement switch to the CLI and the estimate request to K8. Enrolled reporters
 may use IP Guide for their own public egress address when no region is available.
 Precise measurements still need local permission. MCP receives no position data.
 
-## R-NEW-autochoose — Automatic model serving and parallel qualification
+## R-888 — Automatic model serving and parallel qualification
 
 On 2026-12-15 the operator approved execution of Section 12.6 of the
 [compute plan](plans/compute-plan.md), including parallel work. Apply the

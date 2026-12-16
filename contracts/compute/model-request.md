@@ -565,7 +565,7 @@ gives what a caller sees.
   model address send a request to a different computer or to a port that is not a server of the server list.
 - **A person who controls a node** (in L1-13) sees each request that goes to it as plain text (CHAT-030).
 
-## Placement at dispatch (C3-BASE, R-NEW-autochoose)
+## Placement at dispatch (C3-BASE, R-888)
 
 Section 10 can carry an optional versioned placement for a completed load.
 The model address captures it from the local daemon before dispatch. Identify
