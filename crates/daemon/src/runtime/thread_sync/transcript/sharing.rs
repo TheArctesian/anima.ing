@@ -36,6 +36,7 @@ pub(crate) fn enabled(home: &Home) -> bool {
 
 #[derive(PartialEq, Eq)]
 pub(crate) struct Consent {
+    dir: std::path::PathBuf,
     pub(crate) path: std::path::PathBuf,
     since: chrono::DateTime<chrono::Utc>,
 }
@@ -46,7 +47,9 @@ impl Consent {
         folder: &std::path::Path,
         started: chrono::DateTime<chrono::Utc>,
     ) -> bool {
-        self.path == folder && started > self.since
+        (self.path == folder
+            || crate::remote_code::policy::projects::registered(&self.dir, &self.path, folder))
+            && started > self.since
     }
 }
 
@@ -76,7 +79,11 @@ pub(crate) fn workspace(home: &Home) -> Option<Consent> {
         && path.ends_with("Anima-Workspaces")
         && path.canonicalize().ok()? == path
         && private_file::folder_private(&path).ok()?)
-    .then_some(Consent { path, since })
+    .then_some(Consent {
+        dir: home.dir().to_owned(),
+        path,
+        since,
+    })
 }
 
 pub(super) fn permitted_now(home: &Home, policy: &UsageSettings, folder: Option<&Consent>) -> bool {

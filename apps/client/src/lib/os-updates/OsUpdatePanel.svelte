@@ -17,7 +17,10 @@
   <h2 class="overview-card-title">OS updates</h2>
   {#if update.status}
     <p role="status">{update.status.message}</p>
-    {#if update.status.version}<p>Release {update.status.version}</p>{/if}
+    {#if update.status.installed}<p>Installed release {update.status.installed}</p>{/if}
+    {#if update.status.version && update.status.version !== update.status.installed}
+      <p>{update.status.phase === 'staged' ? 'Staged' : update.status.available ? 'Available' : 'Release'} {update.status.version}</p>
+    {/if}
     {#if update.status.running && update.status.progress !== null}
       <progress max="100" value={update.status.progress} aria-label="Update download progress"></progress>
     {/if}

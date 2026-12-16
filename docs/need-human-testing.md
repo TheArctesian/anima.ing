@@ -12563,3 +12563,18 @@ Not covered by the tests: a count of wakeups (it depends on the computer and on 
    Expected: under 30 wakeups a second in step 3, and the battery values in step 4 are the same as `cat /sys/class/power_supply/BAT0/capacity`.
 
 Result: Open.
+
+## HT-440 — Start Code from a phone on an enrolled computer (TH232)
+
+Use a disposable owner and signed compatible hub, Link, daemon and AnimaOS images.
+Confirm enrollment on sign-in and that an explicit opt-out survives restart and sign-in.
+Verify project creation and reopening on a second phone. Check the keyboard and
+safe areas in both orientations. Use a temporary authorized source for each
+provider and require a correct first reply. Revoke only the test grant and
+verify that the next transfer fails. Confirm update status, staging, workload
+protection, restart review, boot health and rollback on disposable appliances.
+For both managed providers, paste an image, take a photo and attach a multi-part
+file before starting and during a conversation. Check the provider can describe
+a unique detail. Disconnect during setup and confirm a single session on another
+phone. Test a revoked device, an expired enrollment and a pending renewal
+separately. Inspect large text, the safe area and Start with the keyboard open.

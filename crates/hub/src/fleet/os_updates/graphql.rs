@@ -1,7 +1,7 @@
 use async_graphql::{Context, ID, InputObject, Json, Object, Result};
 use serde_json::{Value, json};
 
-use super::{OsUpdateAction, run};
+use super::{Connection, OsUpdateAction, run};
 use crate::{
     api_errors::{ErrorCode, coded, internal, schema_dependency},
     fleet::{
@@ -66,7 +66,8 @@ impl Mutation {
         let review = match review_revision.as_deref() {
             None if !action.restarts() => None,
             Some(revision) if action.restarts() && revision.len() == 64 => {
-                Some(ssh::HexDigits::parse(revision).ok_or_else(review_required)?)
+                ssh::HexDigits::parse(revision).ok_or_else(review_required)?;
+                Some(revision)
             }
             _ => return Err(review_required()),
         };
@@ -89,14 +90,14 @@ impl Mutation {
             .await
             .map_err(internal)?;
         tx.commit().await.map_err(internal)?;
-        let result = run(&mut link, Some(action), review.as_ref())
+        let result = run(&mut link, Some(action), review)
             .await
             .map_err(|error| refusal(&error))?;
         Ok(result["requested"] == true)
     }
 }
 
-async fn connection(ctx: &Context<'_>, id: ID) -> Result<(devices::Device, ssh::SshLink)> {
+async fn connection(ctx: &Context<'_>, id: ID) -> Result<(devices::Device, Connection)> {
     let id = id
         .parse::<DeviceId>()
         .map_err(|_| coded("Invalid device id.", ErrorCode::Validation))?;
@@ -105,26 +106,36 @@ async fn connection(ctx: &Context<'_>, id: ID) -> Result<(devices::Device, ssh::
         devices::Error::NotFound(_) => coded("No such device.", ErrorCode::NotFound),
         other => internal(other),
     })?;
-    if !device
+    let policy = schema_dependency::<AddressPolicy>(ctx)?;
+    let address = device
         .host
         .parse::<std::net::Ipv6Addr>()
-        .is_ok_and(|ip| ip.segments()[..3] == [0xfd41, 0x4e49, 0x4d41])
-    {
-        return Err(coded(
-            "OS updates require the device's private Anima connection.",
-            ErrorCode::Conflict,
-        ));
+        .ok()
+        .filter(|ip| crate::fleet::targets::on_link((*ip).into()) && policy.permits((*ip).into()))
+        .ok_or_else(|| {
+            coded(
+                "OS updates require the device's private Anima connection.",
+                ErrorCode::Conflict,
+            )
+        })?;
+    // Older links ignore the open request. Only fall back before sending any action.
+    if let Ok(stream) = crate::fleet::targets::os_update(policy, address).await {
+        return Ok((device, Connection::Enrolled(stream)));
     }
     let link = ssh::link(
         db,
         schema_dependency::<Vault>(ctx)?,
-        schema_dependency::<AddressPolicy>(ctx)?,
+        policy,
         &device,
         Trail::from_context(ctx)?.now,
     )
     .await
-    .map_err(|error| refusal(&error.into()))?;
-    Ok((device, link))
+    .map_err(|error| match error {
+        ssh::LinkError::NoCredential | ssh::LinkError::NoHostKey | ssh::LinkError::SshOff =>
+            coded("Anima could not open the node’s update channel. Check that it is online. Older nodes need a one-time signed upgrade through the console or configured SSH.", ErrorCode::Unavailable),
+        other => refusal(&other.into()),
+    })?;
+    Ok((device, Connection::Legacy(Box::new(link))))
 }
 
 fn refusal(error: &super::Error) -> async_graphql::Error {

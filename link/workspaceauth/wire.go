@@ -22,6 +22,8 @@ type Login struct {
 	Workspace  string    `json:"workspace"`
 	Generation uint64    `json:"generation"`
 	Provider   string    `json:"provider"`
+	Reuse      bool      `json:"reuse,omitempty"`
+	Shared     bool      `json:"shared,omitempty"`
 	ValidUntil time.Time `json:"valid_until"`
 	ExpiresAt  time.Time `json:"expires_at"`
 }
@@ -33,7 +35,7 @@ func (o Login) Valid(now time.Time) bool {
 			return false
 		}
 	}
-	return (o.Provider == "codex" || o.Provider == "claude") && o.Generation > 0 && o.Generation <= 9007199254740991 &&
+	return !(o.Reuse && o.Shared) && (o.Provider == "codex" || o.Provider == "claude") && o.Generation > 0 && o.Generation <= 9007199254740991 &&
 		o.ValidUntil.After(now) && !o.ValidUntil.After(now.Add(15*time.Second)) &&
 		!o.ExpiresAt.Before(o.ValidUntil) && !o.ExpiresAt.After(now.Add(10*time.Minute))
 }

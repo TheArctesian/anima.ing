@@ -28,11 +28,16 @@ export function updateStatus(value: unknown) {
     phase,
     running,
     progress,
-    version: text(state['version']) ?? text(object(checked['release'])['version']),
+    installed: text(state['installedVersion']) ?? (phase === 'current' ? text(state['version']) : null),
+    version: phase === 'staged' ? text(state['version']) : text(object(checked['release'])['version']) ?? text(state['version']),
     available: checked['available'] === true,
     rollback: typeof state['previous'] === 'string',
     previous: text(state['previous']),
     review: { activate: revision(review['activate']), rollback: revision(review['rollback']) },
-    message: text(result['error']) ?? (failed ? 'The update request failed. Refresh the status and retry.' : running ? 'Updating. You can leave this page; work continues on the device.' : phase === 'staged' ? 'Update downloaded and verified. Ready to restart.' : phase === 'booting' ? 'Restarting and checking the updated system.' : phase === 'current' ? 'The installed OS update passed its startup checks.' : phase === 'rolled-back' ? 'The previous OS was restored.' : checked['available'] === false ? 'The OS is up to date.' : 'Ready to check for updates.'),
+    message: describe(phase, { operation, result, checked }, failed, running),
   };
+}
+
+function describe(phase: string, { operation, result, checked }: Record<'operation' | 'result' | 'checked', Record<string, unknown>>, failed: boolean, running: boolean): string {
+  return operation['phase'] === 'interrupted' ? 'The update was interrupted. Check for updates to resume.' : text(result['error']) ?? (failed ? 'The update request failed. Refresh the status and retry.' : running ? 'Updating. You can leave this page; work continues on the device.' : phase === 'staged' ? 'Update downloaded and verified. Ready to restart.' : phase === 'booting' ? 'Restarting and checking the updated system.' : phase === 'current' ? 'The installed OS update passed its startup checks.' : phase === 'rolled-back' ? 'The previous OS was restored.' : checked['available'] === false ? 'The OS is up to date.' : 'Ready to check for updates.');
 }

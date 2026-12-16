@@ -199,3 +199,23 @@ async fn met_012_a_stored_name_the_daemon_would_not_keep_enrols_nothing(pool: Pg
         assert_eq!(source, "none", "{name:?}");
     }
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn expired_recovery_preserves_active_pending_and_revoked_enrollments(pool: PgPool) {
+    use crate::fleet::metrics::ingest::recoverable;
+    let now = database_now(&pool).await;
+    enrolled_pve(&pool, now, 1).await;
+    let later = now + chrono::TimeDelta::days(400);
+    let mut tx = pool.begin().await.unwrap();
+    assert!(!recoverable(&mut tx, pve(), now).await.unwrap());
+    assert!(recoverable(&mut tx, pve(), later).await.unwrap());
+    make_code(&mut tx, pve(), EnrolmentCode::from_random([8; 16]), later)
+        .await
+        .unwrap();
+    assert!(!recoverable(&mut tx, pve(), later).await.unwrap());
+    revoke(&mut tx, pve(), later).await.unwrap();
+    assert!(!recoverable(&mut tx, pve(), later).await.unwrap());
+}

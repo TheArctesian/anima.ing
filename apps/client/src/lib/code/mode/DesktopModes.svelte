@@ -11,7 +11,7 @@
   import PlainChat from './plain/PlainChat.svelte';
   import { saveWindowMode, windowMode, type CodeMode } from './preference';
 
-  const { store, onnodes, localProject = false }: { localProject?: boolean; store: ThreadsStore; onnodes: () => void } = $props();
+  const { store, onnodes, localProject = false, active = true }: { active?: boolean; localProject?: boolean; store: ThreadsStore; onnodes: () => void } = $props();
   const mac = isMac(navigator.userAgent);
   const supported = mac || /\bLinux\b/.test(navigator.userAgent);
   const chord = parseChord(MODE_SHORTCUT);
@@ -30,12 +30,14 @@
     control.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
   }
 
+  $effect(() => { if (localProject) mode = 'code'; });
+
   function toggle(): void {
     void select(mode === 'code' ? 'chat' : 'code');
   }
 
   function onkeydown(event: KeyboardEvent): void {
-    if (event.defaultPrevented || event.isComposing || event.repeat || chord === null || !pressedIs(event, chord, mac)) return;
+    if (!active || event.defaultPrevented || event.isComposing || event.repeat || chord === null || !pressedIs(event, chord, mac)) return;
     if (document.querySelector('dialog[open], [aria-modal="true"]') !== null) return;
     if (event.target instanceof Element && event.target.closest('[data-code-terminal], [data-code-terminal-keys], .xterm') !== null) return;
     event.preventDefault();
@@ -55,7 +57,7 @@
     </Tooltip>
   </div>
   <div class:inactive={mode === 'chat'} inert={mode === 'chat'} aria-hidden={mode === 'chat'}>
-    <CodePage {localProject} {store} {onnodes} active={mode === 'code'} onModeSwitch={toggle} />
+    <CodePage {localProject} {store} {onnodes} active={active && mode === 'code'} onModeSwitch={toggle} />
   </div>
   {#if chatOpened}
     <section class="chat" aria-label="Chat" hidden={mode !== 'chat'}>

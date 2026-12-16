@@ -13,7 +13,8 @@
   import { onReturn } from './live.svelte';
   import { recoveryScope, type RecoveryScope } from './remote/recovery';
 
-  const { onnodes }: { onnodes?: () => void } = $props();
+  import type { OpenNode } from '../nodes/workspace/phone';
+  const { onnodes, openNode }: { onnodes?: () => void; openNode?: (node: OpenNode) => void } = $props();
   const hub = useHub();
   const api = mobileCodeApi(hub);
   const remote = remoteCodeApi(hub);
@@ -40,7 +41,14 @@
       && end.clientX - start.clientX > 72 && Math.abs(end.clientY - start.clientY) < 40) openHistory();
   }
 
-  function openHistory(): void { history = true; }
+  function openHistory(project = false): void {
+    if (composing && id === null && (project || page.url.searchParams.has("project"))) void goto(resolve('/code'));
+    else history = true;
+  }
+  function openProject(): void {
+    history = false;
+    void goto(resolve('/code?new&project'));
+  }
   function openStart(): void {
     history = false;
     if (!composing || id !== null) void goto(resolve('/code?new'));
@@ -86,11 +94,11 @@
   {#if id === null}
     {#if scope !== null && composing}
       {#key scope}
-        <LaunchThread {onnodes} api={remote} {scope} {machines} {connection} onhistory={openHistory} />
+        <LaunchThread {openNode} startProject={page.url.searchParams.has('project')} {onnodes} api={remote} {scope} {machines} {connection} onhistory={openHistory} />
       {/key}
     {:else}
       {#key scope}
-        <ThreadInbox {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
+        <ThreadInbox newProject={scope && !scope.hasLaunch() ? openProject : undefined} {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} compose={scope === null ? undefined : openStart} />
       {/key}
     {/if}
   {:else}
@@ -100,7 +108,7 @@
   {/if}
   <Modal open={history} title="History" onClose={() => { history = false; }} dismissible solid>
     <div class="code-history">
-      <ThreadInbox {api} {remote} {scope} {connection} {machines} {onnodes} {startLabel} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
+      <ThreadInbox {api} {remote} {scope} {connection} {machines} onnodes={onnodes && id === null ? () => { history = false; onnodes(); } : undefined} {startLabel} onopen={() => { history = false; }} compose={scope === null ? undefined : openStart} />
     </div>
   </Modal>
 </div>

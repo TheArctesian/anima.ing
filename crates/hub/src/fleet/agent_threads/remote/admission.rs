@@ -266,16 +266,35 @@ pub(super) async fn eligible(
     pair: &Pair,
     at: DateTime<Utc>,
 ) -> Result<bool, Error> {
+    let parent = pair
+        .folder
+        .rsplit_once('/')
+        .filter(|(root, name)| {
+            (root.ends_with("/Anima-Workspaces")
+                || root
+                    .rsplit_once('/')
+                    .is_some_and(|(base, _)| base.ends_with("/Anima-Workspaces")))
+                && name.starts_with(char::is_alphanumeric)
+                && name.chars().count() <= 80
+                && name
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || " ._-".contains(c))
+        })
+        .map(|(root, _)| Pair {
+            folder: root.to_owned(),
+            ..pair.clone()
+        });
     let offered: bool = sqlx::query_scalar(
         "SELECT EXISTS (
             SELECT FROM agent_threads.start_offers
-            WHERE device_id = $1 AND account_id = $2 AND expires_at > $3 AND pairs @> $4
+            WHERE device_id = $1 AND account_id = $2 AND expires_at > $3 AND (pairs @> $4 OR pairs @> $5)
         )",
     )
     .bind(owner.device)
     .bind(owner.account)
     .bind(at)
     .bind(json!([pair]))
+    .bind(parent.map(|p| json!([p])))
     .fetch_one(&mut *conn)
     .await?;
     Ok(offered && store::credential_is_live(conn, owner.device, at).await?)

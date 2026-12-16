@@ -59,6 +59,12 @@ func (d *Desk) OpenProvider(ctx context.Context, device netip.Addr, login worksp
 	}
 	return d.open(ctx, device, ask, func(id string) string { return "provider " + id + " " + encoded + "\n" })
 }
+
+// OpenUpdate connects the private OS controller before any operation is sent.
+func (d *Desk) OpenUpdate(ctx context.Context, device netip.Addr, ask func(string) error) (net.Conn, func(), error) {
+	return d.open(ctx, device, ask, func(id string) string { return "os-update " + id + "\n" })
+}
+
 func (d *Desk) open(ctx context.Context, device netip.Addr, ask func(string) error, line func(string) string) (net.Conn, func(), error) {
 	id := newID()
 	waits := &waiter{device: device, answer: make(chan answer, 1)}
