@@ -1,6 +1,6 @@
 //! Discovery and launch share the same checks. The operator may pin a
 //! separate standalone binary, but a discovered worker always belongs to
-//! the complete catalog release, including libraries loaded via @loader_path.
+//! the complete catalog release, including libraries loaded via `@loader_path`.
 use super::Binary;
 use crate::model::install;
 use daemon_core::model_work::{

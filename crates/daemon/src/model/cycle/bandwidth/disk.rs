@@ -1,5 +1,5 @@
 //! Linux task-level I/O counters distinguish physical reads from page-cache hits.
-//! Only our anonymous eight MiB test file gets POSIX_FADV_DONTNEED.
+//! Only our anonymous eight MiB test file gets `POSIX_FADV_DONTNEED`.
 use super::{LIMIT, rate};
 use crate::model::folders;
 use rustix::fs::{Advice, fadvise};

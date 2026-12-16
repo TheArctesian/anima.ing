@@ -84,7 +84,7 @@ impl Router {
         loop {
             match response.chunk().await {
                 Ok(Some(chunk)) if (bytes.len() + chunk.len()) as u64 <= MAX_ANSWER_BYTES => {
-                    bytes.extend_from_slice(&chunk)
+                    bytes.extend_from_slice(&chunk);
                 }
                 Ok(None) => return probe::answer_correct(&bytes),
                 _ => return false,
