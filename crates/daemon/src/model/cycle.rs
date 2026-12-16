@@ -31,6 +31,7 @@ pub const TEMPORARY: &str = "tmp";
 pub const PRESET: &str = "preset.ini";
 
 mod automatic;
+mod bandwidth;
 mod start;
 
 pub const BUILT: [WorkType; 12] = [
@@ -161,6 +162,10 @@ impl Node {
         let loads = self.loads.report(&super::load::usable(1.0)).await;
         let servers = self.servers.lock().await;
         let mut model = state::model_state(&self.folders, &servers, &self.settings, loads);
+        drop(servers);
+        if let Some(sample) = bandwidth::cached(&self.folders.state) {
+            model["bandwidth"] = serde_json::json!(sample);
+        }
         model["found"] = Value::Array(found);
         model
     }

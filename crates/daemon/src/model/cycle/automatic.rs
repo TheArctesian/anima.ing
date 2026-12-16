@@ -141,6 +141,9 @@ impl Node {
                 && s.backend == Backend::Cuda.as_str()
         }) && compatible_driver().await;
         let mut choices = self.candidates(cuda);
+        if !choices.is_empty() {
+            self.sample_if_idle().await;
+        }
         self.servers.lock().await.history.rank(copy, &mut choices);
         // Retry an old failure only when no other release can serve the copy.
         if choices.iter().all(|r| tried.contains(r)) {

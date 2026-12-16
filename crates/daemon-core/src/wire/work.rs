@@ -20,12 +20,11 @@ use uuid::Uuid;
 use super::times;
 
 mod claim;
-mod model;
+pub(super) mod model;
 
 pub use claim::{Claim, Free, Held, PublicPort, Switch, WorkArchitecture, WorkOs};
 pub use model::{
-    Bandwidth, CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress,
-    ServerLoads,
+    CopyOutcome, FileHash, FoundEntry, LoadEntry, ModelOutcome, ModelState, Progress, ServerLoads,
 };
 
 /// The most bytes of the log part of one report (K10 Section 7).

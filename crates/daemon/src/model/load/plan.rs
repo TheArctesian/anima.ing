@@ -8,6 +8,10 @@ use daemon_core::model_work::{
 const GIB: u64 = 1 << 30;
 
 impl Loads {
+    pub(in crate::model) fn can_sample(&self) -> bool {
+        self.copies.is_empty() && !self.lending.load(std::sync::atomic::Ordering::Acquire)
+    }
+
     #[cfg_attr(
         not(all(target_os = "linux", target_arch = "x86_64")),
         expect(
