@@ -90,6 +90,13 @@ for (const mode of CASES) {
     await page.screenshot({ animations: 'disabled', path: `${FOLDER}${mode.folder}-review.png` });
 
     const code = review.getByRole('textbox', { name: 'Authenticator code' });
+    await code.press('Tab');
+    const confirm = review.getByRole('button', { name: 'Approve route removal' });
+    await expect(confirm).toBeFocused();
+    await expect.poll(() => confirm.evaluate((button) => {
+      const { left, width, bottom } = button.getBoundingClientRect();
+      return button.contains(document.elementFromPoint(left + width / 2, bottom - 2));
+    })).toBe(true);
     await code.fill('123456');
     await code.press('Enter');
     if (phone) {

@@ -112,6 +112,7 @@
 
 {#key removalCycle}
   <ConfirmModal
+    solid
     open={removing !== null}
     title="Remove {removing?.address ?? ''} from {removing?.machine ?? ''}?"
     body={removalMessage}
