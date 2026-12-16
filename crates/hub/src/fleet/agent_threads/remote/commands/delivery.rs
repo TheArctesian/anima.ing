@@ -14,6 +14,8 @@ pub(in crate::fleet) struct Delivered {
     launch: Uuid,
     thread: Uuid,
     payload: Payload,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    parts: Vec<agent_threads::control::attach::remote::Part>,
 }
 
 type InQueue = (String, Uuid, serde_json::Value, String);
@@ -22,6 +24,7 @@ pub(in crate::fleet) async fn poll(
     conn: &mut PgConnection,
     owner: Owner,
     at: DateTime<Utc>,
+    vault: Option<&dyn crate::fleet::agent_threads::managed::PartCipher>,
 ) -> Result<Vec<Delivered>, Error> {
     store::expire_waiting(conn, owner.device, at).await?;
     let rows: Vec<InQueue> = sqlx::query_as(
@@ -38,6 +41,12 @@ pub(in crate::fleet) async fn poll(
             continue;
         };
         let payload = serde_json::from_value(body)?;
+        let Some(parts) =
+            super::super::files::for_delivery(conn, vault, (owner, at), (&payload, &id, &state))
+                .await?
+        else {
+            continue;
+        };
         if state == "waiting" && !mark_delivery(conn, owner, &id).await? {
             continue;
         }
@@ -48,6 +57,7 @@ pub(in crate::fleet) async fn poll(
             launch,
             thread,
             payload,
+            parts,
         }]);
     }
     Ok(Vec::new())
@@ -111,7 +121,7 @@ async fn release(
     Ok(row.runner_id)
 }
 
-async fn refuse_waiting(
+pub(in crate::fleet::agent_threads::remote) async fn refuse_waiting(
     conn: &mut PgConnection,
     (owner, at): (Owner, DateTime<Utc>),
     (id, cause): (&str, &str),
@@ -203,6 +213,7 @@ impl CommandResult {
                     Some(
                         "thread_unknown"
                             | "thread_ended"
+                            | "files_unavailable"
                             | "threads_off"
                             | "folder_not_permitted"
                             | "request_unknown"

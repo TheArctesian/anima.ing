@@ -93,10 +93,10 @@ enum Load {
 
 impl Server {
     pub fn engine(&self) -> &'static str {
-        if self.model_id.is_some() {
-            "magnitude"
-        } else {
-            "llama.cpp"
+        match self.runtime.as_str() {
+            "magnitude" => "magnitude",
+            "rustingstrata" => "rustingstrata",
+            _ => "llama.cpp",
         }
     }
     fn valid_target(&self) -> bool {
@@ -110,8 +110,11 @@ impl Server {
                         .bytes()
                         .all(|b| b.is_ascii_alphanumeric() || b":_-.".contains(&b))
             }
-            (None, "magnitude") | (Some(_), _) => false,
-            (None, _) => true,
+            (Some(id), "rustingstrata") => {
+                matches!(&self.copies[..], [one] if !one.copy.is_nil() && *id == one.copy.to_string())
+            }
+            (None, "llama_server" | "mlx_lm" | "vllm") => true,
+            _ => false,
         }
     }
 
@@ -249,6 +252,9 @@ fn no_grants(file: &File) -> std::io::Result<bool> {
     }
     Ok(true)
 }
+
+#[cfg(all(test, target_os = "linux"))]
+mod worker_tests;
 
 #[cfg(all(test, target_os = "linux"))]
 mod tests {

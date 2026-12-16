@@ -32,6 +32,10 @@ fn work() -> Result<(), Cause> {
     let (order, input) = read_order::<FetchOrder>().ok_or(Cause::RuntimeNotConfigured)?;
     watch_parent(input, order.parent);
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    if order.runtime == "rustingstrata" {
+        return crate::model::load::runners::assets::download(&order);
+    }
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     if order.runtime == "magnitude" {
         return crate::model::magnitude::release::download(&order);
     }
