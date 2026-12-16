@@ -5,7 +5,7 @@
   import ProgramMark from '../icons/ProgramMark.svelte';
   import { challenge } from './login-event';
 
-  const { api, device, workspace, provider, source, onready }: { source?: string | undefined; onready?: () => void; api: NodeCodeApi; device: string; workspace: Workspace; provider: 'codex' | 'claude_code' } = $props();
+  const { api, device, workspace, provider, source, onready, reconnect }: { reconnect?: string; source?: string | undefined; onready?: () => void; api: NodeCodeApi; device: string; workspace: Workspace; provider: 'codex' | 'claude_code' } = $props();
   let phase = $state<'idle' | 'opening' | 'challenge' | 'waiting' | 'succeeded' | 'failed' | 'cancelled' | 'expired'>('idle');
   let code = $state('');
   let url = $state('');
@@ -41,7 +41,7 @@
     else end('failed');
   }
   let automatic = false;
-  onMount(() => { if (onready) start(true); });
+  onMount(() => { if (onready && !reconnect) start(true); });
   function start(reuse = false): void {
     if (active || !workspace.ready || !workspace.enabled) return;
     automatic = reuse;
@@ -73,7 +73,11 @@
 </script>
 
 <section class="node-provider" aria-label={`${name} sign-in`}>
+  {#if reconnect}
+    <p class="reconnect">Renew shared access from {reconnect} to continue.</p>
+  {:else}
   <div class="node-provider-heading"><ProgramMark program={provider} /><span>{name}</span></div>
+  {/if}
   {#if phase === 'challenge'}
     <p>{provider === 'codex' ? 'Open the verification page and enter this code:' : 'Open the verification page, then paste the returned code below.'}</p>
     {#if code}<code class="node-provider-code">{code}</code>{/if}
@@ -92,6 +96,13 @@
   {#if active}
     <button type="button" class="node-secondary" onclick={() => end('cancelled')}>Cancel sign-in</button>
   {:else}
-    <button type="button" class="node-secondary" disabled={!workspace.ready || !workspace.enabled} onclick={() => start(Boolean(onready || source))}>{source ? 'Retry shared sign-in' : 'Sign in to ' + name}</button>
+    <button type="button" class="node-secondary" disabled={!workspace.ready || !workspace.enabled} onclick={() => start(Boolean(onready || source))}>{reconnect ? 'Reconnect ' + name : source ? 'Retry shared sign-in' : 'Sign in to ' + name}</button>
   {/if}
 </section>
+
+<style>
+  .reconnect { margin: 0; overflow-wrap: anywhere; }
+  section:has(.reconnect) { max-block-size: 32dvh; overflow: auto; min-inline-size: 0; margin-block: var(--space-3); flex-shrink: 0; }
+  section:has(.reconnect) .node-muted { margin: 0; overflow-wrap: anywhere; }
+  section:has(.reconnect) .node-muted:empty { display: none; }
+</style>

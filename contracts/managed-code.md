@@ -917,3 +917,33 @@ by the owner. Native threads use the account-scoped upload and command receipt
 in [K10](work-route.md#native-prompt-files-and-code-check-in-th232). A device
 may have capacity for managed work while its native command poll is overdue.
 The two targets have independent readiness checks and upload identifiers.
+
+### Shared workspace access and reconnection (TH232)
+
+Migration 2231 records metadata for each new managed sign-in transfer. The hub
+reserves access before writing a profile and confirms it only after the worker
+reports acceptance. A reservation left without confirmation blocks commands.
+A new transfer can replace an abandoned reservation after a minute. The source
+and owner stay fixed for this program and workspace generation. Choose another
+source in a separate project or restart the workspace to change the binding.
+
+A grant lasts eight hours and requires both original daemon enrollments to
+remain current. A newer report that omits the program, withdraws sharing or
+loses the confirmed sign-in invalidates the grant. Re-enabling sharing alone
+does not restore it. Each new start, message and approval is checked at the
+queue and again at delivery. Queued work becomes revoked and already offered
+work becomes unresolved if permission is lost. Stop, interrupt and removal of
+staged files remain available under the normal workspace controls.
+
+The signed-in owner sees source device ID, expiry and availability by program
+under `sharing` in the workspace list. Reconnect requests a fresh transfer
+and never repeats a previous prompt. Existing local workspaces have no grant.
+Profiles delivered before this migration have no binding until a new shared
+login. The grant limits hub commands. A process that already has a provider
+session can keep using it until it exits or the provider ends the session.
+The app does not overwrite the source with a refreshed workspace profile.
+
+Only interrupted provisioning can resume when the app reconnects or returns
+to the foreground. It checks the owner and reads the existing project before
+requesting more work. Login failures, denied permissions and uncertain prompt
+delivery require explicit review.

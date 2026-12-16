@@ -4,8 +4,13 @@
   import type { OsUpdateCalls } from './api';
   import { OsUpdate } from './update.svelte';
 
-  const { calls, deviceId }: { calls: OsUpdateCalls; deviceId: string } = $props();
+  const { calls, deviceId, onrunning }: { onrunning?: (running: boolean) => void; calls: OsUpdateCalls; deviceId: string } = $props();
   const update = $derived(new OsUpdate(calls, deviceId));
+
+  $effect(() => {
+    onrunning?.(update.status?.running === true);
+    return () => onrunning?.(false);
+  });
 
   $effect(() => {
     if (!update.started) return;

@@ -67,6 +67,7 @@
     checksSummary?: Snippet | undefined;
   }
 
+  let updating = $state(false);
   const { device, checks, metrics, range, vpn = null, now, clock, onRange, onRetry, onSettings, onConnect, onOpenWeb, onSection, readKept, readCode, osUpdates, work, checksSummary, checksPending = false, checksNotice, onReviewChecks }: Props = $props();
   const hub = $derived(isHubDevice(device));
   const storage = $derived(!hub && hasMetrics(device.metricsSource));
@@ -115,11 +116,11 @@
         <AboutCard {device} />
         {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} />{/if}
         {#if readCode && !hub}
-          {#key device.id}<CodeReadiness read={readCode} offline={device.status === 'DOWN'}
+          {#key device.id}<CodeReadiness read={readCode} windows={device.os === 'WINDOWS'} {updating} offline={device.status === 'DOWN'}
             daemon={device.metricsSource === 'DAEMON'} stale={device.metricsStale}
             sample={metrics.readings?.at} manage={onSettings} />{/key}
         {/if}
-        {#if osUpdates}<OsUpdatePanel calls={osUpdates} deviceId={device.id} />{/if}
+        {#if osUpdates}<OsUpdatePanel onrunning={(value) => { updating = value; }} calls={osUpdates} deviceId={device.id} />{/if}
         {#if hub}
           <!-- HMD-073: the page of the hub asks the account for the figures of its plan; the hub holds none. -->
           <PlanUsageCard read={() => readAccountUsage()} dataBytes={hubDataBytes(metrics.view?.series ?? [])} {now} />

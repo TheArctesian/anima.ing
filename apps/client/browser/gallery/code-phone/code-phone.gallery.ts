@@ -1,4 +1,4 @@
-import { savedProject, largeProject, managedProject, customLocation } from './project-layout';
+import { reconnect, savedProject, largeProject, managedProject, customLocation } from './project-layout';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -131,9 +131,7 @@ async function showHub(page: Page): Promise<void> {
 }
 
 const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
-  {
-    name: 'phone-managed', open: managedProject,
-  },
+  { name: 'phone-managed', open: managedProject },
   {
     name: 'phone-large', open: largeProject,
   },
@@ -283,6 +281,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
     },
   },
   { name: 'phone-saved', open: savedProject },
+  { name: 'phone-reconnect', open: reconnect },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.

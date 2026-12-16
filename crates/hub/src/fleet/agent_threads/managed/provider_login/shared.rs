@@ -74,7 +74,11 @@ pub(super) async fn authorize(
     let sender = schema_dependency::<Arc<dyn WorkspaceSignIn>>(ctx)?;
     tokio::time::timeout(
         Duration::from_secs(25),
-        sender.send(ctx, (source, active.login.provider), Delivery(active)),
+        sender.send(
+            ctx,
+            (source, active.login.provider),
+            Delivery(active, source),
+        ),
     )
     .await
     .map_err(|_| refused())?
@@ -94,7 +98,7 @@ pub(crate) trait WorkspaceSignIn: Send + Sync {
 }
 
 /// A single live destination. Revalidate after waiting for the source.
-pub(crate) struct Delivery<'a>(&'a mut Active);
+pub(crate) struct Delivery<'a>(&'a mut Active, SignInSource);
 
 impl Delivery<'_> {
     pub(crate) async fn write(self, bytes: &[u8]) -> std::result::Result<(), ()> {
@@ -107,6 +111,8 @@ impl Delivery<'_> {
         {
             return Err(());
         }
+        let (SignInSource::Stored(source) | SignInSource::Live(source)) = self.1;
+        super::grants::reserve(active, source).await?;
         let size = u32::try_from(bytes.len()).map_err(|_| ())?;
         active.writing.write_u32(size).await.map_err(|_| ())?;
         active.writing.write_all(bytes).await.map_err(|_| ())?;

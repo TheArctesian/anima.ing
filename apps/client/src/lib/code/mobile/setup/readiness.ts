@@ -45,6 +45,7 @@ function runner(node: Inventory | null, active: Workspace[] | null, native: bool
     ready: native || (managed && (room || enabled)),
     managed,
     room,
+    renewals: active?.filter((item) => item.enabled && item.ready && item.session && item.sharing?.[item.session.program]?.available === false).length,
     sessions: active?.filter((row) => row.session && !row.session.pending).length,
     projects: node?.rows.flatMap((row) => row.phoneProject && row.phase !== 'deleted' ? [row.phoneProject.name] : []) ?? [],
     running: node?.rows.filter((row) => row.phase === 'running').length,
@@ -56,4 +57,19 @@ function canCreate(node: Inventory | null): boolean {
   if (!node?.capacity) return false;
   return fitsCapacity(node.capacity, { kind: 'prepare', storage_bytes: 2 ** 31 })
     && fitsCapacity(node.capacity, { kind: 'start', generation: 1, memory_bytes: 2 ** 30, cpu_millis: 500, tasks: 256 });
+}
+
+export function runnerStatus(state: Awaited<ReturnType<typeof readiness>>, flags: {
+  windows: boolean; offline: boolean; daemon: boolean; stale: boolean; updating: boolean;
+}): string {
+  if (flags.updating) return 'OS update in progress. Check update status before starting work.';
+  if (flags.offline && !state.channel?.fresh && !state.managed) return 'Computer offline. Check power and network, then reconnect.';
+  if (!flags.daemon && !state.ready) return 'Set up enrollment to make this computer available.';
+  if (state.ready) return 'Runner available';
+  if (flags.windows) return 'This version of Anima for Windows does not offer a native Code runner. Choose another computer in Code.';
+  if (flags.stale) return 'Reports are overdue. Open Anima on this computer and check the connection.';
+  if (state.unknown) return 'Could not verify access. Check your Anima sign-in.';
+  if (state.managed) return 'Connected. Check workspace capacity and permissions.';
+  if (state.channel?.fresh) return 'Code is connected. Check the installed providers and share a project folder on this computer.';
+  return 'No runner available. Check remote Code access and the installed app version.';
 }

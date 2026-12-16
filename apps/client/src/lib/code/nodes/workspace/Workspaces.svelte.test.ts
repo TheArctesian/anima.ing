@@ -27,7 +27,7 @@ function button(label: string, icon = false): HTMLButtonElement {
 
 it('confirms deletion of a never-started workspace and retains the exact request after a lost reply', async () => {
   const fake = fakeHub({ CodeWorkspaceInventory: { managedNodeWorkspaces: {
-    device, available: true, workspaces: [{ workspace,
+    device, available: true, workspaces: [{ workspace, phoneProject: { name: 'Calendar', program: 'codex' },
       request: '0190a000-0000-7000-8002-000000000004', state: 'completed',
       action: { kind: 'prepare', storage_bytes: 2 ** 30 },
       receipt: { result: { workspace, generation: 0, phase: 'prepared' } },
@@ -39,6 +39,9 @@ it('confirms deletion of a never-started workspace and retains the exact request
   } });
   flushSync();
   await vi.waitFor(() => expect(button('Delete workspace', true).disabled).toBe(false));
+  expect(document.body.textContent).toContain('Never started (1)');
+  button('Review Calendar · ' + workspace.slice(0, 8)).click();
+  await tick();
   button('Delete workspace', true).click();
   await tick();
   const mutations = () => fake.requests.filter((request) => request.operation === 'CodeWorkspaceSubmit');

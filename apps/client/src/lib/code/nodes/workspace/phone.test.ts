@@ -261,3 +261,25 @@ it('keeps the shared source and project binding when a prepare request expired b
   expect(sent.mock.calls.map((call) => call[3])).toEqual([{ ...action, phoneProject }, start]);
   expect(sent.mock.calls[0]?.[1]).not.toBe(expired);
 });
+
+it('rechecks the same computer exactly once on reconnect and stops before provider approval', async () => {
+  const { rows } = fixture();
+  const inventory = { device, available: false, workspaces: rows };
+  const next = fakeHub({
+    MobileRemoteOperator: { me: { id: 'person' } },
+    CodeWorkspaceInventory: { managedNodeWorkspaces: inventory },
+    CodeNodeWorkspaces: { managedCodeWorkspaces: [{ workspace, generation: 1, enabled: true, ready: true }] },
+  });
+  hub = next.hub;
+  const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
+  app = mount(PhoneProject, { target: document.body, props: {
+    target: { device, program: 'codex', name: 'Node A' }, task: 'Draft', scope, open: vi.fn(), cancel: vi.fn(),
+  } });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Retry connection'));
+  inventory.available = true;
+  window.dispatchEvent(new Event('online'));
+  window.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => expect(next.listeners('CodeNodeProviderLogin')).toBe(1));
+  expect(next.requests.filter((r) => r.operation === 'CodeWorkspaceInventory')).toHaveLength(2);
+  expect(next.requests.some((r) => r.operation === 'CodeNodeSubmit')).toBe(false);
+});

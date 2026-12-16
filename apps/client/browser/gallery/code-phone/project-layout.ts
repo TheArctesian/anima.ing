@@ -90,8 +90,8 @@ export async function largeProject(page: Page): Promise<void> {
   await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
 }
 
-async function checkWidth(page: Page) {
-  const form = page.locator('.new-conversation');
+async function checkWidth(page: Page, selector = '.new-conversation') {
+  const form = page.locator(selector);
   expect(await form.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   const controls = form.locator('input, select, textarea, button');
   const small = await controls.evaluateAll((items) => items.filter((item) => {
@@ -185,4 +185,21 @@ export async function savedProject(page: Page): Promise<void> {
   await expect(page.getByRole('button', { name: 'Open project' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Open project' })).toBeInViewport({ ratio: 0.99 });
   await checkWidth(page);
+}
+
+export async function reconnect(page: Page): Promise<void> {
+  const sharing = { codex: { source: 'dev-2', available: false, expiresAt: '2026-11-01T00:00:00Z' } };
+  const row = { workspace: '0190a000-0000-7000-8002-000000000003', generation: 1, ready: true, enabled: true, sharing };
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    if (route.request().postData()?.includes('CodeNodeWorkspaces')) {
+      await route.fulfill({ json: { data: { managedCodeWorkspaces: [row] } } });
+    } else await route.fallback();
+  });
+  await page.getByRole('button', { name: 'Code on a node' }).click();
+  const renew = page.getByRole('button', { name: 'Reconnect Codex' });
+  await expect(renew).toBeInViewport({ ratio: 0.99 });
+  await page.getByLabel('Describe the coding task').fill('Check the checkout screen');
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeInViewport({ ratio: 0.99 });
+  await checkWidth(page, '.node-conversation');
 }

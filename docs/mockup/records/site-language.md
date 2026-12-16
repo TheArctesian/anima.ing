@@ -25,3 +25,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4cdb33bcc` (2026-12-15, TH232). Compared the phone form with the shared control language. The header picker uses native selection and the update review keeps explicit action labels.
 
 - Compared: `14f800ca7` (2026-12-16, TH232). Reviewed the phone composer at both widths and in both themes. Continue, Run tests and Explain fit on one line at 320 CSS pixels.
+
+- Compared: `da35a26eb` (2026-12-16, TH232). Reviewed the renewal prompt, disabled Start action, source name wrapping and button sizing on narrow WebKit screens.
