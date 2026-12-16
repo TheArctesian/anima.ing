@@ -8591,6 +8591,15 @@ the keyboard.
    Expected: the title and the button name the new machine; Escape closes the dialog and the focus goes back to the
    button that opened it.
 
+5. On the H146 Nightly build, use a disposable Hub with featured recipes. Repeat in light and dark
+   appearances with the Hosting sidebar both expanded and collapsed. At a wide window select a featured recipe
+   with Enter. Repeat after narrowing the window. Expect the recipe beside or below the list, with focus in the
+   recipe and no horizontal scrolling. Expand recipe details and the Compose file, then close the description.
+   Focus returns to the same featured button.
+6. Filter to a matching tag. Clear filters, open a recipe and choose a machine. Read its plan without installing.
+   Check that the chosen target matches the Install label, refused observations keep their reason and switching
+   machines hides the previous report. Test separate browser configuration review under HT-416.
+
 Result: Open.
 
 ## HT-199: The overview at the top of Hosting (task H52; HSE-019)

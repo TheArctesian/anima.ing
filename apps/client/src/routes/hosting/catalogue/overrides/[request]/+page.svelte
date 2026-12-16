@@ -153,6 +153,10 @@
 
 <style>
   .card {
+    container-type: inline-size;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--space-4);
     margin-block-start: var(--space-3);
@@ -180,7 +184,13 @@
     border-block: var(--border-thin) solid var(--border-subtle);
   }
 
-  @media (max-width: 560px) {
-    .card { padding: var(--space-4); }
+  h2 { font-size: var(--text-lg); font-weight: var(--weight-medium); }
+  h3 { font-size: var(--text-md); font-weight: var(--weight-medium); }
+  header { display: grid; gap: var(--space-1); }
+  header p { font-size: var(--text-sm); }
+
+  @container (max-width: 32rem) {
+    .receipt { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+    dt { font-size: var(--text-sm); }
   }
 </style>
