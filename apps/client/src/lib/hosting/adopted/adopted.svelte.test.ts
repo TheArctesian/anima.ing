@@ -37,8 +37,8 @@ async function settle(): Promise<void> {
   flushSync();
 }
 
-function show(hosting: ReturnType<typeof fakeHosting>, state: Adoption): void {
-  mounted = mount(AdoptedProject, { target: document.body, props: { store: new HostingStore(hosting), machineId: 'm-pop', machineName: 'pop-os', row: immich(), adoption: state } });
+function show(hosting: ReturnType<typeof fakeHosting>, state: Adoption, store = new HostingStore(hosting)): void {
+  mounted = mount(AdoptedProject, { target: document.body, props: { store, machineId: 'm-pop', machineName: 'pop-os', row: immich(), adoption: state } });
 }
 
 it('K10 6.4.7: Update says what an update does and queues an up with pull only after the confirm step', async () => {
@@ -55,6 +55,24 @@ it('K10 6.4.7: Update says what an update does and queues an up with pull only a
   await settle();
   expect(queue).toHaveBeenCalledWith({ deviceId: 'm-pop', project: 'immich', action: 'UP', pull: true });
   expect(document.querySelector('[role="status"]')?.textContent).toBe('Queued for the machine.');
+});
+
+it('H163 retains an in-flight Stop only within this inventory across inspector changes', async () => {
+  const hosting = fakeHosting();
+  const queue = vi.spyOn(hosting.adopted, 'queue');
+  const store = new HostingStore(hosting);
+  show(hosting, 'adopted', store);
+  button('Stop').click();
+  if (mounted) await unmount(mounted);
+  show(hosting, 'adopted', store);
+  await settle();
+  expect(button('Stop').getAttribute('aria-disabled')).toBe('true');
+  expect(button('Read status')).toBeTruthy();
+  expect(queue).toHaveBeenCalledTimes(1);
+  if (mounted) await unmount(mounted);
+  show(hosting, 'adopted');
+  await settle();
+  expect(document.querySelector('[role="status"]')).toBeNull();
 });
 
 it('Stop needs no confirm step', async () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import type { RoutesStore } from '$lib/application-routes/store.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import ComposeApply from '../compose/ComposeApply.svelte';
@@ -28,15 +29,19 @@
   ]);
 </script>
 
-<HostingToolbar find={store.only === null && !routes ? 'Find on all machines' : store.view === 'applications' && (routes || androidOnly) ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
+<HostingToolbar fleet={routes !== undefined} find={store.only === null && !routes ? 'Find on all machines' : store.view === 'applications' && (routes || androidOnly) ? 'Find an application' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
   machines={store.only === null ? [...store.places, ...phones.map((host) => host.machine)] : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
   readAt={store.readAt} busy={store.status === 'loading' || store.usageReading || store.android?.changing} onrefresh={() => { void readInventory(); void routes?.load(); }}>
   {#snippet switcher()}
-    {#if !androidOnly || store.view === 'containers'}
+    {#if !routes && (!androidOnly || store.view === 'containers')}
       <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
     {/if}
   {/snippet}
   {#snippet extra()}
+    {#if routes}
+      <a href={resolve(store.machine === '' ? '/hosting/install-history' : `/hosting/install-history?device=${encodeURIComponent(store.machine)}`)}>Recover installs</a>
+      <a href={resolve('/hosting/catalogue')}>Install from catalogue</a>
+    {/if}
     {#if !androidOnly || store.view === 'containers'}
       {#if canReadUsage}
         <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
@@ -46,7 +51,7 @@
     {/if}
   {/snippet}
   {#snippet action()}
-    {#if store.view === 'applications' && !androidOnly}
+    {#if !routes && store.view === 'applications' && !androidOnly}
       <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
     {/if}
   {/snippet}
@@ -54,6 +59,7 @@
 {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
 
 <style>
+  a { color: var(--accent); font-size: var(--text-sm); text-underline-offset: var(--space-1); }
   .note {
     margin: var(--space-2) 0;
     color: var(--text-secondary);
