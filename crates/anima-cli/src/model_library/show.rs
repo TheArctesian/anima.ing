@@ -62,6 +62,12 @@ fn record(model: &model_show::ModelFields) -> Table {
             &variant.revision[..variant.revision.len().min(12)]
         );
         table.pair(&variant.address, head);
+        if let Some(s) = &variant.reference_speed {
+            table.pair(
+                "Estimated decode",
+                format!("{:.2}–{:.2} tok/s ({})", s.low, s.high, s.basis),
+            );
+        }
         for file in &variant.files {
             table.pair(
                 "",

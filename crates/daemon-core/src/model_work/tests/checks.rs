@@ -285,3 +285,15 @@ fn a_keep_that_ends_a_pin_passes_with_the_switch_off_and_one_that_sets_a_pin_doe
     );
     assert_eq!(cause_of(&extra), Some(Cause::MemberUnknown));
 }
+
+#[test]
+fn only_the_hub_can_request_a_bounded_automatic_load() {
+    let mut job = load(&json!({"automaticShare":50,"settings":{"contextTokens":4096}}));
+    assert_eq!(cause_of(&job), Some(Cause::ActorNotPermitted));
+    job["actor"] = json!("Hub");
+    assert_eq!(cause_of(&job), None);
+    for invalid in [json!(0), json!(101), json!(1.5), json!("10")] {
+        job["parameters"]["automaticShare"] = invalid;
+        assert_eq!(cause_of(&job), Some(Cause::MemberUnknown));
+    }
+}

@@ -1,6 +1,6 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { parse } from 'graphql';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHub, NO_HUB_ADDRESS, parseHubAddress, TOKEN_UNREADABLE, UNREACHABLE, type Hub, type HubAddress } from '../hub';
 import { FAKE_WEBSOCKET } from '../socket/fake';
 import type { CopyLimits, CopyStore } from './copy';
@@ -130,8 +130,12 @@ describe('what the copy holds (FND-007)', () => {
     await hub.request(API_KEYS, {});
     state.answer = { data: { renameDevice: { name: 'n' } } };
     await hub.request(RENAME, { id: 'd1' });
+    const configuration = parse('query HostingApplicationConfiguration { managedApplicationConfig { state } }') as Named;
+    state.answer = { data: { managedApplicationConfig: null } };
+    await hub.request(configuration, {});
     expect(store.copies.size).toBe(0);
     state.answer = null;
+    expect(await hub.request(configuration, {})).toEqual({ ok: false, error: UNREACHABLE });
     expect(await hub.request(RENAME, { id: 'd1' })).toEqual({ ok: false, error: UNREACHABLE });
   });
 
@@ -222,6 +226,22 @@ describe('the limits of the copy (FND-007)', () => {
     state.answer = null;
     const shown = await Promise.all(['d1', 'd2', 'd3'].map(async (id) => (await hub.request(DEVICE, { id })).ok));
     expect(shown).toEqual([false, true, false]);
+  });
+
+  it('an answer above the limit is not written out to be measured, and one below is kept for an unreachable hub', async () => {
+    const { hub, state } = hubWith(memoryCopyStore());
+    const valueWrites = vi.spyOn(JSON, 'stringify');
+    const keptValues = () => valueWrites.mock.calls.filter(([value]) => typeof value === 'object' && value !== null && 'device' in value).length;
+    state.answer = named('x'.repeat(300));
+    await hub.request(DEVICE, { id: 'long' });
+    expect(keptValues()).toBe(0);
+    state.answer = named('mini');
+    await hub.request(DEVICE, { id: 'short' });
+    expect(keptValues()).toBe(1);
+    valueWrites.mockRestore();
+    state.answer = null;
+    expect((await hub.request(DEVICE, { id: 'long' })).ok).toBe(false);
+    expect(await hub.request(DEVICE, { id: 'short' })).toEqual({ ok: true, value: { device: { name: 'mini' } } });
   });
 
   it('a store that fails changes no answer: a good answer stays good and no answer stays unreachable', async () => {

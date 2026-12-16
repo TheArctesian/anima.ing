@@ -16,6 +16,7 @@ query ModelList {
       format
       quantisation
       sourceRepository
+      referenceSpeed { low high basis }
       sizeBytes
     }
   }

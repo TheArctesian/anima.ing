@@ -67,3 +67,11 @@ it('HSE-021: the pills count the copies that failed, the search finds a copy by 
   expect(shownCopies(COPIES, 'GEMMA', 'all').map((each) => each.id)).toEqual(['c-pop-gemma']);
   expect(machineGroups(COPIES, 'm-pop', 'size')[0]?.rows.map((row) => row.address)).toEqual(['qwen3:8b-q4_k_m', 'gemma3:4b-q8_0']);
 });
+
+it('RNG-004 shows the live worker and distinguishes a local estimate from an experimental pool', () => {
+  const speed = { low: 2, high: 7, basis: 'CPU' };
+  const pool = { worker: 'Studio', remoteBytes: 4096, peerLayers: 2, localLayers: 12, measuredTps: 6 };
+  const row = (pooled: boolean) => machineGroups([copy({ id: 'one', speed, pool: pooled ? pool : null })], '')[0]?.rows[0]?.what;
+  expect(row(true)).toContain('Experimental pool with Studio');
+  expect(row(false)).toContain('Est. 2.0–7.0 tok/s');
+});

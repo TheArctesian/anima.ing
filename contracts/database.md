@@ -36,6 +36,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 | 1131 (H89, R-861) | work/jobs | `jobs` | Private exact application/device/generation work stamps, accepted configuration and scope grants. The recorded version includes the accepted credential deadline and the confirmed W7 key identifier. Enrollment change deletes this device’s H89 rows in its own transaction. |
 | 1132 (H92, R-858) | work/jobs | `jobs` | `container_follows` stores only the exact operator receipt, target, times and fixed outcome. Follow text, cursors and enrollment proof stay in memory. |
 | 1133 (H87, R-857) | work/jobs | `jobs` | `application_repository_work` associates repository, canonical full path and Git SHA with the exact queued binding stamp. `application_repository_source` retains one exact claim and its optional verified settlement per installed binding. It stores no Compose, environment or provider response. |
+| 1134 (H128, R-885) | work/jobs | `jobs` | Admit `back` in `application_history_work.kind` only for new rollbacks of a verified installation (R-886). The Hub locks the verified binding at admission and dispatch. Preserve existing rows, generations and grants. |
 | 0044 (H125, R-868) | access | `access` | Permission CHECK retains every earlier marker, including H89, and adds `DEVICE_THRESHOLD_REQUEST`. One immutable `device_threshold_grants` row binds an opted-in Agent WRITE token, exact operator/device, immutable approved fixture profile incarnation and absolute expiry. The grant rows do not enter logical backups. |
 | 0100–0199 | devices (WP-06) | `devices` | `sites`, `devices`, `device_tags`, `ssh_settings` |
 | 0110–0199 (Phase 2) | devices (WP-21) | `devices` | `rdp_settings`, `vnc_settings` (device_id pk fk cascade, columns as K1, defaults in the schema, DB-011); `devices.mac_address macaddr null`, `devices.metrics_source text check in ('none','ssh') default 'none'`, `devices.transfer_upload`, `_download`, `_copy`, `_paste bool default true`; `sites.wake_relay_device_id uuid null fk -> devices.devices on delete set null` |
@@ -95,6 +96,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 | 1046 (model-request Sections 10 and 11) | fleet/compute (model address) | `compute` | `model_address_uses` (`id uuid pk`, `computer_id uuid fk -> devices.devices on delete cascade`, `started_at`, `duration_ms`, `first_byte_ms` null, `endpoint`, canonical `model`, nullable `resolved_model`, `tag`, `copy_id`, `node_id`, `choice`, `waited_ms`, nullable `input_tokens`, `output_tokens`, and fixed `outcome`); replay does not overwrite the earlier row. `model_address_usage_drops` (`computer_id uuid fk -> devices.devices on delete cascade`, `batch_hash bytea` of 32 bytes, positive `dropped`, `reported_at`; pk on computer and batch digest). No request text, header, path or secret. |
 | 1052 (R-746; compute plan task L1-NEW-browse, Section 4.1.1) | fleet/compute (library) | `compute` | the column `community_search boolean not null default false` of `library_settings`: whether `modelHubSearch` can look at each owner of Hugging Face. The migration adds the column only; it copies no data. |
 | 1053 (R-751; compute plan task L1-NEW-open, Section 4.1.1) | fleet/compute (library) | `compute` | the default of `library_settings.community_search` becomes `true`, and the one row is set to `true` |
+| 1054 (FIT-005, model-request Section 10) | fleet/compute (model address) | `compute` | `model_address_uses.local_decode_ms` is nullable. A partial index on computer and start time covers receipts that have a usable local timing. |
 | 2000–2019 (operator, 2026-11-13; ruling number to be assigned; K-E1, K-E8) | engine/sources | `sources` | `accounts`, `sync_runs` (outline in `contracts/extensions/sources.md` Section 5); `accounts.credential_id` references `credentials.source_secrets` |
 | 2020–2029 (operator, 2026-11-13; ruling number to be assigned; K-E7, K-E8) | engine/extensions | `extensions` | `switches` (`key text pk`, `is_on boolean`, `changed_at`, `changed_by`); no seed rows (EXT-001) |
 | 2030–2039 (operator, 2026-11-16; ruling number to be assigned; K-E4, K-E8) | engine/links | `links` | `record_link` (`id uuid pk`, `source text`, `target text`, `kind text`, `label text`, `created_at timestamptz`, `created_by text`; unique on `source, target, kind`; index on `target`); no foreign key (RLK-002). The timeline has no table (TML-001) |
@@ -106,6 +108,7 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
 | 2040–2099 (operator, 2026-11-13; ruling number to be assigned; K-E8) | reserved | — | other engine domains; not assigned now, apart from the ranges of K-E8 Section 1 (2040–2079, R-147, R-148) |
 | 2100–3599 (operator, 2026-11-13; ruling number to be assigned; K-E8) | the extensions | one schema each | as Section 5.2 of `docs/plans/extensions-plan.md` (Projects 2200–2299, `projects`); a foreign key points only into a lower range |
 | 2218–2219 (AnimaOS source builds) | work/jobs | `jobs` | `source_build_submissions` binds the submission ID to the signed-in operator, repository and job. Private checkout also binds the source account and numeric forge repository ID. `repository_token_releases` has one row per job and attempt. It records the device, sealed revocation credential, forge expiry, release time and next revocation retry. Hub revocation or forge expiry clears the sealed value. |
+| 2224 (A2r, R-882) | work/jobs | `jobs` | Nullable paired source account UUID and forge repository ID for new public source submissions with a request ID. Leave prior rows unbound. These fields cannot grant checkout. |
 
 ## Roles (R-016, LOG-006)
 
@@ -235,3 +238,20 @@ Retention (Phase 3): the periods in `retention.periods` replace the fixed values
 `checks.heartbeats`, `metrics.samples`, `events.event_log` and `notifications.deliveries`. The aggregates, `events.audit_log` (1 year, LOG-006) and `access.login_attempts`
 (90 days) stay fixed. `notifications.deliveries` partitions follow the K2 "Partitions" rule (`SECURITY DEFINER`
 functions owned by the owner role). Outbox rows are deleted 7 days after `sent_at` or `given_up_at`.
+
+### Device map (D18-ATLAS-REPORTS, migration 2225)
+
+devices.map_groups holds one override per device. Absence means automatic, an empty
+name means separate. devices.map_fixes holds one latest observation per enrolled daemon,
+deleted on revocation or after five minutes by the stale watch. A withdrawal replaces
+the observation with a timestamp alone to reject older observations. No position history.
+
+Migration 2226 adds the report source and devices.map_placements. Each device can have
+one explicit category, one complete named pin, or both. Resetting both deletes the row.
+Removing a device removes its overrides. A daemon report can never edit either override.
+
+Migration 2227 adds devices.map_opt_out (D18-ATLAS-AUTO). A row keyed by device_id
+disables automatic network and cloud estimates. Absence enables them for existing and
+new enrollments. Changing policy and accepting a fix serialize on the device row.
+Disabling deletes the current estimate in the same transaction. Manual settings,
+groups and system or GPS observations remain independent. Device deletion cascades.

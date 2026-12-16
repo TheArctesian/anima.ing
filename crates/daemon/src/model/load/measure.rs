@@ -34,7 +34,11 @@ impl Shared {
         ask: Measure,
     ) -> Result<Value, Cause> {
         request(ask.probe, ask.copy).ok_or(Cause::MemberUnknown)?;
-        let loads = self.for_order().await;
+        let guard = self.for_order().await;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        let mut loads = guard;
+        #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+        let loads = guard;
         let ready = loads.copies.get(&ask.copy).is_some_and(|on| {
             on.server == ask.server && matches!(on.held.state, OnServer::Ready | OnServer::Active)
         });
@@ -56,7 +60,26 @@ impl Shared {
             probe: ask.probe.as_str().to_owned(),
             parent: std::process::id(),
         };
-        super::probe::measure(program, &order).await?;
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        let (order, id) =
+            if let Some(worker) = loads.resident.as_mut().filter(|w| w.copy == ask.copy) {
+                if !worker.healthy(&router.key).await {
+                    return Err(Cause::Listener);
+                }
+                (
+                    ProbeOrder {
+                        port: worker.port,
+                        key: worker.running.key.to_string(),
+                        ..order
+                    },
+                    Some(worker.model.clone()),
+                )
+            } else {
+                (order, None)
+            };
+        #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+        let id = None;
+        super::probe::measure_target(program, &order, id).await?;
         let models = &loads.folders.models;
         let files = std::fs::read_dir(models.join("copies").join(ask.copy.to_string()))
             .map_or(0, |entries| entries.filter_map(Result::ok).count());

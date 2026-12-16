@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { getOperationAST, parse } from 'graphql';
 import inventory from '../../../../../../crates/anima-cli/tests/it/containers/applications.json' with { type: 'json' };
 import { HUB_ORIGIN } from '../../../synthetic/access';
@@ -14,6 +14,8 @@ const TARGET = { applicationId: inventory.managed, deviceId: inventory.readable.
 const VERSION = '0190a000-0000-7000-8005-000000000089';
 const MODES: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
+  { width: 1280, theme: 'light', dyslexic: false, folder: 'desktop-light' },
+  { width: 390, theme: 'dark', dyslexic: false, folder: 'phone-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
@@ -66,7 +68,7 @@ async function seed(page: Page): Promise<{ reads: unknown[]; mutations: string[]
       case 'HostingApplicationConfiguration': {
         expect(operation?.selectionSet.selections.map((selection) => selection.kind === 'Field' && selection.name.value)).toEqual(['managedApplicationConfig']);
         reads.push(variables);
-        const configuration = [record(), { ...TARGET, state: 'RECONCILING', recorded: null }, null][reads.length - 1];
+        const configuration = [record(), record(), { ...TARGET, state: 'RECONCILING', recorded: null }, null][reads.length - 1];
         await route.fulfill({ json: { data: { managedApplicationConfig: configuration } } });
         break;
       }
@@ -77,8 +79,21 @@ async function seed(page: Page): Promise<{ reads: unknown[]; mutations: string[]
   return { reads, mutations };
 }
 
+async function checkRestartDetails(panel: Locator) {
+  const exit = panel.getByRole('region', { name: 'Container exit' });
+  await expect(exit).toContainText('Policies vary by service');
+  await expect(exit).toContainText('On failure (up to 3 retries)');
+  await expect(exit).toContainText('Restart unless stopped');
+  const health = panel.getByRole('region', { name: 'Health checks' });
+  await expect(health).toContainText('A failed health check alone does not trigger a restart.');
+  await expect(health).toContainText('15 minutes');
+  await expect(health).toContainText('informational only');
+  await expect(health).toContainText('does not automatically roll back the app or move it');
+  return { exit, health };
+}
+
 for (const mode of MODES) {
-  test(`H89 reads configuration only for the selected installation at ${mode.width}px`, async ({ page }) => {
+  test(`H89 H140 shows only the selected configuration at ${mode.width}px ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
     await page.emulateMedia({ colorScheme: mode.theme });
@@ -88,14 +103,15 @@ for (const mode of MODES) {
     await installDesktopShell(page.context(), EVERY_STATE);
     const { reads, mutations } = await seed(page);
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    const managed = page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: 'mosaic', exact: true });
+    const managed = page.locator(`tr.summary[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: `mosaic on ${inventory.readable.name}`, exact: true });
     await managed.click();
     const panel = page.getByRole('region', { name: 'Recorded configuration' });
     await expect(panel.getByRole('button', { name: 'Read configuration', exact: true })).toBeVisible();
     expect(reads).toEqual([]);
     await panel.getByRole('button', { name: 'Read configuration', exact: true }).click();
     await expect(panel).toContainText(VERSION);
-    await expect(panel).toContainText('On failure (3 retries)');
+    const { exit, health } = await checkRestartDetails(panel);
+    expect(reads).toEqual([TARGET]);
     await expect(panel).toContainText('On failure (no retry limit)');
     await expect(panel).not.toContainText('0 retries');
     await expect(panel).toContainText('No declaration');
@@ -105,13 +121,35 @@ for (const mode of MODES) {
     await panel.evaluate((element) => { element.scrollIntoView({ block: 'center' }); });
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}-configuration.png` });
+    await panel.getByRole('button', { name: 'Compare a restart policy' }).click();
+    const service = panel.getByRole('combobox', { name: 'Service', exact: true });
+    await expect(service).toBeFocused();
+    await service.selectOption('worker');
+    await panel.getByRole('combobox', { name: 'Proposed restart' }).selectOption('ON_FAILURE');
+    await panel.getByLabel('Retry limit').fill('8');
+    const compare = panel.getByRole('button', { name: 'Compare', exact: true });
+    await compare.focus();
+    await page.keyboard.press('Enter');
+    await expect(panel.getByRole('status')).toContainText('worker · Different');
+    await expect(panel.getByRole('status')).toContainText('On failure (8 retries)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await panel.evaluate((element) => {
+      element.scrollIntoView({ block: 'center' });
+      if (window.innerWidth < 500) window.scrollBy(0, 130);
+    });
+    await page.screenshot({ path: `${FOLDER}${mode.folder}-comparison.png` });
+    await panel.getByRole('button', { name: 'Discard draft' }).click();
+    await expect(panel.getByRole('button', { name: 'Compare a restart policy' })).toBeFocused();
+    await expect(service).toHaveCount(0);
     const again = panel.getByRole('button', { name: 'Read configuration again' });
     await again.click();
     await expect(panel).toContainText('Installation is being reconciled');
     await expect(panel).not.toContainText(VERSION);
+    await expect(exit).toHaveCount(0);
+    await expect(health).toHaveCount(0);
     await again.click();
     await expect(panel).toContainText('no verified configuration');
-    expect(reads).toEqual([TARGET, TARGET, TARGET]);
+    expect(reads).toEqual([TARGET, TARGET, TARGET, TARGET]);
     expect(mutations).toEqual([]);
   });
 }

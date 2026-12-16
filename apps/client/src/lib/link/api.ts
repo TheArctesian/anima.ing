@@ -13,10 +13,23 @@ const LINK_DEVICES = graphql(`
       path
       relay
       expiresAt
+      lastPresent
       streams
     }
   }
 `);
+
+const OPEN_EXIT = graphql(`
+  mutation OpenInternetExit($target: String!, $caller: String!) {
+    openInternetExit(target: $target, caller: $caller)
+  }
+`);
+
+export async function requestExit(hub: Pick<Hub, 'request'>, target: string, caller: string): Promise<string> {
+  const result = await hub.request(OPEN_EXIT, { target, caller }, 45000);
+  if (!result.ok) throw new Error('Exit unavailable');
+  return result.value.openInternetExit;
+}
 
 const LINK_RELAY = graphql(`
   query LinkRelay {
@@ -52,7 +65,7 @@ const REVOKE_LINK_DEVICE = graphql(`
 `);
 
 /** One device the link permits (LNK-004). */
-export type LinkDevice = LinkDevicesQuery['linkDevices'][number];
+export type LinkDevice = Omit<LinkDevicesQuery['linkDevices'][number], 'lastPresent'> & { lastPresent?: string | null };
 
 /** The relay of the hub's link, and a move that waits (HMD-083). */
 export type LinkRelay = LinkRelayQuery['linkRelay'];

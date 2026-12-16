@@ -4,10 +4,10 @@ This folder holds the Docker Compose deployment of the hub (WP-04 stage A). It s
 PostgreSQL 17, the migration job, the certificate service, `guacd` and the hub.
 Backups are described in [backup/README.md](backup/README.md).
 
-**Status.** `anima-hub migrate` does not exist yet (WP-05 adds it, handoff H-1). Today the
-`migrate` service starts the hub program as a server. It never completes, so `hub` waits
-for it and does not start. The hub reads one PEM file for both its certificate and its key,
-and reloads it when the file changes; WP-05 adds this too.
+**Existing Hub database.** Before you start Compose, restore an older backup or run
+`anima-hub migrate`, complete the [rollback history release check](../docs/procedures/releases.md#rollback-history-release-check).
+An old server can pass its health check after migration 1134 even when its migration command refuses the database.
+Keep old services stopped and prevent their restart and reconnection.
 
 ## What runs
 
@@ -380,6 +380,40 @@ deployment: it has no profile (OD-THR159 B), and `docker compose up -d` starts i
 - **Limits.** `ANIMA_RUNNER_MEMORY`, `ANIMA_RUNNER_CPUS`, `ANIMA_RUNNER_PIDS` and `ANIMA_RUNNER_SLOTS`
   are placeholders until task TH219. A hub on a slice that is too small for a run still starts a runner;
   it takes no run (`TOO_SMALL`).
+
+### Hosted Code on Linux x86-64 (BI12, TH231)
+
+The hosted service uses a separate runner per hub. Leave the following settings unset on a
+stock Compose installation. Enabling a catalogue requires a release with the matching packages.
+
+- Run `anima-runner packages` from the approved release. Verify the npm registry signature,
+  archive digest and binary digest before activating either program. Mount the resulting
+  `programs/<program>/<version>/<binary>` tree read-only under `ANIMA_RUNNER_DATA`
+  (default `/var/lib/anima-runner`). Set `ANIMA_RUNNER_PACKAGES=linux-x64`. Missing,
+  linked or changed binaries prevent startup. Agent updates follow reviewed release pins.
+- Set `ANIMA_RUNNER_HUB_UID` only if the hub has a different socket peer UID. Preserve the
+  private socket, token, network restrictions and resource limits. Increase
+  `ANIMA_RUNNER_SLOTS` only when memory, CPU and disk allow concurrent sessions.
+- To offer saved workspaces, install GNU tar at `/usr/bin/tar` and point
+  `ANIMA_RUNNER_WORKSPACES` at a private persistent directory owned by the supervisor
+  (mode 0700). Keep it outside slot homes, checkouts and release directories. Budget disk for
+  snapshots and a temporary copy. Treat the volume and its backups as private source code.
+  A person can select a saved workspace on the phone or add `--persist-workspace` to
+  `anima code sessions start --on-hub --hub-load` with a project, program and prompt.
+  Access must be `ask`. Only one session can use a given account and repository at a time.
+  A normal end saves the checkout, including uncommitted files. After a crash the last
+  completed snapshot remains. Each uncompressed archive is limited to 512 MiB. Saving
+  and restoring each have a 60-second timeout. A failed save keeps the previous snapshot
+  and discards the temporary checkout. Push important changes before ending a session.
+  Disk space is shared across the guest. A new session gets a fresh home and restores the checkout
+  without pulling new upstream commits.
+- Before changing the hub or runner, create a fresh `drain` file under the runner data directory.
+  Leave it in place until `anima-runner ready` succeeds with the same package setting and
+  mounts as the service. This requires a fresh idle heartbeat after the drain request.
+  Defer the change if a session is busy. Keep the previous release and packages together.
+  Verify readiness again after reconnecting, then remove the drain. On failure restore the
+  previous pair and repeat the check. A pilot without drain support requires a planned
+  offline migration.
 
 ### The one-click hub on Linux: the wall needs a user namespace
 

@@ -1,4 +1,5 @@
 //! The servers of the node and their supervision (Section 9, CAG-005, RTC-002, RTC-006).
+mod history;
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -50,12 +51,15 @@ pub struct Server {
 
 #[derive(Default)]
 pub struct Servers {
+    pub(super) history: history::History,
+    /// Only a router created for an automatic request may be replaced on load failure.
+    pub(super) automatic: Option<(Uuid, daemon_core::model_work::names::Backend)>,
     pub map: BTreeMap<Uuid, Server>,
     publication: Option<Publication>,
 }
 
 /// A tree or a table that does not read counts as exposed.
-async fn verdict_of(running: &mut Running, port: u16) -> (Verdict, bool) {
+pub(super) async fn verdict_of(running: &mut Running, port: u16) -> (Verdict, bool) {
     let table = match running.poll().await {
         Ok(members) => sockets::table(&members).await,
         Err(error) => Err(error),
@@ -199,6 +203,9 @@ impl Servers {
 
     /// `false` when no such server is on this node.
     pub async fn stop(&mut self, id: Uuid) -> bool {
+        if self.automatic.is_some_and(|(router, _)| router == id) {
+            self.automatic = None;
+        }
         let Some(mut server) = self.map.remove(&id) else {
             return false;
         };

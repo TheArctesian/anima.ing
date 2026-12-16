@@ -91,6 +91,28 @@ pub async fn statuses(
         .collect())
 }
 
+type PoolAccess = Option<(crate::ids::SiteId, u8)>;
+
+/// Called for each party on every renewal.
+pub fn pool_share(
+    db: &PgPool,
+    device: DeviceId,
+    now: DateTime<Utc>,
+) -> std::pin::Pin<Box<dyn Future<Output = Result<PoolAccess, jobs::Error>> + Send + '_>> {
+    Box::pin(async move {
+        let node = devices::get(db, device)
+            .await
+            .map_err(|_| jobs::Error::ModelPolicy)?;
+        let policies = statuses(db, &[device], now)
+            .await
+            .map_err(|_| jobs::Error::ModelPolicy)?;
+        Ok(policies
+            .first()
+            .filter(|p| !node.maintenance && p.verdict.is_ok() && p.policy.memory_share > 0)
+            .map(|p| (node.site, p.policy.memory_share)))
+    })
+}
+
 /// The policy gate passed to the work route by the hub router.
 pub fn model_budget(
     conn: &mut PgConnection,

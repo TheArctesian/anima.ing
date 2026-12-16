@@ -11,6 +11,7 @@ use std::{
 use sha2::{Digest as _, Sha256};
 
 use super::apply::Files;
+use crate::forms::is_lower_hex;
 
 mod files;
 
@@ -79,6 +80,23 @@ pub struct Inventory {
 pub struct Created {
     pub network_id: String,
     pub containers: Vec<String>,
+}
+
+impl Created {
+    fn validate_ids(&self, expected: usize) -> Result<(), Refusal> {
+        let mut ids = BTreeSet::new();
+        if expected == 0
+            || self.containers.len() != expected
+            || !is_lower_hex(&self.network_id, 64)
+            || self
+                .containers
+                .iter()
+                .any(|id| !is_lower_hex(id, 64) || !ids.insert(id))
+        {
+            return Err(Refusal::OutcomeUnconfirmed);
+        }
+        Ok(())
+    }
 }
 
 pub struct Inspected {
@@ -233,6 +251,7 @@ impl Admission {
         provider.record(approved, attempt, deadline)?;
         validate_again(provider, &approved.target, &generation, deadline)?;
         let created = provider.create_only(approved, attempt, lease_end)?;
+        created.validate_ids(approved.images.len())?;
         let inspected = provider.inspect(&created, lease_end)?;
         verify((&inspected, &created), approved, (&generation, attempt))?;
         if Instant::now() >= lease_end {
@@ -283,13 +302,7 @@ fn verify(
     if &inspected.generation != observed {
         return Err(Refusal::PolicyChanged);
     }
-    let ids: BTreeSet<&str> = created.containers.iter().map(String::as_str).collect();
     if created != &inspected.ids
-        || created.network_id.is_empty()
-        || ids.contains("")
-        || ids.len() != created.containers.len()
-        || ids.len() != approved.images.len()
-        || ids.is_empty()
         || inspected.attempt != attempt
         || inspected.application != approved.target.application
         || !inspected.volumes_absent

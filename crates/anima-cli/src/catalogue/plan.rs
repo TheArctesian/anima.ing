@@ -1,5 +1,6 @@
 //! H73: bounded observations for one exact Catalogue recipe and machine.
 
+pub(crate) mod comparison;
 mod requirements;
 mod text;
 
@@ -45,12 +46,21 @@ pub struct Args {
     entry: String,
     /// Exact machine ID or name.
     device: String,
+    /// Compare the default recipe with another machine. Repeat up to seven times.
+    /// All machines must be distinct UUIDs. Each result is advisory.
+    #[arg(long = "also", value_name = "DEVICE_ID")]
+    also: Vec<String>,
     #[command(flatten)]
     overrides: super::overrides::SettingsArgs,
 }
 
 impl Args {
     pub(crate) async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
+        if !self.also.is_empty() {
+            let ids = comparison::ids(&self.device, &self.also, self.overrides.requested())?;
+            let report = comparison::read(&invocation.hub()?, &self.entry, ids).await?;
+            return invocation.output.data(&report, comparison::table);
+        }
         if self.overrides.requested() {
             return super::overrides::preview(
                 invocation,
@@ -115,14 +125,15 @@ impl<T> Observation<T> {
     }
 
     fn failed(code: &'static str) -> Self {
+        Self::failed_at(code, now())
+    }
+
+    fn failed_at(code: &'static str, at: String) -> Self {
         if matches!(code, "FORBIDDEN" | "UNAUTHENTICATED") {
-            Self::Refused {
-                read_at: now(),
-                code,
-            }
+            Self::Refused { read_at: at, code }
         } else {
             Self::Unknown {
-                read_at: Some(now()),
+                read_at: Some(at),
                 code,
             }
         }
@@ -154,18 +165,24 @@ fn now() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true)
 }
 
+async fn recipe(
+    hub: &Hub,
+    entry: &str,
+) -> Result<catalogue_plan_recipe::CataloguePlanRecipeCatalogueEntry, Failure> {
+    hub.run::<CataloguePlanRecipe>(catalogue_plan_recipe::Variables {
+        id: entry.to_owned(),
+    })
+    .await?
+    .catalogue_entry
+    .filter(|item| item.id == entry)
+    .ok_or_else(|| Failure::NotFound {
+        message: "That Catalogue entry is unavailable.".into(),
+        hint: None,
+    })
+}
+
 pub(crate) async fn read(hub: &Hub, entry: &str, device: &str) -> Result<Plan, Failure> {
-    let recipe = hub
-        .run::<CataloguePlanRecipe>(catalogue_plan_recipe::Variables {
-            id: entry.to_owned(),
-        })
-        .await?
-        .catalogue_entry
-        .filter(|item| item.id == entry)
-        .ok_or_else(|| Failure::NotFound {
-            message: "That Catalogue entry is unavailable.".into(),
-            hint: None,
-        })?;
+    let recipe = recipe(hub, entry).await?;
     let recipe_read_at = now();
     let requirements = Requirements::read(&recipe.compose_file);
     let (device, ssh) = read_device(hub, device).await?;

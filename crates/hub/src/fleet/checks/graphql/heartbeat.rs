@@ -60,6 +60,9 @@ fn decode_cursor(cursor: &str) -> Option<DateTime<Utc>> {
         .filter(|at| (EARLIEST_YEAR..=LATEST_YEAR).contains(&at.year()))
 }
 
+/// The page size of `Check.heartbeats` when the query names none.
+pub(super) const FIRST_PAGE: i32 = 100;
+
 /// The page size (1 to 500) and the time the page starts after, or every argument in error.
 pub(super) fn paging(
     first: i32,

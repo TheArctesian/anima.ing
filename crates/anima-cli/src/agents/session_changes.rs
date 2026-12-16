@@ -22,7 +22,8 @@ macro_rules! documents {
         #[graphql(
             schema_path = "schema.graphql",
             query_path = "src/agents/session_changes.graphql",
-            response_derives = "Serialize, Debug"
+            response_derives = "Serialize, Debug",
+            skip_serializing_none
         )]
         struct $name;
     )+};
@@ -78,7 +79,7 @@ pub(crate) struct StartAsk {
     pub prompt: String,
     /// An imported reference to continue; a person login only.
     pub continues: Option<String>,
-    pub hub_load: bool,
+    pub hub_options: HubOptions,
 }
 
 /// Starts a session as `ask` says.
@@ -105,7 +106,8 @@ pub(crate) async fn start(hub: &Hub, ask: StartAsk) -> Result<Receipt, Failure> 
         access: ask.access,
         prompt: ask.prompt,
         continues: ask.continues,
-        hub_load: ask.hub_load,
+        hub_load: ask.hub_options.hub_load,
+        persist_workspace: ask.hub_options.persist_workspace.then_some(true),
     };
     Ok(hub
         .run::<HubSessionStart>(hub_session_start::Variables { input })
@@ -192,9 +194,19 @@ pub struct StartArgs {
     /// The launch ID of an earlier try, to retry it without a second start.
     #[arg(long)]
     launch: Option<String>,
+    #[command(flatten)]
+    hub_options: HubOptions,
+}
+
+/// Only a person at the CLI can opt in. The MCP tool uses the defaults.
+#[derive(Debug, Default, clap::Args)]
+pub(crate) struct HubOptions {
     /// Accept that a session on the hub uses its processor and memory.
     #[arg(long)]
     hub_load: bool,
+    /// Keep this checkout across supervised hub sessions (person login, --access ask).
+    #[arg(long, requires = "on_hub", conflicts_with_all = ["folder", "continues"])]
+    persist_workspace: bool,
 }
 
 impl StartArgs {
@@ -211,6 +223,17 @@ impl StartArgs {
                 hint: Some(Hint::run("anima auth login")),
             });
         }
+        let access = if self.hub_options.persist_workspace {
+            if self.access.as_deref().is_some_and(|value| value != "ask") {
+                return Err(Failure::Input {
+                    what: "access".to_owned(),
+                    reason: "saved workspaces require --access ask".to_owned(),
+                });
+            }
+            Some("ask".to_owned())
+        } else {
+            self.access
+        };
         let prompt = match self.prompt {
             Some(prompt) => prompt,
             None => read_prompt()?,
@@ -224,10 +247,10 @@ impl StartArgs {
             claude_code: self.program == "claude_code",
             project: self.project,
             folder: self.folder,
-            access: self.access,
+            access,
+            hub_options: self.hub_options,
             prompt,
             continues: self.continues,
-            hub_load: self.hub_load,
         };
         let receipt = start(&hub, ask).await?;
         invocation.output.data(&receipt, |receipt| {

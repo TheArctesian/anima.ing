@@ -1,7 +1,7 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.8 (2026-12-11) links the proposed Extensions handoff (R-840). Existing approvals stay in force. R-705 (2026-12-04, first-hand) decides OD-E33 of the extensions plan: CMP-013 has one exception, the route of the model gateway for a cloud model. R-537 (2026-11-28, first-hand) decides OD-C31 (a): CHAT-008 to CHAT-045 and CH1 to CH20 are approved as the Chat mode of the Code page (R-538). R-205 (2026-11-18, first-hand) decides OD-C21: tools are in stage 1. R-197 (2026-11-18, first-hand) decides OD-C12 to OD-C20; Section 8.1 follows the four "no" answers (cloud models, a title tool, side by side in stage 1, tools with a grant). R-196 (2026-11-18) gives the direction of a full chat page. R-165 (operator, 2026-11-18, through the orchestrating session: "go with A") approves Level 1 of version 0.3: Sections 1 to 9, 11 and 12, the tasks L1-1 to L1-21 and the optional member of K8 of task L1-1, and decides OD-C6 to OD-C11 as each row recommended. R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165: the tasks of Section 12.4 can start, in their order and with the needs of each row. Version 0.4 (2026-11-18) writes these answers into version 0.3 and changes nothing else. No task of Level 1 is started. Built before: the tool inventory (CAP-020 to CAP-031): the daemon, the hub, `anima capability list` and the MCP tool (commits 1cb43b06 to a0cf53e5); its live checks HT-002 to HT-006 are open; its client section is not started (Section 11.1, CUI-010 to CUI-019). Decided on 2026-12-04: OD-C1 (R-717: the hub is the source of the hardware values). Decided earlier: OD-AI1 of [ai-direction.md](../proposals/ai-direction.md). OD-C5 is decided (R-131). Level 2 (Section 10, C4 to C6) is parked and not approved. The record of the comparison of version 0.2 with its sources is [plan-reconcile-2026-11-18.md](../research/compute/plan-reconcile-2026-11-18.md).
+evidence: Version 0.9 (2026-12-15) adds automatic serving improvements and parallel delivery in Section 12.6 (R-888). Version 0.8 (2026-12-11) links the proposed Extensions handoff (R-840). Existing approvals stay in force. R-705 (2026-12-04, first-hand) decides OD-E33 of the extensions plan: CMP-013 has one exception, the route of the model gateway for a cloud model. R-537 (2026-11-28, first-hand) decides OD-C31 (a): CHAT-008 to CHAT-045 and CH1 to CH20 are approved as the Chat mode of the Code page (R-538). R-205 (2026-11-18, first-hand) decides OD-C21: tools are in stage 1. R-197 (2026-11-18, first-hand) decides OD-C12 to OD-C20; Section 8.1 follows the four "no" answers (cloud models, a title tool, side by side in stage 1, tools with a grant). R-196 (2026-11-18) gives the direction of a full chat page. R-165 (operator, 2026-11-18, through the orchestrating session: "go with A") approves Level 1 of version 0.3: Sections 1 to 9, 11 and 12, the tasks L1-1 to L1-21 and the optional member of K8 of task L1-1, and decides OD-C6 to OD-C11 as each row recommended. R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165: the tasks of Section 12.4 can start, in their order and with the needs of each row. Version 0.4 (2026-11-18) writes these answers into version 0.3 and changes nothing else. No task of Level 1 is started. Built before: the tool inventory (CAP-020 to CAP-031): the daemon, the hub, `anima capability list` and the MCP tool (commits 1cb43b06 to a0cf53e5); its live checks HT-002 to HT-006 are open; its client section is not started (Section 11.1, CUI-010 to CUI-019). Decided on 2026-12-04: OD-C1 (R-717: the hub is the source of the hardware values). Decided earlier: OD-AI1 of [ai-direction.md](../proposals/ai-direction.md). OD-C5 is decided (R-131). Level 2 (Section 10, C4 to C6) is parked and not approved. The record of the comparison of version 0.2 with its sources is [plan-reconcile-2026-11-18.md](../research/compute/plan-reconcile-2026-11-18.md).
 ---
 
 # Anima Compute Plan
@@ -11,8 +11,8 @@ Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds t
 | Item | Value |
 | --- | --- |
 | Document | Compute plan |
-| Version | 0.8 |
-| Date | 2026-12-11 |
+| Version | 0.9 |
+| Date | 2026-12-15 |
 | Language | ASD-STE100 Simplified Technical English (STE) |
 | Status | The header of this document holds the state (PLN-020). History: For review (version 0.2, 2026-11-06). Version 0.3 (2026-11-18) changes Sections 1 to 9, 11, 12, 13 and 15 for Level 1: the model request goes directly to the compute node and the hub has no router (R-131); model work is a function of the one daemon (R-084, R-126); the network is the link, not the VPN with Headscale; the scope of [C1](../work-items/compute/C1.md) and [C2](../work-items/compute/C2.md) of 2026-11-07 is now text of this plan; Section 12.4 is the task table of Level 1; Section 15 gives each open decision as one question, and adds OD-C9 to OD-C11. Sections 10 and 14 did not change. Version 0.4 (2026-11-18): the operator approved Level 1 of version 0.3 and decided OD-C6 to OD-C11 (R-165); version 0.4 writes the answers into the requirements and into Section 15, adds the condition of the start (PH-C-002), makes OD-C2 agree with R-166 (the collector is a part of `anima-daemon`) and changes nothing else. Version 0.6 (2026-11-22): R-283 (operator, 2026-11-20) withdraws the condition of a start of R-165; PH-C-002, Section 12.1 and Section 12.4 say so, and nothing else changes. Version 0.7 (2026-12-04): R-734 approves the changes of Section 1.4 (SPEC-C); R-717 decides OD-C1 (Section 15.1). |
 | Related | [design-spec.md](../spec/design-spec.md), [extensions-plan.md](extensions-plan.md), [ai-direction.md](../proposals/ai-direction.md), [jobs.md](../proposals/jobs.md), [hosted-mode.md](../proposals/hosted-mode.md), [one-click-plan.md](one-click/one-click-plan.md) |
@@ -22,8 +22,9 @@ This document obeys the writing rules in Section 0 of the design specification.
 How to read a requirement of this version:
 
 - The requirements of Level 1 (Sections 1 to 9, 11 and 12) are approved (R-165). A session builds from a task of Section 12.4. The condition of a start of R-165 is withdrawn (R-283).
+- [Section 12.6](#126-automatic-model-serving) is approved by R-888 within the existing two-machine limit.
 - Section 8.1 (CHAT-008 to CHAT-045, tasks CH0 to CH20) is approved by R-537 (operator, 2026-11-28, OD-C31 (a)), built as the Chat mode of the Code page (Section 8.0, R-538).
-- Level 2 (Section 10 and the rows C4 to C6) is parked and is not approved. Section 5.2 (C3) and the row C7 are not part of R-165.
+- R-879 authorizes the single-site, two-device experiment of Section 10.2 (C3-POOL). The rest of Level 2 and rows C4 to C6 remain parked. Section 5.2 (C3) and the row C7 are not part of R-165.
 - The tool inventory (CAP-020 to CAP-031) and Section 11.1 (CUI-010 to CUI-019) have the earlier words of approval of the operator. Their text did not change.
 - Where version 0.3 changed a requirement, the line "Version 0.2:" gives the old text in short form and the source of the change.
 - "Planning context" means text that helps a design and that is not a requirement.
@@ -37,7 +38,7 @@ This plan lets Anima use the AI compute of the devices of the operator. It has t
 
 **Level 1: the model service.** Each compute node runs a runtime that is validated for its hardware. The operator pulls models to each node, as with Ollama or Unsloth. Each computer of the operator has one model address on its loopback interface, in the form of the OpenAI API. The model address lists the models of all nodes and sends each request directly to the node that has the model (R-131). The hub keeps the list of models and the record of use. The hub carries no request. The Models, Chat and Compute pages come after the foundation.
 
-**Level 2: pooled models (parked).** A model that is too large for one node runs across several nodes, one block of layers on each node. This needs a small framework of Anima's own (Section 10.3).
+**Level 2: pooled models (only the C3-POOL pilot is active).** A model that is too large for one node runs across several nodes, one block of layers on each node. This needs a small framework of Anima's own (Section 10.3).
 
 The hub decides where work can run. The compute nodes do the work. The hub never runs a model.
 
@@ -338,7 +339,7 @@ This section changes R-342 and SEC-C-009 for the sources of models. The fields a
 
 ### 5.2 Single-node offload
 
-This section is phase C3 ([C3](../work-items/compute/C3.md), tier 3a). Version 0.3 did not change it, and it has no row in Section 12.4.
+This section is phase C3 ([C3](../work-items/compute/C3.md), tier 3a). See C3-MAG and C3-SERVE in Section 12.4 and the proposed work in Section 12.6.
 
 Moving part of a model to system memory on one node is often faster than splitting it across machines. This idea comes from the Unsloth offload planner.
 
@@ -528,7 +529,7 @@ Most runtimes have no authentication by default. Some listen on all interfaces. 
 - **SEC-C-002.** A compute node must open no network port for a model request. A request from a different device must come through the private network of the hub (CMP-003) to a loopback port of the node, and only when the node is permitted (CMP-002). The node must refuse a request that the hub did not permit for that caller. Task L1-12 proves the path, and the contract of task L1-13 gives the proof that a caller sends. The pattern is the path of HMD-048 and HMD-049: the computer holds the list of what it opens, and the hub cannot change that list. Version 0.2: the daemon listens only on the VPN address of the node and accepts only requests with a token of the hub.
 - **SEC-C-003.** The hub must keep the model key and the Hugging Face token in the key vault of [E0-6](../work-items/engine/E0-6.md), which owns their storage, their distribution and the life of a cached copy (C1). The daemon token stays where K8 puts it; the three are separate credentials. Version 0.2: the hub keeps the router API keys, the node tokens and the Hugging Face token with the credentials domain (SEC-003).
 - **SEC-C-004.** A hub on the link needs no ACL change for Level 1. For a hub on the VPN, the ACLs must permit only the model traffic that Section 6 needs and the compute nodes to the Hugging Face hosts, and each ACL change needs the operator's confirmation (VPS-005); Level 1 does not build this: it builds the path for the link only (OD-C11, R-165). In Level 2, each stage reaches only the next stage of its ring. Version 0.2: the ACLs permit the hub to each daemon port, with the tag `tag:compute`.
-- **SEC-C-005.** In Level 2, `rpc-server` must listen only on the VPN or site address of the node. The ACL must permit only the host of its pool. The daemon must refuse a llama.cpp build that a published advisory covers, for example CVE-2026-34159 (builds up to b7991).
+- **SEC-C-005.** Raw RPC must listen only on loopback. Only the authenticated, encrypted transport may bind the private site address. Both devices must authorize each other. The daemon must refuse a llama.cpp build that a published advisory covers, for example CVE-2026-34159 (builds up to b7991).
 - **SEC-C-006.** In Level 2, the wire of each ring must use a key that the hub makes when it forms the ring.
 - **SEC-C-007.** The hub owns these runtime flags: model path, host, port, API key, parallel slots and remote code. The daemon must refuse them from any other source. This follows GW-012 and GW-013.
 - **SEC-C-008.** No runtime must load remote code from a model repository (`trust_remote_code` or the same in a different runtime).
@@ -537,7 +538,7 @@ Most runtimes have no authentication by default. Some listen on all interfaces. 
 - **SEC-C-011.** Do not use a remote access function of a runtime, for example LM Studio LM Link or a Cloudflare tunnel. SEC-008 applies.
 - **SEC-C-012.** Work on the model work of the daemon, the model key, the path of a request between devices, the ACLs and the ring keys has the security tag. The security reviewer must accept it (AGT-004).
 
-SEC-C-005 and SEC-C-006 are Level 2 and are parked. Version 0.3 did not change them.
+R-879 brings forward SEC-C-005 for a two-device experiment. SEC-C-006 remains parked.
 
 ### 9.1 The model launcher (task L1-6c)
 
@@ -640,7 +641,7 @@ The check on a machine with the restriction on is a human check.
 
 ## 10. Level 2: pooled models
 
-Parked (tier 4, row 4.12 of the work plan). Version 0.3 did not change this section. Its words for the network (the VPN, an ACL, a site address) are the words of version 0.2.
+Except for the two-device experiment in Section 10.2, this work is parked (tier 4, row 4.12 of the work plan). Version 0.3 did not change this section. Its words for the network (the VPN, an ACL, a site address) are the words of version 0.2.
 
 Level 2 starts only after Level 1 is in use (CMP-004). The research found no runtime that splits one model across different runtimes. Thus Level 2 needs a small framework of Anima's own. It is a thin layer over existing runtimes, not a new inference engine.
 
@@ -659,10 +660,15 @@ A pipeline split gives each stage a whole block of layers. Only the hidden state
 
 ### 10.2 Single-site pool (llama.cpp RPC)
 
+R-879 authorizes [the experimental pair](../research/compute/model-pool.md)
+under C3-POOL. This covers automatic discovery, signed hub authorization, the experimental
+placement display (RNG-004) and projected decode speed per variant and machine (FIT-005).
+Pools of more than two devices remain open.
+
 llama.cpp has one runtime with many backends. Its RPC mode sends blocks to `rpc-server` processes on other nodes. Thus a Mac, an NVIDIA PC and an AMD PC at one site can serve one GGUF model together. This needs no framework of Anima's own.
 
 - **RNG-001.** The hub can form an RPC pool only from nodes at one site.
-- **RNG-002.** The placement must split the layers in proportion to the usable memory of each node.
+- **RNG-002.** The placement must budget whole layers against each device’s usable memory. Prefer local service and use measured performance under pressure (R-879).
 - **RNG-003.** Each `rpc-server` must obey SEC-C-005.
 - **RNG-004.** The hub must show the RPC pool as experimental. The llama.cpp project describes RPC as a proof of concept.
 - **RNG-005.** A pooled model must show in `/v1/models` like any other model.
@@ -803,6 +809,7 @@ L1-1, L1-2 and L1-4 need no open decision. L1-1 is the first task. It only reads
 
 | Task | Content | Requirements | Needs | Check | State | Commits |
 | --- | --- | --- | --- | --- | --- | --- |
+| C3-MAG | Choose the engine of a local load by default. Keep in-memory loads on llama.cpp and use a private Magnitude worker for eligible sparse GGUF copies that spill to disk. Check the budget, request path, validation and stop. | FIT-010 to FIT-012, FIT-024, RTC-006 | R-878 (2026-12-13). | Scripted worker and a local GGUF check. | Built, waiting for HT-430. See the [local check](../research/compute/magnitude-pilot.md). | Branch `compute/magnitude-pilot` |
 | L1-1 | The hardware values of a machine: the daemon reads the memory values, the usable memory of Apple silicon, each backend with its verdict and the power state, and sends them as an optional member of the push batch of K8. The hub gives them in `capabilities`; `anima capability list` and `anima_capability_list` show them. | CAP-001 to CAP-005, CAP-032, CMP-005 | The approval of Level 1 (it permits the optional member of K8, CON-001). No open decision. | Tests with scripted readers for a Mac, an NVIDIA PC and a machine with no GPU; the mock hub has the fixture. A human check: the values of the Mac and of the Linux PC of the operator agree with what each system shows. | Built, not Done: the daemon reads the values and sends the optional K8 member `hardware`; the installed model runtimes have their own list (R-345); the hub stores the values (migration 0720, R-338) and gives `capabilities.hardware`; `anima capability list` and `anima_capability_list` show them; the tests with scripted readers pass. In `dev` through the stack `compute/l1-stack`. Open: the human check HT-121. | d35a52795 (tip of `compute/l1-1`); merge fc2ad4c5e |
 | L1-2 | The fit estimate as a pure function, with its verdict and reason. | FIT-001 to FIT-005, CMP-011 | No open decision. | Unit tests against a table of known models and memory sizes, with the largest context that fits. | Done: `estimate_fit` and the overhead table are built in `crates/hub/src/fleet/compute/placement/` with the unit tests of its Check. The store, GraphQL and a command are not part of this task. In `dev` through the stack `compute/l1-stack`. | 489067c57 (tip of `compute/l1-2`); merge fc2ad4c5e |
 | L1-3 | The contract of model work, `contracts/compute/model-work.md`: the work types, how the daemon asks for work and reports, the states of a copy, the report of the runtimes. It holds no secret. It uses the work route of task W1 of the builds plan if that contract exists, and says so if it does not. | CAG-002 to CAG-004, CAG-006, CAG-009, PULL-011 | OD-C9 | The security reviewer accepts it, and a ruling permits the new contract (CON-001). | Written, not Done: `contracts/compute/model-work.md` version 0.3 is in `dev`. It adds the model work types to the work route K10 (kind `model`) and the member `runtimes` to K8. R-344 (2026-11-22) accepts version 0.3 as written and gives it the number K11. Still missing: the security review SEC-C-012, which runs after the acceptance, and the closure in code (or the acceptance by the operator) of SF-298 (High), which stays Open; SF-300 is accepted by the operator | f8f9f2536 (tip of `compute/l1-3`); merge fc2ad4c5e; merges 9e39eaa50 and 34a5f12a9 (R-344, the review) |
@@ -824,6 +831,9 @@ L1-1, L1-2 and L1-4 need no open decision. L1-1 is the first task. It only reads
 | L1-14 | Image input for a model with vision, end to end, for the extraction of the engine. | CMP-007, LIBM-010, RTR-010, SEC-C-010 | L1-11 | A request with an image gets an answer; a test proves that no image is in a log. | Not started. The class list of vLLM in `daemon-core` has only text classes, so each `*ForConditionalGeneration` copy is refused; this task must make it wider (SF-377). | — |
 | L1-15 | The contract of loading and readiness: the states of a copy, the wait policy and its fields, the status of a request, the pin and its return, the queue limit, the timeout and the cancellation. An addition to `model-request.md` and `model-work.md`. | FIT-020 to FIT-026, RTR-031, RTR-039 | L1-10 | A ruling permits the contract change (CON-001). | In progress (branch `compute/l1-15`, 2026-11-23, R-484): the part in K11 is version 0.8 of [model-work.md](../../contracts/compute/model-work.md), Section 11.1. The part in `model-request.md` (the wait policy, the status of a request, the queue limit, the timeout and the cancellation) waits for L1-10 | — |
 | L1-16 | Loading and memory on a node: load on demand, the reservations, the unload of idle copies, the idle time as a setting, the pin and its return. Command `anima model pin` and the setting; MCP tools. | FIT-020 to FIT-026 | L1-15, L1-6 | Tests with a scripted runtime and a test clock: the first five sentences of the acceptance of C2. | In progress (branch `compute/l1-15`, 2026-11-23): builds on Section 11.1 of K11 version 0.8; it also builds the load and the unload of `model_load` and `model_unload` in the daemon, which no task built before. Built: the rules of the memory (`daemon-core` `model_work/memory/`), the router mode of `llama-server` and the loads in the daemon (`crates/daemon/src/model/load/`, tests with a fake router), the hub mutation `keepModelCopy` and `ModelCopy.load` from the last model report, `anima model pin` and `unpin` and the MCP tool `anima_model_keep`; a separate review read the daemon part and its findings are fixed. Not built: one deadline for all of a `model_load` (each wait has its own), the GPUs of a load (L1-5), the load of a found copy (MW-P15), and the stop of an idle unload that runs. The real check is HT-218 | — |
+| C3-SERVE | Automatic local serving from the first request. Load and validate, plan memory across tiers, switch models, track performance and recover on failure. | FIT-020 to FIT-026, RTC-006, RTC-007, RTR-031 | C3-MAG, operator request of 2026-12-13. | Cold and warm routes, admission, fallback and streaming. | Built, waiting for HT-432. See [local serving](../research/compute/magnitude-pilot.md). | Branch `compute/magnitude-pilot` |
+| C3-POOL | Adaptive single-site model inference across trusted, compute-authorized devices. Plan whole layers, measure pressure and performance and keep RPC inside authenticated transport. | RNG-001 to RNG-005, FIT-005, SEC-C-005 | C3-SERVE, operator request on 2026-12-13. | Local and split comparison, worker cleanup and loss of a peer. | Built, waiting for HT-431. See [the pair](../research/compute/model-pool.md). | Branch `compute/magnitude-pilot` |
+| C3-SPEED | Calibrate model speed projections from measured local generation on the same machine. Run the available hardware checks for local and pooled serving. | FIT-005, RTR-031 | Operator request on 2026-12-14. | Isolate machines and workloads, test sparse data and outliers and record device evidence. | Built in bb6d84a60 and 80b831e61. See [device evidence and remaining checks](../research/compute/decode-checks.md). | Branch `compute/decode-calibration` |
 | L1-17 | The wait policy and the status of a request at the model address. | RTR-031, RTR-039, RTR-016 | L1-15, L1-11 | Tests: wait, fail at once, too large, a timeout and a cancellation that leave no reservation; no output text that the model did not make. | Not started | — |
 | L1-18 | The Ollama form at the model address. | RTR-040 to RTR-042 | L1-11; L1-7 for `/api/pull` | A human check: an Ollama client lists and uses the models. | Not started | — |
 | L1-19 | The Compute page and the compute badge. Later delivery. Direction R-380 (relayed, 2026-11-22): copy the design of LM Studio and Unsloth Studio (their real screens first, layout and behaviour, the skin of Anima), as Code copies T3 Code; within the limits of R-386 (OD-C26): the design of both from their screens, the MIT parts of LM Studio with their notices, and Unsloth Studio code ported under its AGPL-3.0-only with the limits (1) to (6) of R-386; nothing of the application of LM Studio. | CUI-003 to CUI-006 | L1-5, L1-8, L1-9 | The interface review and a human check on a real hub. | Not started | — |
@@ -862,6 +872,321 @@ These tasks serve Section 8.1. R-537 approves them (CH0). R-197 (OD-C13) decides
 | CH20 | 2 | The grants of each member: a member grants their own tools; an owner or an admin can only make a tool unavailable for the hub | CHAT-040 (stage 2 part) | CH16; CH11 | Tests: a member cannot use the grant of a different member; an admin cannot grant a tool for a member | Not started | — |
 
 Prompt for each task: "Follow AGENTS.md 'Start of a session'. Claim and build task CHn of docs/plans/compute-plan.md Section 12.5. Read Section 8 and 8.1 first. Build only what the row says, in the order of CMD-030. Run the check of the row, then bun run quality:documents and bun run gates."
+
+### 12.6 Automatic model serving
+
+**Approved work, 2026-12-15 (R-888).** This section extends the four C3 tasks in Section 12.4.
+It serves work plan row 4.5. R-878, R-879 and R-880 retain their scope. R-888 approves the next steps. The last row for more than two machines belongs to row 4.12
+and stays parked. See the decisions in Section 15. Automatic selection stays
+on by default wherever model work is allowed.
+
+**User outcome.** On a clean supported machine, select a model, see the expected
+speed and select **Download and run**. After download, use the same model ID in
+chat and at the model address. Anima prepares the runtime, checks the load and
+shows the first answer. Later requests reuse a healthy worker. The user can
+cancel the wait, inspect the choice or restrict it to one machine.
+
+**Existing evidence.** Start with the [engine measurements](../research/compute/magnitude-pilot.md),
+[placement trials](../research/compute/model-pool.md) and
+[device checks](../research/compute/decode-checks.md). The two-device trial under a
+memory limit saved 37.51 seconds over six warm requests. Including startup and
+warmup it cost 89.01 seconds more than local service. A test that measures only
+warm decode can select the slower first session. The current daemon tries a
+pool before Magnitude. The current speed correction groups local runs by machine,
+repository and size. It cannot tell the engines apart.
+
+#### 12.6.1 What to build first
+
+1. Agree on the candidate, measurement and failure records. Capture the present
+   choices and timings before changing them. Use the same fixtures in each phase.
+2. In parallel, prepare a clean machine, collect device measurements and repeat
+   the two-device test with stock software. Start with the existing C3 builds.
+   Repeat the checks through the new installer before release.
+3. Use the records to project speed and rank all feasible choices. First log
+   which choice the new rule would make. Keep the existing choice active during
+   this comparison. Do not start extra workers for a comparison on a busy node.
+4. Qualify local selection, then the pair, then automatic changes between
+   requests. Deliver the explanation and controls with each change. A failure
+   of the pair must not delay a qualified local release.
+5. Add hardware one combination at a time. Keep a tested local path for each.
+   Review larger pools separately after the pair is in daily use.
+
+#### 12.6.2 Installation and admission
+
+- Use the existing daemon installer. Propose a default list of approved runtime
+  sources in the signed release (OD-C33). An explicit local list, including
+  an empty list, takes precedence. A broken file stops installation. Keep
+  the Hub unable to supply executable URLs or change the list.
+- Check the OS, processor, driver, accelerator, free disk, download size,
+  archive digest, version, advisories and launcher permissions before use.
+  Replace placeholder version floors and advisory lists. Check installed
+  executable hashes on reuse, including the launcher allowlist. File presence
+  alone cannot establish integrity. Verify the runtime can enumerate the expected device and pass a small load.
+  Include the required CUDA libraries and the verified Metal worker where
+  distribution permits. Record the source, licence and update procedure for each
+  artifact. Refuse an unsupported combination and explain the missing dependency.
+- Install into a private temporary directory. Publish atomically after validation.
+  Share one install across requests. Keep the last working permitted release for
+  rollback. Test offline reuse, a full disk, a corrupt archive, an interrupted
+  download, a revoked build and cancellation by one of two waiting clients.
+- Keep the chosen model, variant, explicit node, context, pin, reservation, wait
+  limit and device policy. Apply the existing checks for untrusted model sources.
+  A request cannot enable model work, grant peer access or switch to a cloud model.
+- Before ranking, reject unsupported formats, architectures, quantizations,
+  modalities and context sizes. Use GGUF metadata when available. Check
+  Magnitude support before starting its worker. Include a fixture for the
+  unsupported DeepSeek architecture in the tested release. Until a path can
+  accept other contexts, constrain its preview to the supported 4096 tokens.
+  Check that a cached CPU build cannot hide an eligible GPU build. Allow
+  bounded retries of a different permitted version of the same backend.
+- Finish L1-5 enforcement in the daemon. Recheck the effective Hub policy
+  and local switch on install, reservation, load, return from idle and peer
+  recovery. Use the existing drain deadline. Prevent automatic restart after
+  revocation. Cover expired policy and a loss of contact with the Hub.
+- Budget each device separately. Count resident weights, whole layers, output
+  tensors, runtime workspace, KV growth to the admitted context for each slot,
+  transfers, existing reservations and safety headroom. Count unified memory
+  once. Check disk space and available I/O for paging. Do not move live KV.
+  Reserve again against current capacity before launch. Release all partial
+  reservations on failure. Do not weaken these checks to achieve a speed target.
+
+#### 12.6.3 Measurements and estimates
+
+Keep the [model work contract](../../contracts/compute/model-work.md) responsible
+for device facts and reservations. Use the [model request contract](../../contracts/compute/model-request.md)
+for wait, usage and failure. Specify optional fields, migration, retention,
+authorization and mixed-version tests before changing either interface.
+
+- Measure available RAM, GPU or unified memory bandwidth and effective disk
+  reads with bounded, disposable data. Probe a permitted peer over the same
+  encrypted path used for inference. Measure latency and sustained throughput
+  in both directions. Respect idle, power, thermal and disk policy. Stop on
+  contention. Never clear the system cache or change global memory settings.
+- Use fixed synthetic prompts to measure load, validation, time to first token,
+  prompt processing, decode, total time, memory peaks and physical disk reads.
+  Separate cold starts from warm reuse. Use passive timing for normal requests.
+  Never benchmark by replaying a user's request. Keep prompts, answers and
+  token IDs out of measurement records.
+- Capture the engine, version, device set and layer placement at dispatch.
+  Record the timing source, prompt cache reuse and stream backpressure.
+  Bind the completion to that placement even if the peer has since left.
+  Group measurements by model revision and variant, hardware and driver,
+  context, input and output length bands, concurrency and memory pressure.
+  Use a separate record for failures. Exclude partial streams, retries, timed-out
+  runs and unknown placements from successful decode samples.
+- Start with the existing 14-day history and bounded reads. Prefer recent
+  matching samples. Fall back to comparable workloads, then to a hardware
+  estimate. Invalidate stale evidence on a runtime, device, policy or link
+  change. Test an older Hub and daemon, duplicate receipts and changes of owner.
+- Give each text variant a pre-download range in tokens/s for each eligible
+  machine and placement. Use manifest sizes, architecture and active expert
+  counts where known. Mark assumptions about missing metadata. If only size
+  is known, label a reference estimate. If size is unknown, try metadata lookup,
+  then show what is missing. Never present an unknown as zero or a speed as
+  proof of fit. Use suitable units for non-generative models.
+- Track observed median, sample count, age and source of the range separately.
+  Evaluate predictions on later requests excluded from calibration. Record
+  midpoint error and interval coverage by engine and memory tier. Compare
+  with the present estimate on the same requests.
+
+#### 12.6.4 Choose a placement and keep it healthy
+
+1. Build one list for the selected copy. Include local llama.cpp with resident
+   or paged weights, eligible local Magnitude and permitted whole-layer splits.
+   Allow local paging without a configured peer. Add feasible layer counts. Retain a reason for each rejection.
+   Use one admission rule for preview and load. Keep the current routing rule
+   for choosing a node when the caller names none (OD-C10). Enumerate without
+   evicting a working server. Check actual placement against the plan after
+   load. If validation fails, restore the last feasible permitted placement.
+2. Prefer a healthy resident local copy. Under pressure compare all eligible
+   options, including Magnitude when a peer is available. Estimate milliseconds
+   per output token for each offload choice (FIT-011). For an interactive request,
+   estimate time to first token and completion separately. Add queue time,
+   remaining startup, transfer and validation once, then prompt processing and
+   decode. Include per-token network cost only when the end-to-end measurement
+   does not already include it. Start with one request. Amortize startup only
+   across known compatible queued work. Show download time separately.
+   Use a fixed short and long scenario for a preview. For a request, use
+   token counts and bounded output estimates available locally. Keep user
+   content out of the Hub and the synthetic trials.
+3. Use observed data when comparable. For a new combination, estimate first
+   and benchmark only the best plausible alternatives within the time and
+   resource budget. Reuse results. Give a waiting user priority over further
+   trials. A first chat must not wait for an exhaustive search. Reuse an
+   existing placement and test at most one alternative per idle period. Stop
+   when the device becomes busy. Cache the decision by model, hardware,
+   software, link and pressure state. Reuse a failed compatibility check
+   until its inputs change. Retry transient failures after the cooldown.
+   If evidence is sparse or tied, prefer local. A feasible split can
+   serve an otherwise infeasible request after validation. Treat an absent
+   or failed local timing as unknown. Only the admission check can declare
+   local service infeasible.
+4. Initially require more than 10% measured improvement in total service time
+   to leave a feasible local placement under pressure. Include the switch cost.
+   Respect the caller's deadline and avoid a first-token regression beyond
+   the acceptance target below. Keep the present ten-minute cooldown after a
+   loss. Test these values before changing them. Record the winning reason.
+5. Reassess on a queued request, sustained pressure, a changed link or device
+   policy, a lost lease, or a worker failure. Debounce changes. Share pending
+   work and serialize competing transfers. Drain a healthy session before
+   replacing it. On loss or revocation close the affected path, reclaim
+   resources and report any interrupted stream. Never replay a dispatched
+   request. Recheck local admission for the next request. Explain when no
+   option fits. Verify restart cleanup for orphaned workers and leases.
+
+#### 12.6.5 What the user sees
+
+Expose the placement decision through the Hub API, CLI, MCP and client in that
+order (CMD-030). Reuse Hosting → Models, copy details and chat. Check the
+existing mockups when changing layout.
+
+- Before a pull, show the recommended machine, fit at the selected context,
+  expected decode range and first-use delay. Show other usable choices and
+  reasons for exclusions on expansion. A device with no report gets a labelled
+  reference, never a false promise that the model will load.
+- During preparation, show download, runtime setup, queue, load, validation
+  and readiness. Explain a long first start. Honor the client wait limit.
+  Complete L1-17 using Section 12 of the model request contract. Keep request
+  status at the model address. Report preparation details outside the token
+  stream. Test waits of 0, 120 and 900 seconds, the 33rd waiter, duplicate
+  identifiers and expiry. Test disconnect and explicit cancellation. Stop a
+  pending unpinned load when its last waiter leaves. Keep other callers running.
+  Never expose credentials or a trust grant through MCP.
+- During use, show measured speed alongside the estimate, engine and version,
+  participating devices, layers, memory by tier, bottleneck and reason for a
+  fallback. Mark pooled service experimental. Offer local-only operation,
+  a bounded recheck and actionable recovery for missing drivers or permissions.
+  Suppress unauthorized device details. Show estimate sources without hover.
+  Test keyboard use and narrow layouts.
+
+#### 12.6.6 Tasks and dependencies
+
+C5-MULTI stays parked until the decision in OD-C34. Existing hardware checks
+can continue under the approvals in Section 12.4. Each code change includes its
+tests, backward compatibility and a path back to the last qualified behaviour.
+
+| Task | Content | Requirements | Needs | Check | State | Commits |
+| --- | --- | --- | --- | --- | --- | --- |
+| C3-BASE | Record the baseline and define the candidate, budget, reason and timing fields in the contracts. | CAP-006, FIT-005, RTR-037 | C3-SERVE, C3-POOL, C3-SPEED | Replay recorded inputs with deterministic decisions. Check old and new peers. | Not started | — |
+| C3-INSTALL | Supply approved defaults and verify a clean first run and rollback. | CAG-008, RTC-006, RTC-007 | C3-BASE, OD-C33 | Clean Linux CUDA, CPU and Apple Silicon installations without editing files. Cover bad packages and offline reuse. | Not started | — |
+| C3-SAMPLE | Measure hardware, links and engine performance. Bind usage to the placement at dispatch. | CAP-006, FIT-003, RTR-037 | C3-BASE | Check limits, expiry, contention, privacy and a split that ends before reporting. | Not started | — |
+| C3-PAIR | Qualify the stock CUDA coordinator and Metal worker with a real request. | RNG-001 to RNG-005, SEC-C-005 | C3-BASE, repeat after C3-INSTALL | Record the physical tests in Section 12.6.7 including refusal and recovery. | Not started | — |
+| C3-POLICY | Complete local policy propagation and enforcement for L1-5. | CMP-002, CAP-010 to CAP-013 | C3-BASE, OD-C35 | Revoke during setup, serving and idle return. Check the drain in HT-161. | Not started | — |
+| C3-CANDIDATES | Enumerate valid local and split placements without side effects. | FIT-001 to FIT-005, FIT-024 | C3-BASE | Test context growth, one unavailable peer, same-backend retries and changing budgets. | Not started | — |
+| C3-PREDICT | Project cold and warm performance by variant, engine and placement. | FIT-001 to FIT-005, CAP-006 | C3-SAMPLE | Compare unseen runs with the existing estimates. Include missing data. | Not started | — |
+| C3-CHOOSE | Compare all eligible candidates before loading one. | FIT-010 to FIT-012, FIT-024, RNG-002 | C3-PREDICT, C3-CANDIDATES, C3-MAG | Force each candidate to win and to fail. Include a split that loses to Magnitude and one that loses on startup. | Not started | — |
+| C3-ADAPT | Replan between requests and recover on loss or policy change. | FIT-020 to FIT-026, SEC-C-005 | C3-CHOOSE, C3-POLICY, C3-PAIR for live peer tests | Pressure, revocation, disconnect, restart and simultaneous callers. No replay, leak or repeated switching. | Not started | — |
+| C3-EXPLAIN | Deliver progress, projections, reasons and controls with each phase. | FIT-005, FIT-026, RNG-004, CMD-030 | C3-BASE, L1-17 for progress, each corresponding API | Verify agreement across interfaces, accessibility and unprivileged views. | Not started | — |
+| C3-RELEASE | Qualify local and paired service separately. Publish supported combinations and recovery instructions. | RTC-007, RTR-031 | C3-INSTALL, C3-POLICY, C3-CHOOSE, C3-EXPLAIN and L1-17. Add C3-PAIR and C3-ADAPT for the pair. | Apply Section 12.6.7 and record the build and results. | Not started | — |
+| C3-HARDWARE | Extend local backends and two-device combinations in stages. | FIT-005, FIT-024, RTC-007 | C3-RELEASE for the relevant path | Run the same matrix on each supported combination before enabling it. | Not started | — |
+| C5-MULTI | Evaluate more than one remote worker at one site. | RNG-001 to RNG-005, PH-C-001 | OD-C34, C4 go, C3-PAIR | Compare with the best single peer. Lose one worker at a time. | Not started | — |
+
+#### 12.6.7 Acceptance and rollout
+
+Use the same revision, quantization, context, sampling settings, output budget,
+driver and device limits for each comparison. Record actual allocations. Compare
+with the best feasible existing path. Randomize or alternate order. Use the same
+paging mode and process limits including file cache with swap disabled for the
+constrained pair. Verify late physical reads before claiming SSD spill. Remove
+temporary weights and credentials. Leave installed models and global settings alone.
+
+| Test | Evidence to retain |
+| --- | --- |
+| Fresh install and ordinary chat | No source file edits. A real pull, validation, streamed answer, second warm request, cancellation, idle unload and offline reuse. Run [HT-430](../need-human-testing.md#ht-430--local-magnitude-worker-c3-mag) and [HT-432](../need-human-testing.md#ht-432--first-request-model-switch-and-recovery-c3-serve), including negative cases. |
+| Matched performance | A small dense GGUF, a resident sparse model, a sparse model forced to page and an unsupported combination. Short and long inputs, short and long generations, one and two clients. Record cold setup, first token, total, tokens/s, peak RAM and VRAM, disk and link bytes and failures. |
+| Independent machines | Run [HT-431](../need-human-testing.md#ht-431--adaptive-two-device-inference-c3-pool) with a stock Linux CUDA machine and an Apple Silicon Mac using its normal Keychain. Check automatic discovery without pins, a real split with nonzero remote layers, a local win and a local refusal. Record both daemons' reservations and traffic. A single GPU shared by two processes is only a protocol test. |
+| Safety and lifecycle | Test unrelated identities, changed digest, denied permissions, low battery, pressure warning, abrupt peer loss, a long stream, a second client, expired lease and shutdown. Check process and listener cleanup, memory release and one terminal result per request. Never override OS pressure to force a successful split. |
+| Correctness and regressions | Check model identity, tokenization, stop conditions, context bounds and a small deterministic answer set. Compare equivalent output across backends within documented tolerances. Include malformed metadata and an old client. Reject a fast invalid result. |
+
+**Proposed targets for review.** Use a small deterministic suite on each change.
+Reserve real hardware for changes that affect execution and for release checks.
+Screen alternatives with three paired repetitions. For each proposed default,
+collect at least 20 paired warm requests across distinct prompts and three
+independent cold starts per finalist. Report medians, warm p95 and all cold
+times. Repeat noisy comparisons. Keep the previous choice if results conflict.
+Use these initial criteria to decide whether to expand deployment.
+
+- No unauthorized placement, replay, corrupted result, breached reservation
+  or leaked listener. A failure here blocks the affected path.
+- For each supported tier, compare at least 20 held-out requests. Target
+  median absolute percentage error at most 25% for calibrated decode and
+  at least 80% range coverage. Publish interval width. Compare against the
+  current heuristic to prevent gains from simply widening ranges.
+- Under pressure, require a measured win as in Section 12.6.4 or a successful
+  load where local service is infeasible. For feasible local service, target
+  warm p95 time to first token within 10% of the local baseline or better.
+  Verify the first session separately. If no option improves it, keep local.
+
+Release the comparison in observation mode first, then automatic local choice,
+then the qualified experimental pair. Keep the existing default automatic
+behaviour during rollout. Allow the release policy to withdraw one engine or
+device combination without a data migration. Drain existing work when safe.
+On rollback retain the last allowed local engine, the original model and user
+settings. Record the commit, exact hardware, commands, results, failures and
+untested cases in the existing research records before closing any task.
+
+For C3-HARDWARE, test two GPUs on one host first. Then qualify an additional
+local backend such as Vulkan or ROCm, followed by another same-site pairing.
+Require capability checks and installation, correctness, pressure and recovery
+results for each combination. For C5-MULTI, bound the candidate search, require
+all reservations before loading, budget each hop and compare against the best
+one-worker result. Keep cross-runtime rings and cross-site service outside this work.
+
+#### 12.6.8 Parallel delivery
+
+Use a lead and up to three subagents. These are work assignments, not extra
+tasks. Each active task has one owner, claim, branch and worktree. The lead
+updates the plan and integrates the contracts, shared types, migration numbers,
+generated bindings and interface coverage. Other owners propose changes to
+shared files through the lead. Each owns its tests. Reuse the same interfaces
+and fixtures in every worktree. Never share a Cargo target directory.
+
+| Wave | Lead | Agent A | Agent B | Agent C | Handoff |
+| --- | --- | --- | --- | --- | --- |
+| 0. Baseline | C3-BASE, define the versioned records and rejection reasons | Inventory permitted releases, dependencies and digests | Capture existing choices and estimate errors | Reserve devices and prepare reproducible scenarios | Land the contracts and examples for a resident model, spill, split and refusal before dependent code. |
+| 1. Foundations | Complete L1-17 status, cancellation and wait tests | C3-INSTALL, including offline recovery | C3-SAMPLE, telemetry and receipt tests | C3-PAIR, stock pairing and fault tests on the existing build | Initial install results, traceable receipts and a repeatable pair test. A blocked Mac does not stop local work. |
+| 2. Decision | C3-EXPLAIN, expose the read-only preview in interface order | C3-CANDIDATES, pure enumeration and budget tests | C3-PREDICT, independent estimates and held-out tests | C3-POLICY, policy propagation and draining | Run all three components against the same examples. Resolve fit disagreements before enabling selection. |
+| 3. Integration | Wire selection results and fallback reasons into each interface | C3-CHOOSE, comparison and launch | C3-ADAPT, state transitions and fault tests against a fake clock | Repeat C3-PAIR through the real installer and prepare release evidence | Land selection first. Then connect the lifecycle owner to the real controller. |
+| 4. Qualification | C3-RELEASE and rollback rehearsal | Fix install or candidate failures | Check predictions and selection against withheld runs | Execute the hardware matrix once and publish the raw timings without user data | Decide separately for local service and the pair. After release, place each additional backend in its own worktree. |
+
+**Work boundaries.** Agent A owns daemon installation, release selection and the pure
+layer planner. B owns measurement, Hub placement estimates and later an isolated
+lifecycle module. C owns device tests and local permission checks. The lead owns
+request routes and status. B owns the receipt writer while the lead owns the
+request handler. Keep the common dispatch record in C3-BASE. Only A edits
+`load/offload.rs` and `load/pool/controller.rs` during selection. Hand those files
+to B after the comparison tests pass. The lead owns the client integration in
+`model-library` and `model-copies`, the Hosting mockups and the corresponding
+coverage records. Reuse C3-EXPLAIN for each interface increment.
+
+**First handoff.** Agree on a pure function that maps a copy, requested
+context, allowed devices, resource snapshot and observations to ranked
+placements and reasons. Keep the load operation separate. Provide versioned
+examples for each outcome and a replay command with no GPU or network
+dependency. Include a stale snapshot and a failed baseline. Check that all
+owners get the same verdict before linking their components.
+
+**Scheduling.** Start downstream tests on the agreed fixtures as soon as the
+contracts land. Do not wait for a whole wave to finish. The critical path for local
+selection is C3-BASE, the slower of candidate enumeration and calibrated estimates,
+C3-CHOOSE, then local qualification. Installation, device policy, cancellation
+and explanations must also pass before that release. Keep the pair trials and
+larger hardware work off this path. When a peer is unavailable, start C3-POLICY and local
+fault tests. Retain the open physical check. If the default catalog decision
+is pending, use an explicit test source for installer and planner fixtures.
+
+**Cost control.** Stop a candidate early after a compatibility failure or
+a missed safety check. Run the expensive matrix only on viable finalists.
+Use the prior release measurements to select representative regression cases.
+Do not require downloading a large model to test a metadata or UI change.
+
+Run targeted tests in parallel. Serialize full gates on one host and time only
+one benchmark at a time on each shared GPU, disk or link. Use one verified
+read-only weight cache and private test state per run. Do not run a large build
+on a machine during timing. At each handoff, report the commit, contract version,
+test command, evidence and unresolved failures. Integrate small changes in
+dependency order through the merge train. Recheck the combined path before
+enabling it. Assign a different owner to review the admission and failure tests.
 
 ## 13. Repository changes
 
@@ -958,6 +1283,9 @@ Each open row is one question that the operator can answer in one line. The last
 | OD-C29 | Which rules govern model cleanup and work order when one K10 claim advertises models and agent threads? | K11 §3 exempts model cleanup from `switch_off` and puts model work in its own priority order. K10 §6.5 allows only `agent_thread` when threads are on and work and applications are off. It also retains container priority in a mixed claim. | L1-5 model work hand-out | Decided (R-474, operator, 2026-11-28). The five advertised K11 exceptions may run with work off on a mixed thread/model claim. Keep all-three-off 204 and the hub work block. Use the combined priority in K10 §6.5 and K11 §3. |
 | OD-C30 | At the load of a found copy (PULL-012, K11 Section 2.3), does the daemon read each whole file again for its SHA-256? The probe on `pop-os` (2026-11-23; row L1-22) measured 80 seconds for a file of 18 GB and 106 seconds for one of 20 GB, and the same again at each load. | (a) Yes, each load (the text now). Pro: a change of the file is always found. Con: each load of a large model waits one to two minutes more, with the disk busy. (b) At each load compare the size, the device, the inode and the modification time with the record, and read the whole file only when one of them changed. Pro: a load is as fast as for a pulled copy. Con: a program of the same user that writes the file and sets its time back is not found; that program can already change each file of the user. (c) As (b), and also read the whole file again in the background once each day. Pro: such a change is found within a day. Con: the disk is busy once each day for each found copy. | L1-8 (the load of a found copy) | Decided (R-478, operator, 2026-11-28): (b). A load reads a file of a found copy again only when its size, device, inode or modification time is not that of the record. Built on `compute/l1-6d` in the check of the daemon (`model/found.rs`). |
 | OD-C31 | Are CHAT-008 to CHAT-045 approved as the Chat mode of the Code page (Section 8.0, R-538), with the tasks CH1 to CH20 of Section 12.5? | (a) Yes, all, in the two stages of R-197. (b) Yes, stage 1 only (CH1 to CH7, CH13 to CH18); stage 2 later. (c) No, not yet. | CH0 and each CH task | Decided (R-537, operator, 2026-11-28): (a), all, in the two stages of R-197. |
+| OD-C33 | How does a clean machine get approved sources under CAG-008? | (a) Use defaults from the signed release if the local file is absent. (b) Require manual configuration. | C3-INSTALL | Decided (a), R-888. Keep explicit overrides and an empty list authoritative. |
+| OD-C34 | When can a third machine participate in a pool? | (a) After the C4 review and a separate ruling. (b) Keep the two-device limit indefinitely. | C5-MULTI | Decided (a), R-888. R-879 covers two devices only. |
+| OD-C35 | How does the running daemon enforce changes of Hub policy between claims? | (a) Use a short-lived, versioned policy grant refreshed over the authenticated work route. (b) Require a fresh Hub decision for every start. | C3-POLICY | Decided (a), R-888. Bound expiry by the drain deadline. Refuse new work on expiry. The local switch always applies. |
 
 ### 15.1 The hardware table of OD-C1
 

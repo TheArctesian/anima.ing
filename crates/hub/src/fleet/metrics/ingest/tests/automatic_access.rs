@@ -83,3 +83,53 @@ async fn access_announcement_does_not_enable_lan_device(pool: PgPool) {
     assert!(!kept.rdp.enabled);
     assert!(!kept.vnc.enabled);
 }
+
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../../tests/fixtures", scripts("devices"))
+)]
+async fn android_inventory_upgrades_only_unknown_mobile_devices(pool: PgPool) {
+    let id = computer(&pool, "fd41:4e49:4d41::42").await;
+    sqlx::query("UPDATE devices.devices SET kind = 'phone', os = 'other' WHERE id = $1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let now = database_now(&pool).await;
+    let token = enrolled(&pool, id, now, 42).await;
+    let batch = json!({"device": id, "series": [], "points": [], "inventory": {
+        "architecture":"aarch64", "os":"android", "osVersion":"13",
+        "tools":[{"name":"proot","version":"5.1.107.95"}], "buildTargets":[]
+    }, "hardware":{"systemMemoryBytes":8_000_000_000_u64,"freeDiskBytes":4_000_000_000_u64,
+        "cpuFeatures":[],"backends":[],"powerSource":"battery","thermalState":"nominal"}});
+    assert_eq!(push(&pool, now, &token, &batch).await, STORED_KEYLESS);
+    let node = devices::get(&pool, id).await.unwrap();
+    assert_eq!(node.os, devices::OperatingSystem::Android);
+    assert!(!node.ssh.enabled);
+    let os: String = sqlx::query_scalar("SELECT os FROM metrics.inventories WHERE device_id=$1")
+        .bind(id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(os, "android");
+    let version: String =
+        sqlx::query_scalar("SELECT version FROM metrics.tools WHERE device_id=$1 AND name='proot'")
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(version, "5.1.107.95");
+    sqlx::query("UPDATE devices.devices SET os = 'ipados' WHERE id = $1")
+        .bind(id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        push(&pool, now + TimeDelta::seconds(20), &token, &batch).await,
+        STORED_KEYLESS
+    );
+    assert_eq!(
+        devices::get(&pool, id).await.unwrap().os,
+        devices::OperatingSystem::Ipados
+    );
+}

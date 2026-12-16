@@ -82,13 +82,15 @@ pub(in crate::work::jobs) async fn next(
             WHERE r.queued_job_id = queued.id AND r.approved_until > $7
               AND c.valid_until > $7 AND c.consumed_at IS NOT NULL
          ))
-         AND (work_type NOT IN ('application_apply', 'application_remove', 'catalogue_override_apply') OR EXISTS (
+         AND (work_type NOT IN ('application_apply', 'application_back', 'application_remove', 'catalogue_override_apply') OR EXISTS (
             SELECT 1 FROM jobs.application_machines binding
               LEFT JOIN jobs.application_history_work work ON work.job_id = queued.id
             WHERE binding.device_id = queued.machine_id
               AND binding.application_id::text = queued.parameters->>'application'
-              AND (binding.history_generation = work.generation
-                   OR (queued.work_type <> 'catalogue_override_apply'
+              AND (queued.work_type <> 'application_back' OR (binding.history_installed AND work.kind = 'back'))
+              AND ((binding.history_generation = work.generation
+                    AND work.device_id = binding.device_id AND work.application_id = binding.application_id)
+                   OR (queued.work_type IN ('application_apply', 'application_remove')
                        AND work.job_id IS NULL AND binding.history_legacy))
          ))
          AND (work_type NOT IN ('application_apply', 'application_back', 'application_remove', 'catalogue_override_apply') OR NOT EXISTS (

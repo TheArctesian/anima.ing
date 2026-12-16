@@ -2,7 +2,7 @@
 //! attacker points at 127.0.0.1 can reach the hub's loopback port, and its failed sign-ins
 //! would fill the throttle of this computer's address (D-8). A browser always sends the name
 //! it used in `Host`, so the hub answers only a loopback literal there, and an `Origin` only
-//! from the desktop app's web view. No `Origin` is allowed: the command line and the daemon
+//! from the desktop app or the hub’s own configured loopback UI. No `Origin` is allowed: the command line and the daemon
 //! send none, and a browser sends one with every cross-origin request.
 
 use axum::{
@@ -34,6 +34,7 @@ use tower::{Layer, Service};
 pub fn loopback_names_layer(
     origins: &'static [&'static str],
     gateway: Option<PublicOrigin>,
+    local_ui: Option<PublicOrigin>,
 ) -> impl Layer<
     Route,
     Service: Service<Request, Response = Response, Error = Infallible, Future: Send + 'static>
@@ -47,6 +48,7 @@ pub fn loopback_names_layer(
 + 'static {
     middleware::from_fn(move |request: Request, next: Next| {
         let gateway = gateway.clone();
+        let local_ui = local_ui.clone();
         async move {
             let host = request.headers().get(HOST).map_or_else(
                 || request.uri().authority().map(|a| a.as_str().to_owned()),
@@ -56,7 +58,8 @@ pub fn loopback_names_layer(
             let named = host
                 .as_deref()
                 .is_some_and(|host| is_loopback_host(host) || is_host_of(host, gateway));
-            if named && origin_permitted(request.headers(), origins, gateway) {
+            let allowed = gateway.or_else(|| local_origin(host.as_deref()?, local_ui.as_ref()?));
+            if named && origin_permitted(request.headers(), origins, allowed) {
                 next.run(request).await
             } else {
                 StatusCode::FORBIDDEN.into_response()
@@ -107,4 +110,11 @@ pub(super) fn is_loopback_host(authority: &str) -> bool {
             (1..=5).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_digit())
         });
     port_ok && (host == "127.0.0.1" || host == "[::1]" || host.eq_ignore_ascii_case("localhost"))
+}
+
+/// Never grant an origin across ports, host aliases or non-loopback names.
+pub(super) fn local_origin<'a>(host: &str, ui: &'a PublicOrigin) -> Option<&'a str> {
+    let origin = ui.as_str();
+    let (_, authority) = origin.split_once("://")?;
+    (is_loopback_host(host) && authority == host).then_some(origin)
 }

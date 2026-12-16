@@ -1,12 +1,14 @@
 ---
 kind: Plan
 state: In progress
-evidence: Version 0.16 (2026-12-12) adds `anima agents tree raise`, `keep` and `approve` (TH83 and TH84 of agent-threads.md) to the commands with no MCP tool in Section 7. Version 0.15 (2026-12-12) records that `anima agents tree` (TH80 and TH82 of agent-threads.md, R-873) has no MCP tool, with the reason in Section 7. Version 0.14 (2026-12-11) adds `anima billing` and the tool set `billing` (`anima_billing_plan`) for the plan of the Anima.ing account (R-845, HM-T68); built on branch hub/billing-usage-20261211. Version 0.13 (2026-12-08) records R-770 (OD-THR149 to OD-THR152 of agent-threads.md): MCP tools may import, forget and start a new session on a node, and prompt and stop each thread; no tool answers, reads content or continues a session. Built by TH211 on branch sessions/th208-import-start. Version 0.12 (2026-12-08) records R-768: the exception of MCP-006 also lets a tool confirm the terms of a bot of Code (OD-THR141 B of agent-threads.md), with any write token; the tool waits for TH195. Version 0.11 (2026-12-08) records R-767: the exception of MCP-006 for agent sessions and bots of Code also holds for an API key of write scope; the tools wait for TH195 and TH201 of agent-threads.md, which the ruling names. Version 0.10 (2026-12-08) records R-766: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
+evidence: Version 0.17 (2026-12-15) adds the operator-only A2s storage check. Version 0.16 (2026-12-12) adds `anima agents tree raise`, `keep` and `approve` (TH83 and TH84 of agent-threads.md) to the commands with no MCP tool in Section 7. Version 0.15 (2026-12-12) records that `anima agents tree` (TH80 and TH82 of agent-threads.md, R-873) has no MCP tool, with the reason in Section 7. Version 0.14 (2026-12-11) adds `anima billing` and the tool set `billing` (`anima_billing_plan`) for the plan of the Anima.ing account (R-845, HM-T68); built on branch hub/billing-usage-20261211. Version 0.13 (2026-12-08) records R-770 (OD-THR149 to OD-THR152 of agent-threads.md): MCP tools may import, forget and start a new session on a node, and prompt and stop each thread; no tool answers, reads content or continues a session. Built by TH211 on branch sessions/th208-import-start. Version 0.12 (2026-12-08) records R-768: the exception of MCP-006 also lets a tool confirm the terms of a bot of Code (OD-THR141 B of agent-threads.md), with any write token; the tool waits for TH195. Version 0.11 (2026-12-08) records R-767: the exception of MCP-006 for agent sessions and bots of Code also holds for an API key of write scope; the tools wait for TH195 and TH201 of agent-threads.md, which the ruling names. Version 0.10 (2026-12-08) records R-766: MCP-006 gets an exception for agent sessions (list, start, run, pause, resume, stop and import them, and make, change and delete a bot of Code); no tool answers an approval or a question, changes "Who may ask", or reads or copies a sign-in. Not built; the tools wait for TH195 and TH201 of agent-threads.md. Version 0.9 (2026-12-04) records R-740, R-741 and R-739: Section 11 (`anima tui`) is approved, and TU2 to TU10 start when R8d is Done. Version 0.8 (2026-12-02) adds the operator-approved MI7 repair of Linux MCP startup and its connection check; installed checks remain open. Version 0.7 (2026-11-29) adds MCP-059 and OD-CMD11 from the operating systems sweep of 2026-11-29 (the vault note Ideas from Operating Systems); they are not approved. Version 0.6 adds items from the agent multiplexer sweep of 2026-11-28 (the vault note Ideas from Agent Multiplexers), and none of them is approved. R-440 (operator, first-hand, 2026-11-23) approves ROU-001 to ROU-016; the MCP-006 exception for a routed session or command line still has no effect before RT7. The command line and the MCP server are on `main`. The test against a real hub is open ([GH-60](../work-items/device-manager/GH-60.md)). R-120 (operator, 2026-11-16): the MCP server is fully automatic by default (MCP-024 to MCP-026); ruled and not built; tasks T11 to T13 build it (R-156), all Not started. Section 11 (2026-11-18) is the direction for `anima tui`, a read-only terminal screen. R-168 (operator, 2026-11-18, first-hand) decided OD-TUI1 to OD-TUI5 and OD-TUI8 and names task TU1. No TUI requirement is approved. TU1 has its record (2026-12-03); no other TU task is built.
 ---
 
 # Anima command line and MCP plan
 
 Progress: the plan register in [work-plan.md](../work-plan.md) Section 9 holds the state of this plan (PLN-005).
+
+Version 0.17 (2026-12-15) adds the A2s retained image check to Section 7 (R-884).
 
 Version 0.16 (2026-12-12): Section 7 adds `anima agents tree raise`, `keep` and `approve` (TH83, TH84), with the reason that they have no MCP tool.
 
@@ -77,6 +79,7 @@ two more users of the same API, with one change to the hub: the actor kind of ea
 
 | Tool | What Anima takes | What Anima does not take |
 | --- | --- | --- |
+| Azure CLI (Hosting benchmark, 2026-12-13) | Browser sign-in, explicit account and project selection, discoverable commands, stable JSON, readable tables, queries and resumable operations. See [Hosting acceptance](hosted-applications-plan.md#phase-1-acceptance). | No Azure runtime requirement or implied authority to provision. Keep Anima command names and output contracts. |
 | Tailscale CLI | `--json` on each read command. Secrets from a file or standard input, never as an argument. | An output format that can change. Anima's JSON is the K1 field names, which are frozen. |
 | Coolify CLI | Noun then verb (`server list`). Named contexts for more than one instance. | A token in a plain configuration file. |
 | GitHub CLI (`gh`) | `auth login`, `auth status`, a token from standard input, a token from an environment variable, exit code 4 for "sign in". The `api` command for a raw request. | |
@@ -562,7 +565,7 @@ Every tool is `allow` by default (MCP-002, MCP-024, R-120). The switch of MCP-02
 | `vpn` | `anima_vpn_status` | `anima_vpn_approve_route` L. None for the removal, the expiry and the rename of a node (VPN-018, R-603): removing and expiring a node are trust decisions (MCP-005), as `revokeLinkDevice` is, and a rename changes DNS names. |
 | `billing` | `anima_billing_plan` (the same facts as `anima billing`; it uses the sign-in of `anima billing login` and starts none; R-845, HM-T68) | None: the plan changes on the page of the account. |
 | `retention` | `anima_retention_list` | `anima_retention_set` L (it can only make a period longer: a shorter period needs the second step of SET-007, R-647, and a tool cannot take it) |
-| `link` (FRN-009) | `anima_link_devices`, `anima_link_relay` (HMD-083) | None: `createLinkInvite` and `createComputerInstall` return a secret (MCP-004) and `revokeLinkDevice` is a trust decision (MCP-005). The command line has the three (`anima link invite`, `anima link install`, HM-T33; `anima link revoke`) |
+| `link` (FRN-009) | `anima_link_devices`, `anima_link_relay` (HMD-083) | None: `createLinkInvite` and `createComputerInstall` return a secret (MCP-004) and `revokeLinkDevice` is a trust decision (MCP-005). Choosing what runs on a paired phone is an operator trust decision (M6-6, MCP-005). Use `anima link android` with a signed-in session. The command line also has the three (`anima link invite`, `anima link install`, HM-T33; `anima link revoke`) |
 | `extensions` | `anima_extensions_list` | `anima_extension_set` L (it can only turn an extension off: turning one on needs the second step of SET-007, R-647, and a tool cannot take it) |
 | `timeline` | `anima_timeline_list` | |
 | `records` | `anima_record_links_list`, `anima_files_list`, `anima_extractions_list`, `anima_locations_list`, `anima_location_context`, `anima_reminders_list`, `anima_reminder_get`, `anima_reminder_firings` | `anima_location_import`, `anima_reminder_add`, `anima_reminder_set`, `anima_reminder_remove`, `anima_reminder_set_enabled`, `anima_reminder_test`, `anima_reminder_snooze`, `anima_reminder_ack`. The three `anima location token` commands have no tool: an ingest token is a secret (K-E4 Section 13). `anima source connect dawarich` has no tool: it takes the API key of the server (R-261). `anima_record_link_add`, `anima_record_link_remove`, `anima_file_remove`, `anima_file_archive_add`, `anima_file_archive_remove`, `anima_extraction_propose`, `anima_extraction_confirm`, `anima_extraction_reject`. `anima file upload` and `anima file download` have no tool: a tool does not carry the bytes of a file (K-E4 Section 13) |
@@ -641,6 +644,13 @@ published-port overlaps and the dated Compose advertisement. The default request
 recipe-level refusal. Machine policy, final paths and host sockets remain unknown, and an install
 requires its separate authorization and request.
 
+H134 adds `anima catalogue plan ENTRY DEVICE_ID --also OTHER_DEVICE_ID`. Repeat `--also`
+to compare up to eight distinct machine UUIDs. For `anima_catalogue_plan`, give the first
+UUID in `device` and the remaining UUIDs in the `also` array. Omit overrides and the revision.
+The comparison reads one recipe revision and one Compose target list. The rows in `machines`
+keep input order. Port fit uses R-678. Read the monitoring status, freshness, Compose
+advertisement and default request refusal separately before requesting a single install.
+
 H74 adds explicit preparation to `anima catalogue install ID --device DEVICE --request` and
 `anima_catalogue_install` with `request: true`. The command accepts `--recipe-revision`; the
 tool accepts `recipeRevision`. They can pin the revision from the advisory plan or read the
@@ -681,6 +691,15 @@ The source-build commands `anima project build download` and `anima project buil
 use the private HTTP routes of [K10](../../contracts/work-route.md#inspect-the-image-of-a-completed-source-build).
 These routes require an operator login. They form the private handoff to a separately authorized
 Hosting operation.
+
+Use `anima project build retained-summary FILE [--json]` for a saved A2r request
+(A2s, R-884, CMD-030). Check the private file, original Hub and signed-in
+operator before sending source inputs. Recover one successful job and attempt and call the
+[K10 storage read](../../contracts/work-route.md#check-the-stored-image-of-an-exact-request-a2s).
+Validate all five fields and the expected target. Show the archive size and selected digest
+and say that the source is unproven. On an older Hub, refusal or invalid reply return no
+evidence. Never queue, download, retry a submission or fall back to another image command.
+This check has no MCP tool. Only the original human operator may use it.
 
 Reserved tools, proposed and not built (jobs proposal JOB-012 to JOB-027):
 the read tools `anima_job_status`, `anima_job_log`, `anima_jobs_list`

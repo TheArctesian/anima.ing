@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/TheArctesian/anima/link/androidnode"
 	"github.com/TheArctesian/anima/link/control"
 	"github.com/TheArctesian/anima/link/devices"
 	"github.com/TheArctesian/anima/link/dial"
@@ -217,7 +218,7 @@ func (h hubRun) serve(ctx context.Context, link *hublink.Link, stop context.Canc
 		return false, err
 	}
 	defer dials.Close()
-	go dial.ServeWithProviders(dials, link.Open, link.OpenPreview, link.OpenProvider)
+	go dial.ServeWithProviders(dials, androidnode.DataPorts(link.Open), link.OpenPreview, link.OpenProvider)
 	if err := h.mover.Landed(); err != nil {
 		return false, err
 	}

@@ -2,6 +2,7 @@
 //! the link's relay (FRN-009, LNK-003, LNK-004, HM-T33, HMD-083). An invite, an install code and a revocation need a login
 //! token (D-23).
 
+pub mod android;
 pub mod devices;
 pub mod documents;
 pub mod install;
@@ -15,10 +16,14 @@ use crate::invocation::Invocation;
 
 #[derive(Debug, clap::Subcommand)]
 pub enum LinkCommand {
+    /// Request an exit for a specific enrolled caller.
+    Exit(invite::ExitArgs),
     /// Set up private SSH access on this computer (asks for native administrator approval).
     EnableSsh(ssh::EnableArgs),
     /// Show the devices the link permits: name, fingerprint, path, expiry and open streams.
     Devices(devices::DevicesArgs),
+    /// Inspect or change a service on a paired Android node.
+    Android(android::AndroidArgs),
     /// Show the relay of the hub's link: its nodes, whether it is the hub's own or shared, and
     /// a move that waits.
     Relay(relay::RelayArgs),
@@ -38,8 +43,10 @@ impl LinkCommand {
     /// [`Failure`] for a refusal, a hub with no link or a missing token.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Exit(args) => args.run(invocation).await,
             Self::EnableSsh(args) => args.run(invocation).await,
             Self::Devices(args) => args.run(invocation).await,
+            Self::Android(args) => args.run(invocation).await,
             Self::Relay(args) => args.run(invocation).await,
             Self::Invite(args) => args.run(invocation).await,
             Self::Install(args) => args.run(invocation).await,

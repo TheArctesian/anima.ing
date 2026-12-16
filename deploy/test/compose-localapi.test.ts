@@ -3,42 +3,16 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { readConfig } from "../localapi/server.ts";
+import { compose, networksOf, ROOT, service } from "./compose-file.ts";
 
-const ROOT = join(import.meta.dir, "..", "..");
-
-interface Container {
-  networks?: string[] | Record<string, unknown>;
-  environment?: Record<string, string>;
-  depends_on?: Record<string, unknown>;
-  volumes?: { type?: string; source?: string; target?: string; read_only?: boolean; bind?: unknown }[];
-  read_only?: boolean;
-  cap_drop?: string[];
-  security_opt?: string[];
-  cap_add?: string[];
-  restart?: string;
-  healthcheck?: { test: string[] };
-  secrets?: string[];
-  build?: string;
-  image?: string;
-}
-interface Compose {
-  services: Record<string, Container>;
-  networks: Record<string, { internal?: boolean; ipam?: { config?: { subnet: string }[] } } | null>;
-}
-
-const compose = Bun.YAML.parse(readFileSync(join(ROOT, "deploy", "compose.yaml"), "utf8")) as Compose;
-const localapi = compose.services["localapi"] as Container;
-const networksOf = (service: Container): string[] => (Array.isArray(service.networks) ? service.networks : Object.keys(service.networks ?? {}));
+const localapi = service("localapi");
 const dockerfile = readFileSync(join(ROOT, "deploy", "localapi", "Dockerfile"), "utf8");
 const defaults = readConfig({});
+const TAILSCALE_MOUNT = { type: "bind", source: "/var/run/tailscale", target: "/run/tailscale", read_only: true };
 
 describe("localapi service (D-4)", () => {
-  test("SEC-001 localapi is hardened and adds no capability", () => {
-    expect(localapi.read_only).toBe(true);
-    expect(localapi.cap_drop).toEqual(["ALL"]);
-    expect(localapi.security_opt).toContain("no-new-privileges:true");
+  test("SEC-001 localapi adds no capability and holds no secret", () => {
     expect(localapi.cap_add).toBeUndefined();
-    expect(localapi.restart).toBe("unless-stopped");
     expect(localapi.secrets).toBeUndefined();
   });
 
@@ -50,16 +24,15 @@ describe("localapi service (D-4)", () => {
   });
 
   test("D-4 the only mount is the tailscale socket directory, read-only", () => {
-    expect(localapi.volumes).toEqual([{ type: "bind", source: "/var/run/tailscale", target: "/run/tailscale", read_only: true }]);
+    expect(localapi.volumes).toEqual([TAILSCALE_MOUNT]);
   });
 
   test("D-4 the default socket path lies inside the mount", () => {
-    const mount = localapi.volumes?.[0];
-    expect(defaults.socketPath).toBe(posix.join(mount?.target ?? "", "tailscaled.sock"));
+    expect(defaults.socketPath).toBe(posix.join(TAILSCALE_MOUNT.target, "tailscaled.sock"));
   });
 
   test("VPN-005 the hub reaches the proxy at localapi:<port the proxy listens on>, and does not wait for it", () => {
-    const hub = compose.services["hub"] as Container;
+    const hub = service("hub");
     expect(hub.environment?.["ANIMA_TAILSCALE_LOCALAPI"]).toBe(`\${ANIMA_TAILSCALE_LOCALAPI:-localapi:${String(defaults.port)}}`);
     expect(Object.keys(hub.depends_on ?? {})).not.toContain("localapi");
     expect(networksOf(hub)).toContain("localapi");

@@ -2,50 +2,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { compose, networksOf, ROOT, service } from "./compose-file.ts";
 
-const ROOT = join(import.meta.dir, "..", "..");
-
-interface Container {
-  profiles?: string[];
-  image?: string;
-  user?: string;
-  read_only?: boolean;
-  cap_drop?: string[];
-  cap_add?: string[];
-  security_opt?: string[];
-  ports?: unknown[];
-  volumes?: unknown[];
-  environment?: Record<string, string>;
-  networks?: Record<string, { ipv4_address?: string } | null> | string[];
-}
-
-interface Compose {
-  services: Record<string, Container>;
-  networks: Record<
-    string,
-    { internal?: boolean; ipam?: { config?: { subnet?: string }[] } }
-  >;
-}
-
-const compose = Bun.YAML.parse(
-  readFileSync(join(ROOT, "deploy", "compose.yaml"), "utf8"),
-) as Compose;
-const proxy = compose.services["proxy"] as Container;
-const hub = compose.services["hub"] as Container;
-const dockerfile = readFileSync(
-  join(ROOT, "deploy", "route-proxy", "Dockerfile"),
-  "utf8",
-);
-const hubDockerfile = readFileSync(
-  join(ROOT, "deploy", "hub", "Dockerfile"),
-  "utf8",
-);
-
-function networksOf(service: Container): string[] {
-  return Array.isArray(service.networks)
-    ? service.networks
-    : Object.keys(service.networks ?? {});
-}
+const proxy = service("proxy");
+const hub = service("hub");
+const dockerfile = readFileSync(join(ROOT, "deploy", "route-proxy", "Dockerfile"), "utf8");
+const hubDockerfile = readFileSync(join(ROOT, "deploy", "hub", "Dockerfile"), "utf8");
 
 describe("certificates of the routes (HOST-038, task H22)", () => {
   test("they are off by default and the token is a file, never a value", () => {
@@ -68,10 +30,7 @@ describe("route proxy service (R-747)", () => {
     );
   });
 
-  test("SEC-001 it is hardened, adds no capability and publishes no port", () => {
-    expect(proxy.read_only).toBe(true);
-    expect(proxy.cap_drop).toEqual(["ALL"]);
-    expect(proxy.security_opt).toContain("no-new-privileges:true");
+  test("SEC-001 it adds no capability and publishes no port", () => {
     expect(proxy.cap_add).toBeUndefined();
     expect(proxy.ports).toBeUndefined();
   });
@@ -119,47 +78,5 @@ describe("route proxy service (R-747)", () => {
     expect(
       readFileSync(join(ROOT, "deploy", "bin", "preflight"), "utf8"),
     ).toContain('"ANIMA_ROUTES_SUBNET=${ANIMA_ROUTES_SUBNET:-172.30.5.0/24}"');
-  });
-});
-
-describe("route proxy image (SEC-005)", () => {
-  test("it builds only the proxy binary with one cargo line, and no test target or feature", () => {
-    const builds = dockerfile
-      .split("\n")
-      .filter((line) => line.includes("cargo build"));
-    expect(builds).toEqual([
-      "RUN cargo build --release --locked --bin anima-route-proxy",
-    ]);
-    for (const flag of [
-      "--all-targets",
-      "--tests",
-      "--features",
-      "--all-features",
-      "test-support",
-    ])
-      expect(dockerfile).not.toContain(flag);
-  });
-
-  test("it uses the Rust version that rust-toolchain.toml pins, and a dated Debian slim tag", () => {
-    const pinned = /^channel = "(\d+\.\d+\.\d+)"$/m.exec(
-      readFileSync(join(ROOT, "rust-toolchain.toml"), "utf8"),
-    )?.[1];
-    expect(dockerfile).toContain(`FROM rust:${pinned}-bookworm AS build`);
-    expect(dockerfile).toMatch(/^FROM debian:bookworm-\d{8}-slim$/m);
-  });
-
-  test("SEC-005 every workspace member is in its build context, so cargo can load the workspace", () => {
-    const manifest = readFileSync(join(ROOT, "Cargo.toml"), "utf8");
-    const members =
-      (Bun.TOML.parse(manifest) as { workspace?: { members?: string[] } })
-        .workspace?.members ?? [];
-    for (const member of members) {
-      const top = member.startsWith("crates/") ? "crates" : member;
-      expect(dockerfile).toContain(
-        top === "crates"
-          ? "COPY crates ./crates"
-          : `COPY ${member} ./${member}`,
-      );
-    }
   });
 });

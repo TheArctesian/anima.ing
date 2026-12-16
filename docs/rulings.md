@@ -9210,3 +9210,170 @@ applications service. A node that keeps the pairing of an earlier hub without it
 administrator reviews it on the machine. The command stays for a node whose settings were removed. This ruling
 changes no rule of the desktop application, where a person still turns on Hosting with the administrator's approval (H32).
 
+## R-877 — A one-button export of every hosted hub (OFR-090)
+
+The operator decided on 2026-12-12 (America/Los_Angeles), first-hand, in the session that wrote the Terms of the
+account site. The question was how the Terms let a person take the data of a hosted hub out, for the EU Data Act
+(Regulation (EU) 2023/2854, Chapter VI): a clause that the operator serves by hand until the download of OFR-090
+exists, the same clause with that download built first, or no clause. They answered: "This should be all automated
+people can just press one button and get a full export".
+
+OFR-090 changes. The owner of each hosted hub, free or paid, gets a full export of the hub at any time, at no charge,
+with one button on the account page of the site. This includes a paid hub that sleeps for a failed payment, until
+the delete of day 30. The export stays available for at least 30 days after a contract ends to move. It must work
+before the Terms of the account site go live. OF18 changes with it.
+
+The same day, first-hand in the same session, the operator decided how the pool makes the export (private AC-D84).
+The question gave (A) the newest daily backup, for paid hubs only; (B) a copy of the whole root of the hub, made at the
+press of the button with the copy command of ROL-054, with the hub stopped while it runs; and (C) the steps of the
+daily backup, run at the press. They answered: "B, copy at the press". Thus the export uses no backup and no backup
+key. The exception of OFR-017 for the owner of a sleeping hub is removed, and OD-OFR27 A now holds a copy made at the
+press. A copy is deleted 7 days after it is made, and a new press makes a new one.
+
+## R-885 — Rollback in application history
+
+Operator, 2026-12-13, Hosting orchestration session. The answers were “Approve the scoped history API and disposable tests”,
+“Approve new rollback stamps and disposable K2 tests” and “Approve the opt-in compatibility amendment for disposable tests”.
+Under CON-001 the programme orchestrator approves the H128 amendments to K1 and K2 for disposable implementation and tests.
+This completes the choice left open by R-824. The Hub, CLI, MCP and client use the
+[scoped history amendment](../contracts/hosting-application-history.md#h128-rollback-history).
+
+Use `BACK` for `application_back` and show “Back to earlier images”. Only readers that ask for
+`includeBack: true` receive these entries. New jobs get an exact installation stamp at queue time. No earlier job gets
+a stamp. The operator can see earlier entries. R-864 still limits the agent summary to an active grant on the same
+installation. There is no new authority to roll back, read files, read actor names or operate a machine.
+
+The operator also chose “Require exact stamps and plan for queue drain”. Before an upgrade,
+stop new rollback submissions and let all queued and active rollbacks finish or expire. Do not
+dispatch an unstamped rollback after the upgrade. There is no deployment approval.
+
+## R-886 — Verified rollback installation and the H128 release safeguard
+
+Operator, 2026-12-15, Hosting orchestration session. The answers were “Approve dev integration with a mandatory release safeguard”
+and “Require a verified installation at both steps and test this on disposable data”.
+
+Under CON-001 this extends R-885 to ordinary development builds of the
+[H128 K1 and K2 changes](../contracts/hosting-application-history.md#h128-rollback-history) after independent review
+and the required gates. Require the same verified installation when the Hub queues a rollback and when it
+dispatches the job. Lock the binding at each step. An unverified legacy binding and a pending first apply
+are ineligible. Earlier rollbacks receive no new stamps. The existing credential and approval rules remain.
+
+The [release procedure](procedures/releases.md) must block an upgrade across migration 1134 until the old
+Hub generation is stopped, stale processes and reconnects are excluded, rollback work is drained, unknown
+outcomes are reconciled and the recovery build accepts the complete ledger. This decision authorizes
+disposable tests and development integration. It grants no live upgrade, rollback or deployment authority.
+
+On December 15 the operator approved one-use clearance in a restricted maintenance terminal.
+The owner attests to the independently reviewed release record, external fencing, machine reconciliation
+and compatible recovery. A challenge does not prove those facts. Hold unattended replacement of a
+working local Hub when the database cannot prove compatibility. Keep fresh installations automatic.
+
+## R-882 — Recover one exact source submission (A2r, PRO-031, CMD-030)
+
+Operator, 2026-12-13, in the Hosting session. The operator approved the K1 read, disposable
+CLI tests and a narrow K3 read for disposable implementation. Save the UUID before submission.
+Only the original signed-in operator may look it up with matching source inputs and current
+project and repository access. Missing evidence stays uncertain. Recovery cannot submit work.
+Projects may ask Jobs in its read transaction for the matching job ID, state and attempt only.
+No other credential, archive, deployment or automatic retry is approved.
+
+The operator also approved the K2 pair on new public requests without backfill and the K3
+transactional extension check for disposable tests. The pair is separate from private checkout
+authority. The check reads the Projects switch in the recovery snapshot.
+
+The operator approved current linked command-line sessions for the same operator while the
+parent sign-in is valid. Access may answer one read-only K3 session check inside the Projects
+snapshot. It returns a boolean and never returns a credential.
+
+On 2026-12-14 the operator approved enabling this lookup and recording the two source IDs for
+new public requests in ordinary dev builds after review and gates. This extends the disposable
+scope above for A2r only. A compatible recovery build is required before an upgrade. Release,
+deployment, agent access, automatic retries and image publication remain outside this approval.
+## R-878 — Automatic local model serving (C3-MAG)
+
+On 2026-12-13 the operator asked first-hand for the most efficient way to host local models and said
+"turn it on by default". Anima chooses the engine for a local load without a second switch. This does not
+turn on model work on a computer where the owner has it off. The first implementation uses the
+[local measurements](research/compute/magnitude-pilot.md) to choose between llama.cpp and Magnitude.
+
+## R-880 — Load a downloaded local model on demand (C3-SERVE)
+
+On 2026-12-13 the operator asked first-hand to build the proposed local serving lifecycle on
+the default selection of R-878. A request may start a managed router, load a pulled GGUF
+and run the fixed validation probe under the existing device policy. Only the local model address and its runtime
+hold the prompt. The daemon chooses among configured releases and enforces the memory budget.
+K11 and the model request contract describe the automatic path and the wait.
+
+## R-879 — Adaptive single-site inference (C3-POOL)
+
+On 2026-12-13 the operator requested the cross-machine inference trial and its implementation
+through the side conversation. A trusted, compute-authorized peer may hold whole layers of one
+local model. Keep raw RPC on loopback, protect the peer connection with mutual authentication
+and encryption, and favor local service. Compare under a process memory limit without changing
+system memory settings. This brings forward the two-device experiment in Section 10.2 of the
+[compute plan](plans/compute-plan.md). It does not authorize opening a public port or sharing
+a device with an unrelated hub.
+
+On 2026-12-14 the operator requested automatic pairing, Hub inspection and projected tokens
+per second for any model. Extend K1 and K11 to show projected local and reference ranges,
+clearly distinguish benchmark results and expose a fresh experimental placement. Existing
+work switches and compute permissions remain the authority on both devices.
+
+## R-881 — Faster and smaller (FAS)
+
+On 2026-12-14 the operator told a session to make the application faster and smaller, and gave the bars, the size goal and the rules of the run. This is the instruction to build that PLN-013 names. The proposal [faster-and-smaller.md](proposals/faster-and-smaller.md) holds the requirements FAS-001 to FAS-018. The operator decided:
+
+1. The lane tasks W1 to W5 of the proposal can be built (PLN-007). The requirements stay proposed until the operator approves the proposal.
+2. This work gets a new row in the priority table, tier 1 (row 4.26 of [priorities.md](plan/priorities.md)).
+3. The full gates are left to GitHub for this run. Sessions run `bun run gates:changed` on the machine of the run.
+4. A change of `contracts/schema.graphql` that only adds is approved for this run. A change that removes a field or changes its meaning is an open decision for the operator.
+
+## R-883 — Shared device map
+
+On 2026-12-14 the operator requested automatic remote machine location reporting and
+hub storage of grouping overrides across clients. D18-ATLAS-REPORTS extends K1 with
+the map read and group edit, K2 with group overrides and the latest expiring report,
+and K8 with an optional location on an enrolled machine's push (CON-001).
+Location sharing requires permission on the reporting device. The map read includes
+precise personal data and is for signed-in people. Keep it out of MCP. Group editing
+is available to the CLI and MCP without disclosing coordinates.
+
+The operator requested shared overrides and automatic remote reporting, with full
+hardware validation in nightly (D18-ATLAS-COVERAGE). Extend the same personal map
+boundary to manual pins and machine classification (K1, K2) and distinguish
+approximate cloud and network sources on K8. Keep coordinates out of MCP.
+Background and third-party network lookups need consent on the reporting machine.
+Browser street detail must stay within K7's same-origin boundary.
+
+## R-884 — Storage check of one recovered source build (A2s)
+
+Operator, 2026-12-15, Hosting. After the disposable Hub and CLI check, the operator approved
+K3, K7 and K10 and the CLI amendment for ordinary development builds after final review and
+gates (CON-001, PRO-031, CMD-030). Keep K1 and K2 unchanged. Only the original operator,
+using Login or a linked CLI with the same current sign-in parent, may check one exact completed
+attempt. The Hub verifies stored bytes and one selected Linux OCI manifest. Return the target,
+archive length, selected digest, storage result and explicit unproven source only.
+
+No direct browser read, API key, MCP tool, grant or new installation authority. Do not change
+download, image inspection, publication or deployment permissions. This ruling authorizes
+no release or production operation.
+## R-887 — Automatic approximate placement
+
+On 2026-12-15 the operator requested automatic approximate location for every enrolled
+machine by default, with precise location optional and opt-out from the hub. This
+replaces R-883's local consent requirement for cloud and network estimates only.
+D18-ATLAS-AUTO adds a signed-in person's per-device policy to K1 and K2, the
+placement switch to the CLI and the estimate request to K8. Enrolled reporters
+may use IP Guide for their own public egress address when no region is available.
+Precise measurements still need local permission. MCP receives no position data.
+
+## R-888 — Automatic model serving and parallel qualification
+
+On 2026-12-15 the operator approved execution of Section 12.6 of the
+[compute plan](plans/compute-plan.md), including parallel work. Apply the
+recommended defaults of OD-C33 and OD-C35. The signed release supplies
+approved runtime defaults when there is no operator file. Enforce the
+effective device policy locally with a bounded grant. Keep automatic
+selection under the existing work switch. Qualify local and paired
+serving separately. OD-C34 keeps the third machine behind the C4 review
+and a separate decision. This does not authorize deployment or a release.

@@ -26,6 +26,7 @@ pub enum OsInput {
     Linux,
     Macos,
     Ipados,
+    Android,
     Other,
 }
 

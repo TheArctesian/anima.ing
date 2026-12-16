@@ -10,7 +10,6 @@ WP-02 owns the token source (`design/tokens/`, W3C DTCG) and the build. Every ot
 | --- | --- | --- |
 | CSS | `apps/client/src/styles/tokens.css` | `--<name>` custom properties on `:root`, plus `@media (prefers-reduced-motion: reduce)` and `(prefers-reduced-transparency: reduce)` overrides |
 | TypeScript | `apps/client/src/lib/motion/tokens.ts` | `export const spring = { default: { dampingRatio, responseS, stiffness, damping }, … }`, `duration`, `ease`, `stagger`, `threshold` objects |
-| Rust | `crates/theme` | `pub const NORD: [Rgb; 16]`, `pub fn guac_color_scheme() -> String` (RA-010; used by the Guacamole tunnel, which SSH no longer uses since R-062; the SSH terminal takes its Nord theme from the CSS tokens) |
 
 The TypeScript output may also hold `reducedMotion` and `breakpoint` objects: they carry values of the names below and add no new names (R-013).
 
@@ -69,7 +68,6 @@ Space numbers follow the 4-pixel grid index (`space-4` = 1 rem = 16 px), as in s
   reduced values of the motion tokens, and `@media (prefers-reduced-motion: reduce) { :root[data-motion="full"] { … } }`,
   putting their full values back. No attribute (System) leaves the media query to decide. No token name is added, and
   the blocks hold motion tokens only, so they never meet the theme blocks.
-- The Rust output (`crates/theme`) does not change.
 
 ## Rules for consumers
 

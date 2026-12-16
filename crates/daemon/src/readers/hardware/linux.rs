@@ -9,7 +9,7 @@ use daemon_core::inventory::Os;
 use daemon_core::readings::{GpuVendor, linux};
 
 use super::{cpu_features, free_disk_bytes};
-use crate::readers::gpu::{self, Sources};
+use crate::readers::gpu::{self, Caller, Sources};
 
 const DRM: &str = "/sys/class/drm";
 const POWER_SUPPLIES: &str = "/sys/class/power_supply";
@@ -113,7 +113,7 @@ async fn dedicated_memory(vendors: &[GpuVendor]) -> Option<u64> {
     if !(sources.nvidia || sources.amd) {
         return None;
     }
-    let totals: Vec<u64> = gpu::read(sources, false)
+    let totals: Vec<u64> = gpu::read(sources, false, Caller::HardwareProbe)
         .await
         .iter()
         .filter_map(|found| found.vram.map(|vram| vram.total_bytes))

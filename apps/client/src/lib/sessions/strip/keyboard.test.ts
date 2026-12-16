@@ -1,67 +1,20 @@
 // @vitest-environment jsdom
 import { flushSync } from 'svelte';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { Hub } from '$lib/hub/hub';
+import { expect, it, vi } from 'vitest';
 import { runs } from '$lib/motion/engine.fixture';
-import { route } from '$lib/nav/route.fixture.svelte';
+import { fake, openStarted, settle, show, showStarted, tabs, useLayout } from './layout.fixture';
 import Layout from '../../../routes/+layout.svelte';
-import type { PopOutPort, SessionPort } from '../sessions.svelte';
-import { cleanup, fake, openStarted, prepare, settle, show as mountLayout, tabs } from './layout.fixture';
 
-vi.mock('motion', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('motion')>()),
-  animate: (await import('$lib/motion/engine.fixture')).fakeRun,
-}));
+vi.mock('motion', async (original) => (await import('./layout.fixture')).motionMock(original));
+vi.mock('$app/state', async () => (await import('./layout.fixture')).appStateMock());
+vi.mock('$lib/hub/hub', async (original) => (await import('./layout.fixture')).hubMock(original));
+vi.mock('$lib/sessions/api', async (original) => (await import('./layout.fixture')).sessionsApiMock(original));
+vi.mock('$lib/sessions/sessions.svelte', async (original) => (await import('./layout.fixture')).sessionsMock(original));
 
-vi.mock('$app/state', async () => {
-  const { route } = await import('$lib/nav/route.fixture.svelte');
-  return {
-    page: {
-      get url() {
-        return new URL(route.pathname, 'http://localhost');
-      },
-    },
-  };
-});
-
-vi.mock('$lib/hub/hub', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('$lib/hub/hub')>()),
-  createHub: (): Hub =>
-    ({
-      address: { origin: 'https://hub.anima.ing', http: '', socket: '' },
-      status: { current: { connection: 'connected', lastContactAt: null } },
-      // The nav's live-session item asks the hub; nothing answers here.
-      request: () => new Promise(() => undefined),
-      subscribe: () => () => undefined,
-      close: () => Promise.resolve(),
-    }) as unknown as Hub,
-}));
-
-vi.mock('$lib/sessions/api', async (importOriginal) => {
-  const { fake: state } = await import('./layout.fixture');
-  return { ...(await importOriginal<typeof import('$lib/sessions/api')>()), sessionsApi: () => state.api };
-});
-
-vi.mock('$lib/sessions/sessions.svelte', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('$lib/sessions/sessions.svelte')>();
-  const { spiedSessions } = await import('./layout.fixture');
-  return { ...actual, createSessions: (port: SessionPort) => spiedSessions(actual.createSessions, port) };
-});
-
-const show = (popOut?: PopOutPort) => mountLayout(Layout, popOut);
-
-beforeEach(() => {
-  prepare();
-  runs.length = 0;
-  route.pathname = '/devices';
-});
-
-afterEach(cleanup);
+useLayout(Layout);
 
 it('keyboard: the selected tab is the one Tab stop, the arrows move focus, Delete closes', async () => {
-  const sessions = show();
-  await openStarted(sessions);
-  await openStarted(sessions);
+  await showStarted(2);
   expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0]);
   tabs()[1]?.focus();
   tabs()[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
@@ -83,9 +36,7 @@ it('S5 / ARIA: the tablist owns only tabs; Close and More are hidden from it and
 });
 
 it('S4: closing a tab with none selected sends focus to the tab in its place; the last one to the nav', async () => {
-  const sessions = show();
-  await openStarted(sessions);
-  await openStarted(sessions);
+  const sessions = await showStarted(2);
   sessions.deselect();
   flushSync();
   tabs()[0]?.focus();

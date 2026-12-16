@@ -110,3 +110,29 @@ fn k12_12_the_view_shows_the_figures_and_the_programs_of_ready() {
             .all(|program| program.installed)
     );
 }
+
+#[test]
+fn active_slots_follow_concurrent_runs_between_surveys() {
+    use anima_runner_channel::message::{RunState, from_runner::State};
+    let mut record = Record::new(true, Need::PLACEHOLDER);
+    record.admitted(version(), at());
+    record.ready(ready("restricted", 4096));
+    let first = uuid::Uuid::now_v7();
+    let second = uuid::Uuid::now_v7();
+    for run in [first, second, first] {
+        record.reported(&State {
+            run,
+            state: RunState::Running,
+            cause: None,
+        });
+    }
+    assert_eq!(record.view().active_runs, 2);
+    record.ended(first);
+    assert_eq!(record.view().active_runs, 1);
+    record.reported(&State {
+        run: second,
+        state: RunState::Refused,
+        cause: None,
+    });
+    assert_eq!(record.view().active_runs, 0);
+}

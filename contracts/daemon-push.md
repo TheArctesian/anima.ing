@@ -333,8 +333,8 @@ Request:
   last handed one over even if nothing changed; and with each next batch until one is accepted, except after
   `MALFORMED`: then it waits for the next change or the next 24-hour announcement, so an inventory the hub
   refused once is sent again within a day (CAP-027). Absent means "unchanged", so
-  a daemon older than the inventory keeps working. `architecture` is `aarch64` or `x86_64`; `os` is `macos` or
-  `linux`; `osVersion` (macOS: `sw_vers -productVersion`; Linux: `VERSION_ID` of `/etc/os-release`, or the
+  a daemon older than the inventory keeps working. `architecture` is `aarch64` or `x86_64`; `os` is `macos`, `linux`, `windows` or `android`. Android uses the release from Build.VERSION.RELEASE for
+  `osVersion` and reports no desktop tools or build targets. An ARM64 Android node may report the bundled `proot` version. This inventory entry does not grant Docker, Compose or build access and does not indicate a running service. On other systems, `osVersion` (macOS: `sw_vers -productVersion`; Linux: `VERSION_ID` of `/etc/os-release`, or the
   kernel release when there is none) is 1 to 64 bytes of `[0-9A-Za-z.+_-]`. `tools` holds at most 64 tools with
   unique names, each a `name` of 1 to 64 bytes of `[0-9a-z_.-]` and either a `version` of 1 to 64 bytes of
   `[0-9A-Za-z.+_-]` or a `state` that says why the tool, found, is not usable, never both (CAP-024). The
@@ -1491,3 +1491,28 @@ The body is `SignInCopy`:
 OD-THR146 is (A) (R-770): before step 1 of K10 Section 15.11 is built, both routes take the
 daemon token alone, on devices that the operator owns alone, as R-460 permits for the starts of threads; after it,
 both routes need the signature of Section 12, as `POST /daemon/v1/keys/fetch` does.
+
+### Optional device location (D18-ATLAS-REPORTS)
+
+A batch may include location with at (UTC instant) and fix, either null to withdraw or
+an object with latitude, longitude and accuracy (metres). It belongs only to the device
+authenticated for the batch. Omission makes no change. Ignore reports over five minutes
+old, more than a minute ahead, out of range or older than the stored report. No history.
+
+A fix may include source (system by default, gps, cloud or network). For cloud and
+network estimates accuracy represents a regional scale for display, not a measured
+error bound. Clients show these as approximate. No public IP is included in a fix.
+
+### Automatic approximate location (D18-ATLAS-AUTO)
+
+An updated enrolled reporter advertises `X-Anima-Estimate: 1` on a metrics push.
+The successful 200 response includes `requestEstimate`. True requests one estimate
+when the device has no opt-out and no fresh fix. Estimates refresh after three
+minutes. Measured fixes defer estimates for four minutes.
+False or absence grants no lookup. Legacy requests keep their existing response.
+The device uses a known cloud region first, otherwise IP Guide over HTTPS using
+its public egress IP. No credentials, device names or coordinates go to that service.
+A lookup runs off the metrics path. Retry failures at most once a minute after
+another grant. Attach the result to a subsequent push. The hub drops late estimates
+for opted-out devices and protects fresh measured observations. System location and
+GPS remain opt-in. An old reporter cannot start automatic lookups by itself.

@@ -185,3 +185,21 @@ fn entry(action: AuditAction, message: String, change: serde_json::Value) -> Tra
         change,
     }
 }
+
+pub(super) fn android_changed(device: &ListedDevice, action: &str) -> TrailEntry {
+    let name = clean(&device.name, super::NAME_CHARS);
+    let fingerprint = clean(&device.fingerprint, super::FINGERPRINT_CHARS);
+    entry(
+        AuditAction::Update,
+        format!("Android application action {action} completed on {name} ({fingerprint})."),
+        json!({"device": name, "fingerprint": fingerprint, "action": action}),
+    )
+}
+
+pub(super) fn exit_requested(caller: &str, target: &str) -> TrailEntry {
+    entry(
+        AuditAction::Create,
+        format!("Requested an internet exit through {target} for {caller}."),
+        json!({"internetExit": {"device": target, "caller": caller}}),
+    )
+}

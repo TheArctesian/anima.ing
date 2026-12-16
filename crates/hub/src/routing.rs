@@ -1,4 +1,5 @@
 //! Compose the hub routes under the shared network and origin policy.
+mod atlas;
 mod graphql;
 pub(crate) use graphql::follow::{HttpPost, RawPage};
 mod sign_in_copies;
@@ -44,6 +45,9 @@ pub fn pushes(dependencies: &schema::Dependencies) -> Router {
         as Arc<dyn fleet::metrics::SignInCopies>))
     .layer(axum::Extension(
         fleet::compute::policy::model_budget as crate::work::jobs::ModelPolicy,
+    ))
+    .layer(axum::Extension(
+        fleet::compute::policy::pool_share as crate::work::jobs::PoolPolicy,
     ))
     .layer(axum::Extension(
         fleet::compute::copies::runtimes::note as crate::work::jobs::ReportNote,
@@ -96,6 +100,24 @@ pub fn all_routes_with_artifacts(
     all_routes_with_devices(dependencies, edge, devices)
 }
 
+/// M6-6: only the web UI served by this exact self-hosted loopback listener.
+fn local_web_origin(
+    config: &crate::config::Config,
+    origin: &fleet::access::PublicOrigin,
+) -> Option<fleet::access::PublicOrigin> {
+    let scheme = if config.tls_cert_file.is_some() {
+        "https"
+    } else {
+        "http"
+    };
+    (config.hosted_cloud_key_file.is_none()
+        && config.web_root.is_some()
+        && config.public_origin_given
+        && config.listen.ip().is_loopback()
+        && origin.as_str() == format!("{scheme}://{}", config.listen))
+    .then(|| origin.clone())
+}
+
 fn all_routes_with_devices(
     dependencies: schema::Dependencies,
     edge: fleet::access::Edge,
@@ -106,6 +128,7 @@ fn all_routes_with_devices(
     // Only a hosted hub is reached through the gateway of the pool, by the public origin that the
     // pool gave it (HMD-061, HMD-069).
     let gateway = dependencies.config.gateway_given().then(|| origin.clone());
+    let local_ui = local_web_origin(&dependencies.config, &origin);
     let preview =
         dependencies
             .config
@@ -138,6 +161,7 @@ fn all_routes_with_devices(
         routes.layer(fleet::access::loopback_names_layer(
             &CLIENT_ORIGINS,
             gateway,
+            local_ui,
         ))
     } else {
         routes
@@ -165,6 +189,7 @@ fn beside_graphql(
     let web_root = dependencies.config.web_root.as_deref();
     tunnels(dependencies)
         .merge(devices)
+        .merge(logged(atlas::routes(dependencies, origin)))
         .merge(exposition(pool.clone(), clock.clone()))
         .merge(connect_github(dependencies, origin))
         .merge(schema::engine_routes(dependencies))

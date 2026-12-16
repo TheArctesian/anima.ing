@@ -1,5 +1,5 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
-import { getOperationAST, OperationTypeNode, print, type DocumentNode } from 'graphql';
+import { getOperationAST, OperationTypeNode, parse, print, visit, type DocumentNode } from 'graphql';
 import type { HubAddress } from './address';
 import { gatewayCode, gatewayError, hubDidNotAnswer } from './gateway/gateway';
 import { isGraphQLResponse, MALFORMED, noAnswer, parseResponse, TOKEN_UNREADABLE, type HubResult } from './error';
@@ -40,7 +40,7 @@ function headersFor(token: string | null): Record<string, string> {
 }
 
 /** `lost`: the connection ended before an answer; `late`: no answer within the timeout. */
-type Attempt = { readonly kind: 'answered'; readonly text: string } | { readonly kind: 'lost' | 'late' };
+type Attempt = { readonly kind: 'answered'; readonly text: string; readonly status: number } | { readonly kind: 'lost' | 'late' };
 
 async function attempt(transport: HttpTransport, token: string | null, body: string): Promise<Attempt> {
   const abort = new AbortController();
@@ -48,7 +48,7 @@ async function attempt(transport: HttpTransport, token: string | null, body: str
   try {
     const init = { method: 'POST', headers: headersFor(token), body, signal: abort.signal };
     const response = await transport.fetch(transport.address.http, init);
-    return { kind: 'answered', text: await response.text() };
+    return { kind: 'answered', text: await response.text(), status: response.status };
   } catch {
     // fetch rejects only when no answer arrived (network, TLS, reset, timeout); the reason is the same for the operator.
     return { kind: abort.signal.aborted ? 'late' : 'lost' };
@@ -57,16 +57,39 @@ async function attempt(transport: HttpTransport, token: string | null, body: str
   }
 }
 
+const HISTORY_WITHOUT_BACK = Symbol('older application history');
+
+function rollbackArgumentRejected(answer: Extract<Attempt, { kind: 'answered' }>): boolean {
+  return (answer.status === 200 || answer.status === 400) && olderHistorySchema(parseJson(answer.text));
+}
+
 /**
  * A query whose connection was lost goes once more: Apple's network stack sends a POST on a kept-alive
  * connection that the hub closes at that moment, and does not send it again itself (NET-004).
  * A mutation goes only once, because the hub may have run it; a late answer is not asked again.
  */
-async function answerText(transport: HttpTransport, token: string | null, document: DocumentNode, body: string): Promise<string | undefined> {
+async function answerText(transport: HttpTransport, token: string | null, document: DocumentNode, variables: unknown): Promise<string | undefined | typeof HISTORY_WITHOUT_BACK> {
+  const body = JSON.stringify({ query: print(document), variables });
+  const operation = getOperationAST(document);
+  const query = operation?.operation === OperationTypeNode.QUERY;
+  const name = operation?.name?.value;
+  const history = query && name === 'HostingApplicationWork';
+  // A browser can change the HttpOnly session between two requests. Only a captured bearer pins a retry.
+  const cookieHistory = token === null && (history || name === 'HostingApplicationWorkLegacy');
   const first = await attempt(transport, token, body);
-  const query = getOperationAST(document)?.operation === OperationTypeNode.QUERY;
-  const last = first.kind === 'lost' && query ? await attempt(transport, token, body) : first;
-  return last.kind === 'answered' ? last.text : undefined;
+  const last = first.kind === 'lost' && query && !cookieHistory ? await attempt(transport, token, body) : first;
+  if (last.kind !== 'answered') return;
+  if (history && rollbackArgumentRejected(last)) {
+    if (cookieHistory) return HISTORY_WITHOUT_BACK;
+    // Retry the original wire request. The caller may have changed its selection while awaiting the Hub.
+    const original = JSON.parse(body) as { query: string; variables?: unknown };
+    const legacy = visit(parse(original.query), {
+      Argument: (argument) => argument.name.value === 'includeBack' ? null : undefined,
+    });
+    const retry = await attempt(transport, token, JSON.stringify({ ...original, query: print(legacy) }));
+    return retry.kind === 'answered' ? retry.text : undefined;
+  }
+  return last.text;
 }
 
 function parseJson(text: string): unknown {
@@ -77,19 +100,26 @@ function parseJson(text: string): unknown {
   }
 }
 
-/** The HTTP status is ignored and the GraphQL body decides; always resolves with a typed result. */
+/** The GraphQL body decides the result. The HTTP status can restrict schema negotiation. Always resolves with a typed result. */
 export async function sendRequest<TResult, TVariables>(
   transport: HttpTransport,
   document: TypedDocumentNode<TResult, TVariables>,
   variables: TVariables,
+  /** Told the length of the answer text, so a caller can decide on it before it reads the value. */
+  answerLength: (characters: number) => void = () => undefined,
 ): Promise<HubResult<TResult>> {
   const token = await readToken(transport.token, transport.address);
   if (!token.ok) return token;
-  const text = await answerText(transport, token.value, document, JSON.stringify({ query: print(document), variables }));
+  const text = await answerText(transport, token.value, document, variables);
   if (text === undefined) {
     transport.signal('failed');
     return { ok: false, error: noAnswer(transport.address.origin) };
   }
+  if (text === HISTORY_WITHOUT_BACK) {
+    transport.signal('answered');
+    return { ok: false, error: { code: 'unserved', legacyHistory: true, message: 'This Hub cannot show rollbacks in history.' } };
+  }
+  answerLength(text.length);
   const body = parseJson(text);
   // The gateway of the hosted hubs answered in place of the hub (HMD-059): its code decides.
   const refusal = gatewayCode(body);
@@ -102,4 +132,32 @@ export async function sendRequest<TResult, TVariables>(
   const result = parseResponse(body);
   // The document was checked against the schema at build time (API-008); the hub answers in that shape.
   return result.ok ? { ok: true, value: result.value as TResult } : result;
+}
+
+const OLD_HUB = 'Unknown argument "includeBack" on field "applicationWork" of type "Query".';
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** H128. Only the older schema's single validation error permits the same read without the new argument. */
+function olderHistorySchema(body: unknown): boolean {
+  if (!record(body) || body.data != null || !Array.isArray(body.errors) || body.errors.length !== 1) return false;
+  if (Object.keys(body).some((key) => !['data', 'errors', 'extensions'].includes(key))) return false;
+  const error: unknown = body.errors[0];
+  if (!record(error) || error.message !== OLD_HUB || error.path != null) return false;
+  if ('extensions' in body && !uncoded(body.extensions)) return false;
+  if (error.extensions != null && !uncoded(error.extensions)) return false;
+  if ('locations' in error && !validLocations(error.locations)) return false;
+  return true;
+}
+
+function uncoded(value: unknown): boolean {
+  return record(value) && !('code' in value);
+}
+
+function validLocations(value: unknown): boolean {
+  const coordinate = (part: unknown) => typeof part === 'number' && Number.isInteger(part) && part > 0 && part <= 0xffffffff;
+  return Array.isArray(value) && value.length > 0 && value.every((entry: unknown) =>
+    record(entry) && coordinate(entry.line) && coordinate(entry.column));
 }

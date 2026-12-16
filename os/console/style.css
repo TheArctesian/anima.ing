@@ -60,6 +60,8 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 #anima-console .workloads-toolbar label{margin:0}
 #anima-console label.inline-choice{flex-direction:row;align-items:center;gap:8px;margin:0}
 #anima-console .workloads-toolbar select{width:auto;max-width:100%}
+#anima-console select{appearance:none;background:var(--surface-raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23A4A8B0' stroke-width='1.5' d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center/16px;border-color:var(--border-subtle);padding-right:40px}
+#anima-console .admission-clear{margin:0 0 8px;color:var(--text-secondary);font-size:var(--text-sm)}
 #anima-console .workloads-toolbar [aria-disabled=true]{cursor:wait;color:var(--text-secondary)}
 #anima-console .workloads-read{font-size:12px;margin:0 0 20px}
 #anima-console .workload-groups{margin:16px 0 20px}
@@ -181,3 +183,4 @@ html,body{margin:0;background:var(--surface-base);overflow:hidden}
 
 #telemetry-readings .metric-label{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
 #anima-console .workload-project,#anima-console .workloads-list>.row{content-visibility:auto;contain-intrinsic-size:auto 5rem}
+@media(max-width:799px){#anima-console footer .actions button:not([data-action=screen-off]){width:2.75rem;padding:.6rem}#anima-console footer .actions button:not([data-action=screen-off]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}

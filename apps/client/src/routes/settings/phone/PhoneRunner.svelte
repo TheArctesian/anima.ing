@@ -1,9 +1,12 @@
 <script lang="ts">
+  import AndroidWorkloads from './AndroidWorkloads.svelte';
+  import { isAndroid } from '$lib/platform/mobile';
   import { tick } from 'svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import { formatRunnerBytes, readRunnerReport, type RunnerReport } from '$lib/desktop/runner/report';
   import SettingRow from '$lib/settings/SettingRow.svelte';
 
+  const { origin }: { origin?: string } = $props();
   let report = $state<RunnerReport>();
   let loading = $state(false);
   let error = $state(false);
@@ -30,6 +33,10 @@
   }
 </script>
 
+{#if origin && isAndroid(navigator)}
+  <AndroidWorkloads {origin} />
+{/if}
+
 <SettingRow label="Capability report" stacked>
   <div class="reading">
     {#if report && checkedLabel !== null}
@@ -49,6 +56,12 @@
   <SettingRow label="Power">{report.charging}</SettingRow>
   <SettingRow label="Thermal state">{report.thermal}</SettingRow>
   {#if report.platform === 'android'}
+    <SettingRow label="Android server node" stacked>
+      <div>Android {report.osVersion} · {report.activeCPUCount} active CPU cores</div>
+      {#snippet hint()}
+        <p class="hint">After enrollment, Anima reports system capacity, battery and thermal state while open. The paired hub can check port 47101 over the private link. Android may suspend the app in the background.</p>
+      {/snippet}
+    </SettingRow>
     <SettingRow label="Available system memory">{formatRunnerBytes(report.availableSystemMemoryBytes)}</SettingRow>
   {:else}
     <SettingRow label="Available app memory">{formatRunnerBytes(report.availableProcessBytes)}</SettingRow>

@@ -34,6 +34,7 @@ pub mod conversation;
 mod drive_tests;
 pub mod refresh;
 mod repository;
+pub(super) mod saved;
 mod session;
 mod talk;
 pub mod transcript;
@@ -111,7 +112,7 @@ fn failed(cause: &str) -> Ending {
 }
 
 impl Life {
-    fn record(&self) -> std::sync::MutexGuard<'_, Runs> {
+    pub(super) fn record(&self) -> std::sync::MutexGuard<'_, Runs> {
         self.record.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -178,18 +179,20 @@ impl Life {
         prepared: &Prepared,
         prompt: &Prompt,
         (seconds, stopped): (u32, oneshot::Receiver<Code>),
-    ) -> Ending {
-        if let Err(ending) = self.clone_repository(prepared).await {
-            return ending;
-        }
+    ) -> (Ending, Option<saved::Lease>) {
+        let lease = match self.checkout(prepared).await {
+            Ok(lease) => lease,
+            Err(ending) => return (ending, None),
+        };
         self.report(prepared.run, RunState::Running, None).await;
         let limit = Duration::from_secs(u64::from(seconds));
-        timeout(limit, self.drive.drive(prepared, prompt, stopped))
+        let ending = timeout(limit, self.drive.drive(prepared, prompt, stopped))
             .await
             .unwrap_or_else(|_| Ending {
                 outcome: code("stopped"),
                 cause: Some(code("timed_out")),
-            })
+            });
+        (ending, lease)
     }
 }
 
@@ -281,8 +284,8 @@ pub async fn live(life: Arc<Life>, start: Box<Start>, held: Held) {
     let got = refresh::digest(start.sign_in.bytes.expose());
     life.report(run, RunState::Preparing, None).await;
     let (placed, prompt, seconds) = place_of(&life, *start, (user, commands)).await;
-    let ending = match &placed {
-        Err(ending) => ending.clone(),
+    let (mut ending, lease) = match &placed {
+        Err(ending) => (ending.clone(), None),
         Ok((names, prepared)) => {
             let mut watch = Watch {
                 run,
@@ -299,9 +302,12 @@ pub async fn live(life: Arc<Life>, start: Box<Start>, held: Held) {
         }
     };
     drop(prompt);
-    let (cleanup, clean) = life
-        .clean(user, placed.as_ref().ok().map(|(names, _)| names))
+    let (cleanup, clean, saved) = life
+        .clean(user, placed.as_ref().ok().map(|(names, _)| names), lease)
         .await;
+    if !saved {
+        ending = failed("workspace_failed");
+    }
     life.record().finish(run, slot, clean);
     let result = RunResult {
         outcome: ending.outcome,

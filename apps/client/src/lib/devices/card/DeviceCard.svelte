@@ -17,6 +17,7 @@
   import type { WakeApi } from '$lib/sessions/wake/api';
   import type { CardScreenSharing } from '$lib/devices/screen-sharing/setup';
   import type { WebInterface } from '$lib/web-interfaces/api';
+  import CurrentComputer from '../atlas/CurrentComputer.svelte';
   import OsIcon from '$lib/devices/os/OsIcon.svelte';
   import { hostLine } from './card';
   import './geometry.css';
@@ -35,12 +36,14 @@
     /** The Wake button's call (RA-031); the button is hidden while no route gives this. */
     wake?: WakeApi;
     /** The latest charge of each battery of each device (MET-032). */
+    current?: boolean;
+    compact?: boolean;
     charges?: Pick<LiveCharges, 'of'>;
     /** The bytes of memory in use of the hub's own device (HMD-073). */
     memory?: Pick<LiveMemory, 'of'>;
   }
 
-  const { device, beats, onConnect, onOpenWeb, wake, screenSharing, charges, memory }: Props = $props();
+  const { device, beats, onConnect, onOpenWeb, wake, screenSharing, charges, memory, current = false, compact = false }: Props = $props();
   const battery = $derived(batteryBar(device.batteries, charges?.of(device.id)));
   const line = $derived(hostLine(device));
   /* A device whose metrics can never show here keeps one line for them, not the block of the meters. */
@@ -49,7 +52,7 @@
 
 <!-- A hairline tile (UR-7, D18): the name and its status, the host, then the reason a device needs a look and its
      meters, its last checks and uptime, and the ways to connect. -->
-<article class="card" class:bare>
+<article class="card" class:bare class:compact>
   <StatusEdge status={device.status} />
   <header>
     <span class="identity">
@@ -66,6 +69,7 @@
           {device.name}
         </a>
       </h2>
+      {#if current && !compact}<CurrentComputer mac={device.os === 'MACOS'} />{/if}
     </span>
     <!-- The status, then the warning's mark right beside it; its words are the tip and the spoken name (RA-020). -->
     <span class="marks">
@@ -73,10 +77,14 @@
       <WarningBadge warnings={device.accessWarnings} />
     </span>
   </header>
-  <p class="host"><span title={line.host}>{line.host}</span>{#if line.ip !== null}<span class="ip">{line.ip}</span>{/if}</p>
+  <p class="host">
+    <span title={line.host}>{line.host}</span>
+    {#if line.ip !== null}<span class="ip">{line.ip}</span>{/if}
+    {#if current && compact}<CurrentComputer mac={device.os === 'MACOS'} />{/if}
+  </p>
   <div class="middle">
     {#if device.status !== 'UP'}<Why {device} {beats} wrap />{/if}
-    {#if device.status === 'UP' || device.readings != null}<Meters readings={device.readings ?? null} source={device.metricsSource} {battery} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />{/if}
+    {#if device.status === 'UP' || device.readings != null}<Meters appCpu={device.os === 'ANDROID' && device.metricsSource === 'DAEMON'} readings={device.readings ?? null} source={device.metricsSource} {battery} container={isHubDevice(device)} memoryBytes={memory?.of(device.id) ?? null} />{/if}
   </div>
   <p class="uptime">
     {#if beats !== undefined}<HeartbeatBar {beats} />{/if}
@@ -107,6 +115,25 @@
 
   .card.bare {
     min-block-size: var(--device-card-bare-block-size);
+  }
+
+  .card.compact {
+    min-block-size: 0;
+    gap: var(--space-1);
+    padding: var(--space-3);
+  }
+
+  .compact .host {
+    align-items: center;
+    margin-block-start: 0;
+  }
+
+  .compact .middle {
+    gap: var(--space-1);
+  }
+
+  .compact footer:empty {
+    display: none;
   }
 
   .card:hover {

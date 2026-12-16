@@ -4,9 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installAnimations } from '$lib/forms/animations.fixture';
 import type { HubResult } from '$lib/hub/hub';
 import ApplicationSource from './ApplicationSource.svelte';
-import type { RecordedSource, SourceCalls } from './api';
+import type { AppliedRepositorySource, ReadApplied, RecordedSource, SourceCalls } from './api';
 
 const APP = '0190a000-0000-7000-8009-000000000087';
+const DEVICE = '0190a000-0000-7000-8009-000000000007';
 const OTHER = '0190a000-0000-7000-8009-000000000088';
 const QUEUED = '1'.repeat(40);
 const PENDING = '2'.repeat(40);
@@ -36,7 +37,7 @@ const text = () => document.body.textContent;
 
 it('H87 distinguishes the queued SHA, retained pending observation and existing hold', async () => {
   const read = vi.fn<SourceCalls['read']>().mockResolvedValue({ ok: true, value: OBSERVATION });
-  app = mount(ApplicationSource, { target: document.body, props: { calls: { read }, applicationId: APP } });
+  app = mount(ApplicationSource, { target: document.body, props: { calls: { read }, applicationId: APP, deviceId: DEVICE } });
   await settle();
   expect(read).toHaveBeenCalledExactlyOnceWith(APP);
   const fields = [...document.querySelectorAll('dt')].map((term) => [term.textContent, term.nextElementSibling?.textContent]);
@@ -54,7 +55,7 @@ it('H87 ignores old results and refuses an observation for another application',
     .mockResolvedValueOnce({ ok: true, value: OBSERVATION })
     .mockResolvedValueOnce({ ok: true, value: null })
     .mockResolvedValueOnce({ ok: true, value: { ...OBSERVATION, commit: '3'.repeat(40), pending: null, held: null, problem: null } });
-  const props = $state({ calls: { read }, applicationId: APP });
+  const props = $state({ calls: { read }, applicationId: APP, deviceId: DEVICE });
   app = mount(ApplicationSource, { target: document.body, props });
   await settle();
   props.applicationId = OTHER;
@@ -73,4 +74,42 @@ it('H87 ignores old results and refuses an observation for another application',
   expect(text()).toContain('3'.repeat(40));
   expect(text()).not.toContain(QUEUED);
   expect(read.mock.calls).toEqual([[APP], [OTHER], [OTHER], [APP]]);
+});
+
+it('H87 refreshes both reads in the same row and discards a late applied commit', async () => {
+  const late = Promise.withResolvers<HubResult<AppliedRepositorySource | null>>();
+  const old = '4'.repeat(40);
+  const current = '5'.repeat(40);
+  const read = vi.fn<SourceCalls['read']>().mockResolvedValue({ ok: true, value: OBSERVATION });
+  const readApplied = vi.fn<ReadApplied>()
+    .mockResolvedValueOnce({ ok: true, value: { commit: old, settledAt: READ } })
+    .mockReturnValueOnce(late.promise)
+    .mockResolvedValueOnce({ ok: true, value: null })
+    .mockResolvedValueOnce({ ok: true, value: { commit: current, settledAt: READ } });
+  app = mount(ApplicationSource, {
+    target: document.body, props: { calls: { read, readApplied }, applicationId: APP, deviceId: DEVICE },
+  });
+  await settle();
+  const applied = () => document.querySelector('[aria-label="Applied repository evidence"]');
+  async function refresh(): Promise<void> {
+    const button = document.querySelector<HTMLButtonElement>('[aria-label="Repository source"] button');
+    if (button === null) throw new Error('Missing source refresh');
+    button.click();
+    await settle();
+  }
+  expect(applied()?.textContent).toContain(old);
+  await refresh();
+  expect(applied()?.textContent).toContain('Reading');
+  expect(applied()?.textContent).not.toContain(old);
+  expect(applied()?.querySelector('time')).toBeNull();
+  await refresh();
+  expect(applied()?.textContent).toContain('Unavailable');
+  await refresh();
+  late.resolve({ ok: true, value: { commit: old, settledAt: READ } });
+  await settle();
+  expect(applied()?.textContent).toContain(current);
+  expect(applied()?.textContent).not.toContain(old);
+  expect(applied()?.querySelector('time')?.dateTime).toBe(READ);
+  expect(read.mock.calls).toEqual([[APP], [APP], [APP], [APP]]);
+  expect(readApplied.mock.calls).toEqual([[APP, DEVICE], [APP, DEVICE], [APP, DEVICE], [APP, DEVICE]]);
 });

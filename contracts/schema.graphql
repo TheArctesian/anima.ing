@@ -452,6 +452,7 @@ enum OperatingSystem {
   WINDOWS
   "An iPad; the Anima app on it enrolls it with this value (M3-9 of mobile-plan.md, MOB-044)."
   IPADOS
+  ANDROID
   OTHER
 }
 
@@ -731,6 +732,31 @@ type TransferPolicy {
   download: Boolean!
   copy: Boolean!
   paste: Boolean!
+}
+
+input DevicePlacementInput {
+  "Set alone to change only automatic approximate reporting."
+  automaticLocation: Boolean
+  pinName: String
+  pinLatitude: Float
+  pinLongitude: Float
+  category: String
+}
+
+"The placement, group override and newest unexpired report from the enrolled machine."
+type DeviceMapEntry {
+  automaticLocation: Boolean!
+  pinName: String
+  pinLatitude: Float
+  pinLongitude: Float
+  category: String
+  source: String
+  deviceId: ID!
+  groupName: String
+  observedAt: DateTime
+  latitude: Float
+  longitude: Float
+  accuracy: Float
 }
 
 type Device {
@@ -1300,7 +1326,7 @@ type DeviceCapabilities {
   device: Device!
   "aarch64 or x86_64."
   architecture: String!
-  "macos or linux."
+  "macos, linux, windows or android."
   os: String!
   "For example 27.0 (macOS) or 24.04 (the Linux distribution; the kernel release when it has none). 1 to 64 bytes of [0-9A-Za-z.+_-]."
   osVersion: String!
@@ -1701,6 +1727,7 @@ type ApplicationRemoveRequest {
 
 "What an item of the work of an application did (HOST-036). An apply is UPDATE when the application was installed when it was queued, else INSTALL."
 enum ApplicationWorkKind {
+  BACK
   INSTALL
   UPDATE
   REMOVE
@@ -1708,7 +1735,7 @@ enum ApplicationWorkKind {
 
 "One item of container work of an application (HOST-036)."
 type ApplicationWorkItem {
-  "The job ID: the ID of applicationApply or applicationRemove, and of job."
+  "The job ID: the ID of applicationApply, applicationBack or applicationRemove, and of job."
   id: ID!
   kind: ApplicationWorkKind!
   state: WorkJobState!
@@ -2935,6 +2962,7 @@ type LibraryModel {
 
 "A variant of a model (LIBM-002)."
 type ModelVariant {
+  referenceSpeed: ModelSpeed
   "name:tag (LIBM-006)."
   address: String!
   tag: String!
@@ -3005,6 +3033,7 @@ enum FoundModelTool {
 
 "A model that a machine found where a different program keeps it, with no copy that uses it (PULL-012, R-444)."
 type FoundModel {
+  speed: ModelSpeed
   "The key that the machine gave the model (K11 Section 2.3); never a path."
   found: String!
   "The machine that found it (HOST-052)."
@@ -3036,8 +3065,25 @@ enum ModelPlacement {
   CPU
 }
 
+"Projected single-stream decode tokens per second. A scenario range, independent of admission."
+type ModelSpeed {
+  low: Float!
+  high: Float!
+  basis: String!
+}
+
+"Fresh placement of a single copy. Measured speed comes from the synthetic split trial."
+type ModelPool {
+  worker: String!
+  localLayers: Int!
+  peerLayers: Int!
+  remoteBytes: Float!
+  measuredTps: Float
+}
+
 "The fit of one variant on one machine (FIT-001 to FIT-005; compute plan task L1-20). The sizes are bytes. placement, backend, contextTokens, neededBytes and usableBytes are null when state is UNKNOWN; largestContext is set only for REDUCED_CONTEXT."
 type ModelFit {
+  speed: ModelSpeed
   "The tag of the variant."
   variant: String!
   "name:tag, as a pull takes it."
@@ -3077,6 +3123,8 @@ type PullProgress {
 
 "One copy of a variant on one place (CMP-006). Its state comes from the jobs of its pull and its removal."
 type ModelCopy {
+  speed: ModelSpeed
+  pool: ModelPool
   id: ID!
   "Where the copy is (HOST-052)."
   place: HostPlace!
@@ -3942,8 +3990,34 @@ type LinkRelay {
   moveStartedAt: DateTime
 }
 
+"""The bundled PRoot services reported by a paired Android node (M6-6)."""
+input AlpineJobInput {
+  id: String!
+  steps: [String!]!
+  input: String!
+}
+
+type AlpineJob {
+  id: String!
+  steps: [String!]!
+  state: String!
+  completed: Int!
+  output: String!
+}
+
+type AndroidAppState {
+  jobs: [AlpineJob!]
+  active: String!
+  running: [String!]
+  alpineEnabled: Boolean
+  installed: [String!]!
+  bundled: [String!]!
+  paused: Boolean!
+}
+
 """A device the link permits (LNK-004)."""
 type LinkDevice {
+  lastPresent: DateTime
   "The device's public key, as revokeLinkDevice takes it."
   key: String!
   "The short form of key that anima-link join prints on the device."
@@ -5793,6 +5867,8 @@ type HubRunner {
   seenAt: DateTime
   "What the runner found of its route out (K12 Section 2.4). UNKNOWN shows the firewall step as pending."
   egress: HubRunnerEgress!
+  "The connected runner can keep a checkout between supervised sessions."
+  persistentWorkspaces: Boolean!
 }
 
 enum HubRunnerEgress { RESTRICTED OPEN UNKNOWN }
@@ -6297,6 +6373,8 @@ type Query {
   sourceAccounts(sourceKey: String): [SourceAccount!]!
   "Lookup by build ID. Login or browser token only (D-23, R-100)."
   sourceBuild(id: ID!): SourceBuild
+  "Recover an exact source submission without queueing. Original operator with a current sign-in or linked CLI, never an API key (A2r, D-23)."
+  sourceBuildRecovery(input: SourceBuildInput!): SourceBuild
   "Read the current build pin and candidate nodes. Login or browser token only (D-23, R-100)."
   projectBuildPlacement(project: ID!): ProjectBuildPlacement!
   "By name, then ID. leftOut false: the projects with at least one repository that is not left out. leftOut true: only the projects whose repositories are all left out. The two lists hold every project once. first is 1 to 200. CONFLICT while Projects is off."
@@ -6370,10 +6448,10 @@ type Query {
   applicationRemove(id: ID!): ApplicationRemoveRequest
   "The status of one clean-up of a machine. Null for an unknown clean-up ID (task H11, OD-HOST-69)."
   dockerPrune(id: ID!): DockerPruneRequest
-  "The applies and the removals of one application, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
-  applicationWork(applicationId: ID!, first: Int = 20, after: String): ApplicationWorkConnection!
-  "The bounded history of a currently granted application and machine pair (H82)."
-  applicationHistorySummary(applicationId: ID!, deviceId: ID!, first: Int = 20, after: String): ApplicationHistorySummaryConnection
+  "The applies and removals of one application, plus rollbacks when includeBack is true, newest first, each with its result, its time and the person who queued it (HOST-036). first is 1 to 100; after is the endCursor of the page before. An empty list for an unknown application. VALIDATION for a bad applicationId, first or after. The actor names a person: Login or browser token only (D-23, R-100), and no MCP tool returns it (MCP-004)."
+  applicationWork(applicationId: ID!, first: Int = 20, after: String, includeBack: Boolean = false): ApplicationWorkConnection!
+  "The bounded history of a currently granted application and machine pair (H82). With includeBack, include rollbacks stamped on this installation (H128)."
+  applicationHistorySummary(applicationId: ID!, deviceId: ID!, first: Int = 20, after: String, includeBack: Boolean = false): ApplicationHistorySummaryConnection
   managedApplicationConfig(applicationId: ID!, deviceId: ID!): ManagedApplicationConfig
   "The status of one adopted_apply. Null for an unknown ID."
   adoptedApply(id: ID!): AdoptedApplyRequest
@@ -6465,6 +6543,8 @@ type Query {
   # Places (operator, 2026-11-18; R-148; K-E4 Section 8)
   "The places that are not merged, by name."
   places: [Place!]!
+  "Signed-in person only, never an API key. Rows with a group override or a current report."
+  deviceMap: [DeviceMapEntry!]!
   "One place. A place that was merged gives the place it was merged into (PLC-004)."
   place(id: ID!): Place
 
@@ -6785,7 +6865,7 @@ type Mutation {
   setApplicationFollow(applicationId: ID!, follow: ApplicationFollow!): ApplicationSource!
   "Apply the commit that waits as pending, by that commit. CONFLICT when none waits. Login or browser token only (D-23, R-100; task H23)."
   applyPendingSource(applicationId: ID!): ApplicationApplyRequest!
-  "Queue the way back of a managed application to the images of its kept version (HOST-032). It does not bring back data. A write credential: a login, a browser session, an API key or an MCP tool (K10 Section 6.4.12). CONFLICT when Anima did not install the application or a different item of it runs; the machine refuses with nothing_kept when no version is kept."
+  "Queue the way back of a managed application to the images of its kept version (HOST-032). It does not bring back data. A write credential: a login, a browser session, an API key or an MCP tool (K10 Section 6.4.12). The Hub requires the same verified installation at queue and dispatch (H128). CONFLICT if verification is absent or the binding changes during admission. The machine refuses with nothing_kept when no version is kept."
   queueApplicationBack(applicationId: ID!): ApplicationBackRequest!
   "Queue the removal of a managed application on the machine it is bound to. Login or browser token only (task H6, K10 Section 6.4.8)."
   queueApplicationRemove(input: ApplicationRemoveInput!): ApplicationRemoveRequest!
@@ -6840,8 +6920,12 @@ type Mutation {
   # S6: the device link (FRN-009, OR-S6-3)
   "An invite for a new device. An empty name lets the joining device supply its own. An explicit name has 1 to 64 visible characters. Shown once, works once and expires (LNK-003). The response is no-store. Writes an audit entry without the invite (LOG-005, LOG-007). Login or browser token only (D-23)."
   createLinkInvite(name: String!): LinkInvite!
+  "Begin a private exit session between two enrolled devices. Operator only. Login or browser token only (D-23)."
+  openInternetExit(target: String!, caller: String!): String!
   "Removes the device with this key from the link and closes its streams; returns how many it closed (LNK-004). NOT_FOUND when the link does not list the key. Writes an audit entry. Login or browser token only (D-23)."
   revokeLinkDevice(key: String!): Int!
+  "Manage bundled services and Alpine jobs on a paired Android device with remote deployments enabled. Login or browser token only (D-23)."
+  androidApplications(key: String!, action: String!, job: AlpineJobInput): AndroidAppState!
   # The hosted mode: the Anima.ing account is the only way in (hosted-mode.md HMD-037, R-129)
   "An invite and a one-time claim for the device named name, for the Anima.ing cloud only: cloudKey is the key of ANIMA_HOSTED_CLOUD_KEY_FILE. A device already on the link gets a claim and no invite. A new claim for a name ends the open claim of that name. Needs no token. FORBIDDEN on a hub that is not hosted, UNAUTHENTICATED for a wrong key. The response is no-store."
   hostedDeviceInvite(cloudKey: String!, name: String!): HostedDeviceInvite!
@@ -6925,6 +7009,10 @@ type Mutation {
   deletePlace(id: ID!, replacement: ID): ID!
   "Links a site to a place, or with a null place removes the link. Returns the place, or null when the link was removed (PLC-006). NOT_FOUND when the site or the place does not exist."
   setSitePlace(site: ID!, place: ID): Place
+  "Signed-in person only, never an API key. Atomically group devices. Null restores automatic, empty keeps separate."
+  setDeviceGroup(deviceIds: [ID!]!, name: String): Boolean!
+  "Signed-in person only, never an API key. Replace the shared position and category. Null restores automatic."
+  setDevicePlacement(deviceId: ID!, input: DevicePlacementInput): Boolean!
 
   # Operational keys (R-147; K-E5 Section 2.2). A value goes in and never comes out: only a daemon gets one (K8). Each change writes one audit entry and one event, neither with a value.
   "Makes the key with its first value as version 1. VALIDATION for a field or a value of a length a key cannot have; CONFLICT when a key, removed or not, has the name. Login or browser token only (D-23, R-147)."
@@ -7212,6 +7300,8 @@ input AgentSessionStartInput {
   continues: ID
   "True when the person or the tool saw the warning of THR-290 about the load of a small hub. Must be true for a start on the hub when Bot.hubLoadWarning would be true, or VALIDATION."
   hubLoad: Boolean! = false
+  "Keep the checkout for this account and repository between supervised sessions on the hub. Requires access ask and an explicit hub destination."
+  persistWorkspace: Boolean = false
 }
 
 input AgentThreadStartInput {

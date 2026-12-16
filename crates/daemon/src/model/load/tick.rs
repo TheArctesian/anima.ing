@@ -27,6 +27,13 @@ impl Loads {
                 lost.push((copy.held.copy, true));
                 continue;
             };
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            if let Some(resident) = self.resident.as_mut().filter(|r| r.copy == copy.held.copy) {
+                if !resident.healthy(&router.key).await {
+                    lost.push((copy.held.copy, false));
+                }
+                continue;
+            }
             let Some(listed) = router.statuses(false).await else {
                 continue;
             };
@@ -56,7 +63,18 @@ impl Loads {
             let Some(router) = at.routers.get(&copy.server) else {
                 continue;
             };
-            let Some(used) = router.usage(copy.held.copy).await else {
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            let native = self
+                .resident
+                .as_ref()
+                .filter(|r| r.copy == copy.held.copy)
+                .map(crate::model::magnitude::Resident::usage);
+            #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+            let native = None;
+            let Some(used) = (match native {
+                Some(used) => Some(used),
+                None => router.usage(copy.held.copy).await,
+            }) else {
                 continue;
             };
             let busy = used.in_progress > 0;
@@ -82,6 +100,8 @@ impl Loads {
     /// One tick: the use, the idle unloads, then at most one return. An unload that the router does not confirm
     /// is tried again at the next tick.
     pub async fn tick(&mut self, at: &At<'_>, permitted: bool, stop: &AtomicBool) {
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        self.recover(at, permitted).await;
         self.observe(at).await;
         let pending: Vec<Uuid> = self
             .copies
@@ -100,6 +120,13 @@ impl Loads {
                 return;
             }
             let _ = self.unload_one(at, copy, false).await;
+        }
+        #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+        if self.resident.is_some() {
+            return;
+        }
+        if self.lending.load(Ordering::Acquire) {
+            return;
         }
         let waiting = self.waiting(at);
         let held = self.held();
@@ -133,7 +160,7 @@ impl Loads {
             reserve_bytes: kept.reserve_bytes,
             keep: Some(kept.keep),
         };
-        let Ok(mut on_node) = self.on_node(&ask, kept.keep, at.now) else {
+        let Ok(mut on_node) = self.on_node(&ask, kept.keep, at) else {
             // A check of a load fails: the mark ends (Section 11.1).
             self.end_mark(copy);
             return;
@@ -185,7 +212,7 @@ impl Loads {
                 reserve_bytes: kept.reserve_bytes,
                 keep: Some(kept.keep),
             };
-            match self.on_node(&ask, kept.keep, at.now) {
+            match self.on_node(&ask, kept.keep, at) {
                 Ok(on_node) => waiting.push(Displaced {
                     copy: *copy,
                     load: Load {

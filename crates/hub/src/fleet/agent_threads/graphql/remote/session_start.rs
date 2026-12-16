@@ -43,6 +43,7 @@ impl SessionStartMutation {
         input: AgentSessionStartInput,
     ) -> Result<AgentThreadLaunchReceipt> {
         let (actor, account, caller) = writer(ctx)?;
+        input.check_saved(caller)?;
         let input = if input.any_device {
             anywhere::placed(ctx, account, input).await?
         } else {
@@ -62,6 +63,12 @@ impl SessionStartMutation {
                 None => return start_on_hub(ctx, (actor, account, caller), input).await,
             },
         };
+        if input.persist_workspace == Some(true) {
+            return Err(field(
+                "persistWorkspace",
+                "This computer does not have a hosted runner.",
+            ));
+        }
         let db = pool(ctx)?;
         known_device(db, device).await?;
         let program = program_of(input.program);
@@ -108,6 +115,29 @@ struct AgentSessionStartInput {
     /// Read by the start on the hub (THR-290, TH210); a start on a node does not need it.
     #[graphql(default = false)]
     hub_load: bool,
+    #[graphql(default_with = "Some(false)")]
+    persist_workspace: Option<bool>,
+}
+
+impl AgentSessionStartInput {
+    fn check_saved(&self, caller: Caller) -> Result<()> {
+        if self.persist_workspace != Some(true) {
+            return Ok(());
+        }
+        if caller != Caller::Person {
+            return Err(coded(
+                "Only a person can keep a hub checkout.",
+                ErrorCode::Forbidden,
+            ));
+        }
+        if self.any_device || self.device.is_some() || self.access.as_deref() != Some("ask") {
+            return Err(field(
+                "persistWorkspace",
+                "Choose the hub and Ask mode to keep this checkout.",
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// A start on the hub: `folder` and `continues` are `VALIDATION` there; the runner of the hub
@@ -120,7 +150,7 @@ async fn start_on_hub(
     if input.folder.is_some() {
         return Err(field(
             "folder",
-            "A session on the hub gets a new worktree; leave out the folder.",
+            "The hub chooses the checkout. Leave out the folder.",
         ));
     }
     if input.continues.is_some() {
@@ -136,6 +166,8 @@ async fn start_on_hub(
         access: access(input.access)?,
         prompt: prompt(input.prompt)?,
         unattended: caller == Caller::Unattended,
+        saved_repository: (input.persist_workspace == Some(true))
+            .then(|| input.project.to_ascii_lowercase()),
     };
     let receipt = on_hub::start(
         ctx,
@@ -256,5 +288,46 @@ fn prompt(prompt: String) -> Result<String> {
         Ok(prompt)
     } else {
         Err(field("prompt", "Write a first prompt of at most 64 KiB."))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{AgentSessionStartInput, AgentThreadLaunchProgram, Caller};
+
+    #[test]
+    fn th231_keeping_a_checkout_requires_a_person_explicitly_choosing_the_hub_and_ask() {
+        let mut input = AgentSessionStartInput {
+            launch: "launch".into(),
+            device: None,
+            any_device: false,
+            program: AgentThreadLaunchProgram::Codex,
+            project: "owner/repository".into(),
+            folder: None,
+            access: Some("ask".into()),
+            prompt: "check the build".into(),
+            continues: None,
+            hub_load: false,
+            persist_workspace: Some(true),
+        };
+        assert!(input.check_saved(Caller::Person).is_ok());
+        assert!(input.check_saved(Caller::Unattended).is_err());
+        input.any_device = true;
+        assert!(input.check_saved(Caller::Person).is_err());
+        input.any_device = false;
+        input.device = Some("desktop".into());
+        assert!(input.check_saved(Caller::Person).is_err());
+        input.device = None;
+        for mode in [
+            None,
+            Some("full_access"),
+            Some("plan"),
+            Some("accept_edits"),
+        ] {
+            input.access = mode.map(str::to_owned);
+            assert!(input.check_saved(Caller::Person).is_err());
+        }
+        input.persist_workspace = None;
+        assert!(input.check_saved(Caller::Unattended).is_ok());
     }
 }

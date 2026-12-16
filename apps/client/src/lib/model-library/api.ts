@@ -22,6 +22,7 @@ const LIBRARY = graphql(`
         tag
         format
         quantisation
+        referenceSpeed { low high basis }
         sizeBytes
       }
     }
@@ -59,6 +60,7 @@ const FITS = graphql(`
       backend
       contextTokens
       largestContext
+      speed { low high basis }
       sizeBytes
       neededBytes
       usableBytes

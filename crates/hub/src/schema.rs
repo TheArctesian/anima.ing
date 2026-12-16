@@ -3,6 +3,7 @@
 
 mod device_removal;
 mod loaders;
+pub mod primed;
 mod roots;
 mod threshold_fixture;
 mod token_revocation;
@@ -165,6 +166,7 @@ fn schema_builder(dependencies: Dependencies) -> Builder {
     .disable_suggestions()
     .extension(access::SignInRequired)
     .extension(projects::RequestReads)
+    .extension(primed::Primed)
     .data(config)
     .data(clock.clone())
     .data(pool.clone())

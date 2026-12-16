@@ -13,7 +13,7 @@ export function found(change: Partial<FoundModel> & Pick<FoundModel, 'found'>): 
     name: 'qwen3:8b',
     format: 'GGUF',
     fileCount: 1,
-    sizeBytes: 5 * GIB,
+    sizeBytes: 5 * GIB, speed: null,
     usable: true,
     readAt: '2026-11-23T10:00:00Z',
     ...change,

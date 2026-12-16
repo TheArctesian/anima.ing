@@ -18,6 +18,7 @@
   import { metricsOffText, noChartsText } from './overview';
 
   interface Props {
+    appCpu?: boolean;
     source: MetricsSource;
     metrics: Pick<DeviceMetrics, 'view' | 'span' | 'shownRange' | 'chartShape' | 'readings' | 'battery' | 'error' | 'liveError'> &
       Partial<Pick<DeviceMetrics, 'memoryBytes'>>;
@@ -34,12 +35,12 @@
     storageReading?: { path: string; percent: number } | null;
   }
 
-  const { source, metrics, range, now, clock, onRange, onRetry, onSettings, container = false, needLine = null, storageReading = null }: Props = $props();
+  const { appCpu = false, source, metrics, range, now, clock, onRange, onRetry, onSettings, container = false, needLine = null, storageReading = null }: Props = $props();
   // A hosted hub reads no metrics over SSH (HMD-049 is not built), so its sentence names the daemon only (R-222).
   const hosted = contextHubIsHosted();
   let selected = $state<string>();
   let expanded = $state(false);
-  const charts = $derived(metrics.view === null ? [] : chartsOf(metrics.view.series, metrics.view.gpus));
+  const charts = $derived(metrics.view === null ? [] : chartsOf(metrics.view.series, metrics.view.gpus, appCpu));
   const readings = $derived(metrics.readings !== null && storageReading !== null
     ? { ...metrics.readings, diskPercent: storageReading.percent, diskMount: storageReading.path }
     : metrics.readings);
@@ -74,7 +75,7 @@
       <button type="button" class="settings" onclick={onSettings} {@attach press()}><Icon name="carbon:settings-adjust" size="sm" />Open Settings</button>
     </div>
   {:else}
-    <ResourceReadings {readings} {source} battery={metrics.battery} {container} memoryBytes={metrics.memoryBytes ?? null} {charts} active={primary?.key} onSelect={(key) => { selected = key; }} />
+    <ResourceReadings {appCpu} {readings} {source} battery={metrics.battery} {container} memoryBytes={metrics.memoryBytes ?? null} {charts} active={primary?.key} onSelect={(key) => { selected = key; }} />
     {#if metrics.liveError !== null}
       <p class="live" role="status">{metrics.liveError.message}</p>
     {/if}

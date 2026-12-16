@@ -9,6 +9,7 @@
   import { crossFade } from '$lib/motion/roles/transitions';
 
   interface Props {
+    appCpu?: boolean;
     readings: BarReadings | null;
     source: MetricsSource | null | undefined;
     /** The list's form: each meter in a fixed slot of the column, its icon and word over its value (row H of the site language plan). */
@@ -24,9 +25,9 @@
     memoryBytes?: number | null;
   }
 
-  const { readings, source, compact = false, phone = false, slots = [], battery = null, container = false, memoryBytes = null }: Props = $props();
+  const { appCpu = false, readings, source, compact = false, phone = false, slots = [], battery = null, container = false, memoryBytes = null }: Props = $props();
   const preference = motionPreference();
-  const row = $derived(container ? containerRow(readings, source, memoryBytes) : barRow(readings, source, battery));
+  const row = $derived(container ? containerRow(readings, source, memoryBytes) : barRow(readings, source, battery, appCpu));
   /** Carbon has no RAM or GPU icon; these are the closest (D18). */
   const ICONS: Record<Bar['key'], IconName> = {
     cpu: 'carbon:chip',
@@ -77,7 +78,7 @@
         title={bar.tooltip}
         style:grid-column={slotOf(bar)}
       >
-        <span class="word"><Icon name={iconOf(bar)} size="sm" /><span class="name">{WORDS[bar.key]}</span></span>
+        <span class="word"><Icon name={iconOf(bar)} size="sm" /><span class="name">{bar.key === 'cpu' ? bar.label : WORDS[bar.key]}</span></span>
         <!-- A new value cross-fades over the old one in one cell; it never counts (MET-008, MOT-008). -->
         <span class="slot">
           {#key bar.text}<span class="value" transition:crossFade

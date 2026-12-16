@@ -99,6 +99,7 @@ pub enum Os {
     Macos,
     Linux,
     Windows,
+    Android,
 }
 
 impl Os {
@@ -108,6 +109,7 @@ impl Os {
             "macos" => Some(Self::Macos),
             "linux" => Some(Self::Linux),
             "windows" => Some(Self::Windows),
+            "android" => Some(Self::Android),
             _ => None,
         }
     }
@@ -118,6 +120,7 @@ impl Os {
             Self::Macos => "macos",
             Self::Linux => "linux",
             Self::Windows => "windows",
+            Self::Android => "android",
         }
     }
 }

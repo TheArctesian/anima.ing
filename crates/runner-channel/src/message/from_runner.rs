@@ -41,6 +41,8 @@ pub struct Ready {
     pub catalogue: Vec<ProgramVersion>,
     pub installed: Vec<ProgramVersion>,
     pub slots: u32,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub persistent_workspaces: bool,
     #[serde(default)]
     pub limits: Option<Limits>,
     pub egress: Egress,

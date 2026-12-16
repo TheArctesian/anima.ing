@@ -141,6 +141,8 @@ macro_rules! served {
     }};
 }
 
+mod pool;
+
 /// The three routes of K10, each answering within the deadline of a daemon route.
 pub(super) fn routes() -> Router<DaemonState> {
     let routes = Router::new()
@@ -148,6 +150,7 @@ pub(super) fn routes() -> Router<DaemonState> {
         .route(REPORT, post(report))
         .route(SECRET, post(secret_of_job))
         .merge(remote_threads::routes())
+        .merge(pool::routes())
         .route(CHECKOUT, post(secret_of_workspace));
     #[cfg(unix)]
     let routes = routes.route(daemon_core::artifact::ROUTE, post(artifact_upload::serve));

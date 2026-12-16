@@ -16,7 +16,7 @@ use crate::fleet::compute::library::{self, Model};
 use crate::fleet::compute::placement::{
     Estimate, FitVerdict, Machine, OverheadTable, Placement, Unknown, estimate,
 };
-use crate::fleet::compute::policy;
+use crate::fleet::compute::{placement::speed, policy};
 use crate::fleet::{devices, metrics};
 use crate::ids::DeviceId;
 
@@ -65,6 +65,7 @@ pub struct ModelFitView {
     pub context_tokens: Option<i32>,
     pub largest_context: Option<i32>,
     pub size_bytes: f64,
+    pub(crate) speed: Option<speed::ModelSpeed>,
     /// The weights, the KV cache and the overhead at the context of the estimate.
     pub needed_bytes: Option<f64>,
     /// The share of the memory that the device policy gives to models.
@@ -155,6 +156,9 @@ pub async fn gather(
     machines.sort_by(|one, other| one.name.cmp(&other.name));
     let ids: Vec<DeviceId> = machines.iter().map(|device| device.id).collect();
     let statuses = policy::statuses(db, &ids, now).await?;
+    let history = speed::History::read(db, &ids, now)
+        .await
+        .map_err(library::Error::from)?;
     let overheads = OverheadTable::default();
     let mut fits = Vec::new();
     for (device, status) in machines.iter().zip(statuses) {
@@ -169,7 +173,12 @@ pub async fn gather(
             id: ID(device.id.to_string()),
             name: device.name.clone(),
         };
-        fits.extend(of_model(&model, asked, machine, &place));
+        fits.extend(of_model(
+            &model,
+            asked,
+            machine,
+            (&place, history.on(device.id)),
+        ));
     }
     Ok(fits)
 }
@@ -178,7 +187,7 @@ fn of_model(
     model: &Model,
     asked: &Asked,
     machine: Machine<'_>,
-    place: &HostPlace,
+    (place, samples): (&HostPlace, &[speed::Sample]),
 ) -> Vec<ModelFitView> {
     let tag = asked.tag();
     model
@@ -187,7 +196,14 @@ fn of_model(
         .filter(|variant| tag.is_none_or(|tag| variant.tag == tag))
         .map(|variant| {
             let found = estimate(&model.facts, variant, machine, asked.context);
+            let speed = speed::project(
+                (variant.size_bytes(), &variant.repository),
+                samples,
+                machine,
+                found.as_ref().ok(),
+            );
             let mut view = view(found);
+            view.speed = speed;
             view.variant.clone_from(&variant.tag);
             view.address = library::address(&model.name, &variant.tag);
             view.place = place.clone();
@@ -213,6 +229,7 @@ fn view(found: Result<Estimate, Unknown>) -> ModelFitView {
         context_tokens: None,
         largest_context: None,
         size_bytes: 0.0,
+        speed: None,
         needed_bytes: None,
         usable_bytes: None,
         reason: String::new(),

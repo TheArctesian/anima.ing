@@ -1,30 +1,30 @@
 <script lang="ts">
+  import type { RoutesStore } from '$lib/application-routes/store.svelte';
+  import { fleetInventory, visibleInstalls } from './applications/inventory';
+  import FleetApplications from './applications/FleetApplications.svelte';
   import { resolve } from '$app/paths';
   import ContainerPane from '$lib/containers/ContainerPane.svelte';
   import ContainerActionDialog from '$lib/containers/action/ContainerActionDialog.svelte';
   import InventorySummaryLink from '$lib/containers/summary/InventorySummaryLink.svelte';
-  import FormButton from '$lib/forms/FormButton.svelte';
-  import Segmented from '$lib/forms/segmented/Segmented.svelte';
+  import InventoryToolbar from './toolbar/InventoryToolbar.svelte';
+  import AndroidRows from './remote/AndroidRows.svelte';
   import ErrorState from '$lib/states/ErrorState.svelte';
   import ApplicationName from './ApplicationName.svelte';
   import ApplicationPlacement from './ApplicationPlacement.svelte';
   import ApplicationEvidence from './source/ApplicationEvidence.svelte';
-  import { needingYou, placeGroups, type ApplicationRow, type Show, type View } from './list';
-  import ComposeApply from './compose/ComposeApply.svelte';
-  import { installRows } from './installs/installs';
+  import { placeGroups, update, type ApplicationRow, type PlaceGroup } from './list';
   import InstallRows from './installs/InstallRows.svelte';
   import AdoptedProject from './adopted/AdoptedProject.svelte';
   import { adoption } from './adopted/adopted';
   import HostingRowActions from './HostingRowActions.svelte';
   import RemoveApplication from './removal/RemoveApplication.svelte';
-  import HostingToolbar from './toolbar/HostingToolbar.svelte';
   import type { HostingStore } from './store.svelte';
   import ResourceUsage from './usage/ResourceUsage.svelte';
 
   /** HSE-002 and HSE-009: one inventory group for each machine. */
   /** `oninstall` opens the picker of the Catalogue with a machine chosen (HSE-022); without it, the link opens the Catalogue. */
-  const { store, oninstall, showConnections = false, showConfiguration = false, canReadUsage = false, onReadInventory }: {
-    store: HostingStore; oninstall?: (machineId: string) => void; showConnections?: boolean; showConfiguration?: boolean;
+  const { store, routes, oninstall, showConnections = false, showConfiguration = false, canReadUsage = false, onReadInventory }: {
+    store: HostingStore; routes?: RoutesStore; oninstall?: (machineId: string) => void; showConnections?: boolean; showConfiguration?: boolean;
     canReadUsage?: boolean; onReadInventory?: () => Promise<void>;
   } = $props();
 
@@ -41,121 +41,104 @@
       returnTo: () => opener.isConnected ? opener : inventoryTable };
   }
 
-  const groups = $derived(placeGroups(store.places, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
-  const all = $derived(placeGroups(store.places, { search: '', machine: '', show: 'all', view: store.view }).flatMap((group) => group.rows));
-  /** HOST-034: the same list, with each container of each machine as its own row. */
-  const VIEWS = [
-    { value: 'applications' as View, label: 'Applications' },
-    { value: 'containers' as View, label: 'Containers' },
-  ];
-  const options = $derived([
-    { value: 'all' as Show, label: 'All', count: all.length },
-    { value: 'needs-you' as Show, label: 'Needs you', count: needingYou(store.places, store.view) },
-    { value: 'not-managed' as Show, label: 'Not managed', count: all.filter((row) => row.managedApplicationId === null).length },
-  ]);
+  const inventory = $derived(routes === undefined ? store.places : fleetInventory(store.places, store.installs, store.view));
+  const groups = $derived(placeGroups(inventory, { search: store.search, machine: store.machine, show: store.show, view: store.view, sort: store.sort.value }));
+  const phones = $derived((store.android?.hosts ?? []).filter((host) =>
+    (!store.machine || store.machine === host.machine.id) && store.view === 'applications'
+    && store.show !== 'not-managed' && (store.show === 'all' || host.attention)
+    && (!store.search.trim() || host.filtered(store.search).length)));
   $effect(() => () => { store.stopFollowing(); });
   const count = (n: number, word: string) => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
-  /** HOST-021: a row says Up to date only when the hub said so of each of its containers. */
-  function update(row: ApplicationRow): string {
-    if (row.newer === null) return '';
-    if (row.newer > 0) return 'Newer image';
-    if (row.containers.length === 1) return row.containers[0]?.update?.words ?? 'Not known';
-    return row.containers.every((container) => container.update?.state === 'UP_TO_DATE') ? 'Up to date' : 'Not known';
-  }
 </script>
 
+{#snippet groupHeader(group: PlaceGroup)}
+  <tr class="group">
+    <th scope="rowgroup" colspan="4">
+      <span class="name">{group.name}</span>
+      {#if group.empty}· Nothing installed{:else if group.status === 'ready'}· {count(group.rows.length, 'item')}{/if}
+      <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
+      {#if group.status === 'ready' && !group.empty}<span class="summary">{group.summary}</span>{/if}
+      {#if group.empty && oninstall !== undefined}<button type="button" class="summary to" onclick={() => { oninstall(group.id); }}>Install from the catalogue</button>
+      {:else if group.empty}<a class="summary to" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
+      {#if group.status === 'loading'}<span class="summary">Reading…</span>{/if}
+      {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
+    </th>
+  </tr>
+  {#if store.view === 'applications'}<InstallRows rows={visibleInstalls(store.installs, inventory, group.id)} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
+{/snippet}
+
+{#snippet inventoryRow(group: PlaceGroup, row: ApplicationRow)}
+  {@const opens = row.grouped}
+  {@const single = row.containers[0]}
+  {@const open = store.open.includes(row.key)}
+  <tr id={routes !== undefined && store.view === 'applications' ? undefined : `hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
+    <th scope="row">
+      <ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} />
+      {#if canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
+    </th>
+    <td>
+      <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
+      {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
+    </td>
+    <td class="sub">{update(row)}</td>
+    <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
+  </tr>
+  {#if opens && open}
+    {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
+      <tr class="inner started">
+        <th scope="row" colspan="4"><ApplicationPlacement {row} selectedMachine={store.only !== null} /></th>
+      </tr>
+    {/if}
+    {#if row.managedApplicationId !== null}
+      <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
+      <tr class="inner history">
+        <td colspan="4"><ApplicationEvidence history={store.history} source={store.source} configuration={showConfiguration ? store.configuration : undefined}
+          applicationId={row.managedApplicationId} deviceId={group.id} /></td>
+      </tr>
+    {/if}
+    {@const adopted = row.projectControls ? adoption(row) : null}
+    {#if adopted !== null}
+      <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
+    {/if}
+    {#each row.containers as container (container.id)}
+      <tr class="inner">
+        <th scope="row">
+          <InventorySummaryLink machine={group.id} container={container.id} name={container.name} /> <span class="sub">Container of {row.name}</span>
+          {#if canReadUsage && store.usageVisible}<ResourceUsage rows={[container]} />{/if}
+        </th>
+        <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
+        <td class="sub">{container.update?.words ?? ''}</td>
+        <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
+      </tr>
+    {/each}
+  {/if}
+{/snippet}
+
 {#if store.status === 'failed'}
-  <ErrorState message={store.problem} onRetry={() => void readInventory()} />
+  {#if routes === undefined || !store.olderHub}<ErrorState message={store.problem} onRetry={() => void readInventory()} />{/if}
 {:else}
-  <HostingToolbar find={store.only === null ? 'Find on all machines' : 'Find a container'} bind:search={store.search} pills={options} bind:pill={store.show}
-    machines={store.only === null ? store.places : undefined} bind:machine={store.machine} sorts={store.sort.choices} bind:sort={store.sort.value}
-    readAt={store.readAt} busy={store.status === 'loading' || store.usageReading} onrefresh={() => void readInventory()}>
-    {#snippet extra()}
-      <Segmented label="List" size="sm" options={VIEWS} bind:value={store.view} />
-      {#if canReadUsage}
-        <FormButton size="sm" tone={store.usageVisible ? 'secondary' : 'ghost'} aria-pressed={store.usageVisible}
-          busy={store.usageReading && !store.usageVisible} onclick={() => void store.toggleUsage(readInventory)}>Resource use</FormButton>
-      {/if}
-      <FormButton size="sm" tone="ghost" icon="carbon:update-now" busy={store.updatesStatus === 'loading'} onclick={() => void store.checkUpdates()}>Look for newer images</FormButton>
-    {/snippet}
-    {#snippet action()}
-      {#if store.view === 'applications'}
-        <ComposeApply calls={store.apply} onlyId={store.only?.id ?? null} preferredId={store.only?.id ?? store.machine} onApplied={(id) => store.applied(id)} onQueued={(apply, name) => { store.follow(apply, name); }} />
-      {/if}
-    {/snippet}
-  </HostingToolbar>
-  {#if store.updatesStatus === 'failed'}<p class="note problem" role="alert">{store.updatesProblem}</p>{/if}
-  <div style:container-type="inline-size">
-    <table bind:this={inventoryTable} tabindex="-1">
-      <caption>The applications and the containers of each machine</caption>
-      <thead>
-        <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
-      </thead>
-      {#each groups as group (group.id)}
-        <tbody>
-          <tr class="group">
-            <th scope="rowgroup" colspan="4">
-              <span class="name">{group.name}</span>
-              {#if group.empty}· Nothing installed{:else if group.status === 'ready'}· {count(group.rows.length, 'item')}{/if}
-              <span class="summary state {group.tone}"><span class="dot" aria-hidden="true"></span>{group.state}</span>
-              {#if group.status === 'ready' && !group.empty}<span class="summary">{group.summary}</span>{/if}
-              {#if group.empty && oninstall !== undefined}<button type="button" class="summary to" onclick={() => { oninstall(group.id); }}>Install from the catalogue</button>
-              {:else if group.empty}<a class="summary to" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>{/if}
-              {#if group.status === 'loading'}<span class="summary">Reading…</span>{/if}
-              {#if group.status === 'failed'}<span class="summary problem">{group.problem}</span>{/if}
-            </th>
-          </tr>
-          {#if store.view === 'applications'}<InstallRows rows={installRows(store.installs, group.id, store.places.find((place) => place.id === group.id)?.containers ?? [])} logs={store.logs} onlog={(id) => void store.toggleLog(id)} ondismiss={(id) => { store.dismiss(id); }} />{/if}
-          {#each group.rows as row (row.key)}
-            {@const opens = row.grouped}
-            {@const single = row.containers[0]}
-            {@const open = store.open.includes(row.key)}
-            <tr id={`hosting-row-${row.key}`} class:wash={row.needsYou} class:container-row={!opens} class={row.tone} data-selection-id={row.selectionId}>
-              <th scope="row">
-                <ApplicationName {row} machineId={group.id} {open} ontoggle={() => { store.toggle(row.key); }} />
-                {#if canReadUsage && store.usageVisible}<ResourceUsage rows={row.containers} />{/if}
-              </th>
-              <td>
-                <span class="state {row.tone}"><span class="dot" aria-hidden="true"></span>{row.state}</span>
-                {#if row.grouped}<span class="sub">{row.runningCount} of {row.containers.length} running</span>{/if}
-              </td>
-              <td class="sub">{update(row)}</td>
-              <td class="action">{#if !opens && single !== undefined}<HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} container={single} onaction={(opener) => { chooseAction(group, single, opener); }} />{:else if row.projectControls}<RemoveApplication {store} machineId={group.id} machineName={group.name} {row} />{/if}</td>
-            </tr>
-            {#if opens && open}
-              {#if store.only === null || row.managedApplicationId !== null || row.folder !== null || row.files.length > 0}
-                <tr class="inner started">
-                  <th scope="row" colspan="4"><ApplicationPlacement {row} selectedMachine={store.only !== null} /></th>
-                </tr>
-              {/if}
-              {#if row.managedApplicationId !== null}
-                <!-- HOST-036: the result of each install, update and removal, with its time and its actor. -->
-                <tr class="inner history">
-                  <td colspan="4"><ApplicationEvidence history={store.history} source={store.source} configuration={showConfiguration ? store.configuration : undefined}
-                    applicationId={row.managedApplicationId} deviceId={group.id} /></td>
-                </tr>
-              {/if}
-              {@const adopted = row.projectControls ? adoption(row) : null}
-              {#if adopted !== null}
-                <tr class="inner adopted"><td colspan="4"><AdoptedProject {store} machineId={group.id} machineName={group.name} {row} adoption={adopted} /></td></tr>
-              {/if}
-              {#each row.containers as container (container.id)}
-                <tr class="inner">
-                  <th scope="row">
-                    <InventorySummaryLink machine={group.id} container={container.id} name={container.name} /> <span class="sub">Container of {row.name}</span>
-                    {#if canReadUsage && store.usageVisible}<ResourceUsage rows={[container]} />{/if}
-                  </th>
-                  <td title={container.status}><span class="state {container.tone}"><span class="dot" aria-hidden="true"></span>{container.state}</span></td>
-                  <td class="sub">{container.update?.words ?? ''}</td>
-                  <td class="action"><HostingRowActions {store} {showConnections} machineId={group.id} machineName={group.name} {container} onaction={(opener) => { chooseAction(group, container, opener); }} /></td>
-                </tr>
-              {/each}
-            {/if}
-          {/each}
-        </tbody>
-      {/each}
-    </table>
-  </div>
+  <InventoryToolbar {store} {routes} {inventory} {canReadUsage} {readInventory} />
+  {#if routes !== undefined && store.view === 'applications'}
+    <FleetApplications {phones} {store} {routes} {groups} {groupHeader} {inventoryRow} {update} bind:inventoryTable />
+  {:else}
+    <div style:container-type="inline-size">
+      <table bind:this={inventoryTable} tabindex="-1">
+        <caption>The applications and the containers of each machine</caption>
+        <thead>
+          <tr><th scope="col">{store.view === 'containers' ? 'Container' : 'Application or container'}</th><th scope="col">State</th><th scope="col">Updates</th><th scope="col"><span class="hidden">Container controls</span></th></tr>
+        </thead>
+        <AndroidRows {store} {phones} />
+        {#each groups as group (group.id)}
+          <tbody>
+            {@render groupHeader(group)}
+            {#each group.rows as row (row.key)}
+              {@render inventoryRow(group, row)}
+            {/each}
+          </tbody>
+        {/each}
+      </table>
+    </div>
+  {/if}
   {#if store.pane !== null}<ContainerPane store={store.pane.store} name={store.pane.name} />{/if}
 {/if}
 
@@ -167,12 +150,6 @@
 {/if}
 
 <style>
-  .note {
-    margin: var(--space-2) 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
-  }
-
   table {
     inline-size: 100%;
     table-layout: fixed;
@@ -215,10 +192,7 @@
     inline-size: calc(var(--control-lg) * 4 + var(--space-6));
   }
 
-  .action {
-    text-align: end;
-    white-space: nowrap;
-  }
+  .action { text-align: end; }
 
   .group th {
     background: var(--surface-sunken);
@@ -226,9 +200,7 @@
     font-weight: var(--weight-medium);
   }
 
-  .name {
-    color: var(--text);
-  }
+  .name { color: var(--text); }
 
   .summary {
     margin-inline-start: var(--space-3);
@@ -245,27 +217,17 @@
   }
 
   /* A row that needs the operator has the wash of its status, as in Routes (HSE-002). */
-  .wash.down {
-    background: var(--status-down-wash);
-  }
+  .wash.down { background: var(--status-down-wash); }
 
-  .wash.warning,
-  .wash.unknown {
-    background: var(--status-degraded-wash);
-  }
+  .wash.warning, .wash.unknown { background: var(--status-degraded-wash); }
 
   .inner th {
     padding-inline-start: var(--space-6);
   }
 
-  .sub {
-    display: block;
-    color: var(--text-secondary);
-  }
+  .sub { display: block; color: var(--text-secondary); }
 
-  td.sub {
-    display: table-cell;
-  }
+  td.sub { display: table-cell; }
 
   .state {
     display: inline-flex;
@@ -282,17 +244,11 @@
     background: var(--status-unknown);
   }
 
-  .up .dot {
-    background: var(--status-up);
-  }
+  .up .dot { background: var(--status-up); }
 
-  .down .dot {
-    background: var(--status-down);
-  }
+  .down .dot { background: var(--status-down); }
 
-  .warning .dot {
-    background: var(--status-warning);
-  }
+  .warning .dot { background: var(--status-warning); }
 
   /* HSE-012: keep actions beside the state when the inventory cannot fit table columns. */
   @container (max-width: 40rem) {
@@ -300,42 +256,49 @@
       display: none;
     }
 
-    tbody tr:not(.group) {
+    tr:not(.group) {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto;
       border-block-end: var(--border-thin) solid var(--border-subtle);
     }
 
-    tbody tr:not(.group) > * {
+    tr:not(.group) > * {
       grid-column: 1;
       padding-block: 0;
       border: 0;
     }
 
-    tbody tr:not(.group) > th {
+    tr:not(.group) > th {
       padding-block-start: var(--space-2);
     }
 
-    tbody tr:not(.group) > td:nth-last-child(2) {
+    tr:not(.group) > td:nth-last-child(2) {
       padding-block-end: var(--space-2);
     }
 
-    tbody tr:not(.group) > .action {
+    tr:not(.group) > .action {
       grid-row: 1 / span 3;
       grid-column: 2;
       align-self: center;
     }
 
-    tbody tr.container-row > th {
+    tr.container-row > th {
       grid-column: 1 / -1;
     }
 
-    tbody tr.container-row > .action {
+    tr.container-row > .action {
       grid-row: 2 / span 2;
     }
 
-    .group th {
-      display: block;
+    .group th { display: block; }
+    tr:not(.group) > [colspan] { grid-column: 1 / -1; }
+  }
+
+  @container (max-width: 28rem) {
+    tr:not(.group) > .action, tr.container-row > .action {
+      grid-area: auto / 1 / auto / -1;
+      padding-block-end: var(--space-2);
+      text-align: start;
     }
   }
 </style>

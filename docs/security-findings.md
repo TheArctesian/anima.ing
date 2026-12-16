@@ -408,6 +408,7 @@ that owns the area.
 | SF-456 | An entry that leaves the list by a different writer does not end its live streams. Medium | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 6 is the correction |
 | SF-455 | The application sees each request of the hub as a request from its own computer or network. Medium | Hosted applications, the port of an application through the link (task H35); routes (task H21) | Open: decided by R-802 (A); waits for the build |
 | SF-457 | The loopback port of the hub for guacd and the socket of the route proxy tell hubs apart only by the network namespace and the folder. Medium | Hosted applications (task H35); the pool of hosted hubs | Open: design; Section 11.3 states the condition |
+| SF-532 | A rollback can follow a replacement installation while admission waits for the device. Medium | Hosting (H19, H128) | Open (built in commit bc3fcfb1d) |
 | SF-453 | The design records no consent and no reach of the port of an application. Low | Hosted applications, the port of an application through the link (task H35) | Open: design; Section 11.2 point 7 is the correction |
 | SF-530 | A parent that is not in Full access gets commands run with no question: a child in its folder runs the hooks and the MCP servers of project files that the parent wrote. High | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
 | SF-528 | A link inside the folder of the parent gives the child a folder outside it. Medium | The tree of threads (tasks TH80, TH82 to TH84; TH82S to TH84S, 2026-12-12) | Fixed by commit 0d16d6434 |
@@ -420,6 +421,7 @@ that owns the area.
 | SF-503 | The client sent files whose names may hold a secret to the hub in an import. Medium | Bots, the import in the client (task TH223; TH224) | Open (built in commit 976cb01ad) |
 | SF-506 | The names that stay behind were deduplicated in quadratic time with no limit. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
 | SF-507 | "Stays behind" could show a value: a key in the form of a UUID, or a token where a schedule goes. Low | Bots, the import (task TH222; TH224) | Open (built in commit 976cb01ad) |
+| SF-531 | Application history can cross a session change. Medium | Hosting H142 | Open (built in f3f937541) |
 
 ### SF-001: "This machine" can show and probe the address of another overlay network
 
@@ -6952,6 +6954,25 @@ type, so that a constraint that loses a clause fails on the train.
 
 State: Open (corrected on the branch `hosted/h19-rollback`: the comment of 0998 is true; the hub test `k2_the_work_shape_holds_a_row_of_each_work_type` inserts a row of each work type and fails when a later migration loses the clause of `application_back` (measured with the 0997 of TH133 as a later migration); the rule of the order of H16, H19 and TH133 is in the row of task H19).
 
+### SF-532: An application can be replaced during rollback admission. Medium
+
+Requirements: HOST-032, HOST-036. Review of H128 on 2026-12-14.
+
+Where: `crates/hub/src/work/jobs/hosting/back.rs` and `crates/hub/src/work/jobs/store/history/binding.rs`.
+
+An authorized rollback request reads the device before it waits for the device lock. A concurrent
+removal and reinstall can reuse both the application ID and the device ID. A disposable PostgreSQL
+test reproduced a queued rollback for the replacement. The old request can then affect a different
+installation. No worker ran in the test.
+
+The Hub now reads the original installation generation with the device ID. After it locks the device,
+it locks the same application, device and generation before inserting a job. A change returns a conflict.
+The dispatch check still rejects a job if its installation is replaced after admission. These checks
+do not identify a retained image within one installation.
+
+State: Open. Built in `bc3fcfb1d`. Check `h128_back_never_follows_a_reinstall_during_admission`
+and [HT-391](need-human-testing.md#ht-391--bring-a-managed-compose-application-back-to-its-earlier-images).
+
 ### SF-502: After a way back, the hub still shows the newer version. Low
 
 Requirements: HOST-032, HOST-008.
@@ -7460,6 +7481,21 @@ Effect, and who can cause it: the author of a file, by mistake. Effect: the valu
 Correction: a field name with more than 8 digits is "a field with an unusual name"; a schedule with a run of more than 12 letters and digits is named only as `schedule`. Test: `th224_a_value_where_a_name_or_a_schedule_goes_is_not_shown`.
 
 State: Open. Built on the branch `bots/th224-import-security-read` in commit 976cb01ad.
+
+### SF-531: Application history can cross a session change. Medium
+
+Requirements include HOST-036 and NET-004.
+
+In `apps/client/src/lib/hosting/history/ApplicationHistory.svelte`, the previous rows or a late reply could
+show names and job results after sign-out or a change of application. In `apps/client/src/lib/hub/request.ts`,
+a browser could repeat a lost history request after a different operator signed in on another tab.
+The Hub checks each request with its current credential. The first screen could show the second operator's history.
+
+H142 clears the rows on session reset and ignores replies from an earlier read. A lost browser history request
+now requires a manual retry. With a bearer token, the client can retry once with the same token.
+The automatic retry change covers only the Hosting history query. Other browser queries need separate review.
+
+State remains open. Built in f3f937541. See `history.svelte.test.ts`, `retry.test.ts` and HT-305.
 
 ## Closed
 

@@ -3,6 +3,7 @@
 //! copy ready, the state of the copy follows its job, and `modelCombinations` lists the runtime that validated it.
 
 mod endpoint;
+mod serving;
 
 use axum::http::StatusCode;
 use serde_json::{Value, json};
@@ -192,7 +193,10 @@ async fn rtr_030_the_listener_routes_only_a_fresh_validated_copy_on_its_own_devi
     assert_eq!(foreign["data"]["routeModelRequest"]["code"], "node_remote");
     hub.clock.advance(TimeDelta::seconds(61));
     let stale = hub.graphql(Some(credential), request, json!({})).await;
-    assert_eq!(stale["data"]["routeModelRequest"]["code"], "node_off");
+    assert_eq!(
+        stale["data"]["routeModelRequest"]["load"], "loading",
+        "{stale}"
+    );
 }
 
 async fn validated_loaded_copy(pool: &sqlx::PgPool) -> Value {

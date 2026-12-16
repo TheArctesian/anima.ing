@@ -2,6 +2,10 @@
 //! after each live check of the channel; the health check of the container passes while the mark
 //! is fresh. It reads no token and opens no socket.
 
+mod idle;
+pub(crate) use idle::{advertise, draining};
+pub use idle::{ready, withdraw};
+
 use std::{
     path::Path,
     time::{Duration, SystemTime},

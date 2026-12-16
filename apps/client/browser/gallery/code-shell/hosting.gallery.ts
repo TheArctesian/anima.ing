@@ -22,7 +22,10 @@ function withMachineReadings(fixtures: Fixtures): Fixtures {
   const at = new Date(Date.now() - 45_000).toISOString();
   const readings = { at, cpuPercent: 18.5, memoryPercent: 41.2, diskPercent: 63, diskMount: '/', otherDrives: 0, vramPercent: null, vramGpu: null };
   const devices = fixtures.devices.map((device) => {
-    if (device.name === 'gpu-box') return { ...device, metricsSource: 'DAEMON', metricsStale: true, readings };
+    if (device.name === 'gpu-box') return {
+      ...device, metricsSource: 'DAEMON', metricsStale: true, readings,
+      ssh: { enabled: true, credentialStored: true, hostKey: { __typename: 'HostKey' } },
+    };
     if (device.name === 'build-box') return { ...device, metricsSource: 'DAEMON', metricsStale: true, readings: null };
     return device;
   });
@@ -57,15 +60,17 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
         await opened(page, each.path, storedSettings(chosen));
         await expect(page.getByRole('navigation', { name: 'Hosting sections' })).toBeVisible();
         await expect(page.getByRole('heading', { name: each.heading }).first()).toBeVisible();
-        if (each.path === '/hosting/routes') await expect(page.locator('main header').getByRole('button', { name: 'Add a route' })).toBeVisible();
+        if (each.path === '/hosting/routes') await expect(page.getByRole('region', { name: 'Routes' }).getByRole('button', { name: 'Add a route' })).toBeVisible();
         if (each.path === '/hosting/machines') {
-          const table = page.getByRole('table', { name: 'Machines with SSH enabled' });
+          const table = page.getByRole('table', { name: 'Machines and Hosting readiness' });
           const gpu = table.getByRole('row', { name: /gpu-box/u });
           const build = table.getByRole('row', { name: /build-box/u });
           await expect(gpu.locator('time')).toBeVisible();
           await expect(gpu.getByText('Stale metrics')).toBeVisible();
           await expect(build.getByText('No recent reading')).toBeVisible();
-          await expect(table.getByRole('link', { name: 'mac-mini' })).toHaveCount(0);
+          const mini = table.getByRole('row', { name: /mac-mini/u });
+          await expect(mini.getByRole('link', { name: 'mac-mini' })).toBeVisible();
+          await expect(mini.getByRole('button', { name: 'Clean up mac-mini' })).toHaveCount(0);
           const inventory = page.getByRole('region', { name: 'Machine inventory' });
           const cleanup = gpu.getByRole('button', { name: 'Clean up gpu-box' });
           await inventory.evaluate((region) => { region.scrollLeft = region.scrollWidth; });
@@ -97,7 +102,20 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
   });
 }
 
-// At 1440 px the section takes the page's width, so its content ends where the action of the header ends.
+async function expectHostingEdges(page: Page, width: number): Promise<void> {
+  await page.setViewportSize({ width, height: HEIGHT });
+  const sections = page.getByRole('navigation', { name: 'Hosting sections' });
+  await expect.poll(() => sections.evaluate((nav) => {
+    const globalEdge = document.querySelector('#main-nav')?.getBoundingClientRect().right;
+    const pageEdge = document.querySelector('[data-section="hosting-applications"]')?.getBoundingClientRect().right;
+    return {
+      touching: nav.getBoundingClientRect().left === globalEdge,
+      gutter: pageEdge === undefined ? null : document.documentElement.clientWidth - pageEdge,
+    };
+  })).toEqual({ touching: true, gutter: 20 });
+}
+
+// The empty Routes state holds the action inside the section (HSE-021).
 for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 1280)) {
   const folder = chosen.folder.replace('1280', '1440');
   test.describe(`hosting-wide-${folder}`, () => {
@@ -105,12 +123,25 @@ for (const chosen of MODES.filter((mode) => !mode.dyslexic && mode.width === 128
     test.use({ viewport: { width: 1440, height: HEIGHT }, colorScheme: chosen.theme });
     test.beforeAll(() => mkdirSync(`${FOLDER}${folder}`, { recursive: true }));
 
+    test('Hosting keeps the sidebars together beyond the centered page width', async ({ page }) => {
+      await opened(page, '/hosting', storedSettings(chosen));
+      const sections = page.getByRole('navigation', { name: 'Hosting sections' });
+      await expect(sections).toBeVisible();
+      for (const width of [1440, 1920, 2560]) await expectHostingEdges(page, width);
+      await sections.getByRole('button', { name: 'Collapse Hosting sidebar' }).click();
+      await expectHostingEdges(page, 2560);
+      await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click();
+      await expectHostingEdges(page, 1920);
+      await sections.getByRole('button', { name: 'Expand Hosting sidebar' }).click();
+      await expectHostingEdges(page, 1920);
+    });
+
     test('hosting-6-routes-wide.png', async ({ page }) => {
       await opened(page, '/hosting/routes', storedSettings(chosen));
-      const action = page.locator('main header').getByRole('button', { name: 'Add a route' });
-      await expect(action).toBeVisible();
-      const [end, edge] = await Promise.all([action.evaluate((each) => each.getBoundingClientRect().right), page.getByRole('region', { name: 'Routes' }).evaluate((each) => each.getBoundingClientRect().right)]);
-      expect(Math.abs(end - edge)).toBeLessThan(2);
+      const routes = page.getByRole('region', { name: 'Routes' });
+      await expect(routes.getByRole('button', { name: 'Add a route' })).toBeInViewport({ ratio: 1 });
+      const gutter = await routes.evaluate((section) => document.documentElement.clientWidth - section.getBoundingClientRect().right);
+      expect(gutter).toBe(20);
       await shot(page, `${FOLDER}${folder}/hosting-6-routes-wide.png`);
     });
   });

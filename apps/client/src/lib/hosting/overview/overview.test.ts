@@ -23,9 +23,9 @@ describe('the numbers of the overview (HSE-019)', () => {
     }));
     const snapshot = reads({ hosting: { status: 'ready', problem: '', places } });
     expect(figures(snapshot).map(({ title, value, word, needsYou }) => [title, value, word, needsYou])).toEqual([
-      ['Machines up', '2', '1 needs you', true],
+      ['Machines online', '2', '1 needs you', true],
       ['Applications running', '2', '2 need you', true],
-      ['Routes proven', '3', '3 need you', true],
+      ['Routes verified', '3', '3 need you', true],
     ]);
   });
 

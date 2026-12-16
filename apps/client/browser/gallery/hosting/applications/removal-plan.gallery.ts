@@ -101,8 +101,10 @@ for (const { mode, volumes, count, receipt } of modes) {
     await page.emulateMedia({ colorScheme: mode.theme });
     const calls = await prepare(page, mode, volumes, count);
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    const row = page.locator(`tr[data-selection-id="${APP}"]`);
-    await row.getByRole('button', { name: 'Remove tracks' }).press('Enter');
+    const row = page.locator(`tr.summary[data-selection-id="${APP}"]`);
+    const name = `Details for tracks on ${inventory.readable.name}`;
+    await row.getByRole('button', { name, exact: true }).press('Enter');
+    await page.getByRole('table', { name, exact: true }).getByRole('button', { name: 'Remove tracks' }).press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Remove tracks' });
     await expect(dialog).toContainText('tracks.example.test');
     await expect(dialog).toContainText(ROUTE);

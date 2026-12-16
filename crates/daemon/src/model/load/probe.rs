@@ -21,12 +21,31 @@ pub const PROBE_MODE: &str = "__model-probe";
 /// The longest wait for the answer: the limit of `start_failed` (Section 5).
 const DEADLINE: Duration = Duration::from_secs(120);
 
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Target {
+    #[serde(flatten)]
+    order: ProbeOrder,
+    model_id: Option<String>,
+}
+
 /// Sends `order` to a probe process, and gives its verdict.
 ///
 /// # Errors
 /// `probe_failed` for a wrong answer, no answer, or a fault of the probe process.
 pub async fn measure(program: &Path, order: &ProbeOrder) -> Result<(), Cause> {
-    let text = serde_json::to_vec(order).map_err(|_| Cause::ProbeFailed)?;
+    measure_target(program, order, None).await
+}
+
+pub(super) async fn measure_target(
+    program: &Path,
+    order: &ProbeOrder,
+    model_id: Option<String>,
+) -> Result<(), Cause> {
+    let target = Target {
+        order: order.clone(),
+        model_id,
+    };
+    let text = serde_json::to_vec(&target).map_err(|_| Cause::ProbeFailed)?;
     let ended = run_child(program, PROBE_MODE, text, DEADLINE + Duration::from_secs(5)).await;
     match verdict_in(ended.ending(), &PROBE_CAUSES) {
         Err(Cause::FetchFailed) => Err(Cause::ProbeFailed),
@@ -47,10 +66,13 @@ fn work() -> Result<(), Cause> {
     if !environment_empty(std::env::vars_os().map(|(name, _)| name)) {
         return Err(Cause::ProbeFailed);
     }
-    let (order, input) = read_order::<ProbeOrder>().ok_or(Cause::ProbeFailed)?;
+    let (Target { order, model_id }, input) = read_order::<Target>().ok_or(Cause::ProbeFailed)?;
     watch_parent(input, order.parent);
     let probe = Probe::parse(&order.probe).ok_or(Cause::ProbeFailed)?;
-    let body = request(probe, order.copy).ok_or(Cause::ProbeFailed)?;
+    let mut body = request(probe, order.copy).ok_or(Cause::ProbeFailed)?;
+    if let Some(id) = model_id {
+        body["model"] = Value::String(id);
+    }
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

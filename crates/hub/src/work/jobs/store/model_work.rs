@@ -55,3 +55,27 @@ pub(in crate::work::jobs) async fn next(
     let job = job_locked(conn, id).await?.ok_or(Error::Unreadable)?;
     Ok(Some((job, actor)))
 }
+
+/// Latest report and work for this particular pull. The caller serializes requests
+/// for the device before reading the queue and deciding which step to enqueue.
+pub(crate) async fn serving_jobs(
+    conn: &mut PgConnection,
+    device: crate::ids::DeviceId,
+    copy: crate::ids::CopyId,
+    pull: crate::ids::JobId,
+) -> Result<Vec<Job>, Error> {
+    let ids = sqlx::query_scalar::<_, crate::ids::JobId>(
+        "SELECT DISTINCT ON (work_type) id FROM jobs.jobs
+         WHERE machine_id = $1 AND kind = 'model'
+         AND (work_type = 'model_report' OR (work_type IN ('model_load','model_measure')
+            AND parameters->>'copy' = $2 AND created_at >=
+            (SELECT created_at FROM jobs.jobs WHERE id = $3)))
+         ORDER BY work_type, created_at DESC, id DESC",
+    )
+    .bind(device)
+    .bind(copy.to_string())
+    .bind(pull)
+    .fetch_all(&mut *conn)
+    .await?;
+    super::jobs_of(conn, &ids).await
+}

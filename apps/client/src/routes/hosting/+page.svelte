@@ -13,11 +13,16 @@
   import HostingOverview from '$lib/hosting/overview/HostingOverview.svelte';
   import { HostingStore } from '$lib/hosting/store.svelte';
   import { hubIsHosted } from '$lib/hosted/mark';
+  import { isAndroid } from '$lib/platform/mobile';
+  import { AndroidInventory } from '$lib/hosting/remote/inventory.svelte';
+  import { remoteApps } from '$lib/hosting/remote/api';
+  import AndroidApplications from '$lib/hosting/remote/AndroidApplications.svelte';
   import { useHub } from '$lib/hub/context';
 
   // Applications (HSE-002): the one list of applications and containers of all machines (task H42, stage 1, read only).
   const hub = useHub();
-  const store = new HostingStore(hostingApi(hub));
+  const remote = remoteApps(hub);
+  const store = new HostingStore(hostingApi(hub), new AndroidInventory(remote));
   // HSE-022: Install from the catalogue on a machine opens the Catalogue as a picker with that machine chosen.
   const catalogue = new CatalogueStore(catalogueApi(hub));
   let picking = $state(false);
@@ -41,8 +46,10 @@
   $effect(() => {
     void store.load();
     void routes.load();
+    head.inventory = store;
     head.actions = install;
     return () => {
+      head.inventory = undefined;
       head.actions = undefined;
     };
   });
@@ -52,12 +59,15 @@
 {#snippet install()}
   <div class="actions">
     <a class="install" href={resolve(store.machine === '' ? '/hosting/install-history' : `/hosting/install-history?device=${encodeURIComponent(store.machine)}`)}>Recover installs</a>
-    <a class="install" href={resolve('/hosting/catalogue')}>Install from the catalogue</a>
+    <a class="install primary" href={resolve('/hosting/catalogue')}>Install from catalogue</a>
   </div>
 {/snippet}
 
+{#if typeof navigator !== 'undefined' && isAndroid(navigator)}
+  <AndroidApplications origin={hub.address.origin} />
+{/if}
 <HostingOverview hosting={store} {routes} now={new Date()} onshow={(id, row) => void show(id, row)} />
-<HostingList canReadUsage {store} showConnections showConfiguration oninstall={(id) => { machine = id; picking = true; }} />
+<HostingList canReadUsage {store} {routes} showConnections showConfiguration oninstall={(id) => { machine = id; picking = true; }} />
 <CataloguePicker store={catalogue} machines={store.places} bind:machine open={picking} onClose={() => { picking = false; }} />
 
 <style>
@@ -66,7 +76,26 @@
   .install {
     display: inline-flex;
     align-items: center;
-    min-block-size: var(--target-min-touch);
-    color: var(--accent);
+    min-block-size: var(--control-md);
+    padding-inline: var(--space-4);
+    background: var(--surface-raised);
+    border: var(--border-thin) solid var(--border-strong);
+    border-radius: var(--radius-md);
+    color: var(--text);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+  }
+
+  .install:hover { background: var(--surface-hover); }
+  .install.primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--on-accent);
+  }
+  .install.primary:hover { background: var(--accent-hover); }
+  .install:focus-visible {
+    outline: var(--border-focus) solid var(--focus-ring);
+    outline-offset: var(--border-focus);
   }
 </style>

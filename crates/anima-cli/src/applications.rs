@@ -1,7 +1,7 @@
 //! Read application inventory and operator-scoped work history (H78, H82, CMD-030).
 
 pub(crate) mod configuration;
-mod documents;
+pub(crate) mod documents;
 pub(crate) mod history;
 pub(crate) mod reading;
 pub(crate) mod removal;
@@ -32,7 +32,7 @@ pub enum ApplicationCommand {
     Show(ShowArgs),
     /// List repository choices or observe the exact branch SHAs available for a Compose deployment.
     Repositories(repositories::Repositories),
-    /// Queue a managed application to the images kept on its machine. Volumes keep their current data.
+    /// Roll back a verified installation to the images kept on its machine. Volumes keep their current data.
     Rollback(back::Back),
     /// Read one image rollback receipt and its observed health. Does not queue another.
     RollbackStatus(back::Status),
@@ -42,6 +42,8 @@ pub enum ApplicationCommand {
     History(history::Args),
     /// Read the recorded restart declarations of one managed installation.
     Config(configuration::Args),
+    /// Compare a local restart declaration with one freshly read service. Changes nothing.
+    Diff(configuration::diff::Args),
 }
 
 #[derive(Debug, clap::Args)]
@@ -84,6 +86,7 @@ impl ApplicationCommand {
     /// Invalid filters or target, a missing application, or a hub refusal.
     pub async fn run(self, invocation: &Invocation) -> Result<(), Failure> {
         match self {
+            Self::Diff(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::Config(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::RemovePlan(args) => args.run(&invocation.hub()?, invocation.output).await,
             Self::List(args) => {

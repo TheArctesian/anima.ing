@@ -16,8 +16,8 @@
   });
 
   $effect(() => {
-    if (!store.moving) return;
-    const timer = setInterval(() => void store.load(true), EVERY_MS);
+    if (!store.moving && !store.watchPlacement) return;
+    const timer = setInterval(() => void store.load(true), store.moving ? EVERY_MS : 15_000);
     return () => {
       clearInterval(timer);
     };

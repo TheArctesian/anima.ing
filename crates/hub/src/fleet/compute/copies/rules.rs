@@ -166,6 +166,16 @@ pub fn changed(validated_on: Option<&RuntimeRelease>, now: Option<&RuntimeReleas
     let (Some(then), Some(now)) = (validated_on, now) else {
         return false;
     };
+    // Even an ambiguous router version cannot inherit a worker validation.
+    let offload = |release: &RuntimeRelease| {
+        release
+            .version
+            .as_deref()
+            .is_some_and(|v| v.starts_with("magnitude-"))
+    };
+    if offload(then) != offload(now) {
+        return true;
+    }
     let differs =
         |a: &Option<String>, b: &Option<String>| matches!((a, b), (Some(a), Some(b)) if a != b);
     then.runtime != now.runtime

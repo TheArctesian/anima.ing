@@ -48,6 +48,7 @@ pub enum OperatingSystem {
     Macos,
     Windows,
     Ipados,
+    Android,
     Other,
 }
 
@@ -58,6 +59,7 @@ impl OperatingSystem {
             Self::Linux => "linux",
             Self::Macos => "macos",
             Self::Windows => "windows",
+            Self::Android => "android",
             Self::Ipados => "ipados",
             Self::Other => "other",
         }
@@ -72,6 +74,7 @@ impl FromStr for OperatingSystem {
             "linux" => Ok(Self::Linux),
             "macos" => Ok(Self::Macos),
             "windows" => Ok(Self::Windows),
+            "android" => Ok(Self::Android),
             "ipados" => Ok(Self::Ipados),
             "other" => Ok(Self::Other),
             _ => Err(UnknownValue {

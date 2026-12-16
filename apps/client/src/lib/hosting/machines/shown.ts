@@ -21,9 +21,27 @@ export function machinePills(machines: readonly Machine[], needsAttention = need
   ];
 }
 
+/** Keep names that differ only in case distinguishable even when a filter hides a peer. */
+export function repeatedNames(machines: readonly Machine[]): ReadonlySet<string> {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const machine of machines) {
+    const name = machine.name.toLowerCase();
+    if (seen.has(name)) repeated.add(name);
+    seen.add(name);
+  }
+  return repeated;
+}
+
+const DEVICE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
 /** The machines that the search and the pill keep, by name, or the busiest processor or memory first. */
 export function shownMachines(machines: readonly Machine[], narrowing: { readonly search: string; readonly show: MachineShow; readonly sort: MachineSort }, needsAttention = needsYou): readonly Machine[] {
-  const kept = machines.filter((machine) => (narrowing.show === 'all' || needsAttention(machine)) && matches(narrowing.search, machine.name));
+  const query = narrowing.search.trim().toLowerCase();
+  const found = DEVICE_ID.test(query)
+    ? machines.filter((machine) => machine.id.toLowerCase() === query)
+    : machines.filter((machine) => matches(query, machine.name));
+  const kept = narrowing.show === 'all' ? found : found.filter(needsAttention);
   if (narrowing.sort === 'name') return kept.toSorted((a, b) => a.name.localeCompare(b.name));
   const key = narrowing.sort === 'processor' ? 'cpuPercent' : 'memoryPercent';
   return byGreatest(kept, (machine) => machine.readings?.[key] ?? null, (machine) => machine.name);

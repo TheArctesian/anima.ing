@@ -103,7 +103,7 @@ fn bot_062_a_script_with_a_different_checksum_is_refused_before_it_is_written() 
 }
 
 #[test]
-fn k12_6_the_catalogue_is_empty_until_bi2a_and_bi2b() {
+fn k12_6_an_unconfigured_runner_never_offers_packages() {
     assert_eq!(CATALOGUE.len(), 0);
     assert_eq!(super::recipe(CATALOGUE, Program::Codex), None);
     assert_eq!(Cause::NoRecipe.to_string(), "no_recipe");

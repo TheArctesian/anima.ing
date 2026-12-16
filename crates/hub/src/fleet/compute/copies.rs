@@ -8,12 +8,12 @@ pub mod found;
 pub mod graphql;
 pub mod loads;
 mod model;
-mod order;
+pub(super) mod order;
 mod rules;
 #[cfg(test)]
 mod runtime_tests;
 pub mod runtimes;
-mod store;
+pub(super) mod store;
 #[cfg(test)]
 mod tests;
 pub mod validation;

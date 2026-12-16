@@ -17,9 +17,12 @@ impl Pusher {
         accepted: PushAccepted,
         now: DateTime<Utc>,
     ) {
-        // Only the thread summaries of Unix read what the batch held.
-        #[cfg(not(unix))]
-        let _ = batch;
+        self.estimate.follow(accepted.request_estimate, now);
+        if batch.location.is_some()
+            && let Some(receiver) = &mut self.location
+        {
+            receiver.acknowledge();
+        }
         self.follow_key((accepted.rotate_key, accepted.hub));
         self.usage.take_salt(accepted.account_salt.as_deref());
         if accepted.account_salt.is_some() {

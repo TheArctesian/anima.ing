@@ -17,7 +17,7 @@ mod hosting;
 mod lifecycle;
 mod model;
 mod model_work;
-pub use model_work::{ModelBudget, ModelPolicy, ReportNote};
+pub use model_work::{ModelBudget, ModelPolicy, PoolPolicy, ReportNote};
 mod pinning;
 mod placement;
 mod reasons;
@@ -49,7 +49,7 @@ pub use claiming::claim;
 pub(crate) use claiming::{Dispatch, claim_in};
 pub use device_work::MachineWork;
 pub use enqueue::{enqueue, enqueue_in};
-pub(crate) use enqueue::{enqueue_source, submitted};
+pub(crate) use enqueue::{enqueue_source, recover_source, submitted};
 pub use hosting::{
     enqueue_adopted_apply, enqueue_application_back, enqueue_application_remove,
     enqueue_container_action, enqueue_docker_prune,
@@ -64,6 +64,7 @@ pub use reporting::{end_lost, report};
 pub(crate) use repository_source::{
     ENABLED as APPLIED_SOURCE_DISPOSABLE, SourceConfirmation, settle as settle_repository_source,
 };
+pub(crate) use store::model_work::serving_jobs;
 pub use store::work_switch::{blocks_dispatch, set_device_work, takes_work};
 
 use crate::{

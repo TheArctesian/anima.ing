@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import type { RoutesStore } from '$lib/application-routes/store.svelte';
   import type { HostingStore } from '../store.svelte';
+  import HubNotice from './HubNotice.svelte';
   import { concerns, figures, type Section } from './overview';
 
   /**
@@ -35,27 +36,33 @@
       </li>
     {/each}
   </ul>
-  <ul class="concerns" aria-label="What needs you">
-    {#each lines as line (line.key)}
-      <li>
-        <span class="what">{line.what}</span>
-        <span class="why">{line.why}</span>
-        {#if line.action.kind === 'device'}
-          <a href="{resolve('/devices')}/{encodeURIComponent(line.action.id)}">Open device</a>
-        {:else if line.action.kind === 'route'}
-          <a href="{resolve('/hosting/routes')}?route={encodeURIComponent(line.action.id)}">Open route</a>
-        {:else if line.action.kind === 'application'}
-          {@const { machine, row } = line.action}
-          <button type="button" onclick={() => { onshow(machine, row); }}>Show</button>
-        {:else}
-          {@const store = line.action.section === 'hosting' ? hosting : routes}
-          <button type="button" onclick={() => void store.load()}>Read again</button>
-        {/if}
-      </li>
-    {:else}
-      <li class="none">{reading ? 'Reading the machines and the routes.' : 'Nothing needs you.'}</li>
-    {/each}
-  </ul>
+  <HubNotice {hosting} {routes} />
+  {#if lines.length > 0}
+    <details>
+      <summary>{lines.length} {lines.length === 1 ? 'issue needs' : 'issues need'} your attention</summary>
+      <ul class="concerns" aria-label="What needs you">
+        {#each lines as line (line.key)}
+          <li>
+            <span class="what">{line.what}</span>
+            <span class="why">{line.why}</span>
+            {#if line.action.kind === 'device'}
+              <a href="{resolve('/devices')}/{encodeURIComponent(line.action.id)}">Open device</a>
+            {:else if line.action.kind === 'route'}
+              <a href="{resolve('/hosting/routes')}?route={encodeURIComponent(line.action.id)}">Open route</a>
+            {:else if line.action.kind === 'application'}
+              {@const { machine, row } = line.action}
+              <button type="button" onclick={() => { onshow(machine, row); }}>Show</button>
+            {:else}
+              {@const store = line.action.section === 'hosting' ? hosting : routes}
+              <button type="button" onclick={() => void store.load()}>Read again</button>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </details>
+  {:else if !reading && hosting.status === 'ready' && routes.status === 'ready' && hosting.places.every((p) => p.status === 'ready')}
+    <ul class="concerns clear"><li>Nothing needs you.</li></ul>
+  {/if}
 </section>
 
 <style>
@@ -74,13 +81,18 @@
 
   .figures {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-16) * 2), 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-3);
   }
 
   .figures a {
     display: grid;
     padding: var(--space-3) var(--space-4);
+    block-size: 100%;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-1);
     background: var(--surface-raised);
     border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-md);
@@ -99,10 +111,12 @@
   }
 
   .title {
+    grid-column: 1 / -1;
     font-size: var(--text-sm);
   }
 
   .word {
+    grid-area: 1 / 2;
     color: var(--text-secondary);
     font-size: var(--text-sm);
   }
@@ -119,7 +133,8 @@
   }
 
   .concerns li {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(35%, 1fr) max-content;
     align-items: center;
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
@@ -134,13 +149,45 @@
   }
 
   .why {
-    flex: 1;
-    min-inline-size: 0;
     color: var(--text-secondary);
   }
 
-  .none {
+  summary {
+    padding-block: var(--space-2);
     color: var(--text-secondary);
+    cursor: pointer;
+    font-size: var(--text-sm);
+  }
+
+  .clear {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  .what, .why { overflow-wrap: anywhere; }
+  @container (max-width: 38rem) {
+    .concerns li {
+      grid-template-columns: minmax(0, 1fr) max-content;
+      row-gap: var(--space-1);
+    }
+    .why { grid-column: 1; }
+    .concerns a, .concerns button { grid-area: 1 / 2 / 3; }
+    .figures { gap: var(--space-2); }
+    .figures a { padding: var(--space-2); grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+    .word { grid-area: auto; }
+  }
+
+  @container (max-width: 19rem) {
+    .figures { grid-template-columns: minmax(0, 1fr); }
+    .figures a {
+      grid-template-columns: var(--space-6) 1fr auto;
+      padding: var(--space-1) var(--space-2);
+    }
+    .title { grid-column: 2; }
+    .value { font-size: var(--text-lg); }
   }
 
   .concerns a,

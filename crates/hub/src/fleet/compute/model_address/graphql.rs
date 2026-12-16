@@ -38,13 +38,14 @@ pub(crate) fn runtime_schema(
     db: PgPool,
     clock: Arc<dyn Clock>,
     vault: Vault,
-    bus: Bus,
+    (bus, feed): (Bus, crate::fleet::metrics::Feed),
 ) -> RuntimeSchema {
     Schema::build(RuntimeQuery, RuntimeMutation, EmptySubscription)
         .data(db)
         .data(clock)
         .data(vault)
         .data(bus)
+        .data(feed)
         .disable_introspection()
         .limit_depth(12)
         .limit_complexity(80)
@@ -182,7 +183,7 @@ impl RuntimeMutation {
             &mut tx,
             bound.device,
             (records, dropped.unwrap_or_default()),
-            now,
+            (now, schema_dependency::<crate::fleet::metrics::Feed>(ctx)?),
         )
         .await
         .map_err(usage_error)?;
@@ -192,7 +193,7 @@ impl RuntimeMutation {
 
     #[expect(
         clippy::too_many_arguments,
-        reason = "the runtime GraphQL wire names three separate arguments"
+        reason = "the runtime GraphQL wire names the route arguments"
     )]
     async fn route_model_request(
         &self,
@@ -200,13 +201,14 @@ impl RuntimeMutation {
         model: String,
         node: Option<String>,
         wait: i32,
+        refresh: Option<bool>,
     ) -> Result<route::ModelAddressRoute> {
         let bound = schema_dependency::<Bound>(ctx)?;
         let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
         route::route(
             pool(ctx)?,
-            bound.device,
-            (&model, node.as_deref(), wait),
+            (bound, client(ctx)),
+            (&model, node.as_deref(), wait, refresh.unwrap_or(false)),
             now,
         )
         .await

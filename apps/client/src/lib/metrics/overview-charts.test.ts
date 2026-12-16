@@ -169,3 +169,9 @@ describe('tileFigures', () => {
     expect(network.map(tileFigures)).toEqual([null]);
   });
 });
+
+it('keeps fractional Anima CPU readings in Android charts', () => {
+  const chart = chartsOf(CPU_ONLY, [], true).find((each) => each.key === 'cpu');
+  expect(chart?.title).toBe('Anima process CPU');
+  expect(chart?.format(0.324)).toBe('0.32 %');
+});

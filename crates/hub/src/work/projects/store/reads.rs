@@ -217,7 +217,7 @@ pub(in crate::work::projects) struct ReachRow {
 }
 
 pub(in crate::work::projects) async fn reach(
-    db: &PgPool,
+    db: impl sqlx::PgExecutor<'_>,
     id: RepositoryId,
 ) -> Result<Option<ReachRow>, sqlx::Error> {
     sqlx::query_as(

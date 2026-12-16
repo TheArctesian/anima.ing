@@ -14,8 +14,8 @@ const ROW_FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/host
 const LONG_IMAGE = `registry.example.invalid/hosting/standalone/very-long-container-image@sha256:${'5'.repeat(64)}`;
 const ADOPTED_FOLDER = fileURLToPath(new URL('../../../gallery-shots/code-shell/h90/', import.meta.url));
 const adoptedReceipt = { id: 'paper-stop', deviceId: inventory.readable.id, project: 'paper', action: 'STOP', pull: false, state: 'finishing', reason: null, health: null };
+const rollback = { id: 'back-1', kind: 'BACK', state: 'DONE', queuedAt: '2026-12-11T12:00:00Z', endedAt: '2026-12-11T12:02:00Z', reason: null, actorName: 'Sam' };
 const refusal = 'Docker was not read: this machine has no SSH credential.';
-
 function containers() {
   return inventory.containers.map((member) => ({
     ...member,
@@ -24,9 +24,7 @@ function containers() {
     composeAdopted: false, composeAdoptedWorkingDir: null, composeAdoptedFiles: [],
   }));
 }
-
 interface AdoptedFixture { stopped: boolean }
-
 async function injectInventory(page: Page, adopted?: AdoptedFixture): Promise<void> {
   const hub = await installSyntheticHub(page.context(), {});
   await hub.signIn();
@@ -55,7 +53,7 @@ async function injectInventory(page: Page, adopted?: AdoptedFixture): Promise<vo
       case 'HostingApplicationWork':
         expect([inventory.managed, inventory.other]).toContain(request.variables.applicationId);
         await route.fulfill({ json: { data: { applicationWork: {
-          nodes: [], pageInfo: { hasNextPage: false },
+          nodes: request.variables.applicationId === inventory.managed ? [rollback] : [], pageInfo: { hasNextPage: false },
         } } } });
         break;
       default:
@@ -98,12 +96,30 @@ async function scriptAdoptedAction(page: Page, adopted: AdoptedFixture): Promise
   return { reads, queues };
 }
 
+async function checkAttentionLayout(concerns: Locator, mode: Mode): Promise<void> {
+  await concerns.page().evaluate(() => document.fonts.ready);
+  mkdirSync(FOLDER, { recursive: true });
+  await concerns.evaluate((list) => { list.scrollIntoView({ block: 'center' }); });
+  await concerns.screenshot({ path: `${FOLDER}${mode.folder}-attention.png` });
+  const partial = concerns.getByText('Partly running', { exact: true });
+  await expect(partial.first()).toBeVisible();
+  const lineCounts = await partial.evaluateAll((labels) => labels.map((label) => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return range.getClientRects().length;
+  }));
+  expect(Math.max(...lineCounts)).toBe(1);
+}
+
 const cases: readonly Mode[] = [
   { width: 1280, theme: 'dark', dyslexic: false, folder: 'desktop-dark' },
   { width: 390, theme: 'light', dyslexic: false, folder: 'phone-light' },
 ];
 
-for (const mode of cases) {
+for (const mode of [
+  ...cases,
+  { width: 320, theme: 'dark', dyslexic: false, folder: 'narrow-dark' },
+] satisfies readonly Mode[]) {
   test(`H78 Applications inventory at ${mode.width} px, ${mode.theme}`, async ({ page }) => {
     test.skip(process.env['GALLERY_CODE_SHELL'] !== '1', 'Launch the synthetic desktop gallery explicitly.');
     await page.setViewportSize({ width: mode.width, height: HEIGHT });
@@ -114,41 +130,49 @@ for (const mode of cases) {
     await installDesktopShell(page.context(), EVERY_STATE);
     await injectInventory(page);
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    const managed = page.locator(`tr[data-selection-id="${inventory.managed}"]`);
-    await expect(managed).toContainText('1 of 2 running');
-    await expect(page.locator('tr[data-selection-id="project:mosaic"]')).toContainText('Paused');
+    const managed = page.locator(`tr.summary[data-selection-id="${inventory.managed}"]`);
+    await expect(managed).toBeVisible();
+    await expect(page.locator('tr.summary[data-selection-id="project:mosaic"]')).toContainText('Paused');
     await expect(page.getByRole('table').getByText(refusal, { exact: true })).toBeVisible();
+    await page.locator('summary').filter({ hasText: /issues? needs? your attention/ }).click();
     const concerns = page.getByRole('list', { name: 'What needs you' });
+    await checkAttentionLayout(concerns, mode);
     const show = (label: string) => concerns.getByRole('listitem').filter({ hasText: label }).getByRole('button', { name: 'Show' });
-    const row = (id: string) => page.locator(`tr[data-selection-id="${id}"]`);
+    const row = (id: string) => page.locator(`tr.summary[data-selection-id="${id}"]`);
     const standalone = inventory.containers.find((member) => member.name === 'mosaic');
     if (standalone === undefined) throw new Error('The synthetic inventory needs a standalone mosaic container.');
     await show('mosaic on atlas · Container').click();
-    await expect(row(`container:${standalone.id}`).getByRole('button', { name: 'Details of mosaic' })).toBeFocused();
+    const selected = row(`container:${standalone.id}`).getByRole('button', { name: 'mosaic on atlas', exact: true });
+    await expect(selected).toBeFocused();
+    await expect(selected).toHaveAttribute('aria-expanded', 'true');
+    const controls = page.locator(`tr.container-row[data-selection-id="container:${standalone.id}"]`);
+    await expect(controls.getByRole('button', { name: 'Details of mosaic', exact: true })).toBeVisible();
     for (const [label, selection] of [
       ['mosaic on atlas · Compose project', 'project:mosaic'],
       [`mosaic on atlas · Managed …${inventory.other.slice(-8)}`, inventory.other],
     ] as const) {
-      const toggle = row(selection).getByRole('button', { name: 'mosaic', exact: true });
+      const toggle = row(selection).getByRole('button', { name: 'mosaic on atlas', exact: true });
       await show(label).click();
       await expect(toggle).toBeFocused();
       await expect(toggle).toHaveAttribute('aria-expanded', 'true');
       await toggle.press('Space');
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     }
-    const open = managed.getByRole('button', { name: 'mosaic', exact: true });
+    const open = managed.getByRole('button', { name: 'mosaic on atlas', exact: true });
     await show(`mosaic on atlas · Managed …${inventory.managed.slice(-8)}`).click();
     await expect(open).toBeFocused();
     await expect(open).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByText('1 of 2 running', { exact: true })).toBeVisible();
     await expect(page.getByText(inventory.managed, { exact: true })).toBeVisible();
-    await expect(page.getByText('No install, update or removal yet.', { exact: true })).toBeVisible();
+    const history = page.getByRole('listitem').filter({ hasText: 'Back to earlier images' });
+    await expect(history).toContainText('by Sam');
+    await history.screenshot({ path: `${FOLDER}${mode.folder}-rollback.png` });
     await expect(page.getByRole('rowheader', { name: /mosaic-db/ })).toBeVisible();
     await expect(page.getByRole('rowheader', { name: /mosaic-web/ })).toBeVisible();
     const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     expect(fits).toBe(true);
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => window.scrollTo(0, 0));
-    mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}.png` });
     if (mode.width === 390) {
       await managed.evaluate((row) => { row.scrollIntoView({ block: 'center' }); });
@@ -200,8 +224,10 @@ for (const mode of [
     await page.goto(`${HUB_ORIGIN}/hosting`);
     const standalone = inventory.containers.find((member) => member.composeProject === null);
     if (standalone === undefined) throw new Error('The synthetic inventory needs a standalone container.');
-    const row = page.locator(`tr[data-selection-id="container:${standalone.id}"]`);
-    await expect(page.locator('tr[data-selection-id="project:mosaic"]')).toBeVisible();
+    const summary = page.locator(`tr.summary[data-selection-id="container:${standalone.id}"]`);
+    await summary.getByRole('button', { name: 'mosaic on atlas', exact: true }).click();
+    const row = page.locator(`tr.container-row[data-selection-id="container:${standalone.id}"]`);
+    await expect(page.locator('tr.summary[data-selection-id="project:mosaic"]')).toBeVisible();
     await checkStandaloneLayout(row);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     const details = row.getByRole('button', { name: 'Details of mosaic', exact: true });
@@ -231,8 +257,8 @@ for (const mode of cases) {
     const { reads, queues } = await scriptAdoptedAction(page, adopted);
     await page.goto(`${HUB_ORIGIN}/hosting`);
 
-    const paper = page.locator('tr[data-selection-id="project:paper"]');
-    await paper.getByRole('button', { name: 'paper', exact: true }).press('Enter');
+    const paper = page.locator('tr.summary[data-selection-id="project:paper"]');
+    await paper.getByRole('button', { name: 'paper on atlas', exact: true }).press('Enter');
     const detail = page.locator('div.adopted').filter({ has: page.getByRole('group', { name: 'Actions for paper' }) });
     await expect(detail.getByText('Adopted at the machine')).toBeVisible();
     await detail.getByRole('button', { name: 'Stop', exact: true }).press('Enter');
@@ -243,7 +269,9 @@ for (const mode of cases) {
     await page.evaluate(() => document.fonts.ready);
     const standalone = inventory.containers.find((member) => member.composeProject === null);
     if (standalone === undefined) throw new Error('The synthetic inventory needs a standalone container.');
-    const row = page.locator(`tr[data-selection-id="container:${standalone.id}"]`);
+    const summary = page.locator(`tr.summary[data-selection-id="container:${standalone.id}"]`);
+    await summary.getByRole('button', { name: 'mosaic on atlas', exact: true }).click();
+    const row = page.locator(`tr.container-row[data-selection-id="container:${standalone.id}"]`);
     const image = row.getByText(LONG_IMAGE, { exact: true });
     await expect.poll(() => image.evaluate((label) => {
       const cell = label.closest('th')?.getBoundingClientRect();

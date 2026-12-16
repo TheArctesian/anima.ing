@@ -49,39 +49,52 @@
 {:else}
   {@const machine = store.machine}
   <header class="head">
-    <h2>{machine.name}</h2>
+    <div class="identity">
+      <h2>{machine.name}</h2>
+      <span>Device ID <code>{machine.id}</code></span>
+    </div>
     <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
     <MachineReport {machine} readAt={store.readAt} labelled />
     <a href={resolve('/devices/[id]', { id: machine.id })}>Device page</a>
-    <div class="actions">
-      <PullCopy store={store.models} chosen={machine.id} label="Pull a model here" />
-      <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
-    </div>
+    {#if !machine.androidNode}
+      <div class="actions">
+        <PullCopy store={store.models} chosen={machine.id} label="Pull a model here" />
+        <FormButton tone="primary" icon="carbon:add" onclick={install}>Install here</FormButton>
+      </div>
+    {/if}
   </header>
-  <MachineWorkloads {store} {sections} />
+  {#if machine.androidNode && store.applications.android}
+    <section>
+      <h3>Applications</h3>
+      <HostingList store={store.applications} />
+    </section>
+  {/if}
+  {#if !machine.androidNode}<MachineWorkloads {store} {sections} />{/if}
   <MachineReadiness {machine} {store} />
   <HourTiles {store} />
   {#if thresholds}
     {#key machine.id}<MachineThresholds deviceId={machine.id} calls={thresholds} />{/key}
   {/if}
-  {#key machine.id}<ComputePolicyPanel deviceId={machine.id} calls={policy} />{/key}
-  {#each sections as title (title)}
-    <section aria-labelledby="machine-{title.toLowerCase()}">
-      <h3 id="machine-{title.toLowerCase()}" tabindex="-1">{title}</h3>
-      {#if (title === 'Applications' || title === 'Volumes') && store.dockerSetupProblem !== null}
-        <p class="section-note">{store.dockerSetupProblem}</p>
-      {:else if title === 'Applications'}
-        <HostingList canReadUsage store={store.applications} showConnections showConfiguration oninstall={install} onReadInventory={() => store.readDocker()} />
-      {:else if title === 'Models'}
-        <CopyList store={store.models} machineDetail />
-      {:else if title === 'Volumes'}
-        <VolumeList store={store.volumes} machineDetail />
-      {:else}
-        <RoutesSection store={store.routes} {adder} />
-      {/if}
-    </section>
-  {/each}
-  <CataloguePicker store={store.catalogue} machines={store.applications.places.length > 0 ? store.applications.places : [{ ...machine, status: 'failed', problem: store.dockerSetupProblem ?? 'Docker inventory is unavailable.', containers: [] }]} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+  {#if !machine.androidNode}
+    {#key machine.id}<ComputePolicyPanel deviceId={machine.id} calls={policy} />{/key}
+    {#each sections as title (title)}
+      <section aria-labelledby="machine-{title.toLowerCase()}">
+        <h3 id="machine-{title.toLowerCase()}" tabindex="-1">{title}</h3>
+        {#if (title === 'Applications' || title === 'Volumes') && store.dockerSetupProblem !== null}
+          <p class="section-note">{store.dockerSetupProblem}</p>
+        {:else if title === 'Applications'}
+          <HostingList canReadUsage store={store.applications} showConnections showConfiguration oninstall={install} onReadInventory={() => store.readDocker()} />
+        {:else if title === 'Models'}
+          <CopyList store={store.models} machineDetail />
+        {:else if title === 'Volumes'}
+          <VolumeList store={store.volumes} machineDetail />
+        {:else}
+          <RoutesSection store={store.routes} {adder} />
+        {/if}
+      </section>
+    {/each}
+    <CataloguePicker store={store.catalogue} machines={store.applications.places.length > 0 ? store.applications.places : [{ ...machine, status: 'failed', problem: store.dockerSetupProblem ?? 'Docker inventory is unavailable.', containers: [] }]} bind:machine={chosen} open={picking} onClose={() => { picking = false; }} />
+  {/if}
 {/if}
 
 <style>
@@ -91,6 +104,21 @@
     align-items: center;
     gap: var(--space-3);
     margin-block-end: var(--space-4);
+  }
+
+  .identity {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .identity span {
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  code {
+    font-family: var(--font-mono);
+    user-select: all;
   }
 
   h2 {

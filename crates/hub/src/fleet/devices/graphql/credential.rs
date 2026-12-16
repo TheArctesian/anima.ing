@@ -113,3 +113,22 @@ pub(super) async fn end_key_grants(
     }
     Ok(())
 }
+
+pub(crate) async fn stage_removal(
+    ctx: &Context<'_>,
+    conn: &mut sqlx::PgConnection,
+    id: DeviceId,
+    trail: Trail<'_>,
+) -> Result<()> {
+    // The credentials lock comes before the device row, the order `setSshCredential` takes.
+    clear_ssh(conn, id)
+        .await
+        .map_err(|error| credential_error(error, id))?;
+    // The grants of operational keys end with the device (K-E5 Section 2.1).
+    end_key_grants(ctx, conn, id).await?;
+    let device = store::delete_device(conn, id).await.map_err(to_graphql)?;
+    trail
+        .write(conn, trail::device_deleted(&device))
+        .await
+        .map_err(internal)
+}

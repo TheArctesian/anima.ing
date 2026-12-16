@@ -1,6 +1,9 @@
 import { getContext, setContext, type Snippet } from 'svelte';
 
+import type { HostingStore } from '../store.svelte';
+
 export class HostingHead {
+  inventory = $state<HostingStore>();
   actions = $state<Snippet | undefined>();
 }
 

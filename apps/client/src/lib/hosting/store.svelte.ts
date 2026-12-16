@@ -1,3 +1,4 @@
+import type { AndroidInventory } from './remote/inventory.svelte';
 import type { ContainerActionCalls } from '$lib/containers/action/api';
 import type { ContainerCalls } from '$lib/containers/api';
 import { ContainersStore } from '$lib/containers/store.svelte';
@@ -15,6 +16,7 @@ export type ReadStatus = 'idle' | 'loading' | 'ready' | 'failed';
 export class HostingStore {
   status = $state<ReadStatus>('idle');
   problem = $state('');
+  olderHub = $state(false);
   places = $state.raw<readonly Place[]>([]);
 
   search = $state('');
@@ -49,7 +51,7 @@ export class HostingStore {
   // eslint-disable-next-line svelte/prefer-svelte-reactivity -- the timers of the installs are not shown, so they need no reactivity
   readonly #followers = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(private readonly calls: HostingCalls) {}
+  constructor(private readonly calls: HostingCalls, readonly android?: AndroidInventory) {}
 
   get actions(): ContainerActionCalls {
     return this.calls.actions;
@@ -162,8 +164,9 @@ export class HostingStore {
     const generation = ++this.#generation;
     this.status = 'loading';
     this.updatesStatus = 'idle';
-    const machines = this.only === null ? await this.calls.machines() : { ok: true as const, value: [this.only] };
+    const machines = this.only === null ? await (this.android ? this.calls.machines(false, true) : this.calls.machines()) : { ok: true as const, value: [this.only] };
     if (generation !== this.#generation) return;
+    this.olderHub = !machines.ok && machines.error.code === 'unserved';
     if (!machines.ok) {
       this.problem = machines.error.message;
       this.status = 'failed';
@@ -172,9 +175,11 @@ export class HostingStore {
     this.problem = '';
     this.status = 'ready';
     this.readAt = Date.now();
-    this.places = machines.value.map((machine) => ({ ...machine, status: 'loading', problem: '', containers: [], updates: [] }));
+    const mobile = this.android?.load(machines.value);
+    const docker = machines.value.filter((machine) => !machine.androidNode);
+    this.places = docker.map((machine) => ({ ...machine, status: 'loading', problem: '', containers: [], updates: [] }));
     if (this.machine !== '' && !machines.value.some((machine) => machine.id === this.machine)) this.machine = '';
-    await Promise.all(machines.value.map((machine) => this.#readContainers(machine.id, generation, readContainers)));
+    await Promise.all([mobile, ...docker.map((machine) => this.#readContainers(machine.id, generation, readContainers))]);
   }
 
   /** HOST-021: asks the hub for newer images on each machine that answered. Anima updates nothing. */
@@ -231,7 +236,9 @@ export class HostingStore {
   async #readContainers(id: string, generation: number, readContainers: HostingCalls['containers'] = (device, includeUsage) => this.calls.containers(device, includeUsage)): Promise<Awaited<ReturnType<HostingCalls['containers']>> | null> {
     const result = await readContainers(id, this.usageVisible);
     if (generation !== this.#generation) return null;
-    this.#change(id, result.ok ? { status: 'ready', containers: result.value } : { status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error) });
+    this.#change(id, result.ok ? { status: 'ready', containers: result.value, problem: '', olderHub: false } : {
+      status: 'failed', problem: result.error.message, problemCode: refusalCode(result.error), olderHub: result.error.code === 'unserved',
+    });
     if (result.ok) await this.#readInstalls(id, generation);
     if (generation !== this.#generation) return null;
     const pane = this.pane;

@@ -1,6 +1,7 @@
 //! H68, separate observations for one exact machine. No operation here changes a host.
 
 pub(crate) mod setup;
+mod version;
 
 use graphql_client::GraphQLQuery;
 use serde::Serialize;
@@ -71,6 +72,7 @@ pub struct Readiness {
     docker: Observation<usize>,
     compose_advertisement: Observation<bool>,
     daemon_tools: Observation<ToolReport>,
+    daemon_version: Observation<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -184,10 +186,11 @@ pub(crate) async fn read_device(
 /// The target is ambiguous or missing, or the device lookup itself did not answer.
 pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
     let (device, ssh) = read_device(hub, target).await?;
-    let (docker, compose_advertisement, daemon_tools) = tokio::join!(
+    let (docker, compose_advertisement, daemon_tools, daemon_version) = tokio::join!(
         docker(hub, &device.id, &ssh),
         compose_advertisement(hub, &device.id),
         daemon_tools(hub, &device.id),
+        version::read(hub, &device.id),
     );
     Ok(Readiness {
         device_id: device.id,
@@ -199,6 +202,7 @@ pub async fn read(hub: &Hub, target: &str) -> Result<Readiness, Failure> {
         docker,
         compose_advertisement,
         daemon_tools,
+        daemon_version,
     })
 }
 
@@ -242,7 +246,7 @@ fn tool_report(row: HostingReadinessToolsCapabilities) -> ToolReport {
     let tools = row
         .tools
         .into_iter()
-        .filter(|tool| matches!(tool.name.as_str(), "docker" | "podman"))
+        .filter(|tool| matches!(tool.name.as_str(), "docker" | "podman" | "proot"))
         .map(|tool| Tool {
             name: tool.name,
             usable: tool.usable,
@@ -294,6 +298,10 @@ fn table(report: &Readiness) -> Table {
                 "No recent advertisement".into()
             }
         }),
+    );
+    table.pair(
+        "Daemon version at last check",
+        report.daemon_version.show(Clone::clone),
     );
     table.pair("Daemon probe", report.daemon_tools.show(probe_text));
     if let Some(work) = &report.work {

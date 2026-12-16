@@ -153,6 +153,7 @@ impl Link {
             protocol: anima_runner_channel::PROTOCOL,
             runner_version: version,
             catalogue: Vec::new(),
+            persistent_workspaces: false,
             installed: Vec::new(),
             slots,
             limits: Some(limits),
@@ -204,7 +205,13 @@ impl Link {
     }
 
     fn queue(&self, message: FromHub) -> Result<(), Unavailable> {
-        let outbound = self.outbound().clone().ok_or(Unavailable::NoChannel)?;
+        let current = self.outbound();
+        let outbound = current.as_ref().ok_or(Unavailable::NoChannel)?;
+        if matches!(&message, FromHub::Start(start) if start.workspace.as_ref().is_some_and(|w| w.saved.is_some()))
+            && !self.view().persistent_workspaces
+        {
+            return Err(Unavailable::NoChannel);
+        }
         outbound.try_send(message).map_err(|error| match error {
             mpsc::error::TrySendError::Full(_) => Unavailable::Full,
             mpsc::error::TrySendError::Closed(_) => Unavailable::NoChannel,

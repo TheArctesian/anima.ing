@@ -56,15 +56,9 @@ pub(super) fn bytes(folder: &Path) -> u64 {
 
 /// The bytes of the disk that a file or a folder of the runner uses: its blocks, which is
 /// more than its length for a small file. Many small files use the disk by their count.
-#[cfg(unix)]
 fn on_disk(about: &std::fs::Metadata) -> u64 {
     use std::os::unix::fs::MetadataExt as _;
     about.blocks().saturating_mul(512).max(about.len())
-}
-
-#[cfg(not(unix))]
-fn on_disk(about: &std::fs::Metadata) -> u64 {
-    about.len()
 }
 
 impl Engine {

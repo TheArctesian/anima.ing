@@ -39,3 +39,15 @@ pub struct LinkRelay;
     variables_derives = "Debug"
 )]
 pub struct LinkRevoke;
+
+#[derive(GraphQLQuery)]
+#[graphql(
+    schema_path = "schema.graphql",
+    query_path = "src/link/android.graphql",
+    response_derives = "Debug, Serialize"
+)]
+pub struct LinkAndroid;
+
+#[derive(GraphQLQuery)]
+#[graphql(schema_path = "schema.graphql", query_path = "src/link/invite.graphql")]
+pub struct LinkExit;

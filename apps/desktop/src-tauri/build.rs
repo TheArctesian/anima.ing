@@ -49,6 +49,7 @@ const APP_COMMANDS: &[&str] = &[
     "this_machine_read",
     "daemon_bundled",
     "daemon_install",
+    "daemon_location",
     "daemon_precedence",
     "daemon_remove",
     "daemon_applications_state",
@@ -68,6 +69,8 @@ const APP_COMMANDS: &[&str] = &[
     "link_join",
     "link_status",
     "link_leave",
+    "exit_cloud",
+    "link_exit",
     "link_ports",
     "link_access",
     "hub_listener_check",
@@ -79,6 +82,7 @@ const APP_COMMANDS: &[&str] = &[
     "command_line_sign_out",
     "system_browser_open",
     "runner_capabilities_read",
+    "android_workload",
     "haptic_play",
     "phone_name_read",
     "mobile_preview_open",
@@ -137,7 +141,55 @@ fn link_phone_library() {
         .expect("copy the phone link into the Android package");
 }
 
+// The system service is built for the target, never executed by the build.
+fn router() {
+    use std::{env, path::PathBuf, process::Command};
+    let os = env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if !matches!(os.as_str(), "linux" | "macos") {
+        return;
+    }
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let arch = if env::var("CARGO_CFG_TARGET_ARCH").unwrap() == "aarch64" {
+        "arm64"
+    } else {
+        "x86_64"
+    };
+    println!("cargo:rerun-if-changed=../../../link/cmd/exit-router");
+    println!("cargo:rerun-if-changed=../../../deploy/exits/bundle.sh");
+    println!("cargo:rerun-if-env-changed=ANIMA_EXIT_ARCHIVE");
+    if env::var("PROFILE").as_deref() != Ok("release")
+        && env::var_os("ANIMA_EXIT_ARCHIVE").is_none()
+    {
+        for file in ["router", "archive", "bundle"] {
+            std::fs::write(out.join(file), []).unwrap();
+        }
+        return;
+    }
+    assert!(
+        Command::new("go")
+            .current_dir("../../../link")
+            .env("GOOS", if os == "macos" { "darwin" } else { "linux" })
+            .env("GOARCH", if arch == "arm64" { "arm64" } else { "amd64" })
+            .env("CGO_ENABLED", "0")
+            .args(["build", "-trimpath", "-ldflags=-s -w", "-o"])
+            .arg(out.join("router"))
+            .arg("./cmd/exit-router")
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        Command::new("/bin/sh")
+            .args(["../../../deploy/exits/bundle.sh", &os, arch])
+            .arg(out)
+            .status()
+            .unwrap()
+            .success()
+    );
+}
+
 fn main() {
+    router();
     link_phone_library();
     tauri_build::try_build(
         Attributes::new().app_manifest(AppManifest::new().commands(APP_COMMANDS)),

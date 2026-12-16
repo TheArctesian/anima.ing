@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { formatBytes } from '$lib/metrics/units';
+  import { formatBytes, formatSpeed } from '$lib/metrics/units';
   import type { ModelCopy } from './api';
   import { keptBy } from './found';
   import { reasonWords, stateWord } from './rows';
@@ -26,6 +26,16 @@
     <div><dt>Copy ID</dt><dd><code>{copy.id}</code></dd></div>
     <div><dt>Source</dt><dd>{source}</dd></div>
     <div><dt>Files</dt><dd>{copy.fileCount} · {formatBytes(copy.sizeBytes)}</dd></div>
+    {#if copy.speed}
+      <div><dt>Local decode</dt><dd>{formatSpeed(copy.speed)} · {copy.speed.basis}</dd></div>
+    {/if}
+    {#if copy.pool}
+      <div><dt>Experimental pool · GPU layers</dt><dd>{copy.pool.localLayers} here · {copy.pool.peerLayers} on {copy.pool.worker}</dd></div>
+      <div><dt>Worker reservation</dt><dd>{formatBytes(copy.pool.remoteBytes)}</dd></div>
+      {#if copy.pool.measuredTps != null}
+        <div><dt>Measured split decode</dt><dd>{copy.pool.measuredTps.toFixed(2)} tok/s · synthetic trial</dd></div>
+      {/if}
+    {/if}
     {#if filesPresent}<div><dt>File stage</dt><dd>{fileStage}</dd></div>{/if}
     {#if transferred !== null}<div><dt>Transferred</dt><dd>{transferred}</dd></div>{/if}
   </dl>

@@ -33,6 +33,8 @@ pub(super) struct Record {
     waited_ms: i32,
     input_tokens: Option<i32>,
     output_tokens: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    decode_ms: Option<i32>,
     outcome: &'static str,
 }
 
@@ -125,11 +127,17 @@ impl Tracking {
                 waited_ms: 0,
                 input_tokens: None,
                 output_tokens: None,
+                decode_ms: None,
                 outcome: "cancelled",
             }),
         }
     }
 
+    pub fn waited(&mut self) {
+        if let Some(record) = self.record.as_mut() {
+            record.waited_ms = milliseconds(self.started);
+        }
+    }
     pub fn routed(&mut self, route: &Route) {
         if let Some(record) = self.record.as_mut() {
             record.resolved.clone_from(&route.resolved);
@@ -159,6 +167,7 @@ impl Tracking {
     pub fn finish(&mut self, outcome: &'static str, usage: Usage) {
         if let Some(record) = self.record.as_mut() {
             record.outcome = outcome;
+            record.decode_ms = usage.decode_ms();
             record.input_tokens = usage.input.and_then(|value| i32::try_from(value).ok());
             record.output_tokens = usage.output.and_then(|value| i32::try_from(value).ok());
         }

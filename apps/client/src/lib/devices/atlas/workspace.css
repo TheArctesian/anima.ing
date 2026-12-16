@@ -1,0 +1,174 @@
+.devices-workspace.map {
+  --map-gutter: calc(var(--page-gutter, 0px) + var(--page-room, 0px));
+
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  min-block-size: calc(var(--viewport-block-size) - var(--logs-header-size));
+  margin-block-start: calc(-1 * var(--space-8));
+  margin-inline: calc(-1 * var(--map-gutter));
+  padding-block-start: var(--space-8);
+  padding-inline: var(--map-gutter);
+  background: var(--surface-sunken);
+}
+
+.devices-workspace.map .head {
+  position: relative;
+  z-index: var(--layer-sticky);
+}
+
+.devices-workspace.map .results {
+  --device-card-min-inline-size: 14rem;
+  --device-group-height: var(--control-sm);
+  --device-group-before: var(--space-1);
+
+  position: relative;
+  inline-size: min(100%, clamp(18rem, 46%, 38rem));
+  max-block-size: calc(var(--viewport-block-size) - 11rem - var(--logs-header-size));
+  min-block-size: 10rem;
+  overflow: auto;
+  padding-block-end: var(--space-3);
+  scrollbar-width: thin;
+}
+
+.devices-workspace.map .results .card,
+.devices-workspace.map .device-rows .device {
+  background: var(--material-panel-bg);
+}
+
+.devices-workspace.map .results .grid {
+  gap: var(--space-2);
+}
+
+.devices-workspace.map .card.compact {
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-1);
+}
+
+.devices-workspace.map .card.compact footer {
+  margin-block-end: 0;
+}
+
+.devices-workspace.map .results .meter {
+  gap: 0;
+  font-size: var(--text-xs);
+}
+
+.devices-workspace.map .results .meters {
+  gap: var(--space-1);
+}
+
+.devices-workspace.map .results .meter:not(.battery) .word .icon {
+  display: none;
+}
+
+.devices-workspace.map .results .bar {
+  block-size: var(--space-3);
+}
+
+.devices-workspace.map .results .card .uptime,
+.devices-workspace.map .results .host {
+  font-size: var(--text-xs);
+}
+
+.devices-workspace.map .results .device-rows {
+  --usage-slot: 1fr;
+}
+
+.devices-workspace.map .device-rows .device {
+  grid-template:
+    'name name status connect' auto
+    'checks uptime detail detail' auto / minmax(0, 1fr) 3rem minmax(0, 1fr) 6.5rem;
+  gap: 0 var(--space-2);
+  padding: var(--space-1) var(--space-2);
+}
+
+.devices-workspace.map .device-rows .device .c-status {
+  display: block;
+  grid-area: status;
+  inline-size: auto;
+}
+
+.devices-workspace.map .device-rows .device .c-uptime {
+  display: block;
+  grid-area: uptime;
+  inline-size: auto;
+  font-size: var(--text-xs);
+}
+
+.devices-workspace.map .device-rows .device .c-beats {
+  display: block;
+  grid-area: checks;
+  inline-size: auto;
+  overflow: hidden;
+}
+
+.devices-workspace.map .device-rows .device .c-connect {
+  grid-row: 1;
+  max-inline-size: 100%;
+}
+
+.devices-workspace.map .device-rows .device .narrow-uptime,
+.devices-workspace.map .device-rows .device .narrow-reason {
+  display: none;
+}
+
+.devices-workspace.map .device-rows .device .c-detail {
+  min-inline-size: 0;
+}
+
+.devices-workspace.map .device-rows .group th {
+  block-size: var(--control-md);
+  padding-block: var(--space-1);
+}
+
+.devices-workspace.map .device-rows .device .c-status:has(.why) {
+  grid-column-end: -1;
+}
+
+.devices-workspace.map .device-rows .device:has(.c-connect :is(button, a)) .c-status {
+  grid-column-end: connect-start;
+}
+
+.devices-workspace.map .device-rows .device .c-status .why {
+  font-size: var(--text-xs);
+}
+
+.devices-workspace.map .device-rows .device .c-status .since {
+  display: none;
+}
+
+.devices-workspace.map .device-rows .device .c-connect .compact {
+  gap: 0;
+}
+
+.devices-workspace.map .card.compact .meters {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+
+.devices-workspace.map .card.compact .meters.container {
+  grid-template-columns: 1fr 2fr;
+}
+
+.devices-workspace.map .results .card.compact .uptime {
+  gap: var(--space-2);
+}
+
+.devices-workspace.map .atlas-foot {
+  max-inline-size: min(43%, 46vw);
+}
+
+@container (max-width: 25rem) {
+  .devices-workspace.map .device-rows .device {
+    grid-template:
+      'name name status connect' auto
+      'checks uptime detail detail' auto / minmax(0, 1fr) 3rem 4.5rem 5.5rem;
+    column-gap: var(--space-1);
+  }
+}
+
+@media (max-width: 1100px) {
+  .devices-workspace.map .atlas-foot {
+    max-inline-size: 30vw;
+  }
+}

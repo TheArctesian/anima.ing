@@ -60,9 +60,9 @@ async function injectSource(page: Page): Promise<{ observed: unknown[]; applied:
         break;
       case 'HostingAppliedRepositorySource':
         applied.push(request.variables);
-        await route.fulfill({ json: { data: { applicationAppliedSource: applied.length === 1
-          ? { commit: APPLIED, settledAt: '2026-12-11T17:40:00Z' }
-          : null } } });
+        await route.fulfill({ json: { data: { applicationAppliedSource: applied.length === 2
+          ? null
+          : { commit: applied.length === 1 ? APPLIED : QUEUED, settledAt: '2026-12-11T17:40:00Z' } } } });
         break;
       default:
         await route.fallback();
@@ -83,7 +83,7 @@ for (const mode of MODES) {
     const { observed, applied, mutations } = await injectSource(page);
 
     await page.goto(`${HUB_ORIGIN}/hosting`);
-    const menu = page.locator(`tr[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: 'mosaic', exact: true });
+    const menu = page.locator(`tr.summary[data-selection-id="${inventory.managed}"]`).getByRole('button', { name: `mosaic on ${inventory.readable.name}`, exact: true });
     await expect(menu).toBeVisible();
     expect(observed).toEqual([]);
     expect(applied).toEqual([]);
@@ -107,8 +107,8 @@ for (const mode of MODES) {
     await evidence.evaluate((region) => { region.scrollIntoView({ block: 'center' }); });
     mkdirSync(FOLDER, { recursive: true });
     await page.screenshot({ path: `${FOLDER}${mode.folder}-source.png` });
-    await menu.click();
-    await menu.click();
+    const refresh = panel.getByRole('button', { name: 'Read source again' });
+    await refresh.click();
     await expect(evidence).toContainText('Unavailable');
     await expect(evidence.locator('time')).toHaveCount(0);
     expect(applied).toEqual([target, target]);
@@ -117,5 +117,12 @@ for (const mode of MODES) {
       await evidence.evaluate((region) => { region.scrollIntoView({ block: 'center' }); });
       await page.screenshot({ path: `${FOLDER}${mode.folder}-unavailable.png` });
     }
+    await refresh.click();
+    await expect(evidence).toContainText(QUEUED);
+    await expect(evidence).not.toContainText(APPLIED);
+    await expect(evidence.locator('time')).toHaveCount(1);
+    expect(applied).toEqual([target, target, target]);
+    expect(observed).toEqual([target, target, target].map(({ applicationId }) => ({ applicationId })));
+    expect(mutations).toEqual([]);
   });
 }

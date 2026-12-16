@@ -1,6 +1,13 @@
 //! Foreground mobile reporting through the active link and the hub's device-scoped daemon API.
 
+mod location;
 mod readings;
+
+// K8 inventory replaces the entire tool list. Only announce it on the first accepted
+// push for this enrollment and then daily. Power and thermal readings remain live.
+#[cfg(target_os = "android")]
+static ANNOUNCED: std::sync::Mutex<Option<(Uuid, std::time::Instant)>> =
+    std::sync::Mutex::new(None);
 
 use std::time::Duration;
 
@@ -11,6 +18,20 @@ use uuid::Uuid;
 use zeroize::Zeroizing;
 
 use super::tokens;
+
+static ESTIMATE: std::sync::Mutex<Option<(String, Uuid, anima_location::Estimate)>> =
+    std::sync::Mutex::new(None);
+
+async fn requested(mut response: reqwest::Response) -> Option<bool> {
+    let mut body = Vec::new();
+    while let Some(chunk) = response.chunk().await.ok()? {
+        if body.len() + chunk.len() > 65536 {
+            return None;
+        }
+        body.extend_from_slice(&chunk);
+    }
+    serde_json::from_slice::<serde_json::Value>(&body).ok()?["requestEstimate"].as_bool()
+}
 
 const SCOPE: &str = "ing.anima.mobile.metrics";
 
@@ -70,6 +91,12 @@ pub async fn mobile_metrics_enrol(
     if enrolled.device != device {
         return Err("hub enrolled a different device");
     }
+    #[cfg(target_os = "android")]
+    if let Ok(mut last) = ANNOUNCED.lock() {
+        *last = None;
+    }
+    #[cfg(target_os = "android")]
+    super::runner::stop(webview.app_handle()).await;
     let stored = Zeroizing::new(
         serde_json::to_string(&enrolled).map_err(|_| "could not encode reporting credential")?,
     );
@@ -80,25 +107,125 @@ pub async fn mobile_metrics_enrol(
 }
 
 #[tauri::command]
-pub async fn mobile_metrics_push(webview: Webview, origin: String) -> Result<(), &'static str> {
-    send(&webview, &origin)
+pub async fn mobile_metrics_push(
+    webview: Webview,
+    origin: String,
+    location: Option<(Uuid, daemon_core::wire::LocationReport)>,
+    sharing: Option<(Uuid, bool)>,
+) -> Result<(), &'static str> {
+    if let Some((device, enabled)) = sharing {
+        return location::sharing(webview, origin, device, enabled).await;
+    }
+    send(&webview, &origin, location)
         .await
         .ok_or("could not report device readings")
 }
 
-async fn send(webview: &Webview, origin: &str) -> Option<()> {
+async fn send(
+    webview: &Webview,
+    origin: &str,
+    location: Option<(Uuid, daemon_core::wire::LocationReport)>,
+) -> Option<()> {
     let account = tokens::reporting_link(webview, origin).await?;
     let enrolled = credential(webview, &account).await?;
     let now = chrono::Utc::now();
     let path = webview.path().app_local_data_dir().ok()?;
-    let sample = readings::batch(enrolled.device, now, &path)?;
-    post(&account, origin, "push")?
+    let mut sample = readings::batch(enrolled.device, now, &path)?;
+    if let Some((device, report)) = location {
+        if enrolled.device != device || !report.valid(now) {
+            return None;
+        }
+        sample.location = Some(report);
+    } else if let Ok(state) = ESTIMATE.lock()
+        && let Some((link, id, estimate)) = state.as_ref()
+        && *id == enrolled.device
+        && link == &account
+    {
+        sample.location = estimate.report(now);
+    }
+    #[cfg(target_os = "android")]
+    {
+        let runner = webview.state::<tauri_plugin_runner::Runner<tauri::Wry>>();
+        if let Ok(Ok(report)) = tokio::time::timeout(Duration::from_secs(3), runner.read()).await {
+            sample.report_android(std::env::consts::ARCH, report);
+        }
+        if let Ok(last) = ANNOUNCED.lock()
+            && last.is_some_and(|(id, at)| {
+                id == enrolled.device && at.elapsed() < Duration::from_hours(24)
+            })
+        {
+            sample.inventory = None;
+        }
+    }
+    let response = post(&account, origin, "push")?
+        .header("x-anima-estimate", "1")
         .bearer_auth(enrolled.token.expose())
         .json(&sample)
         .send()
         .await
-        .ok()?
-        .error_for_status()
         .ok()?;
+    #[cfg(target_os = "android")]
+    if matches!(response.status().as_u16(), 401 | 403) {
+        super::runner::stop(webview.app_handle()).await;
+    }
+    if !response.status().is_success() {
+        return None;
+    }
+    #[cfg(target_os = "android")]
+    if sample.inventory.is_some()
+        && let Ok(mut last) = ANNOUNCED.lock()
+    {
+        *last = Some((sample.device, std::time::Instant::now()));
+    }
+    let request = requested(response).await;
+    if tokens::reporting_link(webview, origin).await.as_ref() == Some(&account)
+        && let Ok(mut state) = ESTIMATE.lock()
+    {
+        if !state
+            .as_ref()
+            .is_some_and(|(link, id, _)| *id == enrolled.device && link == &account)
+        {
+            *state = Some((
+                account,
+                enrolled.device,
+                anima_location::Estimate::default(),
+            ));
+        }
+        if let Some((_, _, estimate)) = state.as_mut() {
+            estimate.follow(request, now);
+        }
+    }
     Some(())
+}
+
+/// A start requires a fresh acknowledgement from this device's hub. Neither
+/// the socket path nor the identity is supplied by the webview.
+#[cfg(target_os = "android")]
+pub(super) async fn workload_start(
+    webview: &Webview,
+    origin: &str,
+    action: &str,
+) -> Option<serde_json::Value> {
+    let account = tokens::reporting_link(webview, origin).await?;
+    let enrolled = credential(webview, &account).await?;
+    if enrolled.expires_at <= chrono::Utc::now() {
+        return None;
+    }
+    if matches!(action, "apps" | "stop-linux") {
+        return Some(serde_json::json!({"action":action,"device":enrolled.device}));
+    }
+    send(webview, origin, None).await?;
+    if tokens::reporting_link(webview, origin).await? != account
+        || credential(webview, &account).await?.device != enrolled.device
+    {
+        return None;
+    }
+    let socket = crate::phone_link::metrics_socket(origin, &account)?;
+    let name = socket.file_name()?.to_str()?.strip_prefix("metrics-")?;
+    Some(serde_json::json!({
+        "action":action,
+        "socket":socket.with_file_name(format!("work-{name}")),
+        "device":enrolled.device,
+        "expires":enrolled.expires_at.timestamp_millis()
+    }))
 }

@@ -38,3 +38,24 @@ describe('enrolling this iPad', () => {
     expect(parts.createDevice).not.toHaveBeenCalled();
   });
 });
+
+describe('Android node enrollment', () => {
+  it.each(['phone', 'tablet'])('keeps the %s kind and starts reporting at the paired address', async (kind) => {
+    const enableMetrics = vi.fn().mockResolvedValue(true);
+    const parts = { ...setup(), enableMetrics };
+    const device = { name: 'Android device', kind, os: 'ANDROID' as const };
+    expect(await enrolLinkedDevice(origin, parts, device)).toBe('added');
+    expect(parts.createDevice).toHaveBeenCalledExactlyOnceWith({
+      siteId: 'link', ...device, host, tags: [], metricsSource: 'NONE', addDefaultCheck: false,
+    });
+    expect(enableMetrics).toHaveBeenCalledExactlyOnceWith(host);
+  });
+
+  it('reuses the existing device when restoring reporting', async () => {
+    const enableMetrics = vi.fn().mockResolvedValue(true);
+    const parts = { ...setup([host]), enableMetrics };
+    expect(await enrolLinkedDevice(origin, parts, { name: 'Android', kind: 'phone', os: 'ANDROID' })).toBe('already-added');
+    expect(parts.createDevice).not.toHaveBeenCalled();
+    expect(enableMetrics).toHaveBeenCalledExactlyOnceWith(host);
+  });
+});

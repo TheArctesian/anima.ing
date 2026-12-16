@@ -271,3 +271,33 @@ fixture_test! {
         assert_eq!(validation_fields(&malformed), ["id"]);
     }
 }
+
+fixture_test! {
+    async fn device_map_group_is_shared_atomic_and_reversible(pool: PgPool) {
+        let write = "mutation($ids:[ID!]!,$name:String){setDeviceGroup(deviceIds:$ids,name:$name)}";
+        let read = "{deviceMap{deviceId groupName latitude}}";
+        let first = schema_for(&pool);
+        let second = schema_for(&pool);
+        let saved = with_variables(&first, write, json!({"ids":[PVE_01],"name":"Lab"})).await;
+        assert!(saved.errors.is_empty(), "{:?}", saved.errors);
+        let missing = json!({"ids":[PVE_01,uuid::Uuid::nil()],"name":"Other"});
+        let failed = with_variables(&first, write, missing).await;
+        assert_eq!(validation_fields(&error_json(&failed)), ["deviceIds"]);
+        let result = with_variables(&second, read, json!({})).await;
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        let expected = json!([{"deviceId":PVE_01,"groupName":"Lab","latitude":null}]);
+        assert_eq!(result.data.into_json().unwrap()["deviceMap"], expected);
+        for name in [json!(""), json!(null)] {
+            let saved = with_variables(&second, write, json!({"ids":[PVE_01],"name":name})).await;
+            assert!(saved.errors.is_empty(), "{:?}", saved.errors);
+            let result = with_variables(&first, read, json!({})).await.data.into_json().unwrap();
+            if name.is_null() {
+                assert_eq!(result["deviceMap"], json!([]));
+            } else {
+                assert_eq!(result["deviceMap"][0]["groupName"], "");
+            }
+        }
+    }
+}
+
+mod placement;

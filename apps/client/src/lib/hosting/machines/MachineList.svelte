@@ -13,7 +13,7 @@
   import FleetReadiness from '../readiness/FleetReadiness.svelte';
   import { composeAdvertisement, dockerState, setupProblem } from '../readiness/observations';
   import MachineReport from './MachineReport.svelte';
-  import { machinePills, shownMachines } from './shown';
+  import { machinePills, repeatedNames, shownMachines } from './shown';
   import type { MachineStore } from './store.svelte';
   import { meterSlots, tallyText, type Tally } from './tallies';
 
@@ -25,8 +25,12 @@
    */
   const { store, cleanUp }: { store: MachineStore; cleanUp?: CleanUpCalls } = $props();
   let cleaning = $state<{ id: string; name: string } | null>(null);
-  const needsAttention = (machine: Machine) => machine.state !== 'UP' || setupProblem(machine.setup) !== null
+  const needsAttention = (machine: Machine) => machine.androidNode
+    ? machine.state !== 'UP' || !!machine.metricsStale
+    : machine.state !== 'UP' || setupProblem(machine.setup) !== null
     || store.tallies[machine.id]?.applications.kind === 'unknown';
+  const repeated = $derived(repeatedNames(store.machines));
+  const query = $derived(store.search.trim().toLowerCase());
   const shown = $derived(shownMachines(store.machines, { search: store.search, show: store.show, sort: store.sort.value }, needsAttention));
   const slots = $derived(meterSlots(store.machines.map((machine) => machine.readings)));
   const COUNTS = [
@@ -43,7 +47,7 @@
 {#if store.status === 'failed'}
   <ErrorState message={store.problem} onRetry={() => void store.load()} />
 {:else}
-  <HostingToolbar find="Find a machine" bind:search={store.search} pills={machinePills(store.machines, needsAttention)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
+  <HostingToolbar find="Find by name or ID" bind:search={store.search} pills={machinePills(store.machines, needsAttention)} bind:pill={store.show} sorts={store.sort.choices} bind:sort={store.sort.value}
     readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
   {#if store.status === 'ready' || store.machines.length > 0}<FleetReadiness {store} />{/if}
   {#if store.status === 'ready' && store.machines.length === 0}
@@ -62,22 +66,36 @@
         </thead>
         <tbody>
           {#each shown as machine (machine.id)}
+            {@const identified = repeated.has(machine.name.toLowerCase()) || machine.id.toLowerCase() === query}
             <tr>
-              <th scope="row"><a href={resolve('/hosting/machines/[machine]', { machine: machine.id })}>{machine.name}</a></th>
+              <th scope="row">
+                <a href={resolve('/hosting/machines/[machine]', { machine: machine.id })} aria-label={identified ? `${machine.name} ${machine.id}` : undefined}>{machine.name}</a>
+                {#if identified}
+                  <code title={machine.id}>{machine.id}</code>
+                {/if}
+              </th>
               <td class="connectivity">
                 <span class="state {MACHINE_TONES[machine.state]}"><span class="dot" aria-hidden="true"></span>{statusLabel(machine.state)}</span>
                 <span class="latest"><MachineReport {machine} readAt={store.readAt} labelled /></span>
               </td>
               <td class="readiness-column">
-                <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
-                <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
+                {#if machine.androidNode}
+                  <span class="readiness">Android · On-device workloads</span>
+                {:else}
+                  <span class="readiness">{dockerState(machine, store.tallies[machine.id]?.applications)}</span>
+                  <span class="readiness">{composeAdvertisement(store.targets, machine.id)}</span>
+                {/if}
               </td>
-              <td class="load"><Meters readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
+              <td class="load"><Meters appCpu={machine.androidNode} readings={machine.readings ?? null} source={machine.metricsSource} compact {slots} /></td>
               {#each COUNTS as [key, word] (key)}
                 {@const tally: Tally = store.tallies[machine.id]?.[key] ?? { kind: 'reading' }}
-                <td class="count" class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
+                {#if machine.androidNode && key !== 'applications'}
+                  <td class="count quiet" data-label={word} aria-label={`${word} not managed on Android`}>—</td>
+                {:else}
+                  <td class="count" data-label={word} class:quiet={tally.kind !== 'counted'} title={tally.kind === 'unknown' ? tally.reason : undefined} aria-label={tally.kind === 'counted' ? undefined : `${word}: ${tallyText(tally)}`}>{tallyText(tally)}</td>
+                {/if}
               {/each}
-              {#if cleanUp}<td>{#if setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
+              {#if cleanUp}<td class="cleanup">{#if !machine.androidNode && setupProblem(machine.setup) === null}<FormButton size="sm" icon="carbon:trash-can" aria-label="Clean up {machine.name}" onclick={() => { cleaning = { id: machine.id, name: machine.name }; }}>Clean up</FormButton>{/if}</td>{/if}
             </tr>
           {/each}
         </tbody>
@@ -96,6 +114,7 @@
   }
 
   .fleet {
+    container-type: inline-size;
     min-inline-size: 0;
     overflow-x: auto;
   }
@@ -161,6 +180,19 @@
     font-weight: var(--weight-medium);
   }
 
+  code {
+    display: block;
+    inline-size: 19ch;
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    user-select: all;
+    margin-block-start: var(--space-1);
+    overflow-wrap: anywhere;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-weight: var(--weight-regular);
+  }
+
   .state {
     display: inline-flex;
     align-items: center;
@@ -188,7 +220,7 @@
     background: var(--status-warning);
   }
 
-  @media (min-width: 48rem) and (max-width: 85rem) {
+  @container (min-width: 48rem) and (max-width: 85rem) {
     th,
     td {
       padding-inline: var(--space-1);
@@ -199,14 +231,67 @@
     .load { min-inline-size: 12rem; }
   }
 
-  /* HSE-012: on a phone the note is above Refresh, and a row keeps its name, status and meters. */
-  @media (max-width: 767.98px) {
-    .count {
-      display: none;
+  /* HSE-012: keep the reading, readiness and all three workload counts with their machine. */
+  @container (max-width: 767.98px) {
+    thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
 
-    .load {
-      min-inline-size: 0;
+    table,
+    tbody {
+      display: block;
     }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-3) var(--space-2);
+      padding-block: var(--space-4);
+      border-block-start: var(--border-thin) solid var(--border-subtle);
+    }
+
+    tbody tr > * {
+      min-inline-size: 0;
+      padding: 0;
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+
+    tbody th,
+    .connectivity,
+    .readiness-column,
+    .load,
+    .cleanup {
+      grid-column: 1 / -1;
+    }
+
+    tbody th a { font-size: var(--text-lg); }
+    code { inline-size: auto; }
+
+    .connectivity,
+    .readiness-column {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--space-1) var(--space-3);
+    }
+
+    .latest { margin: 0; }
+
+    .count { text-align: start; }
+
+    .count::before {
+      display: block;
+      margin-block-end: var(--space-1);
+      color: var(--text-secondary);
+      font-size: var(--text-xs);
+      content: attr(data-label);
+    }
+
+    .cleanup:empty { display: none; }
   }
 </style>

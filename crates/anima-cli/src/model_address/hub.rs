@@ -10,7 +10,7 @@ use super::documents::{ModelAddressModels, model_address_models};
 use super::policy::Refusal;
 
 const KEY: &str = "query ModelAddressKey { modelAddressKey { version value previousEndsAt } }";
-const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!) { routeModelRequest(model:$model,node:$node,wait:$wait) { copy node { id name } server load choice code retryAfter resolved { model tag copy } } }";
+const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh) { copy node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
 
 #[derive(Deserialize)]
 pub(super) struct Node {
@@ -20,6 +20,7 @@ pub(super) struct Node {
 
 #[derive(Deserialize)]
 pub(super) struct Route {
+    pub engine: String,
     pub copy: Uuid,
     pub node: Node,
     pub server: Uuid,
@@ -40,16 +41,28 @@ pub(super) async fn report(
     dropped: i32,
 ) -> Result<(), Refusal> {
     const DOCUMENT: &str = "mutation ReportModelUse($records:[ModelUseInput!]!, $dropped:Int) { reportModelUse(records:$records,dropped:$dropped) }";
-    let answer = query(
-        hub,
-        ("ReportModelUse", DOCUMENT, "reportModelUse"),
-        json!({ "records": records, "dropped": dropped }),
-    )
-    .await?;
+    let call = ("ReportModelUse", DOCUMENT, "reportModelUse");
+    let mut variables = json!({ "records": records, "dropped": dropped });
+    // An older hub can reject the optional field before the mutation runs.
+    // Only retry the idempotent receipt, retaining the same IDs.
+    let answer = match query(hub, call, variables.clone()).await {
+        Err(_) if without_timings(&mut variables) => query(hub, call, variables).await?,
+        result => result?,
+    };
     if answer != Value::Bool(true) {
         return Err(Refusal::HUB);
     }
     Ok(())
+}
+
+fn without_timings(variables: &mut Value) -> bool {
+    let mut removed = false;
+    if let Some(records) = variables["records"].as_array_mut() {
+        for record in records.iter_mut().filter_map(Value::as_object_mut) {
+            removed |= record.remove("decodeMs").is_some();
+        }
+    }
+    removed
 }
 
 async fn query(hub: &Hub, call: (&str, &str, &str), variables: Value) -> Result<Value, Refusal> {
@@ -107,11 +120,16 @@ pub(super) async fn models(hub: &Hub) -> Result<Vec<Value>, Refusal> {
         .collect()
 }
 
-pub(super) async fn route(hub: &Hub, model: &str, node: Option<&str>) -> Result<Route, Refusal> {
+pub(super) async fn route(
+    hub: &Hub,
+    model: &str,
+    node: Option<&str>,
+    (wait, refresh): (u16, bool),
+) -> Result<Route, Refusal> {
     let data = query(
         hub,
         ("RouteModelRequest", ROUTE, "routeModelRequest"),
-        json!({ "model": model, "node": node, "wait": 0 }),
+        json!({ "model": model, "node": node, "wait": wait,"refresh":refresh }),
     )
     .await?;
     if let Some(code) = data["code"].as_str() {
@@ -125,8 +143,40 @@ pub(super) async fn route(hub: &Hub, model: &str, node: Option<&str>) -> Result<
             "node_off" => Refusal::NODE_OFF,
             "policy_stops" => Refusal::POLICY_STOPS,
             "load_failed" => Refusal::LOAD_FAILED,
+            "memory_busy" => Refusal::BUSY,
+            "does_not_fit" => Refusal::FIT,
+            "wait_refused" => Refusal::WAIT,
             _ => Refusal::NODE,
         });
     }
+    if data["load"] == "loading" {
+        return Err(Refusal::BUSY);
+    }
+    if data["load"] != "ready" && data["load"] != "active" {
+        return Err(Refusal::LOAD_FAILED);
+    }
     serde_json::from_value(data).map_err(|_| Refusal::NODE)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn legacy_receipts_keep_ids_counts_and_drop_counts() {
+        let mut request = json!({"records":[
+            {"id":"first","decodeMs":344,"outputTokens":22},
+            {"id":"second","outcome":"failed"},
+            {"id":"third","decodeMs":310,"outputTokens":19}
+        ],"dropped":2});
+        assert!(without_timings(&mut request));
+        assert_eq!(
+            request,
+            json!({"records":[
+            {"id":"first","outputTokens":22},
+            {"id":"second","outcome":"failed"},
+            {"id":"third","outputTokens":19}
+        ],"dropped":2})
+        );
+        assert!(!without_timings(&mut request));
+    }
 }

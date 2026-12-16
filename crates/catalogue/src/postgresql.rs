@@ -7,16 +7,18 @@ mod connection;
 mod copies;
 mod names;
 mod statements;
+mod tables;
 #[cfg(test)]
 mod tests;
 
 pub use connection::{Address, Value, values};
 pub use copies::{
-    DumpFile, Restore, check_command, dump_command, list_command, missing_tables, restore_command,
-    tables_in_list, tables_query, way_back, way_back_test,
+    DumpFile, Restore, check_command, dump_command, list_command, restore_command, tables_query,
+    way_back, way_back_test,
 };
 pub use names::{DatabaseName, NameError, Names, is_extension};
 pub use statements::{
     Password, PasswordError, Setup, Statement, drop_database, new_database, removal, setup,
     way_back_database,
 };
+pub use tables::{TableComparison, TableReport, compare_tables};

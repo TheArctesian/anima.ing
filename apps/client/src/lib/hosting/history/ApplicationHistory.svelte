@@ -1,31 +1,53 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { watchSessionReset } from '$lib/access/session';
   import type { HistoryCalls, WorkEntry } from './api';
   import { shortTime, workLine } from './words';
 
   /**
-   * HOST-036: the result of each install, update and removal of an application, newest first, with its time and the
+   * HOST-036: the result of each install, update, rollback and removal of an application, newest first, with its time and the
    * person who queued it. A reason is the code of the machine, never a line of the log.
    */
   const { calls, applicationId }: { calls: HistoryCalls; applicationId: string } = $props();
 
-  let status = $state<'loading' | 'ready' | 'failed'>('loading');
+  let status = $state<'loading' | 'ready' | 'failed' | 'legacy'>('loading');
   let items = $state.raw<readonly WorkEntry[]>([]);
   let problem = $state('');
 
-  async function load(): Promise<void> {
+  let limited = $state(false);
+  let generation = 0;
+
+  function reset(): void {
+    generation += 1;
+    items = [];
+    limited = false;
+    problem = 'The session changed.';
+    status = 'failed';
+  }
+
+  onMount(() => watchSessionReset(reset));
+
+  async function load(mode?: 'withoutRollbacks'): Promise<void> {
+    generation += 1;
+    const request = generation;
+    items = [];
+    limited = false;
     status = 'loading';
-    const result = await calls.work(applicationId);
+    const result = await calls.work(applicationId, mode);
+    if (request !== generation) return;
     if (result.ok) {
+      limited = mode === 'withoutRollbacks';
       items = result.value;
       status = 'ready';
     } else {
       problem = result.error.message;
-      status = 'failed';
+      status = result.error.code === 'unserved' && result.error.legacyHistory ? 'legacy' : 'failed';
     }
   }
 
   $effect(() => {
     void load();
+    return () => { generation += 1; };
   });
 
   const lines = $derived(items.map((item) => workLine(item, shortTime)));
@@ -33,12 +55,16 @@
 
 <div class="history">
   <span class="title">History</span>
+  {#if limited}<span class="sub">History excludes rollbacks on this Hub.</span>{/if}
   {#if status === 'loading'}
     <span class="sub">Reading…</span>
+  {:else if status === 'legacy'}
+    <span class="sub">{problem}</span>
+    <button type="button" class="again" onclick={() => void load('withoutRollbacks')}>Read history without rollbacks</button>
   {:else if status === 'failed'}
     <span class="sub problem" role="alert">{problem}</span> <button type="button" class="again" onclick={() => void load()}>Read again</button>
   {:else if lines.length === 0}
-    <span class="sub">No install, update or removal yet.</span>
+    <span class="sub">No history returned.</span>
   {:else}
     <ol>
       {#each lines as line (line.id)}

@@ -11,6 +11,31 @@ pub struct Runner<R: Runtime>(tauri::plugin::PluginHandle<R>);
 
 #[cfg(any(target_os = "ios", target_os = "android"))]
 impl<R: Runtime> Runner<R> {
+    /// Control a bundled app on the paired Android node.
+    ///
+    /// # Errors
+    /// Returns an error if Android rejects the operation.
+    #[cfg(target_os = "android")]
+    pub async fn workload(
+        &self,
+        args: serde_json::Value,
+    ) -> Result<serde_json::Value, &'static str> {
+        self.0
+            .run_mobile_plugin_async("workload", args)
+            .await
+            .map_err(|_| "Android could not update the workload.")
+    }
+
+    /// Start, poll or release a user-authorized native position session.
+    /// # Errors
+    /// The system denied access or the session could not run.
+    pub async fn location(&self, action: &str) -> Result<serde_json::Value, &'static str> {
+        self.0
+            .run_mobile_plugin_async("location", serde_json::json!({"action":action}))
+            .await
+            .map_err(|_| "System location unavailable")
+    }
+
     /// Reads a fresh native capability report.
     ///
     /// # Errors

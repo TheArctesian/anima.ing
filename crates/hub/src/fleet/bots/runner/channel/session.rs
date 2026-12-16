@@ -190,6 +190,9 @@ fn react(
         FromRunner::Refresh(refresh) => on_refresh(link, refresh, now),
         FromRunner::State(state) => {
             let feed = link.runs().feed(state.run, false);
+            if feed.is_some() {
+                link.record().reported(&state);
+            }
             routed(link, feed, RunReport::State(state), now)
         }
         FromRunner::Events(events) => {
@@ -201,6 +204,7 @@ fn react(
             routed(link, feed, RunReport::Offer(offer), now)
         }
         FromRunner::Ended(ended) => {
+            link.record().ended(ended.run);
             let feed = link.runs().feed(ended.run, true);
             routed(link, feed, RunReport::Ended(ended), now)
         }

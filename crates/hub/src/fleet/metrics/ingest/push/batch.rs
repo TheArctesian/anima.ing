@@ -58,6 +58,7 @@ pub(super) struct Push<'a> {
     pub(super) distribution: Option<&'a Distribution>,
     /// `None`: the hardware values are unchanged; `Some`: they replace the stored ones (CAP-032).
     pub(super) hardware: Option<&'a Hardware>,
+    pub(super) location: Option<&'a daemon_core::wire::LocationReport>,
     pub(super) containers: Option<&'a ContainerUsageBatch>,
     /// The version of the daemon that sent the batch; `None` from a daemon older than R-122.
     pub(super) daemon_version: Option<&'a str>,
@@ -193,7 +194,12 @@ async fn write_machine(
     let mut changed = false;
     if let Some(inventory) = push.inventory {
         metrics_store::write_inventory(&mut *tx, push.device, inventory, now).await?;
-        changed = configure_access(tx, push.device, inventory).await?;
+        if inventory.os == daemon_core::inventory::Os::Android {
+            devices::record_detected_os(&mut *tx, push.device, devices::OperatingSystem::Android)
+                .await?;
+        } else {
+            changed = configure_access(tx, push.device, inventory).await?;
+        }
     }
     if let Some(distribution) = push.distribution {
         devices::record_distribution(
@@ -203,6 +209,9 @@ async fn write_machine(
             Some(MetricsSource::Daemon),
         )
         .await?;
+    }
+    if let Some(report) = push.location {
+        devices::map::record(tx, push.device, report).await?;
     }
     if let Some(hardware) = push.hardware {
         metrics_store::write_hardware(&mut *tx, push.device, hardware, now).await?;

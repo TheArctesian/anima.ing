@@ -16,7 +16,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 
 <!-- generated from the planning documents: bun run quality:register -->
 
-## 1. In the order of the priorities (17)
+## 1. In the order of the priorities (18)
 
 | Row | Work | Waits for |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | 4.18 | Update the daemon and the hub | Agent: the tasks U15-required, U17, U15-nightly and U16 in daemon-and-hub-update-plan.md (R-789, R-790; Not started; read the needs of each row first). U6 waits for its U3 prerequisite; U2 is merged. Operator: the sign-in check HT-153 of U14, the check HT-224 of U15, the remaining Mac and privileged Linux trials of U3, and the public release checks in HT-036 |
 | 4.3 | Decisions and approvals for the foundation | Operator: each decision and approval in the row. Agent: PE-T1, PE-T2 and PE-T5 of planning-evidence-plan.md, then PE-T3 and the other tasks in their order (R-793); PE-C1 and PE-C2 are done (R-152) |
 | 4.22 | User documentation and the docs site docs.anima.ing | Operator: UD18 (connect the Vercel project and the `docs` record) and the human check UD19 in user-documentation.md Section 10. Operator: the claims of UD0 to UD2 (2026-12-05, branch `docs/ud0-ud2`, which is not on `origin`): keep them or delete them. Agent: the tasks UD0 to UD15 and UD17 in user-documentation.md Section 10, in their order and waves, from UD0. UD16 is work in `anima-site` |
+| 4.26 | Faster and smaller (speed bars, half the code, better shape) | Agent: the tasks W1 to W5 in faster-and-smaller.md Section 4, W1 first (its harness lands before each other task). Operator: the approval of the requirements FAS-001 to FAS-018 |
 | 4.4 | The engine (E0) | Agent: E0-6 T8 (one sign-in and the thread tokens) of extensions-plan.md Section 5.1 ("Tasks of E0-5, E0-6 and E0-7"); T1 to T4 of E0-7, E0-6 T3 and E0-5 T7 are built. Operator: HT-034, HT-035, HT-040, HT-043, HT-063 and HT-200. OD-E16 is decided (R-704): task T10 of E0-4 in extensions-plan.md builds TML-013 and MET-036 when OD-E34 is decided. Operator: OD-E34 (MET-036 and TML-013 give a different limit and text for the clock warning). OD-E17 is decided (R-731). OD-E4 is decided (R-743: the extraction uses no model of a different provider). OD-E7 is decided (R-716: Health reads Garmin through the Garmin bridge). OD-E33 is decided (R-705: the hub keeps a route for cloud models only). The launch briefs of XP-01 to XP-14 wait for E0-7 (R-156) |
 | 4.6 | Projects | Operator: HT-368 of PL3. Agent: nothing free now: PL4 has a claim, and PL5 of projects-and-builds-plan.md waits for PL4 and the address of a site. The parts that are not built wait for later plans: a hosting provider as a source (PRO-005, Q1), the Operations area of the project page (PRO-006, Q2) and a second forge (PRO-007, Q4); task W1 (PRO-006, Q3) is Done (R-209); see projects-and-builds-plan.md, "Results of task P0" |
 | 4.7 | Jobs, builds and AI agent runs | Operator: an administrator step on a Mac, the check HT-037 of task W0, and the steps of task B1 on his GitHub account. Agent: RT0 and RT2 in jobs.md, "Tasks of routing"; RT3 follows RT2, because W3 is in `dev`. HT-065 is Passed (2026-11-23), so W4 does not wait for it. The work item C7 (fine-tuning) is Not started. |
@@ -186,7 +187,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | OD-PAL3 | What does the palette show before a letter is typed? | The pages, then the devices that need a look, at most 8 rows. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 | OD-PAL4 | What is there on a phone, and in the bar that is collapsed to icons? | On a phone: no field and no shortcut; the Devices page keeps its own search. In the collapsed bar: one icon button with the same accessible name. | [work-items/device-manager/PAL-1.md](work-items/device-manager/PAL-1.md) |
 
-## 3. Documents that wait for an approval (33)
+## 3. Documents that wait for an approval (34)
 
 | Document | Kind | State |
 | --- | --- | --- |
@@ -207,6 +208,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/coordinator-standby.md](proposals/coordinator-standby.md) | Proposal | Direction decided |
 | [proposals/cve-watch-and-network-awareness.md](proposals/cve-watch-and-network-awareness.md) | Proposal | Draft |
 | [proposals/default-panels.md](proposals/default-panels.md) | Proposal | Draft |
+| [proposals/faster-and-smaller.md](proposals/faster-and-smaller.md) | Proposal | Direction decided |
 | [proposals/first-run-setup.md](proposals/first-run-setup.md) | Proposal | Draft. Deferred; not built |
 | [proposals/hosted-applications-stage-2.md](proposals/hosted-applications-stage-2.md) | Proposal, with a task table | Direction decided |
 | [proposals/hosted-web-hub.md](proposals/hosted-web-hub.md) | Proposal | Direction decided |
@@ -224,7 +226,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | [proposals/shortened-answers.md](proposals/shortened-answers.md) | Proposal | Draft |
 | [proposals/spare-computer-os.md](proposals/spare-computer-os.md) | Proposal | Draft |
 
-## 4. Checks that only the operator can do (396)
+## 4. Checks that only the operator can do (408)
 
 | Check | What |
 | --- | --- |
@@ -548,6 +550,7 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-368 | The glass folders and the drag of projects on real screens (PL3) |
 | HT-372 | The custom social preview of a repository as the image of its project (PL4) |
 | HT-366 | A run on the hub of a one-click install starts on the node of its computer, behind a wall (TH220) |
+| HT-430 | Local Magnitude worker (C3-MAG) |
 | HT-370 | The model address on one computer (L1-11) |
 | HT-382 | A real certificate for a route through DNS-01 at Cloudflare (HOST-038) |
 | HT-373 | A bot and a session on "any device" pick a machine on a real hub with two nodes (TH221) |
@@ -588,6 +591,17 @@ This document is generated: `bun run quality:register` writes it from the docume
 | HT-410 | Threshold observations and the separate operator review |
 | HT-396 | The plan, its price, the use and the invoice of a real account in Settings, the command line and MCP (HM-T68) |
 | HT-411 | Rehearse the complete Hosting journey in Anima Nightly (H127) |
+| HT-429 | Hosting navigation and Applications in Anima Nightly |
+| HT-432 | First request, model switch and recovery (C3-SERVE) |
+| HT-431 | Adaptive two-device inference (C3-POOL) |
+| HT-437 | Internet exits (LINK-EXIT) |
+| HT-436 | The Devices load in the desktop shell and the copy of recent answers (FAS-004, FND-007) |
+| HT-436Launch | Launch time of the real desktop window (bench S1) |
+| HT-438 | Local Hub update across migration 1134 |
+| HT-434 | The launch of the real Tauri window to real device rows (FAS-004) |
+| HT-433 | The cost of the macOS keychain for one `anima` command (FAS-006, CMD-012) |
+| HT-435 | The Devices map in the installed desktop client (D18-ATLAS) |
+| HT-439 | The daemon at rest on a laptop with batteries (MET-014, MET-032, FAS-008) |
 | O-4 | SFTP: list, upload, download, the refusals, the audit entries |
 | O-6 | The web view on macOS: fingerprint, a changed certificate, the Down page |
 | O-7 | OD-7 on Linux: the trust hook spike. Also the frame time of the Devices page |

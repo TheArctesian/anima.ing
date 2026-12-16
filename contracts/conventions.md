@@ -74,8 +74,10 @@ Status: **frozen for Phase 3** (change only through a programme ruling, CON-001)
   | `GET\|POST /push/{token}` | Push token | `checks` |
   | `GET /metrics` | Bearer token, READ or higher | `checks`, behind `access::bearer_layer` |
   | `POST /daemon/v1/enrol`, `POST /daemon/v1/push`, `POST /daemon/v1/renew` | Enrolment code in the body, or daemon token (K8) | `metrics` |
+  | `POST /builds/v1/retained-summary` | Original human operator's Login bearer or linked CommandLine bearer with the same current Login or Browser parent. Recheck the peer against current permitted networks. No cookie, standalone CLI, agent or key. Private, no-store. Log the template only. | Projects with Artifacts, K10 A2s (R-884) |
   | `GET /health` | None; body `ok` | wiring |
   | `GET /connect/github`, `POST /connect/github/open`, `GET /connect/github/start`, `/created`, `/installed` (operator, 2026-11-14; ruling number to be assigned) | The one-time ticket, or the `__Host-anima` browser session with a same Origin, then the `__Host-anima-connect` cookie and a state value (K-E1 Section 7a); fixed paths, no path parameters | `sources` (`registration/routes.rs`) |
+  | `POST /atlas/vector/{z}/{x}/{y}` | Same-origin browser cookie for a person. Public OpenFreeMap tiles only, zoom 0–14, no upstream credentials or custom URLs. | `routing/atlas.rs` |
   | Any other `GET` (the web client) | None; static files only, `index.html` for unknown paths | `web_client.rs` |
 
   The `/connect/github*` routes answer with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`,

@@ -9,6 +9,8 @@ mod compute_policy;
 mod container_summary;
 mod containers;
 mod daemon;
+#[path = "devices/group/edit.rs"]
+mod group;
 mod metrics;
 pub mod model;
 mod os_update;
@@ -28,6 +30,7 @@ use crate::mcp::outcome::ToolError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DeviceTool {
+    Group,
     OsUpdate,
     FleetOverview,
     Search,
@@ -51,6 +54,7 @@ pub enum DeviceTool {
     ApplicationGet,
     ApplicationHistory,
     ApplicationConfiguration,
+    ApplicationDiff,
     ApplicationRemovePlan,
     ApplicationApplyStatus,
     ApplicationApplyTargets,
@@ -81,7 +85,8 @@ pub enum DeviceTool {
 }
 
 impl DeviceTool {
-    pub const ALL: [Self; 50] = [
+    pub const ALL: [Self; 52] = [
+        Self::Group,
         Self::OsUpdate,
         Self::FleetOverview,
         Self::Search,
@@ -104,6 +109,7 @@ impl DeviceTool {
         Self::ApplicationGet,
         Self::ApplicationHistory,
         Self::ApplicationConfiguration,
+        Self::ApplicationDiff,
         Self::ApplicationRemovePlan,
         Self::ApplicationApplyStatus,
         Self::ApplicationApplyTargets,
@@ -137,6 +143,7 @@ impl DeviceTool {
     #[must_use]
     pub fn definition(self) -> Definition {
         match self {
+            Self::Group => group::definition(),
             Self::OsUpdate => os_update::definition(),
             Self::ContainerInspect => container_summary::definition(),
             Self::Metrics => metrics::definition(),
@@ -160,6 +167,7 @@ impl DeviceTool {
             Self::ApplicationGet => inventory::get_definition(),
             Self::ApplicationHistory => history::definition(),
             Self::ApplicationConfiguration => configuration::definition(),
+            Self::ApplicationDiff => configuration::diff_definition(),
             Self::ApplicationRepositories => repositories::definition(),
             Self::ApplicationRemovePlan => removal::definition(),
             Self::ApplicationApplyStatus
@@ -188,6 +196,7 @@ impl DeviceTool {
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
             Self::ContainerInspect => container_summary::read(hub, arguments).await,
+            Self::Group => group::call(hub, arguments).await,
             Self::OsUpdate => os_update::call(hub, arguments).await,
             Self::FleetOverview => read::overview(hub).await,
             Self::Search => read::search(hub, arguments).await,
@@ -224,6 +233,7 @@ impl DeviceTool {
             Self::ApplicationGet => inventory::get(hub, arguments).await,
             Self::ApplicationHistory => history::call(hub, arguments).await,
             Self::ApplicationConfiguration => configuration::call(hub, arguments).await,
+            Self::ApplicationDiff => configuration::diff(hub, arguments).await,
             Self::ApplicationRepositories => repositories::call(hub, arguments).await,
             Self::ApplicationRemovePlan => removal::call(hub, arguments).await,
             Self::ApplicationApplyStatus
