@@ -2,6 +2,7 @@
 //! 0722); lookups are by hash only.
 
 mod enrolment;
+pub(in crate::fleet::metrics) use enrolment::recoverable;
 pub(super) use enrolment::{replace_token, revoke};
 
 use daemon_core::wire::{CodeHash, TokenHash};

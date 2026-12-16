@@ -13,6 +13,8 @@ use super::policy::{Endpoint, Refusal};
 use super::route;
 use super::{hub, protocol, usage};
 
+static REQUESTS: std::sync::LazyLock<super::listener::requests::Requests> =
+    std::sync::LazyLock::new(Default::default);
 const DEFAULT_PORT: u16 = 7342;
 const INPUT_LIMIT: usize = 32 << 20;
 
@@ -72,6 +74,18 @@ pub async fn send(
     messages: Vec<ChatMessage>,
     emit: impl FnMut(String) -> bool,
 ) -> Result<(), ChatError> {
+    send_with_progress((origin, model, messages), emit, |_| {}).await
+}
+
+/// Deliver bounded status codes independently of generated text.
+///
+/// # Errors
+/// Returns the same error as [`send`].
+pub async fn send_with_progress(
+    (origin, model, messages): (Origin, String, Vec<ChatMessage>),
+    emit: impl FnMut(String) -> bool,
+    progress: impl Fn(&'static str) + Sync,
+) -> Result<(), ChatError> {
     if messages.is_empty()
         || messages
             .iter()
@@ -91,6 +105,8 @@ pub async fn send(
     let reply = route::submit(
         route::Source {
             hub: &hub,
+            requests: &REQUESTS,
+            progress: &progress,
             port: DEFAULT_PORT,
             directory: &directory,
             usage: usage::Sink::Native(Arc::clone(&hub)),
@@ -99,7 +115,8 @@ pub async fn send(
         &local_headers(),
         body,
     )
-    .await?;
+    .await
+    .inspect_err(|error| progress(error.code))?;
     if !reply.status().is_success() {
         return Err(ChatError(
             "The model runtime refused the chat request.".into(),

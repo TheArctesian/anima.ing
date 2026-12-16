@@ -94,6 +94,7 @@
 {:else if repositories.length === 0 && nextRepository === null && problem === ''}
   <p>No repository of a project is ready. Connect a GitHub account in Projects first.</p>
 {:else}
+  <h3>Requested revision</h3>
   <div class="grid">
     <label class="field">Repository
       <Select bind:value={source.repository}>
@@ -115,12 +116,23 @@
       </Select>
     </label>
   </div>
+  {#if source.follow === 'AUTO'}
+    <p class="warn" role="note">Auto applies each new commit of {branch} without you. Anyone who can push to it controls what this device runs. A force-push, a refused rule or a new variable still waits for you.</p>
+  {/if}
+  {#if commit}
+    <p class="note">The Hub reads the Compose path at this pinned commit. <code>{source.ref.trim()}</code></p>
+  {:else}
+    <p class="note">The Hub reads the branch head at submission. Pin a commit to deploy the version you reviewed.</p>
+  {/if}
   {#if nextRepository !== null}
     <FormButton size="sm" busy={loadingRepositories} onclick={() => void loadRepositories(nextRepository ?? undefined)}>More repositories</FormButton>
   {/if}
   {#if calls.sourceBranches !== undefined && !commit && source.repository !== '' && source.ref.trim() !== '' && source.path.trim() !== ''}
-    <div class="preview" aria-label="Branch observation">
-      <FormButton size="sm" busy={loadingBranch} onclick={() => void readBranch()}>Read branch commit</FormButton>
+    <section class="preview" aria-label="Branch observation">
+      <div class="row">
+        <h3>Observed branch head</h3>
+        <FormButton size="sm" busy={loadingBranch} onclick={() => void readBranch()}>Read branch commit</FormButton>
+      </div>
       {#if activePreview !== null}
         {#if activePreview.problem !== ''}
           <p role="alert">{activePreview.problem}</p>
@@ -132,49 +144,65 @@
             <FormButton size="sm" onclick={() => void readBranch(activePreview?.next ?? undefined)}>Read next branch page</FormButton>
           {/if}
         {:else}
-          <p>Observed <code>{activePreview.branch}</code> at <code>{activePreview.sha}</code>.</p>
-          <p>Compose path <code>{activePreview.path}</code>.</p>
-          <FormButton size="sm" onclick={pinPreview}>Use this commit</FormButton>
+          <p><code>{activePreview.branch}</code> · <code>{activePreview.path}</code></p>
+          <code>{activePreview.sha}</code>
         {/if}
         {#if activePreview.checkedAt !== null}
           <p class="note">Branch observed <time datetime={activePreview.checkedAt}>{new Date(activePreview.checkedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time>.</p>
         {/if}
+        {#if !activePreview.stale && activePreview.sha !== null}
+          <FormButton size="sm" onclick={pinPreview}>Use this commit</FormButton>
+        {/if}
+      {:else if !loadingBranch}
+        <p class="note">Read the current commit before deciding whether to pin it.</p>
       {/if}
-    </div>
+    </section>
   {/if}
-  {#if source.follow === 'AUTO'}
-    <p class="warn" role="note">Auto applies each new commit of {branch} without you. Anyone who can push to it controls what this device runs. A force-push, a refused rule or a new variable still waits for you.</p>
-  {/if}
-  {#if commit}
-    <p class="note">The Hub reads the Compose path at this pinned commit.</p>
-  {:else}
-    <p class="note">The Hub reads the branch head at submission. Use a commit SHA to hold the version you reviewed.</p>
-  {/if}
-  <p class="note">Supply an environment file separately in this editor.</p>
 {/if}
 {#if problem !== ''}<p class="error" role="alert">{problem}</p>{/if}
 
 <style>
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
     gap: var(--space-3);
   }
 
   .field {
+    min-inline-size: 0;
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: var(--space-2);
   }
 
-  .preview {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-    margin-block-start: var(--space-2);
+  h3, p {
+    margin: 0;
     overflow-wrap: anywhere;
   }
 
-  .preview p { margin: 0; }
+  h3 { font-size: var(--text-md); }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    inline-size: 100%;
+  }
+
+  .preview {
+    padding: var(--space-3) var(--space-4);
+    background: var(--surface-sunken);
+    border-radius: var(--radius-lg);
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+  }
+
+  code { font-family: var(--font-mono); }
 
   .note {
     color: var(--text-secondary);

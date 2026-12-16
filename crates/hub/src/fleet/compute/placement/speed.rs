@@ -5,8 +5,9 @@ use super::{
     Estimate, FitVerdict, Machine,
     machine::{gpu_backend, gpu_memory, share_of},
 };
-pub(crate) use calibration::{History, Sample};
+pub(crate) use calibration::{Evidence, History};
 use daemon_core::hardware::BackendName;
+use daemon_core::wire::Bandwidth;
 
 const GIB: u64 = 1 << 30;
 
@@ -23,6 +24,7 @@ struct Tiers {
     host: u64,
     bandwidth: f64,
     label: &'static str,
+    measured: Option<Bandwidth>,
 }
 
 impl Tiers {
@@ -35,6 +37,7 @@ impl Tiers {
                 host: share(hw.system_memory_bytes),
                 bandwidth: 1.0,
                 label: "CPU",
+                measured: None,
             };
         };
         let unified = gpu == BackendName::Metal || hw.dedicated_memory_bytes.is_none();
@@ -47,6 +50,7 @@ impl Tiers {
             },
             bandwidth: if unified { 145.0 } else { 300.0 },
             label: if unified { "Unified memory" } else { "GPU" },
+            measured: None,
         }
     }
 }
@@ -87,8 +91,15 @@ fn traffic(size: u64, ratio: f64, tiers: Tiers, cache: u64) -> Option<ModelSpeed
     let gpu = size.min(tiers.gpu.saturating_sub(cache));
     let host = (size - gpu).min(tiers.host.saturating_sub(cache.saturating_sub(tiers.gpu)));
     let spill = size - gpu - host;
-    let seconds = gib(gpu) / tiers.bandwidth + gib(host) / 32.0 + gib(spill) / 1.0;
-    let kv_bandwidth = if tiers.gpu > 0 { tiers.bandwidth } else { 32.0 };
+    let ram = tiers
+        .measured
+        .map_or(32.0, |v| gib(v.memory_bytes_per_second));
+    let disk = tiers
+        .measured
+        .and_then(|v| v.disk_bytes_per_second)
+        .map(gib);
+    let seconds = gib(gpu) / tiers.bandwidth + gib(host) / ram + gib(spill) / disk.unwrap_or(1.0);
+    let kv_bandwidth = if tiers.gpu > 0 { tiers.bandwidth } else { ram };
     let rate = 1.0 / (0.002 + ratio * seconds + gib(cache.saturating_sub(GIB)) / kv_bandwidth);
     let mut basis = tiers.label.to_owned();
     if gpu > 0 && host > 0 {
@@ -96,6 +107,12 @@ fn traffic(size: u64, ratio: f64, tiers: Tiers, cache: u64) -> Option<ModelSpeed
     }
     if spill > 0 {
         basis.push_str(" + SSD spill assumed");
+    }
+    if tiers.measured.is_some() && (host > 0 || tiers.gpu == 0) {
+        basis.push_str(" · measured memory bandwidth");
+    }
+    if spill > 0 && disk.is_some() {
+        basis.push_str(" · measured disk read speed");
     }
     if ratio < 1.0 {
         basis.push_str(" · active parameters from model name");
@@ -116,14 +133,15 @@ pub(crate) fn reference(size: u64, repo: &str) -> Option<ModelSpeed> {
             host: 0,
             bandwidth: 300.0,
             label: "Reference GPU · 300 GiB/s, all weights resident",
+            measured: None,
         },
         GIB,
     )
 }
 
 pub(crate) fn project(
-    (size, repo): (u64, &str),
-    samples: &[Sample],
+    (size, repo, variant): (u64, &str, Option<(&str, &str)>),
+    evidence: Evidence<'_>,
     machine: Machine<'_>,
     fit: Option<&Estimate>,
 ) -> Option<ModelSpeed> {
@@ -140,9 +158,20 @@ pub(crate) fn project(
             r.overhead_bytes.checked_add(kv)
         })
         .unwrap_or(2 * GIB);
-    let tiers = Tiers::of(machine);
+    let mut tiers = Tiers::of(machine);
+    tiers.measured = evidence.bandwidth;
+    let backend = gpu_backend(machine.hardware)
+        .unwrap_or(BackendName::Cpu)
+        .as_str();
     let mut estimate = traffic(size, active(repo), tiers, cache)?;
-    calibration::adjust(&mut estimate, (size, repo), tiers, samples);
+    let request = calibration::Target {
+        size,
+        repo,
+        variant,
+        backend,
+        context: fit.map(|est| est.request.context_tokens),
+    };
+    calibration::adjust(&mut estimate, request, tiers, evidence.samples);
     Some(estimate)
 }
 
@@ -156,6 +185,7 @@ mod tests {
             host: 8 * GIB,
             bandwidth: 300.0,
             label: "GPU",
+            measured: None,
         };
         let speed = |size, cache| traffic(size, 1.0, gpu, cache).unwrap().low;
         assert!(speed(4 * GIB, GIB) > speed(4 * GIB, 2 * GIB));

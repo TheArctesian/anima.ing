@@ -10,6 +10,8 @@ use tokio::io::{AsyncRead, AsyncReadExt as _};
 use tokio::process::{Child, Command};
 use tokio::time::timeout;
 
+pub(super) mod blocking;
+
 const OUTPUT_LIMIT: u64 = 1024 * 1024;
 
 /// The only search path a command gets: the daemon's own environment is not passed on.

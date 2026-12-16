@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import Icon from '$lib/icons/Icon.svelte';
   import Field from '$lib/forms/field/Field.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Input from '$lib/forms/input/Input.svelte';
@@ -43,7 +44,8 @@
       ? 'Pin a node with private checkout support to build this repository.'
       : undefined);
   const shown = $derived(builds.requests.filter((entry) => entry.job === null || list.available === false));
-  const placementPending = $derived(pin.reading || pin.saving || pin.hasChanges);
+  const stalePin = $derived(pin.placement !== null && pin.error !== '');
+  const placementPending = $derived(pin.reading || pin.saving || pin.hasChanges || stalePin);
   const pending = $derived(builds.requests.some((entry) => entry.job === null) || desktop.pending !== null);
   const sending = $derived(builds.sending || desktop.sending);
   let creating = $state(false);
@@ -116,76 +118,105 @@
     <FormButton size="sm" tone="ghost" icon="carbon:renew" label="Refresh builds" onclick={() => void refresh()} />
   {/if}
   {#if eligible.length > 0}
-    <FormButton size="sm" icon="carbon:add" aria-expanded={creating} aria-controls={creating ? id : undefined}
+    <FormButton size="sm" icon={creating ? 'carbon:close' : 'carbon:add'} tone={creating ? 'ghost' : 'primary'} aria-expanded={creating} aria-controls={creating ? id : undefined}
       disabled={pending || sending} onclick={openForm}>{creating ? 'Close build form' : 'New build'}</FormButton>
   {/if}
 {/snippet}
 
 <Section title="Builds" icon="carbon:code" action={actions}>
   <div class="content">
-    {#if eligible.length > 0 || pinned}
+    {#if !creating && (eligible.length > 0 || pinned)}
       <BuildPlacement {pin} />
     {/if}
     {#if eligible.length === 0}
       <p>Connect a repository to build an image.</p>
     {/if}
     {#if creating}
-      <form {id} onsubmit={(event) => void submit(event)}>
-        <Field label="Recipe">
-          {#snippet children(link)}
-            <Select {...link} bind:value={recipe}>
-              {#each Object.entries(recipeWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
-            </Select>
-          {/snippet}
-        </Field>
-        <Field label="Repository" error={placementError}>
-          {#snippet children(link)}
-            <Select {...link} bind:value={repository}>
-              {#each eligible as repo (repo.id)}<option value={repo.id}>{repo.fullName}</option>{/each}
-            </Select>
-          {/snippet}
-        </Field>
-        <Field label="Git commit" constraint="Full 40-character commit SHA">
-          {#snippet children(link)}<Input {...link} bind:value={commit} spellcheck={false} autocomplete="off" required mono />{/snippet}
-        </Field>
-        {#if recipe === 'DESKTOP_RELEASE'}
-          <Field label="Target">
-            {#snippet children(link)}
-              <Select {...link} bind:value={desktopTarget}>
-                {#each Object.entries(desktopTargetWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
-              </Select>
-            {/snippet}
-          </Field>
-          <Field label="Version" constraint="Three numbers, as 1.4.0">
-            {#snippet children(link)}<Input {...link} bind:value={version} spellcheck={false} autocomplete="off" required mono />{/snippet}
-          </Field>
-        {:else}
-          <Field label="Build method">
-            {#snippet children(link)}
-              <Select {...link} bind:value={strategy}>
-                {#each Object.entries(strategyWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
-              </Select>
-            {/snippet}
-          </Field>
-          <Field label="Target">
-            {#snippet children(link)}
-              {#if pinned?.target}
-                <Select {...link} value={pinned.target} disabled>
-                  <option value={pinned.target}>{targetWords[pinned.target]}</option>
+      <form class="project-build-composer" {id} onsubmit={(event) => void submit(event)}>
+        <div class="plan">
+          <div class="endpoint">
+            <Icon name="carbon:branch" size="lg" />
+            <div><span>Build from</span><strong>{selectedRepository?.fullName ?? 'Choose a repository'}</strong></div>
+          </div>
+          <div class="direction"><Icon name="carbon:arrow-right" /></div>
+          <div class="endpoint">
+            <Icon name={recipe === 'SOURCE_IMAGE' ? 'carbon:bare-metal-server' : 'carbon:screen'} size="lg" />
+            <div><span>{recipeWords[recipe]}</span>
+              <strong>{recipe === 'DESKTOP_RELEASE' ? desktopTargetWords[desktopTarget]
+                : pinned && !pinned.target ? 'Target unavailable' : targetWords[pinned?.target ?? automaticTarget]}</strong>
+            </div>
+          </div>
+        </div>
+        <div class="options">
+          <div class="inputs">
+            <Field label="Recipe">
+              {#snippet children(link)}
+                <Select {...link} bind:value={recipe}>
+                  {#each Object.entries(recipeWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
                 </Select>
-              {:else}
-                <Select {...link} bind:value={automaticTarget}>
-                  {#each Object.entries(targetWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
+              {/snippet}
+            </Field>
+            <Field label="Repository" error={placementError}>
+              {#snippet children(link)}
+                <Select {...link} bind:value={repository}>
+                  {#each eligible as repo (repo.id)}<option value={repo.id}>{repo.fullName}</option>{/each}
                 </Select>
-              {/if}
-            {/snippet}
-          </Field>
-          <Field label="Build memory (MiB)">
-            {#snippet children(link)}<Input {...link} type="number" min={512} max={2048} bind:value={memoryMib} required />{/snippet}
-          </Field>
-        {/if}
+              {/snippet}
+            </Field>
+            <Field label="Git commit" constraint="Use the full 40-character SHA.">
+              {#snippet children(link)}<Input {...link} bind:value={commit} placeholder="Paste a commit SHA" spellcheck={false} autocomplete="off" required mono />{/snippet}
+            </Field>
+          </div>
+          <div class="inputs">
+            {#if recipe === 'DESKTOP_RELEASE'}
+              <Field label="Target">
+                {#snippet children(link)}
+                  <Select {...link} bind:value={desktopTarget}>
+                    {#each Object.entries(desktopTargetWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
+                  </Select>
+                {/snippet}
+              </Field>
+              <Field label="Version" constraint="Use three numbers, such as 1.4.0.">
+                {#snippet children(link)}<Input {...link} bind:value={version} spellcheck={false} autocomplete="off" required mono />{/snippet}
+              </Field>
+            {:else}
+              <Field label="Build method" constraint={strategy === 'AUTO'
+                ? 'Uses a Dockerfile at the build root if present. Otherwise tries Railpack.'
+                : undefined}>
+                {#snippet children(link)}
+                  <Select {...link} bind:value={strategy}>
+                    {#each Object.entries(strategyWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
+                  </Select>
+                {/snippet}
+              </Field>
+              <Field label="Target">
+                {#snippet children(link)}
+                  {#if pinned?.target}
+                    <Select {...link} value={pinned.target} disabled>
+                      <option value={pinned.target}>{targetWords[pinned.target]}</option>
+                    </Select>
+                  {:else}
+                    <Select {...link} bind:value={automaticTarget}>
+                      {#each Object.entries(targetWords) as [value, label] (value)}<option {value}>{label}</option>{/each}
+                    </Select>
+                  {/if}
+                {/snippet}
+              </Field>
+              <Field label="Build memory (MiB)">
+                {#snippet children(link)}<Input {...link} type="number" min={512} max={2048} bind:value={memoryMib} required />{/snippet}
+              </Field>
+            {/if}
+          </div>
+        </div>
+        {#if recipe === 'SOURCE_IMAGE'}<BuildPlacement {pin} />{/if}
         <div class="submit">
-          <FormButton tone="primary" type="submit"
+          <span>{recipe === 'SOURCE_IMAGE' && stalePin ? 'Refresh build nodes to confirm placement.'
+            : recipe === 'SOURCE_IMAGE' && pin.hasChanges ? 'Save the build node selection first.'
+            : !commit ? 'Choose a commit to continue.'
+            : !/^[0-9a-f]{40}$/iu.test(String(commit).trim()) ? 'Check the commit SHA.'
+            : recipe === 'DESKTOP_RELEASE' && !versionForm(String(version).trim()) ? 'Enter a version to continue.'
+            : 'Queueing a build does not deploy it.'}</span>
+          <FormButton tone="primary" icon="carbon:play" type="submit"
             disabled={!ready || pending || Boolean(placementError) || (recipe === 'SOURCE_IMAGE' && placementPending)}
             busy={sending}>Queue build</FormButton>
         </div>
@@ -236,18 +267,10 @@
 </Section>
 
 <style>
+  @import './composer.css';
   .content, .facts { display: grid; gap: var(--space-1); min-inline-size: 0; }
   .content { gap: var(--space-3); }
   p { margin: 0; font-size: var(--text-sm); color: var(--text-tertiary); }
-  form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    gap: var(--space-4);
-    padding: var(--space-4);
-    border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
-  }
-  .submit { display: flex; align-items: end; }
   .recover { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: var(--text-sm); }
   ul { margin: 0; padding: 0; list-style: none; border-block-end: var(--border-thin) solid var(--border-subtle); }
   li {

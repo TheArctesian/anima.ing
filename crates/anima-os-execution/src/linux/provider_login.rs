@@ -35,7 +35,7 @@ pub(super) async fn run(
     if !login.valid(chrono::Utc::now()) {
         return Err(Error::Refused("Provider sign-in authorization expired."));
     }
-    let mut child = launch(&container, login.provider)?;
+    let mut child = launch(&container, &login)?;
     let mut control = child
         .stdin
         .take()
@@ -54,7 +54,7 @@ pub(super) async fn run(
     .map_err(|_| Error::Refused("Provider sign-in consumer is unavailable."))??;
     let (outcome, completed) = tokio::select! {
         result = forward(provider_output, output) => (result, true),
-        result = reply::forward(login.provider, input, &mut control) => (result, false),
+        result = reply::control(&login, input, &mut control) => (result, false),
         result = until_changed(workspace, generation, principal) => (result, false),
         () = tokio::time::sleep_until(deadline) => (Err(Error::Refused("Provider sign-in expired.")), false),
     };
@@ -88,7 +88,7 @@ fn lock_workspace(workspace: Uuid) -> Result<std::fs::File> {
     Ok(lock)
 }
 
-fn launch(container: &str, provider: Provider) -> Result<tokio::process::Child> {
+fn launch(container: &str, login: &Login) -> Result<tokio::process::Child> {
     Ok(Command::new("/run/current-system/sw/bin/docker")
         .args([
             "--config",
@@ -98,13 +98,20 @@ fn launch(container: &str, provider: Provider) -> Result<tokio::process::Child> 
             "exec",
             "--interactive",
             "--user=1000:1000",
+            if login.shared {
+                "--env=ANIMA_SHARED_PROVIDER=1"
+            } else if login.reuse {
+                "--env=ANIMA_REUSE_LOGIN=1"
+            } else {
+                "--env=ANIMA_REUSE_LOGIN=0"
+            },
             container,
             "/bin/timeout",
             "--signal=TERM",
             "--kill-after=2s",
             "600s",
             "/bin/anima-daemon",
-            match provider {
+            match login.provider {
                 Provider::Codex => "workspace-auth-codex",
                 Provider::Claude => "workspace-auth-claude",
             },

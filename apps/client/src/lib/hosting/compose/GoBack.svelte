@@ -94,19 +94,25 @@
   {#if back === null}
     {#if reviewing}
       <h3 tabindex="-1" bind:this={reviewHeading}>Roll back images for this application?</h3>
+      <dl>
+        <dt>Application ID</dt><dd><code>{applicationId}</code></dd>
+        <dt>Device ID</dt><dd><code>{deviceId}</code></dd>
+      </dl>
       <p>Use the earlier images kept on this device. Volumes keep their current data, which may be incompatible with the earlier version.</p>
       <div class="actions">
         <FormButton size="sm" disabled={sending} onclick={() => { reviewing = false; if (!queueUncertain) problem = ''; }}>Cancel rollback</FormButton>
         <FormButton size="sm" tone="primary" busy={sending} disabled={queueUncertain} onclick={() => void goBack()}>Queue image rollback</FormButton>
       </div>
     {:else}
-      <p>Go back to earlier images. This does not bring back data.</p>
+      <h3>Image rollback</h3>
+      <p>Use earlier images if the device kept them. This does not bring back data.</p>
       <FormButton size="sm" onclick={() => void review()}>Go back to earlier images</FormButton>
     {/if}
   {:else}
+    <h3>Rollback receipt</h3>
     <p role="status">{problem !== '' ? 'Last observed. ' : ''}{backMessage(back)}</p>
     <div class="actions">
-      <p>Rollback ID <code>{back.id}</code></p>
+      <p class="identifier">Rollback ID <code>{back.id}</code></p>
       {#if !backEnded(back)}
         <FormButton size="sm" busy={reading} onclick={() => void read(back?.id ?? '')}>{problem === '' ? 'Read rollback status' : 'Read rollback status again'}</FormButton>
       {/if}
@@ -120,7 +126,10 @@
     display: grid;
     justify-items: start;
     gap: var(--space-2);
-    margin-block-start: var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
+    margin-block-start: var(--space-5);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-thin) solid var(--border-subtle);
   }
 
   h3, p {
@@ -131,6 +140,18 @@
   h3 {
     font-size: var(--text-md);
   }
+
+  dl {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  dl, .identifier { font-size: var(--text-sm); }
+  dt, .identifier { color: var(--text-secondary); }
+  dd { margin: 0; }
+  code { font-family: var(--font-mono); }
 
   .actions {
     display: flex;

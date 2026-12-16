@@ -47,7 +47,7 @@
           <dd class="next"><a href={resolve(`${devicePath}?tab=settings&section=ssh`)}>Open SSH settings</a></dd>
         {/if}
       </div>
-      <div>
+      <div class:failed={docker?.status === 'failed' || store.dockerSetupProblem !== null}>
         <dt>Docker access</dt>
         {#if store.dockerSetupProblem !== null}<dd>Not checked</dd>
         {:else if docker?.status === 'ready'}<dd>Docker readable · {docker.containers.length} containers</dd>
@@ -99,9 +99,10 @@
 
 <style>
   .panel {
-    margin-block: var(--space-4);
+    container-type: inline-size;
+    margin-block: var(--space-6);
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
   }
 
   header {
@@ -110,21 +111,22 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
     border-block-end: var(--border-thin) solid var(--border-subtle);
   }
 
   h3, dl, dd { margin: 0; }
-  h3 { font-size: var(--text-md); }
-  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
+  h3 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-medium); }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); padding: var(--space-4); }
   dt { margin-block-end: var(--space-1); font-weight: var(--weight-medium); }
-  dd { overflow-wrap: anywhere; }
+  dd { margin: 0; overflow-wrap: anywhere; color: var(--text-secondary); }
+  .failed dt { color: var(--status-warning-text); }
   .secondary code { font-size: var(--text-xs); }
-  .next { margin-block-start: var(--space-2); }
+  .next { margin-block-start: var(--space-2); color: var(--text); }
   .next a { color: var(--accent); }
   .secondary { color: var(--text-secondary); font-size: var(--text-sm); }
 
-  @media (max-width: 39.99rem) {
+  @container (max-width: 36rem) {
     dl { grid-template-columns: 1fr; }
   }
 </style>

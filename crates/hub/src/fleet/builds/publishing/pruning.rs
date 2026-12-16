@@ -9,7 +9,7 @@ use super::{
     run::Reach,
     transfer::{self, Stop},
 };
-use crate::fleet::builds::{BuildJob, Error, UploadedFile, model::Target, store, version::Version};
+use crate::fleet::builds::{BuildJob, Error, UploadedFile, Version, model::Target, store};
 
 const KEEP: usize = 3;
 const PRUNE_LIMIT: Duration = Duration::from_mins(2);

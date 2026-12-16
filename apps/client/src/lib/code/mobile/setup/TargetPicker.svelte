@@ -68,8 +68,9 @@
     font-size: var(--text-lg);
     border: 0;
   }
-  .targets { max-block-size: 34dvh; overflow-y: auto; }
-  .name { padding: var(--space-3) 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }
+  .targets { min-inline-size: 0; }
+  input::placeholder { color: var(--text-secondary); opacity: 1; }
+  .name { overflow-wrap: anywhere; padding: var(--space-3) 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }
   .machine button {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

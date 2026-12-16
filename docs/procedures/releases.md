@@ -783,3 +783,70 @@ the installer or the restart:
 4. Run A. Settings shows "Anima B is installed — restart to update"; "Restart to update" runs B.
 5. Repeat with a `.sig` from a different key. Settings says the update was refused, the log has
    "Update signature refused.", and A keeps running.
+
+## Rollback history release check
+
+[H128](../plans/hosted-applications-plan.md) changes the database and dispatch rules for application rollbacks.
+Use the [history contract](../../contracts/hosting-application-history.md#h128-rollback-history) before the first
+upgrade across migration 1134, including an upgrade from a restored copy. Check each database and the processes
+that use it. A clean installation has no earlier Hub to retire.
+
+**Hold the upgrade if any evidence is missing, stale or inconsistent.** Record the target, change window,
+release reviewer, database owner, candidate and recovery artifact digests in the private release record.
+A development merge or passing health probe gives no upgrade approval.
+
+Treat this transition as incompatible with the previous Hub under
+[ROL-036](../plans/daemon-and-hub-update-plan.md). Record the exception in the release record.
+Exclude automatic rollout. Obtain a second confirmation that names the applicable restore procedure.
+Complete the initial review and second confirmation **before** stopping the installed Hub or replacing its binaries, including desktop
+launch, service installation, updates and step-back. The migration command alone is too late to protect
+the previous installation. Identify migration 1134 by its successful entry and exact checksum.
+A greater version number such as 2224 gives no information about that entry.
+A missing service or executable does not prove a clean installation. Check for existing databases, backups and
+recovery state. The shutdown checks in steps 3 and 4 remain mandatory after the initial review.
+
+1. **Prove recovery before the window.** Independently verify the candidate and retained recovery artifacts.
+   Rehearse the upgrade and forward recovery on an isolated copy with the same migration ledger. Compare
+   every version and checksum. Check the legacy and opt-in history reads, exact installation checks and
+   preservation of existing receipts. Both builds must understand the whole resulting ledger.
+2. **Drain work.** Close rollback admission and let the old generation settle queued, claimed, preparing, running and finishing jobs. Reconcile every
+   outstanding rollback with its machine, installation and attempt. A timeout, an orphan or a missing reply
+   does not establish what happened on the machine. Keep unresolved work on hold. Never replay it to test recovery.
+3. **Exclude old processes.** Stop readers, writers and dispatchers on every replica. Disable restart paths,
+   including supervisors and desktop launchers. Deny the old generation database access and verify that it
+   cannot reconnect. Account for connection pools, prepared transactions and read endpoints. Keep these
+   controls in place throughout the change. An empty connection list alone is insufficient.
+4. **Check again after shutdown.** The database owner checks the final queue, transactions and receipts
+   with the release reviewer. A late commit invalidates the earlier drain. Repeat the review if the target,
+   migration set, binaries or evidence change. Only an independently approved window can proceed.
+5. **Verify before reopening.** Keep ingress and dispatch closed. Check the ledger, restricted runtime role,
+   exact running builds and receipts against the rehearsal on each endpoint. On failure or uncertainty keep
+   the hold. If the migration committed, use only the verified compatible recovery artifact. Never start
+   the previous binary on the upgraded database. Obtain separate approval to reopen service.
+
+### Owner clearance for rollback history
+
+The ordinary `anima-hub migrate` command holds an existing database without migration 1134. A new
+database can install automatically. A migrated database must have the successful entry, matching
+checksums and the rollback constraint. The serving process checks the constraint before startup
+writes. Never remove or edit the ledger to get past a hold.
+
+After steps 1 through 4, the database owner uses the independently verified candidate in a terminal
+with the reviewed owner URL file and runs `anima-hub migrate --review-history`. Compare the database,
+migration fingerprint and rollback evidence with the window record. Confirm the exact restore procedure
+with the second reviewer. A fresh challenge is valid for two minutes on that connection. The command
+checks for other sessions, prepared transactions and unfinished rollbacks, then locks the ledger and
+jobs and checks again. A changed receipt or ledger requires a fresh review. An orphan requires external
+reconciliation even when the queue is empty. The command cannot verify supervisor settings, revocation
+of old credentials, recovery artifacts or machine outcomes. The owner attests to those checks.
+
+If the result is lost, keep the hold and inspect the actual ledger before any retry. Resume at step 5
+only with verified completion. A missing or inconsistent ledger, an older database without the Jobs
+schema or an inaccessible local cluster requires a separate recovery assessment.
+
+For a local Hub, keep its stop marker and external restart fencing throughout the maintenance window.
+After owner clearance, keep the maintenance database running for the desktop compatibility check.
+Use the stopped update path only. Confirm the installed programs changed while the marker stayed in
+place. Shut down the independent maintenance database cleanly before the separately approved start.
+Do not use a fresh installation or a step back to get around a hold. If the expected unit, marker,
+local database or endpoint is missing, pause and review recovery with the owner.

@@ -46,7 +46,10 @@ async fn th84_a_report_is_known_by_its_child_and_turn_across_a_held_delivery_and
     let (sibling, _) = child(&kit, &mut calls, (one, &one_file)).await;
     until("the report of the first turn of each child", async || {
         let tree = letters(&mut calls, one).await;
-        reports(&tree, first).len() == 1 && reports(&tree, sibling).len() == 1
+        reports(&tree, first)
+            .first()
+            .is_some_and(|report| report.1 == Delivery::Delivered)
+            && reports(&tree, sibling).len() == 1
     })
     .await;
 
@@ -73,14 +76,11 @@ async fn th84_a_report_is_known_by_its_child_and_turn_across_a_held_delivery_and
         [1, 2, 3],
         "one report for each turn, never a number again"
     );
-    let delivered: Vec<bool> = shown
-        .iter()
-        .map(|(_, state, ..)| *state == Delivery::Delivered)
-        .collect();
+    let states: Vec<_> = shown.iter().map(|(_, state, ..)| *state).collect();
     assert_eq!(
-        delivered,
-        [true, false, false],
-        "the parent is stopped: the later two wait"
+        states,
+        [Delivery::Delivered, Delivery::Held, Delivery::Held],
+        "the stopped parent holds both later reports in order"
     );
     for (turn, _, checked, _) in &shown {
         assert!(

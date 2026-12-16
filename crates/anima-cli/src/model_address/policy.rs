@@ -6,6 +6,7 @@ const API_KEY: &str = "x-api-key";
 
 #[derive(Clone, Copy)]
 pub(super) enum Endpoint {
+    Status(uuid::Uuid, bool),
     Models,
     Model,
     Chat,
@@ -18,6 +19,13 @@ impl Endpoint {
             return Err(Refusal::UNKNOWN);
         }
         match (method, uri.path()) {
+            (&Method::GET | &Method::DELETE, path) if path.starts_with("/anima/v1/requests/") => {
+                let id = path
+                    .strip_prefix("/anima/v1/requests/")
+                    .and_then(|s| s.parse().ok())
+                    .ok_or(Refusal::UNKNOWN)?;
+                Ok(Self::Status(id, method == Method::DELETE))
+            }
             (&Method::GET, "/v1/models") => Ok(Self::Models),
             (&Method::POST, "/v1/chat/completions") => Ok(Self::Chat),
             (&Method::POST, "/v1/messages") => Ok(Self::Messages),
@@ -30,12 +38,12 @@ impl Endpoint {
         match self {
             Self::Chat => Some("/v1/chat/completions"),
             Self::Messages => Some("/v1/messages"),
-            Self::Models | Self::Model => None,
+            Self::Models | Self::Model | Self::Status(..) => None,
         }
     }
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub(super) struct Refusal {
     pub status: StatusCode,
     pub code: &'static str,
@@ -43,6 +51,21 @@ pub(super) struct Refusal {
 }
 
 impl Refusal {
+    pub const KNOWN: Self = Self::new(
+        StatusCode::CONFLICT,
+        "request_known",
+        "This request identifier is already in use.",
+    );
+    pub const REQUEST: Self = Self::new(
+        StatusCode::BAD_REQUEST,
+        "body_invalid",
+        "Anima-Request must be one UUID.",
+    );
+    pub const CANCELLED: Self = Self::new(
+        StatusCode::CONFLICT,
+        "cancelled",
+        "The caller cancelled this request.",
+    );
     pub const WAIT: Self = Self::new(
         StatusCode::BAD_REQUEST,
         "wait_refused",

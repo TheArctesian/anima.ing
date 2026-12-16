@@ -6,7 +6,7 @@ use std::{collections::BTreeMap, path::Path};
 use release_record::{Database, FORMAT, File, Program, RECORD_FILE, Record, SIGNATURE_FILE};
 
 use super::command::{ReleaseError, files_of, open_key, setting};
-use crate::fleet::builds::{model::Target, version::Version};
+use crate::fleet::builds::{Version, model::Target};
 
 /// The release commit, 40 hexadecimal digits.
 const COMMIT: &str = "ANIMA_RELEASE_COMMIT";

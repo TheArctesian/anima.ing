@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
   import Segmented from '$lib/forms/segmented/Segmented.svelte';
   import HostingToolbar from '$lib/hosting/toolbar/HostingToolbar.svelte';
@@ -26,17 +27,22 @@
   const certificates = $derived(certificateGroups(store.visible, now()));
 </script>
 
-<div><Segmented label="Route view" size="sm" options={views} bind:value={store.view} /></div>
+<div class="views">
+  <Segmented label="Route view" size="sm" options={views} bind:value={store.view} />
+  <div class="actions">
+    <FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>
+    <AddRoute onadd={() => { store.adding = true; }} />
+  </div>
+</div>
 
-<HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()}>
-  {#snippet extra()}<FormButton size="sm" tone="ghost" {busy} onclick={() => void store.checkAll()}>Check all</FormButton>{/snippet}
-  {#snippet action()}<AddRoute onadd={() => { store.adding = true; }} />{/snippet}
-</HostingToolbar>
+<div class="filters">
+  <HostingToolbar find="Find a route" bind:search={store.search} pills={options} bind:pill={store.filter} readAt={store.readAt} busy={store.status === 'loading'} onrefresh={() => void store.load()} />
+</div>
 <p class="note">{summary(store.viewRoutes)}</p>
 
 {#snippet rows(list: readonly ApplicationRoute[], label: string)}
   <ul class="table" aria-label={label}>
-    <li class="head" aria-hidden="true"><span>Name, kind and access</span><span>Target</span><span>Proof and certificate</span><span class="end">Traffic</span></li>
+    <li class="head" aria-hidden="true"><span>Name and access</span><span>Target</span><span>Proof and certificate</span><span class="end">Traffic</span><span></span></li>
     {#each list as route (route.id)}
       {@const proof = proofStatus(route)}
       {@const certificate = certificateStatus(route, now())}
@@ -48,6 +54,7 @@
           <span class="cell"><span>{to.head}</span><span class="mono sec target">{to.detail}</span></span>
           <span class="cell"><StatusWord tone={proof.tone} label={proof.label} /><StatusWord tone={certificate.tone} label={certificate.label} /></span>
           <span class="cell end"><span>{passed.head}</span><span class="sec">{passed.detail}</span></span>
+          <span class="chevron"><Icon name="carbon:chevron-right" size="sm" /></span>
         </button>
       </li>
     {:else}
@@ -70,6 +77,29 @@
 {/if}
 
 <style>
+  .actions,
+  .views {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .filters :global(.toolbar .search) {
+    inline-size: calc(var(--space-16) * 3);
+  }
+
+  @container (max-width: 46rem) {
+    .filters :global(.toolbar > .segmented) { flex-basis: 100%; }
+    .filters :global(.toolbar .search) { flex: 1 0 10rem; }
+  }
+
+  .chevron {
+    align-self: center;
+    color: var(--text-tertiary);
+  }
+
   .note {
     margin: 0;
     color: var(--text-secondary);
@@ -81,16 +111,17 @@
     padding: 0;
     list-style: none;
     border: var(--border-thin) solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
+    overflow: clip;
     background: var(--surface-raised);
   }
 
   .head,
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 0.9fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.3fr) minmax(0, 0.9fr) auto;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
+    padding: var(--space-3) var(--space-4);
   }
 
   .head {
@@ -122,13 +153,14 @@
   }
 
   .need {
-    background: var(--status-degraded-tint);
+    box-shadow: inset var(--border-focus) 0 var(--status-degraded);
   }
 
   .cell {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    overflow-wrap: anywhere;
     min-inline-size: 0;
     font-size: var(--text-sm);
   }
@@ -143,7 +175,8 @@
   }
 
   .name {
-    font-weight: 500;
+    font-weight: var(--weight-medium);
+    color: var(--accent);
   }
 
   .mono {
@@ -166,10 +199,17 @@
     font-weight: var(--weight-medium);
   }
 
-  @media (max-width: 720px) {
+  @container (max-width: 44rem) {
+    .chevron { display: none; }
     .head { display: none; }
     .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .end { text-align: start; }
+  }
+
+  @container (max-width: 26rem) {
+    .row { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+    .cell { flex-direction: row; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+    .name { inline-size: 100%; font-size: var(--text-md); }
   }
 
   .none {

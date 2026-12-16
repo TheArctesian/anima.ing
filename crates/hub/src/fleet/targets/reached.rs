@@ -136,6 +136,21 @@ pub async fn provider_login(
     .map(Reached::Link)
 }
 
+/// Open only the enrolled appliance's update service. No action is sent here.
+pub(crate) async fn os_update(policy: &AddressPolicy, device: Ipv6Addr) -> io::Result<Reached> {
+    if !LINK_DEVICES.contains(&device) || !policy.permits(IpAddr::V6(device)) {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    let socket = policy.link_dial().ok_or(io::ErrorKind::NotConnected)?;
+    tokio::time::timeout(
+        LINK_ANSWER,
+        dial_line(socket, format!("os-update {device}\n")),
+    )
+    .await
+    .map_err(|_| io::ErrorKind::TimedOut)?
+    .map(Reached::Link)
+}
+
 async fn dial_line(socket: &Path, line: String) -> io::Result<UnixStream> {
     let mut stream = UnixStream::connect(socket).await?;
     #[cfg(unix)]

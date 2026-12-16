@@ -8,6 +8,7 @@ members = [
     "crates/rdp-test-device",
     "crates/agent-threads",
     "crates/daemon-core",
+    "crates/anima-location",
     "crates/daemon",
     "crates/providers/*",
     "crates/updater-signature",

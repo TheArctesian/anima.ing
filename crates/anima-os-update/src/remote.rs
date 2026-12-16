@@ -76,6 +76,7 @@ async fn worker(action: &str, review: Option<&str>) -> Result<Value> {
 
 async fn status() -> Result<Value> {
     let mut value = state::reviewed_status()?;
+    value["installedVersion"] = json!(crate::boot::release_version(&crate::boot::current()?)?);
     let mut jobs = serde_json::Map::new();
     for action in ACTIONS {
         let review = value["review"][action].as_str();

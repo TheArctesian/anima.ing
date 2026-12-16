@@ -87,18 +87,30 @@ impl Mutation {
             )
             .await;
         }
+        let mut action = input.action.0;
+        let project = action
+            .as_object_mut()
+            .and_then(|object| object.remove("phoneProject"));
+        if project.is_some() && (action["kind"] != "prepare" || action.get("source").is_some()) {
+            return Err(invalid());
+        }
         let command = Command {
             request,
             workspace,
             principal,
-            action: serde_json::from_value(input.action.0).map_err(|_| invalid())?,
+            action: serde_json::from_value(action).map_err(|_| invalid())?,
         };
         let trail = Trail::from_context(ctx)?;
         let mut tx = pool(ctx)?.begin().await.map_err(internal)?;
-        if store::enqueue(&mut tx, device, &command, trail.now)
+        let inserted = store::enqueue(&mut tx, device, &command, trail.now)
             .await
-            .map_err(failed)?
-        {
+            .map_err(failed)?;
+        if let Some(project) = project {
+            store::bind_project(&mut tx, (device, &command), &project, inserted)
+                .await
+                .map_err(failed)?;
+        }
+        if inserted {
             trail.write(&mut tx, TrailEntry {
                 source: Source::Device, severity: Severity::Info, device: None,
                 message: "Managed workspace lifecycle requested.".to_owned(),

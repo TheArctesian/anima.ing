@@ -48,7 +48,7 @@
   .pane {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-4);
     align-items: start;
     padding: var(--space-4);
     border-radius: var(--radius-lg);
@@ -77,7 +77,10 @@
 
   dl {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    inline-size: 100%;
+    padding-block: var(--space-3);
+    border-block: var(--border-thin) solid var(--border-subtle);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
     gap: var(--space-3);
     inline-size: 100%;
     margin-block: var(--space-2);

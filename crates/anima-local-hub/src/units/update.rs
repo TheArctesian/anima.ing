@@ -9,7 +9,7 @@ use super::install::{self, InstallError, Request, Then};
 use super::steps::Step;
 use super::{change_lock, listen};
 use crate::programs::digest;
-use crate::programs::{self, version};
+use crate::programs::version;
 use crate::{Carried, run, stop_marker};
 
 /// What an update found.
@@ -57,7 +57,15 @@ impl Outcome {
 /// The database, the key, the link's state and the logs are not touched.
 ///
 /// A same digest never rewrites the unit file; a unit that does not run and was not stopped by the
-/// operator is started, so a failed start is tried again.
+/// operator is started only after the local database proves compatibility. If it is
+/// dormant, the operator can start the existing installation explicitly. An older
+/// database requires the reviewed whole-Hub transition before retrying the update.
+///
+/// During a reviewed maintenance window leave the operator stop marker in place.
+/// With the exact upgraded PostgreSQL cluster available to the owner probe, use
+/// `update` to replace the binaries while the unit stays stopped. Keep restart
+/// paths fenced. Close maintenance PostgreSQL before a separately approved
+/// explicit `start`, which clears the marker and starts the bundled cluster.
 ///
 /// # Errors
 /// [`InstallError::Busy`] when another change runs; when the digest cannot be made; or as
@@ -73,7 +81,7 @@ pub fn update(
     }
     let _change = change_lock::take(request.folders)?;
     install::check_private(request)?;
-    programs::recover(request.folders)?;
+    super::history::recover(request.folders, source)?;
     if !install::is_installed(request) {
         return Ok(Outcome::Unchanged);
     }
@@ -84,6 +92,7 @@ pub fn update(
     let folders = request.folders;
     if digest::of(source)?.is_stored_in(folders) {
         if !stop_marker::is_set(folders) && !run::is_running(folders) {
+            super::history::matching(folders, source, &folders.programs())?;
             install::start_unit(&request, run)?;
         }
         return Ok(Outcome::Unchanged);

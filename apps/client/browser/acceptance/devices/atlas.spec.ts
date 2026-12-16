@@ -10,12 +10,21 @@ test('D18-ATLAS: desktop opens with the map and keeps both inventory views and L
   const list = page.getByRole('table', { name: 'Devices' });
   const grid = page.getByRole('list', { name: 'Devices' });
   const device = { name: 'mac-studio', exact: true };
+  const compact = async (): Promise<void> => {
+    const ratio = await page.locator('.devices-workspace').evaluate((workspace) => {
+      const panel = workspace.querySelector('.results');
+      return (panel?.getBoundingClientRect().width ?? Infinity) / workspace.clientWidth;
+    });
+    expect(ratio).toBeLessThan(0.5);
+  };
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('group', { name: '3D device map' })).toBeVisible();
   await page.getByRole('button', { name: 'Grid', exact: true }).click();
   await expect(grid.getByRole('link', device)).toBeVisible();
+  await compact();
   await page.getByRole('button', { name: 'List', exact: true }).click();
   await expect(list.getByRole('link', device)).toBeVisible();
+  await compact();
   await toggle.click();
   await expect(page.getByRole('group', { name: '3D device map' })).toHaveCount(0);
   await expect(list.getByRole('link', device)).toBeVisible();
@@ -94,4 +103,26 @@ test('D18-ATLAS-REPORTS: fresh reports group without setup and reopen with a sha
   await page.reload();
   await locations.click();
   await expect(page.getByRole('button', { name: 'Dublin office · 2' })).toBeVisible();
+});
+
+test('D18-ATLAS-AUTO: a hub opt-out applies only to the selected machine and survives reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 950 });
+  await openDevices(page);
+  const edit = page.getByRole('button', { name: 'Set location', exact: true });
+  const device = page.getByLabel('Device', { exact: true });
+  const automatic = page.getByRole('checkbox', { name: 'Automatic approximate location' });
+  await edit.click();
+  await device.selectOption(DEVICE_IDS.macMini);
+  await expect(automatic).toBeChecked();
+  await automatic.click();
+  await expect(automatic).not.toBeChecked();
+  await page.reload();
+  await edit.click();
+  await device.selectOption(DEVICE_IDS.macMini);
+  await expect(automatic).not.toBeChecked();
+  await device.selectOption(DEVICE_IDS.nas);
+  await expect(automatic).toBeChecked();
+  await device.selectOption(DEVICE_IDS.macMini);
+  await automatic.click();
+  await expect(automatic).toBeChecked();
 });

@@ -2,12 +2,12 @@
   import { resolve } from '$app/paths';
   import BrandMark from '$lib/brands/BrandMark.svelte';
   import FormButton from '$lib/forms/FormButton.svelte';
-  import Switch from '$lib/forms/switch/Switch.svelte';
+  import RecipeFacts from './details/RecipeFacts.svelte';
   import Icon from '$lib/icons/Icon.svelte';
   import type { CatalogueCalls, CatalogueEntry } from './api';
   import CataloguePlan from './plan/CataloguePlan.svelte';
   import type { CatalogueMachine, Fit } from './runs';
-  import { SHELL_REASON, TIER_LABELS, UNREVIEWED_NOTE, entryMark, enumWords, machineTest, markWords, partState, protocolWords, reviewFact, tierFact, unreviewed } from './entry';
+  import { TIER_LABELS, UNREVIEWED_NOTE, entryMark, unreviewed } from './entry';
   import type { Installs } from './install/installs.svelte';
 
   /**
@@ -43,7 +43,11 @@
   const off = $derived(entry.install.refusal !== null || installTarget === null || installs === null
     || progress?.running === true || progress?.canRetryRead === true);
   const line = $derived(
-    progress?.line ?? entry.install.reason ?? (installTarget === null ? 'Choose the machine with Install from the catalogue in Hosting.' : 'The hub can install this entry.'),
+    progress?.line ?? entry.install.reason ?? (installTarget === null
+      ? 'Choose the machine with Install from the catalogue in Hosting.'
+      : fixedPlanTarget === null && planMachine === ''
+        ? `Default target: ${installTarget.name}. Choose another machine above to change it.`
+        : 'The recipe allows an install request. The machine still needs to accept it.'),
   );
 
   function install(): void {
@@ -56,29 +60,14 @@
     <div class="identity">
       <BrandMark mark={entryMark(entry)} />
       <h3>{entry.name}</h3>
+      <span class="version">{entry.version}</span>
       <span class="mark">{TIER_LABELS[entry.tier]}</span>
       {#if entry.class === 'SHELL'}<span class="mark">Shell</span>{/if}
       {#if unreviewed(entry)}<span class="mark">Not reviewed</span>{/if}
     </div>
-    <div class="actions">
-      {#if configurable}
-        <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
-      {/if}
-      <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
-      <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
-    </div>
+    <FormButton size="sm" tone="ghost" icon="carbon:close" label="Close the description" onclick={onclose} />
   </header>
-  <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
-  {#if progress?.apply !== undefined}
-    <dl class="facts" aria-label="Install operation">
-      <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>
-      <dt>{progress.canRetryRead ? 'Last observed apply state' : 'Apply state'}</dt><dd>{progress.apply.state}</dd>
-      <dt>{progress.canRetryRead ? 'Last observed health' : 'Observed health'}</dt><dd>{progress.apply.health?.replaceAll('_', ' ') ?? 'Unavailable'}</dd>
-    </dl>
-    {#if progress.canRetryRead}
-      <div><FormButton size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
-    {/if}
-  {/if}
+  <p class="description">{entry.description}</p>
   {#if unreviewed(entry)}
     <p class="reason" role="note"><Icon name="carbon:warning-alt" size="sm" />{UNREVIEWED_NOTE}</p>
   {/if}
@@ -90,45 +79,25 @@
       <CataloguePlan entryId={entry.id} {machines} fixed={fixedPlanTarget} load={loadPlan} bind:choice={planMachine} />
     {/key}
   {/if}
-  <p class="description">{entry.description}</p>
-  <dl class="facts">
-    <dt>Tier</dt><dd>{tierFact(entry)}</dd>
-    {#if reviewFact(entry) !== null}<dt>Reviewed</dt><dd>{reviewFact(entry)}</dd>{/if}
-    <dt>Class</dt><dd>{enumWords(entry.class)}{#if entry.class === 'SHELL'}. {SHELL_REASON}{/if}</dd>
-    {#if entry.kind !== 'APPLICATION'}<dt>Kind</dt><dd>{enumWords(entry.kind)}</dd>{/if}
-    <dt>Version</dt><dd class="mono">{entry.version}</dd>
-    <dt>Author</dt><dd>{entry.author}</dd>
-    <dt>Tags</dt><dd>{entry.tags.join(', ')}</dd>
-    <dt>Streams</dt>
-    <dd>
-      {#each entry.streams as stream (stream.port)}
-        <span class="part"><span class="mono">{stream.port}</span>{protocolWords(stream.protocols)}</span>
-      {:else}<span class="none">None</span>{/each}
-    </dd>
-    <dt>Optional parts</dt>
-    <dd>
-      {#each entry.optionalParts as part (part.path)}
-        <span class="part">
-          <span class="mono">{part.path}</span>
-          <label class="state"><Switch checked={part.on} disabled label="{part.path}: {partState(part)}" /><span aria-hidden="true">{partState(part)}</span></label>
-          {#if part.needsMachineSetting}<span class="mark">Needs machine setting</span>{/if}
-        </span>
-      {:else}<span class="none">None</span>{/each}
-    </dd>
-    <dt>Machine test</dt><dd>{machineTest(entry)}</dd>
-    <dt>Images pinned</dt><dd>{entry.pinned}</dd>
-    <dt>Image digests</dt>
-    <dd>
-      {#each entry.digests as digest (digest)}
-        <code class="digest">{digest}</code>
-      {:else}<span class="none">None listed</span>{/each}
-    </dd>
-    <dt>Marks</dt><dd>{markWords(entry)}</dd>
-    <dt>Variables</dt><dd class="mono">{entry.environmentVariables.join(', ')}</dd>
-    <dt>Documentation</dt>
-    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an https:// address of the recipe, outside the application -->
-    <dd><a href={entry.documentationUrl} target="_blank" rel="noopener noreferrer">{entry.documentationUrl}</a></dd>
-  </dl>
+  <div class="decision">
+    <p class="reason" id="install-reason" role="status"><Icon name="carbon:information" size="sm" />{line}</p>
+    {#if progress?.apply !== undefined}
+      <dl class="facts" aria-label="Install operation">
+        <dt>Operation ID</dt><dd class="mono">{progress.apply.id}</dd>
+        <dt>{progress.canRetryRead ? 'Last observed apply state' : 'Apply state'}</dt><dd>{progress.apply.state}</dd>
+        <dt>{progress.canRetryRead ? 'Last observed health' : 'Observed health'}</dt><dd>{progress.apply.health?.replaceAll('_', ' ') ?? 'Unavailable'}</dd>
+      </dl>
+      {#if progress.canRetryRead}
+        <div><FormButton size="sm" tone="secondary" onclick={() => void installs?.retryRead(entry.id)}>Retry status read</FormButton></div>
+      {/if}
+    {/if}
+    <div class="actions">
+      {#if configurable}
+        <a href={resolve(`/hosting/catalogue/settings/${encodeURIComponent(entry.id)}?machine=${encodeURIComponent(installTarget?.id ?? '')}`)}>Configure</a>
+      {/if}
+      <FormButton size="sm" tone="primary" aria-disabled={off} aria-describedby="install-reason" onclick={install}>{installTarget === null ? 'Install' : `Install on ${installTarget.name}`}</FormButton>
+    </div>
+  </div>
   {#if machineFits.length > 0}
     <h4>Docker and published-port fit</h4>
     <ul class="fits">
@@ -137,32 +106,25 @@
       {/each}
     </ul>
   {/if}
-  <h4>Compose file</h4>
-  <pre class="file">{entry.composeFile}</pre>
+  <RecipeFacts {entry} />
 </section>
 
 <style>
-  .digest {
-    display: block;
-    overflow-wrap: anywhere;
-  }
-
-  /* The description is one raised card beside the list, as the log of a container is under its table (R-224). */
   .pane {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
+    container-type: inline-size;
     min-block-size: 0;
     min-inline-size: 0;
     padding: var(--space-4);
-    overflow: auto;
+    border: var(--border-thin) solid var(--border-subtle);
     border-radius: var(--radius-lg);
     background: var(--surface-raised);
   }
 
   .bar,
-  .identity,
-  .actions {
+  .identity {
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -174,9 +136,37 @@
   }
 
   .identity {
-    flex: 1 0 max-content;
+    flex: 1;
     max-inline-size: 100%;
     min-inline-size: 0;
+  }
+
+  .version {
+    overflow-wrap: anywhere;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .decision,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .decision {
+    padding-block: var(--space-3);
+    border-block-end: var(--border-thin) solid var(--border-subtle);
+  }
+
+  .decision .reason {
+    flex: 1 1 13rem;
+  }
+
+  .actions {
+    min-inline-size: 0;
+    margin-inline-start: auto;
   }
 
   .actions :global(button.primary) {
@@ -190,14 +180,14 @@
     overflow-wrap: anywhere;
     margin: 0;
     color: var(--text);
-    font-size: var(--text-sm);
+    font-size: var(--text-lg);
     font-weight: var(--weight-medium);
   }
 
   h4 {
     margin: 0;
-    color: var(--text-secondary);
-    font-size: var(--text-sm);
+    color: var(--text);
+    font-size: var(--text-md);
     font-weight: var(--weight-medium);
   }
 
@@ -208,7 +198,8 @@
 
   .reason {
     display: flex;
-    align-items: center;
+    overflow-wrap: anywhere;
+    align-items: start;
     gap: var(--space-2);
     color: var(--text-secondary);
   }
@@ -228,7 +219,8 @@
 
   .fits li {
     display: grid;
-    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    overflow-wrap: anywhere;
     gap: var(--space-3);
     align-items: center;
     padding-block: var(--space-2);
@@ -255,6 +247,7 @@
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--space-1) var(--space-4);
+    inline-size: 100%;
     margin: 0;
     font-size: var(--text-sm);
   }
@@ -272,23 +265,11 @@
     color: var(--text);
   }
 
-  .part,
-  .state {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
+  .mono {
+    font-family: var(--font-mono);
+    font-weight: var(--weight-regular);
   }
 
-  .state {
-    color: var(--text-secondary);
-  }
-
-  .none {
-    color: var(--text-secondary);
-  }
-
-  /* A neutral mark: the tier, the class and a needed setting are not a status (5.1.2). */
   .mark {
     flex: none;
     padding: 0 var(--space-2);
@@ -299,18 +280,19 @@
     white-space: nowrap;
   }
 
-  .mono,
-  .file {
-    font-family: var(--font-mono);
-  }
+  @container (max-width: 28rem) {
+    .fits li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-1) var(--space-2);
+    }
 
-  .file {
-    margin: 0;
-    padding: var(--space-3);
-    overflow: auto;
-    border-radius: var(--radius-md);
-    background: var(--surface-sunken);
-    color: var(--text);
-    font-size: var(--text-sm);
+    .why {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

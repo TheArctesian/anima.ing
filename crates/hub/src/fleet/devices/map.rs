@@ -15,6 +15,7 @@ use crate::{
 
 #[derive(SimpleObject)]
 pub(super) struct DeviceMapEntry {
+    automatic_location: bool,
     device_id: ID,
     group_name: Option<String>,
     pin_name: Option<String>,
@@ -28,6 +29,24 @@ pub(super) struct DeviceMapEntry {
     accuracy: Option<f64>,
 }
 
+/// An authenticated check-in grants one estimate only when the previous fix needs refreshing.
+pub(crate) async fn request_estimate(
+    db: &PgPool,
+    id: DeviceId,
+    now: DateTime<Utc>,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT NOT EXISTS (SELECT FROM devices.map_opt_out WHERE device_id=$1)
+        AND NOT EXISTS (SELECT FROM devices.map_fixes WHERE device_id=$1 AND latitude IS NOT NULL
+        AND observed_at > CASE WHEN source IN ('system','gps') THEN $3::timestamptz ELSE $2::timestamptz END)",
+    )
+    .bind(id)
+    .bind(now - TimeDelta::minutes(3))
+    .bind(now - TimeDelta::minutes(4))
+    .fetch_one(db)
+    .await
+}
+
 pub(crate) async fn record(
     db: &mut PgConnection,
     id: DeviceId,
@@ -35,10 +54,16 @@ pub(crate) async fn record(
 ) -> sqlx::Result<()> {
     sqlx::query(
         "INSERT INTO devices.map_fixes (device_id, observed_at, latitude, longitude, accuracy, source)
-        VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT (device_id) DO UPDATE SET
+        SELECT $1,$2,$3,$4,$5,$6::text
+        WHERE $6::text IS NULL OR $6 NOT IN ('cloud','network') OR NOT EXISTS
+        (SELECT FROM devices.map_opt_out WHERE device_id=$1)
+        ON CONFLICT (device_id) DO UPDATE SET
         observed_at=EXCLUDED.observed_at, latitude=EXCLUDED.latitude,
         longitude=EXCLUDED.longitude, accuracy=EXCLUDED.accuracy, source=EXCLUDED.source
-        WHERE map_fixes.observed_at < EXCLUDED.observed_at",
+        WHERE map_fixes.observed_at < EXCLUDED.observed_at
+        AND NOT (COALESCE(EXCLUDED.source IN ('cloud','network'),false)
+            AND COALESCE(map_fixes.source IN ('system','gps'),false)
+            AND map_fixes.observed_at > EXCLUDED.observed_at - interval '4 minutes')",
     )
     .bind(id)
     .bind(report.at)
@@ -61,6 +86,7 @@ pub(crate) async fn expire(db: &PgPool, now: DateTime<Utc>) -> sqlx::Result<()> 
 
 #[derive(sqlx::FromRow)]
 struct Row {
+    automatic_location: bool,
     device_id: DeviceId,
     name: Option<String>,
     pin_name: Option<String>,
@@ -77,10 +103,10 @@ struct Row {
 pub(super) async fn read(ctx: &Context<'_>) -> Result<Vec<DeviceMapEntry>> {
     let now = schema_dependency::<Arc<dyn Clock>>(ctx)?.now();
     let rows = sqlx::query_as::<_, Row>(
-        "SELECT device_id, name, pin_name,pin_latitude,pin_longitude,category,source,observed_at, latitude, longitude, accuracy
+        "SELECT device_id, disabled.device_id IS NULL AS automatic_location, name, pin_name,pin_latitude,pin_longitude,category,source,observed_at, latitude, longitude, accuracy
         FROM devices.map_groups FULL JOIN devices.map_placements USING (device_id) FULL JOIN
         (SELECT * FROM devices.map_fixes WHERE latitude IS NOT NULL AND observed_at > $1) f
-        USING (device_id) ORDER BY device_id",
+        USING (device_id) FULL JOIN devices.map_opt_out disabled USING (device_id) ORDER BY device_id",
     )
     .bind(now - TimeDelta::minutes(5))
     .fetch_all(pool(ctx)?)
@@ -89,6 +115,7 @@ pub(super) async fn read(ctx: &Context<'_>) -> Result<Vec<DeviceMapEntry>> {
     Ok(rows
         .into_iter()
         .map(|row| DeviceMapEntry {
+            automatic_location: row.automatic_location,
             device_id: ID(row.device_id.to_string()),
             group_name: row.name,
             pin_name: row.pin_name,
@@ -140,6 +167,7 @@ pub(super) async fn edit(ctx: &Context<'_>, ids: Vec<ID>, name: Option<String>) 
 
 #[derive(async_graphql::InputObject, Default)]
 pub(super) struct DevicePlacementInput {
+    automatic_location: Option<bool>,
     pin_name: Option<String>,
     pin_latitude: Option<f64>,
     pin_longitude: Option<f64>,
@@ -165,7 +193,9 @@ pub(super) async fn place(
         }
         _ => false,
     };
-    if !valid
+    if (input.automatic_location.is_some()
+        && (input.pin_name.is_some() || input.category.is_some()))
+        || !valid
         || !matches!(
             input.category.as_deref(),
             None | Some("cloud" | "server" | "workstation" | "mobile")
@@ -173,14 +203,26 @@ pub(super) async fn place(
     {
         return Err(invalid(&[FieldError::new(
             "input",
-            "Choose a valid category and supply all or none of the pin fields.",
+            "Change automatic location separately. Supply a valid category and all or none of the pin fields.",
         )]));
     }
     change(ctx, &ids, None, Some(&input)).await
 }
 
 async fn pin(db: &mut PgConnection, id: Uuid, p: &DevicePlacementInput) -> Result<()> {
-    if p.pin_name.is_none() && p.category.is_none() {
+    if let Some(enabled) = p.automatic_location {
+        let query = if enabled {
+            "DELETE FROM devices.map_opt_out WHERE device_id=$1"
+        } else {
+            "WITH disabled AS (INSERT INTO devices.map_opt_out (device_id) VALUES ($1) ON CONFLICT DO NOTHING)
+             DELETE FROM devices.map_fixes WHERE device_id=$1 AND source IN ('cloud','network')"
+        };
+        sqlx::query(query)
+            .bind(id)
+            .execute(db)
+            .await
+            .map_err(internal)?;
+    } else if p.pin_name.is_none() && p.category.is_none() {
         sqlx::query("DELETE FROM devices.map_placements WHERE device_id=$1")
             .bind(id)
             .execute(db)
@@ -249,7 +291,7 @@ async fn change(
                     message: "Device map settings updated.".to_owned(),
                     action: AuditAction::Update,
                     target: AuditTarget::Device(id),
-                    change: placement.map_or_else(|| serde_json::json!({"mapGroupOverride":name.is_some()}), |p| serde_json::json!({"mapPin":p.pin_name.is_some(),"category":p.category})),
+                    change: audit_change(placement, name),
                 },
             )
             .await
@@ -257,4 +299,15 @@ async fn change(
     }
     commit(tx).await?;
     Ok(true)
+}
+
+fn audit_change(placement: Option<&DevicePlacementInput>, name: Option<&str>) -> serde_json::Value {
+    match placement {
+        None => serde_json::json!({"mapGroupOverride": name.is_some()}),
+        Some(DevicePlacementInput {
+            automatic_location: Some(enabled),
+            ..
+        }) => serde_json::json!({"automaticLocation": enabled}),
+        Some(p) => serde_json::json!({"mapPin": p.pin_name.is_some(), "category": p.category}),
+    }
 }

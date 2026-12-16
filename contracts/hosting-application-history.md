@@ -58,6 +58,7 @@ extend type Query {
     deviceId: ID!
     first: Int = 20
     after: String
+    includeBack: Boolean = false
   ): ApplicationHistorySummaryConnection
 }
 ```
@@ -82,7 +83,7 @@ Return a GraphQL `FORBIDDEN` for a valid but unentitled credential. For an other
 
 `id` is a stable opaque summary identifier, scoped to the grant and binding, with an `ah82_` prefix and a base64url-authenticated digest over the Hub, grant, generation and internal job identity using a dedicated Hub purpose key. It is not the K10 job UUID and is not accepted by any job, apply, removal or receipt query. Do not expose any reverse locator. Returning the actual job UUID would supply selectors to the existing generic `job`, `applicationApply` and `applicationRemove` reads, which have separate policy and results.
 
-Expose only `INSTALL`, `UPDATE` and `REMOVE` for the existing managed apply/remove work types. Classify apply at queue time within its own generation, using authoritative successful-install state. Record the classification immutably. Unknown or other work types are omitted. Select the fixed state and timestamps. Map stored failure reasons through the existing K10 host-work cause allowlist for these two types and omit anything unrecognized, including arbitrary internal text and unknown codes. The summary reads no audit row, actor name, file contents, parameters exposed to clients, paths, tokens, environment, logs, health or output. The legacy `applicationWork` and generic job root access and output rules are unchanged.
+By default expose only `INSTALL`, `UPDATE` and `REMOVE` for the existing managed apply/remove work types. Classify apply at queue time within its own generation, using authoritative successful-install state. Record the classification immutably. Unknown or other work types are omitted. Select the fixed state and timestamps. Map stored failure reasons through the existing K10 host-work cause allowlist for these two types and omit anything unrecognized, including arbitrary internal text and unknown codes. The summary reads no audit row, actor name, file contents, parameters exposed to clients, paths, tokens, environment, logs, health or output. The legacy `applicationWork` and generic job root access and output rules are unchanged.
 
 Order by `(queuedAt, internal job ID)` descending. A first page records the highest visible generation-relative enqueue ordinal. Use bounded opaque authenticated-encrypted continuation tokens with a dedicated Hub purpose, at most 512 bytes and 15-minute life no later than the grant. Include the credential/grant, tenant partition, app/device/generation, initial high-water ordinal, and last tuple. Preserve the same logical query across pages. Reject a cursor from another key, grant, pair or incarnation. Later enqueues do not enter an in-progress traversal. Job states may legitimately develop while paging. A subsequent traversal can observe new jobs.
 
@@ -112,3 +113,39 @@ Independent review needs to confirm the opt-in WRITE issuance compatibility with
 - Close and rebind one UUID first on one machine, then on another, then back to the original machine. Reuse display name, project label, prior job UUID and retained volume in fixtures. Assert no old grant revival, no old cursor acceptance, and no old operation after a new grant. Give legacy jobs null stamps and backdate timestamps to prove that authorization is generation-based. Late reports from retired generations cannot retire or activate a replacement. Test that failed removal preserves the generation and authoritative successful removal retires it. A queued initial apply before known success cannot be granted.
 - Exercise removal and grant issuance concurrently, revoke while paging, delete the device, and race page reads with rebinding. Each read is fully one permitted generation or absent. A cursor from a different grant, tenant or key fails. Check stable chronological results for equal timestamps, state transitions during paging and append between pages without duplicates. Assert no raw reason survives a deliberately unexpected stored value.
 - Verify normal H65 self-receipt still resolves to its original job independently, and never discloses another operation. Verify the existing operator CLI and UI still select their respective legacy field sets with normal session authorization. CLI/MCP end-to-end tests must exercise the new exact public operation and cannot pass by returning a canned result directly from a client mock.
+
+## H128 rollback history
+
+R-885 and R-886 amend K1 and K2 for development builds. Both `applicationWork` and
+`applicationHistorySummary` accept `includeBack: Boolean = false`. Omission, null and false preserve
+the previous list. True adds `BACK` for `application_back` before pagination. Keep this choice for every page.
+An updated reader can retry the same read once without this argument when an older Hub specifically rejects
+the unknown argument. It must keep the same identity, root, fields, scope and cursor. Never change to an
+operator query after a summary fails. With an ambient browser cookie, do not repeat a lost request or
+negotiate automatically. Offer a fresh read without rollbacks only for that specific schema rejection.
+Clear history on session reset and discard delayed replies after session or application changes.
+
+The operator list includes older rollbacks. The scoped list includes only new work stamped in the same
+transaction as enqueue, with its exact application, device, generation and next ordinal. Never reconstruct
+a past stamp. A rollback does not mark a new installation, retire a grant or classify a later apply.
+The existing high-water mark, opaque IDs, fixed causes, grant and expiry checks still apply. No data about
+files, retained images or approval is added to the summary. Keep the existing operator-only actor field.
+
+For `queueApplicationBack`, require an existing verified installation (`history_installed`).
+A pending initial apply, a failed installation and a legacy binding without a verified successful
+apply do not qualify. Return `CONFLICT` without a receipt. Record the device and generation on the first
+read. After locking the device, lock that exact verified binding again before inserting the job. Refuse
+a replacement even if it reuses both IDs. A legacy installation may qualify after a successful matching
+stamped apply. Never infer verification from a previous job for the same application and machine.
+
+At dispatch, require the exact job, application, machine, current generation and `back` kind. After selecting
+the job, lock the binding and stamp and recheck installation before claiming. Missing, null, stale or wrong
+stamps do not permit dispatch. Work that stays ineligible follows the normal queue timeout. These checks
+apply to all existing callers. They add no new authority or machine operation.
+
+**Release safeguard.** Apply the [release procedure](../docs/procedures/releases.md) before any upgrade
+across migration 1134. Stop new submissions. Reconcile all queued, active and uncertain rollback outcomes.
+Expiry alone cannot establish what a worker did. Stop every old Hub reader and writer, prevent reconnects
+and restarts, and recheck after outstanding transactions settle. Require forward recovery that recognizes
+the complete migration ledger. Keep the upgrade on hold if any evidence is missing. A successful health
+check alone is insufficient.
