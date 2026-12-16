@@ -3,6 +3,7 @@
 mod approval;
 mod history;
 mod removal;
+mod tracking;
 mod worker;
 
 use serde_json::{Value, json};
@@ -112,15 +113,7 @@ async fn recover(
     cli.json()["rows"].clone()
 }
 
-async fn check(
-    (hub, token): (&RealHub, &str),
-    session: &mut Session,
-    receipt: &Value,
-    health: &str,
-) {
-    let rows = recover((hub, token), session, receipt, text(receipt, "deviceId")).await;
-    assert_eq!(rows.as_array().unwrap().len(), 1);
-    let row = &rows[0];
+fn check_row(row: &Value, receipt: &Value, health: &str) {
     for (field, key) in [
         ("operationId", "jobId"),
         ("requestId", "id"),
@@ -132,6 +125,18 @@ async fn check(
     assert_eq!(row["state"], "DONE");
     assert_eq!(row["source"], "HANDOFF");
     assert_eq!(row["observedHealth"], health.to_uppercase());
+}
+
+async fn check(
+    (hub, token): (&RealHub, &str),
+    session: &mut Session,
+    receipt: &Value,
+    health: &str,
+) {
+    let rows = recover((hub, token), session, receipt, text(receipt, "deviceId")).await;
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    let row = &rows[0];
+    check_row(row, receipt, health);
     let watch = hub
         .anima()
         .with("ANIMA_TOKEN", token)
@@ -152,6 +157,7 @@ async fn check(
     assert_eq!(watch.json()["terminal"], true);
     assert_eq!(watch.json()["install"]["operation_id"], row["operationId"]);
     assert_eq!(watch.json()["install"]["observed_health"], health);
+    tracking::settled((hub, token), session, receipt, health).await;
 }
 
 async fn revoked(hub: &RealHub, token: &str, session: &mut Session, receipt: &Value) {
@@ -167,6 +173,11 @@ async fn revoked(hub: &RealHub, token: &str, session: &mut Session, receipt: &Va
     for (command, tool, input) in [
         (&args(receipt, device)[..], RECOVER, filter(receipt, device)),
         (&watch[..], WATCH, json!({"id":receipt["id"],"checks":1})),
+        (
+            &tracking::args(text(receipt, "jobId"))[..],
+            tracking::TOOL,
+            json!({"id":receipt["jobId"],"checks":2}),
+        ),
     ] {
         let cli = hub.anima().with("ANIMA_TOKEN", token).run(command).await;
         assert_eq!(cli.code, 4);
