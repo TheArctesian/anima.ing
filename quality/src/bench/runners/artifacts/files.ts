@@ -18,7 +18,8 @@ export function localFolder(path: string, privateOnly = false) {
   }
 }
 
-export async function digest(path: string, size: number) {
+export async function digest(path: string, size: number, signal?: AbortSignal) {
+  signal?.throwIfAborted();
   const flags = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
   const file = await open(path, flags);
   try {
@@ -28,6 +29,7 @@ export async function digest(path: string, size: number) {
     const buffer = Buffer.allocUnsafe(Math.min(size, 4 * 1024 * 1024));
     let remaining = size;
     while (remaining > 0) {
+      signal?.throwIfAborted();
       const { bytesRead } = await file.read(buffer, 0, Math.min(remaining, buffer.length), null);
       if (!bytesRead) throw new Error("Incomplete artifact");
       hash.update(buffer.subarray(0, bytesRead));
@@ -55,11 +57,11 @@ function names(path: string, pins: readonly Pin[]) {
   if (required.size > 0) throw new Error("Missing model input");
 }
 
-export async function checkpoint(path: string, pins: readonly Pin[]) {
+export async function checkpoint(path: string, pins: readonly Pin[], signal?: AbortSignal) {
   localFolder(path);
   names(path, pins);
   for (const [name, size, expected] of pins) {
-    if (await digest(join(path, name), size) !== expected) throw new Error("Model digest mismatch");
+    if (await digest(join(path, name), size, signal) !== expected) throw new Error("Model digest mismatch");
   }
   names(path, pins);
 }
@@ -81,7 +83,7 @@ function contents(path: string, prefix: string, python: boolean, files: string[]
   }
 }
 
-export async function packageTree(path: string, count: number, pin: Pin) {
+export async function packageTree(path: string, count: number, pin: Pin, signal?: AbortSignal) {
   localFolder(path);
   const [name, total, expected] = pin;
   const files: string[] = [];
@@ -94,7 +96,7 @@ export async function packageTree(path: string, count: number, pin: Pin) {
     const { size } = lstatSync(full);
     remaining -= size;
     if (remaining < 0) throw new Error("Unexpected runner package content");
-    hash.update(file + "\0" + String(size) + "\0" + await digest(full, size) + "\n");
+    hash.update(file + "\0" + String(size) + "\0" + await digest(full, size, signal) + "\n");
   }
   if (remaining || hash.digest("hex") !== expected) throw new Error("Runner package integrity check failed");
 }

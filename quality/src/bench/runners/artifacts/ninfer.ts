@@ -7,12 +7,12 @@ import type { Pilot } from "./input.ts";
 import { ninferDigest, ninferFiles } from "./checkpoints.ts";
 import { checkpoint, packageTree } from "./files.ts";
 
-export async function native(path: string) {
+export async function native(path: string, signal?: AbortSignal) {
   const folder = dirname(path);
   if (join(folder, "ninfer-serve") !== path) throw new Error("Expected a stock ninfer-serve binary");
   accessSync(path, constants.X_OK);
   // Hash the dispatcher and its complete package, including the CUDA library.
-  await packageTree(folder, 76, ["ninfer", 1_073_632_681, "4c537c30344f1156f59eb63cae7e28f0d981eceef051f9a99d97a170f896d33d"]);
+  await packageTree(folder, 76, ["ninfer", 1_073_632_681, "4c537c30344f1156f59eb63cae7e28f0d981eceef051f9a99d97a170f896d33d"], signal);
 }
 
 export function argumentsFor(input: Pilot, config: string) {
@@ -32,8 +32,8 @@ export function authentication(input: Pilot) {
 }
 
 export async function ninfer(input: Pilot) {
-  await native(input.executable);
-  await checkpoint(input.model, ninferFiles);
+  await native(input.executable, input.signal);
+  await checkpoint(input.model, ninferFiles, input.signal);
   const config = authentication(input);
   return {
     command: argumentsFor(input, config), env: { HF_HUB_OFFLINE: "1" },

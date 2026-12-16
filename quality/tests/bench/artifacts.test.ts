@@ -63,6 +63,7 @@ test("missing, altered, linked and additional model files fail closed", () => te
   writeFileSync(file, "same");
   writeFileSync(join(dir, "README.md"), "documentation");
   await checkpoint(dir, pins);
+  await expect(checkpoint(dir, pins, AbortSignal.abort(new Error("Stopped")))).rejects.toThrow("Stopped");
   writeFileSync(file, "fake");
   await expect(checkpoint(dir, pins)).rejects.toThrow("digest");
   writeFileSync(file, "short");

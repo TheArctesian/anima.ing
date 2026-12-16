@@ -24,7 +24,7 @@ export function scenario(n: number) {
   return { label, prompt: label + ". " + context + tasks[n % tasks.length] + " Write at least 700 words." };
 }
 
-async function launch(input: Options, endpoint: Endpoint & { key: string }, directory: string, margin: number): Promise<Launch> {
+async function launch(input: Options & { signal: AbortSignal }, endpoint: Endpoint & { key: string }, directory: string, margin: number): Promise<Launch> {
   const { engine } = input;
   if (engine === "ninfer" || engine === "exl3") {
     const { specialty } = await import("./artifacts.ts");
@@ -47,7 +47,7 @@ async function session(input: Options, directory: string, parent: AbortSignal, c
   const { gpuMiB, margin } = budget(free, input.gpuMiB);
   const limits = { gpuMiB, hostMiB: input.hostMiB };
   const endpoint = { port: await port(), key: randomBytes(32).toString("hex"), modelId: "" };
-  const plan = await launch(input, endpoint, directory, margin);
+  const plan = await launch({ ...input, signal: parent }, endpoint, directory, margin);
   Object.assign(plan.env, cache.env);
   endpoint.modelId = plan.modelId;
   const current = await machine();

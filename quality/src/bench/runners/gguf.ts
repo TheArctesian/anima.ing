@@ -12,12 +12,12 @@ const BUILTINS = "eccaa824230ee7858a94a3055cb01f1cb634df05d313880d0bdcf195161fcb
 const LLAMA = "3573b2df27172c4e2d4b4261274b85772aef47f535df42fdb8ad07e8eb0d3239";
 const modelId = "qwen3.6-35b-a3b";
 
-async function verify(path: string, size: number, expected: string) {
-  if (await digest(path, size) !== expected) throw new Error("Pilot input digest mismatch");
+async function verify(path: string, size: number, expected: string, signal?: AbortSignal) {
+  if (await digest(path, size, signal) !== expected) throw new Error("Pilot input digest mismatch");
 }
 
 // Same normalized flat bundle as model/install/bundle.rs, including CUDA libraries.
-async function llama(path: string) {
+async function llama(path: string, signal?: AbortSignal) {
   const folder = dirname(path);
   localFolder(folder);
   const files = (await readdir(folder)).sort();
@@ -29,27 +29,27 @@ async function llama(path: string) {
     const { size } = await lstat(file);
     left -= size;
     if (left < 0) throw new Error("Extra bundle content");
-    bundle.update(name + "\0").update(Buffer.from(await digest(file, size), "hex"));
+    bundle.update(name + "\0").update(Buffer.from(await digest(file, size, signal), "hex"));
   }
   if (left !== 0 || bundle.digest("hex") !== LLAMA) throw new Error("Unrecognized llama.cpp bundle");
 }
 
-export async function gguf(input: Options, port: number, key: string, margin: number): Promise<Launch> {
+export async function gguf(input: Options & { signal?: AbortSignal }, port: number, key: string, margin: number): Promise<Launch> {
   const { executable, nvrtc, model } = input;
   const shared = { authenticated: true, artifact: ARTIFACT, modelId };
-  await verify(model, 22_853_663_008, ARTIFACT);
+  await verify(model, 22_853_663_008, ARTIFACT, input.signal);
   const load = ["--model", model, "--alias", modelId, "--threads", "12"];
   if (input.engine === "llama.cpp") {
-    await llama(executable);
+    await llama(executable, input.signal);
     const command = [executable, ...load, "--host", "127.0.0.1", "--port", String(port), "--ctx-size", "4096",
       "--parallel", "1", "--fit", "on", "--fit-target", String(margin), "--no-webui", "--no-cache-prompt", "--cache-ram", "0"];
     return { ...shared, command, release: "b13146", env: { LLAMA_API_KEY: key, LD_LIBRARY_PATH: dirname(executable) } };
   }
   if (input.engine !== "rustingstrata") throw new Error("Expected a GGUF engine");
-  await verify(executable, 34_553_352, STRATA);
-  await verify(nvrtc, 104_487_248, NVRTC);
+  await verify(executable, 34_553_352, STRATA, input.signal);
+  await verify(nvrtc, 104_487_248, NVRTC, input.signal);
   const builtins = join(dirname(nvrtc), "libnvrtc-builtins.so.12.8");
-  await verify(builtins, 6_338_504, BUILTINS);
+  await verify(builtins, 6_338_504, BUILTINS, input.signal);
   const command = [executable, "serve", ...load, "--addr", "127.0.0.1:" + String(port), "--gpu", "--ctx", "4096",
     "--no-webui", "--arena", "--chunk", "1024", "--mtp", String(input.drafts), "--cache-ram", "0",
     "--vram-margin", String(margin), "--max-ram", String(input.hostMiB - 2048)];

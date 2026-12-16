@@ -30,19 +30,19 @@ export function sitePackages(executable: string) {
   return packages;
 }
 
-export async function wheel(executable: string) {
+export async function wheel(executable: string, signal?: AbortSignal) {
   const site = sitePackages(executable);
-  const hash = await digest(join(site, extension), 302_169_688);
+  const hash = await digest(join(site, extension), 302_169_688, signal);
   if (hash !== "92b0acf5d4d3dacf0eb2d71116ba3c58c70b6ee25cd3cfbe2d327a5395a8986a") {
     throw new Error("EXL3 native extension digest mismatch");
   }
   await packageTree(join(site, "exllamav3"), 698,
-    ["exllamav3", 14_726_346, "b6719cb6486e234724b1a38731ac376d7a23ab29a5959f9d4b2d24a7a2ab318b"]);
+    ["exllamav3", 14_726_346, "b6719cb6486e234724b1a38731ac376d7a23ab29a5959f9d4b2d24a7a2ab318b"], signal);
 }
 
 export async function exl3(input: Pilot) {
-  await wheel(input.executable);
-  await checkpoint(input.model, exlFiles);
+  await wheel(input.executable, input.signal);
+  await checkpoint(input.model, exlFiles, input.signal);
   const cache = join(input.directory, "pycache");
   const command = [input.executable, "-I", "-B", "-S", "-X", "pycache_prefix=" + cache,
     join(import.meta.dir, "exl3.py"), input.model, String(input.port)];

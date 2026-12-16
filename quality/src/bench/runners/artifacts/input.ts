@@ -6,6 +6,7 @@ export interface Pilot {
   model: string;
   port: number;
   key: string;
+  signal?: AbortSignal;
   directory: string;
   host: boolean;
   drafts: number;
