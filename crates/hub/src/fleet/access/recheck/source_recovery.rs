@@ -40,3 +40,28 @@ pub(crate) async fn current(
     .fetch_one(conn)
     .await
 }
+
+/// A2t only. Preserve the original link and all deadlines across independent read snapshots.
+#[cfg(test)]
+impl Identity {
+    pub(crate) async fn staging_session(
+        &self,
+        conn: &mut PgConnection,
+        now: DateTime<Utc>,
+    ) -> Result<Option<(Option<crate::ids::TokenId>, Option<DateTime<Utc>>)>, sqlx::Error> {
+        if !current(conn, self, now).await? {
+            return Ok(None);
+        }
+        sqlx::query_as(
+            "SELECT child.parent_id, least(child.expires_at, parent.expires_at,
+                     child.last_used_at + child.idle_seconds * interval '1 second',
+                     parent.last_used_at + parent.idle_seconds * interval '1 second', $2::timestamptz)
+               FROM access.api_tokens child LEFT JOIN access.api_tokens parent ON parent.id=child.parent_id
+              WHERE child.id=$1",
+        )
+        .bind(self.token())
+        .bind(self.expires_at())
+        .fetch_optional(conn)
+        .await
+    }
+}
