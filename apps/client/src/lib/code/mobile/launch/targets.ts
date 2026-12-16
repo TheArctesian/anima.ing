@@ -25,7 +25,7 @@ export async function discover(hub: Hub) {
       const reply = await managed.workspaceInventory(id);
       const view = reply.ok ? inventory(reply.value.managedNodeWorkspaces, id) : null;
       if (!view?.available) return null;
-      names[id] = view.rows.flatMap((row) => row.phoneProject ? [row.phoneProject] : []);
+      names[id] = view.rows.flatMap((row) => row.phase !== 'deleted' && row.phoneProject ? [row.phoneProject] : []);
       return { device: id, name };
     }));
     for (const item of batch) if (item) result.push({ ...item, program: 'codex' }, { ...item, program: 'claude_code' });
@@ -33,4 +33,27 @@ export async function discover(hub: Hub) {
   const offline = listed.value.filter((item) => item.status === 'DOWN' && item.metricsSource === 'DAEMON'
     && ['LINUX', 'WINDOWS', 'MACOS'].includes(item.os ?? ''));
   return { nodes: result, projects: names, offline };
+}
+
+/** Only a live offer in the same account project and provider can be a parent. */
+export function locations(targets: readonly StartTarget[], selected: StartTarget | null): StartTarget[] {
+  if (!selected) return [];
+  const matches = targets.filter((item) => item.device === selected.device
+    && item.project === selected.project && item.program === selected.program);
+  const root = matches.find((item) => dedicated(item) && (item.folder === selected.folder
+    || selected.folder.startsWith(item.folder + '/')));
+  if (!root) return [];
+  const children = matches.filter((item) => item.folder.startsWith(root.folder + '/')
+    && /^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$/u.test(item.folder.slice(root.folder.length + 1)));
+  return [root, ...children];
+}
+
+export function preferredNode(nodes: readonly Destination[], key: string | null) {
+  if (!key) return undefined;
+  try {
+    const saved = JSON.parse(key) as Partial<Destination> | null;
+    return nodes.find((item) => item.device === saved?.device && item.program === saved.program);
+  } catch {
+    return undefined;
+  }
 }

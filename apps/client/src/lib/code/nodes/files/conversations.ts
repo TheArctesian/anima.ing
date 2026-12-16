@@ -1,3 +1,4 @@
+import type { Receipt } from '../receipts';
 import { NodeDraft } from './selection.svelte';
 
 export class Conversations {
@@ -11,8 +12,16 @@ export class Conversations {
     this.drafts.set(key, draft);
     return draft;
   }
+  settle(receipts: Record<string, Receipt>) {
+    for (const draft of this.drafts.values()) {
+      if (!draft.held) continue;
+      const result = receipts[draft.held.request]?.result;
+      if (result?.outcome === 'started' || result?.outcome === 'ok') draft.held = null;
+    }
+  }
   clear() {
     for (const draft of this.drafts.values()) {
+      draft.held = null;
       draft.text = '';
       draft.files.clear();
     }

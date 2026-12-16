@@ -2,15 +2,30 @@
   import FormButton from '$lib/forms/FormButton.svelte';
   import type { readiness } from '$lib/code/mobile/setup/readiness';
 
-  const { read, offline }: { read: () => ReturnType<typeof readiness>; offline: boolean } = $props();
+  const { read, offline, daemon, stale, sample, manage }: {
+    read: () => ReturnType<typeof readiness>;
+    offline: boolean;
+    daemon: boolean;
+    stale: boolean;
+    sample: string | undefined;
+    manage: () => void;
+  } = $props();
   let result = $state.raw<ReturnType<typeof readiness>>();
 </script>
 
 <section class="overview-card" aria-label="Remote Code">
   <h2 class="overview-card-title">Remote Code</h2>
-  {#if offline}
-    <p>Device checks are down. Reconnect the computer to refresh Code availability.</p>
-  {:else if result}
+  {#if daemon}
+    <p>{stale ? 'Enrollment needs checking. Reports are out of date.' : 'Enrolled · Reporting'}
+      {#if sample && Number.isFinite(Date.parse(sample))}
+        <br />Last report · <time datetime={sample}>{new Date(sample).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</time>
+      {/if}
+    </p>
+  {:else}
+    <p>Enrollment unconfirmed. Check access on this computer.</p>
+  {/if}
+  {#if offline}<p>Device checks are down. Check power and network if Code is unavailable.</p>{/if}
+  {#if result}
     {#await result}
       <p role="status">Checking projects and sign-ins…</p>
     {:then state}
@@ -32,10 +47,15 @@
       <p role="alert">Could not reach Code. Check your connection and try again.</p>
     {/await}
   {/if}
-  {#if !offline}<FormButton tone="ghost" onclick={() => { result = read(); }}>{result ? 'Refresh Code status' : 'Check projects and sign-ins'}</FormButton>{/if}
+  <div class="actions">
+    <FormButton tone="secondary" onclick={() => { result = read(); }}>{result ? 'Refresh Code status' : 'Check Code status'}</FormButton>
+    <FormButton tone="ghost" onclick={manage}>{daemon ? 'Manage enrollment' : 'Set up enrollment'}</FormButton>
+  </div>
 </section>
 
 <style>
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .actions :global(button) { block-size: auto; padding-block: var(--space-2); max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; min-block-size: var(--target-min-touch); }
   p { overflow-wrap: anywhere; }
   summary { cursor: pointer; min-block-size: var(--target-min-touch); align-content: center; }
 </style>

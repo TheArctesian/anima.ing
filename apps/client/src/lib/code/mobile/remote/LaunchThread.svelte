@@ -23,7 +23,7 @@
   import './controls.css';
   import LaunchProgress from '../launch/LaunchProgress.svelte';
   import FirstCommand from '../launch/FirstCommand.svelte';
-  import { dedicated, targetKey, discover } from '../launch/targets';
+  import { dedicated, targetKey, discover, locations, preferredNode } from '../launch/targets';
 
   let offline = $state(typeof navigator !== 'undefined' && !navigator.onLine);
 
@@ -69,11 +69,12 @@
   const roots = $derived(targets.filter(dedicated));
   const validName = $derived(/^[\p{L}\p{N}][\p{L}\p{N} ._-]{0,79}$/u.test(projectName.trim()));
   let selected = $state.raw<StartTarget | null>(null);
+  const parents = $derived(locations(targets, selected));
   let hubTarget = $state<{ project: string; program: StartTarget['program']; persistWorkspace?: true } | null>(null);
   const suggestions = $derived(node
     ? (projects[node.device] ?? []).filter((item) => item.program === node?.program && (item.source ?? '') === sharedSource).map((item) => item.name)
     : targets.filter((item) => item.device === selected?.device && item.program === selected.program
-      && item.folder.startsWith(selected.folder + '/')).map((item) => item.folder.slice((selected?.folder.length ?? 0) + 1)));
+      && item.project === selected.project && item.folder.slice(0, item.folder.lastIndexOf('/')) === selected.folder).map((item) => item.folder.slice((selected?.folder.length ?? 0) + 1)));
   const agent = $derived(node?.program ?? hubTarget?.program ?? selected?.program);
   let access = $state<Mode | ''>('');
   let prompt = $state(untrack(() => scope.draft('')));
@@ -89,13 +90,26 @@
     && !offline && failure === '' && targets.length === 0 && nodes.length === 0 && hubTarget === null);
   const resume = $derived(!!node && suggestions.includes(projectName.trim()) && !prompt.trim() && !scope.files.files.length);
   const ready = $derived((!scope.files.files.length || !!node) && !(node && sharing) && !offline && connection === 'connected' && !locked && !fetching
-    && (!creating || (validName && (node !== null || (selected !== null && dedicated(selected)))))
+    && (!creating || (validName && (node !== null || (selected !== null && parents.includes(selected)))))
     && (node !== null || hubTarget !== null || selected !== null) && access !== '' && (resume || prompt.trim() !== ''));
 
-  function applyInventory(available: Awaited<ReturnType<typeof discover>> | null): void {
+  function applyInventory(available: Awaited<ReturnType<typeof discover>> | null): boolean {
     sleeping = available?.offline ?? [];
     nodes = available?.nodes ?? [];
     projects = available?.projects ?? {};
+    const remembered = preferredNode(nodes, scope.target);
+    if ((scope.files.files.length || node) && !remembered) {
+      failure = scope.files.files.length ? 'Your computer is unavailable. Reconnect or remove attachments to switch computers.'
+        : 'Reconnect the selected computer or choose another computer.';
+      creating = false;
+      node = null;
+      return false;
+    }
+    if (remembered && (scope.files.files.length || node || initialProject)) {
+      initialProject = false;
+      if (node !== remembered) chooseNode(remembered);
+    }
+    return true;
   }
 
   async function loadTargets(): Promise<void> {
@@ -103,14 +117,9 @@
     fetching = true;
     failure = '';
     const [result, available] = await Promise.all([api.targets(), openNode ? discover(hub) : null]);
-    applyInventory(available);
     fetching = false;
     loaded = true;
-    if (scope.files.files.length && !nodes.some((item) => JSON.stringify(item) === scope.target)) {
-      failure = 'Your computer is unavailable. Reconnect or remove attachments to switch computers.';
-      node = null;
-      return;
-    }
+    if (!applyInventory(available)) return;
     if (!result.ok) {
       if (node && nodes.some((item) => item.device === node?.device)) return;
       node = null;
@@ -130,16 +139,11 @@
 
   function restoreSelection(): void {
     if (hubTarget) return;
-    if (node && !nodes.some((item) => item.device === node?.device && item.program === node.program)) {
-      node = null;
-      creating = false;
-      failure = 'The selected computer is unavailable. Reconnect it or choose another computer.';
-    }
     const last = selected === null ? scope.target : targetKey(selected);
     selected = targets.find((target) => targetKey(target) === last) ?? null;
     if (node) { access = 'ask'; }
     else if (selected === null) { access = ''; creating = false; }
-    else if (dedicated(selected)) access = 'ask';
+    else if (dedicated(selected) || (creating && parents.includes(selected))) access = 'ask';
     if (initialProject) {
       initialProject = false;
       beginProject();
@@ -148,9 +152,9 @@
 
   let initialProject = untrack(() => startProject);
   function beginProject(): void {
-    const preferred = nodes.find((item) => JSON.stringify(item) === scope.target);
+    const preferred = preferredNode(nodes, scope.target);
     if (preferred) { chooseNode(preferred); return; }
-    const root = selected && dedicated(selected) ? selected : roots.find((target) => target.program === 'codex') ?? roots[0];
+    const root = selected && parents.includes(selected) ? selected : roots.find((target) => target.program === 'codex') ?? roots[0];
     if (root) newProject(root);
     else if (nodes[0]) chooseNode(nodes[0]);
   }
@@ -263,7 +267,7 @@
     {:else}
     {#if !creating}<div class="welcome"><h2>What can I help with?</h2></div>{/if}
     {#if creating && (selected || node)}
-      <ProjectFields {selected} {node} {scope} {machines} {roots} {nodes} {suggestions} {validName} {locked} {fetching}
+      <ProjectFields {selected} {node} {scope} {machines} {roots} {nodes} {parents} {suggestions} {validName} {locked} {fetching}
         {newProject} {chooseNode} bind:projectName bind:sharedSource bind:sharing />
     {:else}
     <div class="project-context">

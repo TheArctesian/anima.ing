@@ -765,6 +765,10 @@ unlabelled. The active binding is unique per principal, node and label. A new
 phone reads this label in `managedNodeWorkspaces`. Neither a label nor a
 workspace ID grants access. The label never carries a provider profile or prompt.
 
+Migration 2229 shares the active session view between recovery and launch.
+Under the workspace lock, a retry keeps the original request while a different
+start waits for the existing session to stop or fail before it can be admitted.
+
 The client derives UUIDv8 workspace and lifecycle request IDs from a SHA-256
 digest of the project scope and operation, respectively. Retries use the
 original request. A stopped workspace starts the next generation. The client
@@ -774,7 +778,15 @@ Each labelled workspace has its own mounted project directory at
 Use the original provider and source to resume those files.
 
 Native starts keep the advertised project UUID and program. A personal
-`Anima-Workspaces` offer also accepts a direct child with a validated name.
+`Anima-Workspaces` offer accepts a direct child with a validated name. The
+person may also pick a currently offered first-level project as the location.
+The phone restricts that list to the same device, program and project UUID.
+Each ancestor below the workspace root must still match its private registration.
+The daemon opens a nested parent relative to the root with no symlink following,
+checks the open descriptor against the registered identity and creates one
+directory. It refuses further nesting. An unregistered folder cannot be adopted.
+The published inventory is bounded to 24 registered locations, preferring
+top-level folders, scanning up to 256 entries at the root and 32 per child.
 The hub verifies the enrolled device, live account offer and parent pair.
 The daemon requires the enrollment-bound grant and a supervised interactive
 start to create a child. It uses a directory descriptor and exclusive mkdir,
@@ -803,7 +815,9 @@ a digest for exact retries. Completed parts and queued parts cancelled or
 expired during processing lose their ciphertext. An unresolved offer retains
 it for late receipt verification. No upload bytes appear in the client receipt.
 The runner enforces the file size, name, draft or thread and attachment limits.
-The client checks the identifier and received byte count after each part.
+The client checks the request, destination, generation, file identifier and
+received byte count after each part. Failed deliveries can be restored in
+the same account and conversation. An unresolved receipt cannot be replayed.
 The first prompt uses the draft UUID and ordered attachment IDs. A follow-up
 uses the active thread. A failed upload prevents prompt submission.
 

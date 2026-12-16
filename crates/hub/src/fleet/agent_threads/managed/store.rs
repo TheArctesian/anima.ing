@@ -16,22 +16,13 @@ pub(in crate::fleet::agent_threads) async fn enqueue(
         return Err(Error::Refused("Invalid managed Code command."));
     }
     let payload = super::files::payload(device, command, vault)?;
-    if let Some((held_device, held)) = sqlx::query_as::<_, (DeviceId, Value)>(
-        "SELECT device_id, payload FROM agent_threads.commands WHERE request=$1",
-    )
-    .bind(command.request)
-    .fetch_optional(&mut *tx)
-    .await?
-    {
-        return if held_device == device && super::files::same(&held, &payload) {
-            Ok(false)
-        } else {
-            Err(Error::Refused(
-                "The request identity belongs to another command.",
-            ))
-        };
+    if replay(tx, device, command.request, &payload).await? {
+        return Ok(false);
     }
     ready(tx, device, command, now).await?;
+    if matches!(command.action, agent_threads::control::Action::Start { .. }) {
+        check_phone_start(tx, device, command).await?;
+    }
     #[cfg(unix)]
     if matches!(command.action, agent_threads::control::Action::Start { .. })
         && super::super::handoffs::continuation::pending_agent(tx, device, command).await?
@@ -56,19 +47,31 @@ pub(in crate::fleet::agent_threads) async fn enqueue(
     .execute(&mut *tx)
     .await?
     .rows_affected();
-    if inserted == 0 {
-        let (held_device, held): (DeviceId, Value) =
-            sqlx::query_as("SELECT device_id,payload FROM agent_threads.commands WHERE request=$1")
-                .bind(command.request)
-                .fetch_one(&mut *tx)
-                .await?;
-        if held_device != device || !super::files::same(&held, &payload) {
-            return Err(Error::Refused(
-                "The request identity belongs to another command.",
-            ));
-        }
+    if inserted == 0 && !replay(tx, device, command.request, &payload).await? {
+        return Err(Error::Refused("Could not confirm the existing command."));
     }
     Ok(inserted == 1)
+}
+
+async fn replay(
+    tx: &mut PgConnection,
+    device: DeviceId,
+    request: Uuid,
+    payload: &Value,
+) -> Result<bool> {
+    let held = sqlx::query_as::<_, (DeviceId, Value)>(
+        "SELECT device_id, payload FROM agent_threads.commands WHERE request=$1",
+    )
+    .bind(request)
+    .fetch_optional(tx)
+    .await?;
+    match held {
+        None => Ok(false),
+        Some((id, body)) if id == device && super::files::same(&body, payload) => Ok(true),
+        Some(_) => Err(Error::Refused(
+            "The request identity belongs to another command.",
+        )),
+    }
 }
 
 pub(super) async fn enabled(
@@ -159,20 +162,10 @@ pub(super) async fn workspaces(
     let rows = sqlx::query_scalar(
         "SELECT jsonb_build_object('workspace',workspace,'generation',generation,
         'enabled',enabled,'ready',(ready AND seen_at >= $2),'seenAt',seen_at,
-        'session', (SELECT jsonb_build_object('request',c.request,'program',c.payload->'action'->>'program',
-            'pending',c.state <> 'completed')
-          FROM agent_threads.commands c
-          WHERE w.enabled AND c.device_id=w.device_id AND c.workspace=w.workspace AND c.generation=w.generation
-            AND c.principal=$3 AND c.payload->'action'->>'call'='start'
-            AND (c.state IN ('queued','offered','unresolved') OR (c.state='completed'
-              AND c.result->>'outcome'='started' AND c.result->>'thread'=c.request::text))
-            AND NOT EXISTS (SELECT 1 FROM agent_threads.commands s
-              WHERE s.device_id=c.device_id AND s.workspace=c.workspace AND s.generation=c.generation
-                AND s.principal=c.principal AND s.payload->'action'->>'call'='stop'
-                AND s.payload->'action'->>'thread'=c.request::text AND s.state='completed'
-                AND s.result->>'outcome' IN ('stopped','ok'))
-            AND NOT EXISTS (SELECT 1 FROM agent_threads.summaries t
-              WHERE t.device_id=c.device_id AND t.runner_id=c.request AND t.state='stopped')
+        'session', (SELECT jsonb_build_object('request',c.request,'program',c.program,'pending',c.pending)
+          FROM agent_threads.active_code_sessions c
+          WHERE w.enabled AND c.device_id=w.device_id AND c.workspace=w.workspace
+            AND c.generation=w.generation AND c.principal=$3
           ORDER BY c.created_at DESC,c.request DESC LIMIT 1),
         'listeningPorts',CASE WHEN $3::uuid IS NOT NULL AND enabled AND ready AND seen_at >= $2
             THEN listening_ports ELSE '{}'::integer[] END)
@@ -229,4 +222,82 @@ async fn ready(
         return Err(Error::Refused("This workspace's command archive is full."));
     }
     Ok(())
+}
+
+/// The workspace lock acquired by ready serializes competing first prompts.
+/// Preserve explicit multi-session support on manually managed workspaces.
+async fn check_phone_start(tx: &mut PgConnection, device: DeviceId, cmd: &Command) -> Result<()> {
+    let other: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT FROM agent_threads.active_code_sessions c
+         JOIN agent_threads.workspace_owners o USING(device_id,workspace,principal)
+         WHERE c.device_id=$1 AND c.workspace=$2 AND c.generation=$3 AND c.principal=$4
+           AND c.request<>$5 AND o.phone_project IS NOT NULL AND NOT o.deleted)",
+    )
+    .bind(device)
+    .bind(cmd.workspace)
+    .bind(i64::try_from(cmd.generation)?)
+    .bind(cmd.principal)
+    .bind(cmd.request)
+    .fetch_one(tx)
+    .await?;
+    if other {
+        return Err(Error::Refused(
+            "This project already has a session. Open it to continue.",
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(all(test, unix))]
+#[sqlx::test(
+    migrator = "crate::MIGRATIONS",
+    fixtures(path = "../../../../tests/fixtures", scripts("devices"))
+)]
+async fn phone_start_replays_one_request_and_blocks_a_second_until_stopped(pool: PgPool) {
+    use super::provider_login::tests::Workspace;
+    use serde_json::json;
+    let row = Workspace::seed(&pool).await;
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("UPDATE agent_threads.workspace_owners SET phone_project=$2 WHERE workspace=$1")
+        .bind(row.id)
+        .bind(json!({"name":"Clock","program":"codex"}))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let mut cmd: Command = serde_json::from_value(json!({
+        "request":Uuid::now_v7(),"workspace":row.id,"generation":1,"principal":row.principal,
+        "action":{"call":"start","folder":"/home/agent/workspace","program":"codex","mode":"ask","prompt":"hello"}
+    })).unwrap();
+    let time = (row.now, None);
+    assert!(enqueue(&mut tx, row.device, &cmd, time).await.unwrap());
+    assert!(!enqueue(&mut tx, row.device, &cmd, time).await.unwrap());
+    let first = cmd.request;
+    cmd.request = Uuid::now_v7();
+    assert!(matches!(
+        enqueue(&mut tx, row.device, &cmd, time).await,
+        Err(Error::Refused(_))
+    ));
+    sqlx::query("UPDATE agent_threads.commands SET state='completed',result=$2 WHERE request=$1")
+        .bind(first)
+        .bind(json!({"outcome":"started","thread":first}))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert!(matches!(
+        enqueue(&mut tx, row.device, &cmd, time).await,
+        Err(Error::Refused(_))
+    ));
+    let stop = Command {
+        request: Uuid::now_v7(),
+        action: agent_threads::control::Action::Stop { thread: first },
+        ..cmd.clone()
+    };
+    assert!(enqueue(&mut tx, row.device, &stop, time).await.unwrap());
+    sqlx::query("UPDATE agent_threads.commands SET state='completed',result=$2 WHERE request=$1")
+        .bind(stop.request)
+        .bind(json!({"outcome":"stopped"}))
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    assert!(enqueue(&mut tx, row.device, &cmd, time).await.unwrap());
 }

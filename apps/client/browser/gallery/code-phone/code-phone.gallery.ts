@@ -1,4 +1,4 @@
-import { largeProject, managedProject } from './project-layout';
+import { largeProject, managedProject, customLocation } from './project-layout';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -138,14 +138,7 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
     name: 'phone-large', open: largeProject,
   },
   {
-    name: 'phone-create',
-    open: async (page) => {
-      await page.getByRole('button', { name: 'New project' }).click();
-      await page.getByLabel('Project name').fill('Clock');
-      await page.getByLabel('First prompt').fill('Build a timer');
-      await expect(page.getByRole('button', { name: 'Start thread' })).toBeEnabled();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    },
+    name: 'phone-create', open: customLocation,
   },
   {
     name: 'phone-projects',

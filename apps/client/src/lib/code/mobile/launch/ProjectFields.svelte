@@ -9,10 +9,10 @@
   import { targetKey } from './targets';
 
   const projectId = $props.id();
-  let { selected, node, scope, machines, roots, nodes, suggestions, validName, locked, fetching,
+  let { selected, node, scope, machines, roots, nodes, parents, suggestions, validName, locked, fetching,
     newProject, chooseNode, projectName = $bindable(), sharedSource = $bindable(), sharing = $bindable() }: {
     selected: StartTarget | null; node: Destination | null; scope: RecoveryScope; machines: ReadonlyMap<string, string>;
-    roots: StartTarget[]; nodes: Destination[]; suggestions: string[]; validName: boolean; locked: boolean; fetching: boolean;
+    roots: StartTarget[]; parents: StartTarget[]; nodes: Destination[]; suggestions: string[]; validName: boolean; locked: boolean; fetching: boolean;
     newProject: (target: StartTarget) => void; chooseNode: (target: Destination) => void;
     projectName: string; sharedSource: string; sharing: boolean;
   } = $props();
@@ -23,7 +23,7 @@
           <span class="computer">
             <span aria-hidden="true">{node?.name ?? (selected && machines.get(selected.device)) ?? 'Computer'} · {programName((node ?? selected)?.program ?? 'codex')}</span>
             <CodeIcon name="chevron-down" />
-          <select aria-label="Run on" disabled={locked || fetching || sharing || scope.files.files.length > 0} value={node ? JSON.stringify(node) : selected ? targetKey(selected) : ''}
+          <select aria-label="Run on" disabled={locked || fetching || sharing || scope.files.files.length > 0} value={node ? JSON.stringify(node) : selected ? targetKey(parents[0] ?? selected) : ''}
             onchange={(event) => {
               const next = roots.find((target) => targetKey(target) === event.currentTarget.value);
               if (next) newProject(next);
@@ -44,6 +44,23 @@
             <SharedSignIn target={node} {machines} {scope} bind:selected={sharedSource} bind:busy={sharing} />
           {/key}
         {/if}
+        {#if selected && parents.length > 1}
+          <label>Location
+            <span class="computer">
+              <span aria-hidden="true">{selected.folder}</span>
+              <CodeIcon name="chevron-down" />
+              <select aria-label="Project location" value={targetKey(selected)} disabled={locked || fetching}
+                onchange={(event) => {
+                  const folder = parents.find((item) => targetKey(item) === event.currentTarget.value);
+                  if (folder) newProject(folder);
+                }}>
+                {#each parents as item (targetKey(item))}
+                  <option value={targetKey(item)}>{item.folder}</option>
+                {/each}
+              </select>
+            </span>
+          </label>
+        {/if}
         <div class="name-heading">
           <label for={projectId}>Project name</label>
           {#if node}{#key node}<Model {scope} target={node} />{/key}{/if}
@@ -57,7 +74,7 @@
         {:else if projectName && !validName}<p role="status">Start with a letter or number. Use letters, numbers, spaces, periods, dashes or underscores.</p>{/if}
         {#if node && !sharedSource && !suggestions.includes(projectName.trim())}
           <small>Runs in a private workspace on {node.name}.</small>
-        {:else if selected}<small>Location · {selected.folder}</small>{/if}
+        {:else if selected && parents.length <= 1}<small>Location · {selected.folder}</small>{/if}
 
       </div>
 

@@ -115,7 +115,9 @@
         <AboutCard {device} />
         {#if work !== undefined && !hub && device.metricsSource === 'DAEMON'}<WorkCard calls={work} deviceId={device.id} {now} />{/if}
         {#if readCode && !hub}
-          {#key device.id}<CodeReadiness read={readCode} offline={device.status === 'DOWN'} />{/key}
+          {#key device.id}<CodeReadiness read={readCode} offline={device.status === 'DOWN'}
+            daemon={device.metricsSource === 'DAEMON'} stale={device.metricsStale}
+            sample={metrics.readings?.at} manage={onSettings} />{/key}
         {/if}
         {#if osUpdates}<OsUpdatePanel calls={osUpdates} deviceId={device.id} />{/if}
         {#if hub}

@@ -58,6 +58,7 @@
   const draft = $derived(!workspace && previous ? previous : conversations.forThread(device, chosen, workspace?.generation ?? 0, thread));
   $effect(() => { if (workspace) previous = draft; });
   const files = $derived(draft.files);
+  $effect(() => { conversations.settle(session.receipts); });
   const stop = new AbortController();
   let progress = $state('');
   const sending = $derived(session.busy || !!progress);
@@ -138,8 +139,10 @@
       || row.workspace !== chosen || row.generation !== workspace.generation;
   }
 
+  const canSend = $derived(workspace?.ready && workspace.enabled && !pending && !sending && !!draft.text.trim());
+
   async function send(): Promise<void> {
-    if (!workspace?.ready || !workspace.enabled || pending || sending || !draft.text.trim()) return;
+    if (!canSend || !workspace) return;
     const row = workspace;
     const original = draft;
     const prompt = original.text;
@@ -157,7 +160,12 @@
       }
       const action = thread ? { call:'send', thread, text:prompt, attachments:[], skills:[] }
         : { call:'start', program:provider, folder:'/home/agent/workspace', mode, model:null, effort:null, prompt, worktree:false };
-      if (await session.send(device, workspace, { ...action, ...upload })) { original.text = ''; original.files.clear(); }
+      if (await session.send(device, workspace, { ...action, ...upload })) {
+        const intent = session.intents.at(-1);
+        if (intent) original.queued(intent.request, prompt, original.files.files);
+        original.text = '';
+        original.files.clear();
+      }
     } catch (cause) {
       problem = cause instanceof Error ? cause.message : 'Could not send your message. Try again.';
     } finally { progress = ''; }
@@ -250,9 +258,12 @@
       </div>
       {#if problem || session.error}<p role="alert" class="node-problem">{problem || session.error}</p>{/if}
       <form class="node-composer" onsubmit={(event) => { event.preventDefault(); void send(); }}>
+        {#if draft.failed(session.receipts)}
+          <button class="node-secondary" type="button" disabled={!!draft.text || !!files.files.length} onclick={() => draft.restore(session.receipts)}>Restore unsent message</button>
+        {/if}
         {#if progress}<p role="status">{progress}</p>{/if}
         <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
-        <div class="node-composer-foot"><Files draft={files} locked={sending || !workspace?.enabled} /><ProgramMark program={activeProgram} />{#if projectNode && !showSettings}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || sending}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select>{/if}<button type="submit" class="node-primary" disabled={!workspace?.ready || !workspace?.enabled || sending || pending || !draft.text.trim()}>{session.busy ? 'Sending…' : thread ? 'Send' : 'Start session'}</button></div>
+        <div class="node-composer-foot"><Files draft={files} locked={sending || !workspace?.enabled} /><ProgramMark program={activeProgram} />{#if projectNode && !showSettings}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || sending}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select>{/if}<button type="submit" class="node-primary" disabled={!canSend}>{session.busy ? 'Sending…' : thread ? 'Send' : 'Start session'}</button></div>
       </form>
       {/if}
     </div>

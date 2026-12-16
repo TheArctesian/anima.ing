@@ -2,7 +2,7 @@ import type { CallResult } from '$lib/agent-threads/live/live.svelte';
 import { admit } from '../../composer/attachments/attach';
 import { upload, type AttachAct } from '../../composer/run/upload';
 import type { NodeCodeApi } from '../api';
-import { receipt, type Workspace } from '../receipts';
+import { object, receipt, type Workspace } from '../receipts';
 
 interface Target {
   api: NodeCodeApi;
@@ -13,6 +13,12 @@ interface Target {
   progress: (text: string) => void;
 }
 
+function matches(value: unknown, request: string, target: Target) {
+  const row = object(value);
+  return row?.request === request && row.device === target.device
+    && row.workspace === target.workspace.workspace && row.generation === target.workspace.generation;
+}
+
 async function part(target: Target, key: string, action: AttachAct): Promise<CallResult> {
   const { api, device, workspace, signal } = target;
   const discard = action.call === 'unattach';
@@ -21,14 +27,20 @@ async function part(target: Target, key: string, action: AttachAct): Promise<Cal
   const result = await api.submit(device, request, workspace, {
     ...action, thread: key, ...(target.thread === null && action.call === 'attach' ? { draft: true } : {}),
   });
-  if (!result.ok) return { ok: false, words: 'The computer could not accept this file. Check its connection and version.' };
+  if (!result.ok || result.value.queueManagedCodeCommand !== request) return { ok: false, words: 'The computer could not accept this file. Check its connection and version.' };
   if (discard) return { ok: true, outcome: { outcome: 'ok' } };
+  return awaitReceipt(target, request);
+}
+
+async function awaitReceipt(target: Target, request: string): Promise<CallResult> {
+  const { api, signal } = target;
   const until = Date.now() + 60_000;
   while (Date.now() < until) {
     await new Promise((resolve) => setTimeout(resolve, 300));
     signal.throwIfAborted();
     const status = await api.receipt(request);
     if (!status.ok) continue;
+    if (!matches(status.value.managedCodeCommand, request, target)) break;
     const value = receipt(status.value.managedCodeCommand);
     if (value?.state === 'completed' && value.result?.outcome === 'attached') return { ok: true, outcome: value.result };
     if (value && !['queued', 'offered'].includes(value.state)) break;

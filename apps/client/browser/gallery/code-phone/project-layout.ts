@@ -99,3 +99,35 @@ async function checkWidth(page: Page) {
   }).map((item) => item.getAttribute('aria-label')));
   expect(small).toEqual([]);
 }
+
+export async function customLocation(page: Page): Promise<void> {
+  const root = { device: 'dev-1', project: 'p2', folder: '/Users/you/Anima-Workspaces', program: 'codex', expiresAt: '2099-01-01T00:00:00Z' };
+  const child = { ...root, folder: root.folder + '/Design' };
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    if (!route.request().postData()?.includes('MobileRemoteTargets')) return route.fallback();
+    await route.fulfill({ json: { data: { agentThreadStartTargets: [
+      root, child, { ...child, project: 'different', folder: root.folder + '/Other' },
+      { ...child, folder: child.folder + '/Deep' },
+    ] } } });
+  });
+  await page.getByRole('button', { name: 'New project' }).click();
+  const select = page.getByLabel('Project location');
+  await expect(select.locator('option')).toHaveCount(2);
+  await select.selectOption({ label: child.folder });
+  await page.getByLabel('Project name').fill('Clock');
+  await page.getByLabel('First prompt').fill('Build a timer');
+  const start = page.getByRole('button', { name: 'Start thread' });
+  await expect(start).toBeEnabled();
+  await checkWidth(page);
+  await page.route(`${HUB_ORIGIN}/graphql`, async (route) => {
+    if (!route.request().postData()?.includes('MobileRemoteStart')) return route.fallback();
+    await route.fulfill({ json: { errors: [{ message: 'Test refusal', extensions: { code: 'VALIDATION' } }] } });
+  });
+  const launch = page.waitForRequest((request) => request.postData()?.includes('MobileRemoteStart') === true);
+  await start.click();
+  expect((await launch).postDataJSON()).toMatchObject({ variables: { input: { folder: child.folder + '/Clock', access: 'ask' } } });
+  await page.getByRole('button', { name: 'Back to Code' }).click();
+  await page.getByRole('button', { name: 'New project' }).click();
+  await expect(select).toHaveValue(JSON.stringify([child.device, child.project, child.folder, child.program]));
+  await expect(page.getByLabel('First prompt')).toHaveValue('Build a timer');
+}

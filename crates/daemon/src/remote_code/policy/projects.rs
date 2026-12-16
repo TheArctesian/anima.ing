@@ -1,7 +1,7 @@
-//! Only a direct child created by this daemon may inherit the personal workspace grant.
+//! Every component below the private root must be a project created by this daemon.
 use super::{LaunchParameters, Policy, Refusal, Target, private_file, real};
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
-use rustix::fs::{Mode, OFlags, mkdirat, open};
+use rustix::fs::{Mode, OFlags, fstat, mkdirat, open, openat};
 use sha2::{Digest, Sha256};
 use std::{os::unix::fs::MetadataExt, path::Path};
 use uuid::Uuid;
@@ -22,7 +22,16 @@ fn identity(root: &Path, folder: &Path) -> Option<(String, String)> {
 }
 
 pub(crate) fn registered(dir: &Path, root: &Path, folder: &Path) -> bool {
-    identity(root, folder).is_some_and(|(key, value)| {
+    if folder == root || !folder.starts_with(root) {
+        return false;
+    }
+    let Some(parent) = folder.parent() else {
+        return false;
+    };
+    if parent != root && (parent.parent() != Some(root) || !registered(dir, root, parent)) {
+        return false;
+    }
+    identity(parent, folder).is_some_and(|(key, value)| {
         private_file::read(&dir.join(key))
             .ok()
             .flatten()
@@ -31,8 +40,13 @@ pub(crate) fn registered(dir: &Path, root: &Path, folder: &Path) -> bool {
 }
 
 fn create(dir: &Path, root: &Path, folder: &Path) -> Option<()> {
+    let base = folder.parent()?;
+    let nested = base != root;
+    if nested && (base.parent()? != root || !registered(dir, root, base)) {
+        return None;
+    }
     let name = folder.file_name()?.to_str()?;
-    if root.join(name).as_os_str() != folder.as_os_str()
+    if base.join(name).as_os_str() != folder.as_os_str()
         || !name.starts_with(char::is_alphanumeric)
         || name.chars().count() > 80
         || !name
@@ -41,16 +55,55 @@ fn create(dir: &Path, root: &Path, folder: &Path) -> Option<()> {
     {
         return None;
     }
-    let parent = open(
-        root,
-        OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
-        Mode::empty(),
-    )
-    .ok()?;
+    let flags = OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW | OFlags::CLOEXEC;
+    let top = open(root, flags, Mode::empty()).ok()?;
+    let parent = if nested {
+        let fd = openat(&top, base.file_name()?, flags, Mode::empty()).ok()?;
+        let stat = fstat(&fd).ok()?;
+        let (_, expected) = identity(root, base)?;
+        if format!("{}:{}", stat.st_dev, stat.st_ino) != expected || !registered(dir, root, base) {
+            return None;
+        }
+        fd
+    } else {
+        top
+    };
     mkdirat(&parent, name, Mode::RWXU).ok()?;
-    let (key, value) = identity(root, folder)?;
+    let made = openat(&parent, name, flags, Mode::empty()).ok()?;
+    let stat = fstat(&made).ok()?;
+    let (key, value) = identity(base, folder)?;
+    if value != format!("{}:{}", stat.st_dev, stat.st_ino) {
+        return None;
+    }
     private_file::write(dir, &key, value.as_bytes()).ok()?;
     Some(())
+}
+
+/// Prefer top-level projects and bound the work of each inventory refresh.
+pub(super) fn locations(dir: &Path, root: &Path) -> Vec<std::path::PathBuf> {
+    let children = |base: &Path, cap| {
+        let mut rows: Vec<_> = base
+            .read_dir()
+            .into_iter()
+            .flatten()
+            .take(cap)
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| registered(dir, root, path))
+            .collect();
+        rows.sort();
+        rows
+    };
+    let mut rows = children(root, 256);
+    rows.truncate(24);
+    for index in 0..rows.len() {
+        if rows.len() >= 24 {
+            break;
+        }
+        let nested = children(&rows[index], 32);
+        rows.extend(nested.into_iter().take(24 - rows.len()));
+    }
+    rows
 }
 
 impl Policy {
@@ -61,7 +114,8 @@ impl Policy {
         targets: &[Target],
     ) -> Result<agent_threads::drive::Mode, Refusal> {
         if let Some(root) = self.workspace.as_deref()
-            && launch.folder.parent() == Some(root)
+            && let Some(base) = launch.folder.parent()
+            && (base == root || (base.parent() == Some(root) && registered(&self.dir, root, base)))
             && !registered(&self.dir, root, &launch.folder)
         {
             if launch.unattended
@@ -71,7 +125,7 @@ impl Policy {
                 return Err(Refusal::TargetUnavailable);
             }
             let mut parent = launch.clone();
-            root.clone_into(&mut parent.folder);
+            base.clone_into(&mut parent.folder);
             self.check_launch(project, &parent, targets)?;
             create(&self.dir, root, &launch.folder).ok_or(Refusal::FolderNotPermitted)?;
         }
@@ -95,9 +149,19 @@ mod tests {
         for name in ["../escape", "one/two", ".hidden", "bad\\name"] {
             assert!(create(&dir, &root, &root.join(name)).is_none());
         }
+        let nested = child.join("Clock");
+        assert!(create(&dir, &root, &nested).is_some());
+        assert!(registered(&dir, &root, &nested));
+        assert_eq!(locations(&dir, &root), vec![child.clone(), nested.clone()]);
+        assert!(create(&dir, &root, &nested.join("too deep")).is_none());
+        let unrelated = root.join("Other");
+        std::fs::create_dir(&unrelated).unwrap();
+        assert!(create(&dir, &root, &unrelated.join("Clock")).is_none());
         std::fs::rename(&child, root.join("old")).unwrap();
         std::os::unix::fs::symlink(root.join("old"), &child).unwrap();
         assert!(!registered(&dir, &root, &child));
+        assert!(!registered(&dir, &root, &nested));
+        assert!(create(&dir, &root, &child.join("New")).is_none());
         assert!(create(&dir, &root, &child).is_none());
     }
 }

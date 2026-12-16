@@ -270,7 +270,10 @@ pub(super) async fn eligible(
         .folder
         .rsplit_once('/')
         .filter(|(root, name)| {
-            root.ends_with("/Anima-Workspaces")
+            (root.ends_with("/Anima-Workspaces")
+                || root
+                    .rsplit_once('/')
+                    .is_some_and(|(base, _)| base.ends_with("/Anima-Workspaces")))
                 && name.starts_with(char::is_alphanumeric)
                 && name.chars().count() <= 80
                 && name

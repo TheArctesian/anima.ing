@@ -144,17 +144,7 @@ impl Policy {
         if parents.is_empty() {
             return offered;
         }
-        let Ok(entries) = root.read_dir() else {
-            return offered;
-        };
-        let mut children: Vec<_> = entries
-            .flatten()
-            .take(256)
-            .map(|entry| entry.path())
-            .filter(|path| projects::registered(&self.dir, root, path))
-            .collect();
-        children.sort();
-        for folder in children.into_iter().take(24) {
+        for folder in projects::locations(&self.dir, root) {
             for parent in &parents {
                 if self.eligible(&folder, parent.program).is_ok() {
                     offered.push(Target {

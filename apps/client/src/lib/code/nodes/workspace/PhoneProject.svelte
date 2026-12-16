@@ -98,10 +98,18 @@
         call: 'start', program, folder: '/home/agent/workspace', mode: 'ask',
         model: preferredModel(scope, target) || null, effort: null, prompt: task, worktree: false,
       });
-      if (!stop.signal.aborted) open({ ...target, workspace: fresh.workspace, generation: fresh.generation }, accepted);
+      if (!stop.signal.aborted) finish(session, fresh, accepted);
     } catch (cause) {
       error = cause instanceof Error ? cause.message : 'Check command delivery in Code.';
     }
+  }
+  function finish(session: NodeSession, row: Workspace, accepted: boolean) {
+    const intent = session.intents.at(-1);
+    if (accepted && intent) {
+      const draft = scope.conversations.forThread(device, row.workspace, row.generation, row.session?.request ?? null);
+      draft.queued(intent.request, task, scope.files.files);
+    }
+    open({ ...target, workspace: row.workspace, generation: row.generation }, accepted);
   }
   onMount(() => { void connect(); });
   onDestroy(() => stop.abort());
