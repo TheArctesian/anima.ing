@@ -264,8 +264,7 @@ areas have bundled detail only. Building geometry depends on OpenStreetMap cover
 
 ## Four client screens and Device Storage
 
-Version 1.0, 2026-12-16. The operator asked for an implementation plan. The rows below
-are proposed work. No implementation has started. The review used `dev` at `6599566ca`
+Version 1.0, 2026-12-16. The operator approved implementation of the four screens and Storage. The review used `dev` at `6599566ca`
 and the second interactive workspace study, including the corrected Projects entry.
 This section owns the layout and delivery order. The [design specification](../spec/design-spec.md),
 [Projects and Builds plan](projects-and-builds-plan.md) and
