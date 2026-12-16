@@ -33,6 +33,7 @@ pub struct ModelAddressResolved {
 
 #[derive(Default, SimpleObject)]
 pub struct ModelAddressRoute {
+    pub(super) step: Option<&'static str>,
     pub(super) load_job: Option<ID>,
     copy: Option<ID>,
     node: Option<ModelAddressNode>,

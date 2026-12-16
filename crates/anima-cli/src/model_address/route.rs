@@ -14,6 +14,7 @@ use super::{hub, inventory, protocol, usage};
 pub(super) struct Source<'a> {
     pub hub: &'a Arc<Hub>,
     pub requests: &'a Requests,
+    pub progress: &'a (dyn Fn(&'static str) + Sync),
     pub port: u16,
     pub directory: &'a std::path::Path,
     pub usage: usage::Sink,
@@ -45,7 +46,7 @@ pub(super) async fn submit(
     let readiness = ready(
         (source.hub, source.directory, source.port),
         (&name, named_node),
-        (wait, &ticket),
+        (wait, &ticket, source.progress),
         &mut tracking,
     );
     let result = tokio::select! {
@@ -61,6 +62,7 @@ pub(super) async fn submit(
     tracking.routed(&route);
     tracking.placement(&server);
     let engine = server.engine();
+    (source.progress)(engine);
     let copy = route.copy;
     let hide_usage = protocol::rewrite_request(&mut body, copy, matches!(endpoint, Endpoint::Chat));
     if let Some(model) = &server.model_id {
@@ -203,7 +205,7 @@ impl Drop for Claim {
 async fn ready(
     (hub, directory, port): (&Arc<Hub>, &std::path::Path, u16),
     (model, node): (&str, Option<&str>),
-    (wait, ticket): (u16, &Ticket),
+    (wait, ticket, progress): (u16, &Ticket, &(dyn Fn(&'static str) + Sync)),
     tracking: &mut usage::Tracking,
 ) -> Result<(inventory::Server, hub::Route), Refusal> {
     use tokio::time::{Duration, Instant, sleep, timeout_at};
@@ -233,6 +235,11 @@ async fn ready(
         let result = match result {
             Err(e) => Err(e),
             Ok(hub::Poll::Loading(load)) => {
+                progress(match load.step.as_deref() {
+                    Some("report") => "report",
+                    Some("validate") => "validate",
+                    _ => "load",
+                });
                 ticket.loading(load.node.map(|n| n.name), load.copy);
                 Err(Refusal::BUSY)
             }

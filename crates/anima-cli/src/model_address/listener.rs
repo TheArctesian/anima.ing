@@ -165,6 +165,7 @@ impl ModelAddress {
             Source {
                 hub: &self.hub,
                 requests: &self.requests,
+                progress: &|_| {},
                 port: self.port,
                 directory: &self.inventory,
                 usage: usage::Sink::Queue(Arc::clone(&self.usage)),

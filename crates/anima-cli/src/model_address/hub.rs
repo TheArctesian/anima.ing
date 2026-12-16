@@ -12,7 +12,7 @@ use super::policy::Refusal;
 const KEY: &str = "query ModelAddressKey { modelAddressKey { version value previousEndsAt } }";
 const LEGACY_ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh) { copy node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
 
-const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean,$waiter:ID) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh,waiter:$waiter) { copy loadJob node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
+const ROUTE: &str = "mutation RouteModelRequest($model:String!, $node:String, $wait:Int!, $refresh:Boolean,$waiter:ID) { routeModelRequest(model:$model,node:$node,wait:$wait,refresh:$refresh,waiter:$waiter) { copy loadJob step node { id name } server load engine choice code retryAfter resolved { model tag copy } } }";
 
 #[derive(Deserialize)]
 pub(super) struct Node {
@@ -127,6 +127,7 @@ pub(super) async fn models(hub: &Hub) -> Result<Vec<Value>, Refusal> {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Loading {
+    pub step: Option<String>,
     pub copy: Option<Uuid>,
     pub node: Option<Node>,
     pub load_job: Option<Uuid>,
@@ -162,7 +163,8 @@ async fn poll(hub: &Hub, mut variables: Value) -> Result<Value, Refusal> {
                 && errors.iter().all(|e| {
                     let m = e["message"].as_str().unwrap_or_default();
                     (m.contains("Unknown argument") && m.contains("waiter"))
-                        || (m.contains("Unknown field") && m.contains("loadJob"))
+                        || (m.contains("Unknown field")
+                            && (m.contains("loadJob") || m.contains("step")))
                 })
         });
         if !legacy || !reply["data"].is_null() {

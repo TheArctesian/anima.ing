@@ -77,11 +77,22 @@ fn blocked(job: &Job, now: DateTime<Utc>) -> Option<&'static str> {
 impl Demand<'_> {
     fn pending(&self, id: CopyId, recent: &[Job]) -> Route {
         let mut pending = Route::pending("loading", id);
+        pending.step = Some(
+            if recent
+                .iter()
+                .any(|job| job.asked.work_type == WorkType::ModelMeasure && !job.state.is_final())
+            {
+                "validate"
+            } else {
+                "report"
+            },
+        );
         if let Some(load) = recent
             .iter()
             .find(|j| j.asked.work_type == WorkType::ModelLoad && !j.state.is_final())
         {
             self.callers.join(load.id, self.waiter, None);
+            pending.step = Some("load");
             pending.load_job = Some(async_graphql::ID(load.id.to_string()));
         }
         pending
@@ -141,12 +152,14 @@ impl Demand<'_> {
                 {
                     return Ok(Route::refused("load_failed"));
                 }
+                pending.step = Some("validate");
                 copies::validation::validate(&mut tx, (id, self.loads), asker, now).await?;
             }
         } else if one.status.state != CopyState::Validating {
             let job = jobs::enqueue_in(&mut tx, order::demand(device, id, self.share), asker, now)
                 .await?;
             self.callers.join(job.id, self.waiter, Some(now));
+            pending.step = Some("load");
             pending.load_job = Some(async_graphql::ID(job.id.to_string()));
         }
         tx.commit().await?;
