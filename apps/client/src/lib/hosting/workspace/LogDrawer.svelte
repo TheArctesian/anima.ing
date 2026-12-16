@@ -2,9 +2,8 @@
   import type { Snippet } from 'svelte';
   import Icon from '$lib/icons/Icon.svelte';
 
-  const { title, children }: { title: string; children: Snippet } = $props();
+  let { title, children, expanded = $bindable(false) }: { title: string; children: Snippet; expanded?: boolean } = $props();
   const id = $props.id();
-  let expanded = $state(false);
   let handle = $state<HTMLButtonElement>();
   function escape(event: KeyboardEvent): void {
     if (expanded && event.key === 'Escape' && !event.defaultPrevented) {
@@ -36,7 +35,6 @@
     border-block-start: var(--border-thin) solid var(--border-subtle);
     background: var(--surface-raised);
     color: var(--text);
-    z-index: 1;
   }
   button {
     display: flex;
