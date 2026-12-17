@@ -176,6 +176,7 @@ The record is `docs/research/motion/client-2026-11-23.md`. Each task obeys reduc
 | MA-5 | Hosting overview: a block moves 20 to 39 px when its data comes. Owner: the Hosting screens (serveros-hosting-ui session); not built by this plan | The owner of Hosting | Not started |
 | MA-6 | Code: `ChatHeader` and `ChatColumn` animate `padding-inline-*` with a spring (layout on each frame); use a transform or no animation. Owner: [agent-threads.md](../proposals/agent-threads.md) (the Threads session); not built by this plan | The owner of Code | Not started |
 | MA-7 | Apply the answer to OD-MOT-1 | OD-MOT-1 | Not started |
+| MA-8 | Roll changed digits in live readings and counts (MOT-008). Keep signed-in pages mounted across navigation, preserve controls and scroll position, and reconcile changed rows (DEV-002, DEV-003, SET-004, HSE-016, PRO-001). | Nothing | In progress on `ux/odometer` |
 
 | Decision | Question | Recommendation |
 | --- | --- | --- |
