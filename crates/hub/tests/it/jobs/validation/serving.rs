@@ -6,7 +6,7 @@ use chrono::TimeDelta;
 use serde_json::{Value, json};
 
 async fn poll(hub: &Daemons, key: &str) -> Value {
-    let r=hub.graphql(Some(key),"mutation { routeModelRequest(model:\"qwen3:8b-q4_k_m\",wait:120){code copy server load step} }",json!({})).await;
+    let r=hub.graphql(Some(key),"mutation { routeModelRequest(model:\"qwen3:8b-q4_k_m\",wait:120){code copy server load step engine} }",json!({})).await;
     assert!(r["errors"].is_null(), "{r}");
     r["data"]["routeModelRequest"].clone()
 }
@@ -85,6 +85,7 @@ async fn automatic_serving_waits_for_the_runtime_probe(pool: sqlx::PgPool) {
     let route = ready().await;
     assert_eq!(route["load"], "ready", "{route}");
     assert_eq!(route["server"], PVE_01);
+    assert_eq!(route["engine"], "llama.cpp");
 }
 
 async fn loading(hub: &Daemons, key: &str, waiter: &str) -> Value {
@@ -182,4 +183,60 @@ async fn rtr_039_a_pin_requested_while_loading_prevents_cancellation(pool: sqlx:
     assert!(pin["data"]["keepModelCopy"].is_string(), "{pin}");
     cancel(&hub, &key, &copy, (&job, caller)).await;
     assert_eq!(loading(&hub, &key, caller).await, job);
+}
+
+#[sqlx::test(
+    migrator = "anima_hub::MIGRATIONS",
+    fixtures(path = "../../../fixtures", scripts("devices"))
+)]
+async fn rtc_007_worker_needs_its_own_probe_and_cannot_validate_a_router(pool: sqlx::PgPool) {
+    let (work, token, hub, key, copy) = cold(&pool).await;
+    let mut report = loaded(&copy, "ready", "b13146");
+    report["result"]["model"]["servers"][0]["server"] = json!(PVE_01);
+    let mut worker = report.clone();
+    worker["result"]["model"]["servers"][0]["models"][0]["engine"] = json!("rustingstrata-1.8.5");
+    report_server(&hub, &work, &token, &worker).await;
+    let pending = poll(&hub, &key).await;
+    assert_eq!(pending["step"], "validate", "{pending}");
+    assert!(pending["engine"].is_null());
+    finish(
+        &work,
+        &token,
+        "model_measure",
+        &copies::done(&copy, "validated"),
+    )
+    .await;
+    let ready = poll(&hub, &key).await;
+    assert_eq!(ready["engine"], "rustingstrata", "{ready}");
+    assert_eq!(ready["server"], PVE_01);
+    hub.clock.advance(TimeDelta::seconds(16));
+    work.daemons.clock.advance(TimeDelta::seconds(16));
+    report_server(&hub, &work, &token, &report).await;
+    let pending = poll(&hub, &key).await;
+    assert_eq!(pending["step"], "validate", "{pending}");
+    assert!(pending["server"].is_null());
+    finish(
+        &work,
+        &token,
+        "model_measure",
+        &copies::done(&copy, "validated"),
+    )
+    .await;
+    assert_eq!(poll(&hub, &key).await["engine"], "llama.cpp");
+    hub.clock.advance(TimeDelta::seconds(16));
+    work.daemons.clock.advance(TimeDelta::seconds(16));
+    // The active worker now holds the copy under a different router ID.
+    worker["result"]["model"]["servers"][0]["server"] = json!(super::SERVER);
+    report_server(&hub, &work, &token, &worker).await;
+    let pending = poll(&hub, &key).await;
+    assert_eq!(pending["step"], "validate", "{pending}");
+    assert!(pending["server"].is_null());
+}
+
+// The served Hub holds the current operator session. The device reports
+// using its original token and signer from Work.
+async fn report_server(hub: &Daemons, work: &Work, token: &str, report: &Value) {
+    let job = hub.operate(super::FIND, json!({"deviceId":PVE_01})).await;
+    assert!(job["errors"].is_null(), "{job}");
+    finish(work, token, "model_report", report).await;
 }

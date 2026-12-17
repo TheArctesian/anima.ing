@@ -1105,6 +1105,7 @@ machine profile, one-use file custody, audit and refusal rules for those types.
 **B. The launch request and its result.**
 
 - A client sends `startAgentThread(input: { launch, device, project, folder, program, access, prompt })` (a new root field of K1, with its `anima` command; no MCP tool, because it starts a program, Section 7 of the CLI plan). `launch` is a UUID that the client makes once for one press of "Start" and keeps for each retry.
+- The hub returns fixed recovery guidance with the original refusal code. An unavailable target prompts a refresh without identifying a private folder. Unknown receipts require a lookup by the same ID. Conflicting IDs require checking the previous action. Device and provider error text stays out of these messages.
 - At admission the hub obtains the non-nil operator UUID (`access.operators.id`) from the authenticated person's `Identity`. This is the only source of `parameters.account`. A daemon request cannot assert it, and neither the daemon token nor session origin supplies it. In one transaction the hub reserves the launch for this account, creates one item for the chosen device, and reserves one stable `firstCommand` ID and one ordinary prompt slot in the same transaction. Both the mutation and `agentThreadLaunch` return `launch, state, cause, thread, firstCommand`; query `agentThreadCommand(firstCommand)` for the prompt outcome. Check existing idempotency records before capacity. At most 31 prompts (including held first prompts) and 32 total outstanding commands per device. If either bound would be exceeded, reject the entire new start without creating a launch, command or work item. Identical retries return the existing launch. Different input on that ID gives `LAUNCH_CONFLICT`. Retry identity must outlive every permitted retry. Apply the retry rules in the operating rules at the end of this section. A delivery timeout alone cannot authorize a fresh launch.
 - **Reserve and authorize.** The holder verifies that the claimed parameters include a non-nil UUID for `account`. Before any process start it durably reserves one runner UUID for the launch and saves that account unchanged in the original reservation. Missing, malformed or nil account prevents dispatch. Recovery and exact retries use the saved account. The authenticated daemon sends `POST /work/v1/thread-dispatch` (4 KiB) with `{device,launch,work,attempt,runner}`. Serialize authorization and both WORK_OFF causes under the same device lock. Under that lock verify the original account, device, claim, matching runner reservation asserted by that authenticated daemon, active lease, deadline and eligible pair. A block that wins records a terminal denial for that request (`403 WORK_OFF`); the holder closes its reserved intent without starting. Authorization that wins commits a single opaque `authorization` ID keyed by the launch and original tuple. Persist the grant ID, issuance time and immutable absolute hub expiry `validUntil` in that decision. Use the earliest of ten seconds from issuance, the lease end at issuance and the launch deadline. Persist the hub clock generation and issuance sample for the elapsed bound with the grant. Only one grant is possible for this launch. A K10 report can renew the lease (Section 7, 90 seconds from an accepted report); it cannot renew the grant. Bind the ID to the authenticated original tuple and keep it out of logs.
 - **Hub grant response.** On issuance and each exact-tuple retry with current device authentication, read the original decision under the same lock. A conflicting tuple gives `409 LAUNCH_CONFLICT`. At response calculation, `remainingMs` is a nonnegative integer in milliseconds: round the remaining duration down, bounded by the original `validUntil`, original grant lifetime still left on the hub's continuous elapsed clock, live lease and launch deadline. Never recompute expiry from retry time. If the attempt is final, the lease or deadline is no longer live, the remaining duration rounds to zero, or the hub cannot establish the original elapsed-clock bound after a discontinuity, return reconciliation-only `409 NOT_HOLDER`. For this dispatch refusal the K8-style JSON body is exactly `{"error":"NOT_HOLDER","authorization":"<original issued UUID>"}` after issuance, or `{"error":"NOT_HOLDER"}` when no grant was issued. Omit both `validUntil` and `remainingMs`. This also applies when only the grant expired and the lease is live. An otherwise valid retry returns `200 {authorization,validUntil,remainingMs}` for that same grant, even if WORK_OFF was set later.
@@ -1219,6 +1220,32 @@ K1 mutation variables, K10 delivery and K1 result lookup after consumption:
 - **Thread switch.** Check the dedicated thread switch and permitted folder list for starts independently of USE-004. Continue authenticated receipt reconciliation after switch-off. Preserve the local running-turn setting and offline continuation.
 - **Retry and storage.** Start with version 2's proposed 32 outstanding commands per device, with at most 31 ordinary prompts to leave room for control. At capacity refuse fresh admission with `COMMANDS_FULL` before creating an intent. Identical retries and reconciliation still proceed. Expire an undelivered command after ten minutes. Never expire an uncertain effect. Keep terminal retry records without content. Once delivery is provably closed, a compact retired ID returns `retired` on a later client retry and cannot create a new effect. While its namespace still accepts requests, retain that ID. At the configured storage budget apply backpressure and measure actual receipt sizes. Evicting an old record solely by age would permit duplicate execution.
 - **Questions.** Reuse the runner's key/choice pairs and validation in `crates/agent-threads/src/drive/request.rs`. Accept exactly one of an approval decision and structured question answers, for the exact live request and process. Limit encoded answers to 64 KiB before admission. Reject a mismatched form with `invalid_answer`. Apply prompt redaction and deletion rules to answer content. Refuse an ordinary follow-up presented as a question answer.
+
+#### Native prompt files and Code check-in (TH232)
+
+A daemon able to receive files sends `x-anima-native-files: 1` on its authenticated
+`POST /work/v1/commands` poll. Only this capability allows a response up to 17 MiB
+for a prompt with files. Ordinary commands retain the 256 KiB limit. A signed-in
+person can query `agentThreadConnection(device)` for the last authenticated poll,
+file capability and freshness. Freshness requires an unexpired enrollment and a
+poll in the past 75 seconds. The hub coalesces unchanged check-ins for five seconds.
+Replacement clears the previous observation. A missing observation is unknown.
+
+A person stages a UUID batch through `uploadAgentThreadPart` with zero-based part
+numbers and a fixed total. Each part carries name, MIME type, byte size, offset
+and standard base64 bytes. The limit is 32 parts of up to 384 KiB each, with 128
+parts per account. Exact retries share one slot. The hub seals parts for the
+account, batch, part and total. Unclaimed parts expire after 20 minutes.
+A start or follow-up prompt can supply the batch UUID as `files`. Admission
+binds the complete batch to one command and sets expiry to 24 hours. Clearing
+the command payload erases its parts. Expired rows are swept separately.
+
+Only after the existing command checks succeed may the hub return the ordered
+`parts` alongside `payload` to the enrolled runner. The runner imports them
+under the destination thread after receipt admission. A recent incompatible
+poll blocks submission. Incompatible or incomplete delivery must never cause
+a text-only prompt. API keys cannot stage files, attach them or query check-ins.
+The managed workspace route has separate upload and receipt rules.
 
 ### 6.6 Device lease work (TH133)
 

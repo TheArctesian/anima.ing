@@ -49,7 +49,7 @@
   let loading = $state(false);
   let loaded = $state(false);
   let provider = $state<'codex' | 'claude_code'>(untrack(() => projectNode?.program ?? 'codex'));
-  let mode = $state<'full_access' | 'accept_edits' | 'ask'>(untrack(() => projectNode ? 'ask' : 'full_access'));
+  let mode = $state<'full_access' | 'accept_edits' | 'ask'>(untrack(() => projectNode || phone ? 'ask' : 'full_access'));
   const workspace = $derived(choices.find((row) => row.workspace === chosen
     && (!projectNode || device !== projectNode.device || chosen !== projectNode.workspace || row.generation === projectNode.generation)));
   const thread = $derived(workspace ? session.thread(device, workspace) : null);
@@ -95,6 +95,7 @@
     const result = await api.workspaces(selected);
     loading = false;
     if (selected !== device) { void refresh(); return; }
+    const first = !loaded;
     loaded = true;
     if (!result.ok) { problem = result.error.message; choices = []; return; }
     const rows = workspaces(result.value.managedCodeWorkspaces);
@@ -102,6 +103,7 @@
     choices = rows;
     problem = '';
     if (!sending) chooseWorkspace(rows);
+    if (first && phone && rows.length === 1 && rows[0]?.ready && rows[0].enabled) showSettings = false;
     void session.refresh(continuationIntent(selected, rows.find((row) => row.workspace === chosen)));
   }
   function chooseWorkspace(rows: Workspace[]): void {
@@ -139,7 +141,8 @@
       || row.workspace !== chosen || row.generation !== workspace.generation;
   }
 
-  const canSend = $derived(workspace?.ready && workspace.enabled && !pending && !sending && !!draft.text.trim());
+  const access = $derived(workspace?.sharing?.[activeProgram]);
+  const canSend = $derived(access?.available !== false && workspace?.ready && workspace.enabled && !pending && !sending && !!draft.text.trim());
 
   async function send(): Promise<void> {
     if (!canSend || !workspace) return;
@@ -231,7 +234,8 @@
       {#if continuation && !continuation.delivery}
         <p class="node-muted" role="status">{#if !workspace?.enabled}Enable Code here to continue the previous session.{:else if continuation.signedIn}Waiting for the node to start the session.{:else}Sign in to continue the previous session.{/if}</p>
       {/if}
-      {#if workspace}{#key `${device}:${workspace.workspace}:${workspace.generation}:${loginProvider}`}<ProviderLogin {api} {device} {workspace} provider={loginProvider} />{/key}{/if}
+      {#if workspace && !access}{#key `${device}:${workspace.workspace}:${workspace.generation}:${activeProgram}`}<ProviderLogin {api} {device} {workspace} provider={activeProgram} />{/key}
+      {:else if access?.available}<p class="node-muted">Shared sign-in · Reconnect by {new Date(access.expiresAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p>{/if}
       {#if thread}<div class="node-controls"><button type="button" class="node-secondary" disabled={sending} onclick={() => void control('interrupt')}>Interrupt turn</button><button type="button" class="node-secondary" disabled={sending} onclick={() => void control('stop')}>End session</button></div>{/if}
     </aside>
     {/if}
@@ -243,7 +247,7 @@
         {#if hubThread}
           {#if !thread && (formerThread || continuation?.sourceThread)}<p class="node-muted" role="status">Previous session on {machineNames.get(movedHere?.source ?? '') ?? 'the source node'}</p>{/if}
           {#key hubThread}<ThreadConversation api={transcriptApi} id={hubThread} machines={machineNames} connection={hub.status.current.connection} embedded>
-            {#snippet respond(request)}<Approval {request} disabled={!thread || session.busy || pending || !workspace?.ready || !workspace?.enabled} answer={(value) => answer(request.id, value)} />{/snippet}
+            {#snippet respond(request)}<Approval {request} disabled={access?.available === false || !thread || session.busy || pending || !workspace?.ready || !workspace?.enabled} answer={(value) => answer(request.id, value)} />{/snippet}
           </ThreadConversation>{/key}
         {:else if thread}<p class="node-muted" role="status">Waiting for the node to share this session’s transcript…</p>{/if}
         {#if projectNode && loaded && !workspace && !problem}
@@ -251,11 +255,18 @@
         {:else if projectNode && !hubThread && !showSettings}
           <p role="status">{history.length ? words(session.receipts[history[history.length - 1]?.request ?? '']) : 'Connecting to the project…'}</p>
         {/if}
-        <details open={!hubThread && (!phone || showSettings)}><summary>Command delivery</summary>
+        {#if !phone || showSettings}
+        <details open={!hubThread}><summary>Command delivery</summary>
         {#if history.length === 0}<div class="node-empty"><CodeIcon name="server" /><h2>Work on your node</h2><p>Choose a workspace and start a coding session. Hosted applications keep priority.</p></div>{/if}
         {#each history as item (item.request)}<div class="node-receipt"><span>{item.kind === 'continue' ? 'Continue session' : item.kind === 'start' ? 'New session' : item.kind === 'send' ? 'Prompt' : item.kind === 'stop' ? 'End session' : item.kind === 'answer' ? 'Response' : 'Interrupt'}</span><p>{words(session.receipts[item.request])}</p></div>{/each}
         </details>
+        {/if}
       </div>
+      {#if workspace && access && !access.available}
+        {#key `${device}:${workspace.workspace}:${workspace.generation}:${activeProgram}:${access.source}`}
+          <ProviderLogin {api} {device} {workspace} provider={activeProgram} source={access.source} reconnect={machineNames.get(access.source) ?? 'your source computer'} onready={() => void refresh()} />
+        {/key}
+      {/if}
       {#if problem || session.error}<p role="alert" class="node-problem">{problem || session.error}</p>{/if}
       <form class="node-composer" onsubmit={(event) => { event.preventDefault(); void send(); }}>
         {#if draft.failed(session.receipts)}
@@ -263,7 +274,7 @@
         {/if}
         {#if progress}<p role="status">{progress}</p>{/if}
         <textarea onpaste={(event) => files.paste(event)} aria-label={thread ? 'Message the agent' : 'Describe the coding task'} placeholder={thread ? 'Message the agent…' : 'What would you like to build?'} bind:value={draft.text} maxlength={32000} disabled={!workspace?.enabled || sending}></textarea>
-        <div class="node-composer-foot"><Files draft={files} locked={sending || !workspace?.enabled} /><ProgramMark program={activeProgram} />{#if projectNode && !showSettings}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || sending}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select>{/if}<button type="submit" class="node-primary" disabled={!canSend}>{session.busy ? 'Sending…' : thread ? 'Send' : 'Start session'}</button></div>
+        <div class="node-composer-foot"><Files draft={files} locked={sending || !workspace?.enabled} /><ProgramMark program={activeProgram} />{#if projectNode && !showSettings}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}{#if thread && continuing}<span>{activeProgram === 'codex' ? 'Codex' : 'Claude'}</span>{:else}<select aria-label="Agent program" bind:value={provider} disabled={thread !== null || sending}><option value="codex">Codex</option><option value="claude_code">Claude</option></select>{/if}<select aria-label="Agent permissions" bind:value={mode} disabled={thread !== null || sending}><option value="full_access">Full access</option><option value="accept_edits">Accept edits</option><option value="ask">Ask first</option></select>{/if}<button type="submit" class="node-primary" disabled={!canSend}>{session.busy ? 'Sending…' : thread ? 'Send' : phone ? 'Start' : 'Start session'}</button></div>
       </form>
       {/if}
     </div>

@@ -23,7 +23,7 @@
     <Modal open={choosing} title={setup ? 'Choose workspace' : 'Project & agent'} onClose={() => { choosing = false; }} dismissible solid>
       <div class="remote-control code-project setup-fields">
 
-      <WorkspaceOptions onnodes={onnodes ? () => { choosing = false; onnodes?.(); } : undefined} disabled={locked || fetching} choose={(project, program, keep) => {
+      <WorkspaceOptions onnodes={onnodes ? () => { choosing = false; onnodes?.(); } : undefined} disabled={locked || fetching || scope.files.files.length > 0} choose={(project, program, keep) => {
         selected = null;
         hubTarget = keep ? { project, program, persistWorkspace: true } : { project, program };
         access = 'ask';
@@ -31,7 +31,7 @@
       }} />
       {#if !fetching}<Computers {targets} expanded={setup} />{/if}
       {#if targets.length > 0}
-        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching} choose={(target) => {
+        <TargetPicker {targets} {machines} {selected} disabled={locked || fetching || scope.files.files.length > 0} choose={(target) => {
           hubTarget = null;
           if (selected !== target) access = dedicated(target) ? 'ask' : '';
           selected = target;
@@ -55,7 +55,7 @@
       {/if}
       {#if selected && dedicated(selected)}
         {#key targetKey(selected)}
-          <DesktopWorkspace disabled={locked || fetching} prepare={(instruction) => {
+          <DesktopWorkspace disabled={locked || fetching || scope.files.files.length > 0} prepare={(instruction) => {
             access = 'ask';
             prompt = prompt ? instruction + '\n\n' + prompt : instruction;
             choosing = false;
@@ -70,7 +70,7 @@
       {/if}
       <div class="remote-actions">
         {#if !setup}<FormButton size="lg" disabled={fetching || (!hubTarget && selected === null) || access === ''} onclick={() => { choosing = false; }}>Done</FormButton>{/if}
-        <FormButton size="lg" tone="ghost" disabled={locked || fetching} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
+        <FormButton size="lg" tone="ghost" disabled={locked || fetching || scope.files.files.length > 0} onclick={() => { void loadTargets(); }}>Refresh targets</FormButton>
       </div>
       </div>
     </Modal>

@@ -1,4 +1,5 @@
 //! Live human sign-in events; neither challenges nor provider credentials are stored.
+mod grants;
 mod replies;
 mod shared;
 use super::super::WORKSPACE_DELIVERY_WINDOW;
@@ -77,6 +78,9 @@ impl Subscription {
         if !login.valid(now) || !authorized(&pool, device, &login, now).await {
             return Err(refused());
         }
+        if !login.shared {
+            grants::local(&pool, device, &login).await?;
+        }
         let node = devices::get(&pool, device).await.map_err(|_| refused())?;
         let address = node.host.parse::<Ipv6Addr>().map_err(|_| refused())?;
         let policy = schema_dependency::<targets::AddressPolicy>(ctx)?;
@@ -138,14 +142,6 @@ async fn authorized(pool: &PgPool, device: DeviceId, login: &Login, now: DateTim
         .is_ok_and(|result| result.is_ok_and(|ready| ready == Some(true)))
 }
 
-async fn shared_result(active: &Active, event: serde_json::Result<Event>) -> Result<Json<Value>> {
-    match event {
-        Ok(Event::SharedAccepted) => confirm_success(active).await,
-        Ok(Event::Failed) => Ok(Json(json!({"state":"failed"}))),
-        _ => Err(refused()),
-    }
-}
-
 async fn next(active: Option<Active>) -> Option<(Result<Json<Value>>, Option<Active>)> {
     let mut active = active?;
     let bytes = match read(&mut active).await {
@@ -155,7 +151,7 @@ async fn next(active: Option<Active>) -> Option<(Result<Json<Value>>, Option<Act
     };
     let event = serde_json::from_slice::<Event>(&bytes);
     if active.login.shared {
-        let response = shared_result(&active, event).await;
+        let response = grants::shared_result(&active, event).await;
         return Some((response, None));
     }
     match event {

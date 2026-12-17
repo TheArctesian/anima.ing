@@ -1,4 +1,6 @@
 mod on_hub;
+mod parts;
+use parts::{AgentThreadPromptInput, AgentThreadStartInput};
 mod session_start;
 mod shape;
 
@@ -29,6 +31,15 @@ pub struct RemoteQuery;
 
 #[Object(name = "AgentThreadRemoteQuery")]
 impl RemoteQuery {
+    #[graphql(guard = "crate::fleet::access::Authenticated")]
+    async fn agent_thread_connection(
+        &self,
+        ctx: &Context<'_>,
+        device: ID,
+    ) -> Result<Option<parts::AgentThreadConnection>> {
+        parts::connection(ctx, device).await
+    }
+
     #[graphql(guard = "crate::fleet::access::Authenticated")]
     async fn agent_thread_start_targets(
         &self,
@@ -96,6 +107,15 @@ pub struct RemoteMutation;
 #[Object(name = "AgentThreadRemoteMutation")]
 impl RemoteMutation {
     #[graphql(guard = "crate::fleet::access::Authenticated")]
+    async fn upload_agent_thread_part(
+        &self,
+        ctx: &Context<'_>,
+        input: parts::AgentThreadPartInput,
+    ) -> Result<bool> {
+        parts::upload(ctx, input).await
+    }
+
+    #[graphql(guard = "crate::fleet::access::Authenticated")]
     async fn start_agent_thread(
         &self,
         ctx: &Context<'_>,
@@ -120,6 +140,7 @@ impl RemoteMutation {
                 },
                 access: input.access,
                 prompt: input.prompt,
+                files: input.files.as_ref().map(uuid).transpose()?,
                 resume: None,
                 unattended: false,
             },
@@ -136,12 +157,16 @@ impl RemoteMutation {
         ctx: &Context<'_>,
         input: AgentThreadPromptInput,
     ) -> Result<AgentThreadCommandReceipt> {
+        if input.files.is_some() {
+            account(ctx)?;
+        }
         command(
             ctx,
             writer(ctx)?,
             (input.command, input.thread),
             Payload::Prompt {
                 prompt: input.prompt,
+                files: input.files.as_ref().map(uuid).transpose()?,
             },
         )
         .await
@@ -266,12 +291,10 @@ fn refusal(error: &Error) -> async_graphql::Error {
     }
 }
 
+mod messages;
+
 fn refused(code: &'static str) -> async_graphql::Error {
-    let message = if code == "RATE_LIMITED" {
-        "Too many new remote thread requests. Try again shortly with the same request ID."
-    } else {
-        "Remote thread request refused."
-    };
+    let message = messages::message(code);
     async_graphql::Error::new(message).extend_with(|_, extensions| extensions.set("code", code))
 }
 
@@ -282,24 +305,6 @@ struct AgentThreadStartTarget {
     folder: String,
     program: AgentThreadLaunchProgram,
     expires_at: DateTime<Utc>,
-}
-
-#[derive(InputObject)]
-struct AgentThreadStartInput {
-    launch: ID,
-    device: ID,
-    project: String,
-    folder: String,
-    program: AgentThreadLaunchProgram,
-    access: String,
-    prompt: String,
-}
-
-#[derive(InputObject)]
-struct AgentThreadPromptInput {
-    command: ID,
-    thread: ID,
-    prompt: String,
 }
 
 #[derive(InputObject)]

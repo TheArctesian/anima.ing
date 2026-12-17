@@ -156,8 +156,13 @@ async fn insert_start(
     .fetch_one(&mut *conn)
     .await?;
     store::reserve_record(conn, KEY, bytes).await?;
-    super::commands::insert_first(conn, (owner, request.launch, first), &request.prompt, at)
-        .await?;
+    super::commands::insert_first(
+        conn,
+        (owner, request.launch, first),
+        (&request.prompt, request.files),
+        at,
+    )
+    .await?;
     store::launch(conn, owner.account, request.launch)
         .await
         .map(|row| row.receipt(at))

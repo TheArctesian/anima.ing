@@ -132,3 +132,14 @@ async fn a2u_issuer_first_preserves_receipt_but_rechecks_inspection(pool: PgPool
     .unwrap();
     assert_eq!(observed, (1, false));
 }
+
+#[sqlx::test(migrator = "anima_hub::MIGRATIONS")]
+async fn a2h_known_restores_retire_staging_reviews_and_require_current_sources(pool: PgPool) {
+    let mut db = fixture(&pool).await;
+    for script in [
+        include_str!("../../fixtures/staging_fence.sql"),
+        include_str!("../../fixtures/staging_restore.sql"),
+    ] {
+        sqlx::raw_sql(script).execute(&mut *db).await.unwrap();
+    }
+}

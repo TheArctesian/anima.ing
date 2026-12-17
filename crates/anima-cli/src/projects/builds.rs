@@ -34,7 +34,14 @@ pub enum BuildCommand {
     #[command(disable_version_flag = true)]
     Queue(QueueArgs),
     /// Look up a saved source request on the original Hub. Never submit work.
-    Recover { file: std::path::PathBuf },
+    Recover {
+        /// Private request file from project build queue --save-request.
+        file: std::path::PathBuf,
+        /// Check up to this many times, one second apart. Stop at a terminal state.
+        /// Repeat with the same file if still pending. A successful read does not mean the build succeeded.
+        #[arg(long, default_value_t = 1, value_parser = clap::value_parser!(u16).range(1..=20))]
+        checks: u16,
+    },
     /// Verify a retained Linux image as the original operator. Source remains unproven.
     RetainedSummary {
         /// Private request file from `anima project build queue --save-request`.
@@ -146,7 +153,7 @@ impl BuildCommand {
                 desktop::queue(invocation, args.into_desktop()?).await
             }
             Self::RetainedSummary { file } => recovery::retained(invocation, &file).await,
-            Self::Recover { file } => recovery::lookup(invocation, &file).await,
+            Self::Recover { file, checks } => recovery::lookup(invocation, &file, checks).await,
             Self::Queue(args) => args.run(invocation).await,
             Self::List {
                 project,

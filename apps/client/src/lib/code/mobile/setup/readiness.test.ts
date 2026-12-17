@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from 'vitest';
 import { fakeHub } from '$lib/devices/hub.fixture';
-import { readiness } from './readiness';
+import { readiness, runnerStatus } from './readiness';
 
 it('separates a permitted sign-in source from a usable execution target', async () => {
   const { hub } = fakeHub({
@@ -30,4 +30,33 @@ it('reports an owned session and an authorized external source separately from c
   const result = await readiness(hub, 'node', true);
   expect(result).toMatchObject({ ready: true, sessions: 1, room: false });
   expect(result.programs[0]).toMatchObject({ signIn: 'No confirmed sign-in', sources: 1 });
+});
+
+it('TH232 distinguishes an overdue Code connection from the metrics feed and provider availability', async () => {
+  const channel = { lastPollAt: '2026-12-10T12:00:00Z', fresh: false, files: false };
+  const { hub, requests } = fakeHub({
+    MobileRemoteTargets: { agentThreadStartTargets: [
+      { device: 'native', program: 'codex', folder: 'example', expiresAt: new Date(Date.now() + 60_000).toISOString() },
+    ] },
+    MobileCodeConnection: { agentThreadConnection: channel },
+    CodeSignInSources: { agentSignInSources: [] },
+  });
+  const state = await readiness(hub, 'native', false);
+  expect(state).toMatchObject({ ready: false, channel });
+  expect(state.programs[0].offered).toBe(false);
+  expect(requests).toContainEqual({ operation: 'MobileCodeConnection', variables: { device: 'native' } });
+});
+
+it('separates offline, updating, unsupported and connected computers without a published project', async () => {
+  const { hub } = fakeHub({
+    MobileRemoteTargets: { agentThreadStartTargets: [] },
+    MobileCodeConnection: { agentThreadConnection: { lastPollAt: '2026-12-10T12:00:00Z', fresh: true, files: true } },
+    CodeSignInSources: { agentSignInSources: [] },
+  });
+  const state = await readiness(hub, 'native', false);
+  const flags = { offline: false, daemon: true, stale: false, windows: false, updating: false };
+  expect(runnerStatus(state, flags)).toContain('share a project folder');
+  expect(runnerStatus(state, { ...flags, updating: true })).toContain('update in progress');
+  expect(runnerStatus({ ...state, channel: null }, { ...flags, offline: true })).toContain('offline');
+  expect(runnerStatus({ ...state, channel: null }, { ...flags, windows: true })).toContain('Windows');
 });

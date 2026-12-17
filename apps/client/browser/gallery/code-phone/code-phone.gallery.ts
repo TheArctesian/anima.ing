@@ -1,4 +1,4 @@
-import { savedProject, largeProject, managedProject, customLocation } from './project-layout';
+import { reconnect, savedProject, largeProject, managedProject, customLocation } from './project-layout';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
@@ -131,9 +131,7 @@ async function showHub(page: Page): Promise<void> {
 }
 
 const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Page) => Promise<void> }[] = [
-  {
-    name: 'phone-managed', open: managedProject,
-  },
+  { name: 'phone-managed', open: managedProject },
   {
     name: 'phone-large', open: largeProject,
   },
@@ -212,6 +210,14 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
       await page.getByRole('button', { name: 'Run tests', exact: true }).click();
       const draft = page.getByRole('textbox', { name: 'Follow-up' });
       await expect(draft).toHaveValue('Run tests');
+      const paperclip = page.getByLabel('Add attachment');
+      const send = page.getByRole('button', { name: 'Send follow-up' });
+      expect((await paperclip.boundingBox())?.y).toEqual((await send.boundingBox())?.y);
+      await paperclip.click();
+      for (const name of ['Photos', 'Camera', 'Files']) {
+        await expect(page.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 0.98 });
+      }
+      await paperclip.click();
       await draft.fill('');
       await draft.blur();
       await expect(page.getByRole('button', { name: 'Send follow-up' })).toBeDisabled();
@@ -275,6 +281,8 @@ const PHONE_SCREENS: readonly { readonly name: string; readonly open: (page: Pag
     },
   },
   { name: 'phone-saved', open: savedProject },
+  { name: 'phone-reconnect', open: reconnect },
+  { name: 'phone-refusal', open: (page) => customLocation(page, true) },
 ];
 
 // The phone shell: the iPhone user agent makes the stand-in shell answer as the mobile app, so the route shows MobileCode.

@@ -3,6 +3,7 @@
 mod agents;
 mod billing;
 mod git;
+mod jobs;
 mod link;
 mod metrics;
 

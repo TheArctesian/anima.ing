@@ -1,4 +1,5 @@
 mod push;
+mod visibility;
 
 use super::{PgPool, QUEUE, Repo, Uuid, Value, json, kit, list};
 use crate::projects::Kit;

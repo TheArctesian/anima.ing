@@ -7,7 +7,7 @@ import { nodeCodeApi } from '../api';
 import { recoveryScope } from '../../mobile/remote/recovery';
 import { remoteCodeApi } from '../../mobile/api';
 import PhoneProject from './PhoneProject.svelte';
-import { prepare, type Setup } from './phone';
+import { prepare, projectId, type Setup } from './phone';
 
 let hub: Hub;
 vi.mock('$lib/hub/context', () => ({ useHub: () => hub }));
@@ -247,17 +247,45 @@ it.each(['expired', 'unresolved', 'revoked'])('retries only an undelivered proje
   expect(sent.mock.calls[1]?.[1]).toBe(next);
 });
 
-it('keeps the shared source and project binding when a prepare request expired before delivery', async () => {
+it.each([true, false])('keeps the shared source after prepare expiry (archived=%s)', async (archived) => {
   const { setup, rows } = fixture();
   const phoneProject = { name: 'Clock', program: 'claude_code' as const, source: crypto.randomUUID() };
   const action = { kind: 'prepare', storage_bytes: 2 ** 31 };
   const expired = crypto.randomUUID();
-  rows[0] = Object.assign(record(workspace, expired, action), { state: 'expired', phoneProject, receipt: null });
+  if (archived) {
+    localStorage.clear();
+    rows.length = 0;
+    vi.spyOn(setup.api, 'workspaceInventory').mockResolvedValueOnce({ ok: true, value: {
+      managedNodeWorkspaces: { device, available: true, workspaces: [], archived: [{ workspace, request: expired }] },
+    } });
+  } else rows[0] = Object.assign(record(workspace, expired, action), { state: 'expired', phoneProject, receipt: null });
   const sent = vi.spyOn(setup.api, 'submitWorkspace').mockImplementation(async (_, next, id, submitted) => {
     rows[0] = Object.assign(record(id, next, submitted), { phoneProject });
     return { ok: true, value: { queueManagedWorkspaceRequest: next } };
   });
   await prepare({ ...setup, project: workspace, label: phoneProject });
   expect(sent.mock.calls.map((call) => call[3])).toEqual([{ ...action, phoneProject }, start]);
-  expect(sent.mock.calls[0]?.[1]).not.toBe(expired);
+  expect(sent.mock.calls[0]?.[1]).toBe(await projectId(JSON.stringify([workspace, 'after-expiry', expired])));
+});
+
+it('rechecks the same computer exactly once on reconnect and stops before provider approval', async () => {
+  const { rows } = fixture();
+  const inventory = { device, available: false, workspaces: rows };
+  const next = fakeHub({
+    MobileRemoteOperator: { me: { id: 'person' } },
+    CodeWorkspaceInventory: { managedNodeWorkspaces: inventory },
+    CodeNodeWorkspaces: { managedCodeWorkspaces: [{ workspace, generation: 1, enabled: true, ready: true }] },
+  });
+  hub = next.hub;
+  const scope = recoveryScope(hub.address.http, 'person', remoteCodeApi(hub));
+  app = mount(PhoneProject, { target: document.body, props: {
+    target: { device, program: 'codex', name: 'Node A' }, task: 'Draft', scope, open: vi.fn(), cancel: vi.fn(),
+  } });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Retry connection'));
+  inventory.available = true;
+  window.dispatchEvent(new Event('online'));
+  window.dispatchEvent(new Event('online'));
+  await vi.waitFor(() => expect(next.listeners('CodeNodeProviderLogin')).toBe(1));
+  expect(next.requests.filter((r) => r.operation === 'CodeWorkspaceInventory')).toHaveLength(2);
+  expect(next.requests.some((r) => r.operation === 'CodeNodeSubmit')).toBe(false);
 });

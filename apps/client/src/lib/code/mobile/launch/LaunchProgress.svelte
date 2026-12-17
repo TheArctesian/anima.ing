@@ -5,32 +5,45 @@
   import type { followReceipt } from '../remote/receipt.svelte';
   import { launchMessage, remoteError } from '../remote/status';
 
-  const { launch, offline, failure, fetching, connection }: {
+  const { launch, offline, failure, fetching, connection, loadTargets }: {
     launch: ReturnType<typeof followReceipt<LaunchReceipt>>;
     offline: boolean;
     failure: string;
     fetching: boolean;
     connection: Connection;
+    loadTargets: () => Promise<void>;
   } = $props();
+  function reveal(element: HTMLElement) {
+    element.closest('.new-conversation')?.scrollIntoView?.({ block: 'start' });
+  }
 </script>
 
 {#if offline}
   <p role="status">This phone is offline. Check Wi-Fi or mobile data.</p>
 {:else if failure !== ''}
-  <p role="status">{failure}</p>
+  <p role="status" use:reveal>{failure}</p>
 {:else if fetching}
   <p role="status">Looking for computers…</p>
 {:else if connection !== 'connected'}
   <p role="status">Waiting for the hub…</p>
 {/if}
 
+{#if failure && !launch.pending && !launch.error && !offline}
+  <FormButton size="lg" disabled={fetching || launch.busy} onclick={() => { void loadTargets(); }}>Refresh list</FormButton>
+{/if}
 {#if launch.receipt !== null}
   <p role="status">{launchMessage(launch.receipt)}</p>
 {:else if launch.busy}
   <p role="status">Checking the start…</p>
 {/if}
 {#if launch.error !== null}
-  <p role="status">{remoteError(launch.error)}</p>
+  <p role="status" use:reveal>{remoteError(launch.error)}</p>
+  {#if !launch.pending && launch.error.code === 'INTERNAL' && launch.error.reason === 'target_unavailable'}
+    <FormButton size="lg" disabled={fetching || launch.busy || offline} onclick={() => {
+      launch.dismissTargetError();
+      void loadTargets();
+    }}>Refresh list</FormButton>
+  {/if}
 {/if}
 {#if launch.pending}
   {#if launch.canReenter}

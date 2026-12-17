@@ -15,6 +15,7 @@ use crate::fleet::{
     events::Bus,
 };
 
+mod admission;
 mod approval;
 mod replay;
 
