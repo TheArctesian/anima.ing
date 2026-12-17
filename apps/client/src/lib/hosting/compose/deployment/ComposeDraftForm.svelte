@@ -25,6 +25,7 @@
   let { calls, targets, sending, fileLimit, editor = $bindable(), target = $bindable(), compose = $bindable(),
     environment = $bindable(), source = $bindable(), fromRepository = $bindable(), applicationId = $bindable(),
     pull = $bindable(), keepPrevious = $bindable(), syntax = $bindable() }: Props = $props();
+  const selected = $derived(targets.find((choice) => choice.id === target));
 </script>
 
 <fieldset disabled={sending} class="fields" bind:this={editor}>
@@ -62,10 +63,40 @@
     <label><input type="checkbox" bind:checked={pull} /> Pull images again</label>
     <label><input type="checkbox" bind:checked={keepPrevious} /> Keep the previous version</label>
   </details>
+  {#if fromRepository && selected && source.repository && source.ref.trim() && source.path.trim()}
+    <section aria-label="Review repository deployment">
+      <h3>Review deployment</h3>
+      <dl>
+        <dt>Target device</dt>
+        <dd>{selected.name} <code>{selected.id}</code></dd>
+        <dt>Application</dt>
+        <dd>{applicationId.trim() || 'New application'}</dd>
+        <dt>Repository ID</dt>
+        <dd>{source.repository}</dd>
+        <dt>Revision and file</dt>
+        <dd><code>{source.ref.trim()} · {source.path.trim()}</code></dd>
+        <dt>Follow the branch</dt>
+        <dd>{source.follow === 'AUTO' ? 'Automatic' : source.follow === 'REVIEW' ? 'Review changes' : 'Pinned'}</dd>
+        <dt>Environment file</dt>
+        <dd>{environment === '' ? 'None' : 'Attached'}</dd>
+      </dl>
+    </section>
+  {/if}
   {#if fileLimit}<p role="alert">Use up to 256 KiB for Compose and 64 KiB for the environment file.</p>{/if}
 </fieldset>
 
 <style>
+  section {
+    background: var(--surface-sunken);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    overflow-wrap: anywhere;
+  }
+  h3 { margin: 0 0 var(--space-3); font-size: var(--text-md); }
+  dl { display: grid; grid-template-columns: minmax(0, 35%) minmax(0, 1fr); gap: var(--space-2); margin: 0; }
+  dt { color: var(--text-secondary); }
+  dd { margin: 0; }
+  code { font-family: var(--font-mono); }
   .destination {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));

@@ -70,7 +70,7 @@ it('H21: a web route goes to a chosen application and port, is private first, an
   await submit();
   expect(adder.sent).toEqual([{ name: 'wiki.example.com', applicationId: 'app-wiki', deviceId: 'device-nas', kind: 'WEB', access: 'PRIVATE', port: 3000, listenPort: null, protocol: null, redirectTo: null }]);
   expect(store.selected).toBe('route-new');
-  expect(document.querySelector('h3')?.textContent).toBe('wiki.example.com');
+  expect(document.querySelector('aside h2')?.textContent).toBe('wiki.example.com');
 });
 
 it('H21: Add route names what is missing and asks nothing of the hub', async () => {

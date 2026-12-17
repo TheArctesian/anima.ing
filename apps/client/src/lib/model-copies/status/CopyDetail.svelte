@@ -1,8 +1,8 @@
 <script lang="ts">
   import { formatBytes, formatSpeed } from '$lib/metrics/units';
-  import type { ModelCopy } from './api';
-  import { keptBy } from './found';
-  import { reasonWords, stateWord } from './rows';
+  import type { ModelCopy } from '../api';
+  import { keptBy } from '../found';
+  import { reasonWords, stateWord } from '../rows';
 
   const { copy, id }: { copy: ModelCopy; id: string } = $props();
   const filesPresent = $derived(copy.state === 'DOWNLOADED' || copy.state === 'VALIDATING' || copy.state === 'VALIDATED');

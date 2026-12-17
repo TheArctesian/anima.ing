@@ -10,7 +10,7 @@ export interface Status {
   readonly detail: string;
 }
 
-export type RouteFilter = 'ALL' | 'NEEDS_YOU' | 'PUBLIC' | 'PRIVATE';
+export type RouteFilter = 'ALL' | 'NEEDS_YOU' | 'PROVEN' | 'PUBLIC' | 'PRIVATE';
 export type RouteView = 'routes' | 'redirects' | 'certificates';
 
 const CERTIFICATE_GROUPS: readonly { tone: Tone; label: string }[] = [
@@ -139,6 +139,7 @@ export function summary(routes: readonly ApplicationRoute[], locale?: string): s
 const KEEPS: Record<RouteFilter, (route: ApplicationRoute, now: Date) => boolean> = {
   ALL: () => true,
   NEEDS_YOU: needsYou,
+  PROVEN: (route) => route.proof === 'PROVEN',
   PUBLIC: (route) => route.access === 'PUBLIC',
   PRIVATE: (route) => route.access === 'PRIVATE',
 };
@@ -149,7 +150,7 @@ export function filtered(routes: readonly ApplicationRoute[], filter: RouteFilte
 
 export function filterCounts(routes: readonly ApplicationRoute[], now: Date): Record<RouteFilter, number> {
   const counts = (filter: RouteFilter) => routes.filter((route) => KEEPS[filter](route, now)).length;
-  return { ALL: routes.length, NEEDS_YOU: counts('NEEDS_YOU'), PUBLIC: counts('PUBLIC'), PRIVATE: counts('PRIVATE') };
+  return { ALL: routes.length, PROVEN: counts('PROVEN'), NEEDS_YOU: counts('NEEDS_YOU'), PUBLIC: counts('PUBLIC'), PRIVATE: counts('PRIVATE') };
 }
 
 export function count(value: number): string {

@@ -54,6 +54,8 @@ export interface Machine {
   /** Enrolled Android with no separately configured SSH host. */
   readonly androidNode?: boolean;
   readonly linkAddress?: string;
+  readonly address?: string;
+  readonly platform?: string;
   /** The status of the device in the hub: Up, Down, Degraded, Maintenance or Unknown. */
   readonly state: HostingMachinesQuery['devices']['edges'][number]['node']['status'];
   /** HSE-017: where its metrics come from and the last of them, as the Devices list shows them; absent for the machine of a device page. */
@@ -121,6 +123,8 @@ export function hostingApi(hub: Pick<Hub, 'request'>): HostingCalls {
           metricsStale: node.metricsStale,
           readings: node.readings,
           ...(diagnose ? {
+            address: node.host,
+            platform: { LINUX: 'Linux', WINDOWS: 'Windows', MACOS: 'macOS', IPADOS: 'iPadOS', ANDROID: 'Android', OTHER: 'Other' }[node.os],
             setup: { enabled: node.ssh.enabled, credentialStored: node.ssh.credentialStored ?? null,
               acceptedHostKey: node.ssh.hostKey === undefined ? null : node.ssh.hostKey !== null },
             work: node.work,

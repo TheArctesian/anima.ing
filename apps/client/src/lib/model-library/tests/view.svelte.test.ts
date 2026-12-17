@@ -20,11 +20,19 @@ afterEach(async () => {
 
 const text = (selector: string) => [...document.querySelectorAll(selector)].map((each) => each.textContent.replace(/\s+/g, ' ').trim());
 
+function openRow(name: string) {
+  flushSync();
+  const row = [...document.querySelectorAll<HTMLButtonElement>('[aria-label="The models of the library"] li button')]
+    .find((candidate) => candidate.querySelector('.name')?.textContent === name);
+  if (!row) throw new Error('Missing model row');
+  row.click();
+}
+
 it('FIT-005: each model has its best fit, and the selected variant has a row with the reason for each machine', async () => {
   const store = new LibraryStore(fakeLibrary());
   app = mount(LibraryView, { target: document.body, props: { store } });
   await store.load();
-  store.select('qwen3');
+  openRow('qwen3');
   flushSync();
 
   expect(text('[aria-label="The models of the library"] li .badge')).toEqual(['Too large', 'Fits on the GPU']);
@@ -66,7 +74,7 @@ it('H96: compares one selected variant and machine at a custom context without c
   const store = new LibraryStore(calls);
   app = mount(LibraryView, { target: document.body, props: { store } });
   await store.load();
-  store.select('qwen3');
+  openRow('qwen3');
   flushSync();
 
   const disclosure = [...document.querySelectorAll('details')]
@@ -120,7 +128,7 @@ it('FIT-005 labels per-machine decode rates and keeps a reference for a variant 
   const store = new LibraryStore(calls);
   app = mount(LibraryView, { target: document.body, props: { store } });
   await store.load();
-  store.select('qwen3');
+  openRow('qwen3');
   flushSync();
   expect(text('.machines li').join(' ')).toContain('Est. 21–52 tok/s · GPU');
   expect(text('.variants [aria-checked="true"] .basis')).toEqual(['GPU']);
@@ -132,7 +140,7 @@ it('H148 filters names and variant tags without replacing the model under review
   const store = new LibraryStore(fakeLibrary());
   app = mount(LibraryView, { target: document.body, props: { store } });
   await store.load();
-  store.select('llama3.3');
+  openRow('llama3.3');
   flushSync();
   const search = document.querySelector<HTMLInputElement>('input[aria-label="Search library"]');
   if (search === null) throw new Error('Missing library search');
@@ -144,4 +152,57 @@ it('H148 filters names and variant tags without replacing the model under review
     expect(names).toEqual(query === '' ? ['llama3.3', 'qwen3'] : query === 'unknown-model' ? [] : ['qwen3']);
     expect(store.selected).toBe('llama3.3');
   }
+});
+
+it('H165 keeps one pending pull while switching the same model into full details', async () => {
+  const calls = fakeLibrary();
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof calls.pull>>>();
+  const pull = vi.spyOn(calls, 'pull').mockReturnValue(pending.promise);
+  const store = new LibraryStore(calls);
+  app = mount(LibraryView, { target: document.body, props: { store } });
+  await store.load();
+  openRow('qwen3');
+  flushSync();
+  const request = () => {
+    const button = document.querySelector<HTMLButtonElement>('.head button');
+    if (!button) throw new Error('Missing pull');
+    button.click();
+    flushSync();
+  };
+  request();
+  const full = document.querySelector<HTMLButtonElement>('button.full-link');
+  if (!full) throw new Error('Missing full details');
+  full.click();
+  flushSync();
+  expect(store.pulling).toBe(true);
+  request();
+  expect(pull).toHaveBeenCalledTimes(1);
+  pending.resolve({ ok: true, value: null });
+  await vi.waitFor(() => expect(store.pulling).toBe(false));
+});
+
+it('H165 keeps a late refusal with the reviewed variant even after filtering and changing models', async () => {
+  const calls = fakeLibrary();
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof calls.pull>>>();
+  const pull = vi.spyOn(calls, 'pull').mockReturnValue(pending.promise);
+  const store = new LibraryStore(calls);
+  app = mount(LibraryView, { target: document.body, props: { store } });
+  await store.load();
+  openRow('qwen3');
+  store.query = 'llama';
+  flushSync();
+  expect(text('[aria-label="The models of the library"] li .name')).toEqual(['llama3.3']);
+  expect(text('[aria-label="qwen3 details"] p[role="status"]')).toContain('This model is outside the current filters.');
+  document.querySelector<HTMLButtonElement>('.head button')?.click();
+  expect(pull).toHaveBeenCalledWith('m-pop-os', 'qwen3:8b-q4_k_m');
+  openRow('llama3.3');
+  flushSync();
+  pending.resolve({ ok: false, error: { code: 'VALIDATION', message: 'Refused this pull.', fields: [] } });
+  await vi.waitFor(() => expect(store.pulling).toBe(false));
+  expect(text('.refusal')).toEqual([]);
+  store.query = '';
+  openRow('qwen3');
+  flushSync();
+  expect(text('.refusal')).toEqual(['Refused this pull.']);
+  expect(pull).toHaveBeenCalledTimes(1);
 });

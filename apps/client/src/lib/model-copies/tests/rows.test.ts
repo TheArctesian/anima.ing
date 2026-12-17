@@ -62,7 +62,8 @@ it('FIT-022, FIT-023: a copy that a server holds says so, with its pin or the id
 });
 
 it('HSE-021: the pills count the copies that failed, the search finds a copy by name, and Size puts the largest first', () => {
-  expect(copyPills(COPIES).map((pill) => [pill.label, pill.count])).toEqual([['All', 3], ['Needs you', 1]]);
+  expect(copyPills(COPIES).map((pill) => [pill.label, pill.count])).toEqual([['All', 3], ['In memory', 1], ['Needs you', 1]]);
+  expect(shownCopies(COPIES, '', 'loaded').map((each) => each.id)).toEqual(['c-pop-gemma']);
   expect(shownCopies(COPIES, '', 'needs-you').map((each) => each.id)).toEqual(['c-nas-qwen']);
   expect(shownCopies(COPIES, 'GEMMA', 'all').map((each) => each.id)).toEqual(['c-pop-gemma']);
   expect(machineGroups(COPIES, 'm-pop', 'size')[0]?.rows.map((row) => row.address)).toEqual(['qwen3:8b-q4_k_m', 'gemma3:4b-q8_0']);
