@@ -19,3 +19,5 @@
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the Remote Code status and refresh controls. The live page also shows when the enrolled runner needs an update for attachments.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). The Code status shows how many open sessions need shared access renewed. The active update indicator comes from the same OS update panel.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The Overview tab keeps the checks summary, uptime and resource readings in their existing panels.

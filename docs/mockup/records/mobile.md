@@ -34,3 +34,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `da35a26eb` (2026-12-16, TH232). WebKit on 320 and 390 CSS pixel phones in both themes showed Reconnect, the draft and Start together. A single ready workspace opens with settings closed.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the refusal and recovery screen on 320 and 390 CSS pixel phones at 150% type. Back, the full recovery message and Refresh list are visible together.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The phone layout keeps its device status, logs and settings panels. The Code badge rolls changed digits within the same count limit.

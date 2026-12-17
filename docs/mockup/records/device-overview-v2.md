@@ -21,3 +21,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `14f800ca7` (2026-12-16, TH232). Compared the Remote Code card. The device report and authenticated Code check-in are distinct. The latter can be overdue while the former is fresh.
 
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the Code card and update status. The card distinguishes software updates, an unavailable computer, an unsupported platform and a missing project offer.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The device tabs, resource selector and storage readings keep their order. Chromium also verified that the Checks tab survives reopening the device.

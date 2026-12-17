@@ -36,3 +36,5 @@ TH184 (2026-12-07): [Frames 8 and 9](../agent-threads/index.html#changes-workspa
 
 - Compared: `7e18723e1` (2026-12-15, TH232). Source comparison of Code navigation. Switching to managed computers keeps the local draft mounted and inert. Returning restores the draft in the existing composer.
 - Compared: `a6715b5bf` (2026-12-15, C3-EXPLAIN and TH232). Source comparison of plain chat after the Code navigation merge. The model preparation message is a status line outside the reply. Switching computers keeps the existing draft behaviour.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The Code inbox and elapsed times keep their positions. Chromium also verified that a draft survives a visit to Settings.

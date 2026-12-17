@@ -39,3 +39,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `4767b5d13` (2026-12-15). The combined Hosting review preserves route IDs, machine and target details, private approval, proof checks and removal. Keyboard checks in synthetic WebKit reached the review controls on desktop and phone. No live DNS check, change or serving activation was performed.
 - Compared: `1f0491877` (2026-12-15), H159. The direct route confirmation hides underlying DNS details. On the separate removal request page, Tab from the authenticator field exposes the full approval button above phone navigation. WebKit used synthetic Hub responses in light and dark appearances. Native checks remain open.
 - Compared: `bf32e6ebb` (2026-12-15), H159 with H156. The removal dialog obscures underlying text. Synthetic WebKit checks verify keyboard focus and visibility above phone navigation on all three route approvals in both themes. Native verification remains open.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The existing detail panel shows request, traffic and refusal counts in the same order. The settings link still leads to Hosting.

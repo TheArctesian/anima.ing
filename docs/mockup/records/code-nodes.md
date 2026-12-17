@@ -22,3 +22,5 @@
 - Compared: `da35a26eb` (2026-12-16, TH232). Compared the review list for projects that reserved storage but never started. The confirmation names the project. A changed request cancels the confirmation. Reconnect requires a tap and keeps the draft.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Reviewed the project inventory after expiry. Never-delivered reservations leave the active count after a day. Projects that reached the node stay visible for owner review.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. The workspace list and preview keep their controls. Polling pauses when Code is hidden.

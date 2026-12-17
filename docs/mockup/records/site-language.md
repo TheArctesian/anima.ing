@@ -29,3 +29,5 @@ One row of the index in [README.md](../README.md) (PLN-019). `bun run quality:re
 - Compared: `da35a26eb` (2026-12-16, TH232). Reviewed the renewal prompt, disabled Start action, source name wrapping and button sizing on narrow WebKit screens.
 
 - Compared: `e2a71661e` (2026-12-16, TH232). Checked the wording and wrapping of Refresh list and the unavailable location explanation. The action checks the list without sending the draft.
+
+- Compared: `d85188059` (2026-12-16, MA-8), by source. Device counts and Settings controls retain their positions. The first reading is still and reduced motion skips the digit roll.
