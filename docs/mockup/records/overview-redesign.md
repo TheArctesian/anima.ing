@@ -23,3 +23,5 @@
 - Compared: `8dd5ed77a` (2026-12-16, TH232). Reviewed the enrollment panel on the device detail page. Remote devices retain Revoke daemon and the local action identifies this computer.
 
 - Compared: `d3e3d9917` (2026-12-17, TH232). Manage enrollment still opens the device settings panel. Package review appears inside the local panel only. No new controls on the overview itself. Verified wrapping and the install action at enlarged text in WebKit.
+
+- Compared: `bc77d98a3` (2026-12-17, TH232). The local package divider uses the subtle border from the design system. No change to the overview layout.
