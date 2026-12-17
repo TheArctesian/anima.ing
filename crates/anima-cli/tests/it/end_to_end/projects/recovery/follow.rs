@@ -19,14 +19,14 @@ async fn saved(hub: &FakeHub, path: &str, rows: [(&str, Value); 2]) -> Anima {
     )
     .answer("SourceBuildQueue", json!({}));
     for (actor, row) in rows {
-        answer(hub, actor, row);
+        answer(hub, actor, &row);
     }
     assert_ne!(queue(&cli, REPOSITORY, path).await.code, 0);
     assert!(std::path::Path::new(path).exists());
     cli
 }
 
-fn answer(hub: &FakeHub, operator: &str, value: Value) {
+fn answer(hub: &FakeHub, operator: &str, value: &Value) {
     hub.answer(
         "Me",
         data(json!({"me":{"id":operator,"username":"one","totpEnabled":false}})),
@@ -60,7 +60,7 @@ async fn a2f_one_output_for_the_same_request_across_worker_attempts() {
     assert_eq!(result.json(), done);
     let seen = hub.seen();
     assert_eq!(seen.len(), 6);
-    for pair in seen[2..].chunks_exact(2) {
+    for pair in seen[2..].as_chunks::<2>().0 {
         assert_eq!(pair[0].operation, "Me");
         assert_eq!(pair[1].operation, LOOKUP);
         assert_eq!(pair[1].variables, seen[0].variables);
