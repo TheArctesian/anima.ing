@@ -17,6 +17,10 @@ use crate::{
 };
 use rmcp::model::JsonObject;
 use serde_json::Value;
+#[derive(schemars::JsonSchema, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NoInput {}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LibraryTool {
     Correct,
@@ -80,7 +84,7 @@ impl LibraryTool {
         .returns(&[("correctLibraryRegion", "string", "Copy identifier.")])
     }
     fn connections() -> Definition {
-        Definition::new::<documents::library_connections::Variables>(
+        Definition::new::<NoInput>(
             "anima_library_connections",
             Access::Login,
             Effect::Reads,
@@ -98,7 +102,7 @@ impl LibraryTool {
         .returns(&[("libraryIncoming", "array", "Library result.")])
     }
     fn films() -> Definition {
-        Definition::new::<documents::library_films::Variables>(
+        Definition::new::<NoInput>(
             "anima_library_films",
             Access::Login,
             Effect::Reads,
@@ -201,9 +205,23 @@ impl LibraryTool {
     pub async fn call(self, hub: &Hub, arguments: Option<JsonObject>) -> Result<Value, ToolError> {
         match self {
             Self::Correct => run::<documents::LibraryCorrect>(hub, arguments).await,
-            Self::Connections => run::<documents::LibraryConnections>(hub, arguments).await,
+            Self::Connections => {
+                let NoInput {} = parse(arguments)?;
+                Ok(cleaned(json(
+                    &hub.run::<documents::LibraryConnections>(
+                        documents::library_connections::Variables {},
+                    )
+                    .await?,
+                )))
+            }
             Self::Incoming => run::<documents::LibraryIncoming>(hub, arguments).await,
-            Self::Films => run::<documents::LibraryFilms>(hub, arguments).await,
+            Self::Films => {
+                let NoInput {} = parse(arguments)?;
+                Ok(cleaned(json(
+                    &hub.run::<documents::LibraryFilms>(documents::library_films::Variables {})
+                        .await?,
+                )))
+            }
             Self::Regions => run::<documents::LibraryRegions>(hub, arguments).await,
             Self::Search => run::<documents::LibrarySearch>(hub, arguments).await,
             Self::Film => run::<documents::LibraryFilm>(hub, arguments).await,
